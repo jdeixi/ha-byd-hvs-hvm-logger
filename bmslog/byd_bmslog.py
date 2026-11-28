@@ -252,7 +252,9 @@ class Bmu:
         return datetime(2000 + (r[0] >> 8), r[0] & 0xFF, r[1] >> 8, r[1] & 0xFF, r[2] >> 8, r[2] & 0xFF, tzinfo=timezone.utc)
 
     def log_page(self, unit):
-        """Nächste 20 Einträge einer Einheit (0 = BMU, 1–3 = Turm); Liste von (ts_utc, code, datenbytes)."""
+        """Nächste 20 Plätze einer Einheit (0 = BMU, 1–3 = Turm).
+        Rückgabe (einträge, ende, leer): einträge = Liste (ts, code, datenbytes); ende = Endmarke (Nullen) gesehen;
+        leer = Plätze ohne gültiges Datum (z. B. FF = gelöschter Bereich) – die werden übersprungen, sind aber kein Ende."""
         self.write(0x05A0, [unit, 0x8100])
         t0 = time.time()
         time.sleep(0.2)
@@ -264,18 +266,20 @@ class Bmu:
         for _ in range(5):
             regs += self.read(0x05A8, 65)[1:]  # erstes Wort = Länge (128)
         raw = b"".join(bytes([r >> 8, r & 0xFF]) for r in regs)
-        out = []
+        out, ende, leer = [], False, 0
         for k in range(20):
             e = raw[k * 30:(k + 1) * 30]
             code, yy, mo, dd, hh, mi, ss = e[:7]
             if code == 0 and yy == 0 and mo == 0 and dd == 0:
-                break  # Ende des Logs
+                ende = True  # Endmarke
+                break
             try:
                 ts = datetime(2000 + yy, mo, dd, hh, mi, ss)
             except ValueError:
-                continue  # unlesbarer Zeitstempel – überspringen
+                leer += 1  # kein gültiges Datum (z. B. gelöschter Speicherbereich)
+                continue
             out.append((ts.strftime("%Y-%m-%d %H:%M:%S"), code, list(e[7:])))
-        return out
+        return out, ende, leer
 
 
 def cmd_read(args, db, tz):
@@ -335,13 +339,13 @@ def cmd_read(args, db, tz):
         for unit in units:
             label = "BMU" if unit == 0 else f"Turm {unit}"
             names = BMU_NAMES if unit == 0 else BMS_NAMES
-            wrapped, prev_newest, unit_new, prev_short = False, None, 0, False
+            wrapped, prev_newest, unit_new, ends = False, None, 0, 0
             for page in range(args.pages):
                 if page and page % 25 == 0:  # byd_hvs zwischendurch abfragen lassen
                     state["bmu"].close()
                     time.sleep(3)
                     conn()
-                entries = retry(lambda b: b.log_page(unit))
+                entries, ende, leer = retry(lambda b: b.log_page(unit))
                 new = 0
                 for ts, code, b in entries:
                     raw = " ".join(f"{x:02X}" for x in b)
@@ -355,21 +359,23 @@ def cmd_read(args, db, tz):
                 db.commit()
                 unit_new += new
                 newest = entries[0][0] if entries else None
-                if prev_newest and newest and newest > prev_newest:
-                    wrapped = True  # an den Anfang (neueste Einträge) gesprungen
-                if args.verbose or new or len(entries) < 20 or wrapped:
+                jumped = bool(prev_newest and newest and newest > prev_newest)  # an den Anfang (neueste) gesprungen
+                if jumped:
+                    wrapped = True
+                if args.verbose or new or ende or leer or jumped:
                     print(f"{label}, Seite {page + 1}: {len(entries)} Einträge" + ("" if args.dry_run else f", {new} neu")
-                          + (f" ({entries[-1][0]} … {entries[0][0]} Akku-Uhr)" if entries else "") + (" – Anfang erreicht" if wrapped and new == 0 else ""), flush=True)
-                if len(entries) < 20:
-                    if prev_short:  # zweimal hintereinander am Ende: der Akku fängt nicht von selbst vorn an
+                          + (f" ({entries[-1][0]} … {entries[0][0]} Akku-Uhr)" if entries else "")
+                          + (f", {leer} leere Plätze" if leer else "") + (" – Ende des Logs" if ende else "")
+                          + (" – wieder vorn" if jumped else ""), flush=True)
+                if ende:
+                    ends += 1
+                    if ends >= 2 and not entries:  # wiederholt nur die Endmarke: der Akku fängt nicht von selbst vorn an
                         print(f"{label}: Ende des Logs, der Akku liefert keine weiteren Einträge", flush=True)
                         break
-                    wrapped, prev_short = True, True  # Ende des Logs: die nächste Anfrage beginnt wieder bei den neuesten
-                else:
-                    prev_short = False
-                    if wrapped and new == 0 and not args.dry_run:
-                        break  # nach dem Sprung an den Anfang nichts Neues mehr → alles gelesen
-                prev_newest = newest or prev_newest
+                    wrapped = True  # nach dem Ende beginnt die nächste Anfrage wieder bei den neuesten
+                elif wrapped and entries and new == 0 and not args.dry_run:
+                    break  # nach dem Sprung an den Anfang nichts Neues mehr → alles gelesen
+                prev_newest = None if ende else (newest or prev_newest)
             else:
                 print(f"{label}: nach {args.pages} Seiten abgebrochen (--pages erhöhen; beim nächsten Lauf geht es weiter)")
             total += unit_new
