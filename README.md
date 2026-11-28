@@ -15,7 +15,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 
 ![Übersicht HVS 12,8 kWh](images/uebersicht-hvs.png)
 
-| HVM mit 3 Türmen (dunkel, Ausgleich als Balken) | Detailansicht eines Moduls mit 24-h-Verlauf |
+| HVM mit 3 Türmen (Ausgleich als Balken) | Detailansicht eines Moduls mit 24-h-Verlauf |
 |---|---|
 | ![HVM 3 Türme](images/tuerme-hvm.png) | ![Detailansicht](images/detail.png) |
 
@@ -24,7 +24,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 <img src="images/handy.png" width="300" alt="Handy-Ansicht">
 </details>
 
-<sub>Bilder aus der Simulation (keine echte Anlage).</sub>
+<sub>Bilder aus der Simulation (keine echte Anlage), Home Assistant im Dunkelmodus.</sub>
 
 *English summary: Lovelace cards for a BYD Battery-Box HVS/HVM (1–3 towers) via the `byd_hvs` integration – every
 cell, module voltage/SOC, balancing, day replay – plus template sensors, an alert blueprint, a daily archive, an
