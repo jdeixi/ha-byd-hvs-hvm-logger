@@ -69,7 +69,13 @@ automatisch eingetragen wird: Einstellungen → Dashboards → ⋮ → Ressource
 `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`, Typ *JavaScript-Modul*.
 
 **Von Hand:** alle Dateien aus `dist/` nach `/config/www/ha-byd-hvs-hvm-logger/` kopieren und als Ressource
-`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=0.8.0` (JavaScript-Modul) eintragen.
+`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.0.0` (JavaScript-Modul) eintragen; die Zahl nach `?v=`
+bei jedem Update erhöhen, damit Browser und App die neue Fassung laden.
+
+HACS installiert nur die Karten. Sensoren, Blueprints, Tagesarchiv, Importer, Fronius-Teil und BMS-Log kommen aus
+diesem Repository und werden wie in den folgenden Schritten beschrieben eingebaut; Blueprints lassen sich unter
+Einstellungen → Automationen & Szenen → Blueprints → „Blueprint importieren“ direkt über die GitHub-Adresse der
+Datei holen.
 
 ## 3. Karte einrichten
 
@@ -249,18 +255,19 @@ python3 byd_bmslog.py info                       # Zeitraum, Ereignisarten, letz
 python3 byd_bmslog.py ha                         # eine Zeile JSON für den Sensor
 ```
 
-- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest jede Nacht um 03:40 und liefert
+- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest jede Stunde ein Stück (~1 min) und liefert
   `sensor.akku_letzte_kalibrierung_bms` – Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS, als Attribute SOC
   vorher/nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler, Versatz der Akku-Uhr,
   Ergebnis des letzten Laufs. Einbau steht in der Datei.
 - **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
   dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
+- **Wie aktuell:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt
+  erst am Ende des Logs wieder vorn. Neue Ereignisse kommen deshalb an, wenn der Lese-Zeiger wieder vorn ist – je nach
+  Länge des Logs nach einigen Stunden bis wenigen Tagen. Der erste Umlauf holt den ganzen gespeicherten Verlauf.
 - **Uhr:** Die Zeiten im Log kommen von der Uhr des Akkus (UTC). Stellt sie niemand nach, driftet sie (bei der
-  Entwicklung gemessen: 26 Minuten vor). Beim direkten Lesen wird der Versatz gemessen und herausgerechnet; gespeichert werden
-  Original- und korrigierte Zeit.
-- **Ein Lauf geht durch das ganze Log:** Das Akku-Steuergerät blättert bei jeder Anfrage weiter in die Vergangenheit
-  und beginnt erst am Ende wieder vorn. Deshalb dauert ein Lauf einige Minuten und läuft nur nachts. Das
-  Steuergerät nimmt meist nur eine Verbindung an; das Skript gibt alle 25 Seiten kurz frei, damit byd_hvs abfragen kann.
+  Entwicklung gemessen: 26 Minuten vor, ~14 s pro Tag). Beim direkten Lesen wird der Versatz gemessen und bei
+  Einträgen der letzten 7 Tage herausgerechnet; gespeichert werden Original- und korrigierte Zeit.
+- Das Steuergerät nimmt meist nur eine Verbindung an; fragt byd_hvs dazwischen ab, verbindet sich das Skript neu.
 - Entschlüsselt werden nur geprüfte Felder: bei Laden/Entladen, Timing, Kalibrierungen, Vorladung und Fehlern SOC,
   SoH bzw. Ziel-SOC, Spannungen, Strom, höchste/tiefste Zelle und Temperaturen. Die Rohbytes bleiben immer erhalten.
 - Ablauf des Lesens nach [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) und

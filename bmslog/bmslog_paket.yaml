@@ -1,7 +1,7 @@
 # BMS-Ereignislog des BYD-Akkus in eine Datenbank (HA BYD HVS/HVM Logger) – optional
 #
-# Liest jede Nacht das Ereignislog direkt aus dem Akku (wie BYD Be Connect, Port 8080) nach /config/byd_bmslog.db
-# und stellt die wichtigsten Werte als Sensor bereit:
+# Liest das Ereignislog direkt aus dem Akku (wie BYD Be Connect, Port 8080) nach /config/byd_bmslog.db – jede Stunde
+# ein Stück – und stellt die wichtigsten Werte als Sensor bereit:
 #   sensor.akku_letzte_kalibrierung_bms   Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS (Attribute: SOC vorher/
 #                                         nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler,
 #                                         Versatz der Akku-Uhr, Anzahl Einträge …)
@@ -17,8 +17,10 @@
 # Hinweise:
 #   - Das Akku-Steuergerät (BMU) nimmt meist nur eine Verbindung an. Während des Lesens kann byd_hvs einzelne
 #     Abfragen verpassen; das Skript trennt alle 25 Seiten kurz die Verbindung, damit byd_hvs dazwischen kommt.
-#   - Das BMU blättert bei jedem Lesen weiter in die Vergangenheit und beginnt erst am Ende des Logs wieder vorn –
-#     ein Lauf geht deshalb einmal durch das ganze Log (einige Minuten). Darum nur einmal pro Nacht.
+#   - Das BMU blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt erst am Ende des Logs
+#     wieder vorn; ein ganzer Umlauf kann bei langem Log über eine Stunde dauern. Darum liest die Automation jede Stunde
+#     nur 25 Seiten (~1 min): Neue Ereignisse kommen an, sobald der Zeiger wieder vorn ist – je nach Länge des Logs
+#     nach einigen Stunden bis wenigen Tagen. Der erste Umlauf holt dabei den gesamten Verlauf in die Datenbank.
 #   - Die Uhr des Akkus driftet, wenn niemand sie stellt; der Versatz wird bei jedem Lauf gemessen und herausgerechnet
 #     (Attribut akku_uhr_versatz_s).
 # Test von Hand: Entwicklerwerkzeuge → Aktionen → shell_command.byd_bmslog_lesen
@@ -26,7 +28,7 @@
 shell_command:
   # läuft im Hintergrund weiter (ein Durchgang dauert Minuten, shell_command bricht nach 60 s ab); Ausgabe im Log-File,
   # Ergebnis im Attribut letzter_lauf
-  byd_bmslog_lesen: "nohup python3 /config/scripts/byd_bmslog.py read --host AKKU-ADRESSE --units 1 --db /config/byd_bmslog.db > /config/byd_bmslog.log 2>&1 &"
+  byd_bmslog_lesen: "nohup python3 /config/scripts/byd_bmslog.py read --host AKKU-ADRESSE --units 1 --pages 25 --db /config/byd_bmslog.db > /config/byd_bmslog.log 2>&1 &"
 
 command_line:
   - sensor:
@@ -54,17 +56,17 @@ command_line:
 automation:
   - id: akku_bmslog_lesen
     alias: "Akku – BMS-Log lesen"
-    description: "Liest jede Nacht das Ereignislog des BYD-Akkus in /config/byd_bmslog.db (Paket HA BYD HVS/HVM Logger)."
+    description: "Liest jede Stunde ein Stück des Ereignislogs des BYD-Akkus in /config/byd_bmslog.db (Paket HA BYD HVS/HVM Logger)."
     mode: single
     triggers:
-      - trigger: time
-        at: "03:40:00"
+      - trigger: time_pattern
+        minutes: "17"
     actions:
       - action: shell_command.byd_bmslog_lesen
         data: {}
         continue_on_error: true
       - delay:
-          minutes: 20
+          minutes: 4
       - action: homeassistant.update_entity
         target:
           entity_id: sensor.akku_letzte_kalibrierung_bms

@@ -1,0 +1,18 @@
+# Prüft, ob das Repository den Anforderungen von HACS (Art „Dashboard“) entspricht.
+name: HACS-Prüfung
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  hacs:
+    name: HACS-Prüfung
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: plugin

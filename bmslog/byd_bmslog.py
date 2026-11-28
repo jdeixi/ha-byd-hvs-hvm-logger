@@ -11,9 +11,11 @@ ab 0x05A8 lesen = 20 Einträge zu 30 Byte (Code, Jahr, Monat, Tag, Stunde, Minut
 weitere Anfrage liefert die nächsten 20 älteren. Quellen: sarnau/BYD-Battery-Box-Infos, redpomodoro/byd_battery_box.
 Achtung: Das BMU nimmt meist nur eine Verbindung gleichzeitig an – bei „besetzt“ (z. B. byd_hvs fragt gerade ab)
 wird kurz gewartet und neu versucht.
-Uhr: Die Zeiten im Log stammen von der Uhr des Akkus (UTC). Stellt niemand sie nach (früher z. B. der BYD-Logger täglich),
-driftet sie. Beim direkten Lesen wird die Akku-Uhr (Register 0x0063–0x0065) mit der echten Zeit verglichen und der
-Versatz herausgerechnet; gespeichert werden Original-Zeit (ts_bms), korrigierte UTC-Zeit und Ortszeit.
+Uhr: Die Zeiten im Log stammen von der Uhr des Akkus (UTC). Sie läuft ungenau (gemessen ~14 s/Tag vor) und wird nur
+gestellt, wenn z. B. Be Connect oder ein Logger das tut. Beim direkten Lesen wird die Akku-Uhr (Register 0x0063–0x0065)
+mit der echten Zeit verglichen; der Versatz wird bei Einträgen der letzten Tage herausgerechnet (--fresh-days, Standard 7;
+ältere: unbekannt, wie lange die Uhr damals schon falsch ging – sie bleiben in Akku-Uhr-Zeit, clock_offset_s leer). Gespeichert werden
+Original-Zeit (ts_bms), UTC-Zeit und Ortszeit.
 
 Aufruf (läuft auf dem Rechner oder in Home Assistant über shell_command; nur Python-Standardbibliothek):
   byd_bmslog.py import bmslog.xls [weitere.xls …]   Export(e) einlesen
@@ -311,8 +313,10 @@ def cmd_read(args, db, tz):
     total = 0
     try:
         # Versatz der Akku-Uhr messen; notfalls den letzten (höchstens 7 Tage alten) Messwert nehmen – nie unkorrigiert speichern
+        bmu_now = None
         try:
             offset = retry(lambda b: round((b.clock() - datetime.now(timezone.utc)).total_seconds()))
+            bmu_now = datetime.now(timezone.utc) + timedelta(seconds=offset)
             db.execute("INSERT OR REPLACE INTO meta VALUES ('clock_offset_s', ?)", (str(offset),))
             db.execute("INSERT OR REPLACE INTO meta VALUES ('clock_checked_utc', ?)", (now,))
             db.commit()
@@ -321,14 +325,17 @@ def cmd_read(args, db, tz):
             if not row[0] or not row[1] or datetime.now(timezone.utc) - datetime.strptime(row[1], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc) > timedelta(days=7):
                 raise SystemExit("Uhr des Akkus nicht lesbar und kein aktueller Messwert – abgebrochen")
             offset = int(row[0])
+            bmu_now = datetime.now(timezone.utc) + timedelta(seconds=offset)
             print(f"Uhr des Akkus nicht lesbar – nehme den letzten Messwert vom {row[1]} UTC")
+        # Versatz nur auf frische Einträge anwenden (wie lange die Uhr früher schon falsch ging, ist unbekannt)
+        fresh_from = (bmu_now - timedelta(days=args.fresh_days)).strftime("%Y-%m-%d %H:%M:%S")
         sign = "+" if offset >= 0 else "−"
         print(f"Uhr des Akkus: {sign}{abs(offset) // 60} min {abs(offset) % 60} s gegenüber der echten Zeit"
-              + (" – Zeiten werden korrigiert" if abs(offset) > 5 else ""), flush=True)
+              + (f" – Einträge der letzten {args.fresh_days:g} Tage werden korrigiert" if abs(offset) > 5 else ""), flush=True)
         for unit in units:
             label = "BMU" if unit == 0 else f"Turm {unit}"
             names = BMU_NAMES if unit == 0 else BMS_NAMES
-            wrapped, prev_newest, unit_new = False, None, 0
+            wrapped, prev_newest, unit_new, prev_short = False, None, 0, False
             for page in range(args.pages):
                 if page and page % 25 == 0:  # byd_hvs zwischendurch abfragen lassen
                     state["bmu"].close()
@@ -343,7 +350,8 @@ def cmd_read(args, db, tz):
                         d = decode(code, b) if unit != 0 else {}
                         print(f"  {label}  {ts} (Akku-Uhr)  {code:>3} {name:30s} {d.get('info') or ''} {raw}")
                         continue
-                    new += store(db, tz, ts, code, name, raw, b, f"akku:{'bmu' if unit == 0 else 'bms' + str(unit)}", now, unit, offset)
+                    new += store(db, tz, ts, code, name, raw, b, f"akku:{'bmu' if unit == 0 else 'bms' + str(unit)}", now, unit,
+                                 offset if ts >= fresh_from else None)
                 db.commit()
                 unit_new += new
                 newest = entries[0][0] if entries else None
@@ -353,9 +361,14 @@ def cmd_read(args, db, tz):
                     print(f"{label}, Seite {page + 1}: {len(entries)} Einträge" + ("" if args.dry_run else f", {new} neu")
                           + (f" ({entries[-1][0]} … {entries[0][0]} Akku-Uhr)" if entries else "") + (" – Anfang erreicht" if wrapped and new == 0 else ""), flush=True)
                 if len(entries) < 20:
-                    wrapped = True  # Ende des Logs: die nächste Anfrage beginnt wieder bei den neuesten
-                elif wrapped and new == 0 and not args.dry_run:
-                    break  # nach dem Sprung an den Anfang nichts Neues mehr → alles gelesen
+                    if prev_short:  # zweimal hintereinander am Ende: der Akku fängt nicht von selbst vorn an
+                        print(f"{label}: Ende des Logs, der Akku liefert keine weiteren Einträge", flush=True)
+                        break
+                    wrapped, prev_short = True, True  # Ende des Logs: die nächste Anfrage beginnt wieder bei den neuesten
+                else:
+                    prev_short = False
+                    if wrapped and new == 0 and not args.dry_run:
+                        break  # nach dem Sprung an den Anfang nichts Neues mehr → alles gelesen
                 prev_newest = newest or prev_newest
             else:
                 print(f"{label}: nach {args.pages} Seiten abgebrochen (--pages erhöhen; beim nächsten Lauf geht es weiter)")
@@ -415,6 +428,7 @@ def main():
     ap.add_argument("--units", default="1", help="read: Einheiten, z. B. 1 oder 1,2,3 (0 = BMU)")
     ap.add_argument("--pages", type=int, default=600, help="read: höchstens so viele Seiten à 20 Einträge je Einheit")
     ap.add_argument("--verbose", action="store_true", help="read: jede Seite melden")
+    ap.add_argument("--fresh-days", type=float, default=7, help="read: Uhr-Versatz nur auf Einträge so vieler Tage anwenden")
     ap.add_argument("--dry-run", action="store_true", help="read: nur anzeigen, nichts speichern")
     args = ap.parse_args()
     tzname = args.tz or ha_timezone() or "Europe/Berlin"
