@@ -129,6 +129,9 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
      dieses Skript gibt es nur, wenn man es selbst anlegt.
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
      (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity`.
+   - Hinter dieser Zeile steht beim Laden die geschätzte Uhrzeit wie im Energiefluss („voll ~18:40“, bei „Laden aus
+     Netz“ bis zum Ziel „80 % ~18:10“), beim Entladen „reicht bis ~06:30“ bis zur Reserve (`reserve: 5` oder
+     `reserve_entity`). `eta: false` blendet sie aus.
 
 ## Raten zurücksetzen (GEN24)
 

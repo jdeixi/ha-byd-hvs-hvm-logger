@@ -107,6 +107,7 @@ trend:
 | `scale` | `auto` | Skala der Zellbalken: `auto`, `day` (fest auf den abgespielten Tag) oder `[3.0, 3.5]` (Volt); auch in der Karte umschaltbar |
 | `guides` | `[2.8]` + Lade-Bremse | Hilfslinien bei fester Skala (Volt); `false` = keine |
 | `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
+| `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“) |
 | `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
 | `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge` |
 | `poll_options` / `poll_min` | 5…60 / 10 | Auswahl im Admin-Knopf „Abfrage“ (ändert das Intervall von byd_hvs) |
@@ -255,19 +256,21 @@ python3 byd_bmslog.py info                       # Zeitraum, Ereignisarten, letz
 python3 byd_bmslog.py ha                         # eine Zeile JSON für den Sensor
 ```
 
-- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest jede Stunde ein Stück (~1 min) und liefert
+- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest täglich ab 20:00 und liefert
   `sensor.akku_letzte_kalibrierung_bms` – Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS, als Attribute SOC
   vorher/nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler, Versatz der Akku-Uhr,
   Ergebnis des letzten Laufs. Einbau steht in der Datei.
 - **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
   dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
 - **Wie aktuell:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt
-  erst am Ende des Logs wieder vorn. Neue Ereignisse kommen deshalb an, wenn der Lese-Zeiger wieder vorn ist – je nach
-  Länge des Logs nach einigen Stunden bis wenigen Tagen. Der erste Umlauf holt den ganzen gespeicherten Verlauf.
+  erst ~2 Minuten nach dem Ende des Logs wieder vorn. Ein Lauf geht deshalb bis zum Ende, wartet und liest dann die neuen
+  Einträge. Das Log reicht bis zur Inbetriebnahme zurück (gemessen: ~3000 Seiten nach gut vier Jahren).
+- **byd_hvs wird nicht gestört:** Solange das Skript verbunden ist, kommt byd_hvs nicht an den Akku. Es liest deshalb in
+  Häppchen (10 Seiten, dann 90 s Pause); ein ganzer Umlauf dauert so ~9–10 Stunden, neue Ereignisse stehen am Morgen
+  in der Datenbank.
 - **Uhr:** Die Zeiten im Log kommen von der Uhr des Akkus (UTC). Stellt sie niemand nach, driftet sie (bei der
   Entwicklung gemessen: 26 Minuten vor, ~14 s pro Tag). Beim direkten Lesen wird der Versatz gemessen und bei
   Einträgen der letzten 7 Tage herausgerechnet; gespeichert werden Original- und korrigierte Zeit.
-- Das Steuergerät nimmt meist nur eine Verbindung an; fragt byd_hvs dazwischen ab, verbindet sich das Skript neu.
 - Entschlüsselt werden nur geprüfte Felder: bei Laden/Entladen, Timing, Kalibrierungen, Vorladung und Fehlern SOC,
   SoH bzw. Ziel-SOC, Spannungen, Strom, höchste/tiefste Zelle und Temperaturen. Die Rohbytes bleiben immer erhalten.
 - Ablauf des Lesens nach [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) und

@@ -9,8 +9,9 @@ Zweite Quelle: direkt aus dem Akku über das Netzwerk (wie BYD Be Connect, Port 
 Register 0x05A0 ← [Einheit, 0x8100] (0 = BMU, 1–3 = BMS von Turm 1–3), warten bis 0x05A1 = 0x8801, dann 5 × 65 Register
 ab 0x05A8 lesen = 20 Einträge zu 30 Byte (Code, Jahr, Monat, Tag, Stunde, Minute, Sekunde, 23 Datenbytes). Jede
 weitere Anfrage liefert die nächsten 20 älteren. Quellen: sarnau/BYD-Battery-Box-Infos, redpomodoro/byd_battery_box.
-Achtung: Das BMU nimmt meist nur eine Verbindung gleichzeitig an – bei „besetzt“ (z. B. byd_hvs fragt gerade ab)
-wird kurz gewartet und neu versucht.
+Achtung: Das BMU nimmt nur eine Verbindung gleichzeitig an. Solange das Skript verbunden ist, kommt byd_hvs nicht an den
+Akku (gemessen: Lücken bis 12 min). Deshalb wird nach je 10 Seiten (~25 s) die Verbindung 90 s freigegeben
+(--burst, --pause-s); so fragt byd_hvs weiter ab, ein ganzer Umlauf dauert dafür viele Stunden.
 Uhr: Die Zeiten im Log stammen von der Uhr des Akkus (UTC). Sie läuft ungenau (gemessen ~14 s/Tag vor) und wird nur
 gestellt, wenn z. B. Be Connect oder ein Logger das tut. Beim direkten Lesen wird die Akku-Uhr (Register 0x0063–0x0065)
 mit der echten Zeit verglichen; der Versatz wird bei Einträgen der letzten Tage herausgerechnet (--fresh-days, Standard 7;
@@ -26,7 +27,11 @@ Optionen:
   --db DATEI     Datenbank (Standard /config/byd_bmslog.db, sonst ./byd_bmslog.db)
   --tz ZONE      Zeitzone für die Ortszeit (Standard: aus /config/.storage/core.config, sonst Europe/Berlin)
   read: --port 8080 · --units 1,2 (0 = BMU) · --pages N (höchstens N Seiten à 20 Einträge je Einheit, Standard 600)
-        · --dry-run (nur anzeigen, nichts speichern) · --verbose (jede Seite melden)
+        · --burst 10 / --pause-s 90 (Häppchen und Pause für byd_hvs) · --end-wait 150 (am Log-Ende warten, dann vorn
+        lesen) · --dry-run (nur anzeigen, nichts speichern) · --verbose (jede Seite melden)
+  Ein Lauf blättert vom aktuellen Stand bis zum Ende des Logs, wartet, liest vorn die neuen Einträge und hört auf, sobald
+  nur noch Bekanntes kommt. Mit Häppchen dauert ein ganzer Umlauf (~3000 Seiten) etwa 9–10 Stunden – darum einmal
+  täglich, z. B. abends gestartet.
 
 Entschlüsselt werden nur Felder, deren Aufbau an echten Daten geprüft ist: bei den „Schnappschuss“-Ereignissen
 (Laden/Entladen Start/Stopp, Timing, Kalibrierungen, Vorladung, Fehler) SOC, SoH bzw. Ziel-SOC, Akku- und
@@ -303,14 +308,16 @@ def cmd_read(args, db, tz):
         raise SystemExit("Akku nicht erreichbar")
 
     def retry(fn):
-        for attempt in range(4):
+        for attempt in range(6):
             try:
                 return fn(state["bmu"])
             except (OSError, socket.timeout, ValueError) as e:
-                if attempt == 3:
+                if attempt == 5:
                     raise SystemExit(f"Lesen fehlgeschlagen ({e})")
-                print(f"  Unterbrechung ({e}) – neu verbinden", flush=True)
-                time.sleep(4)
+                # Das BMU wirft bei einer neuen Verbindung die ältere raus. Meist ist das byd_hvs, das gerade abfragt:
+                # ihm den Vortritt lassen und erst nach seiner Abfrage neu verbinden (sonst bricht man seine ab).
+                print(f"  Unterbrechung ({e}) – byd_hvs den Vortritt lassen, in {args.yield_s} s neu verbinden", flush=True)
+                time.sleep(args.yield_s)
                 conn()
 
     conn()
@@ -341,9 +348,11 @@ def cmd_read(args, db, tz):
             names = BMU_NAMES if unit == 0 else BMS_NAMES
             wrapped, prev_newest, unit_new, ends = False, None, 0, 0
             for page in range(args.pages):
-                if page and page % 25 == 0:  # byd_hvs zwischendurch abfragen lassen
+                if args.burst and page and page % args.burst == 0:
+                    # Verbindung freigeben: solange sie besteht, kommt byd_hvs nicht an den Akku
                     state["bmu"].close()
-                    time.sleep(3)
+                    state["bmu"] = None
+                    time.sleep(args.pause_s)
                     conn()
                 entries, ende, leer = retry(lambda b: b.log_page(unit))
                 new = 0
@@ -369,13 +378,21 @@ def cmd_read(args, db, tz):
                           + (" – wieder vorn" if jumped else ""), flush=True)
                 if ende:
                     ends += 1
-                    if ends >= 2 and not entries:  # wiederholt nur die Endmarke: der Akku fängt nicht von selbst vorn an
-                        print(f"{label}: Ende des Logs, der Akku liefert keine weiteren Einträge", flush=True)
+                    if wrapped or ends >= 2 or args.end_wait <= 0:
+                        print(f"{label}: Ende des Logs erreicht", flush=True)
                         break
-                    wrapped = True  # nach dem Ende beginnt die nächste Anfrage wieder bei den neuesten
+                    # Das BMU beginnt erst nach ~1–2 min Ruhe wieder bei den neuesten Einträgen: warten, dann vorn lesen
+                    print(f"{label}: Ende des Logs – {args.end_wait} s warten, dann die neuesten Einträge", flush=True)
+                    state["bmu"].close()
+                    state["bmu"] = None
+                    time.sleep(args.end_wait)
+                    conn()
+                    wrapped = True
                 elif wrapped and entries and new == 0 and not args.dry_run:
-                    break  # nach dem Sprung an den Anfang nichts Neues mehr → alles gelesen
+                    break  # vorn nichts Neues mehr → alles gelesen
                 prev_newest = None if ende else (newest or prev_newest)
+                if ende:
+                    ends = 0 if wrapped else ends
             else:
                 print(f"{label}: nach {args.pages} Seiten abgebrochen (--pages erhöhen; beim nächsten Lauf geht es weiter)")
             total += unit_new
@@ -435,6 +452,10 @@ def main():
     ap.add_argument("--pages", type=int, default=600, help="read: höchstens so viele Seiten à 20 Einträge je Einheit")
     ap.add_argument("--verbose", action="store_true", help="read: jede Seite melden")
     ap.add_argument("--fresh-days", type=float, default=7, help="read: Uhr-Versatz nur auf Einträge so vieler Tage anwenden")
+    ap.add_argument("--yield-s", type=int, default=30, help="read: nach einer Unterbrechung so lange warten")
+    ap.add_argument("--burst", type=int, default=10, help="read: nach so vielen Seiten die Verbindung freigeben (0 = nie)")
+    ap.add_argument("--pause-s", type=int, default=90, help="read: so lange freigeben, damit byd_hvs abfragen kann")
+    ap.add_argument("--end-wait", type=int, default=150, help="read: am Log-Ende so lange warten, dann die neuesten Einträge lesen (0 = nicht)")
     ap.add_argument("--dry-run", action="store_true", help="read: nur anzeigen, nichts speichern")
     args = ap.parse_args()
     tzname = args.tz or ha_timezone() or "Europe/Berlin"
@@ -449,6 +470,17 @@ def main():
     elif args.cmd == "read":
         if not args.host:
             raise SystemExit("read: --host angeben (Adresse des Akkus, wie in byd_hvs)")
+        lock = args.db + ".lock"
+        try:  # läuft schon ein Lauf (z. B. der vom Vortag)? dann nichts tun
+            pid = int(open(lock).read().strip() or 0)
+            if pid and pid != os.getpid():
+                os.kill(pid, 0)
+                print(f"Es läuft schon ein Lesevorgang (PID {pid}) – nichts zu tun")
+                return
+        except (OSError, ValueError):
+            pass
+        with open(lock, "w") as fh:
+            fh.write(str(os.getpid()))
         t0 = datetime.now(timezone.utc)
         stamp = lambda: t0.astimezone(tz).strftime("%Y-%m-%d %H:%M")  # noqa: E731
         try:
@@ -461,6 +493,10 @@ def main():
             if not args.dry_run:
                 db.execute("INSERT OR REPLACE INTO meta VALUES ('letzter_lauf', ?)", (result if 'result' in locals() else f"{stamp()} abgebrochen",))
                 db.commit()
+            try:
+                os.remove(lock)
+            except OSError:
+                pass
     elif args.cmd == "info":
         cmd_info(db, tz)
     else:  # ha: eine Zeile JSON für command_line-Sensor (Zustand = letzte Kalibrierung, Rest als Attribute)

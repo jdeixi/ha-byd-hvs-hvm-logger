@@ -67,7 +67,10 @@
   "cal.never": " · noch kein vollständiger Durchgang",
   "cal.bms": " · laut BMS zuletzt kalibriert {when} ({soc})",
   "cal.log": "Kalibrierhilfe: {msg}",
-  "inv.cal": "Wechselrichter: Kalibrierhilfe aktiv (Entladen bis {p})"
+  "inv.cal": "Wechselrichter: Kalibrierhilfe aktiv (Entladen bis {p})",
+  "eta.full": " · voll ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · reicht bis ~{time}"
  },
  "en": {
   "title": "Battery control",
@@ -137,7 +140,10 @@
   "cal.never": " · no complete run yet",
   "cal.bms": " · last calibrated per BMS {when} ({soc})",
   "cal.log": "Calibration aid: {msg}",
-  "inv.cal": "Inverter: calibration aid active (discharging up to {p})"
+  "inv.cal": "Inverter: calibration aid active (discharging up to {p})",
+  "eta.full": " · full ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · lasts until ~{time}"
  },
  "it": {
   "title": "Controllo batteria",
@@ -207,7 +213,10 @@
   "cal.never": " · nessun ciclo completo finora",
   "cal.bms": " · ultima calibrazione secondo il BMS {when} ({soc})",
   "cal.log": "Aiuto calibrazione: {msg}",
-  "inv.cal": "Inverter: aiuto calibrazione attivo (scarica fino a {p})"
+  "inv.cal": "Inverter: aiuto calibrazione attivo (scarica fino a {p})",
+  "eta.full": " · piena ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · dura fino alle ~{time}"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -277,7 +286,10 @@
   "cal.never": " · aucun passage complet pour l'instant",
   "cal.bms": " · dernier étalonnage selon le BMS {when} ({soc})",
   "cal.log": "Aide à l'étalonnage : {msg}",
-  "inv.cal": "Onduleur : aide à l'étalonnage active (décharge jusqu'à {p})"
+  "inv.cal": "Onduleur : aide à l'étalonnage active (décharge jusqu'à {p})",
+  "eta.full": " · pleine ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · tient jusqu'à ~{time}"
  },
  "es": {
   "title": "Control de batería",
@@ -347,7 +359,10 @@
   "cal.never": " · aún ningún ciclo completo",
   "cal.bms": " · última calibración según el BMS {when} ({soc})",
   "cal.log": "Ayuda de calibración: {msg}",
-  "inv.cal": "Inversor: ayuda de calibración activa (descarga hasta {p})"
+  "inv.cal": "Inversor: ayuda de calibración activa (descarga hasta {p})",
+  "eta.full": " · llena ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · dura hasta ~{time}"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -417,7 +432,10 @@
   "cal.never": " · ainda nenhum ciclo completo",
   "cal.bms": " · última calibração segundo o BMS {when} ({soc})",
   "cal.log": "Ajuda de calibração: {msg}",
-  "inv.cal": "Inversor: ajuda de calibração ativa (descarga até {p})"
+  "inv.cal": "Inversor: ajuda de calibração ativa (descarga até {p})",
+  "eta.full": " · cheia ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · dura até ~{time}"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -487,7 +505,10 @@
   "cal.never": " · zatím žádný úplný průběh",
   "cal.bms": " · poslední kalibrace podle BMS {when} ({soc})",
   "cal.log": "Pomoc s kalibrací: {msg}",
-  "inv.cal": "Střídač: pomoc s kalibrací aktivní (vybíjení až {p})"
+  "inv.cal": "Střídač: pomoc s kalibrací aktivní (vybíjení až {p})",
+  "eta.full": " · plná ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · vydrží do ~{time}"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -557,7 +578,10 @@
   "cal.never": " · jeszcze brak pełnego przebiegu",
   "cal.bms": " · ostatnia kalibracja wg BMS {when} ({soc})",
   "cal.log": "Pomoc w kalibracji: {msg}",
-  "inv.cal": "Falownik: pomoc w kalibracji aktywna (rozładowanie do {p})"
+  "inv.cal": "Falownik: pomoc w kalibracji aktywna (rozładowanie do {p})",
+  "eta.full": " · pełna ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · wystarczy do ~{time}"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -627,7 +651,10 @@
   "cal.never": " · popolnega poteka še ni bilo",
   "cal.bms": " · zadnja kalibracija po BMS {when} ({soc})",
   "cal.log": "Pomoč pri kalibraciji: {msg}",
-  "inv.cal": "Razsmernik: pomoč pri kalibraciji aktivna (praznjenje do {p})"
+  "inv.cal": "Razsmernik: pomoč pri kalibraciji aktivna (praznjenje do {p})",
+  "eta.full": " · polna ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · zadošča do ~{time}"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -697,7 +724,10 @@
   "cal.never": " · još nema potpunog prolaza",
   "cal.bms": " · zadnja kalibracija prema BMS-u {when} ({soc})",
   "cal.log": "Pomoć pri kalibraciji: {msg}",
-  "inv.cal": "Izmjenjivač: pomoć pri kalibraciji aktivna (pražnjenje do {p})"
+  "inv.cal": "Izmjenjivač: pomoć pri kalibraciji aktivna (pražnjenje do {p})",
+  "eta.full": " · puna ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · traje do ~{time}"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -767,7 +797,10 @@
   "cal.never": " · zatiaľ žiadny úplný priebeh",
   "cal.bms": " · posledná kalibrácia podľa BMS {when} ({soc})",
   "cal.log": "Pomoc pri kalibrácii: {msg}",
-  "inv.cal": "Menič: pomoc pri kalibrácii aktívna (vybíjanie až {p})"
+  "inv.cal": "Menič: pomoc pri kalibrácii aktívna (vybíjanie až {p})",
+  "eta.full": " · plná ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · vydrží do ~{time}"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -837,6 +870,9 @@
   "cal.never": " · nog geen volledige doorloop",
   "cal.bms": " · laatst gekalibreerd volgens BMS {when} ({soc})",
   "cal.log": "Kalibratiehulp: {msg}",
-  "inv.cal": "Omvormer: kalibratiehulp actief (ontladen tot {p})"
+  "inv.cal": "Omvormer: kalibratiehulp actief (ontladen tot {p})",
+  "eta.full": " · vol ~{time}",
+  "eta.target": " · {target} % ~{time}",
+  "eta.reserve": " · gaat mee tot ~{time}"
  }
 }

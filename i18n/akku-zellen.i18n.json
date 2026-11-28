@@ -1,7 +1,10 @@
 {
  "de": {
   "title": "Akku-Zellen",
-  "title.towers": {"one": "{n} Turm", "other": "{n} Türme"},
+  "title.towers": {
+   "one": "{n} Turm",
+   "other": "{n} Türme"
+  },
   "no_data": "keine Daten",
   "tower": "Turm {t}",
   "src.battery": "Akku",
@@ -32,7 +35,10 @@
   "mod.name": "Modul {m}",
   "mod.name_tower": "Turm {t} · Modul {m}",
   "mod.tip": "Antippen: Detailansicht {name}",
-  "mi.sum": {"one": "Modulspannung = Summe der {n} Zelle.", "other": "Modulspannung = Summe der {n} Zellen."},
+  "mi.sum": {
+   "one": "Modulspannung = Summe der {n} Zelle.",
+   "other": "Modulspannung = Summe der {n} Zellen."
+  },
   "mi.soc_src": " SOC {soc} vom BMS ({src}) – je Modul liefert BYD keinen SOC.",
   "mi.est": " Geschätzt ≈ {v} %: {why}.",
   "mi.est_none": " Schätzung: {why}.",
@@ -48,7 +54,10 @@
   "bal.show_as": "Ausgleich anzeigen als",
   "bal.dots": "Punkte",
   "bal.bars": "Balken",
-  "bal.count": {"one": "{n} Zelle wird ausgeglichen", "other": "{n} Zellen werden ausgeglichen"},
+  "bal.count": {
+   "one": "{n} Zelle wird ausgeglichen",
+   "other": "{n} Zellen werden ausgeglichen"
+  },
   "bal.none": "kein Ausgleich aktiv",
   "bal.unknown": "Ausgleich unbekannt (Sensor aus)",
   "bal.unknown_tip": "In byd_hvs ist der Sensor „Tower 1 Balancing Status“ standardmäßig deaktiviert – unter Geräte & Dienste aktivieren",
@@ -107,13 +116,19 @@
   "dlg.median_tower": "Median Turm {v} V",
   "dlg.sel_hint": "Zelle antippen für Details",
   "dlg.sel_ext": " · 24 h: min {min} V ({tmin}), max {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} Fühler", "other": "{n} Fühler"},
+  "dlg.sensors": {
+   "one": "{n} Fühler",
+   "other": "{n} Fühler"
+  },
   "dk.avg": "Ø Spannung",
   "dk.vs_all": "zum Median aller Zellen",
   "dk.vs_tower": "zum Median des Turms",
   "dk.delta": "Δ im Modul",
   "dk.bal": "Ausgleich",
-  "dk.bal_n": {"one": "{n} Zelle", "other": "{n} Zellen"},
+  "dk.bal_n": {
+   "one": "{n} Zelle",
+   "other": "{n} Zellen"
+  },
   "dk.bal_none": "keiner",
   "dk.mod_v": "Modulspannung",
   "dk.soc": "SOC (BMS)",
@@ -149,11 +164,30 @@
   "cal.next": "Folgemonat",
   "cal.tip": "Spreizung bis {sp} mV · tiefste Zelle {lo} V · Ladestand {a}–{b} %",
   "cal.ok": "Spreizung < 200 mV",
-  "cal.ha": "nur HA-Verlauf"
+  "cal.ha": "nur HA-Verlauf",
+  "mm.title": "Min/Max je Zelle",
+  "mm.off": "Aus",
+  "mm.today": "Heute",
+  "mm.24h": "24 h",
+  "mm.reset": "Seit Zurücksetzen",
+  "mm.reset_btn": "Jetzt zurücksetzen",
+  "mm.hint": "Rot bis zum Tiefstwert, gelb bis zum aktuellen Wert, grün bis zum Höchstwert im Zeitraum.",
+  "mm.lo": "Tiefstwert",
+  "mm.cur": "jetzt",
+  "mm.hi": "Höchstwert",
+  "mm.p_today": "Min/Max seit Mitternacht",
+  "mm.p_24h": "Min/Max der letzten 24 h",
+  "mm.p_reset": "Min/Max seit {when}",
+  "mm.p_replay": "Min/Max des abgespielten Tags",
+  "mm.loading": "Min/Max wird geladen …",
+  "cell.mm": " · Tiefstwert {lo} V · Höchstwert {hi} V"
  },
  "en": {
   "title": "Battery cells",
-  "title.towers": {"one": "{n} tower", "other": "{n} towers"},
+  "title.towers": {
+   "one": "{n} tower",
+   "other": "{n} towers"
+  },
   "no_data": "no data",
   "tower": "Tower {t}",
   "src.battery": "battery",
@@ -184,7 +218,10 @@
   "mod.name": "Module {m}",
   "mod.name_tower": "Tower {t} · Module {m}",
   "mod.tip": "Tap for details: {name}",
-  "mi.sum": {"one": "Module voltage = sum of {n} cell.", "other": "Module voltage = sum of the {n} cells."},
+  "mi.sum": {
+   "one": "Module voltage = sum of {n} cell.",
+   "other": "Module voltage = sum of the {n} cells."
+  },
   "mi.soc_src": " SOC {soc} from the BMS ({src}) – BYD does not provide a SOC per module.",
   "mi.est": " Estimated ≈ {v} %: {why}.",
   "mi.est_none": " Estimate: {why}.",
@@ -200,7 +237,10 @@
   "bal.show_as": "Show balancing as",
   "bal.dots": "Dots",
   "bal.bars": "Bars",
-  "bal.count": {"one": "{n} cell is being balanced", "other": "{n} cells are being balanced"},
+  "bal.count": {
+   "one": "{n} cell is being balanced",
+   "other": "{n} cells are being balanced"
+  },
   "bal.none": "no balancing active",
   "bal.unknown": "Balancing unknown (sensor off)",
   "bal.unknown_tip": "In byd_hvs, the sensor “Tower 1 Balancing Status” is disabled by default – enable it under Devices & services",
@@ -259,13 +299,19 @@
   "dlg.median_tower": "Tower median {v} V",
   "dlg.sel_hint": "Tap a cell for details",
   "dlg.sel_ext": " · 24 h: min {min} V ({tmin}), max {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} sensor", "other": "{n} sensors"},
+  "dlg.sensors": {
+   "one": "{n} sensor",
+   "other": "{n} sensors"
+  },
   "dk.avg": "Ø voltage",
   "dk.vs_all": "vs. median of all cells",
   "dk.vs_tower": "vs. tower median",
   "dk.delta": "Δ in module",
   "dk.bal": "Balancing",
-  "dk.bal_n": {"one": "{n} cell", "other": "{n} cells"},
+  "dk.bal_n": {
+   "one": "{n} cell",
+   "other": "{n} cells"
+  },
   "dk.bal_none": "none",
   "dk.mod_v": "Module voltage",
   "dk.soc": "SOC (BMS)",
@@ -301,11 +347,30 @@
   "cal.next": "Next month",
   "cal.tip": "Spread up to {sp} mV · lowest cell {lo} V · state of charge {a}–{b} %",
   "cal.ok": "Spread < 200 mV",
-  "cal.ha": "HA history only"
+  "cal.ha": "HA history only",
+  "mm.title": "Min/max per cell",
+  "mm.off": "Off",
+  "mm.today": "Today",
+  "mm.24h": "24 h",
+  "mm.reset": "Since reset",
+  "mm.reset_btn": "Reset now",
+  "mm.hint": "Red up to the lowest value, yellow up to the current value, green up to the highest value in the period.",
+  "mm.lo": "Lowest",
+  "mm.cur": "now",
+  "mm.hi": "Highest",
+  "mm.p_today": "Min/max since midnight",
+  "mm.p_24h": "Min/max of the last 24 h",
+  "mm.p_reset": "Min/max since {when}",
+  "mm.p_replay": "Min/max of the replayed day",
+  "mm.loading": "Loading min/max…",
+  "cell.mm": " · lowest {lo} V · highest {hi} V"
  },
  "it": {
   "title": "Celle batteria",
-  "title.towers": {"one": "{n} torre", "other": "{n} torri"},
+  "title.towers": {
+   "one": "{n} torre",
+   "other": "{n} torri"
+  },
   "no_data": "nessun dato",
   "tower": "Torre {t}",
   "src.battery": "batteria",
@@ -336,7 +401,10 @@
   "mod.name": "Modulo {m}",
   "mod.name_tower": "Torre {t} · Modulo {m}",
   "mod.tip": "Tocca per i dettagli: {name}",
-  "mi.sum": {"one": "Tensione del modulo = somma di {n} cella.", "other": "Tensione del modulo = somma delle {n} celle."},
+  "mi.sum": {
+   "one": "Tensione del modulo = somma di {n} cella.",
+   "other": "Tensione del modulo = somma delle {n} celle."
+  },
   "mi.soc_src": " SOC {soc} dal BMS ({src}) – BYD non fornisce un SOC per singolo modulo.",
   "mi.est": " Stimato ≈ {v} %: {why}.",
   "mi.est_none": " Stima: {why}.",
@@ -352,7 +420,10 @@
   "bal.show_as": "Mostra bilanciamento come",
   "bal.dots": "Punti",
   "bal.bars": "Barre",
-  "bal.count": {"one": "{n} cella in bilanciamento", "other": "{n} celle in bilanciamento"},
+  "bal.count": {
+   "one": "{n} cella in bilanciamento",
+   "other": "{n} celle in bilanciamento"
+  },
   "bal.none": "nessun bilanciamento attivo",
   "bal.unknown": "Bilanciamento sconosciuto (sensore disattivato)",
   "bal.unknown_tip": "In byd_hvs il sensore «Tower 1 Balancing Status» è disattivato per impostazione predefinita – attivalo in Dispositivi e servizi",
@@ -411,13 +482,19 @@
   "dlg.median_tower": "Mediana torre {v} V",
   "dlg.sel_hint": "Tocca una cella per i dettagli",
   "dlg.sel_ext": " · 24 h: min {min} V ({tmin}), max {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} sensore", "other": "{n} sensori"},
+  "dlg.sensors": {
+   "one": "{n} sensore",
+   "other": "{n} sensori"
+  },
   "dk.avg": "Ø tensione",
   "dk.vs_all": "dalla mediana globale",
   "dk.vs_tower": "dalla mediana torre",
   "dk.delta": "Δ nel modulo",
   "dk.bal": "Bilanciamento",
-  "dk.bal_n": {"one": "{n} cella", "other": "{n} celle"},
+  "dk.bal_n": {
+   "one": "{n} cella",
+   "other": "{n} celle"
+  },
   "dk.bal_none": "nessuno",
   "dk.mod_v": "Tensione modulo",
   "dk.soc": "SOC (BMS)",
@@ -453,11 +530,30 @@
   "cal.next": "Mese successivo",
   "cal.tip": "Scarto fino a {sp} mV · cella più bassa {lo} V · stato di carica {a}–{b} %",
   "cal.ok": "Scarto < 200 mV",
-  "cal.ha": "solo cronologia HA"
+  "cal.ha": "solo cronologia HA",
+  "mm.title": "Min/max per cella",
+  "mm.off": "Off",
+  "mm.today": "Oggi",
+  "mm.24h": "24 h",
+  "mm.reset": "Dal reset",
+  "mm.reset_btn": "Azzera ora",
+  "mm.hint": "Rosso fino al valore minimo, giallo fino al valore attuale, verde fino al valore massimo nel periodo.",
+  "mm.lo": "Minimo",
+  "mm.cur": "ora",
+  "mm.hi": "Massimo",
+  "mm.p_today": "Min/max da mezzanotte",
+  "mm.p_24h": "Min/max delle ultime 24 h",
+  "mm.p_reset": "Min/max dal {when}",
+  "mm.p_replay": "Min/max del giorno riprodotto",
+  "mm.loading": "Caricamento min/max…",
+  "cell.mm": " · minimo {lo} V · massimo {hi} V"
  },
  "fr": {
   "title": "Cellules de batterie",
-  "title.towers": {"one": "{n} tour", "other": "{n} tours"},
+  "title.towers": {
+   "one": "{n} tour",
+   "other": "{n} tours"
+  },
   "no_data": "aucune donnée",
   "tower": "Tour {t}",
   "src.battery": "batterie",
@@ -488,7 +584,10 @@
   "mod.name": "Module {m}",
   "mod.name_tower": "Tour {t} · Module {m}",
   "mod.tip": "Touchez pour les détails : {name}",
-  "mi.sum": {"one": "Tension du module = somme de {n} cellule.", "other": "Tension du module = somme des {n} cellules."},
+  "mi.sum": {
+   "one": "Tension du module = somme de {n} cellule.",
+   "other": "Tension du module = somme des {n} cellules."
+  },
   "mi.soc_src": " SOC {soc} issu du BMS ({src}) – BYD ne fournit pas de SOC par module.",
   "mi.est": " Estimé ≈ {v} % : {why}.",
   "mi.est_none": " Estimation : {why}.",
@@ -504,7 +603,10 @@
   "bal.show_as": "Afficher l'équilibrage comme",
   "bal.dots": "Points",
   "bal.bars": "Barres",
-  "bal.count": {"one": "{n} cellule en cours d'équilibrage", "other": "{n} cellules en cours d'équilibrage"},
+  "bal.count": {
+   "one": "{n} cellule en cours d'équilibrage",
+   "other": "{n} cellules en cours d'équilibrage"
+  },
   "bal.none": "aucun équilibrage actif",
   "bal.unknown": "Équilibrage inconnu (capteur désactivé)",
   "bal.unknown_tip": "Dans byd_hvs, le capteur « Tower 1 Balancing Status » est désactivé par défaut – activez-le sous Appareils et services",
@@ -563,13 +665,19 @@
   "dlg.median_tower": "Médiane tour {v} V",
   "dlg.sel_hint": "Touchez une cellule pour les détails",
   "dlg.sel_ext": " · 24 h : min {min} V ({tmin}), max {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} sonde", "other": "{n} sondes"},
+  "dlg.sensors": {
+   "one": "{n} sonde",
+   "other": "{n} sondes"
+  },
   "dk.avg": "Ø tension",
   "dk.vs_all": "vs médiane globale",
   "dk.vs_tower": "vs médiane de la tour",
   "dk.delta": "Δ dans le module",
   "dk.bal": "Équilibrage",
-  "dk.bal_n": {"one": "{n} cellule", "other": "{n} cellules"},
+  "dk.bal_n": {
+   "one": "{n} cellule",
+   "other": "{n} cellules"
+  },
   "dk.bal_none": "aucun",
   "dk.mod_v": "Tension du module",
   "dk.soc": "SOC (BMS)",
@@ -605,11 +713,30 @@
   "cal.next": "Mois suivant",
   "cal.tip": "Écart jusqu'à {sp} mV · cellule la plus basse {lo} V · état de charge {a}–{b} %",
   "cal.ok": "Écart < 200 mV",
-  "cal.ha": "historique HA uniquement"
+  "cal.ha": "historique HA uniquement",
+  "mm.title": "Min/max par cellule",
+  "mm.off": "Désactivé",
+  "mm.today": "Aujourd'hui",
+  "mm.24h": "24 h",
+  "mm.reset": "Depuis la remise à zéro",
+  "mm.reset_btn": "Remettre à zéro",
+  "mm.hint": "Rouge jusqu'à la valeur minimale, jaune jusqu'à la valeur actuelle, vert jusqu'à la valeur maximale sur la période.",
+  "mm.lo": "Minimum",
+  "mm.cur": "maintenant",
+  "mm.hi": "Maximum",
+  "mm.p_today": "Min/max depuis minuit",
+  "mm.p_24h": "Min/max des dernières 24 h",
+  "mm.p_reset": "Min/max depuis le {when}",
+  "mm.p_replay": "Min/max du jour rejoué",
+  "mm.loading": "Chargement du min/max…",
+  "cell.mm": " · minimum {lo} V · maximum {hi} V"
  },
  "es": {
   "title": "Celdas de batería",
-  "title.towers": {"one": "{n} torre", "other": "{n} torres"},
+  "title.towers": {
+   "one": "{n} torre",
+   "other": "{n} torres"
+  },
   "no_data": "sin datos",
   "tower": "Torre {t}",
   "src.battery": "batería",
@@ -640,7 +767,10 @@
   "mod.name": "Módulo {m}",
   "mod.name_tower": "Torre {t} · Módulo {m}",
   "mod.tip": "Toque para ver detalles: {name}",
-  "mi.sum": {"one": "Tensión del módulo = suma de {n} celda.", "other": "Tensión del módulo = suma de las {n} celdas."},
+  "mi.sum": {
+   "one": "Tensión del módulo = suma de {n} celda.",
+   "other": "Tensión del módulo = suma de las {n} celdas."
+  },
   "mi.soc_src": " SOC {soc} del BMS ({src}) – BYD no proporciona SOC por módulo.",
   "mi.est": " Estimado ≈ {v} %: {why}.",
   "mi.est_none": " Estimación: {why}.",
@@ -656,7 +786,10 @@
   "bal.show_as": "Mostrar balanceo como",
   "bal.dots": "Puntos",
   "bal.bars": "Barras",
-  "bal.count": {"one": "{n} celda en balanceo", "other": "{n} celdas en balanceo"},
+  "bal.count": {
+   "one": "{n} celda en balanceo",
+   "other": "{n} celdas en balanceo"
+  },
   "bal.none": "sin balanceo activo",
   "bal.unknown": "Balanceo desconocido (sensor desactivado)",
   "bal.unknown_tip": "En byd_hvs, el sensor «Tower 1 Balancing Status» está desactivado por defecto – actívelo en Dispositivos y servicios",
@@ -715,13 +848,19 @@
   "dlg.median_tower": "Mediana de la torre {v} V",
   "dlg.sel_hint": "Toque una celda para ver detalles",
   "dlg.sel_ext": " · 24 h: mín. {min} V ({tmin}), máx. {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} sensor", "other": "{n} sensores"},
+  "dlg.sensors": {
+   "one": "{n} sensor",
+   "other": "{n} sensores"
+  },
   "dk.avg": "Ø tensión",
   "dk.vs_all": "vs. mediana global",
   "dk.vs_tower": "vs. mediana de la torre",
   "dk.delta": "Δ en el módulo",
   "dk.bal": "Balanceo",
-  "dk.bal_n": {"one": "{n} celda", "other": "{n} celdas"},
+  "dk.bal_n": {
+   "one": "{n} celda",
+   "other": "{n} celdas"
+  },
   "dk.bal_none": "ninguno",
   "dk.mod_v": "Tensión del módulo",
   "dk.soc": "SOC (BMS)",
@@ -757,11 +896,30 @@
   "cal.next": "Mes siguiente",
   "cal.tip": "Dispersión hasta {sp} mV · celda más baja {lo} V · estado de carga {a}–{b} %",
   "cal.ok": "Dispersión < 200 mV",
-  "cal.ha": "solo historial de HA"
+  "cal.ha": "solo historial de HA",
+  "mm.title": "Mín./máx. por celda",
+  "mm.off": "Apagado",
+  "mm.today": "Hoy",
+  "mm.24h": "24 h",
+  "mm.reset": "Desde el reinicio",
+  "mm.reset_btn": "Reiniciar ahora",
+  "mm.hint": "Rojo hasta el valor mínimo, amarillo hasta el valor actual, verde hasta el valor máximo del periodo.",
+  "mm.lo": "Mínimo",
+  "mm.cur": "ahora",
+  "mm.hi": "Máximo",
+  "mm.p_today": "Mín./máx. desde medianoche",
+  "mm.p_24h": "Mín./máx. de las últimas 24 h",
+  "mm.p_reset": "Mín./máx. desde {when}",
+  "mm.p_replay": "Mín./máx. del día reproducido",
+  "mm.loading": "Cargando mín./máx.…",
+  "cell.mm": " · mínimo {lo} V · máximo {hi} V"
  },
  "pt": {
   "title": "Células da bateria",
-  "title.towers": {"one": "{n} torre", "other": "{n} torres"},
+  "title.towers": {
+   "one": "{n} torre",
+   "other": "{n} torres"
+  },
   "no_data": "sem dados",
   "tower": "Torre {t}",
   "src.battery": "bateria",
@@ -792,7 +950,10 @@
   "mod.name": "Módulo {m}",
   "mod.name_tower": "Torre {t} · Módulo {m}",
   "mod.tip": "Toque para ver detalhes: {name}",
-  "mi.sum": {"one": "Tensão do módulo = soma de {n} célula.", "other": "Tensão do módulo = soma das {n} células."},
+  "mi.sum": {
+   "one": "Tensão do módulo = soma de {n} célula.",
+   "other": "Tensão do módulo = soma das {n} células."
+  },
   "mi.soc_src": " SOC {soc} do BMS ({src}) – a BYD não fornece SOC por módulo.",
   "mi.est": " Estimado ≈ {v} %: {why}.",
   "mi.est_none": " Estimativa: {why}.",
@@ -808,7 +969,10 @@
   "bal.show_as": "Mostrar balanceamento como",
   "bal.dots": "Pontos",
   "bal.bars": "Barras",
-  "bal.count": {"one": "{n} célula em balanceamento", "other": "{n} células em balanceamento"},
+  "bal.count": {
+   "one": "{n} célula em balanceamento",
+   "other": "{n} células em balanceamento"
+  },
   "bal.none": "nenhum balanceamento ativo",
   "bal.unknown": "Balanceamento desconhecido (sensor desligado)",
   "bal.unknown_tip": "Na byd_hvs, o sensor «Tower 1 Balancing Status» está desativado por predefinição – ative-o em Dispositivos e serviços",
@@ -867,13 +1031,19 @@
   "dlg.median_tower": "Mediana da torre {v} V",
   "dlg.sel_hint": "Toque numa célula para ver detalhes",
   "dlg.sel_ext": " · 24 h: mín. {min} V ({tmin}), máx. {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} sensor", "other": "{n} sensores"},
+  "dlg.sensors": {
+   "one": "{n} sensor",
+   "other": "{n} sensores"
+  },
   "dk.avg": "Ø tensão",
   "dk.vs_all": "vs. mediana global",
   "dk.vs_tower": "vs. mediana da torre",
   "dk.delta": "Δ no módulo",
   "dk.bal": "Balanceamento",
-  "dk.bal_n": {"one": "{n} célula", "other": "{n} células"},
+  "dk.bal_n": {
+   "one": "{n} célula",
+   "other": "{n} células"
+  },
   "dk.bal_none": "nenhum",
   "dk.mod_v": "Tensão do módulo",
   "dk.soc": "SOC (BMS)",
@@ -909,11 +1079,32 @@
   "cal.next": "Mês seguinte",
   "cal.tip": "Dispersão até {sp} mV · célula mais baixa {lo} V · estado de carga {a}–{b} %",
   "cal.ok": "Dispersão < 200 mV",
-  "cal.ha": "só histórico do HA"
+  "cal.ha": "só histórico do HA",
+  "mm.title": "Mín./máx. por célula",
+  "mm.off": "Desligado",
+  "mm.today": "Hoje",
+  "mm.24h": "24 h",
+  "mm.reset": "Desde a reposição",
+  "mm.reset_btn": "Repor agora",
+  "mm.hint": "Vermelho até ao valor mínimo, amarelo até ao valor atual, verde até ao valor máximo no período.",
+  "mm.lo": "Mínimo",
+  "mm.cur": "agora",
+  "mm.hi": "Máximo",
+  "mm.p_today": "Mín./máx. desde a meia-noite",
+  "mm.p_24h": "Mín./máx. das últimas 24 h",
+  "mm.p_reset": "Mín./máx. desde {when}",
+  "mm.p_replay": "Mín./máx. do dia reproduzido",
+  "mm.loading": "A carregar mín./máx.…",
+  "cell.mm": " · mínimo {lo} V · máximo {hi} V"
  },
  "cs": {
   "title": "Články baterie",
-  "title.towers": {"one": "{n} věž", "few": "{n} věže", "many": "{n} věže", "other": "{n} věží"},
+  "title.towers": {
+   "one": "{n} věž",
+   "few": "{n} věže",
+   "many": "{n} věže",
+   "other": "{n} věží"
+  },
   "no_data": "žádná data",
   "tower": "Věž {t}",
   "src.battery": "baterie",
@@ -944,7 +1135,12 @@
   "mod.name": "Modul {m}",
   "mod.name_tower": "Věž {t} · Modul {m}",
   "mod.tip": "Klepnutím zobrazíte detail: {name}",
-  "mi.sum": {"one": "Napětí modulu = součet {n} článku.", "few": "Napětí modulu = součet {n} článků.", "many": "Napětí modulu = součet {n} článku.", "other": "Napětí modulu = součet {n} článků."},
+  "mi.sum": {
+   "one": "Napětí modulu = součet {n} článku.",
+   "few": "Napětí modulu = součet {n} článků.",
+   "many": "Napětí modulu = součet {n} článku.",
+   "other": "Napětí modulu = součet {n} článků."
+  },
   "mi.soc_src": " SOC {soc} z BMS ({src}) – BYD neposkytuje SOC pro jednotlivé moduly.",
   "mi.est": " Odhadem ≈ {v} %: {why}.",
   "mi.est_none": " Odhad: {why}.",
@@ -960,7 +1156,12 @@
   "bal.show_as": "Zobrazit vyrovnávání jako",
   "bal.dots": "Tečky",
   "bal.bars": "Pruhy",
-  "bal.count": {"one": "{n} článek se vyrovnává", "few": "{n} články se vyrovnávají", "many": "{n} článku se vyrovnává", "other": "{n} článků se vyrovnává"},
+  "bal.count": {
+   "one": "{n} článek se vyrovnává",
+   "few": "{n} články se vyrovnávají",
+   "many": "{n} článku se vyrovnává",
+   "other": "{n} článků se vyrovnává"
+  },
   "bal.none": "žádné vyrovnávání neprobíhá",
   "bal.unknown": "Vyrovnávání neznámé (senzor vypnutý)",
   "bal.unknown_tip": "V byd_hvs je senzor „Tower 1 Balancing Status“ ve výchozím stavu zakázán – povolte jej v Zařízení a služby",
@@ -1019,13 +1220,23 @@
   "dlg.median_tower": "Medián věže {v} V",
   "dlg.sel_hint": "Klepnutím na článek zobrazíte podrobnosti",
   "dlg.sel_ext": " · 24 h: min {min} V ({tmin}), max {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} čidlo", "few": "{n} čidla", "many": "{n} čidla", "other": "{n} čidel"},
+  "dlg.sensors": {
+   "one": "{n} čidlo",
+   "few": "{n} čidla",
+   "many": "{n} čidla",
+   "other": "{n} čidel"
+  },
   "dk.avg": "Ø napětí",
   "dk.vs_all": "od mediánu všech článků",
   "dk.vs_tower": "od mediánu věže",
   "dk.delta": "Δ v modulu",
   "dk.bal": "Vyrovnávání",
-  "dk.bal_n": {"one": "{n} článek", "few": "{n} články", "many": "{n} článku", "other": "{n} článků"},
+  "dk.bal_n": {
+   "one": "{n} článek",
+   "few": "{n} články",
+   "many": "{n} článku",
+   "other": "{n} článků"
+  },
   "dk.bal_none": "žádné",
   "dk.mod_v": "Napětí modulu",
   "dk.soc": "SOC (BMS)",
@@ -1061,11 +1272,32 @@
   "cal.next": "Následující měsíc",
   "cal.tip": "Rozpětí až {sp} mV · nejnižší článek {lo} V · stav nabití {a}–{b} %",
   "cal.ok": "Rozpětí < 200 mV",
-  "cal.ha": "jen historie HA"
+  "cal.ha": "jen historie HA",
+  "mm.title": "Min./max. pro článek",
+  "mm.off": "Vypnuto",
+  "mm.today": "Dnes",
+  "mm.24h": "24 h",
+  "mm.reset": "Od vynulování",
+  "mm.reset_btn": "Vynulovat teď",
+  "mm.hint": "Červeně do nejnižší hodnoty, žlutě do aktuální hodnoty, zeleně do nejvyšší hodnoty v období.",
+  "mm.lo": "Minimum",
+  "mm.cur": "teď",
+  "mm.hi": "Maximum",
+  "mm.p_today": "Min./max. od půlnoci",
+  "mm.p_24h": "Min./max. za posledních 24 h",
+  "mm.p_reset": "Min./max. od {when}",
+  "mm.p_replay": "Min./max. přehrávaného dne",
+  "mm.loading": "Načítá se min./max.…",
+  "cell.mm": " · minimum {lo} V · maximum {hi} V"
  },
  "pl": {
   "title": "Ogniwa baterii",
-  "title.towers": {"one": "{n} wieża", "few": "{n} wieże", "many": "{n} wież", "other": "{n} wieży"},
+  "title.towers": {
+   "one": "{n} wieża",
+   "few": "{n} wieże",
+   "many": "{n} wież",
+   "other": "{n} wieży"
+  },
   "no_data": "brak danych",
   "tower": "Wieża {t}",
   "src.battery": "bateria",
@@ -1096,7 +1328,12 @@
   "mod.name": "Moduł {m}",
   "mod.name_tower": "Wieża {t} · Moduł {m}",
   "mod.tip": "Dotknij, aby zobaczyć szczegóły: {name}",
-  "mi.sum": {"one": "Napięcie modułu = suma {n} ogniwa.", "few": "Napięcie modułu = suma {n} ogniw.", "many": "Napięcie modułu = suma {n} ogniw.", "other": "Napięcie modułu = suma {n} ogniwa."},
+  "mi.sum": {
+   "one": "Napięcie modułu = suma {n} ogniwa.",
+   "few": "Napięcie modułu = suma {n} ogniw.",
+   "many": "Napięcie modułu = suma {n} ogniw.",
+   "other": "Napięcie modułu = suma {n} ogniwa."
+  },
   "mi.soc_src": " SOC {soc} z BMS ({src}) – BYD nie podaje SOC dla poszczególnych modułów.",
   "mi.est": " Szacunkowo ≈ {v} %: {why}.",
   "mi.est_none": " Szacunek: {why}.",
@@ -1112,7 +1349,12 @@
   "bal.show_as": "Pokaż balansowanie jako",
   "bal.dots": "Kropki",
   "bal.bars": "Paski",
-  "bal.count": {"one": "{n} ogniwo jest balansowane", "few": "{n} ogniwa są balansowane", "many": "{n} ogniw jest balansowanych", "other": "{n} ogniwa jest balansowane"},
+  "bal.count": {
+   "one": "{n} ogniwo jest balansowane",
+   "few": "{n} ogniwa są balansowane",
+   "many": "{n} ogniw jest balansowanych",
+   "other": "{n} ogniwa jest balansowane"
+  },
   "bal.none": "brak aktywnego balansowania",
   "bal.unknown": "Balansowanie nieznane (czujnik wyłączony)",
   "bal.unknown_tip": "W byd_hvs czujnik „Tower 1 Balancing Status” jest domyślnie wyłączony – włącz go w Urządzenia oraz usługi",
@@ -1171,13 +1413,23 @@
   "dlg.median_tower": "Mediana wieży {v} V",
   "dlg.sel_hint": "Dotknij ogniwa, aby zobaczyć szczegóły",
   "dlg.sel_ext": " · 24 h: min. {min} V ({tmin}), maks. {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} czujnik", "few": "{n} czujniki", "many": "{n} czujników", "other": "{n} czujnika"},
+  "dlg.sensors": {
+   "one": "{n} czujnik",
+   "few": "{n} czujniki",
+   "many": "{n} czujników",
+   "other": "{n} czujnika"
+  },
   "dk.avg": "Ø napięcie",
   "dk.vs_all": "względem mediany ogólnej",
   "dk.vs_tower": "względem mediany wieży",
   "dk.delta": "Δ w module",
   "dk.bal": "Balansowanie",
-  "dk.bal_n": {"one": "{n} ogniwo", "few": "{n} ogniwa", "many": "{n} ogniw", "other": "{n} ogniwa"},
+  "dk.bal_n": {
+   "one": "{n} ogniwo",
+   "few": "{n} ogniwa",
+   "many": "{n} ogniw",
+   "other": "{n} ogniwa"
+  },
   "dk.bal_none": "brak",
   "dk.mod_v": "Napięcie modułu",
   "dk.soc": "SOC (BMS)",
@@ -1213,11 +1465,32 @@
   "cal.next": "Następny miesiąc",
   "cal.tip": "Rozrzut do {sp} mV · najniższe ogniwo {lo} V · stan naładowania {a}–{b} %",
   "cal.ok": "Rozrzut < 200 mV",
-  "cal.ha": "tylko historia HA"
+  "cal.ha": "tylko historia HA",
+  "mm.title": "Min./maks. na ogniwo",
+  "mm.off": "Wył.",
+  "mm.today": "Dziś",
+  "mm.24h": "24 h",
+  "mm.reset": "Od resetu",
+  "mm.reset_btn": "Resetuj teraz",
+  "mm.hint": "Czerwony do wartości minimalnej, żółty do bieżącej, zielony do maksymalnej w okresie.",
+  "mm.lo": "Minimum",
+  "mm.cur": "teraz",
+  "mm.hi": "Maksimum",
+  "mm.p_today": "Min./maks. od północy",
+  "mm.p_24h": "Min./maks. z ostatnich 24 h",
+  "mm.p_reset": "Min./maks. od {when}",
+  "mm.p_replay": "Min./maks. odtwarzanego dnia",
+  "mm.loading": "Wczytywanie min./maks.…",
+  "cell.mm": " · minimum {lo} V · maksimum {hi} V"
  },
  "sl": {
   "title": "Celice baterije",
-  "title.towers": {"one": "{n} stolp", "two": "{n} stolpa", "few": "{n} stolpi", "other": "{n} stolpov"},
+  "title.towers": {
+   "one": "{n} stolp",
+   "two": "{n} stolpa",
+   "few": "{n} stolpi",
+   "other": "{n} stolpov"
+  },
   "no_data": "ni podatkov",
   "tower": "Stolp {t}",
   "src.battery": "baterija",
@@ -1248,7 +1521,12 @@
   "mod.name": "Modul {m}",
   "mod.name_tower": "Stolp {t} · Modul {m}",
   "mod.tip": "Tapnite za podrobnosti: {name}",
-  "mi.sum": {"one": "Napetost modula = vsota {n} celice.", "two": "Napetost modula = vsota {n} celic.", "few": "Napetost modula = vsota {n} celic.", "other": "Napetost modula = vsota {n} celic."},
+  "mi.sum": {
+   "one": "Napetost modula = vsota {n} celice.",
+   "two": "Napetost modula = vsota {n} celic.",
+   "few": "Napetost modula = vsota {n} celic.",
+   "other": "Napetost modula = vsota {n} celic."
+  },
   "mi.soc_src": " SOC {soc} iz BMS ({src}) – BYD ne posreduje SOC za posamezne module.",
   "mi.est": " Ocena ≈ {v} %: {why}.",
   "mi.est_none": " Ocena: {why}.",
@@ -1264,7 +1542,12 @@
   "bal.show_as": "Prikaži uravnoteženje kot",
   "bal.dots": "Pike",
   "bal.bars": "Stolpci",
-  "bal.count": {"one": "{n} celica se uravnotežuje", "two": "{n} celici se uravnotežujeta", "few": "{n} celice se uravnotežujejo", "other": "{n} celic se uravnotežuje"},
+  "bal.count": {
+   "one": "{n} celica se uravnotežuje",
+   "two": "{n} celici se uravnotežujeta",
+   "few": "{n} celice se uravnotežujejo",
+   "other": "{n} celic se uravnotežuje"
+  },
   "bal.none": "uravnoteženje ni aktivno",
   "bal.unknown": "Uravnoteženje neznano (senzor izklopljen)",
   "bal.unknown_tip": "V byd_hvs je senzor „Tower 1 Balancing Status“ privzeto onemogočen – omogočite ga v Naprave in storitve",
@@ -1323,13 +1606,23 @@
   "dlg.median_tower": "Mediana stolpa {v} V",
   "dlg.sel_hint": "Tapnite celico za podrobnosti",
   "dlg.sel_ext": " · 24 h: min. {min} V ({tmin}), maks. {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} tipalo", "two": "{n} tipali", "few": "{n} tipala", "other": "{n} tipal"},
+  "dlg.sensors": {
+   "one": "{n} tipalo",
+   "two": "{n} tipali",
+   "few": "{n} tipala",
+   "other": "{n} tipal"
+  },
   "dk.avg": "Ø napetost",
   "dk.vs_all": "glede na mediano vseh celic",
   "dk.vs_tower": "glede na mediano stolpa",
   "dk.delta": "Δ v modulu",
   "dk.bal": "Uravnoteženje",
-  "dk.bal_n": {"one": "{n} celica", "two": "{n} celici", "few": "{n} celice", "other": "{n} celic"},
+  "dk.bal_n": {
+   "one": "{n} celica",
+   "two": "{n} celici",
+   "few": "{n} celice",
+   "other": "{n} celic"
+  },
   "dk.bal_none": "brez",
   "dk.mod_v": "Napetost modula",
   "dk.soc": "SOC (BMS)",
@@ -1365,11 +1658,31 @@
   "cal.next": "Naslednji mesec",
   "cal.tip": "Razpon do {sp} mV · najnižja celica {lo} V · stanje napolnjenosti {a}–{b} %",
   "cal.ok": "Razpon < 200 mV",
-  "cal.ha": "samo zgodovina HA"
+  "cal.ha": "samo zgodovina HA",
+  "mm.title": "Min./maks. na celico",
+  "mm.off": "Izklop",
+  "mm.today": "Danes",
+  "mm.24h": "24 h",
+  "mm.reset": "Od ponastavitve",
+  "mm.reset_btn": "Ponastavi zdaj",
+  "mm.hint": "Rdeče do najnižje vrednosti, rumeno do trenutne vrednosti, zeleno do najvišje vrednosti v obdobju.",
+  "mm.lo": "Najnižja",
+  "mm.cur": "zdaj",
+  "mm.hi": "Najvišja",
+  "mm.p_today": "Min./maks. od polnoči",
+  "mm.p_24h": "Min./maks. zadnjih 24 h",
+  "mm.p_reset": "Min./maks. od {when}",
+  "mm.p_replay": "Min./maks. predvajanega dne",
+  "mm.loading": "Nalaganje min./maks.…",
+  "cell.mm": " · najnižja {lo} V · najvišja {hi} V"
  },
  "hr": {
   "title": "Ćelije baterije",
-  "title.towers": {"one": "{n} toranj", "few": "{n} tornja", "other": "{n} tornjeva"},
+  "title.towers": {
+   "one": "{n} toranj",
+   "few": "{n} tornja",
+   "other": "{n} tornjeva"
+  },
   "no_data": "nema podataka",
   "tower": "Toranj {t}",
   "src.battery": "baterija",
@@ -1400,7 +1713,11 @@
   "mod.name": "Modul {m}",
   "mod.name_tower": "Toranj {t} · Modul {m}",
   "mod.tip": "Dodirnite za detalje: {name}",
-  "mi.sum": {"one": "Napon modula = zbroj {n} ćelije.", "few": "Napon modula = zbroj {n} ćelije.", "other": "Napon modula = zbroj {n} ćelija."},
+  "mi.sum": {
+   "one": "Napon modula = zbroj {n} ćelije.",
+   "few": "Napon modula = zbroj {n} ćelije.",
+   "other": "Napon modula = zbroj {n} ćelija."
+  },
   "mi.soc_src": " SOC {soc} iz BMS-a ({src}) – BYD ne daje SOC za pojedine module.",
   "mi.est": " Procjena ≈ {v} %: {why}.",
   "mi.est_none": " Procjena: {why}.",
@@ -1416,7 +1733,11 @@
   "bal.show_as": "Prikaži balansiranje kao",
   "bal.dots": "Točke",
   "bal.bars": "Stupci",
-  "bal.count": {"one": "{n} ćelija se balansira", "few": "{n} ćelije se balansiraju", "other": "{n} ćelija se balansira"},
+  "bal.count": {
+   "one": "{n} ćelija se balansira",
+   "few": "{n} ćelije se balansiraju",
+   "other": "{n} ćelija se balansira"
+  },
   "bal.none": "nema aktivnog balansiranja",
   "bal.unknown": "Balansiranje nepoznato (senzor isključen)",
   "bal.unknown_tip": "U byd_hvs je senzor „Tower 1 Balancing Status” prema zadanim postavkama onemogućen – omogućite ga pod Uređaji i usluge",
@@ -1475,13 +1796,21 @@
   "dlg.median_tower": "Medijan tornja {v} V",
   "dlg.sel_hint": "Dodirnite ćeliju za detalje",
   "dlg.sel_ext": " · 24 h: min. {min} V ({tmin}), maks. {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} senzor", "few": "{n} senzora", "other": "{n} senzora"},
+  "dlg.sensors": {
+   "one": "{n} senzor",
+   "few": "{n} senzora",
+   "other": "{n} senzora"
+  },
   "dk.avg": "Ø napon",
   "dk.vs_all": "prema medijanu svih ćelija",
   "dk.vs_tower": "prema medijanu tornja",
   "dk.delta": "Δ u modulu",
   "dk.bal": "Balansiranje",
-  "dk.bal_n": {"one": "{n} ćelija", "few": "{n} ćelije", "other": "{n} ćelija"},
+  "dk.bal_n": {
+   "one": "{n} ćelija",
+   "few": "{n} ćelije",
+   "other": "{n} ćelija"
+  },
   "dk.bal_none": "nema",
   "dk.mod_v": "Napon modula",
   "dk.soc": "SOC (BMS)",
@@ -1517,11 +1846,32 @@
   "cal.next": "Sljedeći mjesec",
   "cal.tip": "Raspon do {sp} mV · najniža ćelija {lo} V · stanje napunjenosti {a}–{b} %",
   "cal.ok": "Raspon < 200 mV",
-  "cal.ha": "samo povijest HA"
+  "cal.ha": "samo povijest HA",
+  "mm.title": "Min./maks. po ćeliji",
+  "mm.off": "Isklj.",
+  "mm.today": "Danas",
+  "mm.24h": "24 h",
+  "mm.reset": "Od poništavanja",
+  "mm.reset_btn": "Poništi sada",
+  "mm.hint": "Crveno do najniže vrijednosti, žuto do trenutne vrijednosti, zeleno do najviše vrijednosti u razdoblju.",
+  "mm.lo": "Najniža",
+  "mm.cur": "sada",
+  "mm.hi": "Najviša",
+  "mm.p_today": "Min./maks. od ponoći",
+  "mm.p_24h": "Min./maks. zadnjih 24 h",
+  "mm.p_reset": "Min./maks. od {when}",
+  "mm.p_replay": "Min./maks. reproduciranog dana",
+  "mm.loading": "Učitavanje min./maks.…",
+  "cell.mm": " · najniža {lo} V · najviša {hi} V"
  },
  "sk": {
   "title": "Články batérie",
-  "title.towers": {"one": "{n} veža", "few": "{n} veže", "many": "{n} veže", "other": "{n} veží"},
+  "title.towers": {
+   "one": "{n} veža",
+   "few": "{n} veže",
+   "many": "{n} veže",
+   "other": "{n} veží"
+  },
   "no_data": "žiadne údaje",
   "tower": "Veža {t}",
   "src.battery": "batéria",
@@ -1552,7 +1902,12 @@
   "mod.name": "Modul {m}",
   "mod.name_tower": "Veža {t} · Modul {m}",
   "mod.tip": "Ťuknutím zobrazíte detail: {name}",
-  "mi.sum": {"one": "Napätie modulu = súčet {n} článku.", "few": "Napätie modulu = súčet {n} článkov.", "many": "Napätie modulu = súčet {n} článku.", "other": "Napätie modulu = súčet {n} článkov."},
+  "mi.sum": {
+   "one": "Napätie modulu = súčet {n} článku.",
+   "few": "Napätie modulu = súčet {n} článkov.",
+   "many": "Napätie modulu = súčet {n} článku.",
+   "other": "Napätie modulu = súčet {n} článkov."
+  },
   "mi.soc_src": " SOC {soc} z BMS ({src}) – BYD neposkytuje SOC pre jednotlivé moduly.",
   "mi.est": " Odhadom ≈ {v} %: {why}.",
   "mi.est_none": " Odhad: {why}.",
@@ -1568,7 +1923,12 @@
   "bal.show_as": "Zobraziť vyrovnávanie ako",
   "bal.dots": "Bodky",
   "bal.bars": "Pruhy",
-  "bal.count": {"one": "{n} článok sa vyrovnáva", "few": "{n} články sa vyrovnávajú", "many": "{n} článku sa vyrovnáva", "other": "{n} článkov sa vyrovnáva"},
+  "bal.count": {
+   "one": "{n} článok sa vyrovnáva",
+   "few": "{n} články sa vyrovnávajú",
+   "many": "{n} článku sa vyrovnáva",
+   "other": "{n} článkov sa vyrovnáva"
+  },
   "bal.none": "žiadne vyrovnávanie neprebieha",
   "bal.unknown": "Vyrovnávanie neznáme (senzor vypnutý)",
   "bal.unknown_tip": "V byd_hvs je senzor „Tower 1 Balancing Status“ predvolene zakázaný – povoľte ho v Zariadenia a služby",
@@ -1627,13 +1987,23 @@
   "dlg.median_tower": "Medián veže {v} V",
   "dlg.sel_hint": "Ťuknutím na článok zobrazíte podrobnosti",
   "dlg.sel_ext": " · 24 h: min {min} V ({tmin}), max {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} snímač", "few": "{n} snímače", "many": "{n} snímača", "other": "{n} snímačov"},
+  "dlg.sensors": {
+   "one": "{n} snímač",
+   "few": "{n} snímače",
+   "many": "{n} snímača",
+   "other": "{n} snímačov"
+  },
   "dk.avg": "Ø napätie",
   "dk.vs_all": "od mediánu všetkých článkov",
   "dk.vs_tower": "od mediánu veže",
   "dk.delta": "Δ v module",
   "dk.bal": "Vyrovnávanie",
-  "dk.bal_n": {"one": "{n} článok", "few": "{n} články", "many": "{n} článku", "other": "{n} článkov"},
+  "dk.bal_n": {
+   "one": "{n} článok",
+   "few": "{n} články",
+   "many": "{n} článku",
+   "other": "{n} článkov"
+  },
   "dk.bal_none": "žiadne",
   "dk.mod_v": "Napätie modulu",
   "dk.soc": "SOC (BMS)",
@@ -1669,11 +2039,30 @@
   "cal.next": "Nasledujúci mesiac",
   "cal.tip": "Rozpätie do {sp} mV · najnižší článok {lo} V · stav nabitia {a}–{b} %",
   "cal.ok": "Rozpätie < 200 mV",
-  "cal.ha": "len história HA"
+  "cal.ha": "len história HA",
+  "mm.title": "Min./max. na článok",
+  "mm.off": "Vypnuté",
+  "mm.today": "Dnes",
+  "mm.24h": "24 h",
+  "mm.reset": "Od vynulovania",
+  "mm.reset_btn": "Vynulovať teraz",
+  "mm.hint": "Červenou po najnižšiu hodnotu, žltou po aktuálnu hodnotu, zelenou po najvyššiu hodnotu v období.",
+  "mm.lo": "Minimum",
+  "mm.cur": "teraz",
+  "mm.hi": "Maximum",
+  "mm.p_today": "Min./max. od polnoci",
+  "mm.p_24h": "Min./max. za posledných 24 h",
+  "mm.p_reset": "Min./max. od {when}",
+  "mm.p_replay": "Min./max. prehrávaného dňa",
+  "mm.loading": "Načítava sa min./max.…",
+  "cell.mm": " · minimum {lo} V · maximum {hi} V"
  },
  "nl": {
   "title": "Batterijcellen",
-  "title.towers": {"one": "{n} toren", "other": "{n} torens"},
+  "title.towers": {
+   "one": "{n} toren",
+   "other": "{n} torens"
+  },
   "no_data": "geen gegevens",
   "tower": "Toren {t}",
   "src.battery": "batterij",
@@ -1704,7 +2093,10 @@
   "mod.name": "Module {m}",
   "mod.name_tower": "Toren {t} · Module {m}",
   "mod.tip": "Tik voor details: {name}",
-  "mi.sum": {"one": "Modulespanning = som van {n} cel.", "other": "Modulespanning = som van de {n} cellen."},
+  "mi.sum": {
+   "one": "Modulespanning = som van {n} cel.",
+   "other": "Modulespanning = som van de {n} cellen."
+  },
   "mi.soc_src": " SOC {soc} van het BMS ({src}) – BYD levert geen SOC per module.",
   "mi.est": " Geschat ≈ {v} %: {why}.",
   "mi.est_none": " Schatting: {why}.",
@@ -1720,7 +2112,10 @@
   "bal.show_as": "Balancering tonen als",
   "bal.dots": "Punten",
   "bal.bars": "Balken",
-  "bal.count": {"one": "{n} cel wordt gebalanceerd", "other": "{n} cellen worden gebalanceerd"},
+  "bal.count": {
+   "one": "{n} cel wordt gebalanceerd",
+   "other": "{n} cellen worden gebalanceerd"
+  },
   "bal.none": "geen balancering actief",
   "bal.unknown": "Balancering onbekend (sensor uit)",
   "bal.unknown_tip": "In byd_hvs is de sensor “Tower 1 Balancing Status” standaard uitgeschakeld – schakel hem in onder Apparaten en diensten",
@@ -1779,13 +2174,19 @@
   "dlg.median_tower": "Mediaan toren {v} V",
   "dlg.sel_hint": "Tik op een cel voor details",
   "dlg.sel_ext": " · 24 h: min {min} V ({tmin}), max {max} V ({tmax})",
-  "dlg.sensors": {"one": "{n} sensor", "other": "{n} sensoren"},
+  "dlg.sensors": {
+   "one": "{n} sensor",
+   "other": "{n} sensoren"
+  },
   "dk.avg": "Ø spanning",
   "dk.vs_all": "t.o.v. mediaan alle cellen",
   "dk.vs_tower": "t.o.v. mediaan toren",
   "dk.delta": "Δ in module",
   "dk.bal": "Balancering",
-  "dk.bal_n": {"one": "{n} cel", "other": "{n} cellen"},
+  "dk.bal_n": {
+   "one": "{n} cel",
+   "other": "{n} cellen"
+  },
   "dk.bal_none": "geen",
   "dk.mod_v": "Modulespanning",
   "dk.soc": "SOC (BMS)",
@@ -1821,6 +2222,22 @@
   "cal.next": "Volgende maand",
   "cal.tip": "Spreiding tot {sp} mV · laagste cel {lo} V · laadtoestand {a}–{b} %",
   "cal.ok": "Spreiding < 200 mV",
-  "cal.ha": "alleen HA-geschiedenis"
+  "cal.ha": "alleen HA-geschiedenis",
+  "mm.title": "Min/max per cel",
+  "mm.off": "Uit",
+  "mm.today": "Vandaag",
+  "mm.24h": "24 u",
+  "mm.reset": "Sinds reset",
+  "mm.reset_btn": "Nu resetten",
+  "mm.hint": "Rood tot de laagste waarde, geel tot de huidige waarde, groen tot de hoogste waarde in de periode.",
+  "mm.lo": "Laagste",
+  "mm.cur": "nu",
+  "mm.hi": "Hoogste",
+  "mm.p_today": "Min/max sinds middernacht",
+  "mm.p_24h": "Min/max van de laatste 24 u",
+  "mm.p_reset": "Min/max sinds {when}",
+  "mm.p_replay": "Min/max van de afgespeelde dag",
+  "mm.loading": "Min/max wordt geladen…",
+  "cell.mm": " · laagste {lo} V · hoogste {hi} V"
  }
 }
