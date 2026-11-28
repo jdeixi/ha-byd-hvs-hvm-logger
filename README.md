@@ -3,10 +3,11 @@
 Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1–3 Türme).
 
 - **Akku-Zellen-Karte:** jede einzelne Zelle je Modul, Modulspannung und SOC, Ausgleich, Trend der schwächsten
-  Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen, wählbare Skala
+  Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen, wählbare Skala, Min/Max je Zelle, BMS-Ereignislog
 - **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv** und ein **Importer** für die Tageslogs des
   „BYD-Logger mit Ladeleistungsbegrenzung“
-- optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Lade-Bremse (Zellschutz)
+- optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
+  einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Lade-Bremse (Zellschutz)
   und Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen)
 - dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
 
@@ -40,8 +41,8 @@ importer for BYD-Logger day logs, optional Fronius GEN24 battery control/charge 
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
 | Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern |
-| BMS-Log (optional) | `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS jede Nacht direkt aus dem Akku in eine SQLite-Datenbank; Sensor „letzte SOC-Kalibrierung“ |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Lade-Bremse, Kalibrierhilfe (nur GEN24 mit fronius_modbus) |
+| BMS-Log (optional) | `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS täglich direkt aus dem Akku in eine SQLite-Datenbank; Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Lade-Bremse, Kalibrierhilfe (nur GEN24 mit fronius_modbus) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
 
 ## 1. Voraussetzung: Integration byd_hvs
@@ -108,6 +109,7 @@ trend:
 | `guides` | `[2.8]` + Lade-Bremse | Hilfslinien bei fester Skala (Volt); `false` = keine |
 | `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
 | `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“) |
+| `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor, url }` für andere Namen, `false` = aus |
 | `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
 | `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge` |
 | `poll_options` / `poll_min` | 5…60 / 10 | Auswahl im Admin-Knopf „Abfrage“ (ändert das Intervall von byd_hvs) |
@@ -141,6 +143,10 @@ trend:
   Trend-Markierung und Detailfenster zeigen dann diesen Zeitpunkt; ein Punkt im Trend öffnet seinen Tag.
   Ohne Archiv reicht die Wiedergabe so weit zurück, wie der HA-Verlauf Daten hält (meist 10 Tage); ältere Tage
   kommen aus dem Tagesarchiv (Schritt 7). Wer keins einrichtet, setzt `archive: false`.
+- **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a): Ereignislog des Akkus in einem Fenster – oben letzte
+  SOC-Feinkalibrierung, letzter Fehler, Abweichung der Akku-Uhr, letzter Lesevorgang; darunter die Ereignisse nach
+  Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/30/90 Tage, alles).
+  Eintrag antippen zeigt die Rohbytes.
 - Admins sehen unten „⏱ Abfrage“: ändert das Abfrageintervall von byd_hvs (die Integration lädt dann neu).
 
 ## 4. Kennzahl-Sensoren
@@ -226,13 +232,18 @@ Zeitzone werden erkannt. Voraussetzung: Standard-Datenbank SQLite.
 
 Für die Zeit vor HA: `byd_log_import.py --archiv` (Schritt 6) macht dasselbe aus den Logger-Tageslogs.
 
-## 8. Fronius GEN24: Akku-Steuerung und Lade-Bremse (optional)
+## 8. Fronius GEN24: Akku-Steuerung, Laden & Halten und Lade-Bremse (optional)
 
 Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_modbus**. Anleitung in
 [`fronius-gen24/README.md`](fronius-gen24/README.md):
 - **Akku-Steuerung** (`custom:akku-steuerung-card` + Blueprint `fronius_akku_steuerung.yaml`): Laden aus dem Netz
   mit Leistung, Ziel-Ladestand und Höchstdauer; endet selbst und stellt auf Automatik zurück. Leistungen auch in C
   („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität).
+- **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, optional): Akku auf das Ziel laden und bis zu einer
+  Uhrzeit halten – z. B. wenn der Netzbetreiber eine Abschaltung ankündigt. Gehalten wird über die Notstromreserve
+  des Wechselrichters: Am Netz entlädt sich der Akku nicht darunter, bei einem Stromausfall gibt der Wechselrichter
+  ihn selbst frei – auch ohne Home Assistant (dafür ist die Reserve da; vor dem Ernstfall testen). Danach stellt die Automation die alte Reserve wieder her. Braucht
+  eingerichteten Notstrom und fronius_modbus mit Web-Zugang; vor dem Ernstfall testen (Anleitung in der Fronius-Datei).
 - **Lade-Bremse** (Blueprint `fronius_akku_lade_bremse.yaml`): erreicht die höchste Zelle beim Laden den
   Startwert (z. B. 3,45 V), senkt HA die PV-Ladeleistung in 20-%-Schritten, nie unter eine Mindestleistung – wie
   die Ladeleistungsbegrenzung des BYD-Loggers. Erst mit „Nur beobachten“ testen.
@@ -254,12 +265,18 @@ python3 byd_bmslog.py read --host 192.168.1.50   # direkt aus dem Akku (Turm 1; 
 python3 byd_bmslog.py import bmslog.xls          # Export einlesen (beliebig oft, auch ältere Exporte)
 python3 byd_bmslog.py info                       # Zeitraum, Ereignisarten, letzte SOC-Feinkalibrierungen
 python3 byd_bmslog.py ha                         # eine Zeile JSON für den Sensor
+python3 byd_bmslog.py export                     # Ereignisliste für den Knopf „BMS-Log“ der Akku-Zellen-Karte
 ```
 
 - **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest täglich um 20:00 höchstens 500 Einträge (~5 min) und liefert
   `sensor.akku_letzte_kalibrierung_bms` – Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS, als Attribute SOC
   vorher/nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler, Versatz der Akku-Uhr,
   Ergebnis des letzten Laufs. Einbau steht in der Datei.
+- **Ansehen:** Knopf „BMS-Log“ in der Akku-Zellen-Karte. Dafür schreibt das Skript (Option `--json-out`, im Paket schon
+  gesetzt) stündlich und nach jedem Lesen `/config/www/byd-bmslog/ereignisse.json`: alle Ereignisse der letzten 90 Tage,
+  dazu Feinkalibrierungen, Fehler, Ein/Aus und Firmware aus dem ganzen Log (~0,5 MB). Dateien unter `/config/www` sind
+  ohne Anmeldung abrufbar (`/local/…`) – drin stehen nur Akku-Ereignisse; wer das nicht will, lässt `--json-out` weg.
+  Von Hand: `byd_bmslog.py export --out … --days 90`.
 - **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
   dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
 - **BMS schonen:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt

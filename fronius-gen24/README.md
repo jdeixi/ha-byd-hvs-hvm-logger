@@ -1,12 +1,13 @@
-# Fronius GEN24 + BYD: Akku-Steuerung, Lade-Bremse und Kalibrierhilfe
+# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Lade-Bremse und Kalibrierhilfe
 
-Drei Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
+Vier Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
 Sie passen zur Karte `custom:akku-steuerung-card`.
 
 | Teil | Datei | wofür |
 |---|---|---|
-| Helfer | `fronius-gen24/akku_steuerung_helfer.yaml` | Modus, Leistung, Ziel, Höchstdauer, Ende und die Einstellungen der Lade-Bremse |
+| Helfer | `fronius-gen24/akku_steuerung_helfer.yaml` | Modus, Leistung, Ziel, Höchstdauer, Ende, Laden & Halten und die Einstellungen der Lade-Bremse |
 | Steuerung | `blueprints/automation/fronius_akku_steuerung.yaml` | Automatik / Laden aus Netz / Entladen mit Ziel-Ladestand und Höchstdauer, optional mit Sperre |
+| Laden & Halten | `blueprints/automation/fronius_akku_laden_halten.yaml` | auf das Ziel laden und bis zu einer Uhrzeit halten (z. B. vor einer angekündigten Abschaltung); bei Stromausfall gibt der Wechselrichter selbst frei |
 | Lade-Bremse | `blueprints/automation/fronius_akku_lade_bremse.yaml` | Zellschutz: senkt die PV-Ladeleistung, wenn die höchste Zelle zu hoch steigt |
 | Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
 
@@ -25,6 +26,41 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
   Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
   Benutzer-ID: Einstellungen → Personen → Reiter Benutzer (erweiterter Modus) → Benutzer anklicken → „ID“.
   Nicht abgedeckt: Skripte, die jemand direkt ausführt.
+
+**Laden & Halten (Notstromreserve)**
+
+Für den Fall, dass der Netzbetreiber eine Abschaltung ankündigt oder der Akku aus einem anderen Grund bis zu einem
+Zeitpunkt voll bleiben soll. Gehalten wird nicht über eine Modbus-Sperre, sondern über die **Reservekapazität
+(Notstromreserve)**, die der Wechselrichter von Haus aus hat. Laut
+[Fronius-Anleitung (Symo GEN24)](https://manuals.fronius.com/html/4204260315/de.html), Abschnitt Batteriemanagement,
+entlädt sich die Batterie im netzgekoppelten Betrieb nicht unter die Reservekapazität; im Notstrombetrieb gilt der
+manuell eingestellte Mindest-Ladezustand nicht, die Batterie entlädt sich bis zum vom Hersteller vorgegebenen Minimum.
+Die Reserve ist genau für den Notstrom da: **Bei einem Stromausfall gibt der Wechselrichter den Akku selbst frei –
+auch wenn Home Assistant dann nicht läuft.** Wörtlich für die Reservekapazität steht das so nicht in der Anleitung;
+darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
+
+- Schalter „Akku Laden & Halten“ an (in der Karte: „Laden & Halten“ → „Halten bis“ wählen → Starten): Die bisherige
+  Notstromreserve wird gemerkt (`input_number.akku_halten_reserve_vorher`).
+- Liegt der Ladestand unter dem Ziel, stellt die Automation den Akku-Modus auf „Laden aus Netz“ – das Laden übernimmt
+  wie gewohnt die Akku-Steuerung mit ihrer Leistung, ihrem Ziel und ihrer Höchstdauer. Ohne Netzladen (Einstellung im
+  Blueprint) wird nur gehalten, was da ist.
+- Ist das Laden beendet, wird die Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel). PV darf
+  weiter darüber laden; die Lade-Bremse arbeitet in dieser Zeit normal, denn der Akku-Modus steht auf „Automatik“.
+  **Während des Ladens aus dem Netz greift die Lade-Bremse nicht** (wie bei „Laden aus Netz“ immer) – dann schützt nur
+  die gewählte Leistung; für ein Ziel von 100 % eine kleine Leistung wählen.
+  Wird das Ziel während des Haltens angehoben, lädt sie noch einmal nach. Ließ sich die Reserve nicht anheben, versucht
+  sie es alle 15 Minuten erneut; die Karte zeigt so lange eine Warnung.
+- Ende – Uhrzeit „Halten bis“ erreicht, Schalter aus, „Entladen“ gewählt oder Stromausfall erkannt (optional:
+  Sensor „Backup-Modus“ an bzw. „Netzstatus“ von fronius_modbus `off_grid`/`off_grid_operating`, 30 s lang; **nicht**
+  „Netzverbindung“ – die meldet `disconnected` auch bei vorhandenem Netz, wenn der Wechselrichter nachts nicht
+  einspeist): Ein laufendes „Laden aus Netz“ wird beendet und
+  die gemerkte Notstromreserve zurückgeschrieben. Gelingt das nicht (Wechselrichter nicht erreichbar), versucht es
+  die Automation alle 15 Minuten und nach jedem Neustart erneut; die Karte zeigt so lange
+  „Notstromreserve steht noch auf … %“.
+- „Halten bis“ wird auf höchstens 3 Tage begrenzt (einstellbar 1–14).
+- Warum nicht „Entladen sperren“ (`block_discharging`): Wie sich die Modbus-Speichersteuerung im Notstrombetrieb
+  verhält, steht nicht in der Fronius-Anleitung, und bei einem Ausfall von Home Assistant bliebe die Sperre stehen.
+  Die Notstromreserve ist dagegen eine Einstellung des Wechselrichters mit beschriebenem Verhalten.
 
 **Lade-Bremse**
 
@@ -88,6 +124,10 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   `sensor.akku_tiefste_zellspannung` – beide aus `helfer/byd_akku_zellen.yaml`.
 - Für die Kalibrierhilfe zusätzlich die Modi `discharge_limit` und `auto` sowie die Zahl „Entladebegrenzung“ von
   fronius_modbus.
+- Für Laden & Halten: **Notstrom am Wechselrichter eingerichtet** (PV Point oder Full Backup – sonst hilft das Halten
+  bei einem Ausfall nichts) und fronius_modbus **mit Web-Zugang** (Benutzer/Passwort der Fronius-Weboberfläche in der
+  Integration); nur dann gibt es die Zahl „Notstromreserve“ (Web-API `HYB_BACKUP_RESERVED`). Nicht verwechseln mit
+  „Modbus Speicherreserve“ und „SoC-Minimum“.
 - Home Assistant ab 2024.10.
 
 ## Einbau
@@ -106,6 +146,9 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
    Vorgaben, die zu den Helfern passen. Ältere Automationen, die dasselbe schalten, vorher abschalten.
    Die Kalibrierhilfe ist optional; wer sie nicht will, legt aus `fronius_akku_kalibrierhilfe.yaml` keine Automation an
    (ihre drei Helfer stören nicht – oder aus dem Helfer-Paket löschen).
+   Laden & Halten ist ebenfalls optional: Automation aus `fronius_akku_laden_halten.yaml`, Pflicht ist dort nur die
+   Zahl „Notstromreserve“; für die Ausfall-Erkennung „Backup-Modus“ (Fronius-Integration) und/oder „Netzstatus“
+   (fronius_modbus) eintragen. Vor dem ersten echten Einsatz testen (siehe Sicherheit).
 4. **Lade-Bremse und Kalibrierhilfe zuerst auf „Nur beobachten“** stellen (siehe Sicherheit).
 5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein):
    ```yaml
@@ -129,6 +172,10 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
      dieses Skript gibt es nur, wenn man es selbst anlegt.
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
      (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity`.
+   - **Laden & Halten** erscheint, sobald der Helfer `input_boolean.akku_laden_halten` existiert: Knopf „Starten …“,
+     Feld „Halten bis“ mit Schnellwahl +6/+12/+24 h, Status („lädt auf 90 % · hält danach bis …“, „hält 90 % bis …“).
+     Die Notstromreserve wird gesucht (`number.…notstromreserve`); andere Entitäten mit
+     `hold: { reserve, backup, switch, until, before }`, `hold: false` blendet den Teil aus.
    - Hinter dieser Zeile steht beim Laden die geschätzte Uhrzeit wie im Energiefluss („voll ~18:40“, bei „Laden aus
      Netz“ bis zum Ziel „80 % ~18:10“), beim Entladen „reicht bis ~06:30“ bis zur Reserve (`reserve: 5` oder
      `reserve_entity`). `eta: false` blendet sie aus.
@@ -170,6 +217,21 @@ vor dem ersten Lauf mit der Modbus-Dokumentation von Fronius vergleichen.
   Dasselbe gilt für die Kalibrierhilfe; sie wartet außerdem, solange die Lade-Bremse eingreift.
 - Während die Kalibrierhilfe eingreift, kommt Hauslast über dem Grenzwert aus dem Netz – das kostet je Nacht ein paar
   hundert Wattstunden Netzbezug.
+- **Laden & Halten vor dem Ernstfall testen** – jeder Schritt einzeln, mit Blick auf die Karte:
+  1. Halten ohne Laden: Ziel = aktueller Ladestand, „Halten bis“ in einer Stunde, starten. Die Karte zeigt
+     „hält … %“; die Notstromreserve in der Fronius-Weboberfläche steht auf diesem Wert; der Akku entlädt nicht
+     weiter, das Haus nimmt den Strom aus dem Netz. Danach beenden und prüfen, dass die alte Reserve wieder steht.
+  2. Laden und Halten: Ziel 5–10 % über dem Ladestand, kurze Haltezeit.
+  3. Stromausfall (nur, wer Notstrom eingerichtet hat und weiß, wie er sein Haus sicher vom Netz trennt – oder mit
+     dem Installateur): während des Haltens das Netz trennen und prüfen, dass der Akku das Haus versorgt.
+     Das ist der Teil, der „jedenfalls funktionieren“ muss; er hängt am Wechselrichter, nicht an Home Assistant.
+- Die **Sperre** der Akku-Steuerung (erlaubte Benutzer-IDs) gilt nicht für den Schalter „Akku Laden & Halten“: Wer ihn
+  schalten darf, kann darüber auch „Laden aus Netz“ auslösen. In der Karte bedienen ihn nur Admins (`admin_only`).
+- Nach einem Stromausfall, den Home Assistant nicht mitbekommen hat (z. B. weil es selbst aus war), läuft das Halten
+  bis „Halten bis“ weiter; der Wechselrichter kann dann bis zur Reserve aus dem Netz nachladen.
+- Wie schnell der Wechselrichter von sich aus nachlädt, wenn der Ladestand unter die Notstromreserve fällt, steht
+  nicht in der Anleitung (Forenberichte: er lädt aus dem Netz nach, wenn das erlaubt ist). Die Automation setzt die
+  Reserve deshalb nie über den erreichten Ladestand.
 - Der Zellname im Logbuch stammt aus der Zellnummer von Turm 1 (`sensor.byd_tower_1_voltage_max_cell_no`);
   bei mehreren Türmen kann die höchste Zelle in einem anderen Turm liegen.
 - Einsatz auf eigene Verantwortung: Die Automationen schreiben Steuerregister des Wechselrichters.

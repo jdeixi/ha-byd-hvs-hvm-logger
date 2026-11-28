@@ -23,12 +23,17 @@ Aufruf (läuft auf dem Rechner oder in Home Assistant über shell_command; nur P
   byd_bmslog.py read --host 192.168.x.y             neue Einträge direkt aus dem Akku holen (Standard: Turm 1)
   byd_bmslog.py info                                   Überblick: Zeitraum, Ereignisarten, letzte Kalibrierungen
   byd_bmslog.py ha                                     JSON für einen command_line-Sensor in Home Assistant
+  byd_bmslog.py export                                 Ereignisliste als JSON für das Fenster „BMS-Log“ der Akku-Zellen-Karte
 Optionen:
   --db DATEI     Datenbank (Standard /config/byd_bmslog.db, sonst ./byd_bmslog.db)
   --tz ZONE      Zeitzone für die Ortszeit (Standard: aus /config/.storage/core.config, sonst Europe/Berlin)
   read: --port 8080 · --units 1,2 (0 = BMU) · --pages N (höchstens N Seiten à 20 Einträge je Einheit, Standard 600)
         · --burst 10 / --pause-s 90 (Häppchen und Pause für byd_hvs) · --end-wait 150 (am Log-Ende warten, dann vorn
         lesen) · --dry-run (nur anzeigen, nichts speichern) · --verbose (jede Seite melden)
+  --json-out DATEI   nach import/read/ha zusätzlich die Ereignisliste schreiben (wie export --out DATEI)
+  export: --out DATEI (Standard /config/www/byd-bmslog/ereignisse.json) · --days 90 (alle Ereignisse so vieler Tage;
+        Feinkalibrierungen, Fehler, Ein/Aus und Firmware aus dem ganzen Log). Achtung: Dateien unter /config/www sind
+        in Home Assistant ohne Anmeldung abrufbar (/local/…) – drin stehen nur Akku-Ereignisse.
   Ein Lauf blättert vom aktuellen Stand bis zum Ende des Logs, wartet, liest vorn die neuen Einträge und hört auf, sobald
   nur noch Bekanntes kommt. Mit Häppchen dauert ein ganzer Umlauf (~3000 Seiten) etwa 9–10 Stunden – darum einmal
   täglich, z. B. abends gestartet.
@@ -428,6 +433,35 @@ def summary(db, tz):
     }
 
 
+# Kategorien für das Fenster „BMS-Log“ (die Karte filtert danach): Codes, die aus dem ganzen Log mitgehen
+EXPORT_ALWAYS = {0, 1, 9, 20, 101, 102, 103, 105, 106, 112, 113, 114, 115, 116, 117}
+EXPORT_FIELDS = ["t", "code", "event", "unit", "soc", "ziel", "soh", "u_bat", "i_a", "u_max_mv", "u_min_mv", "t_max", "t_min", "info",
+                 "raw", "versatz_s"]
+
+
+def default_export():
+    return "/config/www/byd-bmslog/ereignisse.json" if os.path.isdir("/config/.storage") else os.path.abspath("ereignisse.json")
+
+
+def export_json(db, tz, out, days=90):
+    """Ereignisliste (neueste zuerst) als kompaktes JSON: Felder einmal, dann je Ereignis eine Zeile."""
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+    faults = " OR ".join("lower(event) LIKE ?" for _ in FAULT_WORDS)
+    rows = db.execute(
+        "SELECT ts_local, code, event, unit, soc, soc_target, soh, u_bat, i_a, u_max_mv, u_min_mv, t_max, t_min, info, raw, clock_offset_s "
+        f"FROM events WHERE ts_utc >= ? OR code IN ({','.join('?' * len(EXPORT_ALWAYS))}) OR {faults} ORDER BY ts_utc DESC, id DESC",
+        [since, *sorted(EXPORT_ALWAYS), *[f"%{w}%" for w in FAULT_WORDS]]).fetchall()
+    data = {"version": 1, "erzeugt": datetime.now(tz).isoformat(timespec="seconds"), "tage": days,
+            "zusammenfassung": summary(db, tz), "felder": EXPORT_FIELDS,
+            "ereignisse": [[*r[:14], (r[14] or "").replace(" ", ""), r[15]] for r in rows]}  # raw ohne Leerzeichen
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    tmp = out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, out)  # nie eine halb geschriebene Datei ausliefern
+    return len(rows)
+
+
 def cmd_info(db, tz):
     s = summary(db, tz)
     print(f"{s['anzahl']} Ereignisse von {s['von']} bis {s['bis']} (Ortszeit {s['zeitzone']})")
@@ -442,7 +476,7 @@ def cmd_info(db, tz):
 
 def main():
     ap = argparse.ArgumentParser(description="BYD-BMS-Ereignislog in SQLite (Export einlesen oder direkt aus dem Akku, auswerten)")
-    ap.add_argument("cmd", choices=["import", "read", "info", "ha"])
+    ap.add_argument("cmd", choices=["import", "read", "info", "ha", "export"])
     ap.add_argument("files", nargs="*", help="bmslog.xls-Export(e) für import")
     ap.add_argument("--db", default=default_db())
     ap.add_argument("--tz", default=None)
@@ -457,6 +491,9 @@ def main():
     ap.add_argument("--pause-s", type=int, default=90, help="read: so lange freigeben, damit byd_hvs abfragen kann")
     ap.add_argument("--end-wait", type=int, default=150, help="read: am Log-Ende so lange warten, dann die neuesten Einträge lesen (0 = nicht)")
     ap.add_argument("--dry-run", action="store_true", help="read: nur anzeigen, nichts speichern")
+    ap.add_argument("--out", default=None, help="export: Zieldatei (Standard /config/www/byd-bmslog/ereignisse.json)")
+    ap.add_argument("--days", type=int, default=90, help="export: alle Ereignisse so vieler Tage (Rest nur Wichtiges)")
+    ap.add_argument("--json-out", default=None, help="import/read/ha: danach zusätzlich die Ereignisliste hierhin schreiben")
     args = ap.parse_args()
     tzname = args.tz or ha_timezone() or "Europe/Berlin"
     if ZoneInfo is None:
@@ -499,11 +536,22 @@ def main():
                 pass
     elif args.cmd == "info":
         cmd_info(db, tz)
+    elif args.cmd == "export":
+        out = args.out or default_export()
+        print(f"{export_json(db, tz, out, args.days)} Ereignisse → {out}")
     else:  # ha: eine Zeile JSON für command_line-Sensor (Zustand = letzte Kalibrierung, Rest als Attribute)
         s = summary(db, tz)
         s["kalibrierungen"] = s["kalibrierungen"][:3]
         json.dump(s, sys.stdout, ensure_ascii=False)
         print()
+    # Ereignisliste für das Fenster „BMS-Log“ mitschreiben (Fehler dabei dürfen den Sensor nicht stören)
+    if args.json_out and args.cmd in ("import", "read", "ha") and not args.dry_run:
+        try:
+            n = export_json(db, tz, args.json_out, args.days)
+            if args.cmd != "ha":
+                print(f"{n} Ereignisse → {args.json_out}")
+        except (OSError, sqlite3.Error) as e:  # z. B. Datenbank gerade vom Lesen gesperrt – beim nächsten Mal
+            print(f"Ereignisliste nicht geschrieben: {e}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,18 @@
 # Änderungen
 
+## Akku-Steuerung 0.7.0 · Akku-Zellen 0.11.0 · Laden & Halten · BMS-Log-Fenster
+- Neu: **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, drei Helfer im Helfer-Paket): Akku auf das Ziel
+  laden und bis zu einer Uhrzeit halten, z. B. vor einer angekündigten Abschaltung. Gehalten wird über die
+  Notstromreserve des Wechselrichters (fronius_modbus, Web-API) – am Netz entlädt sich der Akku nicht darunter, bei
+  Stromausfall gibt der Wechselrichter ihn selbst frei. Am Ende (Uhrzeit, Schalter aus, Stromausfall erkannt) wird die
+  alte Reserve zurückgeschrieben, bei Bedarf alle 15 min erneut versucht.
+- Akku-Steuerung 0.7.0: Teil „Laden & Halten“ (Starten, „Halten bis“ mit +6/+12/+24 h, Status); erscheint, sobald der
+  Helfer existiert. Ohne ihn bleibt die Karte unverändert.
+- Akku-Zellen 0.11.0: Knopf **„BMS-Log“** oben rechts öffnet das Ereignislog des Akkus (Überblick, Filter nach Art und
+  Zeitraum, Rohbytes je Eintrag); erscheint, sobald `sensor.akku_letzte_kalibrierung_bms` existiert.
+- BMS-Log: `byd_bmslog.py export` bzw. `--json-out` schreibt die Ereignisliste für das Fenster
+  (`/config/www/byd-bmslog/ereignisse.json`); im Paket stündlich und nach jedem Lesen.
+
 ## Akku-Zellen 0.10.0 · Akku-Steuerung 0.6.2
 - Akku-Zellen: Min/Max je Zelle wie im BYD-Logger – Balken rot bis zum Tiefstwert, gelb bis zum aktuellen Wert, grün
   bis zum Höchstwert; Zeitraum heute, 24 h oder seit Zurücksetzen (Skala-Menü), beim Abspielen der ganze Tag.

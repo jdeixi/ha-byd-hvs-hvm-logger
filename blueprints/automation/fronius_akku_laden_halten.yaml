@@ -1,0 +1,505 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Akku Laden & Halten (Notstromreserve)"
+  description: >-
+    Lädt den Akku auf den Ziel-Ladestand und hält ihn dort bis zu einer Uhrzeit – z. B. vor einer angekündigten
+    Abschaltung des Netzbetreibers. Gehalten wird mit der Reservekapazität (Notstromreserve) des Wechselrichters:
+    Laut Fronius-Anleitung entlädt sich die Batterie im netzgekoppelten Betrieb nicht unter die Reservekapazität;
+    im Notstrombetrieb gilt der eingestellte Mindest-Ladezustand nicht, die Batterie entlädt sich bis zum vom
+    Hersteller vorgegebenen Minimum. Die Reserve ist also genau für den Notstrom da – bei einem Stromausfall gibt der
+    Wechselrichter den Akku selbst frei, auch wenn Home Assistant dann nicht läuft. Wörtlich steht das für die
+    Reservekapazität so nicht in der Anleitung: vor dem Ernstfall testen.
+
+
+    Ablauf: Schalter „Akku Laden & Halten“ an → die bisherige Notstromreserve wird gemerkt. Liegt der Ladestand unter
+    dem Ziel, stellt die Automation den Akku-Modus auf „Laden aus Netz“ (das Laden selbst übernimmt die Automation
+    „Akku-Steuerung“ mit ihrer Leistung, ihrem Ziel und ihrer Höchstdauer). Ist das Laden beendet, wird die
+    Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel). PV darf weiter darüber laden.
+    Ende (Uhrzeit erreicht, Schalter aus, Stromausfall erkannt): laufendes „Laden aus Netz“ wird beendet und die
+    gemerkte Notstromreserve zurückgeschrieben. Gelingt das nicht (Wechselrichter nicht erreichbar), versucht es die
+    Automation alle 15 Minuten und nach jedem Neustart erneut.
+
+
+    Bewusst NICHT über die Modbus-Sperre „Entladen sperren“ (block_discharging): Wie sich die Modbus-Speichersteuerung
+    im Notstrombetrieb verhält, steht nicht in der Fronius-Anleitung, und bei einem Ausfall von Home Assistant bliebe
+    die Sperre stehen.
+
+
+    Voraussetzungen: Notstrom (PV Point oder Full Backup) am Wechselrichter eingerichtet; fronius_modbus mit
+    Web-Zugang (nur dann gibt es die Entität „Notstromreserve“); die Automation „Akku-Steuerung“
+    (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+    Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        until_entity:
+          name: Halten bis (Datum und Uhrzeit)
+          default: input_datetime.akku_halten_bis
+          selector:
+            entity:
+              domain: input_datetime
+        before_entity:
+          name: Gemerkte Notstromreserve
+          description: >-
+            Zahl-Helfer 0–100. Wird von dieser Automation geschrieben: beim Start die bisherige Reserve,
+            nach dem Zurückschreiben 0 (= nichts mehr zurückzustellen).
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        mode_entity:
+          name: Akku-Modus der Akku-Steuerung
+          description: "Eingabe-Auswahl mit „Automatik“, „Laden aus Netz“, „Entladen“."
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        target_entity:
+          name: Ziel-Ladestand (%)
+          description: Derselbe Helfer wie bei „Laden aus Netz“.
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: Ladestand (%)
+          description: Am besten derselbe Sensor, den die Automation „Akku-Steuerung“ für ihr Ziel benutzt.
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        backup_entities:
+          name: Stromausfall erkennen – Schalt-Sensoren (optional)
+          description: >-
+            Binärsensoren, die im Notstrombetrieb „an“ sind, z. B. „Backup-Modus“ der Fronius-Integration.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Stromausfall erkennen – Netzstatus (optional)
+          description: >-
+            Sensoren, die im Notstrombetrieb „off_grid“ oder „off_grid_operating“ melden, z. B. „Netzstatus“ von
+            fronius_modbus. Nicht „Netzverbindung“: die meldet „disconnected“ auch bei Netz, wenn der Wechselrichter
+            nachts nicht einspeist. Vorher im Verlauf prüfen. Nach 30 s in diesem Zustand endet das Halten
+            (der Wechselrichter gibt den Akku im Notstrom ohnehin frei; so lädt er nach der Rückkehr des Netzes
+            nicht wieder bis zum Ziel aus dem Netz nach).
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        reserve_entity:
+          name: Notstromreserve
+          description: >-
+            Zahl-Entität „Notstromreserve“ der Integration fronius_modbus (Web-API, HYB_BACKUP_RESERVED) –
+            nicht die „Modbus Speicherreserve“ und nicht das „SoC-Minimum“.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+    einstellungen:
+      name: Einstellungen und Meldung
+      icon: mdi:cog-outline
+      input:
+        grid_charge:
+          name: Vorher aus dem Netz bis zum Ziel laden
+          description: Aus = nur halten, was schon da ist (bzw. was PV bis dahin nachlädt).
+          default: true
+          selector:
+            boolean: {}
+        max_days:
+          name: Höchstens halten (Tage)
+          description: Liegt „Halten bis“ weiter in der Zukunft, wird es auf diese Dauer begrenzt.
+          default: 3
+          selector:
+            number:
+              min: 1
+              max: 14
+              step: 1
+              unit_of_measurement: d
+        notify_actions:
+          name: Meldung
+          description: >-
+            Läuft bei Start, Halten, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }} und {{ anlass }}
+            („start“, „halten“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der Seitenleiste.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_laden_halten
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+trigger_variables:
+  hold_entity: !input hold_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+
+variables:
+  hold_entity: !input hold_entity
+  until_entity: !input until_entity
+  before_entity: !input before_entity
+  mode_entity: !input mode_entity
+  target_entity: !input target_entity
+  soc_entity: !input soc_entity
+  reserve_entity: !input reserve_entity
+  grid_charge: !input grid_charge
+  max_days: !input max_days
+  an: "{{ is_state(hold_entity, 'on') }}"
+  vorher: "{{ states(before_entity) | float(0) }}"
+  bis_ts: "{{ state_attr(until_entity, 'timestamp') | float(0) }}"
+  grenze_ts: "{{ now().timestamp() + (max_days | float(3)) * 86400 }}"
+  bis_eff: "{{ [bis_ts, grenze_ts] | min }}"
+  bis_txt: "{{ bis_eff | timestamp_custom('%d.%m. %H:%M') }}"
+  soc: "{{ states(soc_entity) | float(-1) }}"
+  ziel: "{{ states(target_entity) | float(0) }}"
+  halten_soll: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+
+triggers:
+  - trigger: state
+    entity_id: !input hold_entity
+    from: "off"
+    to: "on"
+    id: an
+  - trigger: state
+    entity_id: !input hold_entity
+    from: "on"
+    to: "off"
+    id: aus
+  - trigger: time
+    at: !input until_entity
+    id: ende
+  - trigger: state
+    entity_id: !input until_entity
+    id: bis
+  - trigger: state
+    entity_id: !input mode_entity
+    from: Laden aus Netz
+    not_to:
+      - unavailable
+      - unknown
+    id: geladen
+  - trigger: state
+    entity_id: !input target_entity
+    not_to:
+      - unavailable
+      - unknown
+    id: ziel
+  - trigger: template
+    id: ausfall
+    value_template: >-
+      {{ is_state(hold_entity, 'on') and ((backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+         or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0)) }}
+    for:
+      seconds: 30
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/15"
+    id: nachholen
+
+conditions: []
+
+actions:
+  - choose:
+      # ---------- Beenden: Zeit abgelaufen, Schalter aus, Stromausfall, Entladen gewählt; Zurückschreiben nachholen ----------
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ (trigger.id == 'aus' and vorher >= 5 and trigger.to_state.context.parent_id is none)
+                 or (trigger.id == 'ende' and an)
+                 or (trigger.id == 'bis' and an and bis_ts <= now().timestamp() + 60)
+                 or (trigger.id == 'ausfall' and an)
+                 or (trigger.id == 'geladen' and an and trigger.to_state.state == 'Entladen')
+                 or (trigger.id == 'start' and ((an and now().timestamp() >= bis_ts) or (not an and vorher >= 5)))
+                 or (trigger.id == 'nachholen' and not an and vorher >= 5) }}
+        sequence:
+          - variables:
+              grund: >-
+                {% if trigger.id == 'aus' %}ausgeschaltet
+                {%- elif trigger.id in ['ende', 'bis'] %}Zeit abgelaufen
+                {%- elif trigger.id == 'ausfall' %}Stromausfall erkannt – der Wechselrichter gibt den Akku im Notstrom frei
+                {%- elif trigger.id == 'geladen' %}„Entladen“ gewählt
+                {%- elif trigger.id == 'start' and an %}Zeit während eines Neustarts abgelaufen
+                {%- else %}nachgeholt{% endif %}
+              stop_charge: "{{ trigger.id in ['aus', 'ende', 'bis', 'ausfall'] or (trigger.id == 'start' and an) }}"
+          - if:
+              - condition: template
+                value_template: "{{ stop_charge and is_state(mode_entity, 'Laden aus Netz') }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input mode_entity
+                data:
+                  option: Automatik
+          - if:
+              - condition: template
+                value_template: "{{ vorher >= 5 }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input reserve_entity
+                data:
+                  value: "{{ vorher | int }}"
+                continue_on_error: true
+              - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == vorher | int }}"
+                timeout: "00:02:00"
+                continue_on_timeout: true
+          - variables:
+              ok: "{{ vorher < 5 or states(reserve_entity) | float(-1) | int(-1) == vorher | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ ok and vorher >= 5 }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input before_entity
+                data:
+                  value: 0
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id != 'nachholen' or ok }}"
+            then:
+              - variables:
+                  anlass: "{{ 'ende' if ok else 'fehler' }}"
+                  title: Akku – Laden & Halten beendet
+                  message: >-
+                    {% if trigger.id == 'nachholen' or (trigger.id == 'start' and not an) %}Notstromreserve nachträglich wieder auf {{ vorher | int }} % gestellt.
+                    {%- elif ok and vorher >= 5 %}Beendet ({{ grund }}). Notstromreserve wieder {{ vorher | int }} %, Akku {{ soc | round(0) }} %.
+                    {%- elif ok %}Beendet ({{ grund }}).
+                    {%- else %}Beendet ({{ grund }}), aber die Notstromreserve steht noch auf {{ states(reserve_entity) }} % statt {{ vorher | int }} % – der Akku wird weiter gehalten. Neuer Versuch alle 15 Minuten.{% endif %}
+              - choose: []
+                default: !input notify_actions
+          - if:
+              - condition: template
+                value_template: "{{ is_state(hold_entity, 'on') }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
+
+      # ---------- Start ----------
+      - conditions:
+          - condition: trigger
+            id: an
+        sequence:
+          # Ende muss in der Zukunft liegen
+          - if:
+              - condition: template
+                value_template: "{{ bis_ts <= now().timestamp() + 300 }}"
+            then:
+              - variables:
+                  anlass: fehler
+                  title: Akku – Laden & Halten nicht gestartet
+                  message: "„Halten bis“ ({{ bis_ts | timestamp_custom('%d.%m. %H:%M') }}) liegt nicht in der Zukunft."
+              - choose: []
+                default: !input notify_actions
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
+              - stop: Ende liegt nicht in der Zukunft
+          # Notstromreserve muss lesbar sein
+          - if:
+              - condition: template
+                value_template: "{{ vorher < 5 and not (states(reserve_entity) | is_number) }}"
+            then:
+              - variables:
+                  anlass: fehler
+                  title: Akku – Laden & Halten nicht gestartet
+                  message: "Die Notstromreserve ist nicht lesbar ({{ states(reserve_entity) }}). Ist fronius_modbus mit Web-Zugang eingerichtet?"
+              - choose: []
+                default: !input notify_actions
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
+              - stop: Notstromreserve nicht lesbar
+          # zu weit in der Zukunft → begrenzen
+          - if:
+              - condition: template
+                value_template: "{{ bis_ts > grenze_ts }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input until_entity
+                data:
+                  timestamp: "{{ grenze_ts | int }}"
+          # bisherige Reserve merken – aber nur, wenn nicht noch ein alter Wert zurückzustellen ist
+          # (sonst würde nach einem Neustart mitten im Halten die angehobene Reserve als „vorher“ gemerkt)
+          - if:
+              - condition: template
+                value_template: "{{ vorher < 5 }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input before_entity
+                data:
+                  value: "{{ [5, states(reserve_entity) | float(5) | int(5)] | max }}"
+          - choose:
+              # erst laden
+              - conditions:
+                  - condition: template
+                    value_template: "{{ grid_charge and soc >= 0 and soc < ziel - 0.5 }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ not is_state(mode_entity, 'Laden aus Netz') }}"
+                    then:
+                      - action: input_select.select_option
+                        target:
+                          entity_id: !input mode_entity
+                        data:
+                          option: Laden aus Netz
+                  - variables:
+                      anlass: start
+                      title: Akku – Laden & Halten
+                      message: >-
+                        Lädt aus dem Netz bis {{ ziel | int }} % und hält den Akku dann bis {{ bis_txt }}.{% if bis_ts > grenze_ts %} („Halten bis“ auf {{ max_days | int }} Tage begrenzt.){% endif %}
+                        Bei Stromausfall gibt der Wechselrichter den Akku selbst frei.
+                  - choose: []
+                    default: !input notify_actions
+              # „Laden aus Netz“ läuft schon, Ziel aber erreicht → Automatik; das Halten folgt über den Auslöser „geladen“
+              - conditions:
+                  - condition: template
+                    value_template: "{{ is_state(mode_entity, 'Laden aus Netz') }}"
+                sequence:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: !input mode_entity
+                    data:
+                      option: Automatik
+            # sofort halten
+            default:
+              - if:
+                  - condition: template
+                    value_template: "{{ is_state(mode_entity, 'Entladen') }}"
+                then:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: !input mode_entity
+                    data:
+                      option: Automatik
+              - variables:
+                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+              - action: number.set_value
+                target:
+                  entity_id: !input reserve_entity
+                data:
+                  value: "{{ halten }}"
+                continue_on_error: true
+              - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                timeout: "00:02:00"
+                continue_on_timeout: true
+              - variables:
+                  ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                  anlass: "{{ 'halten' if ok else 'fehler' }}"
+                  title: Akku – Laden & Halten
+                  message: >-
+                    {% if ok %}Hält {{ halten }} % bis {{ bis_txt }} (Notstromreserve). Der Akku entlädt sich bis dahin nicht weiter,
+                    das Haus nimmt den Strom aus dem Netz. Bei Stromausfall gibt der Wechselrichter den Akku selbst frei.
+                    {%- else %}Achtung: Die Notstromreserve wurde nicht auf {{ halten }} % gesetzt (steht auf {{ states(reserve_entity) }} %).
+                    Der Akku wird gerade NICHT gehalten – Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen.{% endif %}
+              - choose: []
+                default: !input notify_actions
+
+      # ---------- Laden beendet (Ziel, Höchstdauer oder von Hand auf Automatik) → halten ----------
+      # Auch: Ziel im Halten geändert → neu halten bzw. erneut laden
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ an and vorher >= 5 and now().timestamp() < bis_ts - 60 and (
+                   (trigger.id == 'geladen' and trigger.to_state.state == 'Automatik')
+                   or (trigger.id == 'ziel' and is_state(mode_entity, 'Automatik'))
+                   or (trigger.id == 'bis' and is_state(mode_entity, 'Automatik') and bis_ts > grenze_ts)
+                   or (trigger.id in ['nachholen', 'start'] and is_state(mode_entity, 'Automatik')
+                       and states(reserve_entity) | is_number and states(reserve_entity) | float(0) <= vorher
+                       and halten_soll | int > vorher | int)) }}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id == 'bis' }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input until_entity
+                data:
+                  timestamp: "{{ grenze_ts | int }}"
+              - stop: Halten bis begrenzt
+          - choose:
+              # Ziel im Halten angehoben → noch einmal laden (danach hält der Auslöser „geladen“ den neuen Stand)
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.id == 'ziel' and grid_charge and soc >= 0 and soc < ziel - 0.5 }}"
+                sequence:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: !input mode_entity
+                    data:
+                      option: Laden aus Netz
+            default:
+              - variables:
+                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+              - action: number.set_value
+                target:
+                  entity_id: !input reserve_entity
+                data:
+                  value: "{{ halten }}"
+                continue_on_error: true
+              - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                timeout: "00:02:00"
+                continue_on_timeout: true
+              - variables:
+                  ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                  anlass: "{{ 'halten' if ok else 'fehler' }}"
+                  title: Akku – Laden & Halten
+                  message: >-
+                    {% if ok %}{% if trigger.id == 'geladen' and soc < ziel - 0.5 %}Laden vor dem Ziel beendet – {% endif %}{% if trigger.id in ['nachholen', 'start'] %}Nachgeholt: {% endif %}Hält {{ halten }} % bis {{ bis_txt }} (Notstromreserve).
+                    Bei Stromausfall gibt der Wechselrichter den Akku selbst frei.
+                    {%- else %}Achtung: Die Notstromreserve wurde nicht auf {{ halten }} % gesetzt (steht auf {{ states(reserve_entity) }} %).
+                    Der Akku wird gerade NICHT gehalten – Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen. Neuer Versuch alle 15 Minuten.{% endif %}
+              # nachgeholt: nur melden, wenn es geklappt hat (sonst alle 15 min dieselbe Meldung)
+              - if:
+                  - condition: template
+                    value_template: "{{ ok or trigger.id not in ['nachholen', 'start'] }}"
+                then:
+                  - choose: []
+                    default: !input notify_actions
+
+      # ---------- Halten bis im laufenden Laden zu weit in die Zukunft gestellt → begrenzen ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.id == 'bis' and an and bis_ts > grenze_ts }}"
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input until_entity
+            data:
+              timestamp: "{{ grenze_ts | int }}"

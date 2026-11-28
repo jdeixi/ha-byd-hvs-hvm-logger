@@ -1,6 +1,6 @@
 # Akku-Steuerung und Lade-Bremse für Fronius GEN24 + BYD Battery-Box HVS/HVM: die Helfer.
-# Gebraucht von den Blueprints fronius_akku_steuerung.yaml, fronius_akku_lade_bremse.yaml und
-# fronius_akku_kalibrierhilfe.yaml (Teil der Lade-Bremse)
+# Gebraucht von den Blueprints fronius_akku_steuerung.yaml, fronius_akku_lade_bremse.yaml,
+# fronius_akku_kalibrierhilfe.yaml (Teil der Lade-Bremse) und fronius_akku_laden_halten.yaml
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
 # Einbau als Paket:
@@ -113,6 +113,16 @@ input_number:
     unit_of_measurement: W
     mode: slider
 
+  # Laden & Halten: Notstromreserve vor dem Start (wird von der Automation geschrieben; 0 = nichts zurückzustellen)
+  akku_halten_reserve_vorher:
+    name: Akku Halten Reserve vorher
+    icon: mdi:battery-lock-open
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+
   # Lade-Bremse: aktuell gesetzte Grenze (wird von der Automation geschrieben; 0 = keine Bremsung)
   akku_bremse_grenze:
     name: Akku Bremse Grenze
@@ -131,6 +141,13 @@ input_datetime:
     has_date: true
     has_time: true
 
+  # Laden & Halten: bis wann der Akku gehalten wird (stellt die Karte ein)
+  akku_halten_bis:
+    name: Akku Halten bis
+    icon: mdi:clock-end
+    has_date: true
+    has_time: true
+
   # Kalibrierhilfe: Zeitpunkt des letzten vollständigen Durchgangs (≥ 2 h begrenzt, tiefste Zelle durch alle Fenster).
   # Neu angelegt steht er auf „heute 00:00:00“ – genau 00:00:00 gilt als „noch keiner“.
   akku_kalibrierhilfe_zuletzt:
@@ -140,6 +157,11 @@ input_datetime:
     has_time: true
 
 input_boolean:
+  # Laden & Halten: an = auf das Ziel laden und bis „Akku Halten bis“ halten (Notstromreserve des Wechselrichters)
+  akku_laden_halten:
+    name: Akku Laden & Halten
+    icon: mdi:battery-lock
+
   # Lade-Bremse: an, solange die Bremse den Wechselrichter selbst auf PV-Ladebegrenzung gestellt hat
   akku_bremse_eingriff:
     name: Akku Bremse Eingriff
