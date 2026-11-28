@@ -10,16 +10,17 @@ blueprint:
     Im Zeitfenster (Standard 02:00–10:00) und bei Ladestand unter dem Startwert begrenzt die Kalibrierhilfe die
     Entladeleistung des Wechselrichters auf Strom × Türme × Akkuspannung (Standard 1,7 A je Turm). Was das Haus mehr
     braucht, kommt in dieser Zeit aus dem Netz. Ist sie mindestens 2 Stunden am Stück aktiv und fällt die tiefste Zelle
-    danach unter „Durchgang fertig unter“, hat das BMS jede Gelegenheit gehabt: Sie löst, merkt sich den Zeitpunkt als
-    „vollständigen Durchgang“ und hilft frühestens nach der eingestellten Pause wieder. Gelöst wird auch am Ende des
+    danach unter „Durchgang fertig unter“ – oder hört der Akku von selbst auf zu entladen (Reserve erreicht) –, hatte
+    das BMS seine Gelegenheit: Sie löst, merkt sich den Zeitpunkt als „vollständigen Durchgang“ und hilft frühestens
+    nach der eingestellten Pause wieder. Gelöst wird auch am Ende des
     Zeitfensters, beim Laden, bei Stufe ≠ „Aktiv“, im Akku-Modus ≠ „Automatik“ oder solange die Lade-Bremse eingreift;
     danach frühestens nach einer Stunde wieder. Begrenzt wird nur, wenn der Wechselrichter auf „automatisch“ steht.
 
 
     Wichtig: Das ist eine Hilfe, kein Befehl. Ob das BMS wirklich kalibriert hat, zeigt Home Assistant nicht – das steht
-    nur im BMS-Log (BYD Be Connect oder BYD-Logger, Ereignis „SOC calibration fine“). In Einzelfällen bleibt die
-    Kalibrierung trotz erfüllter Bedingungen aus (beobachtet bei einer HVS mit einer deutlich schwächeren Zelle).
-    Zuerst mit „Nur beobachten“ laufen lassen; Stufen über den Helfer „Akku Kalibrierhilfe“.
+    nur im BMS-Log (BYD Be Connect oder BYD-Logger, Ereignis „SOC calibration fine“, Zeit in UTC); der gemeldete
+    Ladestand ändert sich dabei nicht sichtbar. Zuerst mit „Nur beobachten“ laufen lassen; Stufen über den Helfer
+    „Akku Kalibrierhilfe“.
 
 
     Braucht: Fronius GEN24 Plus mit fronius_modbus (Modi „discharge_limit“ und „auto“, Zahl „Entladebegrenzung“),
@@ -286,21 +287,23 @@ actions:
         {%- set e = expand(cal_active_entity) | first | default(none) -%}
         {{ (now() - e.last_changed).total_seconds() if e is not none else 999999 }}
       pause_ok: "{{ eingriff or merker_s | float >= 3600 }}"
-      fertig: "{{ eingriff and merker_s | float >= 7200 and umin > 0 and umin < stop_voltage | float(3.14) }}"
+      # vollständig: ≥ 2 h begrenzt und danach tiefste Zelle unter dem Stoppwert oder Akku entlädt nicht mehr (Reserve)
+      durch_fenster: "{{ umin > 0 and umin < stop_voltage | float(3.14) }}"
+      fertig: "{{ eingriff and merker_s | float >= 7200 and (durch_fenster or p < 50) }}"
   - choose:
       # 1) Lösen
       - conditions:
           - condition: template
             value_template: >-
               {{ eingriff and wr_da and (fertig or not faellig or stufe != 'Aktiv' or not im_fenster or laden
-                 or umin < stop_voltage | float(3.14) or not automatik or bremse or wr != option_limit) }}
+                 or durch_fenster or not automatik or bremse or wr != option_limit) }}
         sequence:
           - variables:
               grund: >-
-                {{ 'Durchgang vollständig' if fertig else 'Pause nach einem Durchgang' if not faellig
+                {{ ('Durchgang vollständig' if durch_fenster else 'Durchgang vollständig, Akku entlädt nicht mehr') if fertig else 'Pause nach einem Durchgang' if not faellig
                    else 'Stufe ' ~ stufe if stufe != 'Aktiv' else 'Zeitfenster vorbei' if not im_fenster
                    else 'Akku lädt' if laden else 'tiefste Zelle unter ' ~ stop_voltage ~ ' V nach weniger als 2 h'
-                   if umin < stop_voltage | float(3.14) else 'anderer Akku-Modus' if not automatik
+                   if durch_fenster else 'anderer Akku-Modus' if not automatik
                    else 'Lade-Bremse greift ein' if bremse else 'Wechselrichter anderweitig umgestellt (' ~ wr ~ ')' }}
           - if:
               - condition: template
@@ -343,9 +346,10 @@ actions:
               - variables:
                   title: "Akku: Kalibrierhilfe-Durchgang vollständig"
                   message: >-
-                    Die tiefste Zelle ist bei kleinem Strom ({{ limit_w }} W, {{ (merker_s | float / 3600) | round(1) }} h)
-                    bis {{ '%.3f' | format(umin) }} V durch alle Kalibrierfenster gelaufen. Ob das BMS seinen Ladestand
-                    nachgestellt hat, zeigt das BMS-Log („SOC calibration fine“).
+                    {{ (merker_s | float / 3600) | round(1) }} h Entladen mit höchstens {{ limit_w }} W;
+                    {{ 'die tiefste Zelle ist durch alle Kalibrierfenster gelaufen' if durch_fenster
+                    else 'der Akku entlädt nicht mehr (Reserve erreicht)' }} – tiefste Zelle {{ '%.3f' | format(umin) }} V.
+                    Ob das BMS kalibriert hat, zeigt nur das BMS-Log („SOC calibration fine“).
               - choose: []
                 default: !input notify_actions
       # 2) Begrenzen (Stufe Aktiv)

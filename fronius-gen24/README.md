@@ -60,7 +60,8 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   Entladeleistung auf **Strom × Türme × Akkuspannung** (Standard 1,7 A je Turm, auf 100 W abgerundet) – Steuermodus
   `discharge_limit`, Zahl „Entladebegrenzung“ von fronius_modbus. Was das Haus mehr braucht, kommt so lange aus dem Netz.
 - **Vollständiger Durchgang:** Ist sie mindestens 2 Stunden am Stück aktiv und fällt die tiefste Zelle danach unter
-  „Durchgang fertig unter“ (HVS 3,14 V, HVM 3,17 V), hatte das BMS jede Gelegenheit. Dann löst sie, merkt sich den
+  „Durchgang fertig unter“ (HVS 3,14 V, HVM 3,17 V) – oder hört der Akku von selbst auf zu entladen, weil die Reserve
+  erreicht ist –, hatte das BMS seine Gelegenheit. Dann löst sie, merkt sich den
   Zeitpunkt in `input_datetime.akku_kalibrierhilfe_zuletzt`, meldet es (Aktion frei wählbar, Standard: Benachrichtigung
   in HA) und hilft frühestens nach der Pause (Standard 3 Tage) wieder.
 - Gelöst wird außerdem am Ende des Zeitfensters, sobald der Akku lädt, bei Stufe ≠ „Aktiv“, bei Akku-Modus
@@ -71,11 +72,10 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   zusammen mit denen der Lade-Bremse.
 - **Ehrlich gesagt:** Das ist eine Hilfe, kein Befehl – die Kalibrierung lässt sich beim BYD-BMS nicht auslösen, nur
   begünstigen. Und **ob** das BMS kalibriert hat, sieht Home Assistant nicht: byd_hvs liefert das BMS-Log nicht, und
-  der gemeldete Ladestand springt dabei nicht erkennbar (in einem halben Jahr Logger-Daten mit 17 Kalibrierungen laut
-  BMS-Log zeigte der SOC keinen einzigen passenden Sprung). Nachsehen lässt es sich in BYD Be Connect oder im
-  BYD-Logger (Ereignis „SOC calibration fine“). Bei einer HVS mit einer deutlich schwächeren Zelle blieb die
-  Kalibrierung trotz erfüllter Bedingungen wochenlang aus. Wer eine Zelle hat, die schon unter 2,9 V fällt, lässt die
-  Hilfe besser aus.
+  der gemeldete Ladestand ändert sich dabei nicht. In einem halben Jahr Logger-Daten mit 17 Kalibrierungen laut
+  BMS-Log (z. B. „5 → 22 %“) blieb der gemeldete SOC jedes Mal unverändert und lief danach normal weiter. Nachsehen
+  lässt es sich in BYD Be Connect oder im BYD-Logger (Ereignis „SOC calibration fine“; die Zeit dort ist UTC).
+  Wer eine Zelle hat, die schon unter 2,9 V fällt, lässt die Hilfe besser aus.
 
 ## Voraussetzungen
 
