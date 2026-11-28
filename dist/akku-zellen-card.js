@@ -53,7 +53,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.11.0";
+const AZ_VERSION = "0.12.0";
 const AZ_BMS = { sensor: "sensor.akku_letzte_kalibrierung_bms", url: "/local/byd-bmslog/ereignisse.json" };
 // feste Skalen (mV) für die Zellbalken
 const AZ_SCALES = { work: [3000, 3500], full: [2700, 3750] };
@@ -748,7 +748,7 @@ const azDlgHtml = (T) => `<div class="dh">
   <span class="dst"></span><button class="dx" aria-label="${T("dlg.close")}">✕</button></div>
 <div class="dbody">
   <div class="dk"></div>
-  <div class="dsec"><div class="dsh"><span>${T("dlg.cells")}</span><span class="dsel"></span></div><div class="dbars"></div></div>
+  <div class="dsec"><div class="dsh"><span>${T("dlg.cells")}</span><span class="dsel"></span></div><div class="dbars"></div><div class="dmml"></div></div>
   <div class="dsec"><div class="dsh"><span>${T("dlg.hist24")}</span><span class="dleg"></span></div><div class="dtime"></div>
     <div class="dslider"><input type="range" min="0" max="0" value="0" step="1" aria-label="${T("dlg.pick_time")}"><button class="dlive">${T("dlg.now_btn")}</button></div></div>
   <div class="dsec"><div class="dsh"><span>${T("dlg.grid")}</span><span class="dhint">${T("dlg.grid_hint")}</span></div><div class="dgrid"></div></div>
@@ -941,7 +941,10 @@ Object.assign(AkkuZellenCard.prototype, {
     // --- große Zellbalken mit Spannungsachse ---
     const wrap = d.querySelector(".dbars"), W = Math.max(300, wrap.clientWidth || 700), H = 230, padL = 44, padR = 8, padT = 18, padB = 22;
     const SR = this._scaleRange(); // feste Skala aus der Skala-Wahl, sonst Auto
-    const lo0 = SR ? SR[0] : Math.min(mn, X.med) - 15, hi0 = SR ? SR[1] : Math.max(mx, X.med) + 10;
+    // Min/Max je Zelle (wie in der Karte): Zeitraum aus der Skala-Wahl, beim Abspielen der ganze Tag
+    const MMd = this._mmSel().m === "off" ? null : this._rp ? this._rp._mm : this._mmD && this._mmD.map, ME = MMd && MMd[this._dmod().id];
+    const mmV = (A) => (A || []).filter((v) => v > 1000), mmL = ME && mmV(ME.lo).length ? Math.min(...mmV(ME.lo)) : Infinity, mmH = ME && mmV(ME.hi).length ? Math.max(...mmV(ME.hi)) : -Infinity;
+    const lo0 = SR ? SR[0] : Math.min(mn, X.med, mmL) - 15, hi0 = SR ? SR[1] : Math.max(mx, X.med, mmH) + 10;
     const stepT = (hi0 - lo0) > 300 ? 100 : (hi0 - lo0) > 120 ? 50 : (hi0 - lo0) > 50 ? 20 : 10;
     const lo = SR ? SR[0] : Math.floor(lo0 / stepT) * stepT, hi = SR ? SR[1] : Math.ceil(hi0 / stepT) * stepT;
     const Y = (v) => padT + ((hi - Math.max(lo, Math.min(hi, v))) / (hi - lo)) * (H - padT - padB);
@@ -954,18 +957,26 @@ Object.assign(AkkuZellenCard.prototype, {
     const bars = X.cv.map((v, j) => {
       const kk = j + 1, n = cellNo(kk), dev = v - X.med, x = padL + j * bw + gap / 2, w = bw - gap, y = Y(v), b = Y(lo);
       const sel = this._dc === kk, isBal = X.bal.has(n);
-      let s = `<g data-cell="${kk}" class="cb ${cls(dev)}${sel ? " sel" : ""}${watch.has(azK(tw, n)) ? " watch" : ""}"><title>${this._e("dcell.tip", { name: this._cellName(tw, n), v: this._n(v / 1000, 3), dev: `${dev >= 0 ? "+" : ""}${this._n(dev)}` })}${isBal ? this._e("cell.bal") : ""}</title>`;
-      s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, b - y).toFixed(1)}" rx="2"/>`;
+      const clo = ME && ME.lo[j], chi = ME && ME.hi[j], mm = clo > 1000 && chi > 1000 && isFinite(v);
+      const mmT = mm ? this._e("cell.mm", { lo: this._n(Math.min(clo, v) / 1000, 3), hi: this._n(Math.max(chi, v) / 1000, 3) }) : "";
+      let s = `<g data-cell="${kk}" class="cb ${mm ? "mm" : cls(dev)}${sel ? " sel" : ""}${watch.has(azK(tw, n)) ? " watch" : ""}"><title>${this._e("dcell.tip", { name: this._cellName(tw, n), v: this._n(v / 1000, 3), dev: `${dev >= 0 ? "+" : ""}${this._n(dev)}` })}${isBal ? this._e("cell.bal") : ""}${mmT}</title>`;
+      const yt = mm ? Y(Math.max(chi, v)) : y; // Oberkante: beim Min/Max der Höchstwert
+      if (mm) {
+        // rot bis zum Tiefstwert, gelb bis zum gezeigten Wert, grün bis zum Höchstwert; Umriss für Auswahl/Beobachtung zuletzt
+        const ya = Y(Math.min(clo, v)), R = (c2, y1, y2) => (y2 - y1 > 0.05 ? `<rect class="${c2}" x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${(y2 - y1).toFixed(1)}"/>` : "");
+        s += R("mlo", ya, b) + R("mcur", y, ya) + R("mhi", yt, y) + `<rect class="mmf" x="${x.toFixed(1)}" y="${yt.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, b - yt).toFixed(1)}" rx="2"/>`;
+      } else s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, b - y).toFixed(1)}" rx="2"/>`;
       if (isBal) s += bst === "bars"
-        ? `<rect class="balb" x="${(x + w * 0.3).toFixed(1)}" y="${(y + (b - y) * 0.12).toFixed(1)}" width="${(w * 0.4).toFixed(1)}" height="${((b - y) * 0.88).toFixed(1)}" rx="1"/>`
-        : `<circle class="bald" cx="${(x + w / 2).toFixed(1)}" cy="${(y - 6).toFixed(1)}" r="2.6"/>`;
-      if (showVal || sel) s += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - (isBal && bst === "dots" ? 11 : 4)).toFixed(1)}" text-anchor="middle">${Math.round(v)}</text>`;
+        ? `<rect class="balb" x="${(x + w * 0.3).toFixed(1)}" y="${(yt + (b - yt) * 0.12).toFixed(1)}" width="${(w * 0.4).toFixed(1)}" height="${((b - yt) * 0.88).toFixed(1)}" rx="1"/>`
+        : `<circle class="bald" cx="${(x + w / 2).toFixed(1)}" cy="${(yt - 6).toFixed(1)}" r="2.6"/>`;
+      if (showVal || sel) s += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(yt - (isBal && bst === "dots" ? 11 : 4)).toFixed(1)}" text-anchor="middle">${Math.round(v)}</text>`;
       s += `<text class="cn" x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${bw >= 14 || kk % 4 === 0 || kk === 1 ? kk : ""}</text></g>`;
       return s;
     }).join("");
     const medL = `<line x1="${padL}" x2="${W - padR}" y1="${Y(X.med).toFixed(1)}" y2="${Y(X.med).toFixed(1)}" class="medl"/><text x="${W - padR}" y="${(Y(X.med) - 4).toFixed(1)}" text-anchor="end" class="ml">${this._e(this._multi ? "dlg.median_tower" : "dlg.median", { v: this._n(X.med / 1000, 3) })}</text>`;
     const avgL = `<line x1="${padL}" x2="${W - padR}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" class="avgl"/>`;
     wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px">${g}${avgL}${medL}${bars}</svg>`;
+    d.querySelector(".dmml").innerHTML = ME ? `<span class="lg"><i class="b mlo"></i>${this._e("mm.lo")}</span><span class="lg"><i class="b mcur"></i>${X.live ? this._e("mm.cur") : azEsc(azHHMM(X.t))}</span><span class="lg"><i class="b mhi"></i>${this._e("mm.hi")}</span><span class="lg">${azEsc(this._mmLabel(this._rp ? true : null))}</span>` : "";
 
     // Auswahl-Info
     const selEl = d.querySelector(".dsel"), TS = this._twSeries(tw);
@@ -977,7 +988,9 @@ Object.assign(AkkuZellenCard.prototype, {
         for (const x of TS) { const vv = x.cv[mi] && x.cv[mi][kk - 1]; if (!isFinite(vv)) continue; if (vv < a) { a = vv; at = x.t; } if (vv > b) { b = vv; bt = x.t; } }
         if (isFinite(a)) ext = this._t("dlg.sel_ext", { min: this._n(a / 1000, 3), tmin: azHHMM(at), max: this._n(b / 1000, 3), tmax: azHHMM(bt) });
       }
-      selEl.textContent = `${this._cellName(tw, n)}: ${this._n(v / 1000, 3)} V (${v - X.med >= 0 ? "+" : ""}${this._n(v - X.med)} mV)${ext}`;
+      const clo = ME && ME.lo[kk - 1], chi = ME && ME.hi[kk - 1];
+      const mmx = clo > 1000 && chi > 1000 ? this._t("cell.mm", { lo: this._n(Math.min(clo, v) / 1000, 3), hi: this._n(Math.max(chi, v) / 1000, 3) }) : "";
+      selEl.textContent = `${this._cellName(tw, n)}: ${this._n(v / 1000, 3)} V (${v - X.med >= 0 ? "+" : ""}${this._n(v - X.med)} mV)${mmx || ext}`;
     } else selEl.textContent = this._t("dlg.sel_hint");
 
     // --- Zellraster ---
@@ -1316,6 +1329,11 @@ dialog.azd::backdrop { background: rgba(0,0,0,.5); }
 .cb.watch > rect:first-of-type { stroke: var(--primary-text-color); stroke-width: 1.2; }
 .cb.sel > rect:first-of-type { stroke: var(--primary-color, #03a9f4); stroke-width: 2.5; }
 .cb:hover > rect:first-of-type { filter: brightness(1.15); }
+.cb.mm rect.mlo { fill: var(--az-mm-lo); } .cb.mm rect.mcur { fill: var(--az-mm-cur); } .cb.mm rect.mhi { fill: var(--az-mm-hi); }
+.cb.mm rect.mmf { fill: none; } .cb.mm.watch > rect:first-of-type, .cb.mm.sel > rect:first-of-type { stroke: none; }
+.cb.mm.watch rect.mmf { stroke: var(--primary-text-color); stroke-width: 1.2; } .cb.mm.sel rect.mmf { stroke: var(--primary-color, #03a9f4); stroke-width: 2.5; }
+.dmml { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; color: var(--secondary-text-color); }
+.dmml:empty { display: none; }
 .cb rect.balb { fill: var(--az-bal); } .cb circle.bald { fill: var(--az-bal); }
 .cb text.val { fill: var(--primary-text-color); font-size: 9.5px; }
 .cb text.cn { font-size: 10px; }

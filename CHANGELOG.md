@@ -1,5 +1,10 @@
 # Änderungen
 
+## Akku-Zellen 0.12.0
+- Min/Max je Zelle auch in der Detailansicht eines Moduls: große Balken rot bis zum Tiefstwert, gelb bis zum
+  gezeigten Wert (live oder Zeitpunkt am Schieber), grün bis zum Höchstwert, mit Legende und Zeitraum; Achse passt
+  sich an. Antippen einer Zelle zeigt ihren Tiefst- und Höchstwert im Zeitraum.
+
 ## Akku-Steuerung 0.7.0 · Akku-Zellen 0.11.0 · Laden & Halten · BMS-Log-Fenster
 - Neu: **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, drei Helfer im Helfer-Paket): Akku auf das Ziel
   laden und bis zu einer Uhrzeit halten, z. B. vor einer angekündigten Abschaltung. Gehalten wird über die
