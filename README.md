@@ -40,6 +40,7 @@ importer for BYD-Logger day logs, optional Fronius GEN24 battery control/charge 
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
 | Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern |
+| BMS-Log (optional) | `bmslog/byd_bmslog.py` | Ereignislog des BMS (Export `bmslog.xls`) in eine SQLite-Datenbank, z. B. letzte SOC-Kalibrierung |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Lade-Bremse, Kalibrierhilfe (nur GEN24 mit fronius_modbus) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
 
@@ -233,6 +234,25 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_mo
   („SOC calibration fine“) machen kann, und merkt sich den letzten vollständigen Durchgang. Sie begünstigt die
   Kalibrierung, erzwingen lässt sie sich nicht, und ob sie stattfand, zeigt nur das BMS-Log – Einzelheiten und Grenzen
   in der Fronius-Anleitung.
+
+## 8a. BMS-Ereignislog in eine Datenbank (optional)
+
+Das BMS führt ein eigenes Ereignislog: Laden/Entladen Start/Stopp, Zellausgleich, SOC-Kalibrierungen, Uhr stellen,
+Fehler. Der BYD-Logger exportiert es als `bmslog.xls` (Text mit Tabulatoren; andere Exporte mit demselben Aufbau gehen
+auch). `bmslog/byd_bmslog.py` liest solche Exporte in eine SQLite-Datenbank (Standard `/config/byd_bmslog.db`); mehrfach eingelesene Exporte schaden nicht.
+
+```bash
+python3 byd_bmslog.py import bmslog.xls     # einlesen (beliebig oft, auch ältere Exporte)
+python3 byd_bmslog.py info                  # Zeitraum, Ereignisarten, letzte SOC-Feinkalibrierungen
+python3 byd_bmslog.py ha                    # eine Zeile JSON, z. B. für einen command_line-Sensor
+```
+
+- Die Zeit im Export ist die Uhr des BMS in **UTC**; gespeichert werden UTC und Ortszeit (Zeitzone von HA).
+- Entschlüsselt werden nur geprüfte Felder: bei Laden/Entladen, Timing, Kalibrierungen, Vorladung und Fehlern SOC,
+  SoH bzw. Ziel-SOC, Spannungen, Strom, höchste/tiefste Zelle und Temperaturen. Die Rohbytes bleiben immer erhalten.
+- Nur so lässt sich in HA sehen, **ob** das BMS seinen Ladestand kalibriert hat (Ereignis „SOC calibration fine“) –
+  der gemeldete SOC ändert sich dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
+- Direktes Auslesen aus dem BMS ohne Export ist in Arbeit.
 
 ## 9. PV-Karten
 

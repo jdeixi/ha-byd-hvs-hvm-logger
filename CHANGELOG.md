@@ -1,5 +1,9 @@
 # Änderungen
 
+## BMS-Ereignislog (neu, optional)
+- `bmslog/byd_bmslog.py`: liest BMS-Log-Exporte (`bmslog.xls` des BYD-Loggers) in eine SQLite-Datenbank,
+  ohne Doppelte, mit Ortszeit (Export-Zeit ist UTC) und entschlüsselten Feldern; `info` und `ha` (JSON für einen Sensor).
+
 ## Akku-Zellen 0.9.1
 - Detailansicht am Handy: Kopfzeile mit ✕ rückt unter Statusleiste/Notch hervor (HA nutzt `viewport-fit=cover`) –
   vorher lag das ✕ am iPhone im Bereich der Statusleiste und ließ sich nicht antippen. Der untere Rand des
