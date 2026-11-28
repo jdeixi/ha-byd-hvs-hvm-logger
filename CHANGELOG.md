@@ -6,8 +6,8 @@
   Standard aus (`minmax`).
 - Akku-Steuerung: geschätzte Uhrzeit hinter der Wechselrichter-Zeile wie im Energiefluss („voll ~18:40“, „80 % ~18:10“,
   „reicht bis ~06:30“).
-- BMS-Log: Lesen in Häppchen mit Pausen, damit byd_hvs weiter abfragt; täglicher Lauf ab 20:00, am Log-Ende warten und
-  vorn die neuen Einträge lesen; Sperre gegen doppelte Läufe.
+- BMS-Log: Lesen in Häppchen mit Pausen, damit byd_hvs weiter abfragt; täglicher Lauf um 20:00 mit höchstens 25 Seiten
+  (500 Einträge), am Log-Ende warten und vorn die neuen Einträge lesen; Sperre gegen doppelte Läufe.
 
 ## BMS-Ereignislog (neu, optional)
 - `bmslog/byd_bmslog.py`: liest das Ereignislog **direkt aus dem Akku** (`read`, Port 8080) oder aus Exporten

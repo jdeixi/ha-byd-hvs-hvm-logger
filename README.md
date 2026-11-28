@@ -256,18 +256,18 @@ python3 byd_bmslog.py info                       # Zeitraum, Ereignisarten, letz
 python3 byd_bmslog.py ha                         # eine Zeile JSON für den Sensor
 ```
 
-- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest täglich ab 20:00 und liefert
+- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest täglich um 20:00 höchstens 500 Einträge (~5 min) und liefert
   `sensor.akku_letzte_kalibrierung_bms` – Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS, als Attribute SOC
   vorher/nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler, Versatz der Akku-Uhr,
   Ergebnis des letzten Laufs. Einbau steht in der Datei.
 - **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
   dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
-- **Wie aktuell:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt
-  erst ~2 Minuten nach dem Ende des Logs wieder vorn. Ein Lauf geht deshalb bis zum Ende, wartet und liest dann die neuen
-  Einträge. Das Log reicht bis zur Inbetriebnahme zurück (gemessen: ~3000 Seiten nach gut vier Jahren).
+- **BMS schonen:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt
+  ~2 Minuten nach dem Ende des Logs wieder vorn; das Log reicht bis zur Inbetriebnahme zurück (gemessen: ~3000 Seiten
+  nach gut vier Jahren). Damit das BMS nicht ständig ausgelesen wird, holt ein Lauf nur 25 Seiten. Den ganzen Verlauf
+  einmalig: `byd_bmslog.py read --host … --pages 5000` (mit Häppchen viele Stunden).
 - **byd_hvs wird nicht gestört:** Solange das Skript verbunden ist, kommt byd_hvs nicht an den Akku. Es liest deshalb in
-  Häppchen (10 Seiten, dann 90 s Pause); ein ganzer Umlauf dauert so ~9–10 Stunden, neue Ereignisse stehen am Morgen
-  in der Datenbank.
+  Häppchen (10 Seiten, dann 90 s Pause).
 - **Uhr:** Die Zeiten im Log kommen von der Uhr des Akkus (UTC). Stellt sie niemand nach, driftet sie (bei der
   Entwicklung gemessen: 26 Minuten vor, ~14 s pro Tag). Beim direkten Lesen wird der Versatz gemessen und bei
   Einträgen der letzten 7 Tage herausgerechnet; gespeichert werden Original- und korrigierte Zeit.

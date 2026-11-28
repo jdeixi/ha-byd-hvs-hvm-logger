@@ -1,7 +1,7 @@
 # BMS-Ereignislog des BYD-Akkus in eine Datenbank (HA BYD HVS/HVM Logger) – optional
 #
 # Liest das Ereignislog direkt aus dem Akku (wie BYD Be Connect, Port 8080) nach /config/byd_bmslog.db – einmal täglich
-# ab 20:00 – und stellt die wichtigsten Werte als Sensor bereit:
+# um 20:00 höchstens 25 Seiten = 500 Einträge (~5 min) – und stellt die wichtigsten Werte als Sensor bereit:
 #   sensor.akku_letzte_kalibrierung_bms   Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS (Attribute: SOC vorher/
 #                                         nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler,
 #                                         Versatz der Akku-Uhr, Anzahl Einträge …)
@@ -17,11 +17,13 @@
 # Hinweise:
 #   - Das Akku-Steuergerät (BMU) nimmt meist nur eine Verbindung an. Während des Lesens kann byd_hvs einzelne
 #     Abfragen verpassen; das Skript trennt alle 25 Seiten kurz die Verbindung, damit byd_hvs dazwischen kommt.
-#   - Das BMU blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt erst ~2 min nach dem Ende
-#     des Logs wieder vorn. Ein Lauf geht deshalb bis zum Ende, wartet und liest dann vorn die neuen Einträge.
+#   - Das BMU blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt ~2 min nach dem Ende des
+#     Logs wieder vorn. Um das BMS nicht zu belasten, liest ein Lauf nur 25 Seiten; ob der Akku auch nach langer Pause
+#     (z. B. über Nacht) wieder vorn beginnt, wird noch beobachtet.
 #   - Solange das Skript verbunden ist, kommt byd_hvs nicht an den Akku. Es liest deshalb in Häppchen (10 Seiten, dann
-#     90 s Pause) – byd_hvs fragt normal weiter ab, ein ganzer Umlauf dauert dafür bei langem Log ~9–10 Stunden
-#     (gemessen: ~3000 Seiten seit Inbetriebnahme). Neue Ereignisse stehen deshalb jeweils am Morgen in der Datenbank.
+#     90 s Pause) – byd_hvs fragt normal weiter ab.
+#   - Den ganzen Verlauf seit Inbetriebnahme einmalig holen (dauert mit Häppchen viele Stunden):
+#       python3 /config/scripts/byd_bmslog.py read --host AKKU-ADRESSE --pages 5000
 #   - Die Uhr des Akkus driftet, wenn niemand sie stellt; der Versatz wird bei jedem Lauf gemessen und herausgerechnet
 #     (Attribut akku_uhr_versatz_s).
 # Test von Hand: Entwicklerwerkzeuge → Aktionen → shell_command.byd_bmslog_lesen
@@ -29,7 +31,7 @@
 shell_command:
   # läuft im Hintergrund weiter (ein Durchgang dauert Minuten, shell_command bricht nach 60 s ab); Ausgabe im Log-File,
   # Ergebnis im Attribut letzter_lauf
-  byd_bmslog_lesen: "nohup python3 /config/scripts/byd_bmslog.py read --host AKKU-ADRESSE --units 1 --pages 5000 --db /config/byd_bmslog.db > /config/byd_bmslog.log 2>&1 &"
+  byd_bmslog_lesen: "nohup python3 /config/scripts/byd_bmslog.py read --host AKKU-ADRESSE --units 1 --pages 25 --db /config/byd_bmslog.db > /config/byd_bmslog.log 2>&1 &"
 
 command_line:
   - sensor:
@@ -57,7 +59,7 @@ command_line:
 automation:
   - id: akku_bmslog_lesen
     alias: "Akku – BMS-Log lesen"
-    description: "Liest täglich ab 20:00 das Ereignislog des BYD-Akkus in /config/byd_bmslog.db und meldet morgens, falls der Lauf fehlschlug (Paket HA BYD HVS/HVM Logger)."
+    description: "Liest täglich um 20:00 bis zu 500 Einträge des BYD-Ereignislogs in /config/byd_bmslog.db und meldet morgens, falls der Lauf fehlschlug (Paket HA BYD HVS/HVM Logger)."
     mode: single
     triggers:
       - trigger: time
