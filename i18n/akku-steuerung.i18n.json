@@ -65,6 +65,7 @@
   "cal.st_active": "begrenzt das Entladen auf {p} · tiefste Zelle {u}",
   "cal.last": " · letzter vollständiger Durchgang {when}",
   "cal.never": " · noch kein vollständiger Durchgang",
+  "cal.bms": " · laut BMS zuletzt kalibriert {when} ({soc})",
   "cal.log": "Kalibrierhilfe: {msg}",
   "inv.cal": "Wechselrichter: Kalibrierhilfe aktiv (Entladen bis {p})"
  },
@@ -134,6 +135,7 @@
   "cal.st_active": "limiting discharge to {p} · lowest cell {u}",
   "cal.last": " · last complete run {when}",
   "cal.never": " · no complete run yet",
+  "cal.bms": " · last calibrated per BMS {when} ({soc})",
   "cal.log": "Calibration aid: {msg}",
   "inv.cal": "Inverter: calibration aid active (discharging up to {p})"
  },
@@ -203,6 +205,7 @@
   "cal.st_active": "limita la scarica a {p} · cella più bassa {u}",
   "cal.last": " · ultimo ciclo completo {when}",
   "cal.never": " · nessun ciclo completo finora",
+  "cal.bms": " · ultima calibrazione secondo il BMS {when} ({soc})",
   "cal.log": "Aiuto calibrazione: {msg}",
   "inv.cal": "Inverter: aiuto calibrazione attivo (scarica fino a {p})"
  },
@@ -272,6 +275,7 @@
   "cal.st_active": "limite la décharge à {p} · cellule la plus basse {u}",
   "cal.last": " · dernier passage complet {when}",
   "cal.never": " · aucun passage complet pour l'instant",
+  "cal.bms": " · dernier étalonnage selon le BMS {when} ({soc})",
   "cal.log": "Aide à l'étalonnage : {msg}",
   "inv.cal": "Onduleur : aide à l'étalonnage active (décharge jusqu'à {p})"
  },
@@ -341,6 +345,7 @@
   "cal.st_active": "limita la descarga a {p} · celda más baja {u}",
   "cal.last": " · último ciclo completo {when}",
   "cal.never": " · aún ningún ciclo completo",
+  "cal.bms": " · última calibración según el BMS {when} ({soc})",
   "cal.log": "Ayuda de calibración: {msg}",
   "inv.cal": "Inversor: ayuda de calibración activa (descarga hasta {p})"
  },
@@ -410,6 +415,7 @@
   "cal.st_active": "limita a descarga a {p} · célula mais baixa {u}",
   "cal.last": " · último ciclo completo {when}",
   "cal.never": " · ainda nenhum ciclo completo",
+  "cal.bms": " · última calibração segundo o BMS {when} ({soc})",
   "cal.log": "Ajuda de calibração: {msg}",
   "inv.cal": "Inversor: ajuda de calibração ativa (descarga até {p})"
  },
@@ -479,6 +485,7 @@
   "cal.st_active": "omezuje vybíjení na {p} · nejnižší článek {u}",
   "cal.last": " · poslední úplný průběh {when}",
   "cal.never": " · zatím žádný úplný průběh",
+  "cal.bms": " · poslední kalibrace podle BMS {when} ({soc})",
   "cal.log": "Pomoc s kalibrací: {msg}",
   "inv.cal": "Střídač: pomoc s kalibrací aktivní (vybíjení až {p})"
  },
@@ -548,6 +555,7 @@
   "cal.st_active": "ogranicza rozładowanie do {p} · najniższe ogniwo {u}",
   "cal.last": " · ostatni pełny przebieg {when}",
   "cal.never": " · jeszcze brak pełnego przebiegu",
+  "cal.bms": " · ostatnia kalibracja wg BMS {when} ({soc})",
   "cal.log": "Pomoc w kalibracji: {msg}",
   "inv.cal": "Falownik: pomoc w kalibracji aktywna (rozładowanie do {p})"
  },
@@ -617,6 +625,7 @@
   "cal.st_active": "omejuje praznjenje na {p} · najnižja celica {u}",
   "cal.last": " · zadnji popolni potek {when}",
   "cal.never": " · popolnega poteka še ni bilo",
+  "cal.bms": " · zadnja kalibracija po BMS {when} ({soc})",
   "cal.log": "Pomoč pri kalibraciji: {msg}",
   "inv.cal": "Razsmernik: pomoč pri kalibraciji aktivna (praznjenje do {p})"
  },
@@ -686,6 +695,7 @@
   "cal.st_active": "ograničava pražnjenje na {p} · najniža ćelija {u}",
   "cal.last": " · zadnji potpuni prolaz {when}",
   "cal.never": " · još nema potpunog prolaza",
+  "cal.bms": " · zadnja kalibracija prema BMS-u {when} ({soc})",
   "cal.log": "Pomoć pri kalibraciji: {msg}",
   "inv.cal": "Izmjenjivač: pomoć pri kalibraciji aktivna (pražnjenje do {p})"
  },
@@ -755,6 +765,7 @@
   "cal.st_active": "obmedzuje vybíjanie na {p} · najnižší článok {u}",
   "cal.last": " · posledný úplný priebeh {when}",
   "cal.never": " · zatiaľ žiadny úplný priebeh",
+  "cal.bms": " · posledná kalibrácia podľa BMS {when} ({soc})",
   "cal.log": "Pomoc pri kalibrácii: {msg}",
   "inv.cal": "Menič: pomoc pri kalibrácii aktívna (vybíjanie až {p})"
  },
@@ -824,6 +835,7 @@
   "cal.st_active": "begrenst het ontladen tot {p} · laagste cel {u}",
   "cal.last": " · laatste volledige doorloop {when}",
   "cal.never": " · nog geen volledige doorloop",
+  "cal.bms": " · laatst gekalibreerd volgens BMS {when} ({soc})",
   "cal.log": "Kalibratiehulp: {msg}",
   "inv.cal": "Omvormer: kalibratiehulp actief (ontladen tot {p})"
  }

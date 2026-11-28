@@ -1,8 +1,11 @@
 # Änderungen
 
 ## BMS-Ereignislog (neu, optional)
-- `bmslog/byd_bmslog.py`: liest BMS-Log-Exporte (`bmslog.xls` des BYD-Loggers) in eine SQLite-Datenbank,
-  ohne Doppelte, mit Ortszeit (Export-Zeit ist UTC) und entschlüsselten Feldern; `info` und `ha` (JSON für einen Sensor).
+- `bmslog/byd_bmslog.py`: liest das Ereignislog **direkt aus dem Akku** (`read`, Port 8080) oder aus Exporten
+  (`import`, `bmslog.xls` des BYD-Loggers) in eine SQLite-Datenbank – ohne Doppelte, mit Ortszeit, Korrektur der
+  driftenden Akku-Uhr und entschlüsselten Feldern; `info` und `ha` (JSON für einen Sensor).
+- `bmslog/bmslog_paket.yaml`: nächtliches Lesen in HA und `sensor.akku_letzte_kalibrierung_bms`.
+- Akku-Steuerung 0.6.1: Die Kalibrierhilfe zeigt zusätzlich „laut BMS zuletzt kalibriert …“, wenn dieser Sensor existiert.
 
 ## Akku-Zellen 0.9.1
 - Detailansicht am Handy: Kopfzeile mit ✕ rückt unter Statusleiste/Notch hervor (HA nutzt `viewport-fit=cover`) –

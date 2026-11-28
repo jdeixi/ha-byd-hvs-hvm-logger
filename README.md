@@ -40,7 +40,7 @@ importer for BYD-Logger day logs, optional Fronius GEN24 battery control/charge 
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
 | Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern |
-| BMS-Log (optional) | `bmslog/byd_bmslog.py` | Ereignislog des BMS (Export `bmslog.xls`) in eine SQLite-Datenbank, z. B. letzte SOC-Kalibrierung |
+| BMS-Log (optional) | `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS jede Nacht direkt aus dem Akku in eine SQLite-Datenbank; Sensor „letzte SOC-Kalibrierung“ |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Lade-Bremse, Kalibrierhilfe (nur GEN24 mit fronius_modbus) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
 
@@ -238,21 +238,33 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_mo
 ## 8a. BMS-Ereignislog in eine Datenbank (optional)
 
 Das BMS führt ein eigenes Ereignislog: Laden/Entladen Start/Stopp, Zellausgleich, SOC-Kalibrierungen, Uhr stellen,
-Fehler. Der BYD-Logger exportiert es als `bmslog.xls` (Text mit Tabulatoren; andere Exporte mit demselben Aufbau gehen
-auch). `bmslog/byd_bmslog.py` liest solche Exporte in eine SQLite-Datenbank (Standard `/config/byd_bmslog.db`); mehrfach eingelesene Exporte schaden nicht.
+Fehler. `bmslog/byd_bmslog.py` schreibt es in eine SQLite-Datenbank (Standard `/config/byd_bmslog.db`) – **direkt aus
+dem Akku** (wie BYD Be Connect, Port 8080) oder aus einem Export `bmslog.xls` des BYD-Loggers. Doppelte Einträge
+werden erkannt; Exporte und direktes Lesen lassen sich mischen.
 
 ```bash
-python3 byd_bmslog.py import bmslog.xls     # einlesen (beliebig oft, auch ältere Exporte)
-python3 byd_bmslog.py info                  # Zeitraum, Ereignisarten, letzte SOC-Feinkalibrierungen
-python3 byd_bmslog.py ha                    # eine Zeile JSON, z. B. für einen command_line-Sensor
+python3 byd_bmslog.py read --host 192.168.1.50   # direkt aus dem Akku (Turm 1; mehrere Türme: --units 1,2,3)
+python3 byd_bmslog.py import bmslog.xls          # Export einlesen (beliebig oft, auch ältere Exporte)
+python3 byd_bmslog.py info                       # Zeitraum, Ereignisarten, letzte SOC-Feinkalibrierungen
+python3 byd_bmslog.py ha                         # eine Zeile JSON für den Sensor
 ```
 
-- Die Zeit im Export ist die Uhr des BMS in **UTC**; gespeichert werden UTC und Ortszeit (Zeitzone von HA).
+- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest jede Nacht um 03:40 und liefert
+  `sensor.akku_letzte_kalibrierung_bms` – Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS, als Attribute SOC
+  vorher/nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler, Versatz der Akku-Uhr,
+  Ergebnis des letzten Laufs. Einbau steht in der Datei.
+- **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
+  dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
+- **Uhr:** Die Zeiten im Log kommen von der Uhr des Akkus (UTC). Stellt sie niemand nach, driftet sie (bei der
+  Entwicklung gemessen: 26 Minuten vor). Beim direkten Lesen wird der Versatz gemessen und herausgerechnet; gespeichert werden
+  Original- und korrigierte Zeit.
+- **Ein Lauf geht durch das ganze Log:** Das Akku-Steuergerät blättert bei jeder Anfrage weiter in die Vergangenheit
+  und beginnt erst am Ende wieder vorn. Deshalb dauert ein Lauf einige Minuten und läuft nur nachts. Das
+  Steuergerät nimmt meist nur eine Verbindung an; das Skript gibt alle 25 Seiten kurz frei, damit byd_hvs abfragen kann.
 - Entschlüsselt werden nur geprüfte Felder: bei Laden/Entladen, Timing, Kalibrierungen, Vorladung und Fehlern SOC,
   SoH bzw. Ziel-SOC, Spannungen, Strom, höchste/tiefste Zelle und Temperaturen. Die Rohbytes bleiben immer erhalten.
-- Nur so lässt sich in HA sehen, **ob** das BMS seinen Ladestand kalibriert hat (Ereignis „SOC calibration fine“) –
-  der gemeldete SOC ändert sich dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
-- Direktes Auslesen aus dem BMS ohne Export ist in Arbeit.
+- Ablauf des Lesens nach [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) und
+  [redpomodoro/byd_battery_box](https://github.com/redpomodoro/byd_battery_box).
 
 ## 9. PV-Karten
 

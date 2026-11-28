@@ -5,13 +5,26 @@ Quelle: der Export „BMS-Log“ (bmslog.xls) des BYD-Loggers (andere Exporte mi
 Datei ist eigentlich Text mit Tabulatoren: Zeit (UTC, Uhr des BMS) · Code · Ereignis · 23 Datenbytes (hex). Jede Zeile wird einmal gespeichert;
 doppelt eingelesene Exporte schaden nicht (eindeutig über Zeit, Code und Datenbytes).
 
+Zweite Quelle: direkt aus dem Akku über das Netzwerk (wie BYD Be Connect, Port 8080, Modbus-RTU-Rahmen über TCP):
+Register 0x05A0 ← [Einheit, 0x8100] (0 = BMU, 1–3 = BMS von Turm 1–3), warten bis 0x05A1 = 0x8801, dann 5 × 65 Register
+ab 0x05A8 lesen = 20 Einträge zu 30 Byte (Code, Jahr, Monat, Tag, Stunde, Minute, Sekunde, 23 Datenbytes). Jede
+weitere Anfrage liefert die nächsten 20 älteren. Quellen: sarnau/BYD-Battery-Box-Infos, redpomodoro/byd_battery_box.
+Achtung: Das BMU nimmt meist nur eine Verbindung gleichzeitig an – bei „besetzt“ (z. B. byd_hvs fragt gerade ab)
+wird kurz gewartet und neu versucht.
+Uhr: Die Zeiten im Log stammen von der Uhr des Akkus (UTC). Stellt niemand sie nach (früher z. B. der BYD-Logger täglich),
+driftet sie. Beim direkten Lesen wird die Akku-Uhr (Register 0x0063–0x0065) mit der echten Zeit verglichen und der
+Versatz herausgerechnet; gespeichert werden Original-Zeit (ts_bms), korrigierte UTC-Zeit und Ortszeit.
+
 Aufruf (läuft auf dem Rechner oder in Home Assistant über shell_command; nur Python-Standardbibliothek):
   byd_bmslog.py import bmslog.xls [weitere.xls …]   Export(e) einlesen
+  byd_bmslog.py read --host 192.168.x.y             neue Einträge direkt aus dem Akku holen (Standard: Turm 1)
   byd_bmslog.py info                                   Überblick: Zeitraum, Ereignisarten, letzte Kalibrierungen
   byd_bmslog.py ha                                     JSON für einen command_line-Sensor in Home Assistant
 Optionen:
   --db DATEI     Datenbank (Standard /config/byd_bmslog.db, sonst ./byd_bmslog.db)
   --tz ZONE      Zeitzone für die Ortszeit (Standard: aus /config/.storage/core.config, sonst Europe/Berlin)
+  read: --port 8080 · --units 1,2 (0 = BMU) · --pages N (höchstens N Seiten à 20 Einträge je Einheit, Standard 600)
+        · --dry-run (nur anzeigen, nichts speichern) · --verbose (jede Seite melden)
 
 Entschlüsselt werden nur Felder, deren Aufbau an echten Daten geprüft ist: bei den „Schnappschuss“-Ereignissen
 (Laden/Entladen Start/Stopp, Timing, Kalibrierungen, Vorladung, Fehler) SOC, SoH bzw. Ziel-SOC, Akku- und
@@ -21,8 +34,10 @@ BMS-Uhrzeit. Alle anderen Bytes bleiben als Rohdaten erhalten.
 import argparse
 import json
 import os
+import socket
 import sqlite3
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 
 try:
@@ -30,13 +45,32 @@ try:
 except ImportError:  # Python < 3.9
     ZoneInfo = None
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 # Ereignisse mit Schnappschuss ab Byte 8: [8] Status, [9] SOC, [10] SoH (bei Kalibrierungen: Ziel-SOC),
 # [11-12] Akkuspannung 0,1 V, [13-14] Ausgangsspannung 0,1 V, [15-16] Strom 0,1 A (vorzeichenbehaftet),
 # [17-18] höchste Zelle mV, [19-20] tiefste Zelle mV, [21] höchste Temperatur °C, [22] tiefste Temperatur °C
 SNAPSHOT = {2, 3, 4, 5, 6, 7, 9, 10, 13, 14, 16, 19, 20}
 CALIBRATION = {9, 10, 16}  # Byte 10 = Ziel-SOC statt SoH
 FAULT_WORDS = ("fault", "error", "alarm", "protect")
+# Ereignisnamen beim direkten Lesen – BMS wie im Export (auch dessen Schreibweise), Rest nach sarnau/BYD-Battery-Box-Infos
+BMS_NAMES = {0: "Power ON", 1: "Power OFF", 2: "Events record", 3: "Timing", 4: "Start Charging", 5: "Stop Charging",
+             6: "Start DisCharging", 7: "Stop DisCharging", 8: "SOC calibration rough", 9: "SOC calibration fine",
+             10: "SOC calibration stop", 11: "CAN Communication failed", 12: "Serial Communication failed",
+             13: "Precharge Command received", 14: "Precharge Successful", 15: "PreCharge Failure",
+             16: "Start end SOC calbration", 17: "Start Balancing", 18: "Stop Balancing", 19: "Address registered",
+             20: "System Functional safety fault", 21: "Events record", 101: "Start Firmware Update",
+             102: "Firmware Update finished", 103: "Firmware Update fails", 104: "Firmware Jumpinto other section",
+             105: "Parameters table Update", 106: "SN Code was Changed", 107: "Current Calibration",
+             108: "Battery Voltage Calibration", 109: "PackVoltage Calibration", 110: "SOC/SOH Calibration",
+             111: "DateTime Calibration"}
+BMU_NAMES = {0: "Power ON", 1: "Power OFF", 2: "Events record", 4: "Start Charging", 5: "Stop Charging",
+             6: "Start DisCharging", 7: "Stop DisCharging", 32: "System status changed", 33: "Erase BMS Firmware",
+             36: "Functional Safety Info", 38: "SOP Info", 39: "BCU Hardware failt", 101: "Firmware Start to Update",
+             102: "Firmware Update Successful", 103: "Firmware Update failure", 104: "Firmware Jumpinto other section",
+             105: "Parameters table Update", 106: "SN Code Changed", 111: "DateTime Calibration",
+             112: "BMS disconnected with BMU", 113: "BMU F/W Reset", 114: "BMU Watchdog Reset", 115: "PreCharge Failed",
+             116: "Address registration failed", 117: "Parameters table Load Failed", 118: "System timing log",
+             120: "Parameters table updating done"}
 NAMES_DE = {  # nur zur Anzeige; gespeichert wird der Originaltext
     "SOC calibration fine": "SOC-Feinkalibrierung",
     "Start end SOC calbration": "SOC-Kalibrierung am Ende (Start)",
@@ -62,8 +96,10 @@ def connect(path):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS events (
           id INTEGER PRIMARY KEY,
-          ts_utc TEXT NOT NULL,          -- 'JJJJ-MM-TT hh:mm:ss' in UTC (Uhr des BMS)
-          ts_local TEXT,                 -- dieselbe Zeit in Ortszeit
+          ts_bms TEXT NOT NULL,          -- 'JJJJ-MM-TT hh:mm:ss' wie im Log (Uhr des Akkus, UTC)
+          ts_utc TEXT NOT NULL,          -- korrigiert um den gemessenen Versatz der Akku-Uhr (Export: = ts_bms)
+          ts_local TEXT,                 -- ts_utc in Ortszeit
+          clock_offset_s INTEGER,        -- Versatz der Akku-Uhr beim Lesen (Akku − echt), Export: leer
           code INTEGER NOT NULL,
           event TEXT NOT NULL,
           raw TEXT NOT NULL,             -- 23 Datenbytes hex, mit Leerzeichen
@@ -71,13 +107,17 @@ def connect(path):
           u_bat REAL, u_out REAL, i_a REAL,
           u_max_mv INTEGER, u_min_mv INTEGER, t_max INTEGER, t_min INTEGER,
           info TEXT,
+          unit INTEGER,                  -- 0 = BMU, 1–3 = BMS Turm (beim Export unbekannt: leer)
           source TEXT, imported_at TEXT,
-          UNIQUE (ts_utc, code, raw)
+          UNIQUE (ts_bms, code, raw)
         );
         CREATE INDEX IF NOT EXISTS events_code_ts ON events (code, ts_utc);
         CREATE INDEX IF NOT EXISTS events_ts ON events (ts_utc);
         CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
     """)
+    cols = [r[1] for r in db.execute("PRAGMA table_info(events)")]
+    if "ts_bms" not in cols:
+        raise SystemExit(f"{path}: Datenbank aus einer Vorabversion – bitte löschen und neu einlesen")
     db.execute("INSERT OR IGNORE INTO meta VALUES ('schema', ?)", (str(SCHEMA_VERSION),))
     return db
 
@@ -132,32 +172,205 @@ def read_export(path):
     return rows, bad
 
 
+def store(db, tz, ts, code, event, raw, b, source, now, unit=None, offset=None):
+    """Einen Eintrag speichern (falls neu); gibt 1 für neu, 0 für schon vorhanden zurück.
+    ts = Zeit wie im Log (Akku-Uhr); offset = gemessener Versatz der Akku-Uhr in s (Akku − echt) oder None."""
+    d = decode(code, b) if unit != 0 else {}  # BMU-Einträge: Aufbau nicht geprüft → nur Rohdaten
+    t = datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc) - timedelta(seconds=offset or 0)
+    cur = db.execute(
+        """INSERT OR IGNORE INTO events (ts_bms, ts_utc, ts_local, clock_offset_s, code, event, raw, soc, soc_target, soh,
+           u_bat, u_out, i_a, u_max_mv, u_min_mv, t_max, t_min, info, unit, source, imported_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (ts, t.strftime("%Y-%m-%d %H:%M:%S"), t.astimezone(tz).strftime("%Y-%m-%d %H:%M:%S"), offset, code, event, raw,
+         d.get("soc"), d.get("soc_target"), d.get("soh"), d.get("u_bat"), d.get("u_out"), d.get("i_a"), d.get("u_max_mv"),
+         d.get("u_min_mv"), d.get("t_max"), d.get("t_min"), d.get("info"), unit, source, now))
+    return cur.rowcount
+
+
 def cmd_import(args, db, tz):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     total_new = 0
     for path in args.files:
         rows, bad = read_export(path)
-        new = 0
-        for ts, code, event, raw, b in rows:
-            d = decode(code, b)
-            loc = datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).astimezone(tz).strftime("%Y-%m-%d %H:%M:%S")
-            cur = db.execute(
-                """INSERT OR IGNORE INTO events (ts_utc, ts_local, code, event, raw, soc, soc_target, soh, u_bat, u_out, i_a,
-                   u_max_mv, u_min_mv, t_max, t_min, info, source, imported_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (ts, loc, code, event, raw, d.get("soc"), d.get("soc_target"), d.get("soh"), d.get("u_bat"), d.get("u_out"),
-                 d.get("i_a"), d.get("u_max_mv"), d.get("u_min_mv"), d.get("t_max"), d.get("t_min"), d.get("info"),
-                 "export:" + os.path.basename(path), now))
-            new += cur.rowcount
+        new = sum(store(db, tz, ts, code, event, raw, b, "export:" + os.path.basename(path), now) for ts, code, event, raw, b in rows)
         db.commit()
         total_new += new
         print(f"{path}: {len(rows)} Zeilen gelesen, {new} neu, {len(rows) - new} schon vorhanden" + (f", {bad} unlesbar" if bad else ""))
     return total_new
 
 
+# ---------- direkt aus dem Akku (Modbus-RTU-Rahmen über TCP, Gerät 1) ----------
+def crc16(data):
+    crc = 0xFFFF
+    for x in data:
+        crc ^= x
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
+    return bytes((crc & 0xFF, crc >> 8))
+
+
+class Bmu:
+    def __init__(self, host, port, timeout=5.0):
+        self.s = socket.create_connection((host, port), timeout=timeout)
+        self.s.settimeout(timeout)
+
+    def close(self):
+        try:
+            self.s.close()
+        except OSError:
+            pass
+
+    def _xfer(self, pdu, expect):
+        frame = bytes([1]) + pdu
+        self.s.sendall(frame + crc16(frame))
+        buf = b""
+        while len(buf) < expect:
+            chunk = self.s.recv(expect - len(buf))
+            if not chunk:
+                raise OSError("Verbindung vom Akku beendet")
+            buf += chunk
+            if len(buf) >= 2 and buf[1] & 0x80:  # Modbus-Fehlerantwort (5 Byte)
+                buf += self.s.recv(5 - len(buf)) if len(buf) < 5 else b""
+                raise OSError(f"Modbus-Fehler {buf[2] if len(buf) > 2 else '?'} auf {pdu[:3].hex()}")
+        if crc16(buf[:-2]) != buf[-2:]:
+            raise OSError("Prüfsumme der Antwort falsch")
+        return buf
+
+    def read(self, addr, count):
+        r = self._xfer(bytes([3, addr >> 8, addr & 0xFF, count >> 8, count & 0xFF]), 5 + 2 * count)
+        return [(r[3 + 2 * k] << 8) | r[4 + 2 * k] for k in range(count)]
+
+    def write(self, addr, values):
+        body = b"".join(bytes([v >> 8, v & 0xFF]) for v in values)
+        self._xfer(bytes([16, addr >> 8, addr & 0xFF, 0, len(values), 2 * len(values)]) + body, 8)
+
+    def clock(self):
+        """Uhr des Akkus (Register 0x0063–0x0065: Jahr-2000/Monat, Tag/Stunde, Minute/Sekunde) als UTC-datetime."""
+        r = self.read(0x0063, 3)
+        return datetime(2000 + (r[0] >> 8), r[0] & 0xFF, r[1] >> 8, r[1] & 0xFF, r[2] >> 8, r[2] & 0xFF, tzinfo=timezone.utc)
+
+    def log_page(self, unit):
+        """Nächste 20 Einträge einer Einheit (0 = BMU, 1–3 = Turm); Liste von (ts_utc, code, datenbytes)."""
+        self.write(0x05A0, [unit, 0x8100])
+        t0 = time.time()
+        time.sleep(0.2)
+        while self.read(0x05A1, 1)[0] != 0x8801:
+            if time.time() - t0 > 6:
+                raise OSError("Akku hat das Log nicht bereitgestellt (0x05A1 ≠ 0x8801)")
+            time.sleep(0.2)
+        regs = []
+        for _ in range(5):
+            regs += self.read(0x05A8, 65)[1:]  # erstes Wort = Länge (128)
+        raw = b"".join(bytes([r >> 8, r & 0xFF]) for r in regs)
+        out = []
+        for k in range(20):
+            e = raw[k * 30:(k + 1) * 30]
+            code, yy, mo, dd, hh, mi, ss = e[:7]
+            if code == 0 and yy == 0 and mo == 0 and dd == 0:
+                break  # Ende des Logs
+            try:
+                ts = datetime(2000 + yy, mo, dd, hh, mi, ss)
+            except ValueError:
+                continue  # unlesbarer Zeitstempel – überspringen
+            out.append((ts.strftime("%Y-%m-%d %H:%M:%S"), code, list(e[7:])))
+        return out
+
+
+def cmd_read(args, db, tz):
+    """Ereignislog direkt aus dem Akku. Das BMU merkt sich, wo zuletzt gelesen wurde, und blättert bei jeder Anfrage
+    20 Einträge weiter in die Vergangenheit; erst am Ende des Logs geht es wieder bei den neuesten los. Darum wird
+    bis über das Ende hinaus geblättert, bis nach dem Sprung an den Anfang nur noch Bekanntes kommt."""
+    units = [int(u) for u in str(args.units).split(",") if u.strip() != ""]
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    state = {"bmu": None}
+
+    def conn():
+        if state["bmu"]:
+            state["bmu"].close()
+        for _ in range(10):  # BMU besetzt (byd_hvs fragt gerade ab)? kurz warten, neu versuchen
+            try:
+                state["bmu"] = Bmu(args.host, args.port)
+                return state["bmu"]
+            except OSError as e:
+                print(f"Verbindung zu {args.host}:{args.port} nicht möglich ({e}) – neuer Versuch in 6 s", flush=True)
+                time.sleep(6)
+        raise SystemExit("Akku nicht erreichbar")
+
+    def retry(fn):
+        for attempt in range(4):
+            try:
+                return fn(state["bmu"])
+            except (OSError, socket.timeout, ValueError) as e:
+                if attempt == 3:
+                    raise SystemExit(f"Lesen fehlgeschlagen ({e})")
+                print(f"  Unterbrechung ({e}) – neu verbinden", flush=True)
+                time.sleep(4)
+                conn()
+
+    conn()
+    total = 0
+    try:
+        # Versatz der Akku-Uhr messen; notfalls den letzten (höchstens 7 Tage alten) Messwert nehmen – nie unkorrigiert speichern
+        try:
+            offset = retry(lambda b: round((b.clock() - datetime.now(timezone.utc)).total_seconds()))
+            db.execute("INSERT OR REPLACE INTO meta VALUES ('clock_offset_s', ?)", (str(offset),))
+            db.execute("INSERT OR REPLACE INTO meta VALUES ('clock_checked_utc', ?)", (now,))
+            db.commit()
+        except SystemExit:
+            row = db.execute("SELECT (SELECT value FROM meta WHERE key='clock_offset_s'), (SELECT value FROM meta WHERE key='clock_checked_utc')").fetchone()
+            if not row[0] or not row[1] or datetime.now(timezone.utc) - datetime.strptime(row[1], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc) > timedelta(days=7):
+                raise SystemExit("Uhr des Akkus nicht lesbar und kein aktueller Messwert – abgebrochen")
+            offset = int(row[0])
+            print(f"Uhr des Akkus nicht lesbar – nehme den letzten Messwert vom {row[1]} UTC")
+        sign = "+" if offset >= 0 else "−"
+        print(f"Uhr des Akkus: {sign}{abs(offset) // 60} min {abs(offset) % 60} s gegenüber der echten Zeit"
+              + (" – Zeiten werden korrigiert" if abs(offset) > 5 else ""), flush=True)
+        for unit in units:
+            label = "BMU" if unit == 0 else f"Turm {unit}"
+            names = BMU_NAMES if unit == 0 else BMS_NAMES
+            wrapped, prev_newest, unit_new = False, None, 0
+            for page in range(args.pages):
+                if page and page % 25 == 0:  # byd_hvs zwischendurch abfragen lassen
+                    state["bmu"].close()
+                    time.sleep(3)
+                    conn()
+                entries = retry(lambda b: b.log_page(unit))
+                new = 0
+                for ts, code, b in entries:
+                    raw = " ".join(f"{x:02X}" for x in b)
+                    name = names.get(code, f"Code {code}")
+                    if args.dry_run:
+                        d = decode(code, b) if unit != 0 else {}
+                        print(f"  {label}  {ts} (Akku-Uhr)  {code:>3} {name:30s} {d.get('info') or ''} {raw}")
+                        continue
+                    new += store(db, tz, ts, code, name, raw, b, f"akku:{'bmu' if unit == 0 else 'bms' + str(unit)}", now, unit, offset)
+                db.commit()
+                unit_new += new
+                newest = entries[0][0] if entries else None
+                if prev_newest and newest and newest > prev_newest:
+                    wrapped = True  # an den Anfang (neueste Einträge) gesprungen
+                if args.verbose or new or len(entries) < 20 or wrapped:
+                    print(f"{label}, Seite {page + 1}: {len(entries)} Einträge" + ("" if args.dry_run else f", {new} neu")
+                          + (f" ({entries[-1][0]} … {entries[0][0]} Akku-Uhr)" if entries else "") + (" – Anfang erreicht" if wrapped and new == 0 else ""), flush=True)
+                if len(entries) < 20:
+                    wrapped = True  # Ende des Logs: die nächste Anfrage beginnt wieder bei den neuesten
+                elif wrapped and new == 0 and not args.dry_run:
+                    break  # nach dem Sprung an den Anfang nichts Neues mehr → alles gelesen
+                prev_newest = newest or prev_newest
+            else:
+                print(f"{label}: nach {args.pages} Seiten abgebrochen (--pages erhöhen; beim nächsten Lauf geht es weiter)")
+            total += unit_new
+            print(f"{label}: {unit_new} neue Einträge", flush=True)
+    finally:
+        if state["bmu"]:
+            state["bmu"].close()
+    return total
+
+
 def summary(db, tz):
     one = lambda q, *p: db.execute(q, p).fetchone()  # noqa: E731
     n, t0, t1 = one("SELECT COUNT(*), MIN(ts_local), MAX(ts_local) FROM events")
-    cal = db.execute("SELECT ts_local, soc, soc_target, u_min_mv, i_a FROM events WHERE code = 9 ORDER BY ts_utc DESC LIMIT 5").fetchall()
+    cal = db.execute("SELECT ts_local, soc, soc_target, u_min_mv, i_a, ts_utc FROM events WHERE code = 9 ORDER BY ts_utc DESC LIMIT 5").fetchall()
     now_utc = datetime.now(timezone.utc)
     since = lambda d: (now_utc - timedelta(days=d)).strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
     faults = db.execute("SELECT ts_local, event FROM events WHERE " + " OR ".join("lower(event) LIKE ?" for _ in FAULT_WORDS)
@@ -165,12 +378,16 @@ def summary(db, tz):
     return {
         "anzahl": n, "von": t0, "bis": t1,
         "letzte_kalibrierung": cal[0][0] if cal else None,
+        # für einen Sensor mit device_class timestamp
+        "letzte_kalibrierung_iso": datetime.strptime(cal[0][5], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).isoformat() if cal else None,
         "letzte_kalibrierung_soc": f"{cal[0][1]} → {cal[0][2]} %" if cal else None,
         "letzte_kalibrierung_umin_mv": cal[0][3] if cal else None,
-        "kalibrierungen": [dict(zip(("zeit", "soc", "ziel", "umin_mv", "strom_a"), c)) for c in cal],
+        "kalibrierungen": [dict(zip(("zeit", "soc", "ziel", "umin_mv", "strom_a"), c[:5])) for c in cal],
         "kalibrierungen_30_tage": one("SELECT COUNT(*) FROM events WHERE code = 9 AND ts_utc >= ?", since(30))[0],
         "ereignisse_24h": one("SELECT COUNT(*) FROM events WHERE ts_utc >= ?", since(1))[0],
         "letzter_fehler": f"{faults[0]} {faults[1]}" if faults else None,
+        "akku_uhr_versatz_s": int(off[0]) if (off := one("SELECT value FROM meta WHERE key = 'clock_offset_s'")) else None,
+        "letzter_lauf": lauf[0] if (lauf := one("SELECT value FROM meta WHERE key = 'letzter_lauf'")) else None,
         "zeitzone": str(tz),
     }
 
@@ -188,11 +405,17 @@ def cmd_info(db, tz):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="BYD-BMS-Ereignislog in SQLite (Export bmslog.xls einlesen, auswerten)")
-    ap.add_argument("cmd", choices=["import", "info", "ha"])
+    ap = argparse.ArgumentParser(description="BYD-BMS-Ereignislog in SQLite (Export einlesen oder direkt aus dem Akku, auswerten)")
+    ap.add_argument("cmd", choices=["import", "read", "info", "ha"])
     ap.add_argument("files", nargs="*", help="bmslog.xls-Export(e) für import")
     ap.add_argument("--db", default=default_db())
     ap.add_argument("--tz", default=None)
+    ap.add_argument("--host", help="Adresse des Akkus (BMU) für read")
+    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--units", default="1", help="read: Einheiten, z. B. 1 oder 1,2,3 (0 = BMU)")
+    ap.add_argument("--pages", type=int, default=600, help="read: höchstens so viele Seiten à 20 Einträge je Einheit")
+    ap.add_argument("--verbose", action="store_true", help="read: jede Seite melden")
+    ap.add_argument("--dry-run", action="store_true", help="read: nur anzeigen, nichts speichern")
     args = ap.parse_args()
     tzname = args.tz or ha_timezone() or "Europe/Berlin"
     if ZoneInfo is None:
@@ -203,6 +426,21 @@ def main():
         if not args.files:
             raise SystemExit("import: mindestens eine Datei angeben")
         cmd_import(args, db, tz)
+    elif args.cmd == "read":
+        if not args.host:
+            raise SystemExit("read: --host angeben (Adresse des Akkus, wie in byd_hvs)")
+        t0 = datetime.now(timezone.utc)
+        stamp = lambda: t0.astimezone(tz).strftime("%Y-%m-%d %H:%M")  # noqa: E731
+        try:
+            n = cmd_read(args, db, tz)
+            result = f"{stamp()} ok, {n} neu, {round((datetime.now(timezone.utc) - t0).total_seconds())} s"
+        except SystemExit as e:
+            result = f"{stamp()} Fehler: {e}"
+            raise
+        finally:
+            if not args.dry_run:
+                db.execute("INSERT OR REPLACE INTO meta VALUES ('letzter_lauf', ?)", (result if 'result' in locals() else f"{stamp()} abgebrochen",))
+                db.commit()
     elif args.cmd == "info":
         cmd_info(db, tz)
     else:  # ha: eine Zeile JSON für command_line-Sensor (Zustand = letzte Kalibrierung, Rest als Attribute)
