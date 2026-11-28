@@ -1,0 +1,77 @@
+# Änderungen
+
+## Sprachen und Kalibrierhilfe
+- Alle fünf Karten mehrsprachig: Deutsch (Standard), Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
+  Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch, Niederländisch. Sprache von HA oder `language: xx`
+  je Karte. Texte in `i18n/<karte>.i18n.json` (maschinell übersetzt, noch nicht von Muttersprachlern geprüft).
+  Deutsch bleibt Wort für Wort wie bisher; neu nur „1 Zelle“ statt „1 Zellen“ in der Einzahl.
+- Neu als Teil der Lade-Bremse: **Kalibrierhilfe** (Blueprint `fronius_akku_kalibrierhilfe.yaml`, drei Helfer im
+  Helfer-Paket). Begrenzt nachts bei niedrigem Ladestand das Entladen, damit das BMS die SOC-Feinkalibrierung
+  machen kann, und merkt sich den letzten vollständigen Durchgang. Die Akku-Steuerung zeigt sie unter der
+  Lade-Bremse (Stufe, Status, letzter Durchgang), sobald ihr Helfer existiert.
+- Lade-Bremse: Ist der Wechselrichter kurz nicht erreichbar, wartet sie mit dem Lösen, statt ihren Merker
+  zurückzusetzen (sonst konnte die PV-Ladebegrenzung stehen bleiben).
+- Sonnen-Vorschau: Vorgabe-Geräte mit `id: washer` / `id: dryer`; `after` nimmt Name oder id (alte Konfigurationen
+  mit `after: Waschmaschine` gehen weiter).
+- Versionen: Akku-Zellen 0.9.0, Akku-Steuerung 0.6.0, PV-Statistik 0.6.0, MPPT-Heatmap 0.6.0, Sonnen-Vorschau 0.4.0.
+
+## Paket „HA BYD HVS/HVM Logger“
+- Eine Lade-Datei `ha-byd-hvs-hvm-logger.js` lädt alle Karten: Akku-Zellen 0.8.0, Akku-Steuerung 0.4.0,
+  PV-Statistik 0.5.0, MPPT-Heatmap 0.4.0, Sonnen-Vorschau 0.3.4.
+- Neu im Paket: Tagesarchiv (`archiv/`), Fronius-GEN24-Teil (Steuerung + Lade-Bremse), PV-Karten,
+  Sensor `sensor.akku_hochste_zellspannung`, Log-Importer mit `--archiv`. Lizenz MIT.
+
+## MPPT-Heatmap 0.5.0
+- `strings: auto` (Standard): Strings aus dem Energie-Dashboard, durchgezählt über alle Wechselrichter (bis 10 und mehr).
+- Gruppen je Wechselrichter (aus dem Gerät des Sensors, `inverter_names`), Chips zum Aus-/Einblenden einzelner Strings.
+
+## Akku-Zellen 0.8.0
+- Skala der Zellbalken wählbar: Auto, Tag (fest beim Abspielen), 3,00–3,50 V, 2,70–3,75 V, Eigene (Doppelschieber);
+  Hilfslinien bei 2,80 V und am Start der Lade-Bremse. Detailansicht und Verlauf folgen der Skala.
+- Je Modul Modulspannung und BMS-SOC, dazu geschätzter Modul-SOC (nur in Ruhe und an den Enden der Kennlinie).
+- Tagesarchiv mit mehreren Türmen (Format v2); „Tag abspielen“ am Handy sauber umbrochen.
+
+## Akku-Steuerung 0.4.0
+- Leistungen zusätzlich als C-Rate („2,2 kW (0,17 C)“), bezogen auf die Nennkapazität (`capacity_kwh` oder automatisch
+  aus byd_hvs); Tooltip auch bezogen auf die Restkapazität (SoH).
+
+## PV-Statistik 0.5.0 · MPPT-Heatmap 0.4.0 · Sonnen-Vorschau 0.3.4
+- Währung aus den HA-Einstellungen statt fest „€“; „Jänner/Jän“ nur bei Land Österreich.
+- Neutrale Texte statt Fronius/Solar.web; Statistik bleibt ohne Netzbezug nicht leer; Sonnen-Vorschau sagt,
+  wenn keine Korrektur eingerichtet ist.
+
+## 0.7.0 – Tag abspielen
+- Wiedergabe-Leiste: Tag wählen (Heute, Vortage, Kalender), abspielen mit Schieber und Tempo. Karte, Kennzahlen,
+  Trend-Markierung und Detailfenster zeigen dann den gewählten Zeitpunkt; ein Punkt im Trend öffnet seinen Tag.
+- Daten aus dem HA-Verlauf (`history_days`, Standard 10) und optional aus einem Tagesarchiv (`archive`,
+  Standard `/local/akku-archiv`, `false` = nur HA-Verlauf). `replay: false` blendet die Leiste aus.
+
+## 0.6.0 – erste Fassung für andere
+- BYD HVM (16 Zellen je Modul) und bis zu 3 Türme; Zellnamen bei mehreren Türmen „T2.M1.15“.
+- Automatische Erkennung von Türmen, Modulen und Ausgleich (`sensor.byd_towers`, `sensor.byd_modules`,
+  `sensor.byd_tower_<t>_module_<m>`, `sensor.byd_tower_<t>_balancing_status`) – `type: custom:akku-zellen-card` genügt.
+- Fehlende `entities` werden mit `sensor.<prefix>_…` ergänzt; automatischer Titel „BYD HVS 12,8 kWh“.
+- `watch` versteht auch „M1.15“, „T2.M1.15“ und „T2.47“.
+- Detailansicht: Verlauf lädt nur den Turm des geöffneten Moduls; Wechsel zwischen Türmen mit ‹ ›.
+- Ausgefallenes Modul blendet im Verlauf nur dieses Modul aus (vorher war der ganze Verlauf leer);
+  Detailansicht eines Moduls ohne Daten zeigt keine Reste des vorigen Moduls mehr.
+- Fehlender/deaktivierter Ausgleichssensor wird als „Ausgleich unbekannt (Sensor aus)“ angezeigt.
+- Spalten je nach Modulzahl gleichmäßig verteilt (6 Module → 3+3 bzw. 6 in einer Reihe).
+- `power_positive` jetzt standardmäßig `discharge`: byd_hvs liefert beim Entladen + und beim Laden − (vorher
+  zeigte die Karte „lädt“ und „entlädt“ vertauscht).
+- Sonst bleibt bei 1 Turm mit 5 Modulen (HVS 12,8) die Darstellung unverändert zu 0.5.0.
+
+## 0.5.0
+- Admin-Knopf „Abfrage“: Abfrageintervall von byd_hvs direkt in der Karte ändern.
+
+## 0.4.0
+- Detailansicht je Modul mit 24-h-Verlauf, Zeitschieber, Zellraster und Temperaturen.
+
+## 0.3.x
+- Ausgleich als Punkte oder Balken (umschaltbar, je Gerät gemerkt).
+
+## 0.2.0
+- Trend der schwächsten Zelle aus der Langzeitstatistik.
+
+## 0.1.x
+- Erste Fassung: Kennzahlen, alle Zellen je Modul, Ausgleich, beobachtete Zellen.

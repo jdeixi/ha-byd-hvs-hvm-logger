@@ -1,0 +1,327 @@
+blueprint:
+  name: Fronius GEN24 + BYD – Lade-Bremse (Zellschutz)
+  description: >-
+    Zellschutz beim Laden (wie der BYD-Logger mit Ladeleistungsbegrenzung): Erreicht die höchste Zelle den Startwert
+    (Standard 3,45 V), senkt die Bremse die PV-Ladeleistung des Wechselrichters alle 30 s um 20 %
+    (auf 100 W gerundet), nie unter die Mindestleistung (Standard 1,8 kW).
+    Unter dem Freigabewert (Standard 3,37 V), bei vollem Akku (≥ 99,5 %), ohne Ladung oder wenn der Akku-Modus
+    nicht „Automatik“ ist, wird gelöst: PV-Ladebegrenzung auf die Freigabeleistung, Speicher-Steuermodus zurück auf „auto“.
+    Wird der Wechselrichter anderweitig umgestellt, setzt sich die Bremse zurück. Jeder Schritt steht im Logbuch.
+
+
+    Stufen (Helfer „Akku Lade-Bremse“): „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch, greift nicht ein) und „Aktiv“.
+    Zuerst einige Ladetage mit „Nur beobachten“ laufen lassen und das Logbuch prüfen.
+
+
+    Braucht: Fronius GEN24 Plus mit der HACS-Integration fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet),
+    BYD Battery-Box HVS/HVM über die HACS-Integration byd_hvs, den Sensor sensor.akku_hochste_zellspannung
+    aus helfer/byd_akku_zellen.yaml und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+
+
+    Hinweis GEN24: Nach dem Zurückschalten auf „auto“ bleiben die Lade-/Entladeraten (InWRte/OutWRte) mitunter
+    unter 100 % hängen. Dann unter „Zusätzliche Aktionen nach dem Lösen“ ein Skript eintragen, das die Raten
+    wieder auf 100 % setzt (z. B. per modbus.write_register, siehe README).
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        cell_max_entity:
+          name: Höchste Zellspannung (V)
+          description: Aus helfer/byd_akku_zellen.yaml dieses Pakets.
+          default: sensor.akku_hochste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        power_entity:
+          name: Akku-Leistung (W)
+          description: "+ = Entladen, − = Laden (wie byd_hvs liefert). Die Ladeleistung ist der negative Teil."
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+        soc_entity:
+          name: Ladestand (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        cell_max_no_entity:
+          name: Nummer der höchsten Zelle
+          description: Für den Zellnamen im Logbuch (z. B. M4.16). Zählt die Zellen im Turm 1.
+          default: sensor.byd_tower_1_voltage_max_cell_no
+          selector:
+            entity:
+              domain: sensor
+        cells_per_module_entity:
+          name: Zellen je Modul
+          description: Für den Zellnamen im Logbuch; ohne gültigen Wert gelten 32 Zellen je Modul.
+          default: sensor.byd_modulecellcount
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        brake_mode_entity:
+          name: Stufe der Lade-Bremse
+          description: "Eingabe-Auswahl mit den Optionen „Aus“, „Nur beobachten“, „Aktiv“. Im Logbuch stehen die Einträge bei dieser Entität."
+          default: input_select.akku_lade_bremse
+          selector:
+            entity:
+              domain: input_select
+        brake_start_entity:
+          name: Startwert (V)
+          default: input_number.akku_bremse_start
+          selector:
+            entity:
+              domain: input_number
+        brake_release_entity:
+          name: Freigabewert (V)
+          default: input_number.akku_bremse_freigabe
+          selector:
+            entity:
+              domain: input_number
+        brake_min_power_entity:
+          name: Mindestleistung (W)
+          default: input_number.akku_bremse_mindestleistung
+          selector:
+            entity:
+              domain: input_number
+        brake_limit_entity:
+          name: Aktuelle Grenze (W, 0 = keine)
+          description: Wird von dieser Automation geschrieben.
+          default: input_number.akku_bremse_grenze
+          selector:
+            entity:
+              domain: input_number
+        brake_active_entity:
+          name: Merker „Bremse greift ein“
+          description: Wird von dieser Automation geschrieben (an, solange sie den Wechselrichter umgestellt hat).
+          default: input_boolean.akku_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        mode_entity:
+          name: Akku-Modus der Steuerung
+          description: "Gebremst wird nur, solange dieser Helfer auf „Automatik“ steht."
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Speicher-Steuermodus
+          description: Auswahl-Entität der Integration fronius_modbus (z. B. „… Speicher-Steuermodus“).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        pv_limit_entity:
+          name: PV-Ladebegrenzung
+          description: Zahl-Entität der Integration fronius_modbus (z. B. „… PV-Ladebegrenzung“).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        release_power:
+          name: Freigabeleistung beim Lösen (W)
+          description: Auf diesen Wert wird die PV-Ladebegrenzung beim Lösen gesetzt – die größte Ladeleistung des Akkus.
+          default: 12800
+          selector:
+            number:
+              min: 1000
+              max: 30000
+              step: 100
+              unit_of_measurement: W
+              mode: box
+        option_auto:
+          name: Option „Automatik“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: auto
+          selector:
+            text:
+        option_pv_limit:
+          name: Option „PV-Ladebegrenzung“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: pv_charge_limit
+          selector:
+            text:
+    nach_freigabe:
+      name: Nach dem Lösen
+      icon: mdi:restore
+      collapsed: true
+      input:
+        release_actions:
+          name: Zusätzliche Aktionen nach dem Lösen
+          description: >-
+            Laufen 3 s nach dem Zurückschalten auf „auto“, nur wenn die Bremse selbst eingegriffen hatte.
+            Beim GEN24 z. B. ein Skript, das die Lade-/Entladeraten (InWRte/OutWRte) auf 100 % zurücksetzt.
+          default: []
+          selector:
+            action: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  cell_max_entity: !input cell_max_entity
+  power_entity: !input power_entity
+  soc_entity: !input soc_entity
+  cell_max_no_entity: !input cell_max_no_entity
+  cells_per_module_entity: !input cells_per_module_entity
+  brake_mode_entity: !input brake_mode_entity
+  brake_start_entity: !input brake_start_entity
+  brake_release_entity: !input brake_release_entity
+  brake_min_power_entity: !input brake_min_power_entity
+  brake_limit_entity: !input brake_limit_entity
+  brake_active_entity: !input brake_active_entity
+  mode_entity: !input mode_entity
+  storage_mode_entity: !input storage_mode_entity
+  option_auto: !input option_auto
+  option_pv_limit: !input option_pv_limit
+
+triggers:
+  - trigger: time_pattern
+    seconds: "/30"
+    id: takt
+  - trigger: state
+    entity_id:
+      - !input brake_mode_entity
+      - !input mode_entity
+    id: einstellung
+  - trigger: homeassistant
+    event: start
+    id: start
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.id != 'takt' or states(cell_max_entity) | float(0) >= states(brake_start_entity) | float(3.45) or states(brake_limit_entity) | float(0) > 0 or is_state(brake_active_entity, 'on') }}"
+
+actions:
+  - variables:
+      stufe: "{{ states(brake_mode_entity) }}"
+      umax: "{{ states(cell_max_entity) | float(0) }}"
+      start_v: "{{ states(brake_start_entity) | float(3.45) }}"
+      frei_v: "{{ states(brake_release_entity) | float(3.37) }}"
+      minp: "{{ states(brake_min_power_entity) | float(1800) }}"
+      laden: "{{ [0, 0 - (states(power_entity) | float(0))] | max }}"
+      soc: "{{ states(soc_entity) | float(0) }}"
+      grenze: "{{ states(brake_limit_entity) | float(0) }}"
+      eingriff: "{{ is_state(brake_active_entity, 'on') }}"
+      wr: "{{ states(storage_mode_entity) }}"
+      automatik: "{{ is_state(mode_entity, 'Automatik') }}"
+      nr: "{{ states(cell_max_no_entity) | int(0) }}"
+      zellen: "{{ states(cells_per_module_entity) | int(0) }}"
+      zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
+      neu: "{{ [minp, (((grenze if grenze > 0 else laden) * 0.8) / 100) | round(0) * 100] | max }}"
+  - choose:
+      # lösen
+      - conditions:
+          - condition: template
+            value_template: "{{ grenze > 0 and wr not in ['unavailable', 'unknown', 'none', ''] and (stufe == 'Aus' or (stufe == 'Nur beobachten' and eingriff) or not automatik or umax < frei_v or soc >= 99.5 or laden < 50) }}"
+        sequence:
+          - variables:
+              grund: "{{ 'Bremse ausgeschaltet' if stufe == 'Aus' else 'auf Beobachten umgestellt' if stufe == 'Nur beobachten' and eingriff else 'anderer Akku-Modus gewählt' if not automatik else 'Akku voll' if soc >= 99.5 else 'lädt nicht mehr' if laden < 50 else 'höchste Zelle unter ' ~ frei_v ~ ' V' }}"
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and automatik and wr == option_pv_limit }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input pv_limit_entity
+                data:
+                  value: !input release_power
+                continue_on_error: true
+              - delay:
+                  seconds: 3
+              - action: select.select_option
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: !input option_auto
+              - delay:
+                  seconds: 3
+              - choose: []
+                default: !input release_actions
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input brake_active_entity
+          - action: input_number.set_value
+            target:
+              entity_id: !input brake_limit_entity
+            data:
+              value: 0
+          - action: logbook.log
+            data:
+              name: Akku Lade-Bremse
+              entity_id: !input brake_mode_entity
+              message: "gelöst ({{ grund }}) · höchste Zelle {{ zelle }} {{ '%.3f' | format(umax) }} V · Ladestand {{ soc | round(0) }} %"
+      # bremsen (oder weiter bremsen)
+      - conditions:
+          - condition: template
+            value_template: "{{ stufe != 'Aus' and automatik and umax >= start_v and laden > minp and soc < 99.5 and neu < (grenze if grenze > 0 else 99999) - 50 }}"
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: !input brake_limit_entity
+            data:
+              value: "{{ neu }}"
+          - if:
+              - condition: template
+                value_template: "{{ stufe == 'Aktiv' }}"
+            then:
+              - if:
+                  - condition: template
+                    value_template: "{{ wr != option_pv_limit }}"
+                then:
+                  - action: select.select_option
+                    target:
+                      entity_id: !input storage_mode_entity
+                    data:
+                      option: !input option_pv_limit
+                  - action: input_boolean.turn_on
+                    target:
+                      entity_id: !input brake_active_entity
+                  - delay:
+                      seconds: 2
+              - action: number.set_value
+                target:
+                  entity_id: !input pv_limit_entity
+                data:
+                  value: "{{ neu }}"
+          - action: logbook.log
+            data:
+              name: Akku Lade-Bremse
+              entity_id: !input brake_mode_entity
+              message: "{{ 'bremst' if stufe == 'Aktiv' else 'würde bremsen (nur beobachtet)' }} auf {{ (neu / 1000) | round(1) }} kW · Zelle {{ zelle }} bei {{ '%.3f' | format(umax) }} V · Ladeleistung {{ (laden / 1000) | round(1) }} kW · Ladestand {{ soc | round(0) }} %"
+      # Wechselrichter wurde von außen umgestellt
+      - conditions:
+          - condition: template
+            value_template: "{{ eingriff and wr not in ['unavailable', 'unknown', 'none', ''] and (wr != option_pv_limit or not automatik) }}"
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input brake_active_entity
+          - action: input_number.set_value
+            target:
+              entity_id: !input brake_limit_entity
+            data:
+              value: 0
+          - action: logbook.log
+            data:
+              name: Akku Lade-Bremse
+              entity_id: !input brake_mode_entity
+              message: "Wechselrichter wurde anderweitig umgestellt ({{ wr }}) – Bremse zurückgesetzt"

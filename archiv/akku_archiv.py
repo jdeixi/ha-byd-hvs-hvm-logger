@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""Akku-Tagesarchiv für „Tag abspielen“ in der Akku-Zellen-Karte – aus der Home-Assistant-Datenbank (nur lesend).
+
+Liest die Modul-Sensoren der Integration byd_hvs (Attribut cell_voltages, Option „Module zusammenfassen“) aller
+Türme, dazu Ladestand, Leistung, Spannung, Temperaturen und Ausgleich eines Tages aus der SQLite-Datenbank von HA
+und schreibt <out>/JJJJMMTT.json sowie <out>/index.json. Gibt es für den Tag schon eine Datei aus dem BYD-Logger
+(byd_log_import.py --archiv), bleiben deren Werte vor dem ersten HA-Wert erhalten.
+
+Türme und Module werden erkannt (sensor.<prefix>_tower_<t>_module_<m>), die Zeitzone kommt aus HA
+(/config/.storage/core.config). Nur SQLite (Standard-Datenbank von HA); MariaDB/PostgreSQL werden nicht unterstützt.
+
+  --catchup N       die letzten N vollständigen Tage nachholen, die noch keine HA-Daten im Archiv haben (Standard 9)
+  --day JJJJ-MM-TT  genau diesen Tag (heute nur mit --out in einen anderen Ordner, da noch nicht vollständig)
+  --out ORDNER      Ausgabeordner (Standard /config/www/akku-archiv → in der Karte /local/akku-archiv)
+  --db DATEI        Datenbank (Standard /config/home-assistant_v2.db)
+  --prefix byd      Anfang der Entitäts-IDs von byd_hvs
+  --tz ZONE         Zeitzone (Standard: aus HA)
+
+Format je Tag (JJJJMMTT.json):
+  v (1 = ein Turm, 2 = mehrere), day, step (s), cells (alle Zellen), per (Zellen je Modul), t0 (Unix-s), dt[] (s seit t0),
+  soc[] (%), p[] (W, + = Entladen, − = Laden), u[] (0,1 V), tmin[], tmax[] (°C), lo[] (tiefste Zelle im Zeitfenster, mV),
+  cv[] (alle Zellen hintereinander, Turm für Turm: je Zelle 2 Zeichen Base64url, Wert = mV − 2000),
+  bal[] (Ausgleich wie byd_hvs als Hex; Zeichen 0 = Zellen 1–4, höchstes Bit = niedrigste Zelle; "" = keiner;
+         v2: je Turm, mit „|“ getrennt), v2 zusätzlich towers = [{t, modules, per}]
+index.json: [{day, n, socMin, socMax, spMax, lo, swMin (mV), src, complete}]
+
+Aufruf in HA: shell_command.akku_archiv (archiv/akku_archiv_paket.yaml), nachts 00:20 und nach dem Start.
+"""
+import argparse
+import json
+import os
+import re
+import sqlite3
+import sys
+import time
+from datetime import date, datetime, timedelta
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:  # sehr altes Python
+    ZoneInfo = None
+
+VERSION = "1.0.0"
+B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+STEP = 120
+TZ = None
+
+
+def ha_timezone(db):
+    """Zeitzone aus /config/.storage/core.config (neben der Datenbank)."""
+    p = os.path.join(os.path.dirname(os.path.abspath(db)), ".storage", "core.config")
+    try:
+        return json.load(open(p, encoding="utf-8"))["data"]["time_zone"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def enc(cells):
+    out = []
+    for v in cells:
+        x = max(0, min(4095, int(round(v)) - 2000))
+        out.append(B64[x >> 6] + B64[x & 63])
+    return "".join(out)
+
+
+def day_bounds(d):
+    if TZ:
+        a = datetime(d.year, d.month, d.day, tzinfo=TZ)
+        n = d + timedelta(days=1)
+        b = datetime(n.year, n.month, n.day, tzinfo=TZ)  # über die Zeitumstellung: Mitternacht des Folgetags neu bilden
+    else:
+        a = datetime(d.year, d.month, d.day).astimezone()
+        b = (a + timedelta(days=1)).replace(hour=0, minute=0, second=0)
+    return a.timestamp(), b.timestamp()
+
+
+def connect(db):
+    for i in range(5):
+        try:
+            c = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=20)
+            c.execute("PRAGMA query_only = 1")
+            return c
+        except sqlite3.OperationalError:
+            time.sleep(2 + i * 2)
+    raise SystemExit("Datenbank nicht lesbar (nur SQLite wird unterstützt)")
+
+
+def discover(con, prefix):
+    """Türme/Module aus states_meta: {t: [entity_id Modul 1, 2, …]}"""
+    rx = re.compile(rf"^sensor\.{re.escape(prefix)}_tower_(\d+)_module_(\d+)$")
+    found = {}
+    for (eid,) in con.execute("SELECT entity_id FROM states_meta WHERE entity_id LIKE ?", (f"sensor.{prefix}_tower_%_module_%",)):
+        m = rx.match(eid)
+        if m:
+            found.setdefault(int(m.group(1)), {})[int(m.group(2))] = eid
+    return {t: [mods[k] for k in sorted(mods)] for t, mods in sorted(found.items())}
+
+
+def rows(con, eid, a, b, attrs=False):
+    """Zeilen eines Sensors im Zeitraum [a, b) plus die letzte davor (für Treppenwerte am Tagesbeginn)."""
+    m = con.execute("SELECT metadata_id FROM states_meta WHERE entity_id = ?", (eid,)).fetchone()
+    if not m:
+        return []
+    sel = ("SELECT s.last_updated_ts, s.state, a.shared_attrs FROM states s LEFT JOIN state_attributes a "
+           "ON s.attributes_id = a.attributes_id" if attrs else "SELECT s.last_updated_ts, s.state, NULL FROM states s")
+    before = con.execute(sel + " WHERE s.metadata_id = ? AND s.last_updated_ts < ? ORDER BY s.last_updated_ts DESC LIMIT 1", (m[0], a)).fetchall()
+    within = con.execute(sel + " WHERE s.metadata_id = ? AND s.last_updated_ts >= ? AND s.last_updated_ts < ? ORDER BY s.last_updated_ts", (m[0], a, b)).fetchall()
+    return [tuple(r) for r in before] + [tuple(r) for r in within]
+
+
+def num(s):
+    try:
+        return float(s)
+    except (TypeError, ValueError):
+        return None
+
+
+def step_at(series, t, ptr):
+    """letzter Wert mit Zeit <= t (ptr = Liste mit einem Zeiger, wird weitergeschoben)."""
+    i = ptr[0]
+    while i + 1 < len(series) and series[i + 1][0] <= t:
+        i += 1
+    ptr[0] = i
+    return series[i][1] if series and series[i][0] <= t else None
+
+
+def hexok(s):
+    return isinstance(s, str) and bool(s) and set(s) - {"0"} and all(ch in "0123456789abcdefABCDEF" for ch in s)
+
+
+def build(con, d, layout, prefix):
+    a, b = day_bounds(d)
+    mods, meta = [], []
+    for t, eids in layout.items():
+        per = None
+        for eid in eids:
+            ser = []
+            for ts, s, js in rows(con, eid, a, b, attrs=True):
+                try:
+                    cv = (json.loads(js) if js else {}).get("cell_voltages")
+                except ValueError:
+                    cv = None
+                if isinstance(cv, list) and len(cv) >= 8:
+                    ser.append((ts, [float(x) for x in cv]))
+            mods.append(ser)
+            if ser and per is None:
+                per = len(ser[-1][1])
+        meta.append({"t": t, "modules": len(eids), "per": per or 0})
+    if not mods or not all(mods):
+        return None
+    oth = {k: [(ts, num(s)) for ts, s, _ in rows(con, f"sensor.{prefix}_{name}", a, b)]
+           for k, name in (("soc", "state_of_charge"), ("p", "power"), ("u", "battery_voltage"), ("tmin", "min_temperature"), ("tmax", "max_temperature"))}
+    bals = [[(ts, s) for ts, s, _ in rows(con, f"sensor.{prefix}_tower_{m['t']}_balancing_status", a, b)] for m in meta]
+    # alle Abfragen (Zeitpunkte von Modul 1) → Kennzahlen; Zeitfenster → Momentaufnahme
+    ptr = [[0] for _ in mods]
+    W, stats = {}, {"sp": 0, "lo": 1e9, "sw": 0}
+    for t, _ in mods[0]:
+        if t < a:  # Zeile vom Vortag (nur als Startwert gedacht)
+            continue
+        cells = []
+        for i, ser in enumerate(mods):
+            v = step_at(ser, t + 30, ptr[i])
+            if v is None:
+                cells = None
+                break
+            cells += v
+        if not cells or min(cells) < 1000:
+            continue
+        c = sorted(cells)
+        n = len(c)
+        med = c[n // 2] if n % 2 else (c[n // 2 - 1] + c[n // 2]) / 2
+        stats["sp"] = max(stats["sp"], c[-1] - c[0]); stats["lo"] = min(stats["lo"], c[0]); stats["sw"] = min(stats["sw"], c[0] - med)
+        k = int(t // STEP)
+        w = W.get(k)
+        W[k] = (t, cells, min(c[0], w[2]) if w else c[0])
+    if not W:
+        return None
+    optr = {k: [0] for k in oth}
+    bptr = [[0] for _ in bals]
+    out = []
+    for k in sorted(W):
+        t, cells, lo = W[k]
+        g = {key: step_at(oth[key], t + 30, optr[key]) for key in oth}
+        bl = []
+        for i, ser in enumerate(bals):
+            v = step_at(ser, t + 30, bptr[i])
+            bl.append(v.lower() if hexok(v) else "")
+        out.append({"t": t, "cells": cells, "lo": lo, **g, "bal": bl})
+    socs = [x["soc"] for x in out if x["soc"] is not None]
+    return out, stats, socs, meta
+
+
+def write_day(out_dir, d, samples, stats, socs, meta, idx):
+    key = d.strftime("%Y%m%d")
+    path = os.path.join(out_dir, key + ".json")
+    multi = len(meta) > 1
+    ncells = len(samples[0]["cells"])
+    old = None
+    if os.path.exists(path):
+        try:
+            old = json.load(open(path))
+        except ValueError:
+            old = None
+    first = samples[0]["t"]
+    o = {"v": 2 if multi else 1, "day": d.isoformat(), "step": STEP, "cells": ncells, "per": meta[0]["per"], "t0": None,
+         "dt": [], "soc": [], "p": [], "u": [], "tmin": [], "tmax": [], "lo": [], "cv": [], "bal": []}
+    if multi:
+        o["towers"] = meta
+    src = ["ha"]
+    keep = []
+    # Logger-Werte vor dem ersten HA-Wert behalten – nur bei gleichem Aufbau (Zellzahl, Format)
+    if old and old.get("dt") and old.get("cells") == ncells and old.get("v", 1) == o["v"]:
+        for i, dt in enumerate(old["dt"]):
+            t = old["t0"] + dt
+            if t < first - STEP:
+                x = {k: old[k][i] for k in ("soc", "p", "u", "tmin", "tmax", "lo", "cv", "bal")}
+                x["t"] = t
+                keep.append(x)
+        if keep:
+            src = ["logger", "ha"]
+    t0 = int(keep[0]["t"] if keep else first)
+    o["t0"] = t0
+    for x in keep:
+        o["dt"].append(int(x["t"]) - t0)
+        for k in ("soc", "p", "u", "tmin", "tmax", "lo", "cv", "bal"):
+            o[k].append(x[k])
+    for x in samples:
+        o["dt"].append(int(x["t"]) - t0)
+        o["soc"].append(round(x["soc"], 1) if x["soc"] is not None else None)
+        o["p"].append(int(round(x["p"])) if x["p"] is not None else None)
+        o["u"].append(int(round(x["u"] * 10)) if x["u"] is not None else None)
+        o["tmin"].append(x["tmin"]); o["tmax"].append(x["tmax"])
+        o["lo"].append(int(round(x["lo"]))); o["cv"].append(enc(x["cells"]))
+        o["bal"].append("|".join(x["bal"]) if multi else x["bal"][0])
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(o, fh, separators=(",", ":"))
+    os.replace(tmp, path)
+    e = idx.get(d.isoformat(), {})
+    lg = "logger" in src
+    allsoc = socs + ([e["socMin"], e["socMax"]] if lg and e.get("socMin") is not None else [])
+    idx[d.isoformat()] = {"day": d.isoformat(), "n": len(o["dt"]),
+                          "socMin": min(allsoc) if allsoc else None, "socMax": max(allsoc) if allsoc else None,
+                          "spMax": int(round(max(stats["sp"], e.get("spMax", 0) if lg else 0))),
+                          "lo": int(round(min(stats["lo"], e.get("lo", 1e9) if lg else 1e9))),
+                          "swMin": int(round(min(stats["sw"], e.get("swMin", 0) if lg else 0))),
+                          "src": "+".join(src), "complete": True}
+    return len(o["dt"]), "+".join(src)
+
+
+def main():
+    global TZ
+    ap = argparse.ArgumentParser(description="Akku-Tagesarchiv aus der HA-Datenbank (nur lesend) für „Tag abspielen“.")
+    ap.add_argument("--day"); ap.add_argument("--catchup", type=int, default=9)
+    ap.add_argument("--out", default="/config/www/akku-archiv"); ap.add_argument("--db", default="/config/home-assistant_v2.db")
+    ap.add_argument("--prefix", default="byd"); ap.add_argument("--tz")
+    ap.add_argument("--version", action="version", version=VERSION)
+    x = ap.parse_args()
+    tzname = x.tz or ha_timezone(x.db)
+    if tzname and ZoneInfo:
+        try:
+            TZ = ZoneInfo(tzname)
+        except Exception:
+            TZ = None
+    main_out = os.path.abspath(x.out) == os.path.abspath("/config/www/akku-archiv")
+    os.makedirs(x.out, exist_ok=True)
+    idx_path = os.path.join(x.out, "index.json")
+    try:
+        idx = {e["day"]: e for e in json.load(open(idx_path))}
+    except (OSError, ValueError):
+        idx = {}
+    today = datetime.now(TZ).date() if TZ else date.today()
+    if x.day:
+        days = [date.fromisoformat(x.day)]
+        if days[0] >= today and main_out:
+            sys.exit("Heute ist noch nicht vollständig – nur mit --out in einen Testordner")
+    else:
+        days = [today - timedelta(days=i) for i in range(x.catchup, 0, -1)]
+        days = [d for d in days if "ha" not in str(idx.get(d.isoformat(), {}).get("src", ""))]
+    con = connect(x.db)
+    layout = discover(con, x.prefix)
+    if not layout:
+        sys.exit(f"Keine Modul-Sensoren sensor.{x.prefix}_tower_<t>_module_<m> in der Datenbank – byd_hvs mit „Module zusammenfassen“ einrichten.")
+    done = []
+    for d in days:
+        r = build(con, d, layout, x.prefix)
+        if not r:
+            continue
+        n, src = write_day(x.out, d, *r, idx)
+        done.append(f"{d.isoformat()} ({n} Schritte, {src})")
+    if done:
+        tmp = idx_path + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(sorted(idx.values(), key=lambda e: e["day"]), fh, separators=(",", ":"))
+        os.replace(tmp, idx_path)
+    print("archiviert: " + (", ".join(done) if done else "nichts Neues"))
+
+
+if __name__ == "__main__":
+    main()

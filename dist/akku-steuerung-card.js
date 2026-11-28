@@ -1,0 +1,535 @@
+/*
+ * Akku-Steuerung für Home Assistant (Fronius GEN24 + BYD)
+ * Die Karte stellt nur Helfer ein (Modus, Leistung, Ziel, Höchstdauer). Das Schalten der Register
+ * übernimmt die Automation „Akku: Steuerung“ – sie stellt bei Ziel oder Zeitablauf selbst auf Automatik zurück.
+ * Zeigt zusätzlich, was der Wechselrichter tatsächlich gerade tut (aus den Steuerregistern).
+ * Bedienen dürfen nur Admins (abschaltbar mit admin_only: false); alle anderen sehen nur den Zustand.
+ *
+ * Optional brake: true (oder { mode, start, release, min_power, limit, active, cell_max, cell_max_no }) zeigt den Teil
+ * „Lade-Bremse“ (Automation „Akku – Lade-Bremse“): Stufe Aus/Nur beobachten/Aktiv, Schwellen, Status, letzte Eingriffe.
+ * Ohne brake bleibt die Karte wie bisher (z. B. im Energiefluss-Popup).
+ * Zur Lade-Bremse gehört die Kalibrierhilfe (Automation „Lade-Bremse · Kalibrierhilfe“): eigene Stufe, Status, letzter
+ * vollständiger Durchgang. Erscheint nur, wenn ihr Helfer existiert; brake: { calibration: false } blendet sie aus,
+ * brake: { calibration: { mode, active, last, cell_min } } setzt andere Helfer.
+ *
+ * Leistungen stehen zusätzlich als C-Rate in Klammern, bezogen auf die Nennkapazität: „2,2 kW (0,17 C)“.
+ *   capacity_kwh: 12.8       # Nennkapazität; ohne: aus sensor.byd_battery_type × byd_modules × byd_towers (HVS 2,56 / HVM 2,76 kWh je Modul)
+ *   soh_entity: sensor.byd_state_of_health   # für den Tooltip „bezogen auf Restkapazität“
+ *   c_rate: false            # C-Angabe ausblenden
+ *   language: auto           # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
+ *                            # (Helfer-Werte wie „Automatik“ bleiben in HA deutsch, nur die Anzeige wird übersetzt)
+ */
+const AKS_BRAKE = { mode: "input_select.akku_lade_bremse", start: "input_number.akku_bremse_start", release: "input_number.akku_bremse_freigabe",
+  min_power: "input_number.akku_bremse_mindestleistung", limit: "input_number.akku_bremse_grenze", active: "input_boolean.akku_bremse_eingriff",
+  cell_max: "sensor.akku_hochste_zellspannung", cell_max_no: "sensor.byd_tower_1_voltage_max_cell_no" };
+// Kalibrierhilfe (Teil der Lade-Bremse)
+const AKS_CAL = { mode: "input_select.akku_kalibrierhilfe", active: "input_boolean.akku_kalibrierhilfe_eingriff",
+  last: "input_datetime.akku_kalibrierhilfe_zuletzt", cell_min: "sensor.akku_tiefste_zellspannung" };
+const AKS_VERSION = "0.6.0";
+const AKS_KWH = { HVS: 2.56, HVM: 2.76, LVS: 4.0 }; // Modulkapazität je BYD-Typ
+const AKS_MODES = [ // Werte des Helfers (nicht übersetzen – die Automation prüft darauf); Anzeige über _t("mode.…")
+  ["Automatik", "Automatik"],
+  ["Laden aus Netz", "Laden aus Netz"],
+  ["Entladen", "Entladen"],
+];
+// I18N-START (von tools/i18n_merge.py erzeugt – Texte nur in akku-steuerung.i18n.json ändern)
+const AKS_I18N = {
+  "de":{"title":"Akku-Steuerung","aria.mode":"Modus","btn.start":"Starten","btn.cancel":"Abbrechen","btn.stop":"Jetzt beenden","btn.reset":"Zurücksetzen","brake.title":"Lade-Bremse","brake.confirm":"Aktiv: Sobald eine Zelle beim Laden den Startwert erreicht, begrenzt HA die PV-Ladeleistung am Wechselrichter (in 20-%-Schritten, nie unter die Mindestleistung) und gibt sie unter dem Freigabewert wieder frei. Einschalten?","brake.activate":"Aktiv schalten","brake.log":"Letzte Eingriffe","readonly":"Bedienung nur für Admins","mode.Automatik":"Automatik","mode.Laden aus Netz":"Laden aus Netz","mode.Entladen":"Entladen","stage.Aus":"Aus","stage.Nur beobachten":"Beobachten","stage.Aktiv":"Aktiv","sl.power":"Leistung","sl.target":"Ziel-Ladestand","sl.duration":"Höchstens","sl.start":"Start ab","sl.release":"Freigabe unter","sl.min":"Mindestens","ctip.nominal":"{c} C bezogen auf die Nennkapazität {cap} kWh","ctip.soh":" · {c} C bezogen auf die Restkapazität {cap} kWh (SoH {soh} %)","bst.off":"ausgeschaltet – der Wechselrichter lädt ohne Begrenzung durch HA","bst.active":"bremst auf {p} · höchste Zelle {cell} {u} (frei unter {rel})","bst.observe":"würde jetzt auf {p} bremsen (nur beobachtet) · höchste Zelle {cell} {u}","bst.ready":"bereit · höchste Zelle {cell} {u} · greift ab {start}","bst.ready_observe":"bereit · höchste Zelle {cell} {u} · greift ab {start} (nur beobachten)","bst.still_limited":" · Wechselrichter noch begrenzt","blog.none":"noch keine – erscheint, sobald eine Zelle beim Laden den Startwert erreicht","conf.reset":"Der Wechselrichter wird gerade von außen gesteuert. Lade- und Entladerate auf 100 % und Steuerung auf Automatik zurücksetzen?","conf.charge":"Aus dem Netz laden mit angefordert {p} bis {target}","conf.discharge":"Akku entladen mit angefordert {p} bis {target}","conf.to_target":"zum Ziel","conf.until_end":", spätestens nach {h} h ({end}).","conf.end":".","conf.discharge_note":" Was das Haus nicht braucht, geht ins Netz.","warn.charge":"Das Ziel ({target} %) liegt nicht über dem aktuellen Ladestand ({soc} %).","warn.discharge":"Das Ziel ({target} %) liegt nicht unter dem aktuellen Ladestand ({soc} %).","inv.auto":"Wechselrichter: Automatik","inv.auto_rates":"Wechselrichter: Automatik, aber Raten {in} % / {out} %","inv.tap_auto":" · „Automatik“ antippen zum Zurücksetzen","inv.force_charge":"Wechselrichter: lädt zwangsweise mit bis zu {p}","inv.force_discharge":"Wechselrichter: entlädt zwangsweise mit bis zu {p}","inv.external":" (von außen gestartet)","inv.brake":"Wechselrichter: Lade-Bremse aktiv (Laden bis {p})","inv.limit":"Wechselrichter: Begrenzung aktiv (Laden {in} %, Entladen {out} %)","flow.charge":"lädt {p}","flow.discharge":"entlädt {p}","flow.idle":"ruht","act.ends_at":"Endet bei {target}","act.ends_down":"Endet bis runter auf {target}","act.target":"Ziel","act.or_latest":" oder spätestens um {time}","act.end":".","cal.title":"Kalibrierhilfe","cal.confirm":"Aktiv: Nachts im Zeitfenster der Automation und bei niedrigem Ladestand begrenzt HA das Entladen auf wenige hundert Watt, damit das BMS seinen Ladestand nachkalibrieren kann (SOC calibration fine). Was das Haus mehr braucht, kommt in dieser Zeit aus dem Netz. Einschalten?","cal.st_off":"ausgeschaltet","cal.st_ready":"bereit – greift nachts bei niedrigem Ladestand ein","cal.st_observe":"beobachtet nur – würde nachts bei niedrigem Ladestand eingreifen (siehe Logbuch)","cal.st_active":"begrenzt das Entladen auf {p} · tiefste Zelle {u}","cal.last":" · letzter vollständiger Durchgang {when}","cal.never":" · noch kein vollständiger Durchgang","cal.log":"Kalibrierhilfe: {msg}","inv.cal":"Wechselrichter: Kalibrierhilfe aktiv (Entladen bis {p})"},
+  "en":{"title":"Battery control","aria.mode":"Mode","btn.start":"Start","btn.cancel":"Cancel","btn.stop":"Stop now","btn.reset":"Reset","brake.title":"Charge brake","brake.confirm":"Active: as soon as a cell reaches the start value while charging, HA limits the PV charging power at the inverter (in 20 % steps, never below the minimum power) and releases it again below the release value. Turn on?","brake.activate":"Activate","brake.log":"Recent interventions","readonly":"Controls for admins only","mode.Automatik":"Automatic","mode.Laden aus Netz":"Charge from grid","mode.Entladen":"Discharge","stage.Aus":"Off","stage.Nur beobachten":"Observe","stage.Aktiv":"Active","sl.power":"Power","sl.target":"Target SOC","sl.duration":"Max. duration","sl.start":"Start at","sl.release":"Release below","sl.min":"Min. power","ctip.nominal":"{c} C relative to nominal capacity {cap} kWh","ctip.soh":" · {c} C relative to remaining capacity {cap} kWh (SoH {soh} %)","bst.off":"off – the inverter charges without any limit from HA","bst.active":"braking to {p} · highest cell {cell} {u} (released below {rel})","bst.observe":"would now brake to {p} (observe only) · highest cell {cell} {u}","bst.ready":"ready · highest cell {cell} {u} · kicks in at {start}","bst.ready_observe":"ready · highest cell {cell} {u} · kicks in at {start} (observe only)","bst.still_limited":" · inverter still limited","blog.none":"none yet – appears as soon as a cell reaches the start value while charging","conf.reset":"The inverter is currently being controlled externally. Reset charge and discharge rates to 100 % and control to Automatic?","conf.charge":"Charge from the grid at a requested {p} up to {target}","conf.discharge":"Discharge the battery at a requested {p} down to {target}","conf.to_target":"the target","conf.until_end":", for at most {h} h ({end}).","conf.end":".","conf.discharge_note":" Whatever the house doesn't need goes to the grid.","warn.charge":"The target ({target} %) is not above the current state of charge ({soc} %).","warn.discharge":"The target ({target} %) is not below the current state of charge ({soc} %).","inv.auto":"Inverter: automatic","inv.auto_rates":"Inverter: automatic, but rates {in} % / {out} %","inv.tap_auto":" · tap “Automatic” to reset","inv.force_charge":"Inverter: force-charging at up to {p}","inv.force_discharge":"Inverter: force-discharging at up to {p}","inv.external":" (started externally)","inv.brake":"Inverter: charge brake active (charging up to {p})","inv.limit":"Inverter: limit active (charging {in} %, discharging {out} %)","flow.charge":"charging {p}","flow.discharge":"discharging {p}","flow.idle":"idle","act.ends_at":"Ends at {target}","act.ends_down":"Ends once down to {target}","act.target":"the target","act.or_latest":" or at {time} at the latest","act.end":".","cal.title":"Calibration aid","cal.confirm":"Active: at night, within the automation's time window and at a low state of charge, HA limits discharging to a few hundred watts so the BMS can recalibrate its state of charge (SOC calibration fine). Whatever the house needs beyond that comes from the grid during this time. Turn on?","cal.st_off":"off","cal.st_ready":"ready – kicks in at night at a low state of charge","cal.st_observe":"observing only – would intervene at night at a low state of charge (see logbook)","cal.st_active":"limiting discharge to {p} · lowest cell {u}","cal.last":" · last complete run {when}","cal.never":" · no complete run yet","cal.log":"Calibration aid: {msg}","inv.cal":"Inverter: calibration aid active (discharging up to {p})"},
+  "it":{"title":"Controllo batteria","aria.mode":"Modalità","btn.start":"Avvia","btn.cancel":"Annulla","btn.stop":"Termina ora","btn.reset":"Ripristina","brake.title":"Freno di carica","brake.confirm":"Attivo: non appena una cella raggiunge il valore di avvio durante la carica, HA limita la potenza di carica FV sull'inverter (a passi del 20 %, mai sotto la potenza minima) e la rilascia di nuovo sotto il valore di rilascio. Attivare?","brake.activate":"Attiva","brake.log":"Ultimi interventi","readonly":"Comandi solo per amministratori","mode.Automatik":"Automatico","mode.Laden aus Netz":"Carica da rete","mode.Entladen":"Scarica","stage.Aus":"Spento","stage.Nur beobachten":"Osserva","stage.Aktiv":"Attivo","sl.power":"Potenza","sl.target":"SOC obiettivo","sl.duration":"Durata max.","sl.start":"Avvio da","sl.release":"Rilascio sotto","sl.min":"Potenza min.","ctip.nominal":"{c} C riferito alla capacità nominale di {cap} kWh","ctip.soh":" · {c} C riferito alla capacità residua di {cap} kWh (SoH {soh} %)","bst.off":"spento – l'inverter carica senza limitazioni da parte di HA","bst.active":"frena a {p} · cella più alta {cell} {u} (rilascio sotto {rel})","bst.observe":"ora frenerebbe a {p} (solo osservazione) · cella più alta {cell} {u}","bst.ready":"pronto · cella più alta {cell} {u} · interviene da {start}","bst.ready_observe":"pronto · cella più alta {cell} {u} · interviene da {start} (solo osservazione)","bst.still_limited":" · inverter ancora limitato","blog.none":"ancora nessuno – compare non appena una cella raggiunge il valore di avvio durante la carica","conf.reset":"L'inverter è attualmente controllato dall'esterno. Ripristinare le percentuali di carica e scarica al 100 % e il controllo su Automatico?","conf.charge":"Caricare dalla rete con una potenza richiesta di {p} fino a {target}","conf.discharge":"Scaricare la batteria con una potenza richiesta di {p} fino a {target}","conf.to_target":"raggiungere l'obiettivo","conf.until_end":", al massimo per {h} h ({end}).","conf.end":".","conf.discharge_note":" Ciò che la casa non consuma va in rete.","warn.charge":"L'obiettivo ({target} %) non è superiore allo stato di carica attuale ({soc} %).","warn.discharge":"L'obiettivo ({target} %) non è inferiore allo stato di carica attuale ({soc} %).","inv.auto":"Inverter: automatico","inv.auto_rates":"Inverter: automatico, ma percentuali {in} % / {out} %","inv.tap_auto":" · tocca «Automatico» per ripristinare","inv.force_charge":"Inverter: carica forzata fino a {p}","inv.force_discharge":"Inverter: scarica forzata fino a {p}","inv.external":" (avviata dall'esterno)","inv.brake":"Inverter: freno di carica attivo (carica fino a {p})","inv.limit":"Inverter: limitazione attiva (carica {in} %, scarica {out} %)","flow.charge":"in carica {p}","flow.discharge":"in scarica {p}","flow.idle":"a riposo","act.ends_at":"Termina a quota {target}","act.ends_down":"Termina scendendo a quota {target}","act.target":"obiettivo","act.or_latest":" o al più tardi alle ore {time}","act.end":".","cal.title":"Aiuto calibrazione","cal.confirm":"Attivo: di notte, nella fascia oraria dell'automazione e con stato di carica basso, HA limita la scarica a poche centinaia di watt, così il BMS può ricalibrare il proprio stato di carica (SOC calibration fine). Ciò che la casa richiede in più arriva in quel periodo dalla rete. Attivare?","cal.st_off":"spento","cal.st_ready":"pronto – interviene di notte con stato di carica basso","cal.st_observe":"solo osservazione – interverrebbe di notte con stato di carica basso (vedi registro)","cal.st_active":"limita la scarica a {p} · cella più bassa {u}","cal.last":" · ultimo ciclo completo {when}","cal.never":" · nessun ciclo completo finora","cal.log":"Aiuto calibrazione: {msg}","inv.cal":"Inverter: aiuto calibrazione attivo (scarica fino a {p})"},
+  "fr":{"title":"Pilotage batterie","aria.mode":"Mode","btn.start":"Démarrer","btn.cancel":"Annuler","btn.stop":"Arrêter","btn.reset":"Réinitialiser","brake.title":"Frein de charge","brake.confirm":"Actif : dès qu'une cellule atteint la valeur de démarrage pendant la charge, HA limite la puissance de charge PV sur l'onduleur (par paliers de 20 %, jamais en dessous de la puissance minimale) et la libère à nouveau sous la valeur de libération. Activer ?","brake.activate":"Activer","brake.log":"Dernières interventions","readonly":"Commandes réservées aux admins","mode.Automatik":"Automatique","mode.Laden aus Netz":"Charge réseau","mode.Entladen":"Décharge","stage.Aus":"Désactivé","stage.Nur beobachten":"Observation","stage.Aktiv":"Actif","sl.power":"Puissance","sl.target":"SOC cible","sl.duration":"Durée max.","sl.start":"Démarrage à","sl.release":"Libération sous","sl.min":"Puissance min.","ctip.nominal":"{c} C par rapport à la capacité nominale de {cap} kWh","ctip.soh":" · {c} C par rapport à la capacité restante de {cap} kWh (SoH {soh} %)","bst.off":"désactivé – l'onduleur charge sans limitation par HA","bst.active":"freine à {p} · cellule la plus haute {cell} {u} (libération sous {rel})","bst.observe":"freinerait maintenant à {p} (observation seule) · cellule la plus haute {cell} {u}","bst.ready":"prêt · cellule la plus haute {cell} {u} · agit dès {start}","bst.ready_observe":"prêt · cellule la plus haute {cell} {u} · agit dès {start} (observation seule)","bst.still_limited":" · onduleur encore limité","blog.none":"aucune pour l'instant – apparaît dès qu'une cellule atteint la valeur de démarrage pendant la charge","conf.reset":"L'onduleur est actuellement piloté de l'extérieur. Remettre les taux de charge et de décharge à 100 % et le pilotage sur Automatique ?","conf.charge":"Charger depuis le réseau avec une puissance demandée de {p} jusqu'à {target}","conf.discharge":"Décharger la batterie avec une puissance demandée de {p} jusqu'à {target}","conf.to_target":"l'objectif","conf.until_end":", au plus tard après {h} h ({end}).","conf.end":".","conf.discharge_note":" Ce dont la maison n'a pas besoin part dans le réseau.","warn.charge":"L'objectif ({target} %) n'est pas supérieur à l'état de charge actuel ({soc} %).","warn.discharge":"L'objectif ({target} %) n'est pas inférieur à l'état de charge actuel ({soc} %).","inv.auto":"Onduleur : automatique","inv.auto_rates":"Onduleur : automatique, mais taux {in} % / {out} %","inv.tap_auto":" · touchez « Automatique » pour réinitialiser","inv.force_charge":"Onduleur : charge forcée jusqu'à {p}","inv.force_discharge":"Onduleur : décharge forcée jusqu'à {p}","inv.external":" (lancée de l'extérieur)","inv.brake":"Onduleur : frein de charge actif (charge jusqu'à {p})","inv.limit":"Onduleur : limitation active (charge {in} %, décharge {out} %)","flow.charge":"charge {p}","flow.discharge":"décharge {p}","flow.idle":"au repos","act.ends_at":"Se termine à {target}","act.ends_down":"Se termine après décharge jusqu'à {target}","act.target":"l'objectif","act.or_latest":" ou au plus tard à {time}","act.end":".","cal.title":"Aide à l'étalonnage","cal.confirm":"Actif : la nuit, dans la plage horaire de l'automatisation et à faible état de charge, HA limite la décharge à quelques centaines de watts pour que le BMS puisse recalibrer son état de charge (SOC calibration fine). Ce dont la maison a besoin en plus provient alors du réseau. Activer ?","cal.st_off":"désactivée","cal.st_ready":"prête – agit la nuit à faible état de charge","cal.st_observe":"observe seulement – agirait la nuit à faible état de charge (voir journal)","cal.st_active":"limite la décharge à {p} · cellule la plus basse {u}","cal.last":" · dernier passage complet {when}","cal.never":" · aucun passage complet pour l'instant","cal.log":"Aide à l'étalonnage : {msg}","inv.cal":"Onduleur : aide à l'étalonnage active (décharge jusqu'à {p})"},
+  "es":{"title":"Control de batería","aria.mode":"Modo","btn.start":"Iniciar","btn.cancel":"Cancelar","btn.stop":"Detener ahora","btn.reset":"Restablecer","brake.title":"Freno de carga","brake.confirm":"Activo: en cuanto una celda alcanza el valor de inicio durante la carga, HA limita la potencia de carga FV en el inversor (en pasos del 20 %, nunca por debajo de la potencia mínima) y la vuelve a liberar por debajo del valor de liberación. ¿Activar?","brake.activate":"Activar","brake.log":"Últimas intervenciones","readonly":"Controles solo para administradores","mode.Automatik":"Automático","mode.Laden aus Netz":"Cargar de la red","mode.Entladen":"Descargar","stage.Aus":"Apagado","stage.Nur beobachten":"Observar","stage.Aktiv":"Activo","sl.power":"Potencia","sl.target":"SOC objetivo","sl.duration":"Duración máx.","sl.start":"Inicio desde","sl.release":"Liberación bajo","sl.min":"Potencia mín.","ctip.nominal":"{c} C respecto a la capacidad nominal de {cap} kWh","ctip.soh":" · {c} C respecto a la capacidad restante de {cap} kWh (SoH {soh} %)","bst.off":"apagado – el inversor carga sin limitación por parte de HA","bst.active":"frena a {p} · celda más alta {cell} {u} (liberación bajo {rel})","bst.observe":"ahora frenaría a {p} (solo observación) · celda más alta {cell} {u}","bst.ready":"listo · celda más alta {cell} {u} · actúa desde {start}","bst.ready_observe":"listo · celda más alta {cell} {u} · actúa desde {start} (solo observación)","bst.still_limited":" · inversor aún limitado","blog.none":"ninguna todavía – aparece en cuanto una celda alcanza el valor de inicio durante la carga","conf.reset":"El inversor está siendo controlado desde fuera. ¿Restablecer las tasas de carga y descarga al 100 % y el control a Automático?","conf.charge":"Cargar de la red con una potencia solicitada de {p} hasta {target}","conf.discharge":"Descargar la batería con una potencia solicitada de {p} hasta {target}","conf.to_target":"el objetivo","conf.until_end":", como máximo {h} h ({end}).","conf.end":".","conf.discharge_note":" Lo que la casa no necesita va a la red.","warn.charge":"El objetivo ({target} %) no está por encima del estado de carga actual ({soc} %).","warn.discharge":"El objetivo ({target} %) no está por debajo del estado de carga actual ({soc} %).","inv.auto":"Inversor: automático","inv.auto_rates":"Inversor: automático, pero tasas {in} % / {out} %","inv.tap_auto":" · toque «Automático» para restablecer","inv.force_charge":"Inversor: carga forzada de hasta {p}","inv.force_discharge":"Inversor: descarga forzada de hasta {p}","inv.external":" (iniciada desde fuera)","inv.brake":"Inversor: freno de carga activo (carga hasta {p})","inv.limit":"Inversor: limitación activa (carga {in} %, descarga {out} %)","flow.charge":"cargando {p}","flow.discharge":"descargando {p}","flow.idle":"en reposo","act.ends_at":"Termina en {target}","act.ends_down":"Termina al bajar hasta {target}","act.target":"el objetivo","act.or_latest":" o, como muy tarde, a las {time}","act.end":".","cal.title":"Ayuda de calibración","cal.confirm":"Activo: por la noche, dentro de la franja horaria de la automatización y con un estado de carga bajo, HA limita la descarga a unos cientos de vatios para que el BMS pueda recalibrar su estado de carga (SOC calibration fine). Lo que la casa necesite de más llega entonces de la red. ¿Activar?","cal.st_off":"apagada","cal.st_ready":"lista – actúa por la noche con estado de carga bajo","cal.st_observe":"solo observa – actuaría por la noche con estado de carga bajo (ver registro)","cal.st_active":"limita la descarga a {p} · celda más baja {u}","cal.last":" · último ciclo completo {when}","cal.never":" · aún ningún ciclo completo","cal.log":"Ayuda de calibración: {msg}","inv.cal":"Inversor: ayuda de calibración activa (descarga hasta {p})"},
+  "pt":{"title":"Gestão da bateria","aria.mode":"Modo","btn.start":"Iniciar","btn.cancel":"Cancelar","btn.stop":"Parar agora","btn.reset":"Redefinir","brake.title":"Travão de carga","brake.confirm":"Ativo: assim que uma célula atingir o valor de início durante a carga, o HA limita a potência de carga FV no inversor (em passos de 20 %, nunca abaixo da potência mínima) e retira o limite abaixo do valor de fim. Ativar?","brake.activate":"Ativar","brake.log":"Últimas intervenções","readonly":"Comandos só para administradores","mode.Automatik":"Automático","mode.Laden aus Netz":"Carregar da rede","mode.Entladen":"Descarregar","stage.Aus":"Desligado","stage.Nur beobachten":"Observar","stage.Aktiv":"Ativo","sl.power":"Potência","sl.target":"SOC alvo","sl.duration":"Duração máx.","sl.start":"Início em","sl.release":"Fim abaixo de","sl.min":"Potência mín.","ctip.nominal":"{c} C em relação à capacidade nominal de {cap} kWh","ctip.soh":" · {c} C em relação à capacidade restante de {cap} kWh (SoH {soh} %)","bst.off":"desligado – o inversor carrega sem limitação pelo HA","bst.active":"trava a {p} · célula mais alta {cell} {u} (livre abaixo de {rel})","bst.observe":"travaria agora a {p} (só observação) · célula mais alta {cell} {u}","bst.ready":"pronto · célula mais alta {cell} {u} · atua a partir de {start}","bst.ready_observe":"pronto · célula mais alta {cell} {u} · atua a partir de {start} (só observação)","bst.still_limited":" · inversor ainda limitado","blog.none":"ainda nenhuma – aparece assim que uma célula atingir o valor de início durante a carga","conf.reset":"O inversor é atualmente controlado externamente. Redefinir as taxas de carga e descarga para 100 % e o controlo para Automático?","conf.charge":"Carregar da rede com uma potência solicitada de {p} até {target}","conf.discharge":"Descarregar a bateria com uma potência solicitada de {p} até {target}","conf.to_target":"atingir o objetivo","conf.until_end":", no máximo {h} h ({end}).","conf.end":".","conf.discharge_note":" O que a casa não consumir vai para a rede.","warn.charge":"O objetivo ({target} %) não está acima do estado de carga atual ({soc} %).","warn.discharge":"O objetivo ({target} %) não está abaixo do estado de carga atual ({soc} %).","inv.auto":"Inversor: automático","inv.auto_rates":"Inversor: automático, mas taxas {in} % / {out} %","inv.tap_auto":" · toque em «Automático» para redefinir","inv.force_charge":"Inversor: carga forçada até {p}","inv.force_discharge":"Inversor: descarga forçada até {p}","inv.external":" (iniciada externamente)","inv.brake":"Inversor: travão de carga ativo (carga até {p})","inv.limit":"Inversor: limitação ativa (carga {in} %, descarga {out} %)","flow.charge":"carrega {p}","flow.discharge":"descarrega {p}","flow.idle":"em repouso","act.ends_at":"Termina ao atingir {target}","act.ends_down":"Termina ao descer para {target}","act.target":"o objetivo","act.or_latest":" ou, o mais tardar, às {time}","act.end":".","cal.title":"Ajuda de calibração","cal.confirm":"Ativo: à noite, dentro do intervalo horário da automação e com estado de carga baixo, o HA limita a descarga a algumas centenas de watts para que o BMS possa recalibrar o seu estado de carga (SOC calibration fine). O que a casa precisar a mais vem, nesse período, da rede. Ativar?","cal.st_off":"desligada","cal.st_ready":"pronta – atua à noite com estado de carga baixo","cal.st_observe":"apenas observa – atuaria à noite com estado de carga baixo (ver registo)","cal.st_active":"limita a descarga a {p} · célula mais baixa {u}","cal.last":" · último ciclo completo {when}","cal.never":" · ainda nenhum ciclo completo","cal.log":"Ajuda de calibração: {msg}","inv.cal":"Inversor: ajuda de calibração ativa (descarga até {p})"},
+  "cs":{"title":"Řízení baterie","aria.mode":"Režim","btn.start":"Spustit","btn.cancel":"Zrušit","btn.stop":"Ukončit nyní","btn.reset":"Resetovat","brake.title":"Brzda nabíjení","brake.confirm":"Aktivní: jakmile některý článek při nabíjení dosáhne startovní hodnoty, HA omezí nabíjecí výkon z FV na střídači (v krocích po 20 %, nikdy pod minimální výkon) a pod hodnotou uvolnění jej opět uvolní. Zapnout?","brake.activate":"Aktivovat","brake.log":"Poslední zásahy","readonly":"Ovládání jen pro správce","mode.Automatik":"Automaticky","mode.Laden aus Netz":"Nabíjet ze sítě","mode.Entladen":"Vybíjet","stage.Aus":"Vypnuto","stage.Nur beobachten":"Sledovat","stage.Aktiv":"Aktivní","sl.power":"Výkon","sl.target":"Cílový SOC","sl.duration":"Max. doba","sl.start":"Start od","sl.release":"Uvolnit pod","sl.min":"Min. výkon","ctip.nominal":"{c} C vztaženo ke jmenovité kapacitě {cap} kWh","ctip.soh":" · {c} C vztaženo ke zbývající kapacitě {cap} kWh (SoH {soh} %)","bst.off":"vypnuta – střídač nabíjí bez omezení ze strany HA","bst.active":"brzdí na {p} · nejvyšší článek {cell} {u} (uvolní pod {rel})","bst.observe":"nyní by brzdila na {p} (jen sledování) · nejvyšší článek {cell} {u}","bst.ready":"připravena · nejvyšší článek {cell} {u} · zasáhne od {start}","bst.ready_observe":"připravena · nejvyšší článek {cell} {u} · zasáhne od {start} (jen sledování)","bst.still_limited":" · střídač stále omezen","blog.none":"zatím žádné – zobrazí se, jakmile některý článek při nabíjení dosáhne startovní hodnoty","conf.reset":"Střídač je právě řízen zvenčí. Resetovat rychlosti nabíjení a vybíjení na 100 % a řízení na „Automaticky“?","conf.charge":"Nabíjet ze sítě s požadovaným výkonem {p} do {target}","conf.discharge":"Vybíjet baterii s požadovaným výkonem {p} do {target}","conf.to_target":"cíle","conf.until_end":", nejdéle {h} h ({end}).","conf.end":".","conf.discharge_note":" Co dům nespotřebuje, jde do sítě.","warn.charge":"Cíl ({target} %) není nad aktuálním stavem nabití ({soc} %).","warn.discharge":"Cíl ({target} %) není pod aktuálním stavem nabití ({soc} %).","inv.auto":"Střídač: automaticky","inv.auto_rates":"Střídač: automaticky, ale rychlosti {in} % / {out} %","inv.tap_auto":" · pro reset klepněte na „Automaticky“","inv.force_charge":"Střídač: nucené nabíjení až {p}","inv.force_discharge":"Střídač: nucené vybíjení až {p}","inv.external":" (spuštěno zvenčí)","inv.brake":"Střídač: brzda nabíjení aktivní (nabíjení až {p})","inv.limit":"Střídač: omezení aktivní (nabíjení {in} %, vybíjení {out} %)","flow.charge":"nabíjí {p}","flow.discharge":"vybíjí {p}","flow.idle":"v klidu","act.ends_at":"Skončí po dosažení {target}","act.ends_down":"Skončí po vybití do {target}","act.target":"cíle","act.or_latest":" nebo nejpozději do {time}","act.end":".","cal.title":"Pomoc s kalibrací","cal.confirm":"Aktivní: v noci v časovém okně automatizace a při nízkém stavu nabití omezí HA vybíjení na několik set wattů, aby BMS mohl znovu zkalibrovat stav nabití (SOC calibration fine). Co dům potřebuje navíc, jde v té době ze sítě. Zapnout?","cal.st_off":"vypnuta","cal.st_ready":"připravena – zasáhne v noci při nízkém stavu nabití","cal.st_observe":"jen sleduje – zasáhla by v noci při nízkém stavu nabití (viz deník)","cal.st_active":"omezuje vybíjení na {p} · nejnižší článek {u}","cal.last":" · poslední úplný průběh {when}","cal.never":" · zatím žádný úplný průběh","cal.log":"Pomoc s kalibrací: {msg}","inv.cal":"Střídač: pomoc s kalibrací aktivní (vybíjení až {p})"},
+  "pl":{"title":"Sterowanie baterią","aria.mode":"Tryb","btn.start":"Uruchom","btn.cancel":"Anuluj","btn.stop":"Zakończ teraz","btn.reset":"Resetuj","brake.title":"Hamulec ładowania","brake.confirm":"Aktywny: gdy tylko któreś ogniwo podczas ładowania osiągnie wartość startową, HA ogranicza moc ładowania z PV na falowniku (w krokach po 20 %, nigdy poniżej mocy minimalnej) i ponownie ją zwalnia poniżej wartości zwolnienia. Włączyć?","brake.activate":"Aktywuj","brake.log":"Ostatnie interwencje","readonly":"Obsługa tylko dla administratorów","mode.Automatik":"Automatyczny","mode.Laden aus Netz":"Ładuj z sieci","mode.Entladen":"Rozładuj","stage.Aus":"Wyłączony","stage.Nur beobachten":"Obserwuj","stage.Aktiv":"Aktywny","sl.power":"Moc","sl.target":"Docelowy SOC","sl.duration":"Maks. czas","sl.start":"Start od","sl.release":"Zwolnij poniżej","sl.min":"Min. moc","ctip.nominal":"{c} C względem pojemności nominalnej {cap} kWh","ctip.soh":" · {c} C względem pozostałej pojemności {cap} kWh (SoH {soh} %)","bst.off":"wyłączony – falownik ładuje bez ograniczeń ze strony HA","bst.active":"hamuje do {p} · najwyższe ogniwo {cell} {u} (zwolnienie poniżej {rel})","bst.observe":"teraz hamowałby do {p} (tylko obserwacja) · najwyższe ogniwo {cell} {u}","bst.ready":"gotowy · najwyższe ogniwo {cell} {u} · działa od {start}","bst.ready_observe":"gotowy · najwyższe ogniwo {cell} {u} · działa od {start} (tylko obserwacja)","bst.still_limited":" · falownik nadal ograniczony","blog.none":"jeszcze brak – pojawią się, gdy któreś ogniwo podczas ładowania osiągnie wartość startową","conf.reset":"Falownik jest obecnie sterowany z zewnątrz. Zresetować współczynniki ładowania i rozładowania do 100 % i sterowanie na „Automatyczny”?","conf.charge":"Ładować z sieci z żądaną mocą {p} do {target}","conf.discharge":"Rozładować baterię z żądaną mocą {p} do {target}","conf.to_target":"celu","conf.until_end":", najdłużej {h} h ({end}).","conf.end":".","conf.discharge_note":" To, czego dom nie zużyje, trafia do sieci.","warn.charge":"Cel ({target} %) nie jest wyższy niż aktualny stan naładowania ({soc} %).","warn.discharge":"Cel ({target} %) nie jest niższy niż aktualny stan naładowania ({soc} %).","inv.auto":"Falownik: automatyczny","inv.auto_rates":"Falownik: automatyczny, ale współczynniki {in} % / {out} %","inv.tap_auto":" · dotknij „Automatyczny”, aby zresetować","inv.force_charge":"Falownik: wymuszone ładowanie do {p}","inv.force_discharge":"Falownik: wymuszone rozładowanie do {p}","inv.external":" (uruchomione z zewnątrz)","inv.brake":"Falownik: hamulec ładowania aktywny (ładowanie do {p})","inv.limit":"Falownik: ograniczenie aktywne (ładowanie {in} %, rozładowanie {out} %)","flow.charge":"ładuje {p}","flow.discharge":"rozładowuje {p}","flow.idle":"w spoczynku","act.ends_at":"Zakończy się po osiągnięciu {target}","act.ends_down":"Zakończy się po rozładowaniu do {target}","act.target":"celu","act.or_latest":" lub najpóźniej o {time}","act.end":".","cal.title":"Pomoc w kalibracji","cal.confirm":"Aktywny: w nocy, w oknie czasowym automatyzacji i przy niskim stanie naładowania, HA ogranicza rozładowanie do kilkuset watów, aby BMS mógł ponownie skalibrować stan naładowania (SOC calibration fine). To, czego dom potrzebuje więcej, pochodzi wtedy z sieci. Włączyć?","cal.st_off":"wyłączona","cal.st_ready":"gotowa – działa w nocy przy niskim stanie naładowania","cal.st_observe":"tylko obserwuje – zadziałałaby w nocy przy niskim stanie naładowania (zob. dziennik)","cal.st_active":"ogranicza rozładowanie do {p} · najniższe ogniwo {u}","cal.last":" · ostatni pełny przebieg {when}","cal.never":" · jeszcze brak pełnego przebiegu","cal.log":"Pomoc w kalibracji: {msg}","inv.cal":"Falownik: pomoc w kalibracji aktywna (rozładowanie do {p})"},
+  "sl":{"title":"Upravljanje baterije","aria.mode":"Način","btn.start":"Zaženi","btn.cancel":"Prekliči","btn.stop":"Končaj zdaj","btn.reset":"Ponastavi","brake.title":"Zavora polnjenja","brake.confirm":"Aktivno: takoj ko katera od celic med polnjenjem doseže začetno vrednost, HA omeji moč polnjenja iz sončne elektrarne na razsmerniku (v korakih po 20 %, nikoli pod najmanjšo moč) in jo pod vrednostjo sprostitve znova sprosti. Vklopiti?","brake.activate":"Aktiviraj","brake.log":"Zadnji posegi","readonly":"Upravljanje samo za skrbnike","mode.Automatik":"Samodejno","mode.Laden aus Netz":"Polni iz omrežja","mode.Entladen":"Prazni","stage.Aus":"Izklopljeno","stage.Nur beobachten":"Opazuj","stage.Aktiv":"Aktivno","sl.power":"Moč","sl.target":"Ciljni SOC","sl.duration":"Maks. trajanje","sl.start":"Začetek pri","sl.release":"Sprostitev pod","sl.min":"Najm. moč","ctip.nominal":"{c} C glede na nazivno kapaciteto {cap} kWh","ctip.soh":" · {c} C glede na preostalo kapaciteto {cap} kWh (SoH {soh} %)","bst.off":"izklopljena – razsmernik polni brez omejitve s strani HA","bst.active":"zavira na {p} · najvišja celica {cell} {u} (sprostitev pod {rel})","bst.observe":"zdaj bi zavirala na {p} (samo opazovanje) · najvišja celica {cell} {u}","bst.ready":"pripravljena · najvišja celica {cell} {u} · ukrepa od {start}","bst.ready_observe":"pripravljena · najvišja celica {cell} {u} · ukrepa od {start} (samo opazovanje)","bst.still_limited":" · razsmernik še omejen","blog.none":"še ni posegov – prikažejo se, ko katera od celic med polnjenjem doseže začetno vrednost","conf.reset":"Razsmernik je trenutno voden od zunaj. Ponastaviti hitrosti polnjenja in praznjenja na 100 % in upravljanje na „Samodejno“?","conf.charge":"Polnjenje iz omrežja z zahtevano močjo {p} do {target}","conf.discharge":"Praznjenje baterije z zahtevano močjo {p} do {target}","conf.to_target":"cilja","conf.until_end":", največ {h} h ({end}).","conf.end":".","conf.discharge_note":" Kar hiša ne porabi, gre v omrežje.","warn.charge":"Cilj ({target} %) ni nad trenutnim stanjem napolnjenosti ({soc} %).","warn.discharge":"Cilj ({target} %) ni pod trenutnim stanjem napolnjenosti ({soc} %).","inv.auto":"Razsmernik: samodejno","inv.auto_rates":"Razsmernik: samodejno, a hitrosti {in} % / {out} %","inv.tap_auto":" · za ponastavitev tapnite „Samodejno“","inv.force_charge":"Razsmernik: prisilno polnjenje do {p}","inv.force_discharge":"Razsmernik: prisilno praznjenje do {p}","inv.external":" (zagnano od zunaj)","inv.brake":"Razsmernik: zavora polnjenja aktivna (polnjenje do {p})","inv.limit":"Razsmernik: omejitev aktivna (polnjenje {in} %, praznjenje {out} %)","flow.charge":"polni {p}","flow.discharge":"prazni {p}","flow.idle":"miruje","act.ends_at":"Konča se, ko doseže {target}","act.ends_down":"Konča se, ko pade na {target}","act.target":"cilj","act.or_latest":" ali najpozneje ob {time}","act.end":".","cal.title":"Pomoč pri kalibraciji","cal.confirm":"Aktivno: ponoči v časovnem oknu avtomatizacije in pri nizkem stanju napolnjenosti HA omeji praznjenje na nekaj sto vatov, da lahko BMS ponovno umeri stanje napolnjenosti (SOC calibration fine). Kar hiša potrebuje več, takrat pride iz omrežja. Vklopiti?","cal.st_off":"izklopljena","cal.st_ready":"pripravljena – ukrepa ponoči pri nizkem stanju napolnjenosti","cal.st_observe":"samo opazuje – ponoči bi ukrepala pri nizkem stanju napolnjenosti (glej dnevnik)","cal.st_active":"omejuje praznjenje na {p} · najnižja celica {u}","cal.last":" · zadnji popolni potek {when}","cal.never":" · popolnega poteka še ni bilo","cal.log":"Pomoč pri kalibraciji: {msg}","inv.cal":"Razsmernik: pomoč pri kalibraciji aktivna (praznjenje do {p})"},
+  "hr":{"title":"Upravljanje baterijom","aria.mode":"Način","btn.start":"Pokreni","btn.cancel":"Odustani","btn.stop":"Završi sada","btn.reset":"Resetiraj","brake.title":"Kočnica punjenja","brake.confirm":"Aktivno: čim neka ćelija tijekom punjenja dosegne početnu vrijednost, HA ograničava snagu punjenja iz sunčane elektrane na izmjenjivaču (u koracima od 20 %, nikad ispod minimalne snage) i ponovno je otpušta ispod vrijednosti otpuštanja. Uključiti?","brake.activate":"Aktiviraj","brake.log":"Posljednji zahvati","readonly":"Upravljanje samo za administratore","mode.Automatik":"Automatski","mode.Laden aus Netz":"Puni iz mreže","mode.Entladen":"Prazni","stage.Aus":"Isključeno","stage.Nur beobachten":"Promatraj","stage.Aktiv":"Aktivno","sl.power":"Snaga","sl.target":"Ciljni SOC","sl.duration":"Maks. trajanje","sl.start":"Početak od","sl.release":"Otpuštanje ispod","sl.min":"Min. snaga","ctip.nominal":"{c} C u odnosu na nazivni kapacitet {cap} kWh","ctip.soh":" · {c} C u odnosu na preostali kapacitet {cap} kWh (SoH {soh} %)","bst.off":"isključena – izmjenjivač puni bez ograničenja od strane HA","bst.active":"koči na {p} · najviša ćelija {cell} {u} (otpušta ispod {rel})","bst.observe":"sada bi kočila na {p} (samo promatranje) · najviša ćelija {cell} {u}","bst.ready":"spremna · najviša ćelija {cell} {u} · djeluje od {start}","bst.ready_observe":"spremna · najviša ćelija {cell} {u} · djeluje od {start} (samo promatranje)","bst.still_limited":" · izmjenjivač još ograničen","blog.none":"još nema zahvata – pojavit će se čim neka ćelija tijekom punjenja dosegne početnu vrijednost","conf.reset":"Izmjenjivačem se trenutačno upravlja izvana. Vratiti brzine punjenja i pražnjenja na 100 % i upravljanje na „Automatski”?","conf.charge":"Punjenje iz mreže sa zatraženom snagom {p} do {target}","conf.discharge":"Pražnjenje baterije sa zatraženom snagom {p} do {target}","conf.to_target":"cilja","conf.until_end":", najdulje {h} h ({end}).","conf.end":".","conf.discharge_note":" Što kuća ne potroši, ide u mrežu.","warn.charge":"Cilj ({target} %) nije iznad trenutačnog stanja napunjenosti ({soc} %).","warn.discharge":"Cilj ({target} %) nije ispod trenutačnog stanja napunjenosti ({soc} %).","inv.auto":"Izmjenjivač: automatski","inv.auto_rates":"Izmjenjivač: automatski, ali brzine {in} % / {out} %","inv.tap_auto":" · dodirnite „Automatski” za resetiranje","inv.force_charge":"Izmjenjivač: prisilno punjenje do {p}","inv.force_discharge":"Izmjenjivač: prisilno pražnjenje do {p}","inv.external":" (pokrenuto izvana)","inv.brake":"Izmjenjivač: kočnica punjenja aktivna (punjenje do {p})","inv.limit":"Izmjenjivač: ograničenje aktivno (punjenje {in} %, pražnjenje {out} %)","flow.charge":"puni {p}","flow.discharge":"prazni {p}","flow.idle":"miruje","act.ends_at":"Završava kad dosegne {target}","act.ends_down":"Završava kad padne na {target}","act.target":"cilj","act.or_latest":" ili najkasnije u {time}","act.end":".","cal.title":"Pomoć pri kalibraciji","cal.confirm":"Aktivno: noću u vremenskom prozoru automatizacije i pri niskom stanju napunjenosti HA ograničava pražnjenje na nekoliko stotina vata kako bi BMS mogao ponovno kalibrirati stanje napunjenosti (SOC calibration fine). Ono što kuća treba više tada dolazi iz mreže. Uključiti?","cal.st_off":"isključena","cal.st_ready":"spremna – djeluje noću pri niskom stanju napunjenosti","cal.st_observe":"samo promatra – djelovala bi noću pri niskom stanju napunjenosti (vidi dnevnik)","cal.st_active":"ograničava pražnjenje na {p} · najniža ćelija {u}","cal.last":" · zadnji potpuni prolaz {when}","cal.never":" · još nema potpunog prolaza","cal.log":"Pomoć pri kalibraciji: {msg}","inv.cal":"Izmjenjivač: pomoć pri kalibraciji aktivna (pražnjenje do {p})"},
+  "sk":{"title":"Riadenie batérie","aria.mode":"Režim","btn.start":"Spustiť","btn.cancel":"Zrušiť","btn.stop":"Ukončiť teraz","btn.reset":"Resetovať","brake.title":"Brzda nabíjania","brake.confirm":"Aktívne: hneď ako niektorý článok pri nabíjaní dosiahne štartovaciu hodnotu, HA obmedzí nabíjací výkon z FV na meniči (v krokoch po 20 %, nikdy pod minimálny výkon) a pod hodnotou uvoľnenia ho opäť uvoľní. Zapnúť?","brake.activate":"Aktivovať","brake.log":"Posledné zásahy","readonly":"Ovládanie len pre správcov","mode.Automatik":"Automaticky","mode.Laden aus Netz":"Nabíjať zo siete","mode.Entladen":"Vybíjať","stage.Aus":"Vypnuté","stage.Nur beobachten":"Sledovať","stage.Aktiv":"Aktívne","sl.power":"Výkon","sl.target":"Cieľový SOC","sl.duration":"Max. doba","sl.start":"Štart od","sl.release":"Uvoľniť pod","sl.min":"Min. výkon","ctip.nominal":"{c} C vzhľadom na menovitú kapacitu {cap} kWh","ctip.soh":" · {c} C vzhľadom na zostávajúcu kapacitu {cap} kWh (SoH {soh} %)","bst.off":"vypnutá – menič nabíja bez obmedzenia zo strany HA","bst.active":"brzdí na {p} · najvyšší článok {cell} {u} (uvoľní pod {rel})","bst.observe":"teraz by brzdila na {p} (len sledovanie) · najvyšší článok {cell} {u}","bst.ready":"pripravená · najvyšší článok {cell} {u} · zasiahne od {start}","bst.ready_observe":"pripravená · najvyšší článok {cell} {u} · zasiahne od {start} (len sledovanie)","bst.still_limited":" · menič stále obmedzený","blog.none":"zatiaľ žiadne – zobrazia sa, keď niektorý článok pri nabíjaní dosiahne štartovaciu hodnotu","conf.reset":"Menič je práve riadený zvonka. Resetovať rýchlosti nabíjania a vybíjania na 100 % a riadenie na „Automaticky“?","conf.charge":"Nabíjať zo siete s požadovaným výkonom {p} do {target}","conf.discharge":"Vybíjať batériu s požadovaným výkonom {p} do {target}","conf.to_target":"cieľa","conf.until_end":", najdlhšie {h} h ({end}).","conf.end":".","conf.discharge_note":" Čo dom nespotrebuje, ide do siete.","warn.charge":"Cieľ ({target} %) nie je nad aktuálnym stavom nabitia ({soc} %).","warn.discharge":"Cieľ ({target} %) nie je pod aktuálnym stavom nabitia ({soc} %).","inv.auto":"Menič: automaticky","inv.auto_rates":"Menič: automaticky, ale rýchlosti {in} % / {out} %","inv.tap_auto":" · na reset ťuknite na „Automaticky“","inv.force_charge":"Menič: nútené nabíjanie až {p}","inv.force_discharge":"Menič: nútené vybíjanie až {p}","inv.external":" (spustené zvonka)","inv.brake":"Menič: brzda nabíjania aktívna (nabíjanie až {p})","inv.limit":"Menič: obmedzenie aktívne (nabíjanie {in} %, vybíjanie {out} %)","flow.charge":"nabíja {p}","flow.discharge":"vybíja {p}","flow.idle":"v pokoji","act.ends_at":"Skončí po dosiahnutí {target}","act.ends_down":"Skončí po vybití do {target}","act.target":"cieľa","act.or_latest":" alebo najneskôr o {time}","act.end":".","cal.title":"Pomoc pri kalibrácii","cal.confirm":"Aktívne: v noci v časovom okne automatizácie a pri nízkom stave nabitia obmedzí HA vybíjanie na niekoľko sto wattov, aby BMS mohol znova nakalibrovať stav nabitia (SOC calibration fine). Čo dom potrebuje navyše, ide v tom čase zo siete. Zapnúť?","cal.st_off":"vypnutá","cal.st_ready":"pripravená – zasiahne v noci pri nízkom stave nabitia","cal.st_observe":"len sleduje – zasiahla by v noci pri nízkom stave nabitia (pozri denník)","cal.st_active":"obmedzuje vybíjanie na {p} · najnižší článok {u}","cal.last":" · posledný úplný priebeh {when}","cal.never":" · zatiaľ žiadny úplný priebeh","cal.log":"Pomoc pri kalibrácii: {msg}","inv.cal":"Menič: pomoc pri kalibrácii aktívna (vybíjanie až {p})"},
+  "nl":{"title":"Batterijbesturing","aria.mode":"Modus","btn.start":"Starten","btn.cancel":"Annuleren","btn.stop":"Nu stoppen","btn.reset":"Resetten","brake.title":"Laadrem","brake.confirm":"Actief: zodra een cel tijdens het laden de startwaarde bereikt, beperkt HA het PV-laadvermogen op de omvormer (in stappen van 20 %, nooit onder het minimumvermogen) en geeft het onder de vrijgavewaarde weer vrij. Inschakelen?","brake.activate":"Activeren","brake.log":"Laatste ingrepen","readonly":"Bediening alleen voor beheerders","mode.Automatik":"Automatisch","mode.Laden aus Netz":"Laden uit net","mode.Entladen":"Ontladen","stage.Aus":"Uit","stage.Nur beobachten":"Observeren","stage.Aktiv":"Actief","sl.power":"Vermogen","sl.target":"Doel-SOC","sl.duration":"Max. duur","sl.start":"Start vanaf","sl.release":"Vrijgave onder","sl.min":"Min. vermogen","ctip.nominal":"{c} C ten opzichte van de nominale capaciteit {cap} kWh","ctip.soh":" · {c} C ten opzichte van de resterende capaciteit {cap} kWh (SoH {soh} %)","bst.off":"uitgeschakeld – de omvormer laadt zonder begrenzing door HA","bst.active":"remt af tot {p} · hoogste cel {cell} {u} (vrij onder {rel})","bst.observe":"zou nu afremmen tot {p} (alleen observeren) · hoogste cel {cell} {u}","bst.ready":"gereed · hoogste cel {cell} {u} · grijpt in vanaf {start}","bst.ready_observe":"gereed · hoogste cel {cell} {u} · grijpt in vanaf {start} (alleen observeren)","bst.still_limited":" · omvormer nog begrensd","blog.none":"nog geen – verschijnt zodra een cel tijdens het laden de startwaarde bereikt","conf.reset":"De omvormer wordt momenteel van buitenaf aangestuurd. Laad- en ontlaadsnelheid terugzetten naar 100 % en de besturing naar “Automatisch”?","conf.charge":"Laden uit het net met een gevraagd vermogen van {p} tot {target}","conf.discharge":"Batterij ontladen met een gevraagd vermogen van {p} tot {target}","conf.to_target":"het doel","conf.until_end":", uiterlijk na {h} h ({end}).","conf.end":".","conf.discharge_note":" Wat het huis niet nodig heeft, gaat naar het net.","warn.charge":"Het doel ({target} %) ligt niet boven de huidige laadtoestand ({soc} %).","warn.discharge":"Het doel ({target} %) ligt niet onder de huidige laadtoestand ({soc} %).","inv.auto":"Omvormer: automatisch","inv.auto_rates":"Omvormer: automatisch, maar snelheden {in} % / {out} %","inv.tap_auto":" · tik op “Automatisch” om te resetten","inv.force_charge":"Omvormer: geforceerd laden met max. {p}","inv.force_discharge":"Omvormer: geforceerd ontladen met max. {p}","inv.external":" (van buitenaf gestart)","inv.brake":"Omvormer: laadrem actief (laden tot {p})","inv.limit":"Omvormer: begrenzing actief (laden {in} %, ontladen {out} %)","flow.charge":"laadt {p}","flow.discharge":"ontlaadt {p}","flow.idle":"in rust","act.ends_at":"Stopt bij {target}","act.ends_down":"Stopt na ontladen tot {target}","act.target":"het doel","act.or_latest":" of uiterlijk om {time}","act.end":".","cal.title":"Kalibratiehulp","cal.confirm":"Actief: 's nachts binnen het tijdvenster van de automatisering en bij een lage laadtoestand begrenst HA het ontladen tot een paar honderd watt, zodat het BMS zijn laadtoestand opnieuw kan kalibreren (SOC calibration fine). Wat het huis meer nodig heeft, komt in die tijd van het net. Inschakelen?","cal.st_off":"uitgeschakeld","cal.st_ready":"gereed – grijpt 's nachts in bij een lage laadtoestand","cal.st_observe":"observeert alleen – zou 's nachts ingrijpen bij een lage laadtoestand (zie logboek)","cal.st_active":"begrenst het ontladen tot {p} · laagste cel {u}","cal.last":" · laatste volledige doorloop {when}","cal.never":" · nog geen volledige doorloop","cal.log":"Kalibratiehulp: {msg}","inv.cal":"Omvormer: kalibratiehulp actief (ontladen tot {p})"}
+};
+// I18N-END
+// Sprache: Konfiguration `language` (auto = HA), sonst hass.locale.language; Grundsprache; unbekannt → de; qps = Prüfsprache
+function aksLang(config, hass) {
+  const want = String((config && config.language && config.language !== "auto" ? config.language
+    : hass && ((hass.locale && hass.locale.language) || hass.language)) || "de").toLowerCase();
+  const base = want.split(/[-_]/)[0];
+  return base === "qps" ? "qps" : AKS_I18N[base] ? base : "de";
+}
+function aksT(lang, key, vars) {
+  let v = (AKS_I18N[lang] && AKS_I18N[lang][key]) ?? AKS_I18N.de[key];
+  if (v == null) return key;
+  if (typeof v === "object") {
+    let cat = "other";
+    try { cat = new Intl.PluralRules(lang === "qps" ? "de" : lang).select(Number(vars && vars.n)); } catch (e) { /* egal */ }
+    v = v[cat] ?? v.other;
+  }
+  const s = String(v).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
+  return lang === "qps" ? `⟦${s}⟧` : s;
+}
+
+class AkkuSteuerungCard extends HTMLElement {
+  static getStubConfig() { return { mode_entity: "input_select.akku_modus" }; }
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._pending = null; // Modus, der auf Bestätigung wartet
+  }
+
+  setConfig(config) {
+    const c = { ...config };
+    if (!c.mode_entity) throw new Error("mode_entity fehlt");
+    c.max_power_w = Number(c.max_power_w) || 12800;
+    // welche Modi als Knöpfe erscheinen (z. B. ohne „Entladen“, solange der Wechselrichter es nicht annimmt)
+    c.modes = Array.isArray(c.modes) && c.modes.length ? c.modes : AKS_MODES.map(([v]) => v);
+    c.colors = { battery: "#14A38B", grid: "#5B5FD6", pv: "#E8A21A", ...(c.colors || {}) };
+    c.brake = c.brake === true ? { ...AKS_BRAKE } : c.brake && typeof c.brake === "object" ? { ...AKS_BRAKE, ...c.brake } : null;
+    // Eingriffs-Merker der Lade-Bremse (auch ohne brake-Teil: damit ihr Eingriff nicht als „von außen gesteuert“ gilt)
+    c.brake_active_entity = c.brake_active_entity || (c.brake ? c.brake.active : AKS_BRAKE.active);
+    if (c.brake) c.brake.cal = c.brake.calibration === false ? null : { ...AKS_CAL, ...(c.brake.calibration && typeof c.brake.calibration === "object" ? c.brake.calibration : {}) };
+    // Eingriffs-Merker der Kalibrierhilfe: ihr begrenztes Entladen gilt ebenfalls nicht als „von außen gesteuert“
+    c.cal_active_entity = c.cal_active_entity || (c.brake && c.brake.cal ? c.brake.cal.active : AKS_CAL.active);
+    this._config = c;
+    this._build();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    // Sprache erst mit hass bekannt: bei Wechsel (auch beim ersten Mal) neu beschriften
+    const lng = aksLang(this._config, hass);
+    const cal = this._hasCal();
+    if (lng !== this._lng || cal !== this._cal) { this._lng = lng; this._cal = cal; this._build(); return; }
+    this._update();
+  }
+  _t(key, vars) { return aksT(this._lng || "de", key, vars); }
+  // Kalibrierhilfe nur zeigen, wenn ihr Helfer in HA existiert
+  _hasCal() { const k = this._config && this._config.brake && this._config.brake.cal; return !!(k && this._hass && this._hass.states && this._hass.states[k.mode]); }
+  // Anzeige eines Helfer-Werts (Modus/Stufe); unbekannte Werte unverändert
+  _tv(prefix, v) { return AKS_I18N.de && AKS_I18N.de[prefix + v] != null ? this._t(prefix + v) : v; }
+
+  getCardSize() { return 6; }
+  getGridOptions() { return { columns: 6, min_columns: 4, rows: "auto" }; }
+
+  _s(id) { return id && this._hass ? this._hass.states[id] : undefined; }
+  _v(id) { const s = this._s(id); const v = s ? parseFloat(s.state) : NaN; return isFinite(v) ? v : null; }
+  _lang() { return (this._hass && ((this._hass.locale && this._hass.locale.language) || this._hass.language)) || "de"; }
+  _kw(w) { return Math.abs(w) < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toLocaleString(this._lang(), { minimumFractionDigits: 1, maximumFractionDigits: 2 })} kW`; }
+  // Nennkapazität in kWh: aus der Konfiguration oder aus Typ × Module × Türme der Integration byd_hvs
+  _capKwh() {
+    const c = this._config;
+    if (c.c_rate === false) return null;
+    if (Number(c.capacity_kwh) > 0) return Number(c.capacity_kwh);
+    const typ = (this._s("sensor.byd_battery_type") || {}).state, m = this._v("sensor.byd_modules"), t = this._v("sensor.byd_towers") || 1;
+    return AKS_KWH[typ] && m > 0 ? AKS_KWH[typ] * m * t : null;
+  }
+  _c(w) { const cap = this._capKwh(); return cap ? Math.abs(w) / 1000 / cap : null; }
+  _cTxt(x) { return `${x.toLocaleString(this._lang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} C`; }
+  // Leistung mit C-Rate in Klammern: „2,2 kW (0,17 C)“
+  _kwc(w) { const x = this._c(w); return x == null ? this._kw(w) : `${this._kw(w)} (${this._cTxt(x)})`; }
+  // Tooltip: Nennkapazität und Restkapazität (SoH)
+  _cTip(w) {
+    const cap = this._capKwh(); if (!cap) return "";
+    const n = (v, d) => v.toLocaleString(this._lang(), { minimumFractionDigits: d, maximumFractionDigits: d });
+    const soh = this._v(this._config.soh_entity || "sensor.byd_state_of_health");
+    let t = this._t("ctip.nominal", { c: n(Math.abs(w) / 1000 / cap, 2), cap: n(cap, 1) });
+    if (soh > 0 && soh <= 100) t += this._t("ctip.soh", { c: n(Math.abs(w) / 1000 / (cap * soh / 100), 2), cap: n(cap * soh / 100, 1), soh: Math.round(soh) });
+    return t;
+  }
+  _time(ms) { return new Date(ms).toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" }); }
+
+  _build() {
+    const c = this._config;
+    this.shadowRoot.innerHTML = `<style>${AKS_CSS}</style><ha-card>
+      <div class="head"><span class="title"></span><span class="chip"></span></div>
+      <div class="soc"><div class="big"></div><div class="flow"></div></div>
+      <div class="bar"><i></i></div>
+      <div class="inv"></div>
+      <div class="seg" role="group" aria-label="${this._t("aria.mode")}"></div>
+      <div class="confirm" hidden><p></p><div class="warn" hidden></div><div class="btns"><button class="go">${this._t("btn.start")}</button><button class="no">${this._t("btn.cancel")}</button></div></div>
+      <div class="active" hidden><span></span><button class="stop">${this._t("btn.stop")}</button></div>
+      <div class="sliders"></div>
+      ${c.brake ? `<div class="brk">
+        <div class="bh"><span class="bt">${this._t("brake.title")}</span><div class="bseg" role="group" aria-label="${this._t("brake.title")}"></div></div>
+        <div class="bst"></div>
+        <div class="bconfirm" hidden><p>${this._t("brake.confirm")}</p><div class="btns"><button class="bgo">${this._t("brake.activate")}</button><button class="bno">${this._t("btn.cancel")}</button></div></div>
+        <div class="bsliders"></div>${this._cal ? `
+        <div class="bcal">
+          <div class="bh"><span class="ct">${this._t("cal.title")}</span><div class="cseg" role="group" aria-label="${this._t("cal.title")}"></div></div>
+          <div class="cst"></div>
+          <div class="cconfirm" hidden><p>${this._t("cal.confirm")}</p><div class="btns"><button class="cgo">${this._t("brake.activate")}</button><button class="cno">${this._t("btn.cancel")}</button></div></div>
+        </div>` : ""}
+        <div class="blog"><div class="blh">${this._t("brake.log")}</div><div class="ble"></div></div>
+      </div>` : ""}
+      <div class="ro" hidden>${this._t("readonly")}</div>
+    </ha-card>`;
+    const r = this.shadowRoot;
+    r.querySelector("ha-card").style.setProperty("--aks-bat", c.colors.battery);
+    r.querySelector("ha-card").style.setProperty("--aks-grid", c.colors.grid);
+    r.querySelector(".title").textContent = c.title || this._t("title");
+    const seg = r.querySelector(".seg");
+    seg.style.gridTemplateColumns = `repeat(${c.modes.length}, minmax(0, 1fr))`;
+    for (const [val] of AKS_MODES.filter(([v]) => c.modes.includes(v))) {
+      const b = document.createElement("button");
+      b.textContent = this._tv("mode.", val); b.dataset.m = val;
+      b.addEventListener("click", () => this._choose(val));
+      seg.appendChild(b);
+    }
+    r.querySelector(".go").addEventListener("click", () => {
+      const m = this._pending; this._pending = null;
+      if (this._readOnly()) return this._update();
+      if (m === "reset") { this._hass.callService("script", "turn_on", { entity_id: this._config.reset_script || "script.reset_charging" }); this._update(); return; }
+      this._setMode(m);
+    });
+    r.querySelector(".no").addEventListener("click", () => { this._pending = null; this._update(); });
+    r.querySelector(".stop").addEventListener("click", () => this._setMode("Automatik"));
+    // Regler
+    const sl = r.querySelector(".sliders");
+    this._sliders = [];
+    const add = (key, label, fmt, box = sl, ent = c) => {
+      const id = ent[key];
+      if (!id) return;
+      const row = document.createElement("label");
+      row.className = "sl";
+      row.innerHTML = `<span class="sn"></span><input type="range"><span class="sv"></span>`;
+      row.querySelector(".sn").textContent = label;
+      const inp = row.querySelector("input");
+      inp.addEventListener("input", () => { const sv = row.querySelector(".sv"); sv.textContent = fmt(+inp.value); if (fmt === this._kwcF) sv.title = this._cTip(+inp.value); this._dragging = true; this._renderConfirm(); });
+      inp.addEventListener("change", () => {
+        this._dragging = false;
+        if (this._readOnly()) return this._update();
+        this._hass.callService("input_number", "set_value", { entity_id: id, value: +inp.value });
+      });
+      box.appendChild(row);
+      this._sliders.push({ id, inp, out: row.querySelector(".sv"), fmt, cr: fmt === this._kwcF });
+    };
+    this._kwcF = (v) => this._kwc(v);
+    add("power_entity", this._t("sl.power"), this._kwcF);
+    add("target_entity", this._t("sl.target"), (v) => `${Math.round(v)} %`);
+    add("duration_entity", this._t("sl.duration"), (v) => `${Number(v).toLocaleString(this._lang(), { maximumFractionDigits: 2 })} h`);
+    if (c.brake) {
+      const bs = r.querySelector(".bsliders"), V = (v) => `${v.toLocaleString(this._lang(), { minimumFractionDigits: 3, maximumFractionDigits: 3 })} V`;
+      add("start", this._t("sl.start"), V, bs, c.brake);
+      add("release", this._t("sl.release"), V, bs, c.brake);
+      add("min_power", this._t("sl.min"), this._kwcF, bs, c.brake);
+      const seg2 = r.querySelector(".bseg");
+      for (const val of ["Aus", "Nur beobachten", "Aktiv"]) { // Werte des Helfers – nur die Anzeige übersetzen
+        const b = document.createElement("button");
+        b.textContent = this._tv("stage.", val); b.dataset.b = val;
+        b.addEventListener("click", () => this._chooseBrake(val));
+        seg2.appendChild(b);
+      }
+      r.querySelector(".bgo").addEventListener("click", () => { this._bPending = false; this._setBrake("Aktiv"); });
+      r.querySelector(".bno").addEventListener("click", () => { this._bPending = false; this._update(); });
+      if (this._cal) {
+        const seg3 = r.querySelector(".cseg");
+        for (const val of ["Aus", "Nur beobachten", "Aktiv"]) {
+          const b = document.createElement("button");
+          b.textContent = this._tv("stage.", val); b.dataset.k = val;
+          b.addEventListener("click", () => this._chooseCal(val));
+          seg3.appendChild(b);
+        }
+        r.querySelector(".cgo").addEventListener("click", () => { this._cPending = false; this._setCal("Aktiv"); });
+        r.querySelector(".cno").addEventListener("click", () => { this._cPending = false; this._update(); });
+      }
+    }
+    this._update();
+  }
+
+  // nur ansehen: Benutzer ohne Admin-Rechte (oder unbekannt)
+  _readOnly() { return this._config.admin_only !== false && !(this._hass && this._hass.user && this._hass.user.is_admin); }
+
+  _choose(m) {
+    if (this._readOnly()) return;
+    const cur = this._s(this._config.mode_entity);
+    if (cur && cur.state === m) {
+      // Helfer steht schon auf Automatik, der Wechselrichter ist aber von außen gezwungen (wie am 26.11.): zurücksetzen anbieten
+      if (m === "Automatik" && this._inverterText().forced) { this._pending = "reset"; this._update(); }
+      return;
+    }
+    if (m === "Automatik") { this._pending = null; return this._setMode(m); }
+    this._pending = m; // erst bestätigen lassen
+    this._update();
+  }
+
+  _chooseBrake(v) {
+    if (this._readOnly()) return;
+    if (v === "Aktiv" && (this._s(this._config.brake.mode) || {}).state !== "Aktiv") { this._bPending = true; this._update(); return; }
+    this._bPending = false; this._setBrake(v);
+  }
+  _setBrake(v) {
+    if (!this._hass || this._readOnly()) return;
+    this._hass.callService("input_select", "select_option", { entity_id: this._config.brake.mode, option: v });
+  }
+  _chooseCal(v) {
+    if (this._readOnly()) return;
+    if (v === "Aktiv" && (this._s(this._config.brake.cal.mode) || {}).state !== "Aktiv") { this._cPending = true; this._update(); return; }
+    this._cPending = false; this._setCal(v);
+  }
+  _setCal(v) {
+    if (!this._hass || this._readOnly()) return;
+    this._hass.callService("input_select", "select_option", { entity_id: this._config.brake.cal.mode, option: v });
+  }
+  // letzte Einträge der Lade-Bremse aus dem Logbuch (7 Tage, alle 5 min oder bei Änderung neu)
+  _loadBrakeLog() {
+    const b = this._config.brake, h = this._hass;
+    if (!b || !h || !h.callWS || this._bLogLoading) return;
+    const k = this._cal ? b.cal : null;
+    const sig = `${(this._s(b.limit) || {}).state}|${(this._s(b.mode) || {}).state}` + (k ? `|${(this._s(k.mode) || {}).state}|${(this._s(k.active) || {}).state}|${(this._s(k.last) || {}).state}` : "");
+    if (this._bLogAt && Date.now() - this._bLogAt < 300e3 && sig === this._bLogSig) return;
+    this._bLogLoading = true; this._bLogSig = sig;
+    h.callWS({ type: "logbook/get_events", start_time: new Date(Date.now() - 7 * 86400e3).toISOString(), entity_ids: k ? [b.mode, k.mode] : [b.mode] })
+      .then((r) => {
+        const all = (r || []).filter((e) => e.message);
+        // Kalibrierhilfe: höchstens die letzten 2 Einträge, damit die der Lade-Bremse nicht verdrängt werden
+        const L = k ? [...all.filter((e) => e.entity_id !== k.mode), ...all.filter((e) => e.entity_id === k.mode).slice(-2)] : all;
+        const at = (e) => (typeof e.when === "number" ? e.when * 1000 : Date.parse(e.when));
+        if (k) L.sort((a, b) => at(a) - at(b));
+        this._bLog = L.slice(-6).reverse();
+      })
+      .catch(() => { this._bLog = this._bLog || []; })
+      .finally(() => { this._bLogLoading = false; this._bLogAt = Date.now(); this._renderBrake(); });
+  }
+  _renderBrake() {
+    const r = this.shadowRoot, b = this._config.brake;
+    if (!b || !r.querySelector(".brk")) return;
+    const stufe = (this._s(b.mode) || {}).state || "–";
+    r.querySelectorAll(".bseg button").forEach((x) => { x.setAttribute("aria-pressed", String(x.dataset.b === stufe)); x.classList.toggle("pending", x.dataset.b === "Aktiv" && !!this._bPending); });
+    r.querySelector(".bconfirm").hidden = !this._bPending;
+    const umax = this._v(b.cell_max), start = this._v(b.start), rel = this._v(b.release), lim = this._v(b.limit) || 0;
+    const nr = this._v(b.cell_max_no), on = (this._s(b.active) || {}).state === "on";
+    const cell = nr ? `M${Math.floor((nr - 1) / 32) + 1}.${((nr - 1) % 32) + 1}` : "";
+    const V = (v) => (v == null ? "–" : `${v.toLocaleString(this._lang(), { minimumFractionDigits: 3, maximumFractionDigits: 3 })} V`);
+    const st = r.querySelector(".bst");
+    let t, cls = "";
+    if (stufe === "Aus") t = this._t("bst.off");
+    else if (lim > 0 && stufe === "Aktiv") { t = this._t("bst.active", { p: this._kwc(lim), cell, u: V(umax), rel: V(rel) }); cls = "on"; }
+    else if (lim > 0) { t = this._t("bst.observe", { p: this._kwc(lim), cell, u: V(umax) }); cls = "obs"; }
+    else t = this._t(stufe === "Nur beobachten" ? "bst.ready_observe" : "bst.ready", { cell, u: V(umax), start: V(start) });
+    if (on && lim === 0) { t += this._t("bst.still_limited"); cls = "on"; }
+    st.textContent = t; st.className = "bst " + cls;
+    const le = r.querySelector(".ble");
+    const L = this._bLog || [];
+    const fmt = (e) => { const d = new Date((typeof e.when === "number" ? e.when * 1000 : Date.parse(e.when))); return `${d.toLocaleDateString(this._lang(), { day: "2-digit", month: "2-digit" })} ${this._time(d.getTime())}`; };
+    le.innerHTML = L.length ? L.map((e) => `<div class="bl"><span>${fmt(e)}</span><span></span></div>`).join("") : `<div class="bl none">${this._t("blog.none")}</div>`;
+    const km = this._cal ? b.cal.mode : null;
+    if (L.length) le.querySelectorAll(".bl span:last-child").forEach((el, i) => { el.textContent = km && L[i].entity_id === km ? this._t("cal.log", { msg: L[i].message }) : L[i].message; });
+    this._renderCal();
+  }
+  _renderCal() {
+    const r = this.shadowRoot, k = this._config.brake && this._config.brake.cal;
+    if (!k || !r.querySelector(".bcal")) return;
+    const stufe = (this._s(k.mode) || {}).state || "–";
+    r.querySelectorAll(".cseg button").forEach((x) => { x.setAttribute("aria-pressed", String(x.dataset.k === stufe)); x.classList.toggle("pending", x.dataset.k === "Aktiv" && !!this._cPending); });
+    r.querySelector(".cconfirm").hidden = !this._cPending;
+    const on = (this._s(k.active) || {}).state === "on", umin = this._v(k.cell_min);
+    const V = (v) => (v == null ? "–" : `${v.toLocaleString(this._lang(), { minimumFractionDigits: 3, maximumFractionDigits: 3 })} V`);
+    // ein neuer Datums-Helfer steht auf „heute 00:00:00“ = noch kein Durchgang
+    const ls = this._s(k.last), ts = ls && ls.attributes && !/00:00:00$/.test(String(ls.state)) ? Number(ls.attributes.timestamp) : 0;
+    const last = ts > 86400 ? this._t("cal.last", { when: `${new Date(ts * 1000).toLocaleDateString(this._lang(), { day: "2-digit", month: "2-digit", year: "numeric" })} ${this._time(ts * 1000)}` }) : this._t("cal.never");
+    let t, cls = "";
+    if (on) { const out = this._v(this._config.outwrte_entity); t = this._t("cal.st_active", { p: out != null ? this._kwc(Math.abs(out) / 100 * this._config.max_power_w) : "–", u: V(umin) }); cls = "on"; }
+    else if (stufe === "Aus") t = this._t("cal.st_off");
+    else if (stufe === "Nur beobachten") { t = this._t("cal.st_observe"); cls = "obs"; }
+    else t = this._t("cal.st_ready");
+    const st = r.querySelector(".cst");
+    st.textContent = t + last; st.className = "cst " + cls;
+  }
+
+  _setMode(m) {
+    if (!m || !this._hass || this._readOnly()) return;
+    this._hass.callService("input_select", "select_option", { entity_id: this._config.mode_entity, option: m });
+  }
+
+  _sliderVal(id) {
+    const s = this._sliders && this._sliders.find((x) => x.id === id);
+    return s && this._dragging ? +s.inp.value : this._v(id);
+  }
+
+  _renderConfirm() {
+    const r = this.shadowRoot, c = this._config, m = this._pending;
+    const box = r.querySelector(".confirm");
+    box.hidden = !m;
+    if (!m) return;
+    const p = this._sliderVal(c.power_entity), target = this._sliderVal(c.target_entity), h = this._sliderVal(c.duration_entity);
+    const soc = this._v(c.soc_entity);
+    const end = h != null ? this._time(Date.now() + h * 3600e3) : null;
+    if (m === "reset") {
+      box.querySelector("p").textContent = this._t("conf.reset");
+      box.querySelector(".warn").hidden = true; box.querySelector(".go").disabled = false; box.querySelector(".go").textContent = this._t("btn.reset");
+      return;
+    }
+    box.querySelector(".go").textContent = this._t("btn.start");
+    const tgt = target != null ? Math.round(target) + " %" : this._t("conf.to_target");
+    box.querySelector("p").textContent = this._t(m === "Laden aus Netz" ? "conf.charge" : "conf.discharge", { p: p != null ? this._kwc(p) : "?", target: tgt })
+      + (end ? this._t("conf.until_end", { h: Number(h).toLocaleString(this._lang(), { maximumFractionDigits: 2 }), end }) : this._t("conf.end"))
+      + (m === "Entladen" ? this._t("conf.discharge_note") : "");
+    const warn = box.querySelector(".warn");
+    let bad = "";
+    if (soc != null && target != null) {
+      if (m === "Laden aus Netz" && target <= soc) bad = this._t("warn.charge", { target: Math.round(target), soc: Math.round(soc) });
+      if (m === "Entladen" && target >= soc) bad = this._t("warn.discharge", { target: Math.round(target), soc: Math.round(soc) });
+    }
+    warn.hidden = !bad; warn.textContent = bad;
+    box.querySelector(".go").disabled = !!bad;
+  }
+
+  /* Was der Wechselrichter laut Steuerregistern gerade tut */
+  _inverterText() {
+    const c = this._config;
+    const ctl = this._s(c.storctl_entity), out = this._v(c.outwrte_entity), inn = this._v(c.inwrte_entity);
+    if (!ctl || out == null || inn == null) return { text: "", warn: false };
+    const k = String(ctl.state);
+    const w = (pct) => this._kwc(Math.abs(pct) / 100 * c.max_power_w);
+    const mode = (this._s(c.mode_entity) || {}).state;
+    const brakeOn = (this._s(c.brake_active_entity) || {}).state === "on";
+    const calOn = (this._s(c.cal_active_entity) || {}).state === "on";
+    const ext = mode === "Automatik" && !brakeOn && !calOn; // Helfer sagt Automatik, Register sagen etwas anderes = von außen gesteuert (außer Lade-Bremse/Kalibrierhilfe)
+    if (k === "auto" && out >= 99.5 && inn >= 99.5) return { text: this._t("inv.auto"), warn: false, forced: false };
+    if (k === "auto") return { text: this._t("inv.auto_rates", { in: Math.round(inn), out: Math.round(out) }) + (ext ? this._t("inv.tap_auto") : ""), warn: true, forced: ext };
+    // Steuerung aktiv: Vorzeichen der Raten entscheidet (negativ = erzwungen), unabhängig vom Text des Steuermodus
+    if (out < 0) return { text: this._t("inv.force_charge", { p: w(out) }) + (ext ? this._t("inv.external") : ""), warn: ext, forced: ext };
+    if (inn < 0) return { text: this._t("inv.force_discharge", { p: w(inn) }) + (ext ? this._t("inv.external") : ""), warn: ext, forced: ext };
+    if (brakeOn) return { text: this._t("inv.brake", { p: w(inn) }), warn: false, forced: false };
+    if (calOn) return { text: this._t("inv.cal", { p: w(out) }), warn: false, forced: false };
+    return { text: this._t("inv.limit", { in: Math.round(inn), out: Math.round(out) }), warn: ext, forced: ext };
+  }
+
+  _update() {
+    const r = this.shadowRoot, c = this._config;
+    if (!r || !r.querySelector(".big") || !this._hass) return;
+    const mode = (this._s(c.mode_entity) || {}).state || "–";
+    const soc = this._v(c.soc_entity);
+    const ro = this._readOnly();
+    if (ro) this._pending = null;
+    r.querySelector("ha-card").classList.toggle("readonly", ro);
+    r.querySelector(".ro").hidden = !ro;
+    const chg = this._v(c.charge_entity) || 0, dis = this._v(c.discharge_entity) || 0;
+    // Kopf
+    const chip = r.querySelector(".chip");
+    chip.textContent = this._tv("mode.", mode);
+    chip.className = "chip " + (mode === "Automatik" ? "auto" : mode === "Laden aus Netz" ? "grid" : "bat");
+    r.querySelector(".big").textContent = soc != null ? `${Math.round(soc)} %` : "–";
+    r.querySelector("ha-card").classList.toggle("cr", this._capKwh() != null);
+    const fl = r.querySelector(".flow");
+    fl.textContent = chg > 30 ? this._t("flow.charge", { p: this._kwc(chg) }) : dis > 30 ? this._t("flow.discharge", { p: this._kwc(dis) }) : this._t("flow.idle");
+    fl.title = chg > 30 ? this._cTip(chg) : dis > 30 ? this._cTip(dis) : "";
+    r.querySelector(".bar i").style.width = soc != null ? Math.max(0, Math.min(100, soc)) + "%" : "0";
+    // Wechselrichter-Zustand
+    const inv = this._inverterText();
+    const invEl = r.querySelector(".inv");
+    invEl.textContent = inv.text; invEl.classList.toggle("warn", inv.warn);
+    // Modus-Knöpfe
+    r.querySelectorAll(".seg button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.m === mode));
+      b.classList.toggle("pending", b.dataset.m === this._pending);
+    });
+    // aktiver Modus: Ende anzeigen
+    const act = r.querySelector(".active");
+    act.hidden = mode === "Automatik" || !!this._pending;
+    if (!act.hidden) {
+      const target = this._v(c.target_entity);
+      const endS = this._s(c.end_entity);
+      const ts = endS && endS.attributes && isFinite(endS.attributes.timestamp) ? endS.attributes.timestamp * 1000 : NaN;
+      const tgt = target != null ? Math.round(target) + " %" : this._t("act.target");
+      act.querySelector("span").textContent = this._t(mode === "Entladen" ? "act.ends_down" : "act.ends_at", { target: tgt })
+        + (isFinite(ts) && ts > Date.now() ? this._t("act.or_latest", { time: this._time(ts) }) : "") + this._t("act.end");
+    }
+    // Regler (nicht während des Ziehens überschreiben)
+    if (!this._dragging) for (const s of this._sliders || []) {
+      const st = this._s(s.id);
+      if (!st) continue;
+      const a = st.attributes || {};
+      s.inp.min = a.min ?? 0; s.inp.max = a.max ?? 100; s.inp.step = a.step ?? 1;
+      if (s.id === c.power_entity) { s.inp.min = Math.max(+s.inp.min, 500); s.inp.step = 100; }
+      s.inp.value = st.state;
+      s.out.textContent = s.fmt(+st.state);
+      if (s.cr) s.out.title = this._cTip(+st.state);
+    }
+    this._renderConfirm();
+    if (c.brake) { if (ro) { this._bPending = false; this._cPending = false; } this._renderBrake(); this._loadBrakeLog(); }
+  }
+}
+
+const AKS_CSS = `
+:host { display: block; }
+ha-card { display: block; padding: 14px 16px 14px; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.title { font-size: 16px; font-weight: 500; color: var(--primary-text-color); }
+.chip { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 999px; }
+.chip.auto { background: rgba(127,127,127,.14); color: var(--secondary-text-color); }
+.chip.grid { background: color-mix(in srgb, var(--aks-grid) 18%, transparent); color: var(--aks-grid); }
+.chip.bat { background: color-mix(in srgb, var(--aks-bat) 18%, transparent); color: var(--aks-bat); }
+.soc { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.big { font-size: 30px; font-weight: 500; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+.flow { font-size: 13px; color: var(--secondary-text-color); }
+.bar { height: 6px; border-radius: 3px; background: rgba(127,127,127,.15); overflow: hidden; margin: 6px 0 8px; }
+.bar i { display: block; height: 100%; background: var(--aks-bat); transition: width .6s; }
+.inv { font-size: 12px; color: var(--secondary-text-color); min-height: 1.3em; }
+.inv.warn { color: var(--warning-color, #d68b00); }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 10px; background: rgba(127,127,127,.1); margin-top: 12px; }
+.seg button { font: inherit; font-size: 13px; padding: 8px 4px; border: 0; border-radius: 8px; background: none; color: var(--secondary-text-color); cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--card-background-color); color: var(--primary-text-color); box-shadow: 0 1px 2px rgba(0,0,0,.15); font-weight: 500; }
+.seg button.pending { outline: 2px dashed var(--secondary-text-color); outline-offset: -3px; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }
+.confirm { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
+.confirm p { margin: 0 0 8px; font-size: 13.5px; color: var(--primary-text-color); }
+.confirm .warn { font-size: 12.5px; color: var(--warning-color, #d68b00); margin-bottom: 8px; }
+.btns { display: flex; gap: 8px; }
+.btns button, .active button { font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: none; color: var(--primary-text-color); cursor: pointer; }
+.btns .go { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
+.btns .go:disabled { opacity: .4; cursor: default; }
+.active { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--primary-text-color); }
+.active[hidden], .confirm[hidden] { display: none; }
+.sliders { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.sl { display: grid; grid-template-columns: 96px 1fr 62px; align-items: center; gap: 8px; font-size: 12.5px; color: var(--secondary-text-color); }
+.sl input { width: 100%; accent-color: var(--aks-bat); }
+.sl .sv { text-align: right; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+/* mit C-Rate („2,2 kW (0,17 C)“) braucht die Wertspalte mehr Platz */
+ha-card.cr .sl { grid-template-columns: 96px 1fr 118px; }
+.readonly .seg, .readonly .confirm, .readonly .sliders, .readonly .active button { display: none; }
+.ro { margin-top: 10px; font-size: 12px; color: var(--secondary-text-color); }
+.brk { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
+.bh { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bt { font-size: 14.5px; font-weight: 500; color: var(--primary-text-color); }
+.bseg { display: inline-grid; grid-template-columns: repeat(3, auto); gap: 2px; padding: 2px; border-radius: 10px; background: rgba(127,127,127,.1); }
+.bseg button { font: inherit; font-size: 12.5px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--secondary-text-color); cursor: pointer; }
+.bseg button[aria-pressed=true] { background: var(--card-background-color); color: var(--primary-text-color); box-shadow: 0 1px 2px rgba(0,0,0,.15); font-weight: 500; }
+.bseg button[data-b="Aktiv"][aria-pressed=true] { color: var(--aks-bat); }
+.bseg button.pending { outline: 2px dashed var(--secondary-text-color); outline-offset: -3px; }
+.bst { margin-top: 8px; font-size: 13px; color: var(--secondary-text-color); }
+.bst.on { color: var(--aks-bat); font-weight: 500; } .bst.obs { color: var(--warning-color, #d68b00); }
+.bconfirm { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
+.bconfirm p { margin: 0 0 8px; font-size: 13px; color: var(--primary-text-color); }
+.bconfirm[hidden] { display: none; }
+.btns .bgo { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
+.bsliders { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.blog { margin-top: 10px; }
+.blh { font-size: 12px; color: var(--secondary-text-color); margin-bottom: 4px; }
+.bl { display: grid; grid-template-columns: 92px 1fr; gap: 8px; font-size: 12px; color: var(--primary-text-color); padding: 3px 0; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.15)); }
+.bl span:first-child { color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+.bl.none { display: block; color: var(--secondary-text-color); border: 0; }
+.readonly .bseg, .readonly .bsliders, .readonly .bconfirm { display: none; }
+.ro[hidden] { display: none; }
+/* Kalibrierhilfe (Teil der Lade-Bremse) */
+.bcal { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--divider-color, rgba(127,127,127,.25)); }
+.ct { font-size: 13.5px; font-weight: 500; color: var(--primary-text-color); }
+.cseg { display: inline-grid; grid-template-columns: repeat(3, auto); gap: 2px; padding: 2px; border-radius: 10px; background: rgba(127,127,127,.1); }
+.cseg button { font: inherit; font-size: 12.5px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--secondary-text-color); cursor: pointer; }
+.cseg button[aria-pressed=true] { background: var(--card-background-color); color: var(--primary-text-color); box-shadow: 0 1px 2px rgba(0,0,0,.15); font-weight: 500; }
+.cseg button[data-k="Aktiv"][aria-pressed=true] { color: var(--aks-bat); }
+.cseg button.pending { outline: 2px dashed var(--secondary-text-color); outline-offset: -3px; }
+.cst { margin-top: 8px; font-size: 13px; color: var(--secondary-text-color); }
+.cst.on { color: var(--aks-bat); font-weight: 500; } .cst.obs { color: var(--warning-color, #d68b00); }
+.cconfirm { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
+.cconfirm p { margin: 0 0 8px; font-size: 13px; color: var(--primary-text-color); }
+.cconfirm[hidden] { display: none; }
+.btns .cgo { background: var(--primary-color, #03a9f4); border-color: transparent; color: var(--text-primary-color, #fff); }
+.readonly .cseg, .readonly .cconfirm { display: none; }
+`;
+
+if (!customElements.get("akku-steuerung-card")) {
+  customElements.define("akku-steuerung-card", AkkuSteuerungCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: "akku-steuerung-card", name: "Akku-Steuerung", description: "Automatik, Laden aus Netz, Entladen – mit Ziel und automatischem Ende", preview: false });
+  console.info(`%c AKKU-STEUERUNG-CARD %c ${AKS_VERSION} `, "background:#14A38B;color:#fff;font-weight:600", "background:#333;color:#fff");
+}

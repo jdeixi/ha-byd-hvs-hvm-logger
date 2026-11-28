@@ -1,0 +1,5 @@
+{
+  "name": "HA BYD HVS/HVM Logger",
+  "filename": "ha-byd-hvs-hvm-logger.js",
+  "homeassistant": "2024.10.0"
+}

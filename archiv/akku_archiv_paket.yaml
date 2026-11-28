@@ -1,0 +1,49 @@
+# Akku-Tagesarchiv für „Tag abspielen“ in der Akku-Zellen-Karte (HA BYD HVS/HVM Logger)
+#
+# Schreibt jede Nacht um 00:20 den Vortag der BYD-Zellwerte aus der HA-Datenbank (nur lesend) nach
+# /config/www/akku-archiv/ – die Karte liest es unter /local/akku-archiv (Standard von „archive“).
+# Nach einem HA-Start werden fehlende Tage der letzten 9 Tage nachgeholt; bei einem Fehler erscheint eine Meldung.
+#
+# Einbau:
+#   1. archiv/akku_archiv.py nach /config/scripts/akku_archiv.py kopieren
+#   2. diese Datei nach /config/packages/akku_archiv.yaml kopieren
+#      (configuration.yaml: homeassistant: packages: !include_dir_named packages)
+#   3. Konfiguration prüfen und HA neu starten (shell_command braucht einen Neustart)
+# Voraussetzung: Standard-Datenbank SQLite (home-assistant_v2.db); MariaDB/PostgreSQL werden nicht unterstützt.
+# Test von Hand: Entwicklerwerkzeuge → Aktionen → shell_command.akku_archiv mit Daten  args: "--day 2026-11-20 --out /tmp/akkutest"
+
+shell_command:
+  akku_archiv: "python3 /config/scripts/akku_archiv.py {{ args | default('--catchup 9') }}"
+
+automation:
+  - id: akku_tagesarchiv
+    alias: "Akku – Tagesarchiv"
+    description: "Schreibt jede Nacht den Vortag der BYD-Zellwerte ins Archiv /config/www/akku-archiv (für „Tag abspielen“)."
+    mode: single
+    triggers:
+      - trigger: time
+        at: "00:20:00"
+        id: nacht
+      - trigger: homeassistant
+        event: start
+        id: start
+    actions:
+      - if:
+          - condition: trigger
+            id: start
+        then:
+          - delay:
+              minutes: 5
+      - action: shell_command.akku_archiv
+        data: {}
+        response_variable: ergebnis
+        continue_on_error: true
+      - if:
+          - condition: template
+            value_template: "{{ ergebnis is not defined or ergebnis.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: akku_tagesarchiv
+              title: "Akku-Tagesarchiv fehlgeschlagen"
+              message: "{{ (ergebnis.stderr if ergebnis is defined else 'kein Ergebnis') | truncate(400) }}"

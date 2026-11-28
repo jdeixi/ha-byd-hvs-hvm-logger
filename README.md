@@ -1,0 +1,272 @@
+# HA BYD HVS/HVM Logger
+
+Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1–3 Türme).
+
+- **Akku-Zellen-Karte:** jede einzelne Zelle je Modul, Modulspannung und SOC, Ausgleich, Trend der schwächsten
+  Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen, wählbare Skala
+- **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv** und ein **Importer** für die Tageslogs des
+  „BYD-Logger mit Ladeleistungsbegrenzung“
+- optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Lade-Bremse (Zellschutz)
+  und Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen)
+- dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
+
+Damit sieht man früh, wenn eine Zelle schwächer wird: Sie fällt bei leerem Akku unter die anderen,
+die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
+
+![Übersicht HVS 12,8 kWh](images/uebersicht-hvs.png)
+
+| HVM mit 3 Türmen (dunkel, Ausgleich als Balken) | Detailansicht eines Moduls mit 24-h-Verlauf |
+|---|---|
+| ![HVM 3 Türme](images/tuerme-hvm.png) | ![Detailansicht](images/detail.png) |
+
+<details><summary>Am Handy</summary>
+
+<img src="images/handy.png" width="300" alt="Handy-Ansicht">
+</details>
+
+<sub>Bilder aus der Simulation (keine echte Anlage).</sub>
+
+*English summary: Lovelace cards for a BYD Battery-Box HVS/HVM (1–3 towers) via the `byd_hvs` integration – every
+cell, module voltage/SOC, balancing, day replay – plus template sensors, an alert blueprint, a daily archive, an
+importer for BYD-Logger day logs, optional Fronius GEN24 battery control/charge brake, and three PV cards
+(statistics, MPPT heatmap, solar outlook). UI and docs are in German. License: MIT.*
+
+## Inhalt
+
+| Teil | Datei | wofür |
+|---|---|---|
+| Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
+| Sensoren | `helfer/byd_akku_zellen.yaml` oder `helfer/UI-Helfer.md` | Spreizung, schwächste Zelle, tiefste und höchste Zellspannung |
+| Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
+| Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
+| Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Lade-Bremse, Kalibrierhilfe (nur GEN24 mit fronius_modbus) |
+| PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
+
+## 1. Voraussetzung: Integration byd_hvs
+
+Die Karte liest die Werte der HACS-Integration **byd_hvs** (BYD HVS/HVM/LVS Battery). Dort in den **Optionen**:
+
+- **Module zusammenfassen** (`aggregate_modules`) **einschalten** – sonst gibt es die Modul-Sensoren
+  `sensor.byd_tower_<t>_module_<m>` mit den Zellspannungen nicht.
+- **Abfrageintervall** setzen: Vorgabe sind 600 s; für die Karte sind 30–60 s sinnvoll (mindestens 10 s).
+- Die Einzelzell-Sensoren (je Zelle eine Entität) braucht die Karte **nicht** – wer sie nicht will,
+  schaltet sie in den Optionen ab oder deaktiviert sie.
+- **Ausgleich**: Den Sensor „Tower 1 Balancing Status“ (je Turm einer) unter Einstellungen → Geräte & Dienste →
+  BYD → Entitäten **aktivieren** – er ist ab Werk deaktiviert. Ohne ihn zeigt die Karte „Ausgleich unbekannt“.
+
+Hinweis: Die BMU des Akkus verträgt meist nur **eine** Verbindung gleichzeitig. Läuft daneben ein Logger
+(z. B. der BYD-Logger am PC), stören sich beide bei kurzen Abständen eher – dann den Abstand vergrößern.
+
+## 2. Karten installieren
+
+Eine einzige Ressource lädt alle fünf Karten: `ha-byd-hvs-hvm-logger.js`.
+
+**Über HACS** (Benutzerdefiniertes Repository): HACS → ⋮ → Benutzerdefinierte Repositories →
+URL dieses Repositorys, Typ **Dashboard** → „HA BYD HVS/HVM Logger“ herunterladen. Falls die Ressource nicht
+automatisch eingetragen wird: Einstellungen → Dashboards → ⋮ → Ressourcen →
+`/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`, Typ *JavaScript-Modul*.
+
+**Von Hand:** alle Dateien aus `dist/` nach `/config/www/ha-byd-hvs-hvm-logger/` kopieren und als Ressource
+`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=0.8.0` (JavaScript-Modul) eintragen.
+
+## 3. Karte einrichten
+
+Kleinste Konfiguration – Türme, Module, Zellen und Ausgleich werden erkannt:
+
+```yaml
+type: custom:akku-zellen-card
+```
+
+Typisch mit beobachteten Zellen und Trend (braucht die Sensoren aus Schritt 4):
+
+```yaml
+type: custom:akku-zellen-card
+title: Akku
+watch: [15, "T2.M3.7"]
+trend:
+  entity: sensor.akku_schwachste_zelle_abweichung
+  days: 90
+```
+
+| Schlüssel | Vorgabe | Bedeutung |
+|---|---|---|
+| `title` | „BYD HVS 12,8 kWh“ (aus Typ und Modulzahl) | Überschrift |
+| `language` | `auto` | Sprache der Karte (siehe „Sprachen“); `auto` = Sprache von Home Assistant |
+| `prefix` | `byd` | Anfang der Entitäts-IDs von byd_hvs (nur ändern, wenn umbenannt) |
+| `watch` | – | beobachtete Zellen: Zahl = Zelle im Turm 1 (1…160), oder `"M1.15"`, `"T2.M1.15"`, `"T2.47"` |
+| `warn_mv` / `alarm_mv` | 60 / 120 | ab so viel mV unter dem Median gelb / rot |
+| `trend` | – | `{ entity, days }`: Tagesminimum eines Sensors aus der Langzeitstatistik (mV zum Median) |
+| `scale` | `auto` | Skala der Zellbalken: `auto`, `day` (fest auf den abgespielten Tag) oder `[3.0, 3.5]` (Volt); auch in der Karte umschaltbar |
+| `guides` | `[2.8]` + Lade-Bremse | Hilfslinien bei fester Skala (Volt); `false` = keine |
+| `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
+| `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
+| `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge` |
+| `poll_options` / `poll_min` | 5…60 / 10 | Auswahl im Admin-Knopf „Abfrage“ (ändert das Intervall von byd_hvs) |
+| `replay` | `true` | Wiedergabe-Leiste „Tag abspielen“; `false` blendet sie aus |
+| `history_days` | 10 | so viele Tage hält der HA-Verlauf (`recorder: purge_keep_days`) – so weit reicht die Wiedergabe ohne Archiv |
+| `archive` | `/local/akku-archiv` | Tagesarchiv für ältere Tage (`index.json` + `JJJJMMTT.json`); `false` = nur HA-Verlauf |
+| `entities` | `sensor.<prefix>_…` | einzelne Kennzahlen ersetzen: `soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no` |
+| `modules` + `balancing` | automatisch | nur 1 Turm, Sensoren von Hand: Liste der Modul-Sensoren und der Ausgleichssensor |
+| `towers` | automatisch | mehrere Türme von Hand: `[{ modules: […], balancing: … }, …]` |
+
+**Lesen der Karte**
+
+- Balkenhöhe = Zellspannung, Farbe = Abweichung vom **Median aller Zellen** (grün normal, gelb ≥ 60 mV tiefer,
+  rot ≥ 120 mV tiefer, blau ≥ 60 mV höher). Gestrichelte Linie = Median.
+- Zellnamen: `M1.15` = Modul 1, Zelle 15; bei mehreren Türmen `T2.M1.15`. Zellnummern zählen je Turm –
+  genau wie `min_cell_no` und der Ausgleich der Integration.
+- Türkis = Zelle wird gerade ausgeglichen (Bitmaske des BMS; Zeichen 0 des Hex-Werts = Zellen 1–4).
+- Unter jedem Modulkopf: **Modulspannung** (Summe der Zellen) und **SOC vom BMS**. BYD liefert keinen SOC je
+  Modul, nur für den ganzen Akku bzw. je Turm. Dazu kommt ein **geschätzter Modul-SOC „≈“**: BMS-SOC +
+  (Modul-Ø − Median) ÷ Steigung der Ruhespannung – nur in Ruhe (mind. 10 min ohne Laden/Entladen) und nur
+  unter 10 % (≈ 6 mV je %) bzw. über 95 % (≈ 3 mV je %). Dazwischen ist die Ruhespannung von LFP so flach
+  (3,25–3,29 V zwischen 15 und 90 %), dass keine Schätzung möglich ist; die Karte nennt dann den Grund.
+- **Skala** (Knopf unten): Auto (zeigt kleinste Unterschiede), Tag (fest beim Abspielen), 3,00–3,50 V,
+  2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse.
+- Schwache Zellen zeigen sich vor allem bei **leerem Akku** (Ladestand < 10 %): Dort weicht eine Zelle mit
+  weniger Kapazität deutlich nach unten ab, bei vollem Akku kaum.
+- Modul antippen → Detailansicht: große Balken mit Spannungsachse, 24-h-Verlauf (Band aller Zellen,
+  schwächste/beobachtete/gewählte Zelle, Ladestand), Zeitschieber, Zellraster, Temperaturen; ‹ › und Pfeiltasten
+  wechseln das Modul. Bei mehreren Türmen bezieht sich die Detailansicht auf den Median des jeweiligen Turms.
+- **Tag abspielen**: Leiste oben – Tag wählen (Heute, Vortage, Kalender) und abspielen. Karte, Kennzahlen,
+  Trend-Markierung und Detailfenster zeigen dann diesen Zeitpunkt; ein Punkt im Trend öffnet seinen Tag.
+  Ohne Archiv reicht die Wiedergabe so weit zurück, wie der HA-Verlauf Daten hält (meist 10 Tage); ältere Tage
+  kommen aus dem Tagesarchiv (Schritt 7). Wer keins einrichtet, setzt `archive: false`.
+- Admins sehen unten „⏱ Abfrage“: ändert das Abfrageintervall von byd_hvs (die Integration lädt dann neu).
+
+## 4. Kennzahl-Sensoren
+
+Vier Template-Sensoren über **alle Zellen aller Türme**:
+
+| Sensor | Einheit | Bedeutung |
+|---|---|---|
+| `sensor.akku_zellen_spreizung` | mV | höchste − tiefste Zelle |
+| `sensor.akku_schwachste_zelle_abweichung` | mV | tiefste Zelle − Median (negativ) – für den Trend in der Karte |
+| `sensor.akku_tiefste_zellspannung` | V | tiefste Zellspannung |
+| `sensor.akku_hochste_zellspannung` | V | höchste Zellspannung – für die Lade-Bremse (Schritt 8) |
+
+Entweder **als Paket** (`helfer/byd_akku_zellen.yaml` nach `/config/packages/`, Anleitung in der Datei) oder
+**über die Oberfläche** als Template-Helfer (`helfer/UI-Helfer.md`). Türme und Module kommen aus
+`sensor.byd_towers` / `sensor.byd_modules` – nichts anzupassen.
+
+## 5. Warnung (Blueprint)
+
+`blueprints/automation/byd_akku_zellwarnung.yaml` importieren (Einstellungen → Automationen → Blueprints →
+Blueprint importieren, URL der Datei im Repository) und daraus eine Automation erstellen.
+
+Vorgaben: Zelle < 2,80 V für 1 min, Spreizung > 350 mV für 10 min, BMS-Fehler für 2 min; höchstens alle 6 h
+(Fehler immer). Ohne weitere Einstellung erscheint eine Meldung in der Seitenleiste. Push aufs Handy:
+unter „Aktionen beim Auslösen“ z. B.
+
+```yaml
+- action: notify.mobile_app_mein_handy
+  data:
+    title: "{{ title }}"
+    message: "{{ message }}"
+    data:
+      tag: akku-zellwarnung
+      url: "{{ url }}"
+```
+
+Beispieltext: *„Zellen-Spreizung 380 mV, schwächste Zelle M1.15 (−170 mV zum Median).“*
+
+Zur Schwelle: Unter Last am Entladeende ist die Spreizung kurzzeitig deutlich größer als in Ruhe. Bei einem
+HVS mit gealterter Zelle hätten 250 mV in einem Monat 10 Meldungen ausgelöst, 350 mV keine.
+
+## 6. Vergangenheit aus dem BYD-Logger übernehmen (optional)
+
+Wer den **BYD-Logger mit Ladeleistungsbegrenzung** nutzt, hat Tageslogs wie `20260125_BYD_BMS1.log`
+(bei mehreren Türmen zusätzlich `_BMS2.log`, `_BMS3.log`). `importer/byd_log_import.py` rechnet daraus
+Stundenwerte (Mittel/Min/Max) für die drei Sensoren aus Schritt 4 und schreibt sie in die Langzeitstatistik –
+damit hat der Trend in der Karte sofort Monate an Daten.
+
+Voraussetzungen: Python 3.9+ (nur Standardbibliothek; unter Windows evtl. `pip install tzdata`), die drei
+Sensoren laufen seit mindestens einer vollen Stunde, ein **langlebiges Zugriffstoken** (Profil → Sicherheit)
+in einer Datei oder in der Umgebungsvariablen `HA_TOKEN`.
+
+```bash
+# 1. Probelauf – schreibt nichts, zeigt was passieren würde
+python3 byd_log_import.py --logs "C:\BYD-Logger\Log" --url http://homeassistant.local:8123 --token-file ha_token.txt
+# 2. übernehmen
+python3 byd_log_import.py --logs "C:\BYD-Logger\Log" --url http://homeassistant.local:8123 --token-file ha_token.txt --apply
+```
+
+Sicherheit:
+- Ohne `--apply` wird **nichts** geschrieben.
+- Importiert werden nur Stunden **vor dem Anlegen des Sensors** (Zeitpunkt aus der Entitäten-Registry) –
+  was Home Assistant selbst aufgezeichnet hat, bleibt unberührt.
+- Stunden, die es schon gibt (z. B. vom letzten Lauf), werden übersprungen; ein zweiter Lauf ändert also nichts.
+  `--overwrite` ersetzt sie (nur vor dem Anlegen des Sensors).
+- Die doppelte Stunde beim Zurückstellen der Uhr (Log springt von 02:59 auf 02:00) wird richtig getrennt.
+- Bei mehreren Türmen werden die BMS-Logs zeitlich zusammengeführt (±15 s); fehlt an einem Tag das Log
+  eines Turms, wird der Tag ausgelassen.
+
+Weitere Schalter: `--von/--bis` (Tage), `--bms 1,2` (nur diese Türme), `--tz` (Zeitzone der Log-Zeiten,
+Vorgabe = Zeitzone von HA), `--spread/--weak/--lowest` (andere Sensor-IDs, leer = auslassen),
+`--min-samples` (Messungen je Stunde, Vorgabe 30), `--offline --export datei.json` (nur rechnen, ohne HA),
+`--archiv ORDNER` (zusätzlich das Tagesarchiv für „Tag abspielen“ schreiben – danach nach
+`/config/www/akku-archiv/` kopieren; Tage, die schon HA-Daten haben, bleiben unverändert).
+
+## 7. Tagesarchiv für „Tag abspielen“ (optional)
+
+Der HA-Verlauf hält meist nur 10 Tage. Damit man auch ältere Tage abspielen kann, sichert
+`archiv/akku_archiv.py` jede Nacht um 00:20 den Vortag aus der HA-Datenbank (nur lesend) nach
+`/config/www/akku-archiv/` – rund 0,8 MB je Tag und Turm. Einbau steht in `archiv/akku_archiv_paket.yaml`
+(Skript nach `/config/scripts/`, Paketdatei nach `/config/packages/`, HA neu starten). Türme, Module und
+Zeitzone werden erkannt. Voraussetzung: Standard-Datenbank SQLite.
+
+Für die Zeit vor HA: `byd_log_import.py --archiv` (Schritt 6) macht dasselbe aus den Logger-Tageslogs.
+
+## 8. Fronius GEN24: Akku-Steuerung und Lade-Bremse (optional)
+
+Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_modbus**. Anleitung in
+[`fronius-gen24/README.md`](fronius-gen24/README.md):
+- **Akku-Steuerung** (`custom:akku-steuerung-card` + Blueprint `fronius_akku_steuerung.yaml`): Laden aus dem Netz
+  mit Leistung, Ziel-Ladestand und Höchstdauer; endet selbst und stellt auf Automatik zurück. Leistungen auch in C
+  („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität).
+- **Lade-Bremse** (Blueprint `fronius_akku_lade_bremse.yaml`): erreicht die höchste Zelle beim Laden den
+  Startwert (z. B. 3,45 V), senkt HA die PV-Ladeleistung in 20-%-Schritten, nie unter eine Mindestleistung – wie
+  die Ladeleistungsbegrenzung des BYD-Loggers. Erst mit „Nur beobachten“ testen.
+- **Kalibrierhilfe** (Teil der Lade-Bremse, Blueprint `fronius_akku_kalibrierhilfe.yaml`, optional): begrenzt nachts
+  bei niedrigem Ladestand das Entladen auf wenige hundert Watt, damit das BMS seine **SOC-Feinkalibrierung**
+  („SOC calibration fine“) machen kann, und merkt sich den letzten vollständigen Durchgang. Sie begünstigt die
+  Kalibrierung, erzwingen lässt sie sich nicht, und ob sie stattfand, zeigt nur das BMS-Log – Einzelheiten und Grenzen
+  in der Fronius-Anleitung.
+
+## 9. PV-Karten
+
+Statistik, MPPT-Heatmap und Sonnen-Vorschau brauchen keinen BYD-Akku, nur das Energie-Dashboard von HA.
+Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md).
+
+## Sprachen
+
+Alle fünf Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
+Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch und Niederländisch**. Sie nehmen die Sprache von Home
+Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französisch. Festlegen je Karte mit
+`language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Unbekannte Sprachen → Deutsch.
+
+- Zahlen, Datum und Uhrzeit folgen den Einstellungen von Home Assistant.
+- Werte von Helfern, auf die Automationen prüfen („Automatik“, „Nur beobachten“ …), bleiben in HA deutsch;
+  übersetzt wird nur ihre Anzeige in der Karte. Logbuch-Einträge der Lade-Bremse und der Kalibrierhilfe schreibt die Automation (deutsch).
+- Die Übersetzungen sind maschinell erstellt und noch nicht von Muttersprachlern geprüft – Verbesserungen gern als
+  Issue oder Pull Request (Texte in `i18n/<karte>.i18n.json`).
+- Blueprints, Importer, Archiv-Skript und diese Anleitung sind (noch) nur deutsch.
+
+## Grenzen / getestet
+
+- Getestet an einer HVS 12,8 kWh (1 Turm, 5 Module) mit byd_hvs 0.5.x und Home Assistant 2026.11.
+- HVM und 2–3 Türme: mit nachgebauten Zuständen der Integration getestet (Testseite), noch nicht an einer
+  echten Anlage. Rückmeldungen willkommen.
+- Log-Importer und Tagesarchiv mit mehreren Türmen: mit künstlich erzeugten Logs bzw. einer künstlichen
+  HA-Datenbank getestet, nicht mit echten.
+- Fronius-Teil: an einem Symo GEN24 10.0 Plus mit fronius_modbus entwickelt; Entladen ins Netz nimmt der
+  Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur).
+- LVS: sollte funktionieren, ungetestet.
+- `sensor.byd_power` ist bei byd_hvs beim Entladen positiv und beim Laden negativ (an einer HVS geprüft);
+  für andere Leistungssensoren `power_positive: charge` setzen.
+
+## Lizenz
+
+MIT – © 2026 jdeixi, siehe [LICENSE](LICENSE). Ohne Gewähr: Steuerung und Lade-Bremse greifen in den
+Wechselrichter ein – auf eigene Verantwortung.

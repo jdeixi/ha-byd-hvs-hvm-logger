@@ -1,0 +1,221 @@
+blueprint:
+  name: BYD-Akku – Zellwarnung
+  description: >-
+    Meldet, wenn eine Zelle des BYD-Akkus (HVS/HVM, 1–3 Türme) unter eine Spannung fällt,
+    die Zellen-Spreizung zu groß wird oder das BMS einen Fehler meldet.
+    Höchstens einmal je Sperrzeit (Fehler immer).
+
+
+    Braucht die Integration byd_hvs mit „Module zusammenfassen“ und die drei Template-Sensoren
+    aus dem Paket (sensor.akku_tiefste_zellspannung, sensor.akku_zellen_spreizung,
+    sensor.akku_schwachste_zelle_abweichung).
+    In der Meldung stehen die Variablen title, message und url zur Verfügung.
+
+
+    Hinweis zur Schwelle: Unter Last am Entladeende ist die Spreizung kurzzeitig deutlich größer als in Ruhe
+    (bei einem HVS mit gealterter Zelle z. B. ~430 mV gegenüber ~230 mV). Mit 10 Minuten Wartezeit und 350 mV
+    kamen in einem Monat keine Fehlalarme, mit 250 mV zehn.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        lowest_entity:
+          name: Tiefste Zellspannung (V)
+          default: sensor.akku_tiefste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        spread_entity:
+          name: Zellen-Spreizung (mV)
+          default: sensor.akku_zellen_spreizung
+          selector:
+            entity:
+              domain: sensor
+        weak_entity:
+          name: Schwächste Zelle, Abweichung zum Median (mV)
+          default: sensor.akku_schwachste_zelle_abweichung
+          selector:
+            entity:
+              domain: sensor
+        error_entity:
+          name: BMS-Fehlernummer
+          default: sensor.byd_error_number
+          selector:
+            entity:
+              domain: sensor
+        error_text_entity:
+          name: BMS-Fehlertext
+          default: sensor.byd_error_string
+          selector:
+            entity:
+              domain: sensor
+        soc_entity:
+          name: Ladestand
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        prefix:
+          name: Präfix der byd_hvs-Entitäten
+          description: Nur ändern, wenn die Entitäten umbenannt wurden. Wird gebraucht, um die schwächste Zelle zu benennen (z. B. M1.15 oder T2.M1.15).
+          default: byd
+          selector:
+            text:
+    schwellen:
+      name: Schwellen
+      icon: mdi:tune-variant
+      input:
+        min_cell_v:
+          name: Zelle zu tief unter (V)
+          description: LFP-Zellen von BYD werden ab etwa 2,5 V abgeschaltet; 2,80 V gibt Vorwarnung.
+          default: 2.8
+          selector:
+            number:
+              min: 2.5
+              max: 3.2
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        min_cell_minutes:
+          name: … wie lange (Minuten)
+          default: 1
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: min
+        spread_mv:
+          name: Spreizung zu groß über (mV)
+          default: 350
+          selector:
+            number:
+              min: 50
+              max: 800
+              step: 10
+              unit_of_measurement: mV
+              mode: box
+        spread_minutes:
+          name: … wie lange (Minuten)
+          default: 10
+          selector:
+            number:
+              min: 0
+              max: 120
+              unit_of_measurement: min
+        error_minutes:
+          name: BMS-Fehler anstehend seit (Minuten)
+          default: 2
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: min
+        cooldown_hours:
+          name: Sperrzeit zwischen zwei Meldungen (Stunden)
+          description: Gilt für Zelle und Spreizung; BMS-Fehler werden immer gemeldet.
+          default: 6
+          selector:
+            number:
+              min: 0
+              max: 48
+              unit_of_measurement: h
+    meldung:
+      name: Meldung
+      icon: mdi:message-alert-outline
+      input:
+        dashboard_url:
+          name: Link in der Meldung (optional)
+          description: Pfad der Dashboard-Ansicht mit der Akku-Karte, z. B. /lovelace/akku. Steht als {{ url }} zur Verfügung.
+          default: ""
+          selector:
+            text:
+        notify_actions:
+          name: Aktionen beim Auslösen
+          description: >-
+            Was passieren soll, z. B. „Benachrichtigungen → Mobile App“ mit Titel {{ title }} und Text {{ message }}.
+            Ohne Änderung erscheint eine Meldung in der Seitenleiste von Home Assistant.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: byd_akku_zellwarnung
+          selector:
+            action: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  cooldown_hours: !input cooldown_hours
+  p: !input prefix
+  lowest_entity: !input lowest_entity
+  spread_entity: !input spread_entity
+  weak_entity: !input weak_entity
+  error_entity: !input error_entity
+  error_text_entity: !input error_text_entity
+  soc_entity: !input soc_entity
+  url: !input dashboard_url
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input lowest_entity
+    below: !input min_cell_v
+    for:
+      minutes: !input min_cell_minutes
+    id: tief
+  - trigger: numeric_state
+    entity_id: !input spread_entity
+    above: !input spread_mv
+    for:
+      minutes: !input spread_minutes
+    id: spreizung
+  - trigger: state
+    entity_id: !input error_entity
+    not_to:
+      - "0"
+      - unknown
+      - unavailable
+    for:
+      minutes: !input error_minutes
+    id: fehler
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.id == 'fehler' or this.attributes.last_triggered is none
+         or (now() - this.attributes.last_triggered) > timedelta(hours=cooldown_hours | float(6)) }}
+
+actions:
+  - variables:
+      # schwächste Zelle aus den Modul-Sensoren suchen (Name M1.15, bei mehreren Türmen T2.M1.15)
+      zelle: >-
+        {%- set T = [states('sensor.' ~ p ~ '_towers') | int(1), 1] | max -%}
+        {%- set M = states('sensor.' ~ p ~ '_modules') | int(0) -%}
+        {%- set ns = namespace(v=999999, name='?') -%}
+        {%- for t in range(1, T + 1) -%}{%- for m in range(1, M + 1) -%}
+          {%- for v in state_attr('sensor.' ~ p ~ '_tower_' ~ t ~ '_module_' ~ m, 'cell_voltages') or [] -%}
+            {%- if v | int(999999) < ns.v -%}
+              {%- set ns.v = v | int -%}
+              {%- set ns.name = ('T' ~ t ~ '.' if T > 1 else '') ~ 'M' ~ m ~ '.' ~ loop.index -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endfor -%}{%- endfor -%}
+        {{ ns.name }}
+      title: "{{ 'Akku: BMS-Fehler' if trigger.id == 'fehler' else 'Akku: Zelle schwach' }}"
+      message: >-
+        {%- if trigger.id == 'tief' -%}
+          Zelle {{ zelle }} bei {{ states(lowest_entity) }} V (Ladestand {{ states(soc_entity) }} %).
+        {%- elif trigger.id == 'spreizung' -%}
+          Zellen-Spreizung {{ states(spread_entity) }} mV, schwächste Zelle {{ zelle }} ({{ states(weak_entity) }} mV zum Median).
+        {%- else -%}
+          BMS meldet Fehler {{ states(error_entity) }}: {{ states(error_text_entity) }}.
+        {%- endif -%}
+  - choose: []
+    default: !input notify_actions

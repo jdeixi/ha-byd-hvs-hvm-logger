@@ -1,0 +1,401 @@
+blueprint:
+  name: Fronius GEN24 + BYD – Akku-Steuerung (Modus, Ziel, Ende)
+  description: >-
+    Schaltet den Akku über die Modi der HACS-Integration fronius_modbus nach dem Helfer „Akku Modus“:
+    „Laden aus Netz“ → Steuermodus charge_from_grid mit der eingestellten Leistung,
+    „Entladen“ → discharge_to_grid, „Automatik“ → auto.
+    Beim Start eines Modus wird das Ende auf jetzt + Höchstdauer gesetzt. Ist der Ziel-Ladestand erreicht
+    (Laden ≥ Ziel, Entladen ≤ Ziel) oder die Höchstdauer abgelaufen, stellt die Automation selbst auf „Automatik“ zurück
+    und meldet das. Eine geänderte Leistung wird im laufenden Modus sofort übernommen.
+    Nach einem Neustart von Home Assistant beendet sie einen inzwischen abgelaufenen Modus.
+
+
+    Optional Sperre: Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen anderer Benutzer an Modus,
+    Leistung, Ziel, Höchstdauer und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung zurück und meldet das.
+    Auf „Automatik“ stellen (= abbrechen) darf jeder; Änderungen durch Automationen und Integrationen sind immer erlaubt.
+
+
+    Braucht: Fronius GEN24 Plus mit fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet), BYD Battery-Box
+    über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
+    Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        mode_entity:
+          name: Akku-Modus
+          description: "Eingabe-Auswahl mit den Optionen „Automatik“, „Laden aus Netz“, „Entladen“."
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        power_entity:
+          name: Leistung (W)
+          description: Leistung für „Laden aus Netz“ und „Entladen“.
+          default: input_number.akku_ladeleistung
+          selector:
+            entity:
+              domain: input_number
+        target_entity:
+          name: Ziel-Ladestand (%)
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        duration_entity:
+          name: Höchstdauer (h)
+          default: input_number.akku_hochstdauer
+          selector:
+            entity:
+              domain: input_number
+        end_entity:
+          name: Ende (Datum und Uhrzeit)
+          description: Wird von dieser Automation gesetzt.
+          default: input_datetime.akku_steuerung_ende
+          selector:
+            entity:
+              domain: input_datetime
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: Ladestand (%)
+          description: Für das Ziel. Geht auch mit dem Ladezustand-Sensor von fronius_modbus.
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Speicher-Steuermodus
+          description: Auswahl-Entität der Integration fronius_modbus (z. B. „… Speicher-Steuermodus“).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        grid_charge_entity:
+          name: Netz-Ladeleistung
+          description: Zahl-Entität der Integration fronius_modbus (z. B. „… Netz-Ladeleistung“).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        grid_discharge_entity:
+          name: Netz-Entladeleistung
+          description: Zahl-Entität der Integration fronius_modbus (z. B. „… Netz-Entladeleistung“).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        option_auto:
+          name: Option „Automatik“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: auto
+          selector:
+            text:
+        option_charge:
+          name: Option „Laden aus Netz“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: charge_from_grid
+          selector:
+            text:
+        option_discharge:
+          name: Option „Entladen ins Netz“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: discharge_to_grid
+          selector:
+            text:
+        auto_actions:
+          name: Zusätzliche Aktionen nach Rückkehr auf „Automatik“
+          description: >-
+            Laufen 3 s nach dem Umschalten auf „auto“. Beim GEN24 z. B. ein Skript, das die Lade-/Entladeraten
+            (InWRte/OutWRte) auf 100 % zurücksetzt – sonst können sie nach manueller Steuerung hängen bleiben.
+          default: []
+          selector:
+            action: {}
+    sperre:
+      name: Sperre und Meldung
+      icon: mdi:shield-lock-outline
+      input:
+        allowed_users:
+          name: Erlaubte Benutzer-IDs (optional)
+          description: >-
+            Benutzer-IDs, durch Komma getrennt (Einstellungen → Personen → Benutzer, Benutzer anklicken → „ID“;
+            der Reiter Benutzer erscheint im erweiterten Modus). Leer = jeder darf bedienen, keine Sperre.
+          default: ""
+          selector:
+            text:
+        notify_actions:
+          name: Meldung
+          description: >-
+            Läuft, wenn ein Modus endet (Ziel oder Höchstdauer) und wenn die Sperre eine Änderung zurücknimmt.
+            Verfügbar: {{ title }}, {{ message }} und {{ anlass }} („ende“ oder „sperre“).
+            Ohne Änderung erscheint eine Meldung in der Seitenleiste von Home Assistant.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_steuerung
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+trigger_variables:
+  mode_entity: !input mode_entity
+  target_entity: !input target_entity
+  soc_entity: !input soc_entity
+
+variables:
+  mode_entity: !input mode_entity
+  power_entity: !input power_entity
+  target_entity: !input target_entity
+  duration_entity: !input duration_entity
+  end_entity: !input end_entity
+  soc_entity: !input soc_entity
+  grid_charge_entity: !input grid_charge_entity
+  grid_discharge_entity: !input grid_discharge_entity
+  allowed_users: !input allowed_users
+  erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
+
+triggers:
+  - trigger: state
+    entity_id: !input mode_entity
+    id: modus
+  - trigger: state
+    entity_id: !input power_entity
+    id: leistung
+  - trigger: state
+    entity_id:
+      - !input target_entity
+      - !input duration_entity
+    id: einstellung
+  - trigger: state
+    entity_id:
+      - !input storage_mode_entity
+      - !input grid_charge_entity
+      - !input grid_discharge_entity
+    id: direkt
+  - trigger: template
+    id: ziel
+    value_template: "{{ is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100) }}"
+  - trigger: template
+    id: ziel
+    value_template: "{{ is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0) }}"
+  - trigger: time
+    at: !input end_entity
+    id: ende
+  - trigger: homeassistant
+    event: start
+    id: start
+
+conditions: []
+
+actions:
+  - choose:
+      # Sperre: Änderung eines nicht erlaubten Benutzers zurücknehmen
+      - conditions:
+          - condition: trigger
+            id:
+              - modus
+              - leistung
+              - einstellung
+              - direkt
+          - condition: template
+            value_template: "{{ erlaubt | count > 0 and trigger.to_state is defined and trigger.to_state is not none and trigger.to_state.context.user_id is not none and trigger.to_state.context.user_id not in erlaubt and not (trigger.id == 'modus' and trigger.to_state.state == 'Automatik') }}"
+        sequence:
+          - variables:
+              wer: "{{ states.person | selectattr('attributes.user_id', 'defined') | selectattr('attributes.user_id', 'eq', trigger.to_state.context.user_id) | map(attribute='name') | first | default('Ein nicht freigegebener Benutzer') }}"
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.entity_id.startswith('input_select.') }}"
+                sequence:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+                    data:
+                      option: Automatik
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.entity_id.startswith('input_number.') }}"
+                  - condition: template
+                    value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+                sequence:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+                    data:
+                      value: "{{ trigger.from_state.state | float }}"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.entity_id.startswith('select.') }}"
+                  - condition: template
+                    value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+                sequence:
+                  - action: select.select_option
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+                    data:
+                      option: "{{ trigger.from_state.state }}"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.entity_id.startswith('number.') }}"
+                  - condition: template
+                    value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+                sequence:
+                  - action: number.set_value
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+                    data:
+                      value: "{{ trigger.from_state.state | float }}"
+          - variables:
+              anlass: sperre
+              title: Akku-Steuerung gesperrt
+              message: "{{ wer }} wollte {{ trigger.to_state.name }} auf „{{ trigger.to_state.state }}“ stellen. Nur freigegebene Benutzer dürfen den Akku steuern – zurückgesetzt."
+          - choose: []
+            default: !input notify_actions
+      # Laden aus Netz starten
+      - conditions:
+          - condition: trigger
+            id:
+              - modus
+          - condition: state
+            entity_id: !input mode_entity
+            state: Laden aus Netz
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input end_entity
+            data:
+              timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
+          - action: select.select_option
+            target:
+              entity_id: !input storage_mode_entity
+            data:
+              option: !input option_charge
+          - wait_template: "{{ states(grid_charge_entity) not in ['unavailable', 'unknown'] }}"
+            timeout: "00:00:30"
+            continue_on_timeout: true
+          - action: number.set_value
+            target:
+              entity_id: !input grid_charge_entity
+            data:
+              value: "{{ states(power_entity) | float(2000) | round(0) }}"
+      # Entladen starten
+      - conditions:
+          - condition: trigger
+            id:
+              - modus
+          - condition: state
+            entity_id: !input mode_entity
+            state: Entladen
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input end_entity
+            data:
+              timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
+          - action: select.select_option
+            target:
+              entity_id: !input storage_mode_entity
+            data:
+              option: !input option_discharge
+          - wait_template: "{{ states(grid_discharge_entity) not in ['unavailable', 'unknown'] }}"
+            timeout: "00:00:30"
+            continue_on_timeout: true
+          - action: number.set_value
+            target:
+              entity_id: !input grid_discharge_entity
+            data:
+              value: "{{ states(power_entity) | float(2000) | round(0) }}"
+      # zurück auf Automatik
+      - conditions:
+          - condition: trigger
+            id:
+              - modus
+          - condition: state
+            entity_id: !input mode_entity
+            state: Automatik
+        sequence:
+          - action: select.select_option
+            target:
+              entity_id: !input storage_mode_entity
+            data:
+              option: !input option_auto
+          - delay:
+              seconds: 3
+          - choose: []
+            default: !input auto_actions
+      # Leistung im laufenden Modus übernehmen
+      - conditions:
+          - condition: trigger
+            id:
+              - leistung
+          - condition: state
+            entity_id: !input mode_entity
+            state: Laden aus Netz
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: !input grid_charge_entity
+            data:
+              value: "{{ states(power_entity) | float(2000) | round(0) }}"
+      - conditions:
+          - condition: trigger
+            id:
+              - leistung
+          - condition: state
+            entity_id: !input mode_entity
+            state: Entladen
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: !input grid_discharge_entity
+            data:
+              value: "{{ states(power_entity) | float(2000) | round(0) }}"
+      # Ziel erreicht, Höchstdauer abgelaufen oder nach Neustart abgelaufen → Automatik
+      - conditions:
+          - condition: trigger
+            id:
+              - ziel
+              - ende
+              - start
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: !input mode_entity
+                state: Automatik
+          - condition: template
+            value_template: "{{ trigger.id != 'start' or now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
+        sequence:
+          - variables:
+              grund: "{{ 'Ziel-Ladestand erreicht' if trigger.id == 'ziel' else 'Höchstdauer abgelaufen' }}"
+              war: "{{ states(mode_entity) }}"
+          - action: input_select.select_option
+            target:
+              entity_id: !input mode_entity
+            data:
+              option: Automatik
+          - variables:
+              anlass: ende
+              title: Akku-Steuerung beendet
+              message: "{{ war }} beendet: {{ grund }}. Akku {{ states(soc_entity) | round(0) }} %, zurück auf Automatik."
+          - choose: []
+            default: !input notify_actions

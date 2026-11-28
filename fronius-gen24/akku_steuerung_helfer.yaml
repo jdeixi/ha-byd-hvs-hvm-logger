@@ -1,0 +1,151 @@
+# Akku-Steuerung und Lade-Bremse für Fronius GEN24 + BYD Battery-Box HVS/HVM: die Helfer.
+# Gebraucht von den Blueprints fronius_akku_steuerung.yaml, fronius_akku_lade_bremse.yaml und
+# fronius_akku_kalibrierhilfe.yaml (Teil der Lade-Bremse)
+# und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
+#
+# Einbau als Paket:
+#   1. Datei nach /config/packages/akku_steuerung_helfer.yaml kopieren
+#   2. in configuration.yaml (falls noch nicht vorhanden):
+#        homeassistant:
+#          packages: !include_dir_named packages
+#   3. Entwicklerwerkzeuge → YAML → Konfiguration prüfen, dann Home Assistant neu starten
+#      (oder „Eingabe-Auswahl“, „Eingabe-Zahl“, „Eingabe-Datum/Zeit“ und „Eingabe-Boolean“ neu laden)
+#
+# Der Sensor sensor.akku_hochste_zellspannung (höchste Zellspannung über alle Zellen, V) wird hier NICHT
+# angelegt – er kommt aus helfer/byd_akku_zellen.yaml dieses Pakets. Die Lade-Bremse braucht ihn.
+#
+# Hinweis zu „initial“: Ein Helfer mit initial wird bei JEDEM Neustart auf diesen Wert gesetzt; Änderungen
+# (z. B. über die Karte) gehen dann verloren. Wer seine Schwellen behalten will: einmal mit initial starten,
+# danach die initial-Zeile entfernen – ab dann merkt sich Home Assistant den zuletzt eingestellten Wert.
+# Modus, Bremsstufe, Grenze und Eingriff haben bewusst KEIN initial: Sie müssen einen Neustart überdauern,
+# sonst stünde nach dem Neustart z. B. „Automatik“, während der Wechselrichter noch aus dem Netz lädt.
+
+input_select:
+  # Akku-Modus der Steuerung (Reihenfolge: der erste Eintrag gilt beim allerersten Start)
+  akku_modus:
+    name: Akku Modus
+    icon: mdi:home-battery
+    options:
+      - Automatik
+      - Laden aus Netz
+      - Entladen
+
+  # Stufe der Lade-Bremse: Aus / Nur beobachten (nur Logbuch) / Aktiv (greift in den Wechselrichter ein)
+  akku_lade_bremse:
+    name: Akku Lade-Bremse
+    icon: mdi:car-brake-alert
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Kalibrierhilfe (Teil der Lade-Bremse): Aus / Nur beobachten / Aktiv – begrenzt nachts die Entladeleistung,
+  # damit das BMS seine SOC-Feinkalibrierung machen kann
+  akku_kalibrierhilfe:
+    name: Akku Kalibrierhilfe
+    icon: mdi:battery-sync-outline
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+input_number:
+  # Leistung für „Laden aus Netz“ und „Entladen“
+  akku_ladeleistung:
+    name: Akku Ladeleistung
+    icon: mdi:flash
+    min: 500
+    max: 12800
+    step: 100
+    unit_of_measurement: W
+    mode: slider
+
+  # Ziel-Ladestand: Laden endet bei ≥ Ziel, Entladen bei ≤ Ziel
+  akku_ziel_ladestand:
+    name: Akku Ziel-Ladestand
+    icon: mdi:battery-arrow-up
+    min: 10
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    mode: slider
+
+  # Höchstdauer eines Modus; danach zurück auf Automatik
+  akku_hochstdauer:
+    name: Akku Höchstdauer
+    icon: mdi:timer-outline
+    min: 0.5
+    max: 12
+    step: 0.5
+    unit_of_measurement: h
+    mode: slider
+
+  # Lade-Bremse: ab dieser höchsten Zellspannung wird gebremst
+  akku_bremse_start:
+    name: Akku Bremse Start
+    icon: mdi:battery-alert-variant-outline
+    min: 3.40
+    max: 3.55
+    step: 0.005
+    initial: 3.45
+    unit_of_measurement: V
+    mode: slider
+
+  # Lade-Bremse: unter dieser höchsten Zellspannung wird gelöst
+  akku_bremse_freigabe:
+    name: Akku Bremse Freigabe
+    icon: mdi:battery-check-outline
+    min: 3.30
+    max: 3.45
+    step: 0.005
+    initial: 3.37
+    unit_of_measurement: V
+    mode: slider
+
+  # Lade-Bremse: nie unter diese Ladeleistung bremsen
+  akku_bremse_mindestleistung:
+    name: Akku Bremse Mindestleistung
+    icon: mdi:speedometer-slow
+    min: 1000
+    max: 5000
+    step: 100
+    initial: 1800
+    unit_of_measurement: W
+    mode: slider
+
+  # Lade-Bremse: aktuell gesetzte Grenze (wird von der Automation geschrieben; 0 = keine Bremsung)
+  akku_bremse_grenze:
+    name: Akku Bremse Grenze
+    icon: mdi:arrow-collapse-down
+    min: 0
+    max: 20000
+    step: 10
+    unit_of_measurement: W
+    mode: box
+
+input_datetime:
+  # Ende des laufenden Modus (= Start + Höchstdauer; wird von der Automation gesetzt)
+  akku_steuerung_ende:
+    name: Akku Steuerung Ende
+    icon: mdi:clock-end
+    has_date: true
+    has_time: true
+
+  # Kalibrierhilfe: Zeitpunkt des letzten vollständigen Durchgangs (≥ 2 h begrenzt, tiefste Zelle durch alle Fenster).
+  # Neu angelegt steht er auf „heute 00:00:00“ – genau 00:00:00 gilt als „noch keiner“.
+  akku_kalibrierhilfe_zuletzt:
+    name: Akku Kalibrierhilfe zuletzt
+    icon: mdi:calendar-check
+    has_date: true
+    has_time: true
+
+input_boolean:
+  # Lade-Bremse: an, solange die Bremse den Wechselrichter selbst auf PV-Ladebegrenzung gestellt hat
+  akku_bremse_eingriff:
+    name: Akku Bremse Eingriff
+    icon: mdi:hand-back-left-outline
+
+  # Kalibrierhilfe: an, solange sie den Wechselrichter selbst auf Entladebegrenzung gestellt hat
+  akku_kalibrierhilfe_eingriff:
+    name: Akku Kalibrierhilfe Eingriff
+    icon: mdi:battery-arrow-down-outline

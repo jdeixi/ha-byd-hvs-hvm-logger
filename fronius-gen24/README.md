@@ -1,0 +1,172 @@
+# Fronius GEN24 + BYD: Akku-Steuerung, Lade-Bremse und Kalibrierhilfe
+
+Drei Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
+Sie passen zur Karte `custom:akku-steuerung-card`.
+
+| Teil | Datei | wofür |
+|---|---|---|
+| Helfer | `fronius-gen24/akku_steuerung_helfer.yaml` | Modus, Leistung, Ziel, Höchstdauer, Ende und die Einstellungen der Lade-Bremse |
+| Steuerung | `blueprints/automation/fronius_akku_steuerung.yaml` | Automatik / Laden aus Netz / Entladen mit Ziel-Ladestand und Höchstdauer, optional mit Sperre |
+| Lade-Bremse | `blueprints/automation/fronius_akku_lade_bremse.yaml` | Zellschutz: senkt die PV-Ladeleistung, wenn die höchste Zelle zu hoch steigt |
+| Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
+
+## Was die Blueprints tun
+
+**Akku-Steuerung (Modus, Ziel, Ende)**
+
+- „Laden aus Netz“ → Speicher-Steuermodus `charge_from_grid`, Netz-Ladeleistung = eingestellte Leistung.
+- „Entladen“ → `discharge_to_grid`, Netz-Entladeleistung = eingestellte Leistung.
+- „Automatik“ → `auto`, danach optional eigene Aktionen (z. B. Raten zurücksetzen, siehe unten).
+- Beim Start eines Modus: Ende = jetzt + Höchstdauer. Ziel erreicht (Laden ≥ Ziel, Entladen ≤ Ziel) oder Ende
+  erreicht → zurück auf „Automatik“ und Meldung. Eine geänderte Leistung gilt sofort. Nach einem Neustart von
+  Home Assistant wird ein inzwischen abgelaufener Modus beendet.
+- **Sperre (optional):** Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen aller anderen Benutzer zurück –
+  an den Helfern und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung – und meldet das.
+  Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
+  Benutzer-ID: Einstellungen → Personen → Reiter Benutzer (erweiterter Modus) → Benutzer anklicken → „ID“.
+  Nicht abgedeckt: Skripte, die jemand direkt ausführt.
+
+**Lade-Bremse**
+
+- Alle 30 s: Erreicht die höchste Zelle den Startwert (Standard 3,45 V), wird die PV-Ladebegrenzung auf 80 % der
+  aktuellen Ladeleistung gesetzt (auf 100 W gerundet), dann weiter in 20-%-Schritten, nie unter die Mindestleistung
+  (Standard 1,8 kW).
+- Gelöst wird unter dem Freigabewert (Standard 3,37 V), bei vollem Akku (≥ 99,5 %), wenn nicht mehr geladen wird,
+  bei Stufe „Aus“ oder wenn der Akku-Modus nicht „Automatik“ ist: PV-Ladebegrenzung auf die Freigabeleistung
+  (Standard 12 800 W), Steuermodus zurück auf `auto`, danach optional eigene Aktionen.
+- Stufen: „Aus“, „Nur beobachten“ (nur Logbuch, kein Eingriff) und „Aktiv“. Jeder Schritt steht im Logbuch bei
+  der Entität „Akku Lade-Bremse“ (mit Zellname wie `M4.16`, Spannung, Ladeleistung, Ladestand).
+- Wird der Wechselrichter von außen umgestellt, setzt sich die Bremse zurück.
+
+**Lade-Bremse · Kalibrierhilfe (SOC-Feinkalibrierung)**
+
+Das BYD-BMS rechnet seinen Ladestand (SOC) über den Strom mit und stellt ihn nur an bestimmten Punkten nach. Neben
+dem Vollladen gibt es die **„SOC calibration fine“**: Läuft die tiefste Zelle bei kleinem Strom (höchstens ~1,9 A je
+Turm, etwa 2 Stunden lang) durch ein Spannungsfenster, setzt das BMS den Ladestand auf einen festen Wert – bei 10–30 °C
+
+| tiefste Zelle | HVS → SOC | HVM → SOC |
+|---|---|---|
+| 3150 mV | 9 % | – |
+| 3180 mV | – | 8 % |
+| 3190 mV | 18 % | – |
+| 3200 mV | 22 % | – |
+| 3220 mV | – | 18 % |
+| 3235 mV | – | 20 % |
+
+(±5 mV; Werte aus den BMS-Registern 288–359, im BMS-Log als „SOC calibration fine“.) Im Alltag kommt das selten
+zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer HVS 12,8 rund 1 kW).
+
+- Die Kalibrierhilfe begrenzt im Zeitfenster (Standard 02:00–10:00) und unter einem Ladestand (Standard 30 %) die
+  Entladeleistung auf **Strom × Türme × Akkuspannung** (Standard 1,7 A je Turm, auf 100 W abgerundet) – Steuermodus
+  `discharge_limit`, Zahl „Entladebegrenzung“ von fronius_modbus. Was das Haus mehr braucht, kommt so lange aus dem Netz.
+- **Vollständiger Durchgang:** Ist sie mindestens 2 Stunden am Stück aktiv und fällt die tiefste Zelle danach unter
+  „Durchgang fertig unter“ (HVS 3,14 V, HVM 3,17 V), hatte das BMS jede Gelegenheit. Dann löst sie, merkt sich den
+  Zeitpunkt in `input_datetime.akku_kalibrierhilfe_zuletzt`, meldet es (Aktion frei wählbar, Standard: Benachrichtigung
+  in HA) und hilft frühestens nach der Pause (Standard 3 Tage) wieder.
+- Gelöst wird außerdem am Ende des Zeitfensters, sobald der Akku lädt, bei Stufe ≠ „Aktiv“, bei Akku-Modus
+  ≠ „Automatik“ und solange die Lade-Bremse eingreift; danach frühestens nach einer Stunde wieder. Begrenzt wird nur,
+  wenn der Wechselrichter auf `auto` steht; ist er gerade nicht erreichbar, wartet sie.
+- Stufen wie bei der Lade-Bremse: „Aus“, „Nur beobachten“ (einmal je Stunde ein Logbuch-Eintrag, was sie tun würde)
+  und „Aktiv“. Einträge stehen im Logbuch bei der Entität „Akku Kalibrierhilfe“; die Karte zeigt die letzten zwei
+  zusammen mit denen der Lade-Bremse.
+- **Ehrlich gesagt:** Das ist eine Hilfe, kein Befehl – die Kalibrierung lässt sich beim BYD-BMS nicht auslösen, nur
+  begünstigen. Und **ob** das BMS kalibriert hat, sieht Home Assistant nicht: byd_hvs liefert das BMS-Log nicht, und
+  der gemeldete Ladestand springt dabei nicht erkennbar (in einem halben Jahr Logger-Daten mit 17 Kalibrierungen laut
+  BMS-Log zeigte der SOC keinen einzigen passenden Sprung). Nachsehen lässt es sich in BYD Be Connect oder im
+  BYD-Logger (Ereignis „SOC calibration fine“). Bei einer HVS mit einer deutlich schwächeren Zelle blieb die
+  Kalibrierung trotz erfüllter Bedingungen wochenlang aus. Wer eine Zelle hat, die schon unter 2,9 V fällt, lässt die
+  Hilfe besser aus.
+
+## Voraussetzungen
+
+- Fronius **GEN24 Plus** mit BYD Battery-Box HVS/HVM.
+- HACS-Integration **fronius_modbus**; am Wechselrichter **Modbus TCP** eingeschaltet und die Steuerung über Modbus
+  erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
+  Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
+- HACS-Integration **byd_hvs** (Ladestand, Leistung, Zellnummern).
+- Für die Lade-Bremse der Sensor `sensor.akku_hochste_zellspannung`, für die Kalibrierhilfe
+  `sensor.akku_tiefste_zellspannung` – beide aus `helfer/byd_akku_zellen.yaml`.
+- Für die Kalibrierhilfe zusätzlich die Modi `discharge_limit` und `auto` sowie die Zahl „Entladebegrenzung“ von
+  fronius_modbus.
+- Home Assistant ab 2024.10.
+
+## Einbau
+
+1. **Helfer:** `fronius-gen24/akku_steuerung_helfer.yaml` nach `/config/packages/` kopieren. In `configuration.yaml`:
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+   Konfiguration prüfen, Home Assistant neu starten. Zusätzlich `helfer/byd_akku_zellen.yaml` einbauen
+   (liefert die höchste Zellspannung).
+2. **Blueprints:** die Dateien nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` kopieren, oder unter
+   Einstellungen → Automationen & Szenen → Blueprints → „Blueprint importieren“ die Rohdatei-URL angeben.
+3. **Automationen anlegen:** aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von
+   fronius_modbus (Speicher-Steuermodus, PV-Ladebegrenzung, Netz-Ladeleistung, Netz-Entladeleistung); der Rest hat
+   Vorgaben, die zu den Helfern passen. Ältere Automationen, die dasselbe schalten, vorher abschalten.
+   Die Kalibrierhilfe ist optional; wer sie nicht will, legt aus `fronius_akku_kalibrierhilfe.yaml` keine Automation an
+   (ihre drei Helfer stören nicht – oder aus dem Helfer-Paket löschen).
+4. **Lade-Bremse und Kalibrierhilfe zuerst auf „Nur beobachten“** stellen (siehe Sicherheit).
+5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein):
+   ```yaml
+   type: custom:akku-steuerung-card
+   mode_entity: input_select.akku_modus
+   power_entity: input_number.akku_ladeleistung
+   target_entity: input_number.akku_ziel_ladestand
+   duration_entity: input_number.akku_hochstdauer
+   end_entity: input_datetime.akku_steuerung_ende
+   soc_entity: sensor.byd_state_of_charge
+   capacity_kwh: 12.8          # Nennkapazität für die C-Angabe
+   max_power_w: 12800
+   brake: true                 # Teil „Lade-Bremse“ mit den Helfern aus diesem Paket (Kalibrierhilfe erscheint,
+                               # sobald ihr Helfer existiert; brake: { calibration: false } blendet sie aus)
+   modes: [Automatik, Laden aus Netz]   # „Entladen“ ausblenden, falls der Wechselrichter es nicht annimmt
+   reset_script: script.akku_raten_zuruecksetzen   # siehe unten
+   ```
+   - `admin_only` (Standard `true`) blendet die Bedienung nur in der Karte für Nicht-Admins aus. Die eigentliche
+     Sperre im Hintergrund ist die Liste der Benutzer-IDs im Steuerungs-Blueprint.
+   - Der Knopf „Zurücksetzen“ der Karte ruft `script.reset_charging` auf, wenn `reset_script` fehlt –
+     dieses Skript gibt es nur, wenn man es selbst anlegt.
+   - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
+     (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity`.
+
+## Raten zurücksetzen (GEN24)
+
+Nach manueller Steuerung bleiben beim GEN24 die Lade-/Entladeraten (InWRte/OutWRte) mitunter unter 100 % stehen,
+auch wenn der Steuermodus wieder `auto` ist – dann lädt oder entlädt der Akku nicht wie erwartet. Abhilfe ist ein
+Skript, das die Raten auf 100 % setzt, eingetragen in beiden Blueprints unter „Zusätzliche Aktionen“ und in der
+Karte als `reset_script`. Beispiel mit der Home-Assistant-Integration **Modbus** (eigener `modbus:`-Hub zum
+Wechselrichter, zusätzlich zu fronius_modbus):
+
+```yaml
+script:
+  akku_raten_zuruecksetzen:
+    alias: Akku – Raten zurücksetzen
+    sequence:
+      - action: modbus.write_register   # StorCtl_Mod = 0 (keine Vorgabe)
+        data: { hub: <HUB>, slave: <ID>, address: 40348, value: 0 }
+      - action: modbus.write_register   # OutWRte = 100,00 %
+        data: { hub: <HUB>, slave: <ID>, address: 40355, value: 10000 }
+      - action: modbus.write_register   # InWRte = 100,00 %
+        data: { hub: <HUB>, slave: <ID>, address: 40356, value: 10000 }
+```
+
+`<HUB>` und `<ID>` (Modbus-Geräteadresse des Wechselrichters) anpassen. Die Adressen gelten für das
+Speichermodell 124 im Registerformat „int + SF“ (Zählung ab 0, wie die Modbus-Integration sie erwartet) –
+vor dem ersten Lauf mit der Modbus-Dokumentation von Fronius vergleichen.
+
+## Sicherheit
+
+- **Erst beobachten:** Die Lade-Bremse einige Ladetage auf „Nur beobachten“ laufen lassen und im Logbuch prüfen,
+  wann und wie weit sie bremsen würde. Erst dann „Aktiv“ wählen.
+- **Nach jeder manuellen Steuerung** (Blueprint, Karte, Fronius-App oder direkt über fronius_modbus) prüfen, dass
+  der Steuermodus wieder `auto` ist und die Raten auf 100 % stehen – sonst Raten zurücksetzen.
+- **Entladen ins Netz** kann der Wechselrichter ablehnen (er fällt dann z. B. auf `pv_charge_limit` zurück).
+  In dem Fall „Entladen“ in der Karte mit `modes` ausblenden.
+- Die Lade-Bremse greift nur im Akku-Modus „Automatik“. Während „Laden aus Netz“ oder „Entladen“ bremst sie nicht.
+  Dasselbe gilt für die Kalibrierhilfe; sie wartet außerdem, solange die Lade-Bremse eingreift.
+- Während die Kalibrierhilfe eingreift, kommt Hauslast über dem Grenzwert aus dem Netz – das kostet je Nacht ein paar
+  hundert Wattstunden Netzbezug.
+- Der Zellname im Logbuch stammt aus der Zellnummer von Turm 1 (`sensor.byd_tower_1_voltage_max_cell_no`);
+  bei mehreren Türmen kann die höchste Zelle in einem anderen Turm liegen.
+- Einsatz auf eigene Verantwortung: Die Automationen schreiben Steuerregister des Wechselrichters.

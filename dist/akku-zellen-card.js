@@ -1,0 +1,1428 @@
+/*
+ * Akku-Zellen für Home Assistant – BYD Battery-Box HVS / HVM (1–3 Türme) über die Integration byd_hvs
+ * mit der Option „Module zusammenfassen“ (aggregate_modules).
+ * Oben Kennzahlen, darunter je Modul alle Zellen als Balken: Höhe = Spannung, Farbe = Abweichung vom Median,
+ * türkiser Punkt = Zelle wird gerade ausgeglichen. Beobachtete Zellen (watch) werden hervorgehoben.
+ *
+ * Kleinste Konfiguration (Türme, Module und Zellen werden erkannt):
+ *   type: custom:akku-zellen-card
+ *
+ * Alle Optionen:
+ *   title: Akku · BYD HVS 12,8 kWh   # ohne: „BYD <Typ> <kWh>“ aus sensor.byd_battery_type und Modulzahl
+ *   prefix: byd                       # Anfang der Entitäts-IDs der Integration (Standard byd)
+ *   modules: [sensor.byd_tower_1_module_1, …]      # nur 1 Turm: Modul-Sensoren von Hand (Attribut cell_voltages in mV)
+ *   balancing: sensor.byd_tower_1_balancing_status  # dazu der Ausgleich (Hex-Bitmaske, links beginnend mit Zelle 1)
+ *   towers:                           # mehrere Türme von Hand (statt modules/balancing)
+ *     - { modules: [sensor.byd_tower_1_module_1, …], balancing: sensor.byd_tower_1_balancing_status }
+ *     - { modules: [sensor.byd_tower_2_module_1, …], balancing: sensor.byd_tower_2_balancing_status }
+ *   entities: { soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no }
+ *                            # fehlende Einträge werden mit sensor.<prefix>_… ergänzt; min/max_cell_no gelten für Turm 1
+ *   watch: [15, "T2.M1.15"]  # beobachtete Zellen: Zahl = Zelle im Turm 1 (1…160), sonst „M1.15“, „T2.M1.15“ oder „T2.47“
+ *   warn_mv: 60              # ab so viel unter dem Median gelb, ab alarm_mv rot
+ *   alarm_mv: 120
+ *   power_positive: discharge  # Vorzeichen der Leistung: discharge (+ = entladen, so liefert es byd_hvs) oder charge
+ *   trend: { entity: sensor.akku_schwachste_zelle_abweichung, days: 90 }   # Tagesminimum aus der Langzeitstatistik
+ *   poll_options: [5, 10, 15, 20, 30, 45, 60]   # Abfrageintervall der Integration (nur Admin, Knopf „Abfrage“ unten);
+ *                            # Werte unter poll_min (10 s, Grenze von byd_hvs) werden ausgegraut
+ *   balancing_style: dots    # Ausgleich als „dots“ (Punkt über der Zelle) oder „bars“ (türkiser Streifen im Balken);
+ *                            # umschaltbar unten in der Legende, je Gerät gemerkt
+ *   archive: /local/akku-archiv   # Tagesarchiv für „Tag abspielen“ (index.json + JJJJMMTT.json, siehe tools/byd/byd_archiv.py,
+ *                            # ha-config/scripts/akku_archiv.py); false = nur HA-Verlauf
+ *   history_days: 10         # so viele Tage hält der HA-Verlauf (recorder purge_keep_days)
+ *   replay: true             # Wiedergabe-Leiste (Tag wählen, abspielen); false = ausblenden
+ *   scale: auto              # Skala der Zellbalken: auto | day (fest auf den abgespielten Tag) | [3.0, 3.5] (fest, Volt);
+ *                            # umschaltbar unten mit „Skala“ (Auto, Tag, 3,00–3,50 V, 2,70–3,75 V, Eigene), je Gerät gemerkt
+ *   soc_estimate: true       # geschätzten Modul-SOC zeigen (nur in Ruhe und unter 10 % / über 95 %); false = aus
+ *   guides: [2.8]            # Hilfslinien bei fester Skala (Volt); Standard 2,80 V + Start der Lade-Bremse
+ *                            # (input_number.akku_bremse_start, falls vorhanden); false = keine
+ *   language: auto           # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
+ *
+ * Zellnamen: „M1.15“ = Modul 1, Zelle 15; bei mehreren Türmen „T2.M1.15“. Zellnummern zählen je Turm
+ * (wie min_cell_no und der Ausgleich der Integration).
+ *
+ * Antippen eines Moduls öffnet die Detailansicht: große Zellbalken mit Spannungsachse, 24-h-Verlauf je Zelle
+ * (aus dem HA-Verlauf der Modul-Sensoren des Turms) mit Zeitschieber, Zellraster und Temperaturen.
+ * Bei mehreren Türmen bezieht sich die Detailansicht auf den Median des jeweiligen Turms.
+ *
+ * Wiedergabe: Leiste oben – Tag wählen (Heute, Vortage, Kalender aus dem Archiv) und abspielen. Karte, Kennzahlen,
+ * Trend-Markierung und Detailfenster zeigen dann den gewählten Zeitpunkt. Ein Punkt im Trend öffnet seinen Tag.
+ *
+ * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
+ */
+const AZ_VERSION = "0.9.0";
+// feste Skalen (mV) für die Zellbalken
+const AZ_SCALES = { work: [3000, 3500], full: [2700, 3750] };
+const AZ_SC_MIN = 2700, AZ_SC_MAX = 3750;
+// Steigung der Ruhespannung (mV je % SOC) an den Enden, gemessen an einer BYD HVS (Logger-Daten 01–11/2026):
+// unter 10 % ≈ 6 mV/%, über 95 % ≈ 3 mV/%; dazwischen ist LFP zu flach (3,25–3,29 V über 15–90 %) für eine Schätzung
+const AZ_SOC_SLOPE = (soc) => (soc <= 10 ? 6 : soc >= 95 ? 3 : null);
+// Modulkapazität (kWh) je Akkutyp für den automatischen Titel
+const AZ_KWH = { HVS: 2.56, HVM: 2.76, LVS: 4.0 };
+const azK = (t, n) => t * 1000 + n; // Schlüssel einer Zelle: Turm t, Zelle n im Turm
+// I18N-START (von tools/i18n_merge.py erzeugt – Texte nur in akku-zellen.i18n.json ändern)
+const AZ_I18N = {
+  "de":{"title":"Akku-Zellen","title.towers":{"one":"{n} Turm","other":"{n} Türme"},"no_data":"keine Daten","tower":"Turm {t}","src.battery":"Akku","soc.val":"SOC {soc} %","msg.no_cells":"Keine Zelldaten – ist die Integration byd_hvs mit „Module zusammenfassen“ (aggregate_modules) eingerichtet?","msg.expected":" Erwartet werden Sensoren wie {id}.","msg.error":"Fehler beim Aufbau der Karte.","kpi.soc":"Ladestand","kpi.power":"Leistung","kpi.voltage":"Spannung","kpi.spread":"Zellen Δ","kpi.min":"tiefste Zelle","kpi.max":"höchste Zelle","kpi.temp":"Temperatur","kpi.soh":"Gesundheit","kpi.energy":"rein / raus (kWh)","kpi.eta":"Wirkungsgrad","pw.idle":"Ruhe","pw.charge":"lädt {p}","pw.discharge":"entlädt {p}","watch.label":"Beobachtet:","watch.cell":"Zelle {name}","trend.title_short":"Trend schwächste Zelle (Tagesminimum)","trend.collecting":"Sammelt ab heute – nach ein paar Tagen erscheint hier der Verlauf.","trend.title":"Trend schwächste Zelle (Tagesminimum, mV zum Median)","trend.now":"jetzt {v} mV","trend.point":"{date}: {v} mV – antippen: Tag abspielen","mod.name":"Modul {m}","mod.name_tower":"Turm {t} · Modul {m}","mod.tip":"Antippen: Detailansicht {name}","mi.sum":{"one":"Modulspannung = Summe der {n} Zelle.","other":"Modulspannung = Summe der {n} Zellen."},"mi.soc_src":" SOC {soc} vom BMS ({src}) – je Modul liefert BYD keinen SOC.","mi.est":" Geschätzt ≈ {v} %: {why}.","mi.est_none":" Schätzung: {why}.","est.rest_only":"nur in Ruhe (mind. 10 min ohne Laden/Entladen)","est.rest_unknown":"Ruhe nicht erkennbar","est.flat":"zwischen 10 und 95 % ist die Ruhespannung von LFP zu flach","est.calc":"{soc} % vom BMS {sign} {d} mV ÷ {k} mV/% (Ruhespannung, nur an den Enden aussagekräftig)","cell.tip":"{name} (Zelle {n}): {v} V · {dev} mV zum Median","cell.tip_tower":"{name} (Turm {t}, Zelle {n}): {v} V · {dev} mV zum Median","cell.bal":" · wird ausgeglichen","tw.bal":"{n} im Ausgleich","tw.no_bal":"kein Ausgleich","bal.show_as":"Ausgleich anzeigen als","bal.dots":"Punkte","bal.bars":"Balken","bal.count":{"one":"{n} Zelle wird ausgeglichen","other":"{n} Zellen werden ausgeglichen"},"bal.none":"kein Ausgleich aktiv","bal.unknown":"Ausgleich unbekannt (Sensor aus)","bal.unknown_tip":"In byd_hvs ist der Sensor „Tower 1 Balancing Status“ standardmäßig deaktiviert – unter Geräte & Dienste aktivieren","leg.normal":"normal","leg.lower":"≥ {mv} mV tiefer","leg.median":"— Median {v} V","age.none":"Stand –","age.s":"Stand vor {n} s","age.min":"Stand vor {n} min","age.replay":"Wiedergabe {t}","guide.warn":"{v} V Warngrenze","guide.brake":"{v} V Start Lade-Bremse","scale.title":"Skala der Zellbalken","scale.btn":"⇕ Skala: {label}","scale.auto":"Auto","scale.day":"Tag","scale.day_range":"Tag {lo}–{hi} V","scale.custom":"Eigene","scale.lo":"Skala unten","scale.hi":"Skala oben","scale.hint_auto":"Knapp unter der tiefsten bis knapp über der höchsten Zelle: zeigt kleinste Unterschiede, springt aber mit den Werten.","scale.hint_day":"Fest auf tiefste und höchste Zelle des abgespielten Tages – beim Abspielen springt nichts.","scale.hint_day_wait":"Gilt, sobald oben ein Tag abgespielt wird; bis dahin wie Auto.","scale.hint_fixed":"Fest: zeigt, wo der Akku absolut steht. Unterschiede unter etwa 10 mV erkennt man dann nur noch an den Farben.","poll.btn":"⏱ Abfrage","poll.btn_cur":"⏱ Abfrage alle {s} s","poll.label":"Akku abfragen alle","poll.min_tip":"Die BYD-Integration erlaubt mindestens {min} s","poll.busy":"wird geändert …","poll.saved":"gespeichert – die Integration lädt neu (alle {s} s)","poll.cur":"aktuell alle {s} s","poll.reading":"lese Einstellung …","poll.hint":"Kürzer = genauer, aber mehr Last am BMU. Läuft daneben noch ein Logger (z. B. BYD-Logger), stören sich beide eher bei kurzen Abständen; unter {min} s lässt byd_hvs nicht zu.","poll.err_entry":"Integration nicht gefunden","poll.err_read":"Einstellung nicht lesbar","poll.err_low":"{s} s ist der Integration zu kurz","poll.err_save":"nicht gespeichert ({err})","poll.err_unknown":"unbekannt","poll.err_saving":"Fehler beim Speichern","dlg.prev":"vorheriges Modul","dlg.next":"nächstes Modul","dlg.close":"Schließen","dlg.cells":"Zellen","dlg.hist24":"Verlauf 24 h","dlg.hist_day":"Verlauf {day}","dlg.pick_time":"Zeitpunkt wählen","dlg.now_btn":"Jetzt","dlg.grid":"Zellen im Überblick","dlg.grid_hint":"antippen = im Verlauf hervorheben","dlg.temps":"Temperaturen","dlg.live":"jetzt","dlg.at":"Stand {time}","dlg.at_soc":"Stand {time} · Ladestand {soc} %","dlg.no_cells":"Keine Zelldaten für dieses Modul – der Sensor {id} liefert gerade nichts.","dlg.median":"Median {v} V","dlg.median_tower":"Median Turm {v} V","dlg.sel_hint":"Zelle antippen für Details","dlg.sel_ext":" · 24 h: min {min} V ({tmin}), max {max} V ({tmax})","dlg.sensors":{"one":"{n} Fühler","other":"{n} Fühler"},"dk.avg":"Ø Spannung","dk.vs_all":"zum Median aller Zellen","dk.vs_tower":"zum Median des Turms","dk.delta":"Δ im Modul","dk.bal":"Ausgleich","dk.bal_n":{"one":"{n} Zelle","other":"{n} Zellen"},"dk.bal_none":"keiner","dk.mod_v":"Modulspannung","dk.soc":"SOC (BMS)","dk.soc_tip":"vom BMS ({src}) – je Modul liefert BYD keinen SOC","dk.soc_est":"SOC geschätzt","dcell.tip":"{name}: {v} V · {dev} mV zum Median","hist.loading":"Verlauf wird geladen …","hist.err":"Verlauf nicht verfügbar","hist.empty":"Noch kein Verlauf gespeichert – HA sammelt die Werte bei jeder Abfrage.","line.watch":"beobachtet","line.weakest":"schwächste","line.selected":"gewählt","leg.all":"alle Zellen","leg.med":"Median","leg.med_tower":"Median Turm","leg.since":"seit {time}","rp.play":"Tag abspielen","rp.pause":"Pause","rp.prev":"Vortag","rp.next":"Folgetag","rp.live":"Live","rp.slider":"Zeitpunkt im Tag","rp.hint":"Tag wählen und abspielen – Zellen, Kennzahlen und Detailansicht zeigen dann den gewählten Zeitpunkt.","rp.today":"Heute","rp.yesterday":"Gestern","rp.today_tip":"heute bis jetzt","rp.chip_tip":"Spreizung bis {sp} mV · tiefste Zelle {lo} V","rp.cal":"Kalender: alle Tage im Archiv","rp.loading":"lade {day} …","rp.no_data":"Für {day} gibt es keine Zellwerte.","rp.err_load":"Tag nicht ladbar","cal.prev":"Vormonat","cal.next":"Folgemonat","cal.tip":"Spreizung bis {sp} mV · tiefste Zelle {lo} V · Ladestand {a}–{b} %","cal.ok":"Spreizung < 200 mV","cal.ha":"nur HA-Verlauf"},
+  "en":{"title":"Battery cells","title.towers":{"one":"{n} tower","other":"{n} towers"},"no_data":"no data","tower":"Tower {t}","src.battery":"battery","soc.val":"SOC {soc} %","msg.no_cells":"No cell data – is the byd_hvs integration set up with “Aggregate modules” (aggregate_modules)?","msg.expected":" Sensors such as {id} are expected.","msg.error":"Error while building the card.","kpi.soc":"SOC","kpi.power":"Power","kpi.voltage":"Voltage","kpi.spread":"Cell Δ","kpi.min":"lowest cell","kpi.max":"highest cell","kpi.temp":"Temperature","kpi.soh":"Health (SoH)","kpi.energy":"in / out (kWh)","kpi.eta":"Efficiency","pw.idle":"idle","pw.charge":"charging {p}","pw.discharge":"discharging {p}","watch.label":"Watched:","watch.cell":"Cell {name}","trend.title_short":"Weakest cell trend (daily minimum)","trend.collecting":"Collecting from today – the history will appear here after a few days.","trend.title":"Weakest cell trend (daily minimum, mV vs. median)","trend.now":"now {v} mV","trend.point":"{date}: {v} mV – tap to play back this day","mod.name":"Module {m}","mod.name_tower":"Tower {t} · Module {m}","mod.tip":"Tap for details: {name}","mi.sum":{"one":"Module voltage = sum of {n} cell.","other":"Module voltage = sum of the {n} cells."},"mi.soc_src":" SOC {soc} from the BMS ({src}) – BYD does not provide a SOC per module.","mi.est":" Estimated ≈ {v} %: {why}.","mi.est_none":" Estimate: {why}.","est.rest_only":"only at rest (at least 10 min without charging/discharging)","est.rest_unknown":"rest state not detectable","est.flat":"between 10 and 95 % the resting voltage of LFP is too flat","est.calc":"{soc} % from the BMS {sign} {d} mV ÷ {k} mV/% (resting voltage, only meaningful near empty or full)","cell.tip":"{name} (cell {n}): {v} V · {dev} mV vs. median","cell.tip_tower":"{name} (tower {t}, cell {n}): {v} V · {dev} mV vs. median","cell.bal":" · being balanced","tw.bal":"{n} balancing","tw.no_bal":"no balancing","bal.show_as":"Show balancing as","bal.dots":"Dots","bal.bars":"Bars","bal.count":{"one":"{n} cell is being balanced","other":"{n} cells are being balanced"},"bal.none":"no balancing active","bal.unknown":"Balancing unknown (sensor off)","bal.unknown_tip":"In byd_hvs, the sensor “Tower 1 Balancing Status” is disabled by default – enable it under Devices & services","leg.normal":"normal","leg.lower":"≥ {mv} mV lower","leg.median":"— Median {v} V","age.none":"Updated –","age.s":"Updated {n} s ago","age.min":"Updated {n} min ago","age.replay":"Playback {t}","guide.warn":"{v} V warning limit","guide.brake":"{v} V charge brake start","scale.title":"Cell bar scale","scale.btn":"⇕ Scale: {label}","scale.auto":"Auto","scale.day":"Day","scale.day_range":"Day {lo}–{hi} V","scale.custom":"Custom","scale.lo":"Scale bottom","scale.hi":"Scale top","scale.hint_auto":"From just below the lowest to just above the highest cell: shows the smallest differences, but jumps with the values.","scale.hint_day":"Fixed to the lowest and highest cell of the day being played back – nothing jumps during playback.","scale.hint_day_wait":"Applies as soon as a day is played back above; until then same as Auto.","scale.hint_fixed":"Fixed: shows where the battery stands in absolute terms. Differences below about 10 mV can then only be seen from the colors.","poll.btn":"⏱ Polling","poll.btn_cur":"⏱ Polling every {s} s","poll.label":"Poll battery every","poll.min_tip":"The BYD integration allows no less than {min} s","poll.busy":"changing …","poll.saved":"saved – the integration is reloading (every {s} s)","poll.cur":"currently every {s} s","poll.reading":"reading setting …","poll.hint":"Shorter = more accurate, but more load on the BMU. If a logger is also running (e.g. BYD-Logger), the two are more likely to interfere at short intervals; byd_hvs does not allow less than {min} s.","poll.err_entry":"Integration not found","poll.err_read":"Setting not readable","poll.err_low":"{s} s is too short for the integration","poll.err_save":"not saved ({err})","poll.err_unknown":"unknown","poll.err_saving":"Error while saving","dlg.prev":"previous module","dlg.next":"next module","dlg.close":"Close","dlg.cells":"Cells","dlg.hist24":"History 24 h","dlg.hist_day":"History {day}","dlg.pick_time":"Choose time","dlg.now_btn":"Now","dlg.grid":"Cell overview","dlg.grid_hint":"tap = highlight in history","dlg.temps":"Temperatures","dlg.live":"now","dlg.at":"As of {time}","dlg.at_soc":"As of {time} · SOC {soc} %","dlg.no_cells":"No cell data for this module – the sensor {id} is currently not providing anything.","dlg.median":"Median {v} V","dlg.median_tower":"Tower median {v} V","dlg.sel_hint":"Tap a cell for details","dlg.sel_ext":" · 24 h: min {min} V ({tmin}), max {max} V ({tmax})","dlg.sensors":{"one":"{n} sensor","other":"{n} sensors"},"dk.avg":"Ø voltage","dk.vs_all":"vs. median of all cells","dk.vs_tower":"vs. tower median","dk.delta":"Δ in module","dk.bal":"Balancing","dk.bal_n":{"one":"{n} cell","other":"{n} cells"},"dk.bal_none":"none","dk.mod_v":"Module voltage","dk.soc":"SOC (BMS)","dk.soc_tip":"from the BMS ({src}) – BYD does not provide a SOC per module","dk.soc_est":"Estimated SOC","dcell.tip":"{name}: {v} V · {dev} mV vs. median","hist.loading":"Loading history …","hist.err":"History not available","hist.empty":"No history stored yet – HA collects the values with every poll.","line.watch":"watched","line.weakest":"weakest","line.selected":"selected","leg.all":"all cells","leg.med":"Median","leg.med_tower":"Tower median","leg.since":"since {time}","rp.play":"Play back a day","rp.pause":"Pause","rp.prev":"Previous day","rp.next":"Next day","rp.live":"Live","rp.slider":"Time of day","rp.hint":"Choose a day and play it back – cells, key figures and the detail view then show the selected time.","rp.today":"Today","rp.yesterday":"Yesterday","rp.today_tip":"today until now","rp.chip_tip":"Spread up to {sp} mV · lowest cell {lo} V","rp.cal":"Calendar: all days in the archive","rp.loading":"loading {day} …","rp.no_data":"There are no cell values for {day}.","rp.err_load":"Day could not be loaded","cal.prev":"Previous month","cal.next":"Next month","cal.tip":"Spread up to {sp} mV · lowest cell {lo} V · state of charge {a}–{b} %","cal.ok":"Spread < 200 mV","cal.ha":"HA history only"},
+  "it":{"title":"Celle batteria","title.towers":{"one":"{n} torre","other":"{n} torri"},"no_data":"nessun dato","tower":"Torre {t}","src.battery":"batteria","soc.val":"SOC {soc} %","msg.no_cells":"Nessun dato delle celle – l'integrazione byd_hvs è configurata con «Aggrega moduli» (aggregate_modules)?","msg.expected":" Sono previsti sensori come {id}.","msg.error":"Errore durante la creazione della scheda.","kpi.soc":"SOC","kpi.power":"Potenza","kpi.voltage":"Tensione","kpi.spread":"Δ celle","kpi.min":"cella minima","kpi.max":"cella massima","kpi.temp":"Temperatura","kpi.soh":"Salute (SoH)","kpi.energy":"entra / esce (kWh)","kpi.eta":"Efficienza","pw.idle":"a riposo","pw.charge":"in carica {p}","pw.discharge":"in scarica {p}","watch.label":"Osservate:","watch.cell":"Cella {name}","trend.title_short":"Andamento cella più debole (minimo giornaliero)","trend.collecting":"Raccolta dati da oggi – dopo qualche giorno qui comparirà l'andamento.","trend.title":"Andamento cella più debole (minimo giornaliero, mV dalla mediana)","trend.now":"ora {v} mV","trend.point":"{date}: {v} mV – tocca per riprodurre il giorno","mod.name":"Modulo {m}","mod.name_tower":"Torre {t} · Modulo {m}","mod.tip":"Tocca per i dettagli: {name}","mi.sum":{"one":"Tensione del modulo = somma di {n} cella.","other":"Tensione del modulo = somma delle {n} celle."},"mi.soc_src":" SOC {soc} dal BMS ({src}) – BYD non fornisce un SOC per singolo modulo.","mi.est":" Stimato ≈ {v} %: {why}.","mi.est_none":" Stima: {why}.","est.rest_only":"solo a riposo (almeno 10 min senza carica/scarica)","est.rest_unknown":"riposo non rilevabile","est.flat":"tra il 10 e il 95 % la tensione a riposo delle celle LFP è troppo piatta","est.calc":"{soc} % dal BMS {sign} {d} mV ÷ {k} mV/% (tensione a riposo, significativa solo agli estremi)","cell.tip":"{name} (cella {n}): {v} V · {dev} mV dalla mediana","cell.tip_tower":"{name} (torre {t}, cella {n}): {v} V · {dev} mV dalla mediana","cell.bal":" · in bilanciamento","tw.bal":"{n} in bilanciamento","tw.no_bal":"nessun bilanciamento","bal.show_as":"Mostra bilanciamento come","bal.dots":"Punti","bal.bars":"Barre","bal.count":{"one":"{n} cella in bilanciamento","other":"{n} celle in bilanciamento"},"bal.none":"nessun bilanciamento attivo","bal.unknown":"Bilanciamento sconosciuto (sensore disattivato)","bal.unknown_tip":"In byd_hvs il sensore «Tower 1 Balancing Status» è disattivato per impostazione predefinita – attivalo in Dispositivi e servizi","leg.normal":"normale","leg.lower":"≥ {mv} mV sotto","leg.median":"— Mediana {v} V","age.none":"Aggiornato –","age.s":"Aggiornato {n} s fa","age.min":"Aggiornato {n} min fa","age.replay":"Riproduzione {t}","guide.warn":"{v} V soglia di avviso","guide.brake":"{v} V avvio freno di carica","scale.title":"Scala delle barre delle celle","scale.btn":"⇕ Scala: {label}","scale.auto":"Auto","scale.day":"Giorno","scale.day_range":"Giorno {lo}–{hi} V","scale.custom":"Manuale","scale.lo":"Limite inferiore scala","scale.hi":"Limite superiore scala","scale.hint_auto":"Da poco sotto la cella più bassa a poco sopra la più alta: mostra anche le differenze più piccole, ma salta con i valori.","scale.hint_day":"Fissa sulla cella più bassa e più alta del giorno riprodotto – durante la riproduzione non salta nulla.","scale.hint_day_wait":"Vale non appena sopra viene riprodotto un giorno; fino ad allora come Auto.","scale.hint_fixed":"Fissa: mostra dove si trova la batteria in assoluto. Le differenze sotto circa 10 mV si riconoscono allora solo dai colori.","poll.btn":"⏱ Polling","poll.btn_cur":"⏱ Polling ogni {s} s","poll.label":"Interroga la batteria ogni","poll.min_tip":"L'integrazione BYD consente non meno di {min} s","poll.busy":"modifica in corso …","poll.saved":"salvato – l'integrazione si ricarica (ogni {s} s)","poll.cur":"attualmente ogni {s} s","poll.reading":"lettura impostazione …","poll.hint":"Più breve = più preciso, ma più carico sulla BMU. Se in parallelo gira anche un logger (ad es. BYD-Logger), i due si disturbano più facilmente con intervalli brevi; byd_hvs non consente meno di {min} s.","poll.err_entry":"Integrazione non trovata","poll.err_read":"Impostazione non leggibile","poll.err_low":"{s} s è troppo breve per l'integrazione","poll.err_save":"non salvato ({err})","poll.err_unknown":"sconosciuto","poll.err_saving":"Errore durante il salvataggio","dlg.prev":"modulo precedente","dlg.next":"modulo successivo","dlg.close":"Chiudi","dlg.cells":"Celle","dlg.hist24":"Cronologia 24 h","dlg.hist_day":"Cronologia {day}","dlg.pick_time":"Scegli l'istante","dlg.now_btn":"Ora","dlg.grid":"Panoramica celle","dlg.grid_hint":"tocca = evidenzia nella cronologia","dlg.temps":"Temperature","dlg.live":"ora","dlg.at":"Alle {time}","dlg.at_soc":"Alle {time} · SOC {soc} %","dlg.no_cells":"Nessun dato delle celle per questo modulo – il sensore {id} al momento non fornisce nulla.","dlg.median":"Mediana {v} V","dlg.median_tower":"Mediana torre {v} V","dlg.sel_hint":"Tocca una cella per i dettagli","dlg.sel_ext":" · 24 h: min {min} V ({tmin}), max {max} V ({tmax})","dlg.sensors":{"one":"{n} sensore","other":"{n} sensori"},"dk.avg":"Ø tensione","dk.vs_all":"dalla mediana globale","dk.vs_tower":"dalla mediana torre","dk.delta":"Δ nel modulo","dk.bal":"Bilanciamento","dk.bal_n":{"one":"{n} cella","other":"{n} celle"},"dk.bal_none":"nessuno","dk.mod_v":"Tensione modulo","dk.soc":"SOC (BMS)","dk.soc_tip":"dal BMS ({src}) – BYD non fornisce un SOC per singolo modulo","dk.soc_est":"SOC stimato","dcell.tip":"{name}: {v} V · {dev} mV dalla mediana","hist.loading":"Caricamento cronologia …","hist.err":"Cronologia non disponibile","hist.empty":"Nessuna cronologia ancora salvata – HA raccoglie i valori a ogni interrogazione.","line.watch":"osservata","line.weakest":"più debole","line.selected":"selezionata","leg.all":"tutte le celle","leg.med":"Mediana","leg.med_tower":"Mediana torre","leg.since":"dalle {time}","rp.play":"Riproduci giorno","rp.pause":"Pausa","rp.prev":"Giorno precedente","rp.next":"Giorno successivo","rp.live":"Live","rp.slider":"Istante del giorno","rp.hint":"Scegli un giorno e riproducilo – celle, indicatori e vista dettagliata mostrano allora l'istante scelto.","rp.today":"Oggi","rp.yesterday":"Ieri","rp.today_tip":"oggi fino ad ora","rp.chip_tip":"Scarto fino a {sp} mV · cella più bassa {lo} V","rp.cal":"Calendario: tutti i giorni nell'archivio","rp.loading":"caricamento {day} …","rp.no_data":"Per {day} non ci sono valori delle celle.","rp.err_load":"Giorno non caricabile","cal.prev":"Mese precedente","cal.next":"Mese successivo","cal.tip":"Scarto fino a {sp} mV · cella più bassa {lo} V · stato di carica {a}–{b} %","cal.ok":"Scarto < 200 mV","cal.ha":"solo cronologia HA"},
+  "fr":{"title":"Cellules de batterie","title.towers":{"one":"{n} tour","other":"{n} tours"},"no_data":"aucune donnée","tower":"Tour {t}","src.battery":"batterie","soc.val":"SOC {soc} %","msg.no_cells":"Aucune donnée de cellule – l'intégration byd_hvs est-elle configurée avec « Regrouper les modules » (aggregate_modules) ?","msg.expected":" Des capteurs tels que {id} sont attendus.","msg.error":"Erreur lors de la construction de la carte.","kpi.soc":"SOC","kpi.power":"Puissance","kpi.voltage":"Tension","kpi.spread":"Δ cellules","kpi.min":"cellule basse","kpi.max":"cellule haute","kpi.temp":"Température","kpi.soh":"Santé (SoH)","kpi.energy":"entrée/sortie (kWh)","kpi.eta":"Rendement","pw.idle":"au repos","pw.charge":"charge {p}","pw.discharge":"décharge {p}","watch.label":"Surveillées :","watch.cell":"Cellule {name}","trend.title_short":"Tendance de la cellule la plus faible (minimum journalier)","trend.collecting":"Collecte à partir d'aujourd'hui – l'historique apparaîtra ici après quelques jours.","trend.title":"Tendance de la cellule la plus faible (minimum journalier, mV par rapport à la médiane)","trend.now":"actuel {v} mV","trend.point":"{date} : {v} mV – touchez pour rejouer ce jour","mod.name":"Module {m}","mod.name_tower":"Tour {t} · Module {m}","mod.tip":"Touchez pour les détails : {name}","mi.sum":{"one":"Tension du module = somme de {n} cellule.","other":"Tension du module = somme des {n} cellules."},"mi.soc_src":" SOC {soc} issu du BMS ({src}) – BYD ne fournit pas de SOC par module.","mi.est":" Estimé ≈ {v} % : {why}.","mi.est_none":" Estimation : {why}.","est.rest_only":"uniquement au repos (au moins 10 min sans charge/décharge)","est.rest_unknown":"repos non détectable","est.flat":"entre 10 et 95 %, la tension au repos des cellules LFP est trop plate","est.calc":"{soc} % du BMS {sign} {d} mV ÷ {k} mV/% (tension au repos, significative seulement aux extrémités)","cell.tip":"{name} (cellule {n}) : {v} V · {dev} mV par rapport à la médiane","cell.tip_tower":"{name} (tour {t}, cellule {n}) : {v} V · {dev} mV par rapport à la médiane","cell.bal":" · en cours d'équilibrage","tw.bal":"{n} en équilibrage","tw.no_bal":"aucun équilibrage","bal.show_as":"Afficher l'équilibrage comme","bal.dots":"Points","bal.bars":"Barres","bal.count":{"one":"{n} cellule en cours d'équilibrage","other":"{n} cellules en cours d'équilibrage"},"bal.none":"aucun équilibrage actif","bal.unknown":"Équilibrage inconnu (capteur désactivé)","bal.unknown_tip":"Dans byd_hvs, le capteur « Tower 1 Balancing Status » est désactivé par défaut – activez-le sous Appareils et services","leg.normal":"normale","leg.lower":"≥ {mv} mV en dessous","leg.median":"— Médiane {v} V","age.none":"Mis à jour –","age.s":"Mis à jour il y a {n} s","age.min":"Mis à jour il y a {n} min","age.replay":"Relecture {t}","guide.warn":"{v} V seuil d'alerte","guide.brake":"{v} V début du frein de charge","scale.title":"Échelle des barres de cellules","scale.btn":"⇕ Échelle : {label}","scale.auto":"Auto","scale.day":"Jour","scale.day_range":"Jour {lo}–{hi} V","scale.custom":"Manuelle","scale.lo":"Bas de l'échelle","scale.hi":"Haut de l'échelle","scale.hint_auto":"De juste sous la cellule la plus basse à juste au-dessus de la plus haute : montre les plus petites différences, mais saute avec les valeurs.","scale.hint_day":"Fixée sur la cellule la plus basse et la plus haute du jour rejoué – rien ne saute pendant la relecture.","scale.hint_day_wait":"S'applique dès qu'un jour est rejoué ci-dessus ; d'ici là, comme Auto.","scale.hint_fixed":"Fixe : montre où en est la batterie en valeur absolue. Les différences inférieures à environ 10 mV ne se voient alors plus qu'aux couleurs.","poll.btn":"⏱ Interrogation","poll.btn_cur":"⏱ Interrogation toutes les {s} s","poll.label":"Interroger la batterie toutes les","poll.min_tip":"L'intégration BYD autorise au minimum {min} s","poll.busy":"modification …","poll.saved":"enregistré – l'intégration se recharge (toutes les {s} s)","poll.cur":"actuellement toutes les {s} s","poll.reading":"lecture du réglage …","poll.hint":"Plus court = plus précis, mais plus de charge sur le BMU. Si un enregistreur tourne en parallèle (p. ex. BYD-Logger), les deux se gênent plus facilement avec des intervalles courts ; byd_hvs n'accepte pas moins de {min} s.","poll.err_entry":"Intégration introuvable","poll.err_read":"Réglage illisible","poll.err_low":"{s} s est trop court pour l'intégration","poll.err_save":"non enregistré ({err})","poll.err_unknown":"inconnu","poll.err_saving":"Erreur lors de l'enregistrement","dlg.prev":"module précédent","dlg.next":"module suivant","dlg.close":"Fermer","dlg.cells":"Cellules","dlg.hist24":"Historique 24 h","dlg.hist_day":"Historique {day}","dlg.pick_time":"Choisir l'instant","dlg.now_btn":"Maintenant","dlg.grid":"Vue d'ensemble des cellules","dlg.grid_hint":"toucher = mettre en évidence dans l'historique","dlg.temps":"Températures","dlg.live":"maintenant","dlg.at":"État à {time}","dlg.at_soc":"État à {time} · SOC {soc} %","dlg.no_cells":"Aucune donnée de cellule pour ce module – le capteur {id} ne fournit rien pour le moment.","dlg.median":"Médiane {v} V","dlg.median_tower":"Médiane tour {v} V","dlg.sel_hint":"Touchez une cellule pour les détails","dlg.sel_ext":" · 24 h : min {min} V ({tmin}), max {max} V ({tmax})","dlg.sensors":{"one":"{n} sonde","other":"{n} sondes"},"dk.avg":"Ø tension","dk.vs_all":"vs médiane globale","dk.vs_tower":"vs médiane de la tour","dk.delta":"Δ dans le module","dk.bal":"Équilibrage","dk.bal_n":{"one":"{n} cellule","other":"{n} cellules"},"dk.bal_none":"aucun","dk.mod_v":"Tension du module","dk.soc":"SOC (BMS)","dk.soc_tip":"issu du BMS ({src}) – BYD ne fournit pas de SOC par module","dk.soc_est":"SOC estimé","dcell.tip":"{name} : {v} V · {dev} mV par rapport à la médiane","hist.loading":"Chargement de l'historique …","hist.err":"Historique non disponible","hist.empty":"Aucun historique enregistré pour l'instant – HA collecte les valeurs à chaque interrogation.","line.watch":"surveillée","line.weakest":"la plus faible","line.selected":"sélectionnée","leg.all":"toutes les cellules","leg.med":"Médiane","leg.med_tower":"Médiane tour","leg.since":"depuis {time}","rp.play":"Rejouer un jour","rp.pause":"Pause","rp.prev":"Jour précédent","rp.next":"Jour suivant","rp.live":"Direct","rp.slider":"Moment de la journée","rp.hint":"Choisissez un jour et rejouez-le – les cellules, les indicateurs et la vue détaillée affichent alors l'instant choisi.","rp.today":"Aujourd'hui","rp.yesterday":"Hier","rp.today_tip":"aujourd'hui jusqu'à maintenant","rp.chip_tip":"Écart jusqu'à {sp} mV · cellule la plus basse {lo} V","rp.cal":"Calendrier : tous les jours de l'archive","rp.loading":"chargement de {day} …","rp.no_data":"Aucune valeur de cellule pour {day}.","rp.err_load":"Impossible de charger le jour","cal.prev":"Mois précédent","cal.next":"Mois suivant","cal.tip":"Écart jusqu'à {sp} mV · cellule la plus basse {lo} V · état de charge {a}–{b} %","cal.ok":"Écart < 200 mV","cal.ha":"historique HA uniquement"},
+  "es":{"title":"Celdas de batería","title.towers":{"one":"{n} torre","other":"{n} torres"},"no_data":"sin datos","tower":"Torre {t}","src.battery":"batería","soc.val":"SOC {soc} %","msg.no_cells":"No hay datos de celdas – ¿está configurada la integración byd_hvs con «Agrupar módulos» (aggregate_modules)?","msg.expected":" Se esperan sensores como {id}.","msg.error":"Error al crear la tarjeta.","kpi.soc":"SOC","kpi.power":"Potencia","kpi.voltage":"Tensión","kpi.spread":"Δ celdas","kpi.min":"celda mínima","kpi.max":"celda máxima","kpi.temp":"Temperatura","kpi.soh":"Salud (SoH)","kpi.energy":"entra / sale (kWh)","kpi.eta":"Eficiencia","pw.idle":"en reposo","pw.charge":"cargando {p}","pw.discharge":"descargando {p}","watch.label":"Observadas:","watch.cell":"Celda {name}","trend.title_short":"Tendencia de la celda más débil (mínimo diario)","trend.collecting":"Recopilando desde hoy – en unos días aparecerá aquí la evolución.","trend.title":"Tendencia de la celda más débil (mínimo diario, mV respecto a la mediana)","trend.now":"ahora {v} mV","trend.point":"{date}: {v} mV – toque para reproducir el día","mod.name":"Módulo {m}","mod.name_tower":"Torre {t} · Módulo {m}","mod.tip":"Toque para ver detalles: {name}","mi.sum":{"one":"Tensión del módulo = suma de {n} celda.","other":"Tensión del módulo = suma de las {n} celdas."},"mi.soc_src":" SOC {soc} del BMS ({src}) – BYD no proporciona SOC por módulo.","mi.est":" Estimado ≈ {v} %: {why}.","mi.est_none":" Estimación: {why}.","est.rest_only":"solo en reposo (mín. 10 min sin carga/descarga)","est.rest_unknown":"reposo no detectable","est.flat":"entre el 10 y el 95 % la tensión en reposo de las celdas LFP es demasiado plana","est.calc":"{soc} % del BMS {sign} {d} mV ÷ {k} mV/% (tensión en reposo, solo significativa en los extremos)","cell.tip":"{name} (celda {n}): {v} V · {dev} mV respecto a la mediana","cell.tip_tower":"{name} (torre {t}, celda {n}): {v} V · {dev} mV respecto a la mediana","cell.bal":" · en balanceo","tw.bal":"{n} en balanceo","tw.no_bal":"sin balanceo","bal.show_as":"Mostrar balanceo como","bal.dots":"Puntos","bal.bars":"Barras","bal.count":{"one":"{n} celda en balanceo","other":"{n} celdas en balanceo"},"bal.none":"sin balanceo activo","bal.unknown":"Balanceo desconocido (sensor desactivado)","bal.unknown_tip":"En byd_hvs, el sensor «Tower 1 Balancing Status» está desactivado por defecto – actívelo en Dispositivos y servicios","leg.normal":"normal","leg.lower":"≥ {mv} mV por debajo","leg.median":"— Mediana {v} V","age.none":"Actualizado –","age.s":"Actualizado hace {n} s","age.min":"Actualizado hace {n} min","age.replay":"Reproducción {t}","guide.warn":"{v} V límite de aviso","guide.brake":"{v} V inicio del freno de carga","scale.title":"Escala de las barras de celdas","scale.btn":"⇕ Escala: {label}","scale.auto":"Auto","scale.day":"Día","scale.day_range":"Día {lo}–{hi} V","scale.custom":"Manual","scale.lo":"Límite inferior de la escala","scale.hi":"Límite superior de la escala","scale.hint_auto":"Desde justo debajo de la celda más baja hasta justo encima de la más alta: muestra las diferencias más pequeñas, pero salta con los valores.","scale.hint_day":"Fija en la celda más baja y la más alta del día reproducido – durante la reproducción no salta nada.","scale.hint_day_wait":"Se aplica en cuanto se reproduce un día arriba; hasta entonces, como Auto.","scale.hint_fixed":"Fija: muestra dónde se encuentra la batería en términos absolutos. Las diferencias inferiores a unos 10 mV solo se aprecian entonces por los colores.","poll.btn":"⏱ Consulta","poll.btn_cur":"⏱ Consulta cada {s} s","poll.label":"Consultar la batería cada","poll.min_tip":"La integración BYD permite como mínimo {min} s","poll.busy":"cambiando …","poll.saved":"guardado – la integración se recarga (cada {s} s)","poll.cur":"actualmente cada {s} s","poll.reading":"leyendo ajuste …","poll.hint":"Más corto = más preciso, pero más carga en la BMU. Si además funciona un registrador (p. ej. BYD-Logger), ambos tienden a interferir entre sí con intervalos cortos; byd_hvs no permite menos de {min} s.","poll.err_entry":"Integración no encontrada","poll.err_read":"Ajuste no legible","poll.err_low":"{s} s es demasiado corto para la integración","poll.err_save":"no guardado ({err})","poll.err_unknown":"desconocido","poll.err_saving":"Error al guardar","dlg.prev":"módulo anterior","dlg.next":"módulo siguiente","dlg.close":"Cerrar","dlg.cells":"Celdas","dlg.hist24":"Historial 24 h","dlg.hist_day":"Historial {day}","dlg.pick_time":"Elegir momento","dlg.now_btn":"Ahora","dlg.grid":"Resumen de celdas","dlg.grid_hint":"tocar = resaltar en el historial","dlg.temps":"Temperaturas","dlg.live":"ahora","dlg.at":"A las {time}","dlg.at_soc":"A las {time} · SOC {soc} %","dlg.no_cells":"No hay datos de celdas para este módulo – el sensor {id} no proporciona nada en este momento.","dlg.median":"Mediana {v} V","dlg.median_tower":"Mediana de la torre {v} V","dlg.sel_hint":"Toque una celda para ver detalles","dlg.sel_ext":" · 24 h: mín. {min} V ({tmin}), máx. {max} V ({tmax})","dlg.sensors":{"one":"{n} sensor","other":"{n} sensores"},"dk.avg":"Ø tensión","dk.vs_all":"vs. mediana global","dk.vs_tower":"vs. mediana de la torre","dk.delta":"Δ en el módulo","dk.bal":"Balanceo","dk.bal_n":{"one":"{n} celda","other":"{n} celdas"},"dk.bal_none":"ninguno","dk.mod_v":"Tensión del módulo","dk.soc":"SOC (BMS)","dk.soc_tip":"del BMS ({src}) – BYD no proporciona SOC por módulo","dk.soc_est":"SOC estimado","dcell.tip":"{name}: {v} V · {dev} mV respecto a la mediana","hist.loading":"Cargando historial …","hist.err":"Historial no disponible","hist.empty":"Aún no hay historial guardado – HA recopila los valores en cada consulta.","line.watch":"observada","line.weakest":"más débil","line.selected":"seleccionada","leg.all":"todas las celdas","leg.med":"Mediana","leg.med_tower":"Mediana de la torre","leg.since":"desde las {time}","rp.play":"Reproducir un día","rp.pause":"Pausa","rp.prev":"Día anterior","rp.next":"Día siguiente","rp.live":"En directo","rp.slider":"Momento del día","rp.hint":"Elija un día y reprodúzcalo – las celdas, los indicadores y la vista detallada muestran entonces el momento elegido.","rp.today":"Hoy","rp.yesterday":"Ayer","rp.today_tip":"hoy hasta ahora","rp.chip_tip":"Dispersión hasta {sp} mV · celda más baja {lo} V","rp.cal":"Calendario: todos los días del archivo","rp.loading":"cargando {day} …","rp.no_data":"No hay valores de celdas para {day}.","rp.err_load":"No se pudo cargar el día","cal.prev":"Mes anterior","cal.next":"Mes siguiente","cal.tip":"Dispersión hasta {sp} mV · celda más baja {lo} V · estado de carga {a}–{b} %","cal.ok":"Dispersión < 200 mV","cal.ha":"solo historial de HA"},
+  "pt":{"title":"Células da bateria","title.towers":{"one":"{n} torre","other":"{n} torres"},"no_data":"sem dados","tower":"Torre {t}","src.battery":"bateria","soc.val":"SOC {soc} %","msg.no_cells":"Sem dados das células – a integração byd_hvs está configurada com «Agregar módulos» (aggregate_modules)?","msg.expected":" São esperados sensores como {id}.","msg.error":"Erro ao criar o cartão.","kpi.soc":"SOC","kpi.power":"Potência","kpi.voltage":"Tensão","kpi.spread":"Δ células","kpi.min":"célula mínima","kpi.max":"célula máxima","kpi.temp":"Temperatura","kpi.soh":"Saúde (SoH)","kpi.energy":"entra / sai (kWh)","kpi.eta":"Rendimento","pw.idle":"em repouso","pw.charge":"carrega {p}","pw.discharge":"descarrega {p}","watch.label":"Observadas:","watch.cell":"Célula {name}","trend.title_short":"Tendência da célula mais fraca (mínimo diário)","trend.collecting":"A recolher a partir de hoje – daqui a alguns dias aparece aqui a evolução.","trend.title":"Tendência da célula mais fraca (mínimo diário, mV em relação à mediana)","trend.now":"agora {v} mV","trend.point":"{date}: {v} mV – toque para reproduzir o dia","mod.name":"Módulo {m}","mod.name_tower":"Torre {t} · Módulo {m}","mod.tip":"Toque para ver detalhes: {name}","mi.sum":{"one":"Tensão do módulo = soma de {n} célula.","other":"Tensão do módulo = soma das {n} células."},"mi.soc_src":" SOC {soc} do BMS ({src}) – a BYD não fornece SOC por módulo.","mi.est":" Estimado ≈ {v} %: {why}.","mi.est_none":" Estimativa: {why}.","est.rest_only":"só em repouso (pelo menos 10 min sem carga/descarga)","est.rest_unknown":"repouso não detetável","est.flat":"entre 10 e 95 % a tensão em repouso das células LFP é demasiado plana","est.calc":"{soc} % do BMS {sign} {d} mV ÷ {k} mV/% (tensão em repouso, só significativa nos extremos)","cell.tip":"{name} (célula {n}): {v} V · {dev} mV em relação à mediana","cell.tip_tower":"{name} (torre {t}, célula {n}): {v} V · {dev} mV em relação à mediana","cell.bal":" · em balanceamento","tw.bal":"{n} em balanceamento","tw.no_bal":"sem balanceamento","bal.show_as":"Mostrar balanceamento como","bal.dots":"Pontos","bal.bars":"Barras","bal.count":{"one":"{n} célula em balanceamento","other":"{n} células em balanceamento"},"bal.none":"nenhum balanceamento ativo","bal.unknown":"Balanceamento desconhecido (sensor desligado)","bal.unknown_tip":"Na byd_hvs, o sensor «Tower 1 Balancing Status» está desativado por predefinição – ative-o em Dispositivos e serviços","leg.normal":"normal","leg.lower":"≥ {mv} mV abaixo","leg.median":"— Mediana {v} V","age.none":"Atualizado –","age.s":"Atualizado há {n} s","age.min":"Atualizado há {n} min","age.replay":"Reprodução {t}","guide.warn":"{v} V limite de aviso","guide.brake":"{v} V início do travão de carga","scale.title":"Escala das barras das células","scale.btn":"⇕ Escala: {label}","scale.auto":"Auto","scale.day":"Dia","scale.day_range":"Dia {lo}–{hi} V","scale.custom":"Manual","scale.lo":"Limite inferior da escala","scale.hi":"Limite superior da escala","scale.hint_auto":"Desde pouco abaixo da célula mais baixa até pouco acima da mais alta: mostra as diferenças mais pequenas, mas salta com os valores.","scale.hint_day":"Fixa na célula mais baixa e na mais alta do dia reproduzido – durante a reprodução nada salta.","scale.hint_day_wait":"Aplica-se assim que um dia for reproduzido acima; até lá, como Auto.","scale.hint_fixed":"Fixa: mostra onde a bateria se encontra em termos absolutos. Diferenças abaixo de cerca de 10 mV passam então a ver-se apenas pelas cores.","poll.btn":"⏱ Consulta","poll.btn_cur":"⏱ Consulta a cada {s} s","poll.label":"Consultar a bateria a cada","poll.min_tip":"A integração BYD permite no mínimo {min} s","poll.busy":"a alterar …","poll.saved":"guardado – a integração está a recarregar (a cada {s} s)","poll.cur":"atualmente a cada {s} s","poll.reading":"a ler definição …","poll.hint":"Mais curto = mais preciso, mas mais carga na BMU. Se estiver também a correr um registador (p. ex. BYD-Logger), ambos interferem mais facilmente com intervalos curtos; a byd_hvs não permite menos de {min} s.","poll.err_entry":"Integração não encontrada","poll.err_read":"Definição ilegível","poll.err_low":"{s} s é demasiado curto para a integração","poll.err_save":"não guardado ({err})","poll.err_unknown":"desconhecido","poll.err_saving":"Erro ao guardar","dlg.prev":"módulo anterior","dlg.next":"módulo seguinte","dlg.close":"Fechar","dlg.cells":"Células","dlg.hist24":"Histórico 24 h","dlg.hist_day":"Histórico {day}","dlg.pick_time":"Escolher momento","dlg.now_btn":"Agora","dlg.grid":"Visão geral das células","dlg.grid_hint":"tocar = realçar no histórico","dlg.temps":"Temperaturas","dlg.live":"agora","dlg.at":"Às {time}","dlg.at_soc":"Às {time} · SOC {soc} %","dlg.no_cells":"Sem dados das células para este módulo – o sensor {id} não está a fornecer nada neste momento.","dlg.median":"Mediana {v} V","dlg.median_tower":"Mediana da torre {v} V","dlg.sel_hint":"Toque numa célula para ver detalhes","dlg.sel_ext":" · 24 h: mín. {min} V ({tmin}), máx. {max} V ({tmax})","dlg.sensors":{"one":"{n} sensor","other":"{n} sensores"},"dk.avg":"Ø tensão","dk.vs_all":"vs. mediana global","dk.vs_tower":"vs. mediana da torre","dk.delta":"Δ no módulo","dk.bal":"Balanceamento","dk.bal_n":{"one":"{n} célula","other":"{n} células"},"dk.bal_none":"nenhum","dk.mod_v":"Tensão do módulo","dk.soc":"SOC (BMS)","dk.soc_tip":"do BMS ({src}) – a BYD não fornece SOC por módulo","dk.soc_est":"SOC estimado","dcell.tip":"{name}: {v} V · {dev} mV em relação à mediana","hist.loading":"A carregar histórico …","hist.err":"Histórico indisponível","hist.empty":"Ainda não há histórico guardado – o HA recolhe os valores em cada consulta.","line.watch":"observada","line.weakest":"mais fraca","line.selected":"selecionada","leg.all":"todas as células","leg.med":"Mediana","leg.med_tower":"Mediana da torre","leg.since":"desde as {time}","rp.play":"Reproduzir um dia","rp.pause":"Pausa","rp.prev":"Dia anterior","rp.next":"Dia seguinte","rp.live":"Em direto","rp.slider":"Momento do dia","rp.hint":"Escolha um dia e reproduza-o – as células, os indicadores e a vista detalhada mostram então o momento escolhido.","rp.today":"Hoje","rp.yesterday":"Ontem","rp.today_tip":"hoje até agora","rp.chip_tip":"Dispersão até {sp} mV · célula mais baixa {lo} V","rp.cal":"Calendário: todos os dias do arquivo","rp.loading":"a carregar {day} …","rp.no_data":"Não há valores das células para {day}.","rp.err_load":"Não foi possível carregar o dia","cal.prev":"Mês anterior","cal.next":"Mês seguinte","cal.tip":"Dispersão até {sp} mV · célula mais baixa {lo} V · estado de carga {a}–{b} %","cal.ok":"Dispersão < 200 mV","cal.ha":"só histórico do HA"},
+  "cs":{"title":"Články baterie","title.towers":{"one":"{n} věž","few":"{n} věže","many":"{n} věže","other":"{n} věží"},"no_data":"žádná data","tower":"Věž {t}","src.battery":"baterie","soc.val":"SOC {soc} %","msg.no_cells":"Žádná data článků – je integrace byd_hvs nastavena s volbou „Sloučit moduly“ (aggregate_modules)?","msg.expected":" Očekávají se senzory jako {id}.","msg.error":"Chyba při sestavování karty.","kpi.soc":"SOC","kpi.power":"Výkon","kpi.voltage":"Napětí","kpi.spread":"Δ článků","kpi.min":"nejnižší článek","kpi.max":"nejvyšší článek","kpi.temp":"Teplota","kpi.soh":"Zdraví (SoH)","kpi.energy":"dovnitř / ven (kWh)","kpi.eta":"Účinnost","pw.idle":"v klidu","pw.charge":"nabíjí {p}","pw.discharge":"vybíjí {p}","watch.label":"Sledované:","watch.cell":"Článek {name}","trend.title_short":"Trend nejslabšího článku (denní minimum)","trend.collecting":"Sbírá data od dneška – za několik dní se zde zobrazí průběh.","trend.title":"Trend nejslabšího článku (denní minimum, mV od mediánu)","trend.now":"nyní {v} mV","trend.point":"{date}: {v} mV – klepnutím přehrajete den","mod.name":"Modul {m}","mod.name_tower":"Věž {t} · Modul {m}","mod.tip":"Klepnutím zobrazíte detail: {name}","mi.sum":{"one":"Napětí modulu = součet {n} článku.","few":"Napětí modulu = součet {n} článků.","many":"Napětí modulu = součet {n} článku.","other":"Napětí modulu = součet {n} článků."},"mi.soc_src":" SOC {soc} z BMS ({src}) – BYD neposkytuje SOC pro jednotlivé moduly.","mi.est":" Odhadem ≈ {v} %: {why}.","mi.est_none":" Odhad: {why}.","est.rest_only":"jen v klidu (min. 10 min bez nabíjení/vybíjení)","est.rest_unknown":"klid nelze rozpoznat","est.flat":"mezi 10 a 95 % je klidové napětí LFP příliš ploché","est.calc":"{soc} % z BMS {sign} {d} mV ÷ {k} mV/% (klidové napětí, vypovídá jen na okrajích)","cell.tip":"{name} (článek {n}): {v} V · {dev} mV od mediánu","cell.tip_tower":"{name} (věž {t}, článek {n}): {v} V · {dev} mV od mediánu","cell.bal":" · vyrovnává se","tw.bal":"{n} ve vyrovnávání","tw.no_bal":"bez vyrovnávání","bal.show_as":"Zobrazit vyrovnávání jako","bal.dots":"Tečky","bal.bars":"Pruhy","bal.count":{"one":"{n} článek se vyrovnává","few":"{n} články se vyrovnávají","many":"{n} článku se vyrovnává","other":"{n} článků se vyrovnává"},"bal.none":"žádné vyrovnávání neprobíhá","bal.unknown":"Vyrovnávání neznámé (senzor vypnutý)","bal.unknown_tip":"V byd_hvs je senzor „Tower 1 Balancing Status“ ve výchozím stavu zakázán – povolte jej v Zařízení a služby","leg.normal":"v normě","leg.lower":"≥ {mv} mV níže","leg.median":"— Medián {v} V","age.none":"Aktualizováno –","age.s":"Aktualizováno před {n} s","age.min":"Aktualizováno před {n} min","age.replay":"Přehrávání {t}","guide.warn":"{v} V mez varování","guide.brake":"{v} V start brzdy nabíjení","scale.title":"Měřítko sloupců článků","scale.btn":"⇕ Měřítko: {label}","scale.auto":"Auto","scale.day":"Den","scale.day_range":"Den {lo}–{hi} V","scale.custom":"Vlastní","scale.lo":"Dolní mez měřítka","scale.hi":"Horní mez měřítka","scale.hint_auto":"Od těsně pod nejnižším po těsně nad nejvyšší článek: ukazuje i nejmenší rozdíly, ale skáče s hodnotami.","scale.hint_day":"Pevně na nejnižší a nejvyšší článek přehrávaného dne – při přehrávání nic neskáče.","scale.hint_day_wait":"Platí, jakmile se nahoře přehrává den; do té doby jako Auto.","scale.hint_fixed":"Pevné: ukazuje, kde baterie absolutně stojí. Rozdíly pod asi 10 mV pak poznáte už jen podle barev.","poll.btn":"⏱ Dotazování","poll.btn_cur":"⏱ Dotazování každých {s} s","poll.label":"Dotazovat baterii každých","poll.min_tip":"Integrace BYD povoluje minimálně {min} s","poll.busy":"mění se …","poll.saved":"uloženo – integrace se znovu načítá (každých {s} s)","poll.cur":"aktuálně každých {s} s","poll.reading":"načítám nastavení …","poll.hint":"Kratší = přesnější, ale větší zátěž BMU. Pokud vedle běží ještě logger (např. BYD-Logger), oba se při krátkých intervalech spíše ruší; pod {min} s byd_hvs nepovolí.","poll.err_entry":"Integrace nenalezena","poll.err_read":"Nastavení nelze přečíst","poll.err_low":"{s} s je pro integraci příliš krátké","poll.err_save":"neuloženo ({err})","poll.err_unknown":"neznámé","poll.err_saving":"Chyba při ukládání","dlg.prev":"předchozí modul","dlg.next":"další modul","dlg.close":"Zavřít","dlg.cells":"Články","dlg.hist24":"Historie 24 h","dlg.hist_day":"Historie {day}","dlg.pick_time":"Vybrat okamžik","dlg.now_btn":"Nyní","dlg.grid":"Přehled článků","dlg.grid_hint":"klepnutí = zvýraznit v historii","dlg.temps":"Teploty","dlg.live":"nyní","dlg.at":"Stav v {time}","dlg.at_soc":"Stav v {time} · SOC {soc} %","dlg.no_cells":"Žádná data článků pro tento modul – senzor {id} právě nic nedodává.","dlg.median":"Medián {v} V","dlg.median_tower":"Medián věže {v} V","dlg.sel_hint":"Klepnutím na článek zobrazíte podrobnosti","dlg.sel_ext":" · 24 h: min {min} V ({tmin}), max {max} V ({tmax})","dlg.sensors":{"one":"{n} čidlo","few":"{n} čidla","many":"{n} čidla","other":"{n} čidel"},"dk.avg":"Ø napětí","dk.vs_all":"od mediánu všech článků","dk.vs_tower":"od mediánu věže","dk.delta":"Δ v modulu","dk.bal":"Vyrovnávání","dk.bal_n":{"one":"{n} článek","few":"{n} články","many":"{n} článku","other":"{n} článků"},"dk.bal_none":"žádné","dk.mod_v":"Napětí modulu","dk.soc":"SOC (BMS)","dk.soc_tip":"z BMS ({src}) – BYD neposkytuje SOC pro jednotlivé moduly","dk.soc_est":"Odhad SOC","dcell.tip":"{name}: {v} V · {dev} mV od mediánu","hist.loading":"Načítání historie …","hist.err":"Historie není k dispozici","hist.empty":"Zatím není uložena žádná historie – HA sbírá hodnoty při každém dotazu.","line.watch":"sledovaný","line.weakest":"nejslabší","line.selected":"vybraný","leg.all":"všechny články","leg.med":"Medián","leg.med_tower":"Medián věže","leg.since":"od {time}","rp.play":"Přehrát den","rp.pause":"Pozastavit","rp.prev":"Předchozí den","rp.next":"Následující den","rp.live":"Živě","rp.slider":"Okamžik dne","rp.hint":"Vyberte den a přehrajte jej – články, ukazatele a detailní zobrazení pak ukazují zvolený okamžik.","rp.today":"Dnes","rp.yesterday":"Včera","rp.today_tip":"dnes až dosud","rp.chip_tip":"Rozpětí až {sp} mV · nejnižší článek {lo} V","rp.cal":"Kalendář: všechny dny v archivu","rp.loading":"načítám {day} …","rp.no_data":"Pro {day} nejsou k dispozici žádné hodnoty článků.","rp.err_load":"Den nelze načíst","cal.prev":"Předchozí měsíc","cal.next":"Následující měsíc","cal.tip":"Rozpětí až {sp} mV · nejnižší článek {lo} V · stav nabití {a}–{b} %","cal.ok":"Rozpětí < 200 mV","cal.ha":"jen historie HA"},
+  "pl":{"title":"Ogniwa baterii","title.towers":{"one":"{n} wieża","few":"{n} wieże","many":"{n} wież","other":"{n} wieży"},"no_data":"brak danych","tower":"Wieża {t}","src.battery":"bateria","soc.val":"SOC {soc} %","msg.no_cells":"Brak danych ogniw – czy integracja byd_hvs jest skonfigurowana z opcją „Łącz moduły” (aggregate_modules)?","msg.expected":" Oczekiwane są czujniki takie jak {id}.","msg.error":"Błąd podczas budowania karty.","kpi.soc":"SOC","kpi.power":"Moc","kpi.voltage":"Napięcie","kpi.spread":"Δ ogniw","kpi.min":"najniższe ogniwo","kpi.max":"najwyższe ogniwo","kpi.temp":"Temperatura","kpi.soh":"Zdrowie (SoH)","kpi.energy":"we / wy (kWh)","kpi.eta":"Sprawność","pw.idle":"w spoczynku","pw.charge":"ładuje {p}","pw.discharge":"rozładowuje {p}","watch.label":"Obserwowane:","watch.cell":"Ogniwo {name}","trend.title_short":"Trend najsłabszego ogniwa (minimum dobowe)","trend.collecting":"Zbieranie danych od dziś – po kilku dniach pojawi się tu przebieg.","trend.title":"Trend najsłabszego ogniwa (minimum dobowe, mV względem mediany)","trend.now":"teraz {v} mV","trend.point":"{date}: {v} mV – dotknij, aby odtworzyć dzień","mod.name":"Moduł {m}","mod.name_tower":"Wieża {t} · Moduł {m}","mod.tip":"Dotknij, aby zobaczyć szczegóły: {name}","mi.sum":{"one":"Napięcie modułu = suma {n} ogniwa.","few":"Napięcie modułu = suma {n} ogniw.","many":"Napięcie modułu = suma {n} ogniw.","other":"Napięcie modułu = suma {n} ogniwa."},"mi.soc_src":" SOC {soc} z BMS ({src}) – BYD nie podaje SOC dla poszczególnych modułów.","mi.est":" Szacunkowo ≈ {v} %: {why}.","mi.est_none":" Szacunek: {why}.","est.rest_only":"tylko w spoczynku (min. 10 min bez ładowania/rozładowania)","est.rest_unknown":"nie można rozpoznać spoczynku","est.flat":"między 10 a 95 % napięcie spoczynkowe LFP jest zbyt płaskie","est.calc":"{soc} % z BMS {sign} {d} mV ÷ {k} mV/% (napięcie spoczynkowe, miarodajne tylko na krańcach)","cell.tip":"{name} (ogniwo {n}): {v} V · {dev} mV względem mediany","cell.tip_tower":"{name} (wieża {t}, ogniwo {n}): {v} V · {dev} mV względem mediany","cell.bal":" · balansowane","tw.bal":"balansowanie: {n}","tw.no_bal":"brak balansowania","bal.show_as":"Pokaż balansowanie jako","bal.dots":"Kropki","bal.bars":"Paski","bal.count":{"one":"{n} ogniwo jest balansowane","few":"{n} ogniwa są balansowane","many":"{n} ogniw jest balansowanych","other":"{n} ogniwa jest balansowane"},"bal.none":"brak aktywnego balansowania","bal.unknown":"Balansowanie nieznane (czujnik wyłączony)","bal.unknown_tip":"W byd_hvs czujnik „Tower 1 Balancing Status” jest domyślnie wyłączony – włącz go w Urządzenia oraz usługi","leg.normal":"w normie","leg.lower":"≥ {mv} mV niżej","leg.median":"— Mediana {v} V","age.none":"Aktualizacja –","age.s":"Aktualizacja {n} s temu","age.min":"Aktualizacja {n} min temu","age.replay":"Odtwarzanie {t}","guide.warn":"{v} V próg ostrzegawczy","guide.brake":"{v} V start hamulca ładowania","scale.title":"Skala słupków ogniw","scale.btn":"⇕ Skala: {label}","scale.auto":"Auto","scale.day":"Dzień","scale.day_range":"Dzień {lo}–{hi} V","scale.custom":"Własna","scale.lo":"Dolna granica skali","scale.hi":"Górna granica skali","scale.hint_auto":"Od tuż poniżej najniższego do tuż powyżej najwyższego ogniwa: pokazuje najmniejsze różnice, ale skacze wraz z wartościami.","scale.hint_day":"Stała: od najniższego do najwyższego ogniwa odtwarzanego dnia – podczas odtwarzania nic nie skacze.","scale.hint_day_wait":"Obowiązuje, gdy tylko u góry zostanie odtworzony dzień; do tego czasu jak Auto.","scale.hint_fixed":"Stała: pokazuje, gdzie bateria znajduje się w wartościach bezwzględnych. Różnice poniżej ok. 10 mV widać wtedy już tylko po kolorach.","poll.btn":"⏱ Odpytywanie","poll.btn_cur":"⏱ Odpytywanie co {s} s","poll.label":"Odpytuj baterię co","poll.min_tip":"Integracja BYD pozwala na minimum {min} s","poll.busy":"trwa zmiana …","poll.saved":"zapisano – integracja przeładowuje się (co {s} s)","poll.cur":"obecnie co {s} s","poll.reading":"odczytywanie ustawienia …","poll.hint":"Krócej = dokładniej, ale większe obciążenie BMU. Jeśli równolegle działa jeszcze logger (np. BYD-Logger), przy krótkich odstępach oba łatwiej sobie przeszkadzają; poniżej {min} s byd_hvs nie pozwala.","poll.err_entry":"Nie znaleziono integracji","poll.err_read":"Nie można odczytać ustawienia","poll.err_low":"{s} s to dla integracji za krótko","poll.err_save":"nie zapisano ({err})","poll.err_unknown":"nieznany","poll.err_saving":"Błąd podczas zapisywania","dlg.prev":"poprzedni moduł","dlg.next":"następny moduł","dlg.close":"Zamknij","dlg.cells":"Ogniwa","dlg.hist24":"Historia 24 h","dlg.hist_day":"Historia {day}","dlg.pick_time":"Wybierz moment","dlg.now_btn":"Teraz","dlg.grid":"Przegląd ogniw","dlg.grid_hint":"dotknięcie = wyróżnienie w historii","dlg.temps":"Temperatury","dlg.live":"teraz","dlg.at":"Stan o {time}","dlg.at_soc":"Stan o {time} · SOC {soc} %","dlg.no_cells":"Brak danych ogniw dla tego modułu – czujnik {id} obecnie nic nie dostarcza.","dlg.median":"Mediana {v} V","dlg.median_tower":"Mediana wieży {v} V","dlg.sel_hint":"Dotknij ogniwa, aby zobaczyć szczegóły","dlg.sel_ext":" · 24 h: min. {min} V ({tmin}), maks. {max} V ({tmax})","dlg.sensors":{"one":"{n} czujnik","few":"{n} czujniki","many":"{n} czujników","other":"{n} czujnika"},"dk.avg":"Ø napięcie","dk.vs_all":"względem mediany ogólnej","dk.vs_tower":"względem mediany wieży","dk.delta":"Δ w module","dk.bal":"Balansowanie","dk.bal_n":{"one":"{n} ogniwo","few":"{n} ogniwa","many":"{n} ogniw","other":"{n} ogniwa"},"dk.bal_none":"brak","dk.mod_v":"Napięcie modułu","dk.soc":"SOC (BMS)","dk.soc_tip":"z BMS ({src}) – BYD nie podaje SOC dla poszczególnych modułów","dk.soc_est":"SOC szacowany","dcell.tip":"{name}: {v} V · {dev} mV względem mediany","hist.loading":"Ładowanie historii …","hist.err":"Historia niedostępna","hist.empty":"Brak zapisanej historii – HA zbiera wartości przy każdym odpytaniu.","line.watch":"obserwowane","line.weakest":"najsłabsze","line.selected":"wybrane","leg.all":"wszystkie ogniwa","leg.med":"Mediana","leg.med_tower":"Mediana wieży","leg.since":"od {time}","rp.play":"Odtwórz dzień","rp.pause":"Pauza","rp.prev":"Poprzedni dzień","rp.next":"Następny dzień","rp.live":"Na żywo","rp.slider":"Moment dnia","rp.hint":"Wybierz dzień i odtwórz go – ogniwa, wskaźniki i widok szczegółowy pokażą wtedy wybrany moment.","rp.today":"Dziś","rp.yesterday":"Wczoraj","rp.today_tip":"dziś do teraz","rp.chip_tip":"Rozrzut do {sp} mV · najniższe ogniwo {lo} V","rp.cal":"Kalendarz: wszystkie dni w archiwum","rp.loading":"ładowanie {day} …","rp.no_data":"Brak wartości ogniw dla {day}.","rp.err_load":"Nie można wczytać dnia","cal.prev":"Poprzedni miesiąc","cal.next":"Następny miesiąc","cal.tip":"Rozrzut do {sp} mV · najniższe ogniwo {lo} V · stan naładowania {a}–{b} %","cal.ok":"Rozrzut < 200 mV","cal.ha":"tylko historia HA"},
+  "sl":{"title":"Celice baterije","title.towers":{"one":"{n} stolp","two":"{n} stolpa","few":"{n} stolpi","other":"{n} stolpov"},"no_data":"ni podatkov","tower":"Stolp {t}","src.battery":"baterija","soc.val":"SOC {soc} %","msg.no_cells":"Ni podatkov o celicah – ali je integracija byd_hvs nastavljena z možnostjo „Združi module“ (aggregate_modules)?","msg.expected":" Pričakovani so senzorji, kot je {id}.","msg.error":"Napaka pri gradnji kartice.","kpi.soc":"SOC","kpi.power":"Moč","kpi.voltage":"Napetost","kpi.spread":"Δ celic","kpi.min":"najnižja celica","kpi.max":"najvišja celica","kpi.temp":"Temperatura","kpi.soh":"Zdravje (SoH)","kpi.energy":"noter / ven (kWh)","kpi.eta":"Izkoristek","pw.idle":"miruje","pw.charge":"polni {p}","pw.discharge":"prazni {p}","watch.label":"Opazovane:","watch.cell":"Celica {name}","trend.title_short":"Trend najšibkejše celice (dnevni minimum)","trend.collecting":"Zbira podatke od danes – čez nekaj dni se bo tu prikazal potek.","trend.title":"Trend najšibkejše celice (dnevni minimum, mV glede na mediano)","trend.now":"zdaj {v} mV","trend.point":"{date}: {v} mV – tapnite za predvajanje dneva","mod.name":"Modul {m}","mod.name_tower":"Stolp {t} · Modul {m}","mod.tip":"Tapnite za podrobnosti: {name}","mi.sum":{"one":"Napetost modula = vsota {n} celice.","two":"Napetost modula = vsota {n} celic.","few":"Napetost modula = vsota {n} celic.","other":"Napetost modula = vsota {n} celic."},"mi.soc_src":" SOC {soc} iz BMS ({src}) – BYD ne posreduje SOC za posamezne module.","mi.est":" Ocena ≈ {v} %: {why}.","mi.est_none":" Ocena: {why}.","est.rest_only":"samo v mirovanju (vsaj 10 min brez polnjenja/praznjenja)","est.rest_unknown":"mirovanja ni mogoče prepoznati","est.flat":"med 10 in 95 % je napetost LFP v mirovanju preveč ploska","est.calc":"{soc} % iz BMS {sign} {d} mV ÷ {k} mV/% (napetost v mirovanju, smiselna le na obeh koncih)","cell.tip":"{name} (celica {n}): {v} V · {dev} mV glede na mediano","cell.tip_tower":"{name} (stolp {t}, celica {n}): {v} V · {dev} mV glede na mediano","cell.bal":" · uravnotežuje se","tw.bal":"uravnoteženje: {n}","tw.no_bal":"brez uravnoteženja","bal.show_as":"Prikaži uravnoteženje kot","bal.dots":"Pike","bal.bars":"Stolpci","bal.count":{"one":"{n} celica se uravnotežuje","two":"{n} celici se uravnotežujeta","few":"{n} celice se uravnotežujejo","other":"{n} celic se uravnotežuje"},"bal.none":"uravnoteženje ni aktivno","bal.unknown":"Uravnoteženje neznano (senzor izklopljen)","bal.unknown_tip":"V byd_hvs je senzor „Tower 1 Balancing Status“ privzeto onemogočen – omogočite ga v Naprave in storitve","leg.normal":"normalno","leg.lower":"≥ {mv} mV nižje","leg.median":"— Mediana {v} V","age.none":"Posodobljeno –","age.s":"Posodobljeno pred {n} s","age.min":"Posodobljeno pred {n} min","age.replay":"Predvajanje {t}","guide.warn":"{v} V meja opozorila","guide.brake":"{v} V začetek zavore polnjenja","scale.title":"Merilo stolpcev celic","scale.btn":"⇕ Merilo: {label}","scale.auto":"Auto","scale.day":"Dan","scale.day_range":"Dan {lo}–{hi} V","scale.custom":"Lastno","scale.lo":"Spodnja meja merila","scale.hi":"Zgornja meja merila","scale.hint_auto":"Od tik pod najnižjo do tik nad najvišjo celico: pokaže najmanjše razlike, a skače z vrednostmi.","scale.hint_day":"Fiksno na najnižjo in najvišjo celico predvajanega dneva – med predvajanjem nič ne skače.","scale.hint_day_wait":"Velja, ko se zgoraj predvaja dan; do takrat kot Auto.","scale.hint_fixed":"Fiksno: pokaže, kje je baterija v absolutnem smislu. Razlike pod približno 10 mV se takrat vidijo le še po barvah.","poll.btn":"⏱ Poizvedovanje","poll.btn_cur":"⏱ Poizvedovanje vsakih {s} s","poll.label":"Poizvedba baterije vsakih","poll.min_tip":"Integracija BYD dovoli najmanj {min} s","poll.busy":"spreminjanje …","poll.saved":"shranjeno – integracija se znova nalaga (vsakih {s} s)","poll.cur":"trenutno vsakih {s} s","poll.reading":"branje nastavitve …","poll.hint":"Krajše = natančneje, a večja obremenitev BMU. Če vzporedno teče še logger (npr. BYD-Logger), se pri kratkih intervalih oba lažje motita; pod {min} s byd_hvs ne dovoli.","poll.err_entry":"Integracije ni mogoče najti","poll.err_read":"Nastavitve ni mogoče prebrati","poll.err_low":"{s} s je za integracijo prekratko","poll.err_save":"ni shranjeno ({err})","poll.err_unknown":"neznano","poll.err_saving":"Napaka pri shranjevanju","dlg.prev":"prejšnji modul","dlg.next":"naslednji modul","dlg.close":"Zapri","dlg.cells":"Celice","dlg.hist24":"Zgodovina 24 h","dlg.hist_day":"Zgodovina {day}","dlg.pick_time":"Izberi trenutek","dlg.now_btn":"Zdaj","dlg.grid":"Pregled celic","dlg.grid_hint":"dotik = poudarek v zgodovini","dlg.temps":"Temperature","dlg.live":"zdaj","dlg.at":"Stanje ob {time}","dlg.at_soc":"Stanje ob {time} · SOC {soc} %","dlg.no_cells":"Ni podatkov o celicah za ta modul – senzor {id} trenutno ne posreduje ničesar.","dlg.median":"Mediana {v} V","dlg.median_tower":"Mediana stolpa {v} V","dlg.sel_hint":"Tapnite celico za podrobnosti","dlg.sel_ext":" · 24 h: min. {min} V ({tmin}), maks. {max} V ({tmax})","dlg.sensors":{"one":"{n} tipalo","two":"{n} tipali","few":"{n} tipala","other":"{n} tipal"},"dk.avg":"Ø napetost","dk.vs_all":"glede na mediano vseh celic","dk.vs_tower":"glede na mediano stolpa","dk.delta":"Δ v modulu","dk.bal":"Uravnoteženje","dk.bal_n":{"one":"{n} celica","two":"{n} celici","few":"{n} celice","other":"{n} celic"},"dk.bal_none":"brez","dk.mod_v":"Napetost modula","dk.soc":"SOC (BMS)","dk.soc_tip":"iz BMS ({src}) – BYD ne posreduje SOC za posamezne module","dk.soc_est":"Ocenjeni SOC","dcell.tip":"{name}: {v} V · {dev} mV glede na mediano","hist.loading":"Nalaganje zgodovine …","hist.err":"Zgodovina ni na voljo","hist.empty":"Zgodovina še ni shranjena – HA zbira vrednosti ob vsaki poizvedbi.","line.watch":"opazovana","line.weakest":"najšibkejša","line.selected":"izbrana","leg.all":"vse celice","leg.med":"Mediana","leg.med_tower":"Mediana stolpa","leg.since":"od {time}","rp.play":"Predvajaj dan","rp.pause":"Premor","rp.prev":"Prejšnji dan","rp.next":"Naslednji dan","rp.live":"V živo","rp.slider":"Trenutek v dnevu","rp.hint":"Izberite dan in ga predvajajte – celice, kazalniki in podroben pogled nato prikažejo izbrani trenutek.","rp.today":"Danes","rp.yesterday":"Včeraj","rp.today_tip":"danes do zdaj","rp.chip_tip":"Razpon do {sp} mV · najnižja celica {lo} V","rp.cal":"Koledar: vsi dnevi v arhivu","rp.loading":"nalaganje {day} …","rp.no_data":"Za {day} ni vrednosti celic.","rp.err_load":"Dneva ni mogoče naložiti","cal.prev":"Prejšnji mesec","cal.next":"Naslednji mesec","cal.tip":"Razpon do {sp} mV · najnižja celica {lo} V · stanje napolnjenosti {a}–{b} %","cal.ok":"Razpon < 200 mV","cal.ha":"samo zgodovina HA"},
+  "hr":{"title":"Ćelije baterije","title.towers":{"one":"{n} toranj","few":"{n} tornja","other":"{n} tornjeva"},"no_data":"nema podataka","tower":"Toranj {t}","src.battery":"baterija","soc.val":"SOC {soc} %","msg.no_cells":"Nema podataka o ćelijama – je li integracija byd_hvs postavljena s opcijom „Objedini module” (aggregate_modules)?","msg.expected":" Očekuju se senzori poput {id}.","msg.error":"Pogreška pri izradi kartice.","kpi.soc":"SOC","kpi.power":"Snaga","kpi.voltage":"Napon","kpi.spread":"Δ ćelija","kpi.min":"najniža ćelija","kpi.max":"najviša ćelija","kpi.temp":"Temperatura","kpi.soh":"Zdravlje (SoH)","kpi.energy":"unutra / van (kWh)","kpi.eta":"Učinkovitost","pw.idle":"miruje","pw.charge":"puni {p}","pw.discharge":"prazni {p}","watch.label":"Praćene:","watch.cell":"Ćelija {name}","trend.title_short":"Trend najslabije ćelije (dnevni minimum)","trend.collecting":"Prikuplja podatke od danas – za nekoliko dana ovdje će se pojaviti tijek.","trend.title":"Trend najslabije ćelije (dnevni minimum, mV u odnosu na medijan)","trend.now":"sada {v} mV","trend.point":"{date}: {v} mV – dodirnite za reprodukciju dana","mod.name":"Modul {m}","mod.name_tower":"Toranj {t} · Modul {m}","mod.tip":"Dodirnite za detalje: {name}","mi.sum":{"one":"Napon modula = zbroj {n} ćelije.","few":"Napon modula = zbroj {n} ćelije.","other":"Napon modula = zbroj {n} ćelija."},"mi.soc_src":" SOC {soc} iz BMS-a ({src}) – BYD ne daje SOC za pojedine module.","mi.est":" Procjena ≈ {v} %: {why}.","mi.est_none":" Procjena: {why}.","est.rest_only":"samo u mirovanju (najmanje 10 min bez punjenja/pražnjenja)","est.rest_unknown":"mirovanje nije prepoznatljivo","est.flat":"između 10 i 95 % napon mirovanja LFP-a je previše ravan","est.calc":"{soc} % iz BMS-a {sign} {d} mV ÷ {k} mV/% (napon mirovanja, mjerodavan samo na krajevima)","cell.tip":"{name} (ćelija {n}): {v} V · {dev} mV u odnosu na medijan","cell.tip_tower":"{name} (toranj {t}, ćelija {n}): {v} V · {dev} mV u odnosu na medijan","cell.bal":" · balansira se","tw.bal":"balansiranje: {n}","tw.no_bal":"bez balansiranja","bal.show_as":"Prikaži balansiranje kao","bal.dots":"Točke","bal.bars":"Stupci","bal.count":{"one":"{n} ćelija se balansira","few":"{n} ćelije se balansiraju","other":"{n} ćelija se balansira"},"bal.none":"nema aktivnog balansiranja","bal.unknown":"Balansiranje nepoznato (senzor isključen)","bal.unknown_tip":"U byd_hvs je senzor „Tower 1 Balancing Status” prema zadanim postavkama onemogućen – omogućite ga pod Uređaji i usluge","leg.normal":"normalno","leg.lower":"≥ {mv} mV niže","leg.median":"— Medijan {v} V","age.none":"Ažurirano –","age.s":"Ažurirano prije {n} s","age.min":"Ažurirano prije {n} min","age.replay":"Reprodukcija {t}","guide.warn":"{v} V granica upozorenja","guide.brake":"{v} V početak kočnice punjenja","scale.title":"Skala stupaca ćelija","scale.btn":"⇕ Skala: {label}","scale.auto":"Auto","scale.day":"Dan","scale.day_range":"Dan {lo}–{hi} V","scale.custom":"Vlastita","scale.lo":"Donja granica skale","scale.hi":"Gornja granica skale","scale.hint_auto":"Od malo ispod najniže do malo iznad najviše ćelije: prikazuje i najmanje razlike, ali skače s vrijednostima.","scale.hint_day":"Fiksno na najnižu i najvišu ćeliju reproduciranog dana – tijekom reprodukcije ništa ne skače.","scale.hint_day_wait":"Vrijedi čim se gore reproducira dan; do tada kao Auto.","scale.hint_fixed":"Fiksno: prikazuje gdje je baterija u apsolutnom smislu. Razlike ispod otprilike 10 mV tada se vide samo po bojama.","poll.btn":"⏱ Očitavanje","poll.btn_cur":"⏱ Očitavanje svakih {s} s","poll.label":"Očitavanje baterije svakih","poll.min_tip":"Integracija BYD dopušta najmanje {min} s","poll.busy":"mijenja se …","poll.saved":"spremljeno – integracija se ponovno učitava (svakih {s} s)","poll.cur":"trenutačno svakih {s} s","poll.reading":"čitanje postavke …","poll.hint":"Kraće = točnije, ali veće opterećenje BMU-a. Ako usporedno radi još neki logger (npr. BYD-Logger), oba se pri kratkim intervalima lakše ometaju; ispod {min} s byd_hvs ne dopušta.","poll.err_entry":"Integracija nije pronađena","poll.err_read":"Postavka nije čitljiva","poll.err_low":"{s} s prekratko je za integraciju","poll.err_save":"nije spremljeno ({err})","poll.err_unknown":"nepoznato","poll.err_saving":"Pogreška pri spremanju","dlg.prev":"prethodni modul","dlg.next":"sljedeći modul","dlg.close":"Zatvori","dlg.cells":"Ćelije","dlg.hist24":"Povijest 24 h","dlg.hist_day":"Povijest {day}","dlg.pick_time":"Odaberi trenutak","dlg.now_btn":"Sada","dlg.grid":"Pregled ćelija","dlg.grid_hint":"dodir = isticanje u povijesti","dlg.temps":"Temperature","dlg.live":"sada","dlg.at":"Stanje u {time}","dlg.at_soc":"Stanje u {time} · SOC {soc} %","dlg.no_cells":"Nema podataka o ćelijama za ovaj modul – senzor {id} trenutačno ništa ne isporučuje.","dlg.median":"Medijan {v} V","dlg.median_tower":"Medijan tornja {v} V","dlg.sel_hint":"Dodirnite ćeliju za detalje","dlg.sel_ext":" · 24 h: min. {min} V ({tmin}), maks. {max} V ({tmax})","dlg.sensors":{"one":"{n} senzor","few":"{n} senzora","other":"{n} senzora"},"dk.avg":"Ø napon","dk.vs_all":"prema medijanu svih ćelija","dk.vs_tower":"prema medijanu tornja","dk.delta":"Δ u modulu","dk.bal":"Balansiranje","dk.bal_n":{"one":"{n} ćelija","few":"{n} ćelije","other":"{n} ćelija"},"dk.bal_none":"nema","dk.mod_v":"Napon modula","dk.soc":"SOC (BMS)","dk.soc_tip":"iz BMS-a ({src}) – BYD ne daje SOC za pojedine module","dk.soc_est":"Procijenjeni SOC","dcell.tip":"{name}: {v} V · {dev} mV u odnosu na medijan","hist.loading":"Učitavanje povijesti …","hist.err":"Povijest nije dostupna","hist.empty":"Još nema spremljene povijesti – HA prikuplja vrijednosti pri svakom očitavanju.","line.watch":"praćena","line.weakest":"najslabija","line.selected":"odabrana","leg.all":"sve ćelije","leg.med":"Medijan","leg.med_tower":"Medijan tornja","leg.since":"od {time}","rp.play":"Reproduciraj dan","rp.pause":"Pauza","rp.prev":"Prethodni dan","rp.next":"Sljedeći dan","rp.live":"Uživo","rp.slider":"Trenutak u danu","rp.hint":"Odaberite dan i reproducirajte ga – ćelije, pokazatelji i detaljni prikaz tada prikazuju odabrani trenutak.","rp.today":"Danas","rp.yesterday":"Jučer","rp.today_tip":"danas do sada","rp.chip_tip":"Raspon do {sp} mV · najniža ćelija {lo} V","rp.cal":"Kalendar: svi dani u arhivi","rp.loading":"učitavanje {day} …","rp.no_data":"Za {day} nema vrijednosti ćelija.","rp.err_load":"Dan se ne može učitati","cal.prev":"Prethodni mjesec","cal.next":"Sljedeći mjesec","cal.tip":"Raspon do {sp} mV · najniža ćelija {lo} V · stanje napunjenosti {a}–{b} %","cal.ok":"Raspon < 200 mV","cal.ha":"samo povijest HA"},
+  "sk":{"title":"Články batérie","title.towers":{"one":"{n} veža","few":"{n} veže","many":"{n} veže","other":"{n} veží"},"no_data":"žiadne údaje","tower":"Veža {t}","src.battery":"batéria","soc.val":"SOC {soc} %","msg.no_cells":"Žiadne údaje článkov – je integrácia byd_hvs nastavená s voľbou „Zlúčiť moduly“ (aggregate_modules)?","msg.expected":" Očakávajú sa senzory ako {id}.","msg.error":"Chyba pri zostavovaní karty.","kpi.soc":"SOC","kpi.power":"Výkon","kpi.voltage":"Napätie","kpi.spread":"Δ článkov","kpi.min":"najnižší článok","kpi.max":"najvyšší článok","kpi.temp":"Teplota","kpi.soh":"Zdravie (SoH)","kpi.energy":"dnu / von (kWh)","kpi.eta":"Účinnosť","pw.idle":"v pokoji","pw.charge":"nabíja {p}","pw.discharge":"vybíja {p}","watch.label":"Sledované:","watch.cell":"Článok {name}","trend.title_short":"Trend najslabšieho článku (denné minimum)","trend.collecting":"Zbiera údaje od dnešného dňa – o niekoľko dní sa tu zobrazí priebeh.","trend.title":"Trend najslabšieho článku (denné minimum, mV od mediánu)","trend.now":"teraz {v} mV","trend.point":"{date}: {v} mV – ťuknutím prehráte deň","mod.name":"Modul {m}","mod.name_tower":"Veža {t} · Modul {m}","mod.tip":"Ťuknutím zobrazíte detail: {name}","mi.sum":{"one":"Napätie modulu = súčet {n} článku.","few":"Napätie modulu = súčet {n} článkov.","many":"Napätie modulu = súčet {n} článku.","other":"Napätie modulu = súčet {n} článkov."},"mi.soc_src":" SOC {soc} z BMS ({src}) – BYD neposkytuje SOC pre jednotlivé moduly.","mi.est":" Odhadom ≈ {v} %: {why}.","mi.est_none":" Odhad: {why}.","est.rest_only":"len v pokoji (min. 10 min bez nabíjania/vybíjania)","est.rest_unknown":"pokoj nie je rozpoznateľný","est.flat":"medzi 10 a 95 % je pokojové napätie LFP príliš ploché","est.calc":"{soc} % z BMS {sign} {d} mV ÷ {k} mV/% (pokojové napätie, vypovedá len na okrajoch)","cell.tip":"{name} (článok {n}): {v} V · {dev} mV od mediánu","cell.tip_tower":"{name} (veža {t}, článok {n}): {v} V · {dev} mV od mediánu","cell.bal":" · vyrovnáva sa","tw.bal":"{n} vo vyrovnávaní","tw.no_bal":"bez vyrovnávania","bal.show_as":"Zobraziť vyrovnávanie ako","bal.dots":"Bodky","bal.bars":"Pruhy","bal.count":{"one":"{n} článok sa vyrovnáva","few":"{n} články sa vyrovnávajú","many":"{n} článku sa vyrovnáva","other":"{n} článkov sa vyrovnáva"},"bal.none":"žiadne vyrovnávanie neprebieha","bal.unknown":"Vyrovnávanie neznáme (senzor vypnutý)","bal.unknown_tip":"V byd_hvs je senzor „Tower 1 Balancing Status“ predvolene zakázaný – povoľte ho v Zariadenia a služby","leg.normal":"v norme","leg.lower":"≥ {mv} mV nižšie","leg.median":"— Medián {v} V","age.none":"Aktualizované –","age.s":"Aktualizované pred {n} s","age.min":"Aktualizované pred {n} min","age.replay":"Prehrávanie {t}","guide.warn":"{v} V hranica varovania","guide.brake":"{v} V štart brzdy nabíjania","scale.title":"Mierka stĺpcov článkov","scale.btn":"⇕ Mierka: {label}","scale.auto":"Auto","scale.day":"Deň","scale.day_range":"Deň {lo}–{hi} V","scale.custom":"Vlastná","scale.lo":"Dolná hranica mierky","scale.hi":"Horná hranica mierky","scale.hint_auto":"Od tesne pod najnižším po tesne nad najvyšší článok: ukazuje aj najmenšie rozdiely, ale skáče s hodnotami.","scale.hint_day":"Pevne na najnižší a najvyšší článok prehrávaného dňa – pri prehrávaní nič neskáče.","scale.hint_day_wait":"Platí, hneď ako sa hore prehráva deň; dovtedy ako Auto.","scale.hint_fixed":"Pevná: ukazuje, kde batéria absolútne stojí. Rozdiely pod asi 10 mV potom spoznáte už len podľa farieb.","poll.btn":"⏱ Dopytovanie","poll.btn_cur":"⏱ Dopytovanie každých {s} s","poll.label":"Dopytovať batériu každých","poll.min_tip":"Integrácia BYD povoľuje minimálne {min} s","poll.busy":"mení sa …","poll.saved":"uložené – integrácia sa znova načítava (každých {s} s)","poll.cur":"aktuálne každých {s} s","poll.reading":"načítavam nastavenie …","poll.hint":"Kratšie = presnejšie, ale väčšia záťaž BMU. Ak popri tom beží ešte logger (napr. BYD-Logger), pri krátkych intervaloch sa oba skôr rušia; pod {min} s byd_hvs nepovolí.","poll.err_entry":"Integrácia sa nenašla","poll.err_read":"Nastavenie nie je čitateľné","poll.err_low":"{s} s je pre integráciu príliš krátke","poll.err_save":"neuložené ({err})","poll.err_unknown":"neznáme","poll.err_saving":"Chyba pri ukladaní","dlg.prev":"predchádzajúci modul","dlg.next":"ďalší modul","dlg.close":"Zavrieť","dlg.cells":"Články","dlg.hist24":"História 24 h","dlg.hist_day":"História {day}","dlg.pick_time":"Vybrať okamih","dlg.now_btn":"Teraz","dlg.grid":"Prehľad článkov","dlg.grid_hint":"ťuknutie = zvýrazniť v histórii","dlg.temps":"Teploty","dlg.live":"teraz","dlg.at":"Stav o {time}","dlg.at_soc":"Stav o {time} · SOC {soc} %","dlg.no_cells":"Žiadne údaje článkov pre tento modul – senzor {id} práve nič nedodáva.","dlg.median":"Medián {v} V","dlg.median_tower":"Medián veže {v} V","dlg.sel_hint":"Ťuknutím na článok zobrazíte podrobnosti","dlg.sel_ext":" · 24 h: min {min} V ({tmin}), max {max} V ({tmax})","dlg.sensors":{"one":"{n} snímač","few":"{n} snímače","many":"{n} snímača","other":"{n} snímačov"},"dk.avg":"Ø napätie","dk.vs_all":"od mediánu všetkých článkov","dk.vs_tower":"od mediánu veže","dk.delta":"Δ v module","dk.bal":"Vyrovnávanie","dk.bal_n":{"one":"{n} článok","few":"{n} články","many":"{n} článku","other":"{n} článkov"},"dk.bal_none":"žiadne","dk.mod_v":"Napätie modulu","dk.soc":"SOC (BMS)","dk.soc_tip":"z BMS ({src}) – BYD neposkytuje SOC pre jednotlivé moduly","dk.soc_est":"Odhad SOC","dcell.tip":"{name}: {v} V · {dev} mV od mediánu","hist.loading":"Načítava sa história …","hist.err":"História nie je k dispozícii","hist.empty":"Zatiaľ nie je uložená žiadna história – HA zbiera hodnoty pri každom dopyte.","line.watch":"sledovaný","line.weakest":"najslabší","line.selected":"vybraný","leg.all":"všetky články","leg.med":"Medián","leg.med_tower":"Medián veže","leg.since":"od {time}","rp.play":"Prehrať deň","rp.pause":"Pozastaviť","rp.prev":"Predchádzajúci deň","rp.next":"Nasledujúci deň","rp.live":"Naživo","rp.slider":"Okamih dňa","rp.hint":"Vyberte deň a prehrajte ho – články, ukazovatele a detailné zobrazenie potom ukazujú zvolený okamih.","rp.today":"Dnes","rp.yesterday":"Včera","rp.today_tip":"dnes doteraz","rp.chip_tip":"Rozpätie do {sp} mV · najnižší článok {lo} V","rp.cal":"Kalendár: všetky dni v archíve","rp.loading":"načítavam {day} …","rp.no_data":"Pre {day} nie sú k dispozícii žiadne hodnoty článkov.","rp.err_load":"Deň sa nedá načítať","cal.prev":"Predchádzajúci mesiac","cal.next":"Nasledujúci mesiac","cal.tip":"Rozpätie do {sp} mV · najnižší článok {lo} V · stav nabitia {a}–{b} %","cal.ok":"Rozpätie < 200 mV","cal.ha":"len história HA"},
+  "nl":{"title":"Batterijcellen","title.towers":{"one":"{n} toren","other":"{n} torens"},"no_data":"geen gegevens","tower":"Toren {t}","src.battery":"batterij","soc.val":"SOC {soc} %","msg.no_cells":"Geen celgegevens – is de integratie byd_hvs ingesteld met “Modules samenvoegen” (aggregate_modules)?","msg.expected":" Verwacht worden sensoren zoals {id}.","msg.error":"Fout bij het opbouwen van de kaart.","kpi.soc":"SOC","kpi.power":"Vermogen","kpi.voltage":"Spanning","kpi.spread":"Δ cellen","kpi.min":"laagste cel","kpi.max":"hoogste cel","kpi.temp":"Temperatuur","kpi.soh":"Gezondheid","kpi.energy":"in / uit (kWh)","kpi.eta":"Rendement","pw.idle":"in rust","pw.charge":"laadt {p}","pw.discharge":"ontlaadt {p}","watch.label":"Gevolgd:","watch.cell":"Cel {name}","trend.title_short":"Trend zwakste cel (dagminimum)","trend.collecting":"Verzamelt vanaf vandaag – na een paar dagen verschijnt hier het verloop.","trend.title":"Trend zwakste cel (dagminimum, mV t.o.v. mediaan)","trend.now":"nu {v} mV","trend.point":"{date}: {v} mV – tik om de dag af te spelen","mod.name":"Module {m}","mod.name_tower":"Toren {t} · Module {m}","mod.tip":"Tik voor details: {name}","mi.sum":{"one":"Modulespanning = som van {n} cel.","other":"Modulespanning = som van de {n} cellen."},"mi.soc_src":" SOC {soc} van het BMS ({src}) – BYD levert geen SOC per module.","mi.est":" Geschat ≈ {v} %: {why}.","mi.est_none":" Schatting: {why}.","est.rest_only":"alleen in rust (min. 10 min zonder laden/ontladen)","est.rest_unknown":"rust niet herkenbaar","est.flat":"tussen 10 en 95 % is de rustspanning van LFP te vlak","est.calc":"{soc} % van het BMS {sign} {d} mV ÷ {k} mV/% (rustspanning, alleen aan de uiteinden zinvol)","cell.tip":"{name} (cel {n}): {v} V · {dev} mV t.o.v. mediaan","cell.tip_tower":"{name} (toren {t}, cel {n}): {v} V · {dev} mV t.o.v. mediaan","cell.bal":" · wordt gebalanceerd","tw.bal":"{n} aan het balanceren","tw.no_bal":"geen balancering","bal.show_as":"Balancering tonen als","bal.dots":"Punten","bal.bars":"Balken","bal.count":{"one":"{n} cel wordt gebalanceerd","other":"{n} cellen worden gebalanceerd"},"bal.none":"geen balancering actief","bal.unknown":"Balancering onbekend (sensor uit)","bal.unknown_tip":"In byd_hvs is de sensor “Tower 1 Balancing Status” standaard uitgeschakeld – schakel hem in onder Apparaten en diensten","leg.normal":"normaal","leg.lower":"≥ {mv} mV lager","leg.median":"— Mediaan {v} V","age.none":"Bijgewerkt –","age.s":"Bijgewerkt {n} s geleden","age.min":"Bijgewerkt {n} min geleden","age.replay":"Weergave {t}","guide.warn":"{v} V waarschuwingsgrens","guide.brake":"{v} V start laadrem","scale.title":"Schaal van de celbalken","scale.btn":"⇕ Schaal: {label}","scale.auto":"Auto","scale.day":"Dag","scale.day_range":"Dag {lo}–{hi} V","scale.custom":"Eigen","scale.lo":"Schaal onderkant","scale.hi":"Schaal bovenkant","scale.hint_auto":"Van net onder de laagste tot net boven de hoogste cel: toont de kleinste verschillen, maar springt mee met de waarden.","scale.hint_day":"Vast op de laagste en hoogste cel van de afgespeelde dag – tijdens het afspelen springt er niets.","scale.hint_day_wait":"Geldt zodra er bovenaan een dag wordt afgespeeld; tot dan zoals Auto.","scale.hint_fixed":"Vast: toont waar de batterij absoluut staat. Verschillen onder ongeveer 10 mV zijn dan alleen nog aan de kleuren te zien.","poll.btn":"⏱ Uitlezen","poll.btn_cur":"⏱ Uitlezen elke {s} s","poll.label":"Batterij uitlezen elke","poll.min_tip":"De BYD-integratie staat minimaal {min} s toe","poll.busy":"wordt gewijzigd …","poll.saved":"opgeslagen – de integratie wordt herladen (elke {s} s)","poll.cur":"momenteel elke {s} s","poll.reading":"instelling lezen …","poll.hint":"Korter = nauwkeuriger, maar meer belasting van de BMU. Draait er daarnaast nog een logger (bijv. BYD-Logger), dan storen beide elkaar eerder bij korte intervallen; onder {min} s staat byd_hvs niet toe.","poll.err_entry":"Integratie niet gevonden","poll.err_read":"Instelling niet leesbaar","poll.err_low":"{s} s is te kort voor de integratie","poll.err_save":"niet opgeslagen ({err})","poll.err_unknown":"onbekend","poll.err_saving":"Fout bij het opslaan","dlg.prev":"vorige module","dlg.next":"volgende module","dlg.close":"Sluiten","dlg.cells":"Cellen","dlg.hist24":"Geschiedenis 24 h","dlg.hist_day":"Geschiedenis {day}","dlg.pick_time":"Tijdstip kiezen","dlg.now_btn":"Nu","dlg.grid":"Celoverzicht","dlg.grid_hint":"tikken = markeren in geschiedenis","dlg.temps":"Temperaturen","dlg.live":"nu","dlg.at":"Stand {time}","dlg.at_soc":"Stand {time} · SOC {soc} %","dlg.no_cells":"Geen celgegevens voor deze module – de sensor {id} levert momenteel niets.","dlg.median":"Mediaan {v} V","dlg.median_tower":"Mediaan toren {v} V","dlg.sel_hint":"Tik op een cel voor details","dlg.sel_ext":" · 24 h: min {min} V ({tmin}), max {max} V ({tmax})","dlg.sensors":{"one":"{n} sensor","other":"{n} sensoren"},"dk.avg":"Ø spanning","dk.vs_all":"t.o.v. mediaan alle cellen","dk.vs_tower":"t.o.v. mediaan toren","dk.delta":"Δ in module","dk.bal":"Balancering","dk.bal_n":{"one":"{n} cel","other":"{n} cellen"},"dk.bal_none":"geen","dk.mod_v":"Modulespanning","dk.soc":"SOC (BMS)","dk.soc_tip":"van het BMS ({src}) – BYD levert geen SOC per module","dk.soc_est":"SOC geschat","dcell.tip":"{name}: {v} V · {dev} mV t.o.v. mediaan","hist.loading":"Geschiedenis wordt geladen …","hist.err":"Geschiedenis niet beschikbaar","hist.empty":"Nog geen geschiedenis opgeslagen – HA verzamelt de waarden bij elke uitlezing.","line.watch":"gevolgd","line.weakest":"zwakste","line.selected":"geselecteerd","leg.all":"alle cellen","leg.med":"Mediaan","leg.med_tower":"Mediaan toren","leg.since":"sinds {time}","rp.play":"Dag afspelen","rp.pause":"Pauzeren","rp.prev":"Vorige dag","rp.next":"Volgende dag","rp.live":"Live","rp.slider":"Tijdstip op de dag","rp.hint":"Kies een dag en speel hem af – cellen, kerncijfers en detailweergave tonen dan het gekozen tijdstip.","rp.today":"Vandaag","rp.yesterday":"Gisteren","rp.today_tip":"vandaag tot nu","rp.chip_tip":"Spreiding tot {sp} mV · laagste cel {lo} V","rp.cal":"Kalender: alle dagen in het archief","rp.loading":"{day} laden …","rp.no_data":"Voor {day} zijn er geen celwaarden.","rp.err_load":"Dag niet te laden","cal.prev":"Vorige maand","cal.next":"Volgende maand","cal.tip":"Spreiding tot {sp} mV · laagste cel {lo} V · laadtoestand {a}–{b} %","cal.ok":"Spreiding < 200 mV","cal.ha":"alleen HA-geschiedenis"}
+};
+// I18N-END
+// Sprache: Konfiguration `language` (auto = HA), sonst hass.locale.language; Grundsprache; unbekannt → de; qps = Prüfsprache
+function azLang(config, hass) {
+  const want = String((config && config.language && config.language !== "auto" ? config.language
+    : hass && ((hass.locale && hass.locale.language) || hass.language)) || "de").toLowerCase();
+  const base = want.split(/[-_]/)[0];
+  return base === "qps" ? "qps" : AZ_I18N[base] ? base : "de";
+}
+function azT(lang, key, vars) {
+  let v = (AZ_I18N[lang] && AZ_I18N[lang][key]) ?? AZ_I18N.de[key];
+  if (v == null) return key;
+  if (typeof v === "object") {               // Mehrzahl: { one, few, many, other } nach Intl.PluralRules
+    let cat = "other";
+    try { cat = new Intl.PluralRules(lang === "qps" ? "de" : lang).select(Number(vars && vars.n)); } catch (e) { /* egal */ }
+    v = v[cat] ?? v.other;
+  }
+  const s = String(v).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
+  return lang === "qps" ? `⟦${s}⟧` : s;
+}
+
+const azEsc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function azMorph(from, to) {
+  for (const a of [...from.attributes]) if (!to.hasAttribute(a.name)) from.removeAttribute(a.name);
+  for (const a of [...to.attributes]) if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
+  if (from.nodeName === "HA-ICON") return;
+  const fc = [...from.childNodes], tc = [...to.childNodes];
+  for (let i = 0; i < tc.length; i++) {
+    const f = fc[i], t = tc[i];
+    if (!f) { from.appendChild(document.importNode(t, true)); continue; }
+    if (f.nodeType !== t.nodeType || f.nodeName !== t.nodeName) { from.replaceChild(document.importNode(t, true), f); continue; }
+    if (f.nodeType !== 1) { if (f.nodeValue !== t.nodeValue) f.nodeValue = t.nodeValue; continue; }
+    azMorph(f, t);
+  }
+  for (let i = fc.length - 1; i >= tc.length; i--) from.removeChild(fc[i]);
+}
+// Ausgleich: Hex-String der byd_hvs-Bibliothek (bytes.hex() in Leitungsreihenfolge). Zeichen 0 = Zellen 1–4,
+// innerhalb einer Hexziffer höchstes Bit = niedrigste Zelle → Binärstring von links gelesen, Stelle n−1 = Zelle n.
+function azBalSet(hex) {
+  const s = new Set();
+  if (!hex || !/^[0-9a-f]+$/i.test(hex)) return s;
+  for (let k = 0; k < hex.length; k++) {
+    const nib = parseInt(hex[k], 16);
+    for (let b = 0; b < 4; b++) if (nib & (8 >> b)) s.add(k * 4 + b + 1);
+  }
+  return s;
+}
+const azMedian = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+
+class AkkuZellenCard extends HTMLElement {
+  static getStubConfig() { return {}; }
+  constructor() { super(); this.attachShadow({ mode: "open" }); this._sig = ""; }
+  setConfig(c) {
+    c = c || {};
+    if (c.modules != null && !Array.isArray(c.modules)) throw new Error("modules: Liste der Modul-Sensoren angeben (oder weglassen = automatisch)");
+    if (c.towers != null && !Array.isArray(c.towers)) throw new Error("towers: Liste von { modules: […], balancing: … } angeben (oder weglassen = automatisch)");
+    const p = String(c.prefix || "byd").replace(/^sensor\./, "");
+    const def = { soc: "state_of_charge", soh: "state_of_health", power: "power", voltage: "battery_voltage", temp_min: "min_temperature",
+      temp_max: "max_temperature", charge_total: "charge_total", discharge_total: "discharge_total", eta: "eta", error: "error_string",
+      min_cell_no: "tower_1_voltage_min_cell_no", max_cell_no: "tower_1_voltage_max_cell_no" };
+    const ent = {};
+    for (const [k, v] of Object.entries(def)) ent[k] = `sensor.${p}_${v}`;
+    this._config = { warn_mv: 60, alarm_mv: 120, watch: [], ...c, prefix: p, entities: { ...ent, ...(c.entities || {}) } };
+    if (this._hass) this._lng = azLang(this._config, this._hass);
+    this._sig = ""; this._draw();
+  }
+  set hass(h) {
+    const first = !this._hass;
+    this._hass = h;
+    // Sprache erst mit hass bekannt: beim ersten Mal und bei Wechsel sofort neu zeichnen (vor hass gebaut = Deutsch)
+    const lng = azLang(this._config, h), relang = lng !== this._lng;
+    if (relang) { this._lng = lng; this._sig = ""; }
+    this._loadTrend();
+    if (this._dlg && this._dlg.open) this._detailHass();
+    const now = Date.now();
+    if (!first && !relang && this._drawAt && now - this._drawAt < 1500) { clearTimeout(this._pend); this._pend = setTimeout(() => this._draw(), 1500 - (now - this._drawAt)); return; }
+    this._draw();
+  }
+  _t(key, vars) { return azT(this._lng || "de", key, vars); }
+  // für innerHTML und Attribute: Text maskiert (Platzhalter roh übergeben)
+  _e(key, vars) { return azEsc(this._t(key, vars)); }
+  getCardSize() { return 12; }
+
+  // Trend: Tagesminimum aus der Langzeitstatistik (stündlich neu laden)
+  _loadTrend() {
+    const tr = this._config.trend, h = this._hass;
+    if (!tr || !tr.entity || !h || !h.callWS || this._trLoading) return;
+    if (this._trAt && Date.now() - this._trAt < 3600e3) return;
+    this._trLoading = true;
+    const days = Number(tr.days) || 90, start = new Date(Date.now() - days * 86400e3);
+    start.setHours(0, 0, 0, 0);
+    h.callWS({ type: "recorder/statistics_during_period", start_time: start.toISOString(), period: "day", statistic_ids: [tr.entity], types: ["min"] })
+      .then((r) => { this._tr = ((r && r[tr.entity]) || []).map((x) => ({ t: typeof x.start === "number" ? x.start : Date.parse(x.start), v: x.min })).filter((x) => x.v != null); })
+      .catch((e) => { console.warn("[akku-zellen-card] Trend", e); this._tr = this._tr || []; })
+      .finally(() => { this._trLoading = false; this._trAt = Date.now(); this._sig = ""; this._draw(); });
+  }
+  _trendHtml(D) {
+    const tr = this._config.trend;
+    if (!tr || !tr.entity) return "";
+    const s = this._s(tr.entity), now = s && isFinite(parseFloat(s.state)) ? parseFloat(s.state) : null;
+    const pts = (this._tr || []).slice();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    if (now != null) { const last = pts[pts.length - 1]; if (!last || last.t < today.getTime()) pts.push({ t: today.getTime(), v: now }); else last.v = Math.min(last.v, now); }
+    // in echter Pixelbreite zeichnen (kein Verzerren von Text und Punkten)
+    const c = this._config, W = Math.max(260, Math.round((this.clientWidth || 640) - 56)), H = 70, padL = 34, padR = 6;
+    if (pts.length < 2) return `<div class="tr"><div class="trh"><span>${this._e("trend.title_short")}</span><span>${now != null ? `${this._n(now)} mV` : ""}</span></div><div class="msg small">${this._e("trend.collecting")}</div></div>`;
+    const vs = pts.map((p) => p.v), lo = Math.min(...vs, -c.alarm_mv) - 10, hi = Math.max(0, ...vs) + 5;
+    const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+    const X = (t) => padL + ((t - t0) / Math.max(1, t1 - t0)) * (W - padL - padR), Y = (v) => 4 + ((hi - v) / (hi - lo)) * (H - 8);
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+    const g = (v, cls) => `<line x1="${padL}" x2="${W - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="${cls}"/><text x="${padL - 4}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${v}</text>`;
+    const fmt = (t) => new Date(t).toLocaleDateString(this._lang(), { day: "2-digit", month: "2-digit" });
+    return `<div class="tr"><div class="trh"><span>${this._e("trend.title")}</span><span>${now != null ? this._e("trend.now", { v: this._n(now) }) : ""}</span></div>
+      <svg viewBox="0 0 ${W} ${H + 12}" class="trs" style="height:${H + 12}px">
+        ${g(0, "g0")}${g(-c.warn_mv, "gw")}${g(-c.alarm_mv, "ga")}
+        <path d="${line}" class="tl"/>
+        ${this._rp ? (() => { const d0 = new Date(this._rp.day + "T00:00:00").getTime(); return d0 >= t0 - 86400e3 && d0 <= t1 + 86400e3 ? `<line x1="${X(d0).toFixed(1)}" x2="${X(d0).toFixed(1)}" y1="2" y2="${H - 2}" class="rpm"/>` : ""; })() : ""}
+        ${pts.map((p) => `<circle data-day="${azDay(p.t)}" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${this._rp && azDay(p.t) === this._rp.day ? 4 : 2.6}" class="${p.v <= -c.alarm_mv ? "pa" : p.v <= -c.warn_mv ? "pw" : "po"}"><title>${this._e("trend.point", { date: fmt(p.t), v: this._n(p.v) })}</title></circle>`).join("")}
+        <text x="${padL}" y="${H + 10}" class="tx">${fmt(t0)}</text><text x="${W - padR}" y="${H + 10}" text-anchor="end" class="tx">${fmt(t1)}</text>
+      </svg></div>`;
+  }
+  getGridOptions() { return { columns: "full", rows: "auto" }; }
+
+  _lang() { return (this._hass && ((this._hass.locale && this._hass.locale.language) || this._hass.language)) || "de"; }
+  _s(id) { return id && this._hass ? this._hass.states[id] : undefined; }
+  _v(key) {
+    const R = this._rpSample();
+    if (R && key in AZ_RP_KEYS) { const v = R[AZ_RP_KEYS[key]]; return v == null || !isFinite(v) ? null : v; }
+    const s = this._s(this._config.entities[key]); const v = s && !["unknown", "unavailable", ""].includes(s.state) ? parseFloat(s.state) : NaN; return isFinite(v) ? v : null;
+  }
+  _t2(key) { const s = this._s(this._config.entities[key]); return s && !["unknown", "unavailable"].includes(s.state) ? s.state : null; }
+  _n(v, d = 0) { return v == null ? "–" : Number(v).toLocaleString(this._lang(), { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−"); }
+  _balStyle() {
+    if (this._bs) return this._bs;
+    let v = null;
+    try { v = localStorage.getItem("akku-zellen-card:bal"); } catch (e) { /* privat */ }
+    return (this._bs = v === "bars" || v === "dots" ? v : this._config.balancing_style === "bars" ? "bars" : "dots");
+  }
+  _setBalStyle(v) {
+    this._bs = v;
+    try { localStorage.setItem("akku-zellen-card:bal", v); } catch (e) { /* egal */ }
+    this._sig = ""; this._draw();
+  }
+  /* ---------- Skala der Zellbalken: Auto, Tag, feste Bereiche, Eigene (je Gerät gemerkt) ---------- */
+  _scaleSel() {
+    if (this._sc) return this._sc;
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem("akku-zellen-card:scale") || "null"); } catch (e) { /* privat */ }
+    if (!v || !["auto", "day", "work", "full", "custom"].includes(v.m)) {
+      const c = this._config.scale;
+      v = Array.isArray(c) && c.length === 2 && isFinite(c[0]) && isFinite(c[1]) ? { m: "custom", lo: Math.round(c[0] * 1000), hi: Math.round(c[1] * 1000) }
+        : { m: c === "day" ? "day" : "auto" };
+    }
+    return (this._sc = v);
+  }
+  _setScale(o) {
+    this._sc = { ...this._scaleSel(), ...o };
+    try { localStorage.setItem("akku-zellen-card:scale", JSON.stringify(this._sc)); } catch (e) { /* egal */ }
+    this._sig = ""; this._draw();
+    if (this._dlg && this._dlg.open) this._renderDetail(true);
+  }
+  // fester Bereich [lo, hi] in mV oder null (= Auto)
+  _scaleRange() {
+    const s = this._scaleSel(), cl = (v) => Math.max(AZ_SC_MIN, Math.min(AZ_SC_MAX, Math.round(v / 10) * 10));
+    if (AZ_SCALES[s.m]) return AZ_SCALES[s.m];
+    if (s.m === "custom") { const lo = cl(s.lo != null ? s.lo : 3000); let hi = cl(s.hi != null ? s.hi : 3500); if (hi - lo < 50) hi = Math.min(AZ_SC_MAX, lo + 50); return [Math.min(lo, hi - 50), hi]; }
+    if (s.m === "day") return this._dayRange();
+    return null;
+  }
+  // Tag: tiefste/höchste Zelle des abgespielten Tages (ohne Wiedergabe wie Auto)
+  _dayRange() {
+    const r = this._rp;
+    if (!r || !r.samples || !r.samples.length) return null;
+    if (r._rng !== undefined) return r._rng;
+    let a = Infinity, b = -Infinity;
+    for (const x of r.samples) for (const k in x.cv || {}) for (const v of x.cv[k] || []) if (v > 1000) { if (v < a) a = v; if (v > b) b = v; }
+    return (r._rng = isFinite(a) ? [Math.floor((a - 20) / 10) * 10, Math.ceil((b + 20) / 10) * 10] : null);
+  }
+  // Hilfslinien (mV) für feste Skalen
+  _guides() {
+    const g = this._config.guides;
+    if (g === false) return [];
+    const out = (Array.isArray(g) ? g : [2.8]).filter((v) => isFinite(v)).map((v) => ({ v: Math.round(v * 1000), cls: v < 3 ? "gw" : "go", t: `${this._n(v, 2)} V` }));
+    if (!Array.isArray(g)) {
+      const b = this._s("input_number.akku_bremse_start"), v = b ? parseFloat(b.state) : NaN;
+      if (isFinite(v)) out.push({ v: Math.round(v * 1000), cls: "go", t: this._t("guide.brake", { v: this._n(v, 3) }) });
+      if (out[0]) out[0].t = this._t("guide.warn", { v: this._n(out[0].v / 1000, 2) });
+    }
+    return out;
+  }
+  _scaleLabel() {
+    const s = this._scaleSel(), R = this._scaleRange(), V = (mv) => this._n(mv / 1000, 2);
+    if (s.m === "auto") return this._t("scale.auto");
+    if (s.m === "day") return R ? this._t("scale.day_range", { lo: V(R[0]), hi: V(R[1]) }) : this._t("scale.day");
+    return `${V(R[0])}–${V(R[1])} V`;
+  }
+  _scaleHtml() {
+    return `<button class="pollb scb${this._scOpen ? " on" : ""}" data-scale-open aria-expanded="${!!this._scOpen}" title="${this._e("scale.title")}">${this._e("scale.btn", { label: this._scaleLabel() })}</button>`;
+  }
+  _scalePanelHtml() {
+    if (!this._scOpen) return "";
+    const s = this._scaleSel(), R = this._scaleRange(), V = (mv) => this._n(mv / 1000, 2);
+    const chip = (m, l) => `<button data-scale="${m}" aria-pressed="${s.m === m}">${l}</button>`;
+    const hint = this._e(s.m === "auto" ? "scale.hint_auto" : s.m === "day" ? (R ? "scale.hint_day" : "scale.hint_day_wait") : "scale.hint_fixed");
+    const lo = s.m === "custom" && R ? R[0] : 3000, hi = s.m === "custom" && R ? R[1] : 3500;
+    const dual = s.m === "custom" ? `<span class="scd"><input type="range" class="scr" data-sc="lo" min="${AZ_SC_MIN}" max="${AZ_SC_MAX}" step="10" value="${lo}" aria-label="${this._e("scale.lo")}">
+        <input type="range" class="scr" data-sc="hi" min="${AZ_SC_MIN}" max="${AZ_SC_MAX}" step="10" value="${hi}" aria-label="${this._e("scale.hi")}"></span>
+        <span class="pm">${V(lo)} – ${V(hi)} V</span>` : "";
+    const fx = (m) => `${V(AZ_SCALES[m][0])}–${V(AZ_SCALES[m][1])} V`; // Zahlen in der Zahlensprache von HA
+    return `<div class="pollp scp"><span class="pl">${this._e("scale.title")}</span>
+      <span class="seg">${chip("auto", this._e("scale.auto"))}${chip("day", this._e("scale.day"))}${chip("work", fx("work"))}${chip("full", fx("full"))}${chip("custom", this._e("scale.custom"))}</span>
+      ${dual}<span class="ph">${hint}</span></div>`;
+  }
+  /* ---------- Modul-SOC: BMS-Wert und Schätzung aus der Ruhespannung ---------- */
+  // BMS-SOC eines Turms: live sensor.<prefix>_tower_<t>_soc_diagnosis (sonst Gesamt-SOC); in der Wiedergabe der Gesamt-SOC
+  _towerSoc(t, R) {
+    if (R) return R.soc != null && isFinite(R.soc) ? Number(R.soc) : null;
+    const s = this._s(`sensor.${this._config.prefix || "byd"}_tower_${t}_soc_diagnosis`), v = s ? parseFloat(s.state) : NaN;
+    return isFinite(v) ? v : this._v("soc");
+  }
+  // Ruhe = seit mindestens 10 min |Leistung| < 60 W. true/false, null = nicht erkennbar
+  _rest(R) {
+    if (R) {
+      const S = (this._rp && this._rp.samples) || [];
+      let first = null;
+      for (let i = S.length - 1; i >= 0; i--) {
+        const x = S[i];
+        if (x.t > R.t) continue;
+        if (x.t < R.t - 600e3) break;
+        if (x.p == null || !isFinite(x.p) || Math.abs(x.p) >= 60) return false;
+        first = x.t;
+      }
+      return first != null && first <= R.t - 480e3 ? true : null;
+    }
+    const s = this._s(this._config.entities.power), p = s ? parseFloat(s.state) : NaN;
+    if (!isFinite(p)) return null;
+    return Math.abs(p) < 60 && Date.now() - Date.parse(s.last_changed) >= 600e3;
+  }
+  // Schätzung: BMS-SOC + (Modul-Ø − Median) ÷ Steigung der Ruhekennlinie; nur in Ruhe und an den Enden
+  _socEst(soc, mavg, med, rest) {
+    if (this._config.soc_estimate === false) return { v: null, why: "" };
+    if (soc == null || !isFinite(mavg) || !isFinite(med)) return { v: null, why: this._t("no_data") };
+    if (rest === false) return { v: null, why: this._t("est.rest_only") };
+    if (rest == null) return { v: null, why: this._t("est.rest_unknown") };
+    const k = AZ_SOC_SLOPE(soc);
+    if (!k) return { v: null, why: this._t("est.flat") };
+    const d = mavg - med, v = Math.max(0, Math.min(100, soc + d / k));
+    return { v, why: this._t("est.calc", { soc: this._n(soc), sign: d >= 0 ? "+" : "−", d: this._n(Math.abs(d)), k }) };
+  }
+  /* ---------- Abfrageintervall der Integration (Optionen von byd_hvs) ---------- */
+  _isAdmin() { return !!(this._hass && this._hass.user && this._hass.user.is_admin); }
+  _pollHtml() {
+    if (!this._isAdmin() || !this._hass.callApi) return "";
+    const cur = this._poll && this._poll.cur;
+    return `<button class="pollb${this._pollOpen ? " on" : ""}" data-poll-open aria-expanded="${!!this._pollOpen}">${cur ? this._e("poll.btn_cur", { s: cur }) : this._e("poll.btn")}</button>`;
+  }
+  _pollPanelHtml() {
+    if (!this._pollOpen || !this._isAdmin()) return "";
+    const P = this._poll || {}, c = this._config, min = Number(c.poll_min) || 10;
+    const opts = Array.isArray(c.poll_options) && c.poll_options.length ? c.poll_options : [5, 10, 15, 20, 30, 45, 60];
+    const btns = opts.map((v) => `<button data-poll="${v}" ${v < min ? `disabled title="${this._e("poll.min_tip", { min })}"` : ""} aria-pressed="${P.cur === v}">${v} s</button>`).join("");
+    const msg = P.busy ? this._e("poll.busy") : P.err ? `⚠ ${azEsc(P.err)}` : P.saved ? this._e("poll.saved", { s: P.cur }) : P.cur ? this._e("poll.cur", { s: P.cur }) : this._e("poll.reading");
+    return `<div class="pollp"><span class="pl">${this._e("poll.label")}</span><span class="seg">${btns}</span>
+      <span class="pm">${msg}</span>
+      <span class="ph">${this._e("poll.hint", { min })}</span></div>`;
+  }
+  async _entryId() {
+    if (this._eid) return this._eid;
+    const id = this._config.config_entry || null;
+    if (id) return (this._eid = id);
+    const first = (this._layout().mods[0] || {}).id;
+    if (!first) return null;
+    const r = await this._hass.callWS({ type: "config/entity_registry/get", entity_id: first });
+    return (this._eid = r && r.config_entry_id);
+  }
+  // Optionen-Ablauf starten, aktuelle Werte (Vorgaben des Formulars) lesen; abort=true verwirft ihn wieder
+  async _optForm(abort) {
+    const h = this._hass, entry = await this._entryId();
+    if (!entry) throw new Error(this._t("poll.err_entry"));
+    const f = await h.callApi("POST", "config/config_entries/options/flow", { handler: entry, show_advanced_options: false });
+    const vals = {};
+    for (const x of f.data_schema || []) if (x.default !== undefined) vals[x.name] = x.default;
+    if (abort) { try { await h.callApi("DELETE", `config/config_entries/options/flow/${f.flow_id}`); } catch (e) { /* egal */ } }
+    return { flow: f.flow_id, vals };
+  }
+  async _togglePoll() {
+    this._pollOpen = !this._pollOpen;
+    this._sig = ""; this._draw();
+    if (!this._pollOpen || (this._poll && this._poll.cur)) return;
+    this._poll = { busy: false };
+    try { const { vals } = await this._optForm(true); this._poll.cur = Number(vals.scan_interval) || null; }
+    catch (e) { this._poll.err = e && e.message ? e.message : this._t("poll.err_read"); }
+    this._sig = ""; this._draw();
+  }
+  async _setPoll(v) {
+    if (!this._poll || this._poll.busy) return;
+    this._poll = { ...this._poll, busy: true, err: null, saved: false };
+    this._sig = ""; this._draw();
+    try {
+      const { flow, vals } = await this._optForm(false);
+      const r = await this._hass.callApi("POST", `config/config_entries/options/flow/${flow}`, { ...vals, scan_interval: v });
+      if (r && r.type === "create_entry") this._poll = { cur: v, saved: true };
+      else {
+        try { await this._hass.callApi("DELETE", `config/config_entries/options/flow/${flow}`); } catch (e) { /* egal */ }
+        const er = r && r.errors && Object.values(r.errors)[0];
+        this._poll = { ...this._poll, busy: false, err: er === "too_low" ? this._t("poll.err_low", { s: v }) : this._t("poll.err_save", { err: er || this._t("poll.err_unknown") }) };
+      }
+    } catch (e) { this._poll = { ...this._poll, busy: false, err: e && e.message ? e.message : this._t("poll.err_saving") }; }
+    this._sig = ""; this._draw();
+  }
+  // Zellname aus Turm t und Zellnummer n im Turm: „M1.15“, bei mehreren Türmen „T2.M1.15“
+  _cellName(t, n) {
+    const per = this._per || 1, m = Math.floor((n - 1) / per) + 1, p = ((n - 1) % per) + 1;
+    return `${this._multi ? `T${t}.` : ""}M${m}.${p}`;
+  }
+  _modName(x) { return this._multi ? this._t("mod.name_tower", { t: x.t, m: x.m }) : this._t("mod.name", { m: x.m }); }
+
+  // Aufbau: Türme mit ihren Modul-Sensoren – aus towers, aus modules (= 1 Turm) oder automatisch aus den Zuständen
+  _layout() {
+    const c = this._config, S = (this._hass && this._hass.states) || {}, p = c.prefix || "byd";
+    let towers;
+    if (Array.isArray(c.towers) && c.towers.length) {
+      towers = c.towers.map((x, i) => ({ t: i + 1, modules: (x && Array.isArray(x.modules) ? x.modules : []).filter(Boolean), balancing: (x && x.balancing) || null }));
+    } else if (Array.isArray(c.modules) && c.modules.length) {
+      towers = [{ t: 1, modules: c.modules.filter(Boolean), balancing: c.balancing || null }];
+    } else {
+      // automatisch: sensor.<p>_tower_<t>_module_<m>; byd_towers / byd_modules (Module je Turm) nur als Hinweis
+      const num = (id) => { const s = S[id], v = s ? parseInt(s.state, 10) : NaN; return isFinite(v) && v > 0 ? v : 0; };
+      const hintT = num(`sensor.${p}_towers`), hintM = num(`sensor.${p}_modules`);
+      const mid = (t, m) => `sensor.${p}_tower_${t}_module_${m}`;
+      towers = [];
+      for (let t = 1; t <= 8; t++) {
+        let found = 0;
+        for (let m = 1; m <= 16; m++) if (S[mid(t, m)]) found = m;
+        if (!found && t > hintT) continue;
+        const n = Math.max(found, hintM);
+        if (!n) continue;
+        towers.push({ t, modules: Array.from({ length: n }, (_, k) => mid(t, k + 1)), balancing: `sensor.${p}_tower_${t}_balancing_status` });
+      }
+    }
+    towers = towers.filter((x) => x.modules.length);
+    const mods = [];
+    for (const x of towers) x.modules.forEach((id, k) => mods.push({ id, t: x.t, m: k + 1, gi: mods.length + 1 }));
+    return { towers, mods };
+  }
+  _autoTitle(L) {
+    const p = this._config.prefix || "byd", s = this._s(`sensor.${p}_battery_type`);
+    const typ = s && /^[A-Z]{3}$/.test(s.state) ? s.state : null;
+    if (!typ) return this._t("title");
+    const kwh = AZ_KWH[typ] ? AZ_KWH[typ] * L.mods.length : null;
+    return `BYD ${typ}${kwh ? ` ${this._n(kwh, 1)} kWh` : ""}${L.towers.length > 1 ? ` · ${this._t("title.towers", { n: L.towers.length })}` : ""}`;
+  }
+  // beobachtete Zellen → [{t, n, key}]
+  _watchList() {
+    const per = this._per || 1, out = [];
+    for (const w of this._config.watch || []) {
+      let t = 1, n = null;
+      if (typeof w === "number") n = w;
+      else {
+        const r = /^\s*(?:T(\d+)\.)?(?:M(\d+)\.)?(\d+)\s*$/i.exec(String(w));
+        if (r) { t = r[1] ? Number(r[1]) : 1; n = r[2] ? (Number(r[2]) - 1) * per + Number(r[3]) : Number(r[3]); }
+      }
+      if (n >= 1) out.push({ t, n, key: azK(t, n) });
+    }
+    return out;
+  }
+
+  // Daten aus den Modul-Sensoren
+  _data() {
+    const L = this._layout();
+    this._multi = L.towers.length > 1;
+    const R = this._rpSample(); // Wiedergabe: Werte des gewählten Zeitpunkts statt der aktuellen Zustände
+    const mods = L.mods.map((x) => {
+      if (R) {
+        const cv = ((R.cv && R.cv[x.id]) || []).slice(), ct = ((R.ct && R.ct[x.id]) || []).slice();
+        return { ...x, i: x.gi, cv, ct, upd: R.t, ok: cv.length > 0 };
+      }
+      const s = this._s(x.id), a = (s && s.attributes) || {};
+      const cv = Array.isArray(a.cell_voltages) ? a.cell_voltages.map(Number) : [];
+      const ct = Array.isArray(a.cell_temperatures) ? a.cell_temperatures.map(Number) : [];
+      return { ...x, i: x.gi, cv, ct, upd: s ? Date.parse(s.last_updated) : NaN, ok: cv.length > 0 };
+    });
+    const cnt = this._s(`sensor.${this._config.prefix || "byd"}_modulecellcount`);
+    this._per = Math.max(1, ...mods.map((m) => m.cv.length)) || 1;
+    if (this._per === 1 && cnt && parseInt(cnt.state, 10) > 1) this._per = parseInt(cnt.state, 10);
+    const all = mods.flatMap((m) => m.cv.filter((v) => isFinite(v) && v > 1000));
+    // Ausgleich je Turm (Zuordnung siehe azBalSet), Schlüssel azK(Turm, Zelle)
+    const bal = new Set();
+    let balKnown = false;
+    for (const x of L.towers) {
+      const bs = R ? { state: R.bal && R.bal[x.t] != null ? R.bal[x.t] : "unknown" } : this._s(x.balancing), maxN = x.modules.length * this._per;
+      if (bs && !["unknown", "unavailable"].includes(bs.state)) balKnown = true;
+      // byd_hvs liefert je Turm mindestens 128 Bit – Bits über der Zellzahl des Turms nicht mitzählen
+      for (const n of azBalSet(bs && bs.state)) if (n <= maxN) bal.add(azK(x.t, n));
+    }
+    return { L, mods, towers: L.towers, all, med: azMedian(all), min: all.length ? Math.min(...all) : null, max: all.length ? Math.max(...all) : null, bal, balKnown,
+      upd: Math.max(...mods.map((m) => m.upd).filter(isFinite), 0) };
+  }
+
+  _html() {
+    const c = this._config, D = this._data(), lang = this._lang();
+    const title = c.title || this._autoTitle(D.L);
+    if (!D.all.length) {
+      const p = c.prefix || "byd";
+      return `<div class="hd">${azEsc(title)}</div><div class="msg">${this._e("msg.no_cells")}${c.modules || c.towers ? "" : this._e("msg.expected", { id: `sensor.${p}_tower_1_module_1` })}</div>`;
+    }
+    const RP = this._rpSample();
+    const age = RP ? null : D.upd ? Math.round((Date.now() - D.upd) / 1000) : null;
+    const stale = age != null && age > 600;
+    const per = this._per, multi = this._multi;
+    // tiefste/höchste Zelle: bei einem Turm wie die Integration (min/max_cell_no), sonst aus den Zellwerten
+    const cells = D.mods.flatMap((m) => m.cv.map((v, k) => [v, m.t, (m.m - 1) * per + k + 1]));
+    const lowC = cells.slice().sort((a, b) => a[0] - b[0])[0], highC = cells.slice().sort((a, b) => b[0] - a[0])[0];
+    const minNo = multi || RP ? null : this._v("min_cell_no"), maxNo = multi || RP ? null : this._v("max_cell_no");
+    const minName = minNo ? this._cellName(1, minNo) : lowC ? this._cellName(lowC[1], lowC[2]) : "";
+    const maxName = maxNo ? this._cellName(1, maxNo) : highC ? this._cellName(highC[1], highC[2]) : "";
+    const err = this._t2("error");
+    const soc = this._v("soc"), p = this._v("power"), diff = D.max - D.min;
+    const kpi = (label, val, cls = "") => `<div class="k ${cls}"><div class="kl">${label}</div><div class="kv">${val}</div></div>`;
+    const W = (w) => (w == null ? "–" : Math.abs(w) < 1000 ? `${this._n(w)} W` : `${this._n(w / 1000, 2)} kW`);
+    // Vorzeichen der Leistung: byd_hvs/BMU liefern + = Entladen, − = Laden (Standard power_positive "discharge");
+    // für andere Quellen power_positive: charge
+    const chg = p != null && (c.power_positive === "charge" ? p > 0 : p < 0);
+    const pTxt = p == null ? "–" : Math.abs(p) < 5 ? this._e("pw.idle") : this._e(chg ? "pw.charge" : "pw.discharge", { p: W(Math.abs(p)) });
+    const dCls = diff >= c.alarm_mv * 1.5 ? "bad" : diff >= c.alarm_mv ? "warn" : "";
+    const kpis = [
+      kpi(this._e("kpi.soc"), `${this._n(soc)} %`),
+      kpi(this._e("kpi.power"), pTxt),
+      kpi(this._e("kpi.voltage"), `${this._n(this._v("voltage"), 1)} V`),
+      kpi(this._e("kpi.spread"), `${this._n(diff)} mV`, dCls),
+      kpi(this._e("kpi.min"), `${this._n(D.min / 1000, 3)} V <small>${minName}</small>`, D.min < 2900 ? "bad" : ""),
+      kpi(this._e("kpi.max"), `${this._n(D.max / 1000, 3)} V <small>${maxName}</small>`),
+      kpi(this._e("kpi.temp"), `${this._n(this._v("temp_min"))}–${this._n(this._v("temp_max"))} °C`),
+      kpi(this._e("kpi.soh"), `${this._n(this._v("soh"))} %`),
+      kpi(this._e("kpi.energy"), `${this._n(this._v("charge_total"))} / ${this._n(this._v("discharge_total"))}`),
+      kpi(this._e("kpi.eta"), `${this._n(this._v("eta"), 1)} %`),
+    ].join("");
+    // beobachtete Zellen
+    const WL = this._watchList();
+    const modOf = (t, n) => D.mods.find((m) => m.t === t && m.m === Math.floor((n - 1) / per) + 1);
+    const watch = WL.map((w) => {
+      const md = modOf(w.t, w.n), v = md && md.cv[(w.n - 1) % per];
+      if (!isFinite(v)) return "";
+      const dev = v - D.med, cls = dev <= -c.alarm_mv ? "bad" : dev <= -c.warn_mv ? "warn" : "";
+      return `<span class="w ${cls}"><b>${this._e("watch.cell", { name: this._cellName(w.t, w.n) })}</b> ${this._n(v / 1000, 3)} V · ${dev >= 0 ? "+" : ""}${this._n(dev)} mV</span>`;
+    }).join("");
+    // Skala: Auto = knapp unter tiefster bis knapp über höchster Zelle (mind. 60 mV Spanne), sonst fest (Skala-Wahl)
+    const SR = this._scaleRange();
+    const lo = SR ? SR[0] : Math.min(D.min, D.med - 30) - 15, hi = SR ? SR[1] : Math.max(D.max, D.med + 30) + 10, span = hi - lo;
+    const scl = SR ? `<span class="sct">${this._n(hi / 1000, 2)}</span><span class="scb">${this._n(lo / 1000, 2)}</span>`
+      + this._guides().filter((g) => g.v > lo && g.v < hi).map((g) => `<div class="gl ${g.cls}" style="bottom:${(((g.v - lo) / span) * 100).toFixed(1)}%" title="${azEsc(g.t)}"></div>`).join("") : "";
+    const y = (v) => Math.max(2, Math.min(100, ((v - lo) / span) * 100));
+    const medY = y(D.med);
+    const watchSet = new Set(WL.map((w) => w.key));
+    // Modul-Infos: Spannung, BMS-SOC, geschätzter SOC
+    const REST = this._rest(RP);
+    const twMed = {};
+    for (const tw of D.towers) twMed[tw.t] = multi ? azMedian(D.mods.filter((x) => x.t === tw.t).flatMap((x) => x.cv.filter((v) => v > 1000))) : D.med;
+    const miHtml = (m, mavg) => {
+      const soc = this._towerSoc(m.t, RP), e = this._socEst(soc, mavg, twMed[m.t], REST), sum = m.cv.reduce((a, b) => a + b, 0);
+      const tip = this._t("mi.sum", { n: m.cv.length })
+        + this._t("mi.soc_src", { soc: soc != null ? this._n(soc) + " %" : "–", src: multi ? this._t("tower", { t: m.t }) : this._t("src.battery") })
+        + (this._config.soc_estimate === false ? "" : e.v != null ? this._t("mi.est", { v: this._n(e.v), why: e.why }) : this._t("mi.est_none", { why: e.why }));
+      return `<div class="mi" title="${azEsc(tip)}"><span>${this._n(sum / 1000, 2)} V</span><span>${this._e("soc.val", { soc: soc != null ? this._n(soc) : "–" })}${e.v != null ? ` · ≈ ${this._n(e.v)} %` : ""}</span></div>`;
+    };
+    const modHtml = (m) => {
+      if (!m.ok) return `<div class="mod"><div class="mh">${this._e("mod.name", { m: m.m })}</div><div class="msg">${this._e("no_data")}</div></div>`;
+      const mmin = Math.min(...m.cv), mmax = Math.max(...m.cv), mavg = m.cv.reduce((a, b) => a + b, 0) / m.cv.length;
+      const tmin = m.ct.length ? Math.min(...m.ct) : null, tmax = m.ct.length ? Math.max(...m.ct) : null;
+      const bars = m.cv.map((v, k) => {
+        const n = (m.m - 1) * per + k + 1, key = azK(m.t, n), dev = v - D.med, isBal = D.bal.has(key);
+        const cls = dev <= -c.alarm_mv ? "bad" : dev <= -c.warn_mv ? "warn" : dev >= c.warn_mv ? "hi" : "";
+        const tip = this._t(multi ? "cell.tip_tower" : "cell.tip", { name: this._cellName(m.t, n), t: m.t, n, v: this._n(v / 1000, 3), dev: `${dev >= 0 ? "+" : ""}${this._n(dev)}` })
+          + (isBal ? this._t("cell.bal") : "");
+        return `<i class="b ${cls}${watchSet.has(key) ? " watch" : ""}${isBal ? " bal" : ""}" style="height:${y(v).toFixed(1)}%" title="${azEsc(tip)}"></i>`;
+      }).join("");
+      const mdev = mavg - D.med;
+      return `<div class="mod" data-mod="${m.gi}" role="button" tabindex="0" title="${this._e("mod.tip", { name: this._modName(m) })}">
+        <div class="mh"><b>${this._e("mod.name", { m: m.m })}</b><span>Ø ${this._n(mavg / 1000, 3)} V <em class="${mdev <= -c.warn_mv / 2 ? "warn" : ""}">(${mdev >= 0 ? "+" : ""}${this._n(mdev)} mV)</em></span></div>
+        ${miHtml(m, mavg)}
+        <div class="plot"><div class="med" style="bottom:${medY.toFixed(1)}%"></div>${scl}<div class="bars">${bars}</div></div>
+        <div class="ax">${m.cv.map((_, k) => `<span>${(k + 1) % 8 === 0 || k === 0 ? k + 1 : ""}</span>`).join("")}</div>
+        <div class="mf"><span>Δ ${this._n(mmax - mmin)} mV</span><span>${this._n(mmin / 1000, 3)}–${this._n(mmax / 1000, 3)} V</span><span>${tmin != null ? `${this._n(tmin)}–${this._n(tmax)} °C` : ""}</span></div>
+      </div>`;
+    };
+    const bst = this._balStyle();
+    // Spalten: 5 Module à 32 Zellen (HVS 12,8) wie bisher über CSS; sonst aus der Kartenbreite so viele Spalten,
+    // dass jedes Modul genug Platz hat und die Reihen gleich voll sind (6 Module → 3+3 statt 4+2)
+    const modsDiv = (list) => {
+      const n = list.length;
+      let st = "";
+      if (!(n === 5 && per >= 32)) {
+        const avail = Math.max(260, (this.clientWidth || 640) - 34), minW = per <= 16 ? 150 : 200;
+        const fit = Math.max(1, Math.floor((avail + 10) / (minW + 10))), rows = Math.ceil(n / Math.min(fit, n));
+        st = ` style="grid-template-columns:repeat(${Math.ceil(n / rows)},minmax(0,1fr))"`;
+      }
+      return `<div class="mods bal-${bst}${st ? " cq" : ""}"${st}>${list.map(modHtml).join("")}</div>`;
+    };
+    let body;
+    if (!multi) body = modsDiv(D.mods);
+    else body = D.towers.map((tw) => {
+      const list = D.mods.filter((m) => m.t === tw.t), tv = list.flatMap((m) => m.cv.filter((v) => v > 1000));
+      const nb = [...D.bal].filter((k) => Math.floor(k / 1000) === tw.t).length;
+      const tmin = tv.length ? Math.min(...tv) : null, tmax = tv.length ? Math.max(...tv) : null, tavg = tv.length ? tv.reduce((a, b) => a + b, 0) / tv.length : null;
+      const tsoc = this._towerSoc(tw.t, RP);
+      const info = tv.length ? `${tsoc != null ? `${this._e("soc.val", { soc: this._n(tsoc) })} · ` : ""}Ø ${this._n(tavg / 1000, 3)} V · Δ ${this._n(tmax - tmin)} mV · ${nb ? this._e("tw.bal", { n: nb }) : this._e("tw.no_bal")}` : this._e("no_data");
+      return `<div class="tw"><div class="twh"><b>${this._e("tower", { t: tw.t })}</b><span>${info}</span></div>${modsDiv(list)}</div>`;
+    }).join("");
+    const seg = `<span class="seg" role="group" aria-label="${this._e("bal.show_as")}"><button data-bal="dots" aria-pressed="${bst === "dots"}"><i class="sd"></i>${this._e("bal.dots")}</button><button data-bal="bars" aria-pressed="${bst === "bars"}"><i class="sb"></i>${this._e("bal.bars")}</button></span>`;
+    const balTxt = D.bal.size ? `<span class="lg"><i class="b bal"></i>${this._e("bal.count", { n: D.bal.size })}</span>`
+      : D.balKnown ? `<span class="lg">${this._e("bal.none")}</span>`
+      : `<span class="lg" title="${this._e("bal.unknown_tip")}">${this._e("bal.unknown")}</span>`;
+    const foot = `${balTxt}${seg}${this._scaleHtml()}
+      <span class="lg"><i class="b"></i>${this._e("leg.normal")}</span><span class="lg"><i class="b warn"></i>${this._e("leg.lower", { mv: c.warn_mv })}</span><span class="lg"><i class="b bad"></i>${this._e("leg.lower", { mv: c.alarm_mv })}</span>
+      <span class="lg">${this._e("leg.median", { v: this._n(D.med / 1000, 3) })}</span>
+      ${this._pollHtml()}
+      <span class="age${stale ? " bad" : ""}">${RP ? this._e("age.replay", { t: this._rpLabel(RP.t) }) : `${err && err !== "No Error" ? `⚠ ${azEsc(err)} · ` : ""}${age == null ? this._e("age.none") : age < 90 ? this._e("age.s", { n: age }) : this._e("age.min", { n: Math.round(age / 60) })}`}</span>`;
+    return `<div class="hd"><span>${azEsc(title)}</span>${RP ? `<span class="rpbadge">▶ ${azEsc(this._rpLabel(RP.t))}</span>` : ""}</div>
+      ${this._rpBarHtml()}
+      <div class="kpis${multi ? " long" : ""}${RP ? " rp" : ""}">${kpis}</div>
+      ${watch ? `<div class="watch-row"><span class="wl">${this._e("watch.label")}</span>${watch}</div>` : ""}
+      ${this._trendHtml(D)}
+      ${body}
+      <div class="ft bal-${bst}">${foot}</div>
+      ${this._scalePanelHtml()}
+      ${this._pollPanelHtml()}`;
+  }
+
+  _draw() {
+    if (!this._config || !this.shadowRoot) return;
+    this._drawAt = Date.now();
+    let html;
+    try { html = this._html(); } catch (e) { console.warn("[akku-zellen-card]", e); html = `<div class="msg">${this._e("msg.error")}</div>`; }
+    if (html === this._sig) return;
+    this._sig = html;
+    if (!this._card) {
+      this.shadowRoot.innerHTML = `<style>${AZ_CSS}${AZ_DLG_CSS}</style><ha-card></ha-card>`;
+      this._card = this.shadowRoot.querySelector("ha-card");
+      this._card.addEventListener("click", (ev) => {
+        if (this._rpClick(ev)) return;
+        const sb = ev.target.closest("[data-bal]");
+        if (sb) { this._setBalStyle(sb.dataset.bal); return; }
+        const md = ev.target.closest("[data-mod]");
+        if (md) { this._openDetail(Number(md.dataset.mod)); return; }
+        if (ev.target.closest("[data-poll-open]")) { this._togglePoll(); return; }
+        if (ev.target.closest("[data-scale-open]")) { this._scOpen = !this._scOpen; this._sig = ""; this._draw(); return; }
+        const sc = ev.target.closest("[data-scale]");
+        if (sc) { this._setScale({ m: sc.dataset.scale }); return; }
+        const pv = ev.target.closest("[data-poll]");
+        if (pv && !pv.disabled) { this._setPoll(Number(pv.dataset.poll)); return; }
+        const t = ev.target.closest("[data-eid]");
+        if (t && t.dataset.eid) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: t.dataset.eid }, bubbles: true, composed: true }));
+      });
+      this._card.addEventListener("input", (ev) => {
+        if (ev.target && ev.target.classList && ev.target.classList.contains("rps") && this._rp) { this._rpPause(); this._rpSet(Number(ev.target.value)); }
+        if (ev.target && ev.target.classList && ev.target.classList.contains("scr")) {
+          // Doppelschieber „Eigene“: Griffe dürfen sich nicht überholen (mind. 50 mV Abstand)
+          const v = Number(ev.target.value), cur = this._scaleRange() || [3000, 3500];
+          if (ev.target.dataset.sc === "lo") this._setScale({ m: "custom", lo: Math.min(v, cur[1] - 50), hi: cur[1] });
+          else this._setScale({ m: "custom", lo: cur[0], hi: Math.max(v, cur[0] + 50) });
+        }
+      });
+      this._card.addEventListener("keydown", (ev) => {
+        const md = ev.target.closest && ev.target.closest("[data-mod]");
+        if (md && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); this._openDetail(Number(md.dataset.mod)); }
+      });
+      this._tick = setInterval(() => { this._sig = ""; this._draw(); }, 30000); // „Stand vor …“
+    }
+    const tpl = document.createElement("template");
+    tpl.innerHTML = `<ha-card>${html}</ha-card>`;
+    azMorph(this._card, tpl.content.firstElementChild);
+    // Schieber der Skala: nach Benutzung folgt der Griff nicht mehr dem value-Attribut → Wert direkt setzen
+    for (const el of this._card.querySelectorAll("input.scr")) { const v = el.getAttribute("value"); if (v != null && el.value !== v) el.value = v; }
+  }
+  connectedCallback() {
+    this._onResize = () => { clearTimeout(this._rz); this._rz = setTimeout(() => { this._sig = ""; this._draw(); if (this._dlg && this._dlg.open) this._renderDetail(true); }, 200); };
+    window.addEventListener("resize", this._onResize);
+  }
+  disconnectedCallback() { clearInterval(this._tick); this._rpPause(); this._card = null; window.removeEventListener("resize", this._onResize); }
+}
+
+/* ======================= Detailansicht eines Moduls ======================= */
+// Gerüst des Detailfensters; T = Übersetzung (maskiert). Wird bei Sprachwechsel beim nächsten Öffnen neu gebaut.
+const azDlgHtml = (T) => `<div class="dh">
+  <button class="dn" data-nav="-1" aria-label="${T("dlg.prev")}">‹</button><div class="dtl"></div><button class="dn" data-nav="1" aria-label="${T("dlg.next")}">›</button>
+  <span class="dst"></span><button class="dx" aria-label="${T("dlg.close")}">✕</button></div>
+<div class="dbody">
+  <div class="dk"></div>
+  <div class="dsec"><div class="dsh"><span>${T("dlg.cells")}</span><span class="dsel"></span></div><div class="dbars"></div></div>
+  <div class="dsec"><div class="dsh"><span>${T("dlg.hist24")}</span><span class="dleg"></span></div><div class="dtime"></div>
+    <div class="dslider"><input type="range" min="0" max="0" value="0" step="1" aria-label="${T("dlg.pick_time")}"><button class="dlive">${T("dlg.now_btn")}</button></div></div>
+  <div class="dsec"><div class="dsh"><span>${T("dlg.grid")}</span><span class="dhint">${T("dlg.grid_hint")}</span></div><div class="dgrid"></div></div>
+  <div class="dsec"><div class="dsh"><span>${T("dlg.temps")}</span><span class="dtsum"></span></div><div class="dtemp"></div></div>
+</div>`;
+const AZ_LINE_COLORS = ["#e53935", "#fb8c00", "#8e24aa", "#00897b"];
+const azHHMM = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+Object.assign(AkkuZellenCard.prototype, {
+  _openDetail(i) {
+    // Sprache seit dem Aufbau gewechselt: Gerüst neu bauen
+    if (this._dlg && this._dlg.isConnected && this._dlgLng !== (this._lng || "de")) { this._dlg.remove(); this._dlg = null; }
+    if (!this._dlg || !this._dlg.isConnected) {
+      const d = document.createElement("dialog");
+      d.className = "azd";
+      d.innerHTML = azDlgHtml((k) => this._e(k));
+      this._dlgLng = this._lng || "de";
+      this.shadowRoot.appendChild(d);
+      d.querySelector(".dx").addEventListener("click", () => d.close());
+      d.addEventListener("click", (ev) => {
+        if (ev.target === d) { d.close(); return; } // Klick auf den Hintergrund
+        const nv = ev.target.closest("[data-nav]");
+        if (nv) { this._navModule(Number(nv.dataset.nav)); return; }
+        const cl = ev.target.closest("[data-cell]");
+        if (cl) { const k = Number(cl.dataset.cell); this._dc = this._dc === k ? null : k; this._renderDetail(true); return; }
+        if (ev.target.closest(".dlive")) { if (this._rp) { this._rpExit(); return; } this._dt = null; this._renderDetail(false); return; }
+        const tm = ev.target.closest(".dtime svg");
+        const TSx = this._twSeries(this._dmod().t);
+        if (tm && TSx.length) {
+          const r = tm.getBoundingClientRect(), x = ev.clientX - r.left, L = this._tl;
+          if (L) {
+            const t = L.t0 + ((x - L.padL) / (L.W - L.padL - L.padR)) * (L.t1 - L.t0), i = this._nearest(t, TSx);
+            if (this._rp) { this._rpPause(); this._rpSet(i); } else { this._dt = i; this._renderDetail(false); }
+          }
+        }
+      });
+      d.addEventListener("keydown", (ev) => {
+        if (ev.target && ev.target.tagName === "INPUT") return;
+        if (ev.key === "ArrowLeft") { ev.preventDefault(); this._navModule(-1); }
+        if (ev.key === "ArrowRight") { ev.preventDefault(); this._navModule(1); }
+      });
+      const sl = d.querySelector('input[type="range"]');
+      sl.addEventListener("input", () => {
+        const v = Number(sl.value), TS = this._twSeries(this._dmod().t);
+        if (this._rp) { this._rpPause(); this._rpSet(Math.min(v, TS.length - 1)); return; }
+        this._dt = v < TS.length ? v : null; this._renderDetail(false);
+      });
+      this._dlg = d;
+    }
+    this._dm = i; this._dc = null;
+    this._dt = this._rp ? this._rp.idx : null;
+    if (!this._dlg.open) this._dlg.showModal();
+    this._renderDetail(true);
+    if (!this._rp) this._loadHist(false);
+  },
+  _navModule(step) {
+    const L = this._layout(), n = L.mods.length;
+    if (!n) return;
+    const before = (L.mods.find((x) => x.gi === this._dm) || {}).t;
+    this._dm = ((this._dm - 1 + step + n) % n) + 1; this._dc = null;
+    const after = (L.mods.find((x) => x.gi === this._dm) || {}).t;
+    if (after !== before && !this._rp) { this._dt = null; this._renderDetail(true); this._loadHist(true); return; }
+    this._renderDetail(true);
+  },
+  _nearest(t, S) {
+    S = S || this._series || []; let lo = 0, hi = S.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (S[m].t < t) lo = m + 1; else hi = m; }
+    return lo > 0 && Math.abs(S[lo - 1].t - t) < Math.abs(S[lo].t - t) ? lo - 1 : lo;
+  },
+  _detailHass() {
+    // live: Balken/Zahlen mitführen, Verlauf alle 5 min neu laden
+    if (this._rp) return; // Wiedergabe: nichts Live nachführen
+    if (this._dt == null) { clearTimeout(this._dhT); this._dhT = setTimeout(() => this._renderDetail(false), 400); }
+    this._loadHist(false);
+  },
+  // geöffnetes Modul (gi = laufende Nummer über alle Türme)
+  _dmod() { const L = this._layout(); return L.mods.find((x) => x.gi === this._dm) || L.mods[0] || { gi: 1, t: 1, m: 1, id: null }; },
+
+  // 24-h-Verlauf nur für den Turm des geöffneten Moduls (Module + Ladestand + Ausgleich)
+  async _loadHist(force) {
+    const h = this._hass, c = this._config;
+    if (!h || !h.callWS || this._hLoading) return;
+    const cur = this._dmod(), tw = this._layout().towers.find((x) => x.t === cur.t) || { t: cur.t, modules: [], balancing: null };
+    if (!force && this._hist && this._hist.t === tw.t && Date.now() - this._hist.at < 300e3) return;
+    this._hLoading = true; this._hErr = null;
+    const ids = [...tw.modules, c.entities.soc, tw.balancing].filter((id) => id && h.states && h.states[id]);
+    const meta = { t: tw.t, mods: tw.modules, bal: tw.balancing };
+    try {
+      const r = await h.callWS({ type: "history/history_during_period", start_time: new Date(Date.now() - 24 * 3600e3).toISOString(),
+        entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false });
+      this._hist = { at: Date.now(), raw: r || {}, ...meta };
+      this._buildSeries();
+    } catch (e) {
+      console.warn("[akku-zellen-card] Verlauf", e); this._hErr = this._t("hist.err"); this._hist = { at: Date.now(), raw: {}, ...meta };
+      if (this._seriesT !== tw.t) { this._series = []; this._seriesT = tw.t; }
+    }
+    finally {
+      this._hLoading = false;
+      if (this._dlg && this._dlg.open) {
+        if (this._dmod().t !== tw.t) this._loadHist(true); // inzwischen zu anderem Turm gewechselt
+        this._renderDetail(true);
+      }
+    }
+  },
+  _buildSeries() {
+    const c = this._config, H = this._hist, r = H.raw;
+    const ser = (id) => (r[id] || []).map((x) => ({ t: (x.lu || x.lc || 0) * 1000, a: x.a || {}, s: x.s }));
+    const mods = H.mods.map((id) => ser(id).filter((x) => Array.isArray(x.a.cell_voltages))
+      .map((x) => ({ t: x.t, cv: x.a.cell_voltages.map(Number), ct: (x.a.cell_temperatures || []).map(Number) })));
+    const soc = ser(c.entities.soc).map((x) => ({ t: x.t, v: parseFloat(x.s) })).filter((x) => isFinite(x.v));
+    const bal = H.bal ? ser(H.bal).map((x) => ({ t: x.t, v: x.s })) : [];
+    // gemeinsame Zeitachse: alle Abfragezeitpunkte (auf 20 s gerundet)
+    const ts = [...new Set(mods.flatMap((m) => m.map((x) => Math.round(x.t / 20000) * 20000)))].sort((a, b) => a - b);
+    const ptr = mods.map(() => 0); let ps = 0, pb = 0;
+    const out = [];
+    for (const t of ts) {
+      const cv = [], ct = [];
+      let any = false;
+      // ein Modul ohne Wert (z. B. ausgefallen) blendet nur dieses Modul aus, nicht den Zeitpunkt
+      mods.forEach((m, i) => {
+        while (ptr[i] + 1 < m.length && m[ptr[i] + 1].t <= t + 10000) ptr[i]++;
+        const x = m[ptr[i]];
+        if (!x || x.t > t + 10000) { cv.push(null); ct.push(null); } else { cv.push(x.cv); ct.push(x.ct); any = true; }
+      });
+      if (!any) continue;
+      while (ps + 1 < soc.length && soc[ps + 1].t <= t + 10000) ps++;
+      while (pb + 1 < bal.length && bal[pb + 1].t <= t + 10000) pb++;
+      const all = cv.flat().filter((v) => v > 1000);
+      out.push({ t, cv, ct, med: azMedian(all), soc: soc.length && soc[ps].t <= t + 10000 ? soc[ps].v : null, bal: bal.length && bal[pb].t <= t + 10000 ? bal[pb].v : null });
+    }
+    this._series = out; this._seriesT = H.t;
+  },
+  _balSet(hex) { return azBalSet(hex); },
+  // Zustand zum gewählten Zeitpunkt (oder jetzt); bal = Zellnummern im Turm
+  _snapshot() {
+    const cur = this._dmod(), mi = cur.m - 1, S = this._rp ? this._rpSeriesFor(cur.t) : this._seriesT === cur.t ? this._series : null;
+    if (this._rp && S && S.length) this._dt = Math.min(this._rp.idx, S.length - 1);
+    if (this._dt != null && S && S[this._dt]) {
+      const x = S[this._dt];
+      return { t: x.t, live: false, cv: x.cv[mi] || [], ct: x.ct[mi] || [], med: x.med, bal: this._balSet(x.bal), soc: x.soc, tw: cur.t, m: cur.m };
+    }
+    const D = this._data(), m = D.mods.find((x) => x.gi === cur.gi) || { cv: [], ct: [] };
+    const tw = D.towers.find((x) => x.t === cur.t), bs = this._s(tw && tw.balancing);
+    // Bezug: bei einem Turm der Median aller Zellen, bei mehreren der Median des Turms (wie im Verlauf)
+    const med = this._multi ? azMedian(D.mods.filter((x) => x.t === cur.t).flatMap((x) => x.cv.filter((v) => isFinite(v) && v > 1000))) : D.med;
+    return { t: D.upd || Date.now(), live: true, cv: m.cv, ct: m.ct, med, bal: this._balSet(bs && bs.state), soc: this._v("soc"), tw: cur.t, m: cur.m };
+  },
+  _twSeries(t) { if (this._rp) return this._rpSeriesFor(t); return this._seriesT === t ? this._series || [] : []; },
+
+  _renderDetail(full) {
+    const d = this._dlg;
+    if (!d || !d.open) return;
+    const c = this._config, X = this._snapshot(), per = this._per || 1, tw = X.tw, mi = X.m - 1;
+    const cls = (dev) => (dev <= -c.alarm_mv ? "bad" : dev <= -c.warn_mv ? "warn" : dev >= c.warn_mv ? "hi" : "ok");
+    const cellNo = (k) => mi * per + k; // k = 1..Zellen je Modul, Ergebnis = Zelle im Turm
+    d.querySelector(".dtl").textContent = this._modName({ t: tw, m: X.m });
+    d.querySelector(".dst").textContent = X.live ? this._t("dlg.live") : X.soc != null ? this._t("dlg.at_soc", { time: azHHMM(X.t), soc: this._n(X.soc) }) : this._t("dlg.at", { time: azHHMM(X.t) });
+    const cv = X.cv.filter((v) => isFinite(v));
+    if (!cv.length) {
+      // nichts vom vorher gezeigten Modul stehen lassen
+      d.querySelector(".dk").innerHTML = `<div class="msg">${this._e("dlg.no_cells", { id: this._dmod().id || "" })}</div>`;
+      for (const s of [".dbars", ".dgrid", ".dtemp", ".dtime", ".dleg"]) d.querySelector(s).innerHTML = "";
+      d.querySelector(".dsel").textContent = ""; d.querySelector(".dtsum").textContent = "";
+      const sl = d.querySelector('input[type="range"]'); sl.max = "0"; sl.value = "0"; sl.disabled = true;
+      d.querySelector(".dlive").hidden = true; this._tl = null;
+      return;
+    }
+    const mn = Math.min(...cv), mx = Math.max(...cv), avg = cv.reduce((a, b) => a + b, 0) / cv.length;
+    const kMin = X.cv.indexOf(mn) + 1, kMax = X.cv.indexOf(mx) + 1;
+    const tmin = X.ct.length ? Math.min(...X.ct) : null, tmax = X.ct.length ? Math.max(...X.ct) : null;
+    const balHere = [...X.bal].filter((n) => n > mi * per && n <= (mi + 1) * per).length;
+    const k = (l, v, cl = "") => `<div class="k ${cl}"><div class="kl">${l}</div><div class="kv">${v}</div></div>`;
+    d.querySelector(".dk").innerHTML = [
+      k(this._e("dk.avg"), `${this._n(avg / 1000, 3)} V`),
+      k(this._e(this._multi ? "dk.vs_tower" : "dk.vs_all"), `${avg - X.med >= 0 ? "+" : ""}${this._n(avg - X.med)} mV`, avg - X.med <= -c.warn_mv / 2 ? "warn" : ""),
+      k(this._e("dk.delta"), `${this._n(mx - mn)} mV`, mx - mn >= c.alarm_mv ? "warn" : ""),
+      k(this._e("kpi.min"), `${this._n(mn / 1000, 3)} V <small>${this._cellName(tw, cellNo(kMin))}</small>`, mn - X.med <= -c.alarm_mv ? "bad" : ""),
+      k(this._e("kpi.max"), `${this._n(mx / 1000, 3)} V <small>${this._cellName(tw, cellNo(kMax))}</small>`),
+      k(this._e("kpi.temp"), tmin != null ? `${this._n(tmin)}–${this._n(tmax)} °C` : "–"),
+      k(this._e("dk.bal"), balHere ? this._e("dk.bal_n", { n: balHere }) : this._e("dk.bal_none")),
+      k(this._e("dk.mod_v"), `${this._n(cv.reduce((a, b) => a + b, 0) / 1000, 2)} V`),
+      (() => { const R = this._rpSample(), soc = X.live || R ? this._towerSoc(tw, R) : X.soc;
+        return `<div class="k" title="${this._e("dk.soc_tip", { src: this._multi ? this._t("tower", { t: tw }) : this._t("src.battery") })}"><div class="kl">${this._e("dk.soc")}</div><div class="kv">${soc != null ? `${this._n(soc, soc % 1 ? 1 : 0)} %` : "–"}</div></div>`; })(),
+      (() => { if (this._config.soc_estimate === false) return "";
+        const R = this._rpSample(), soc = X.live || R ? this._towerSoc(tw, R) : X.soc;
+        const e = this._socEst(soc, avg, X.med, X.live ? this._rest(null) : R ? this._rest(R) : null);
+        return `<div class="k" title="${azEsc(e.why)}"><div class="kl">${this._e("dk.soc_est")}</div><div class="kv">${e.v != null ? `≈ ${this._n(e.v)} %` : `– <small>${azEsc(e.why)}</small>`}</div></div>`; })(),
+    ].join("");
+
+    // --- große Zellbalken mit Spannungsachse ---
+    const wrap = d.querySelector(".dbars"), W = Math.max(300, wrap.clientWidth || 700), H = 230, padL = 44, padR = 8, padT = 18, padB = 22;
+    const SR = this._scaleRange(); // feste Skala aus der Skala-Wahl, sonst Auto
+    const lo0 = SR ? SR[0] : Math.min(mn, X.med) - 15, hi0 = SR ? SR[1] : Math.max(mx, X.med) + 10;
+    const stepT = (hi0 - lo0) > 300 ? 100 : (hi0 - lo0) > 120 ? 50 : (hi0 - lo0) > 50 ? 20 : 10;
+    const lo = SR ? SR[0] : Math.floor(lo0 / stepT) * stepT, hi = SR ? SR[1] : Math.ceil(hi0 / stepT) * stepT;
+    const Y = (v) => padT + ((hi - Math.max(lo, Math.min(hi, v))) / (hi - lo)) * (H - padT - padB);
+    const bw = (W - padL - padR) / per, gap = Math.max(1, Math.min(3, bw * 0.18));
+    let g = "";
+    for (let v = Math.ceil(lo / stepT) * stepT; v <= hi; v += stepT) g += `<line x1="${padL}" x2="${W - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="grid"/><text x="${padL - 5}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end">${this._n(v / 1000, stepT >= 100 ? 1 : 2)}</text>`;
+    if (SR) for (const gd of this._guides()) if (gd.v > lo && gd.v < hi) g += `<line x1="${padL}" x2="${W - padR}" y1="${Y(gd.v).toFixed(1)}" y2="${Y(gd.v).toFixed(1)}" class="gline ${gd.cls}"><title>${azEsc(gd.t)}</title></line>`;
+    const bst = this._balStyle(), watch = new Set(this._watchList().map((w) => w.key));
+    const showVal = bw >= 24;
+    const bars = X.cv.map((v, j) => {
+      const kk = j + 1, n = cellNo(kk), dev = v - X.med, x = padL + j * bw + gap / 2, w = bw - gap, y = Y(v), b = Y(lo);
+      const sel = this._dc === kk, isBal = X.bal.has(n);
+      let s = `<g data-cell="${kk}" class="cb ${cls(dev)}${sel ? " sel" : ""}${watch.has(azK(tw, n)) ? " watch" : ""}"><title>${this._e("dcell.tip", { name: this._cellName(tw, n), v: this._n(v / 1000, 3), dev: `${dev >= 0 ? "+" : ""}${this._n(dev)}` })}${isBal ? this._e("cell.bal") : ""}</title>`;
+      s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, b - y).toFixed(1)}" rx="2"/>`;
+      if (isBal) s += bst === "bars"
+        ? `<rect class="balb" x="${(x + w * 0.3).toFixed(1)}" y="${(y + (b - y) * 0.12).toFixed(1)}" width="${(w * 0.4).toFixed(1)}" height="${((b - y) * 0.88).toFixed(1)}" rx="1"/>`
+        : `<circle class="bald" cx="${(x + w / 2).toFixed(1)}" cy="${(y - 6).toFixed(1)}" r="2.6"/>`;
+      if (showVal || sel) s += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - (isBal && bst === "dots" ? 11 : 4)).toFixed(1)}" text-anchor="middle">${Math.round(v)}</text>`;
+      s += `<text class="cn" x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${bw >= 14 || kk % 4 === 0 || kk === 1 ? kk : ""}</text></g>`;
+      return s;
+    }).join("");
+    const medL = `<line x1="${padL}" x2="${W - padR}" y1="${Y(X.med).toFixed(1)}" y2="${Y(X.med).toFixed(1)}" class="medl"/><text x="${W - padR}" y="${(Y(X.med) - 4).toFixed(1)}" text-anchor="end" class="ml">${this._e(this._multi ? "dlg.median_tower" : "dlg.median", { v: this._n(X.med / 1000, 3) })}</text>`;
+    const avgL = `<line x1="${padL}" x2="${W - padR}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" class="avgl"/>`;
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px">${g}${avgL}${medL}${bars}</svg>`;
+
+    // Auswahl-Info
+    const selEl = d.querySelector(".dsel"), TS = this._twSeries(tw);
+    if (this._dc) {
+      const kk = this._dc, n = cellNo(kk), v = X.cv[kk - 1];
+      let ext = "";
+      if (TS.length) {
+        let a = Infinity, at = 0, b = -Infinity, bt = 0;
+        for (const x of TS) { const vv = x.cv[mi] && x.cv[mi][kk - 1]; if (!isFinite(vv)) continue; if (vv < a) { a = vv; at = x.t; } if (vv > b) { b = vv; bt = x.t; } }
+        if (isFinite(a)) ext = this._t("dlg.sel_ext", { min: this._n(a / 1000, 3), tmin: azHHMM(at), max: this._n(b / 1000, 3), tmax: azHHMM(bt) });
+      }
+      selEl.textContent = `${this._cellName(tw, n)}: ${this._n(v / 1000, 3)} V (${v - X.med >= 0 ? "+" : ""}${this._n(v - X.med)} mV)${ext}`;
+    } else selEl.textContent = this._t("dlg.sel_hint");
+
+    // --- Zellraster ---
+    d.querySelector(".dgrid").innerHTML = X.cv.map((v, j) => {
+      const kk = j + 1, n = cellNo(kk), dev = v - X.med;
+      return `<button data-cell="${kk}" class="gc ${cls(dev)}${this._dc === kk ? " sel" : ""}${X.bal.has(n) ? " bal" : ""}${watch.has(azK(tw, n)) ? " watch" : ""}">
+        <span class="gn">${kk}</span><span class="gv">${this._n(v / 1000, 3)}</span><span class="gd">${dev >= 0 ? "+" : ""}${this._n(dev)}</span></button>`;
+    }).join("");
+
+    // --- Temperaturen ---
+    const tcol = (t) => (t >= 40 ? "bad" : t >= 32 ? "warn" : t < 10 ? "cold" : "ok");
+    d.querySelector(".dtemp").innerHTML = X.ct.map((t, j) => `<span class="tc ${tcol(t)}"><small>T${j + 1}</small>${this._n(t)} °C</span>`).join("");
+    d.querySelector(".dtsum").textContent = X.ct.length ? this._t("dlg.sensors", { n: X.ct.length }) : "";
+
+    // --- Zeitschieber ---
+    const sl = d.querySelector('input[type="range"]');
+    sl.max = String(TS.length);
+    sl.value = String(this._dt == null ? TS.length : this._dt);
+    sl.disabled = TS.length < 2;
+    d.querySelector(".dlive").hidden = this._dt == null && !this._rp;
+    d.querySelector(".dlive").textContent = this._t(this._rp ? "rp.live" : "dlg.now_btn");
+    const vh = d.querySelectorAll(".dsec .dsh > span:first-child")[1];
+    if (vh) vh.textContent = this._rp ? this._t("dlg.hist_day", { day: this._rpLabel(new Date(this._rp.day + "T12:00:00").getTime(), true) }) : this._t("dlg.hist24");
+
+    if (full) this._renderTime();
+    else this._moveCursor();
+  },
+
+  // 24-h-Verlauf: Band (min–max aller Zellen des Moduls), Linien der auffälligen Zellen, Ladestand als Fläche
+  _renderTime() {
+    const d = this._dlg, cur = this._snapshot(), per = this._per || 1, tw = cur.tw, mi = cur.m - 1;
+    const box = d.querySelector(".dtime"), leg = d.querySelector(".dleg");
+    const S = this._twSeries(tw).filter((x) => x.cv[mi] && x.cv[mi].length);
+    this._tlS = this._twSeries(tw); // für den Zeiger (Index bezieht sich auf die ungefilterte Reihe)
+    if (!S.length) {
+      box.innerHTML = `<div class="msg small">${this._hLoading || this._seriesT !== tw ? this._e("hist.loading") : azEsc(this._hErr || this._t("hist.empty"))}</div>`;
+      leg.textContent = ""; this._tl = null; return;
+    }
+    const W = Math.max(300, box.clientWidth || 700), H = 210, padL = 44, padR = 34, padT = 10, padB = 22;
+    const t1 = S[S.length - 1].t;
+    const T0 = S[0].t;
+    let lo = Infinity, hi = -Infinity;
+    for (const x of S) for (const v of x.cv[mi]) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    lo = Math.floor((lo - 10) / 10) * 10; hi = Math.ceil((hi + 10) / 10) * 10;
+    const SRt = this._scaleRange();
+    if (SRt) { lo = SRt[0]; hi = SRt[1]; }
+    const Xp = (t) => padL + ((t - T0) / Math.max(60000, t1 - T0)) * (W - padL - padR);
+    const Yp = (v) => padT + ((hi - Math.max(lo, Math.min(hi, v))) / (hi - lo)) * (H - padT - padB);
+    const Ys = (s) => padT + ((100 - s) / 100) * (H - padT - padB);
+    // auf Pixel verdichten
+    const step = Math.max(1, Math.floor(S.length / (W - padL - padR)));
+    const P = S.filter((_, j) => j % step === 0 || j === S.length - 1);
+    // Linien: gewählte Zelle, beobachtete Zellen dieses Moduls, aktuell schwächste Zelle
+    const weakest = cur.cv.length ? cur.cv.indexOf(Math.min(...cur.cv)) + 1 : null;
+    const lines = [];
+    // feste Farben: beobachtete/schwächste rot–orange–lila, gewählte Zelle blau
+    let ci = 0;
+    const add = (kk, why, color) => { if (kk && !lines.find((l) => l.kk === kk) && lines.length < 4) lines.push({ kk, why, color: color || AZ_LINE_COLORS[ci++] }); };
+    for (const w of this._watchList()) if (w.t === tw && w.n > mi * per && w.n <= (mi + 1) * per) add(w.n - mi * per, this._t("line.watch"));
+    add(weakest, this._t("line.weakest"));
+    if (this._dc) { const f = lines.find((l) => l.kk === this._dc); if (f) f.why += `, ${this._t("line.selected")}`; else add(this._dc, this._t("line.selected"), "#1e88e5"); }
+    // Band
+    const up = P.map((x) => `${Xp(x.t).toFixed(1)},${Yp(Math.max(...x.cv[mi])).toFixed(1)}`);
+    const dn = P.map((x) => `${Xp(x.t).toFixed(1)},${Yp(Math.min(...x.cv[mi])).toFixed(1)}`).reverse();
+    const band = `<polygon points="${up.concat(dn).join(" ")}" class="band"/>`;
+    const avgP = P.map((x, j) => `${j ? "L" : "M"}${Xp(x.t).toFixed(1)},${Yp(x.cv[mi].reduce((a, b) => a + b, 0) / x.cv[mi].length).toFixed(1)}`).join("");
+    const medP = P.map((x, j) => `${j ? "L" : "M"}${Xp(x.t).toFixed(1)},${Yp(x.med).toFixed(1)}`).join("");
+    const socPts = P.filter((x) => x.soc != null);
+    const soc = socPts.length > 1 ? `<path class="soc" d="M${Xp(socPts[0].t).toFixed(1)},${Ys(0).toFixed(1)} ${socPts.map((x) => `L${Xp(x.t).toFixed(1)},${Ys(x.soc).toFixed(1)}`).join(" ")} L${Xp(socPts[socPts.length - 1].t).toFixed(1)},${Ys(0).toFixed(1)}Z"/>` : "";
+    const ln = lines.map((l) => `<path class="cl${l.kk === this._dc ? " sel" : ""}" style="stroke:${l.color}" d="${P.map((x, q) => `${q ? "L" : "M"}${Xp(x.t).toFixed(1)},${Yp(x.cv[mi][l.kk - 1]).toFixed(1)}`).join("")}"/>`).join("");
+    // Achsen
+    const stepV = (hi - lo) > 300 ? 100 : (hi - lo) > 120 ? 50 : 20;
+    let ax = "";
+    for (let v = Math.ceil(lo / stepV) * stepV; v <= hi; v += stepV) ax += `<line x1="${padL}" x2="${W - padR}" y1="${Yp(v).toFixed(1)}" y2="${Yp(v).toFixed(1)}" class="grid"/><text x="${padL - 5}" y="${(Yp(v) + 3.5).toFixed(1)}" text-anchor="end">${this._n(v / 1000, 2)}</text>`;
+    for (const s of [0, 50, 100]) ax += `<text x="${W - padR + 4}" y="${(Ys(s) + 3.5).toFixed(1)}" class="socax">${s} %</text>`;
+    const hrs = Math.max(1, (t1 - T0) / 3600e3), every = hrs > 12 ? 3 : hrs > 4 ? 1 : 0.5;
+    const first = Math.ceil(T0 / (every * 3600e3)) * every * 3600e3;
+    for (let t = first; t <= t1; t += every * 3600e3) ax += `<line x1="${Xp(t).toFixed(1)}" x2="${Xp(t).toFixed(1)}" y1="${padT}" y2="${H - padB}" class="gridv"/><text x="${Xp(t).toFixed(1)}" y="${H - 6}" text-anchor="middle">${azHHMM(t)}</text>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px">${soc}${ax}${band}<path class="medp" d="${medP}"/><path class="avgp" d="${avgP}"/>${ln}<line class="cur" x1="0" x2="0" y1="${padT}" y2="${H - padB}"/></svg>`;
+    this._tl = { W, padL, padR, t0: T0, t1, Xp };
+    leg.innerHTML = lines.map((l) => `<span class="lgi"><i style="background:${l.color}"></i>${this._cellName(tw, mi * per + l.kk)} (${azEsc(l.why)})</span>`).join("")
+      + `<span class="lgi"><i class="lb"></i>${this._e("leg.all")}</span><span class="lgi"><i class="lm"></i>${this._e(this._multi ? "leg.med_tower" : "leg.med")}</span><span class="lgi"><i class="ls"></i>${this._e("kpi.soc")}</span>`
+      + (S.length ? `<span class="lgi">${this._e("leg.since", { time: azHHMM(S[0].t) })}</span>` : "");
+    this._moveCursor();
+  },
+  _moveCursor() {
+    const d = this._dlg, L = this._tl, cur = d && d.querySelector(".dtime .cur");
+    if (!cur || !L) return;
+    const S = this._tlS || this._series || [];
+    const t = this._dt != null && S[this._dt] ? S[this._dt].t : L.t1;
+    const x = L.Xp(t).toFixed(1);
+    cur.setAttribute("x1", x); cur.setAttribute("x2", x);
+    cur.classList.toggle("live", this._dt == null);
+  },
+});
+
+/* ======================= Wiedergabe „Tag abspielen“ ======================= */
+const AZ_B64 = (() => { const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", m = {}; for (let i = 0; i < 64; i++) m[a[i]] = i; return m; })();
+const AZ_RP_KEYS = { soc: "soc", power: "p", voltage: "u", temp_min: "tmin", temp_max: "tmax" };
+const AZ_RP_SPEEDS = [[30, "30 s"], [60, "1 min"], [180, "3 min"]];
+const azDay = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const AZ_WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const AZ_MON = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+Object.assign(AkkuZellenCard.prototype, {
+  _rpOn() { return this._config.replay !== false; },
+  _rpBase() { const a = this._config.archive; return a === false || a === "false" ? null : String(a || "/local/akku-archiv").replace(/\/$/, ""); },
+  _rpSample() { const r = this._rp; return r && r.samples && r.samples.length ? r.samples[Math.max(0, Math.min(r.idx, r.samples.length - 1))] : null; },
+  // Datumsnamen: Deutsch wie bisher (AZ_WD/AZ_MON, „Jänner“), andere Sprachen über Intl in der Kartensprache
+  // (mit der Region von HA, wenn die Grundsprache gleich ist, z. B. en-GB)
+  _deNames() { const l = this._lng || "de"; return l === "de" || l === "qps"; },
+  _dfmt(t, o) {
+    const ha = String(this._lang()), loc = ha.toLowerCase().split(/[-_]/)[0] === this._lng ? ha : this._lng;
+    try { return new Intl.DateTimeFormat(loc, o).format(new Date(t)); } catch (e) { return new Date(t).toLocaleDateString(); }
+  },
+  _rpLabel(t, dayOnly) {
+    const d = new Date(t), dd = this._deNames() ? `${AZ_WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.` : this._dfmt(t, { weekday: "short", day: "numeric", month: "numeric" });
+    return dayOnly ? dd : `${dd} ${azHHMM(t)}`;
+  },
+  async _rpIndex() {
+    const base = this._rpBase();
+    if (!base) return (this._rpIdx = new Map());
+    if (this._rpIdx && Date.now() - this._rpIdxAt < 600e3) return this._rpIdx;
+    try {
+      const r = await fetch(`${base}/index.json`, { cache: "no-cache" });
+      const list = r.ok ? await r.json() : [];
+      this._rpIdx = new Map((Array.isArray(list) ? list : []).map((e) => [e.day, e]));
+    } catch (e) { this._rpIdx = this._rpIdx || new Map(); }
+    this._rpIdxAt = Date.now();
+    return this._rpIdx;
+  },
+  // Tag laden: Archiv (Logger/HA-Nacht) und – innerhalb der HA-Verlaufsdauer – HA-Verlauf; HA gewinnt ab seinem ersten Wert
+  async _rpOpenDay(day, atEnd) {
+    if (!day || this._rpLoading) return;
+    this._rpPause();
+    this._rpLoading = day; this._rpErr = null; this._sig = ""; this._draw();
+    try {
+      const idx = await this._rpIndex();
+      const today = azDay(Date.now()), hd = Number(this._config.history_days) || 10;
+      const ageDays = Math.round((new Date(today + "T12:00:00") - new Date(day + "T12:00:00")) / 86400e3);
+      let arch = [], ha = [];
+      if (idx.has(day)) arch = await this._rpLoadArchive(day);
+      if (ageDays <= hd - 1) ha = await this._rpLoadHA(day);
+      let samples = arch;
+      if (ha.length) { const f = ha[0].t; samples = arch.filter((x) => x.t < f - 60e3).concat(ha); }
+      if (!samples.length) throw new Error(this._t("rp.no_data", { day: this._rpLabel(new Date(day + "T12:00:00").getTime(), true) }));
+      this._rp = { day, samples, idx: atEnd ? samples.length - 1 : 0, speed: (this._rp && this._rp.speed) || 60, series: {} };
+      if (this._dlg && this._dlg.open) { this._dt = this._rp.idx; this._renderDetail(true); }
+    } catch (e) { this._rpErr = e && e.message ? e.message : this._t("rp.err_load"); }
+    finally { this._rpLoading = null; this._sig = ""; this._draw(); }
+  },
+  async _rpLoadArchive(day) {
+    const base = this._rpBase(), L = this._layout(), tw = L.towers[0];
+    if (!base || !tw) return [];
+    const r = await fetch(`${base}/${day.replace(/-/g, "")}.json`, { cache: "no-cache" });
+    if (!r.ok) return [];
+    const o = await r.json(), out = [];
+    // v1: ein Turm; v2: towers = [{t, modules, per}], Zellen Turm für Turm hintereinander, Ausgleich je Turm mit „|“ getrennt
+    const meta = Array.isArray(o.towers) && o.towers.length ? o.towers : [{ t: tw.t, modules: tw.modules.length, per: o.per || 32 }];
+    for (let i = 0; i < (o.dt || []).length; i++) {
+      const s = o.cv[i] || "", cells = [];
+      for (let k = 0; k + 1 < s.length; k += 2) cells.push(2000 + (AZ_B64[s[k]] << 6 | AZ_B64[s[k + 1]]));
+      const cv = {}, bal = {}, bl = String(o.bal[i] || "").split("|");
+      let off = 0;
+      meta.forEach((m, j) => {
+        const T = L.towers.find((x) => x.t === m.t), per = m.per || o.per || 32;
+        if (T) T.modules.forEach((id, k) => { if (k < m.modules) cv[id] = cells.slice(off + k * per, off + (k + 1) * per); });
+        bal[m.t] = bl[j] || "";
+        off += m.modules * per;
+      });
+      out.push({ t: (o.t0 + o.dt[i]) * 1000, cv, ct: {}, bal, soc: o.soc[i], p: o.p[i], u: o.u[i] != null ? o.u[i] / 10 : null, tmin: o.tmin[i], tmax: o.tmax[i] });
+    }
+    return out;
+  },
+  async _rpLoadHA(day) {
+    const h = this._hass, c = this._config, L = this._layout();
+    if (!h || !h.callWS) return [];
+    const a = new Date(day + "T00:00:00"), b = new Date(a.getTime() + 26 * 3600e3); b.setHours(0, 0, 0, 0);
+    const end = Math.min(b.getTime(), Date.now());
+    const E = c.entities, ids = [...L.mods.map((x) => x.id), ...L.towers.map((x) => x.balancing), E.soc, E.power, E.voltage, E.temp_min, E.temp_max]
+      .filter((id) => id && h.states && h.states[id]);
+    const r = await h.callWS({ type: "history/history_during_period", start_time: a.toISOString(), end_time: new Date(end).toISOString(),
+      entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false }) || {};
+    const ser = (id) => (r[id] || []).map((x) => ({ t: (x.lu || x.lc || 0) * 1000, a: x.a || {}, s: x.s }));
+    const M = L.mods.map((x) => ({ id: x.id, rows: ser(x.id).filter((y) => Array.isArray(y.a.cell_voltages)).map((y) => ({ t: y.t, cv: y.a.cell_voltages.map(Number), ct: (y.a.cell_temperatures || []).map(Number) })) }));
+    const num = (id) => ser(id).map((x) => ({ t: x.t, v: parseFloat(x.s) })).filter((x) => isFinite(x.v));
+    const O = { soc: num(E.soc), p: num(E.power), u: num(E.voltage), tmin: num(E.temp_min), tmax: num(E.temp_max) };
+    const B = L.towers.map((x) => ({ t: x.t, rows: x.balancing ? ser(x.balancing).map((y) => ({ t: y.t, v: y.s })) : [] }));
+    const ts = [...new Set(M.flatMap((m) => m.rows.map((x) => Math.round(x.t / 20000) * 20000)))].filter((t) => t >= a.getTime()).sort((x, y) => x - y);
+    const at = (rows, t, ptr) => { while (ptr.i + 1 < rows.length && rows[ptr.i + 1].t <= t + 10000) ptr.i++; const x = rows[ptr.i]; return x && x.t <= t + 10000 ? x : null; };
+    const pm = M.map(() => ({ i: 0 })), po = Object.fromEntries(Object.keys(O).map((k) => [k, { i: 0 }])), pb = B.map(() => ({ i: 0 }));
+    const out = [];
+    for (const t of ts) {
+      const cv = {}, ct = {}; let any = false;
+      M.forEach((m, i) => { const x = at(m.rows, t, pm[i]); if (x) { cv[m.id] = x.cv; ct[m.id] = x.ct; any = true; } });
+      if (!any) continue;
+      const smp = { t, cv, ct, bal: {} };
+      for (const k of Object.keys(O)) { const x = at(O[k], t, po[k]); smp[k] = x ? x.v : null; }
+      B.forEach((x, i) => { const y = at(x.rows, t, pb[i]); smp.bal[x.t] = y ? y.v : null; });
+      out.push(smp);
+    }
+    return out;
+  },
+  // Reihe für das Detailfenster (je Turm: cv/ct je Modul, Median des Turms bzw. aller Zellen)
+  _rpSeriesFor(t) {
+    const r = this._rp;
+    if (!r) return [];
+    if (r.series[t]) return r.series[t];
+    const L = this._layout(), tw = L.towers.find((x) => x.t === t);
+    if (!tw) return (r.series[t] = []);
+    const multi = L.towers.length > 1;
+    r.series[t] = r.samples.map((x) => {
+      const cv = tw.modules.map((id) => x.cv[id] || null), ct = tw.modules.map((id) => (x.ct && x.ct[id]) || []);
+      const pool = multi ? cv.flat() : Object.values(x.cv).flat();
+      return { t: x.t, cv, ct, med: azMedian(pool.filter((v) => v > 1000)), soc: x.soc, bal: x.bal ? x.bal[t] : null };
+    });
+    return r.series[t];
+  },
+  _rpSet(i) {
+    const r = this._rp;
+    if (!r) return;
+    r.idx = Math.max(0, Math.min(r.samples.length - 1, Math.round(i)));
+    this._sig = ""; this._draw();
+    if (this._dlg && this._dlg.open) { this._dt = r.idx; this._renderDetail(false); }
+  },
+  _rpPlay() {
+    const r = this._rp;
+    if (!r || this._rpTimer) return;
+    if (r.idx >= r.samples.length - 1) r.idx = 0;
+    let acc = r.idx;
+    const per = () => r.samples.length / ((r.speed || 60) * 10); // Schritte je 100 ms
+    this._rpTimer = setInterval(() => {
+      if (!this._rp || this._rp !== r) return this._rpPause();
+      acc += per();
+      if (acc >= r.samples.length - 1) { this._rpSet(r.samples.length - 1); return this._rpPause(); }
+      this._rpSet(acc);
+    }, 100);
+    this._sig = ""; this._draw();
+  },
+  _rpPause() { if (this._rpTimer) { clearInterval(this._rpTimer); this._rpTimer = null; this._sig = ""; if (this._card) this._draw(); } },
+  _rpExit() {
+    this._rpPause(); this._rp = null; this._rpErr = null; this._rpCal = false; this._dt = null;
+    this._sig = ""; this._draw();
+    if (this._dlg && this._dlg.open) { this._renderDetail(true); this._loadHist(false); }
+  },
+  _rpClick(ev) {
+    const el = ev.target.closest("[data-rp],[data-rpday],[data-rpspeed],[data-rpcalnav],[data-day]");
+    if (!el) return false;
+    if (el.dataset.day && !el.dataset.rpday) { this._rpOpenDay(el.dataset.day); return true; }
+    if (el.dataset.rpday) { if (!el.disabled) this._rpOpenDay(el.dataset.rpday, el.dataset.rpday === azDay(Date.now())); this._rpCal = false; return true; }
+    if (el.dataset.rpspeed) { if (this._rp) { this._rp.speed = Number(el.dataset.rpspeed); if (this._rpTimer) { this._rpPause(); this._rpPlay(); } } this._sig = ""; this._draw(); return true; }
+    if (el.dataset.rpcalnav) { this._rpCalM = (this._rpCalM || 0) + Number(el.dataset.rpcalnav); this._sig = ""; this._draw(); return true; }
+    const a = el.dataset.rp;
+    if (a === "play") { if (!this._rp) this._rpOpenDay(azDay(Date.now())).then(() => this._rpPlay()); else if (this._rpTimer) this._rpPause(); else this._rpPlay(); }
+    else if (a === "live") this._rpExit();
+    else if (a === "cal") { this._rpCal = !this._rpCal; this._rpCalM = 0; if (this._rpCal) this._rpIndex().then(() => { this._sig = ""; this._draw(); }); this._sig = ""; this._draw(); }
+    else if (a === "prev" || a === "next") { const d = new Date((this._rp ? this._rp.day : azDay(Date.now())) + "T12:00:00"); d.setDate(d.getDate() + (a === "prev" ? -1 : 1)); if (azDay(d) <= azDay(Date.now())) this._rpOpenDay(azDay(d), azDay(d) === azDay(Date.now())); }
+    return true;
+  },
+  _rpAvail(day) {
+    const today = azDay(Date.now()), hd = Number(this._config.history_days) || 10;
+    const age = Math.round((new Date(today + "T12:00:00") - new Date(day + "T12:00:00")) / 86400e3);
+    return (this._rpIdx && this._rpIdx.has(day)) || (age >= 0 && age <= hd - 1);
+  },
+  _rpBarHtml() {
+    if (!this._rpOn()) return "";
+    if (!this._rpIdx && !this._rpIdxLoading) { this._rpIdxLoading = true; this._rpIndex().finally(() => { this._rpIdxLoading = false; this._sig = ""; this._draw(); }); }
+    const r = this._rp, R = this._rpSample(), today = azDay(Date.now());
+    const chips = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const key = azDay(d), lab = i === 0 ? this._e("rp.today") : i === 1 ? this._e("rp.yesterday")
+        : this._deNames() ? `${AZ_WD[d.getDay()]} ${d.getDate()}.` : azEsc(this._dfmt(d.getTime(), { weekday: "short", day: "numeric" }));
+      const e = this._rpIdx && this._rpIdx.get(key), cls = e ? (e.spMax >= 350 ? "bad" : e.spMax >= 200 ? "warn" : "ok") : "";
+      chips.push(`<button data-rpday="${key}" class="rpc ${cls}${r && r.day === key ? " on" : ""}" ${this._rpAvail(key) ? "" : "disabled"} title="${e ? this._e("rp.chip_tip", { sp: e.spMax, lo: this._n(e.lo / 1000, 3) }) : key === today ? this._e("rp.today_tip") : ""}">${lab}</button>`);
+    }
+    const playing = !!this._rpTimer, n = r ? r.samples.length : 0;
+    const slider = r ? `<input class="rps" type="range" min="0" max="${Math.max(0, n - 1)}" step="1" value="${r.idx}" aria-label="${this._e("rp.slider")}">` : `<span class="rph">${this._e("rp.hint")}</span>`;
+    const speed = r ? `<span class="seg rpsp">${AZ_RP_SPEEDS.map(([v, l]) => `<button data-rpspeed="${v}" aria-pressed="${(r.speed || 60) === v}">${l}</button>`).join("")}</span>` : "";
+    const status = this._rpLoading ? `<span class="rpst">${this._e("rp.loading", { day: this._rpLabel(new Date(this._rpLoading + "T12:00:00").getTime(), true) })}</span>` : this._rpErr ? `<span class="rpst bad">${azEsc(this._rpErr)}</span>` : "";
+    return `<div class="rpb${r ? " act" : ""}">
+      <div class="rpr">
+        <button class="rpbtn" data-rp="play" aria-label="${this._e(playing ? "rp.pause" : "rp.play")}">${playing ? "❚❚" : "▶"}${r ? "" : ` ${this._e("rp.play")}`}</button>
+        ${r ? `<button class="rpn" data-rp="prev" aria-label="${this._e("rp.prev")}">‹</button>` : ""}
+        ${slider}
+        ${r ? `<button class="rpn" data-rp="next" aria-label="${this._e("rp.next")}" ${r.day >= today ? "disabled" : ""}>›</button><span class="rpt">${azEsc(R ? this._rpLabel(R.t) : "")}</span>` : ""}
+        ${r ? `<button class="rplive" data-rp="live">${this._e("rp.live")}</button>` : ""}
+      </div>
+      <div class="rpr2"><span class="rpdays">${chips.join("")}<button class="rpc cal${this._rpCal ? " on" : ""}" data-rp="cal" title="${this._e("rp.cal")}">📅</button></span>${speed}${status}</div>
+      ${this._rpCal ? this._rpCalHtml() : ""}
+    </div>`;
+  },
+  _rpCalHtml() {
+    const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth() + (this._rpCalM || 0), 1);
+    const first = (m0.getDay() + 6) % 7, days = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < first; i++) cells.push(`<span></span>`);
+    for (let d = 1; d <= days; d++) {
+      const key = azDay(new Date(m0.getFullYear(), m0.getMonth(), d)), e = this._rpIdx && this._rpIdx.get(key), av = this._rpAvail(key);
+      const cls = e ? (e.spMax >= 350 ? "bad" : e.spMax >= 200 ? "warn" : "ok") : av ? "ha" : "";
+      cells.push(`<button data-rpday="${key}" class="cd ${cls}${this._rp && this._rp.day === key ? " on" : ""}" ${av ? "" : "disabled"} title="${e ? this._e("cal.tip", { sp: e.spMax, lo: this._n(e.lo / 1000, 3), a: this._n(e.socMin), b: this._n(e.socMax) }) : ""}">${d}</button>`);
+    }
+    const canNext = (this._rpCalM || 0) < 0;
+    const de = this._deNames(), mon = de ? `${AZ_MON[m0.getMonth()]} ${m0.getFullYear()}` : azEsc(this._dfmt(m0.getTime(), { month: "long", year: "numeric" }));
+    // Wochentage ab Montag (1. 1. 2024 war ein Montag)
+    const wds = de ? ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] : [1, 2, 3, 4, 5, 6, 7].map((k) => azEsc(this._dfmt(new Date(2024, 0, k).getTime(), { weekday: "short" })));
+    return `<div class="rpcal"><div class="rpch"><button class="rpn" data-rpcalnav="-1" aria-label="${this._e("cal.prev")}">‹</button><b>${mon}</b><button class="rpn" data-rpcalnav="1" aria-label="${this._e("cal.next")}" ${canNext ? "" : "disabled"}>›</button></div>
+      <div class="rpcg">${wds.map((x) => `<span class="cw">${x}</span>`).join("")}${cells.join("")}</div>
+      <div class="rpcl"><span><i class="ok"></i>${this._e("cal.ok")}</span><span><i class="warn"></i>200–350 mV</span><span><i class="bad"></i>≥ 350 mV</span><span><i class="ha"></i>${this._e("cal.ha")}</span></div></div>`;
+  },
+});
+
+const AZ_DLG_CSS = `
+dialog.azd { border: 0; padding: 0; border-radius: 16px; width: min(1100px, 96vw); max-height: 92vh; overflow: hidden; background: var(--card-background-color, #fff); color: var(--primary-text-color); box-shadow: 0 12px 48px rgba(0,0,0,.45); }
+dialog.azd::backdrop { background: rgba(0,0,0,.5); }
+.dh { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
+.dtl { font-size: 19px; font-weight: 500; min-width: 84px; text-align: center; }
+.dn, .dx { font: inherit; font-size: 20px; line-height: 1; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: none; color: var(--primary-text-color); cursor: pointer; }
+.dn:hover, .dx:hover { background: rgba(127,127,127,.1); }
+.dst { margin-left: auto; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dbody { padding: 12px 14px 16px; overflow: auto; max-height: calc(92vh - 62px); }
+.dk { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.dk .msg { grid-column: 1 / -1; }
+.dsec { margin-top: 14px; }
+.dsh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.dsh > span:last-child { font-size: 12.5px; font-weight: 400; color: var(--secondary-text-color); }
+.dsel { color: var(--primary-text-color) !important; font-variant-numeric: tabular-nums; }
+.dbars svg, .dtime svg { display: block; width: 100%; overflow: visible; }
+.dbars text, .dtime text { font-size: 10.5px; fill: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+.dbars .grid, .dtime .grid { stroke: var(--divider-color, rgba(127,127,127,.25)); stroke-width: 1; }
+.dtime .gridv { stroke: var(--divider-color, rgba(127,127,127,.18)); stroke-width: 1; }
+.cb { cursor: pointer; }
+.cb rect { fill: color-mix(in srgb, var(--az-ok) 75%, transparent); }
+.cb.hi rect { fill: color-mix(in srgb, var(--az-hi) 75%, transparent); }
+.cb.warn rect { fill: var(--az-warn); } .cb.bad rect { fill: var(--az-bad); }
+.cb.watch > rect:first-of-type { stroke: var(--primary-text-color); stroke-width: 1.2; }
+.cb.sel > rect:first-of-type { stroke: var(--primary-color, #03a9f4); stroke-width: 2.5; }
+.cb:hover > rect:first-of-type { filter: brightness(1.15); }
+.cb rect.balb { fill: var(--az-bal); } .cb circle.bald { fill: var(--az-bal); }
+.cb text.val { fill: var(--primary-text-color); font-size: 9.5px; }
+.cb text.cn { font-size: 10px; }
+.medl { stroke: var(--secondary-text-color); stroke-dasharray: 4 3; stroke-width: 1; }
+.avgl { stroke: var(--primary-color, #03a9f4); stroke-dasharray: 1 3; stroke-width: 1.5; opacity: .8; }
+.dbars text.ml { fill: var(--secondary-text-color); font-size: 10px; }
+.dtime .band { fill: rgba(127,127,127,.22); stroke: none; }
+.dtime .soc { fill: color-mix(in srgb, var(--az-bal) 12%, transparent); stroke: none; }
+.dtime .socax { font-size: 10px; }
+.dtime .medp { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; stroke-width: 1; }
+.dtime .avgp { fill: none; stroke: var(--primary-color, #03a9f4); stroke-dasharray: 1 3; stroke-width: 1.5; opacity: .8; }
+.dtime .cl { fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+.dtime .cl.sel { stroke-width: 2.6; }
+.dtime .cur { stroke: var(--primary-text-color); stroke-width: 1.5; opacity: .75; }
+.dtime .cur.live { opacity: 0; }
+.dtime svg { cursor: crosshair; }
+.dleg { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.lgi { display: inline-flex; align-items: center; gap: 5px; }
+.lgi i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.lgi i.lb { height: 8px; background: rgba(127,127,127,.3); } .lgi i.lm { border-top: 1px dashed var(--secondary-text-color); height: 0; }
+.lgi i.ls { height: 8px; background: color-mix(in srgb, var(--az-bal) 25%, transparent); }
+.dslider { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.dslider input { flex: 1; accent-color: var(--primary-color, #03a9f4); }
+.dlive { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 10%, transparent); color: var(--primary-color, #03a9f4); cursor: pointer; }
+.dlive[hidden] { display: none; }
+.dhint { font-size: 12px !important; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; }
+.gc { font: inherit; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 5px 7px; border-radius: 9px; border: 1px solid var(--divider-color, rgba(127,127,127,.25)); background: rgba(127,127,127,.04); color: var(--primary-text-color); cursor: pointer; text-align: left; position: relative; }
+.gc .gn { font-size: 10.5px; color: var(--secondary-text-color); }
+.gc .gv { font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.gc .gd { font-size: 11px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+.gc.warn { background: color-mix(in srgb, var(--az-warn) 16%, transparent); border-color: color-mix(in srgb, var(--az-warn) 55%, transparent); }
+.gc.bad { background: color-mix(in srgb, var(--az-bad) 16%, transparent); border-color: color-mix(in srgb, var(--az-bad) 55%, transparent); }
+.gc.hi { background: color-mix(in srgb, var(--az-hi) 12%, transparent); }
+.gc.bal::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--az-bal); }
+.gc.watch { box-shadow: inset 0 0 0 1px var(--primary-text-color); }
+.gc.sel { outline: 2.5px solid var(--primary-color, #03a9f4); outline-offset: 0; }
+.dtemp { display: flex; flex-wrap: wrap; gap: 5px; }
+.tc { display: inline-flex; flex-direction: column; align-items: center; min-width: 52px; padding: 4px 6px; border-radius: 8px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; background: rgba(127,127,127,.08); }
+.tc small { font-size: 10px; font-weight: 400; color: var(--secondary-text-color); }
+.tc.ok { background: color-mix(in srgb, var(--az-ok) 12%, transparent); } .tc.warn { background: color-mix(in srgb, var(--az-warn) 18%, transparent); }
+.tc.bad { background: color-mix(in srgb, var(--az-bad) 18%, transparent); } .tc.cold { background: color-mix(in srgb, var(--az-hi) 15%, transparent); }
+@media (max-width: 700px) {
+  dialog.azd { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
+  .dbody { max-height: calc(100dvh - 62px); padding: 10px 10px 24px; }
+  .dk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+`;
+
+const AZ_CSS = `
+:host { display: block; --az-ok: #43a047; --az-warn: #f2a900; --az-bad: #e53935; --az-hi: #1e88e5; --az-bal: #00bcd4; }
+ha-card { display: block; padding: 14px 16px 12px; container-type: inline-size; }
+.hd { font-size: 16px; font-weight: 500; color: var(--primary-text-color); margin-bottom: 10px; }
+.msg { color: var(--secondary-text-color); padding: 8px 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.k { padding: 6px 9px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.25)); background: rgba(127,127,127,.04); min-width: 0; }
+.kl { font-size: 11.5px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kv { font-size: 15px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.kv small { font-size: 11.5px; font-weight: 400; color: var(--secondary-text-color); }
+.k.warn { border-color: color-mix(in srgb, var(--az-warn) 60%, transparent); background: color-mix(in srgb, var(--az-warn) 10%, transparent); }
+.k.bad { border-color: color-mix(in srgb, var(--az-bad) 60%, transparent); background: color-mix(in srgb, var(--az-bad) 10%, transparent); }
+.watch-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--primary-text-color); }
+.wl { color: var(--secondary-text-color); }
+.w { padding: 3px 10px; border-radius: 999px; background: rgba(127,127,127,.1); font-variant-numeric: tabular-nums; }
+.w b { font-weight: 500; }
+.w.warn { background: color-mix(in srgb, var(--az-warn) 18%, transparent); }
+.w.bad { background: color-mix(in srgb, var(--az-bad) 18%, transparent); }
+.mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+@container (min-width: 900px) { .mods { grid-template-columns: repeat(5, minmax(0, 1fr)); } .kpis { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+/* mehrere Türme: längere Zellnamen (T2.M1.15) → 2 Reihen à 5 Kacheln, erst ab 1300 px eine Reihe */
+@container (min-width: 900px) and (max-width: 1299px) { .kpis.long { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* nur bei berechneten Spalten (nicht 5 × 32 Zellen): sehr schmale Module ohne Abweichung und Spannweite */
+.mods.cq .mod { container-type: inline-size; }
+@container (max-width: 150px) { .mods.cq .mh em, .mods.cq .mf span:nth-child(2) { display: none; } }
+/* mehrere Türme: je Turm eine Gruppe mit Kopfzeile */
+.tw { margin-top: 12px; }
+.tw .mods { margin-top: 6px; }
+.twh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; font-size: 13px; color: var(--secondary-text-color); padding: 0 2px; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.25)); padding-bottom: 3px; font-variant-numeric: tabular-nums; }
+.twh b { color: var(--primary-text-color); font-weight: 500; font-size: 14px; }
+.mod { border: 1px solid var(--divider-color, rgba(127,127,127,.25)); border-radius: 12px; padding: 8px 10px 6px; min-width: 0; cursor: pointer; }
+.mod:hover { border-color: var(--secondary-text-color); }
+.mh { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; }
+.mh b { color: var(--primary-text-color); font-weight: 500; }
+.mi { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--secondary-text-color); white-space: nowrap; margin-top: 1px; font-variant-numeric: tabular-nums; }
+.mi span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.mh em { font-style: normal; } .mh em.warn { color: var(--az-warn); font-weight: 500; }
+.plot { position: relative; height: 120px; margin-top: 6px; border-bottom: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
+.bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 1px; }
+.b { display: block; flex: 1 1 0; min-width: 1px; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--az-ok) 75%, transparent); position: relative; transition: height .6s; }
+.b.hi { background: color-mix(in srgb, var(--az-hi) 75%, transparent); }
+.b.warn { background: var(--az-warn); }
+.b.bad { background: var(--az-bad); }
+.b.watch { outline: 1.5px solid var(--primary-text-color); outline-offset: 0; }
+/* Ausgleich: Punkt über der Zelle … */
+.bal-dots .b.bal::after { content: ""; position: absolute; top: -6px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--az-bal); }
+/* … oder türkiser Streifen im Balken (wie im BYD-Logger), 12 % kürzer als die Zelle, damit deren Wert oben sichtbar bleibt */
+.bal-bars .b.bal::after { content: ""; position: absolute; top: 12%; bottom: 0; left: 50%; width: max(2px, 40%); transform: translateX(-50%); border-radius: 1px; background: var(--az-bal); }
+.med { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--secondary-text-color); opacity: .6; z-index: 1; pointer-events: none; }
+.ax { display: flex; gap: 1px; font-size: 9.5px; color: var(--secondary-text-color); margin-top: 2px; }
+.ax span { flex: 1 1 0; min-width: 1px; text-align: center; overflow: visible; white-space: nowrap; }
+.mf { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--secondary-text-color); margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ft { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 10px; font-size: 11.5px; color: var(--secondary-text-color); }
+.lg { display: inline-flex; align-items: center; gap: 5px; }
+.lg .b { width: 8px; height: 10px; flex: none; }
+.bal-dots .lg .b.bal { background: none; } .bal-dots .lg .b.bal::after { top: 3px; }
+.bal-bars .lg .b.bal { background: color-mix(in srgb, var(--az-ok) 75%, transparent); }
+.seg { display: inline-flex; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 0; background: none; color: var(--secondary-text-color); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--az-bal) 18%, transparent); color: var(--primary-text-color); }
+.seg .sd { width: 5px; height: 5px; border-radius: 50%; background: var(--az-bal); }
+.seg .sb { width: 3px; height: 10px; border-radius: 1px; background: var(--az-bal); }
+.age { margin-left: auto; } .age.bad { color: var(--az-bad); }
+.hd .rpbadge { margin-left: 10px; font-size: 12.5px; font-weight: 500; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent); color: var(--primary-color, #03a9f4); }
+.rpb { margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
+.rpb.act { border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 45%, transparent); background: color-mix(in srgb, var(--primary-color, #03a9f4) 5%, transparent); }
+.rpr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 36px; }
+/* Handy: Knopf nie schmaler als sein Text, Erklärtext darf unter den Knopf rutschen */
+.rpbtn, .rpn, .rplive { flex: none; }
+.rph { flex: 1 1 190px; min-width: 0; }
+.rpr2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }
+.rpbtn { font: inherit; font-size: 14px; font-weight: 500; min-width: 40px; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 12%, transparent); color: var(--primary-color, #03a9f4); cursor: pointer; white-space: nowrap; }
+.rpn { font: inherit; font-size: 18px; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: none; color: var(--primary-text-color); cursor: pointer; flex: none; }
+.rpn:disabled { opacity: .35; cursor: default; }
+.rps { flex: 1; min-width: 80px; accent-color: var(--primary-color, #03a9f4); }
+.rph { font-size: 12.5px; color: var(--secondary-text-color); }
+.rpt { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--primary-text-color); white-space: nowrap; min-width: 108px; text-align: right; }
+.rplive { font: inherit; font-size: 12.5px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: none; color: var(--primary-text-color); cursor: pointer; }
+.rpdays { display: flex; flex-wrap: wrap; gap: 4px; }
+.rpc { font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: none; color: var(--primary-text-color); cursor: pointer; position: relative; }
+.rpc:disabled { opacity: .35; cursor: default; }
+.rpc.on { background: color-mix(in srgb, var(--primary-color, #03a9f4) 20%, transparent); border-color: var(--primary-color, #03a9f4); font-weight: 500; }
+.rpc.ok::after, .rpc.warn::after, .rpc.bad::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; }
+.rpc.ok::after { background: var(--az-ok); } .rpc.warn::after { background: var(--az-warn); } .rpc.bad::after { background: var(--az-bad); }
+.rpsp button { font-size: 11.5px; }
+.rpst { font-size: 12px; color: var(--secondary-text-color); } .rpst.bad { color: var(--az-bad); }
+.rpcal { margin-top: 8px; max-width: 340px; }
+.rpch { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-size: 13.5px; }
+.rpcg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.rpcg .cw { font-size: 10.5px; color: var(--secondary-text-color); text-align: center; }
+.rpcg .cd { font: inherit; font-size: 12px; height: 30px; border-radius: 7px; border: 1px solid transparent; background: rgba(127,127,127,.06); color: var(--primary-text-color); cursor: pointer; font-variant-numeric: tabular-nums; }
+.rpcg .cd:disabled { opacity: .25; cursor: default; }
+.rpcg .cd.ok { background: color-mix(in srgb, var(--az-ok) 22%, transparent); } .rpcg .cd.warn { background: color-mix(in srgb, var(--az-warn) 30%, transparent); }
+.rpcg .cd.bad { background: color-mix(in srgb, var(--az-bad) 28%, transparent); } .rpcg .cd.ha { background: color-mix(in srgb, var(--primary-color, #03a9f4) 14%, transparent); }
+.rpcg .cd.on { border-color: var(--primary-color, #03a9f4); font-weight: 600; }
+.rpcl { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 11px; color: var(--secondary-text-color); }
+.rpcl i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.rpcl i.ok { background: color-mix(in srgb, var(--az-ok) 45%, transparent); } .rpcl i.warn { background: color-mix(in srgb, var(--az-warn) 55%, transparent); }
+.rpcl i.bad { background: color-mix(in srgb, var(--az-bad) 50%, transparent); } .rpcl i.ha { background: color-mix(in srgb, var(--primary-color, #03a9f4) 30%, transparent); }
+.kpis.rp .k { border-style: dashed; }
+.trs .rpm { stroke: var(--primary-color, #03a9f4); stroke-width: 2; opacity: .5; vector-effect: non-scaling-stroke; }
+.trs circle { cursor: pointer; }
+@media (max-width: 480px) { .rpt { min-width: 0; font-size: 13px; } .rpbtn { padding: 0 10px; } }
+.pollb { font: inherit; font-size: 11.5px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: none; color: var(--secondary-text-color); cursor: pointer; }
+.pollb.on, .pollb:hover { color: var(--primary-text-color); border-color: var(--secondary-text-color); }
+.plot .sct, .plot .scb { position: absolute; right: 1px; font-size: 9px; line-height: 1; color: var(--secondary-text-color); background: color-mix(in srgb, var(--card-background-color, #fff) 75%, transparent); padding: 1px 2px; border-radius: 3px; z-index: 2; pointer-events: none; font-variant-numeric: tabular-nums; }
+.plot .sct { top: 0; } .plot .scb { bottom: 1px; }
+.plot .gl { position: absolute; left: 0; right: 0; border-top: 1px dashed; z-index: 1; pointer-events: none; opacity: .8; }
+.plot .gl.gw { border-color: var(--az-bad); } .plot .gl.go { border-color: var(--az-warn); }
+.dbars .gline { stroke-width: 1.2; stroke-dasharray: 5 3; } .dbars .gline.gw { stroke: var(--az-bad); } .dbars .gline.go { stroke: var(--az-warn); }
+.scp .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary-color, #03a9f4) 20%, transparent); color: var(--primary-text-color); font-weight: 500; }
+/* Doppelschieber: zwei übereinanderliegende Schieber, nur die Griffe sind greifbar */
+.scd { position: relative; display: inline-block; flex: 1 1 220px; min-width: 180px; height: 26px; }
+.scd input { position: absolute; left: 0; top: 0; width: 100%; height: 26px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; accent-color: var(--primary-color, #03a9f4); }
+.scd input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: rgba(127,127,127,.25); }
+.scd input + input::-webkit-slider-runnable-track { background: none; }
+.scd input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--primary-color, #03a9f4); border: 2px solid var(--card-background-color, #fff); cursor: pointer; }
+.scd input::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(127,127,127,.25); }
+.scd input + input::-moz-range-track { background: none; }
+.scd input::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--primary-color, #03a9f4); border: 2px solid var(--card-background-color, #fff); cursor: pointer; }
+.pollp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(127,127,127,.07); font-size: 12.5px; }
+.pollp .pl { color: var(--primary-text-color); font-weight: 500; }
+.pollp .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--primary-color, #03a9f4) 20%, transparent); color: var(--primary-text-color); font-weight: 500; }
+.pollp .seg button:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
+.pollp .pm { color: var(--primary-text-color); }
+.pollp .ph { flex-basis: 100%; font-size: 11.5px; color: var(--secondary-text-color); }
+.tr { margin-top: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.25)); border-radius: 12px; padding: 8px 10px 4px; }
+.trh { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--secondary-text-color); }
+.trh span:last-child { color: var(--primary-text-color); font-weight: 500; font-variant-numeric: tabular-nums; }
+.msg.small { font-size: 12.5px; padding: 6px 0 4px; }
+.trs { display: block; width: 100%; overflow: visible; }
+.trs text { font-size: 9.5px; fill: var(--secondary-text-color); }
+.trs line { stroke-width: 1; vector-effect: non-scaling-stroke; }
+.trs .g0 { stroke: var(--divider-color, rgba(127,127,127,.3)); }
+.trs .gw { stroke: var(--az-warn); stroke-dasharray: 3 3; opacity: .7; }
+.trs .ga { stroke: var(--az-bad); stroke-dasharray: 3 3; opacity: .7; }
+.trs .tl { fill: none; stroke: var(--primary-text-color); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: .8; }
+.trs circle.po { fill: var(--az-ok); } .trs circle.pw { fill: var(--az-warn); } .trs circle.pa { fill: var(--az-bad); }
+`;
+
+if (!customElements.get("akku-zellen-card")) {
+  customElements.define("akku-zellen-card", AkkuZellenCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({ type: "akku-zellen-card", name: "Akku-Zellen (BYD HVS/HVM)", description: "Alle Zellen eines BYD-Akkus (1–3 Türme) je Modul mit Abweichung, Ausgleich und 24-h-Verlauf", preview: false });
+}
+console.info(`%c AKKU-ZELLEN-CARD %c ${AZ_VERSION} `, "background:#00897b;color:#fff;font-weight:600", "background:#333;color:#fff");
