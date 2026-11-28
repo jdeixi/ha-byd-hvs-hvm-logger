@@ -49,7 +49,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.9.0";
+const AZ_VERSION = "0.9.1";
 // feste Skalen (mV) für die Zellbalken
 const AZ_SCALES = { work: [3000, 3500], full: [2700, 3750] };
 const AZ_SC_MIN = 2700, AZ_SC_MAX = 3750;
@@ -1211,7 +1211,7 @@ dialog.azd::backdrop { background: rgba(0,0,0,.5); }
 .dn, .dx { font: inherit; font-size: 20px; line-height: 1; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: none; color: var(--primary-text-color); cursor: pointer; }
 .dn:hover, .dx:hover { background: rgba(127,127,127,.1); }
 .dst { margin-left: auto; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dbody { padding: 12px 14px 16px; overflow: auto; max-height: calc(92vh - 62px); }
+.dbody { box-sizing: border-box; padding: 12px 14px 16px; overflow: auto; max-height: calc(92vh - 62px); }
 .dk { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
 .dk .msg { grid-column: 1 / -1; }
 .dsec { margin-top: 14px; }
@@ -1272,8 +1272,11 @@ dialog.azd::backdrop { background: rgba(0,0,0,.5); }
 .tc.ok { background: color-mix(in srgb, var(--az-ok) 12%, transparent); } .tc.warn { background: color-mix(in srgb, var(--az-warn) 18%, transparent); }
 .tc.bad { background: color-mix(in srgb, var(--az-bad) 18%, transparent); } .tc.cold { background: color-mix(in srgb, var(--az-hi) 15%, transparent); }
 @media (max-width: 700px) {
+  /* Vollbild am Handy: HA nutzt viewport-fit=cover – Kopfzeile (✕) nicht unter Statusleiste/Dynamic Island legen */
   dialog.azd { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; }
-  .dbody { max-height: calc(100dvh - 62px); padding: 10px 10px 24px; }
+  dialog.azd[open] { display: flex; flex-direction: column; }
+  .dh { flex: none; padding: calc(10px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 10px calc(12px + env(safe-area-inset-left, 0px)); }
+  .dbody { flex: 1 1 auto; min-height: 0; max-height: none; padding: 10px calc(10px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); }
   .dk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

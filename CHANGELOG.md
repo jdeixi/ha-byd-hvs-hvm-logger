@@ -1,5 +1,10 @@
 # Änderungen
 
+## Akku-Zellen 0.9.1
+- Detailansicht am Handy: Kopfzeile mit ✕ rückt unter Statusleiste/Notch hervor (HA nutzt `viewport-fit=cover`) –
+  vorher lag das ✕ am iPhone im Bereich der Statusleiste und ließ sich nicht antippen. Der untere Rand des
+  Inhalts wird nicht mehr abgeschnitten (Handy und Desktop).
+
 ## Sprachen und Kalibrierhilfe
 - Alle fünf Karten mehrsprachig: Deutsch (Standard), Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
   Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch, Niederländisch. Sprache von HA oder `language: xx`
@@ -13,7 +18,7 @@
   zurückzusetzen (sonst konnte die PV-Ladebegrenzung stehen bleiben).
 - Sonnen-Vorschau: Vorgabe-Geräte mit `id: washer` / `id: dryer`; `after` nimmt Name oder id (alte Konfigurationen
   mit `after: Waschmaschine` gehen weiter).
-- Versionen: Akku-Zellen 0.9.0, Akku-Steuerung 0.6.0, PV-Statistik 0.6.0, MPPT-Heatmap 0.6.0, Sonnen-Vorschau 0.4.0.
+- Versionen: Akku-Zellen 0.9.0 (0.9.1 s. o.), Akku-Steuerung 0.6.0, PV-Statistik 0.6.0, MPPT-Heatmap 0.6.0, Sonnen-Vorschau 0.4.0.
 
 ## Paket „HA BYD HVS/HVM Logger“
 - Eine Lade-Datei `ha-byd-hvs-hvm-logger.js` lädt alle Karten: Akku-Zellen 0.8.0, Akku-Steuerung 0.4.0,
