@@ -22,9 +22,9 @@
 # Hinweise:
 #   - Das Akku-Steuergerät (BMU) nimmt meist nur eine Verbindung an. Während des Lesens kann byd_hvs einzelne
 #     Abfragen verpassen; das Skript trennt alle 25 Seiten kurz die Verbindung, damit byd_hvs dazwischen kommt.
-#   - Das BMU blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt ~2 min nach dem Ende des
-#     Logs wieder vorn. Um das BMS nicht zu belasten, liest ein Lauf nur 25 Seiten; ob der Akku auch nach langer Pause
-#     (z. B. über Nacht) wieder vorn beginnt, wird noch beobachtet.
+#   - Das BMU blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit; nach einer längeren Pause (beobachtet
+#     ~1,5 h ohne Anfrage) oder ~2 min nach dem Ende des Logs beginnt es wieder bei den neuesten. Ein Lauf liest darum
+#     nur so weit, bis Bekanntes kommt (meist 1–3 Seiten), höchstens 25 Seiten – das BMS wird kaum belastet.
 #   - Solange das Skript verbunden ist, kommt byd_hvs nicht an den Akku. Es liest deshalb in Häppchen (10 Seiten, dann
 #     90 s Pause) – byd_hvs fragt normal weiter ab.
 #   - Den ganzen Verlauf seit Inbetriebnahme einmalig holen (dauert mit Häppchen viele Stunden):

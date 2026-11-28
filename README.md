@@ -289,9 +289,10 @@ python3 byd_bmslog.py export                     # Ereignisliste für den Knopf 
   Von Hand: `byd_bmslog.py export --out … --days 90`.
 - **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
   dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
-- **BMS schonen:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit und beginnt
-  ~2 Minuten nach dem Ende des Logs wieder vorn; das Log reicht bis zur Inbetriebnahme zurück (gemessen: ~3000 Seiten
-  nach gut vier Jahren). Damit das BMS nicht ständig ausgelesen wird, holt ein Lauf nur 25 Seiten. Den ganzen Verlauf
+- **BMS schonen:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit; nach einer
+  längeren Pause (beobachtet: ~1,5 h ohne Anfrage) oder ~2 Minuten nach dem Ende des Logs beginnt es wieder bei den
+  neuesten. Das Log reicht bis zur Inbetriebnahme zurück (gemessen: ~3000 Seiten nach gut vier Jahren). Ein täglicher
+  Lauf liest darum nur, bis Bekanntes kommt (meist 1–3 Seiten, höchstens 25). Den ganzen Verlauf
   einmalig: `byd_bmslog.py read --host … --pages 5000` (mit Häppchen viele Stunden).
 - **byd_hvs wird nicht gestört:** Solange das Skript verbunden ist, kommt byd_hvs nicht an den Akku. Es liest deshalb in
   Häppchen (10 Seiten, dann 90 s Pause).

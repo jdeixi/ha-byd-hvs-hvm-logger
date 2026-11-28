@@ -294,8 +294,11 @@ class Bmu:
 
 def cmd_read(args, db, tz):
     """Ereignislog direkt aus dem Akku. Das BMU merkt sich, wo zuletzt gelesen wurde, und blättert bei jeder Anfrage
-    20 Einträge weiter in die Vergangenheit; erst am Ende des Logs geht es wieder bei den neuesten los. Darum wird
-    bis über das Ende hinaus geblättert, bis nach dem Sprung an den Anfang nur noch Bekanntes kommt."""
+    20 Einträge weiter in die Vergangenheit; erst am Ende des Logs oder nach längerer Pause (beobachtet: ~1,5 h ohne
+    Anfrage) geht es wieder bei den neuesten los. Beginnt die erste Seite vorn (neuer als alles Gespeicherte), wird nur
+    so weit geblättert, bis Bekanntes kommt – meist 1–3 Seiten. Beginnt sie mitten im Log (nichts Neues), hört der Lauf
+    sofort auf; beim nächsten Lauf nach einer Pause beginnt das BMU wieder vorn. Mit leerer Datenbank wird bis über
+    das Ende hinaus geblättert (Erstbefüllung, --pages entsprechend groß)."""
     units = [int(u) for u in str(args.units).split(",") if u.strip() != ""]
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     state = {"bmu": None}
@@ -352,6 +355,7 @@ def cmd_read(args, db, tz):
             label = "BMU" if unit == 0 else f"Turm {unit}"
             names = BMU_NAMES if unit == 0 else BMS_NAMES
             wrapped, prev_newest, unit_new, ends = False, None, 0, 0
+            db_newest = db.execute("SELECT MAX(ts_bms) FROM events WHERE unit = ? OR unit IS NULL", (unit,)).fetchone()[0]
             for page in range(args.pages):
                 if args.burst and page and page % args.burst == 0:
                     # Verbindung freigeben: solange sie besteht, kommt byd_hvs nicht an den Akku
@@ -376,6 +380,9 @@ def cmd_read(args, db, tz):
                 jumped = bool(prev_newest and newest and newest > prev_newest)  # an den Anfang (neueste) gesprungen
                 if jumped:
                     wrapped = True
+                front = page == 0 and bool(db_newest and newest and newest > db_newest)  # erste Seite beginnt vorn
+                if front:
+                    wrapped = True
                 if args.verbose or new or ende or leer or jumped:
                     print(f"{label}, Seite {page + 1}: {len(entries)} Einträge" + ("" if args.dry_run else f", {new} neu")
                           + (f" ({entries[-1][0]} … {entries[0][0]} Akku-Uhr)" if entries else "")
@@ -393,8 +400,12 @@ def cmd_read(args, db, tz):
                     time.sleep(args.end_wait)
                     conn()
                     wrapped = True
-                elif wrapped and entries and new == 0 and not args.dry_run:
-                    break  # vorn nichts Neues mehr → alles gelesen
+                elif wrapped and entries and not args.dry_run and new < len(entries) and newest != prev_newest:
+                    break  # vorn bis zu Bekanntem gelesen → fertig (eine wiederholte Seite zählt nicht)
+                elif page == 0 and db_newest and entries and new == 0 and not args.dry_run and not front:
+                    print(f"{label}: nichts Neues – entweder gibt es keine neuen Einträge, oder der Lesezeiger des Akkus steht "
+                          "mitten im Log (nach einer Pause beginnt er wieder vorn)", flush=True)
+                    break
                 prev_newest = None if ende else (newest or prev_newest)
                 if ende:
                     ends = 0 if wrapped else ends

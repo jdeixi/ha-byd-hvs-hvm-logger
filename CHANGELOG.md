@@ -1,5 +1,10 @@
 # Änderungen
 
+## BMS-Log: kürzere Läufe
+- `byd_bmslog.py read` hört auf, sobald vorn Bekanntes kommt (meist 1–3 Seiten statt bis zu 25); steht der
+  Lesezeiger des Akkus mitten im Log, endet der Lauf nach einer Seite. Beobachtet: Nach ~1,5 h ohne Anfrage beginnt
+  der Akku wieder bei den neuesten Einträgen.
+
 ## Anleitung
 - Neu: bebilderte Schritt-für-Schritt-Anleitung auf Deutsch (`docs/anleitung.md`) und Englisch (`docs/guide.md`) –
   Einrichten, Bedienen, Fehlersuche; Bilder im Dunkelmodus aus der Simulation (`docs/bilder/de|en`).
