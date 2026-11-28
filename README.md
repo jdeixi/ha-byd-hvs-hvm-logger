@@ -20,6 +20,10 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 |---|---|
 | ![HVM 3 Türme](images/tuerme-hvm.png) | ![Detailansicht](images/detail.png) |
 
+| Min/Max je Zelle in der Detailansicht | BMS-Ereignislog (Knopf „BMS-Log“) |
+|---|---|
+| ![Min/Max je Zelle](images/minmax-detail.png) | ![BMS-Log](images/bms-log.png) |
+
 <details><summary>Am Handy</summary>
 
 <img src="images/handy.png" width="300" alt="Handy-Ansicht">
@@ -242,8 +246,11 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_mo
 - **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, optional): Akku auf das Ziel laden und bis zu einer
   Uhrzeit halten – z. B. wenn der Netzbetreiber eine Abschaltung ankündigt. Gehalten wird über die Notstromreserve
   des Wechselrichters: Am Netz entlädt sich der Akku nicht darunter, bei einem Stromausfall gibt der Wechselrichter
-  ihn selbst frei – auch ohne Home Assistant (dafür ist die Reserve da; vor dem Ernstfall testen). Danach stellt die Automation die alte Reserve wieder her. Braucht
-  eingerichteten Notstrom und fronius_modbus mit Web-Zugang; vor dem Ernstfall testen (Anleitung in der Fronius-Datei).
+  ihn selbst frei – auch ohne Home Assistant (dafür ist die Reserve da). Danach stellt die Automation die alte
+  Reserve wieder her. Braucht eingerichteten Notstrom und fronius_modbus mit Web-Zugang; vor dem Ernstfall testen
+  (Anleitung in der Fronius-Datei).
+
+  <img src="images/laden-halten.png" width="420" alt="Akku-Steuerung mit Laden & Halten">
 - **Lade-Bremse** (Blueprint `fronius_akku_lade_bremse.yaml`): erreicht die höchste Zelle beim Laden den
   Startwert (z. B. 3,45 V), senkt HA die PV-Ladeleistung in 20-%-Schritten, nie unter eine Mindestleistung – wie
   die Ladeleistungsbegrenzung des BYD-Loggers. Erst mit „Nur beobachten“ testen.
