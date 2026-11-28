@@ -1,5 +1,9 @@
 # Änderungen
 
+## Anleitung
+- Neu: bebilderte Schritt-für-Schritt-Anleitung auf Deutsch (`docs/anleitung.md`) und Englisch (`docs/guide.md`) –
+  Einrichten, Bedienen, Fehlersuche; Bilder im Dunkelmodus aus der Simulation (`docs/bilder/de|en`).
+
 ## Akku-Zellen 0.12.0
 - Min/Max je Zelle auch in der Detailansicht eines Moduls: große Balken rot bis zum Tiefstwert, gelb bis zum
   gezeigten Wert (live oder Zeitpunkt am Schieber), grün bis zum Höchstwert, mit Legende und Zeitraum; Achse passt

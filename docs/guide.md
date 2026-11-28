@@ -1,0 +1,354 @@
+# Guide: HA BYD HVS/HVM Logger
+
+Step by step from the first setup to everyday use of the cards. For reference (every key, every option) see the
+[README](../README.md) and the [Fronius guide](../fronius-gen24/README.md) – both in German.
+
+*Deutsche Fassung: [anleitung.md](anleitung.md)*
+
+<sub>All pictures come from the simulation on the test pages or from made-up data (no real system), Home Assistant
+in dark mode. The cards are fully translated; blueprints, scripts and the README are in German.</sub>
+
+**Contents**
+
+- [What the package does](#what-the-package-does)
+- **Part 1 – Setup:** [1. Requirements](#1-requirements) · [2. byd_hvs](#2-set-up-the-byd_hvs-integration) ·
+  [3. Install the cards](#3-install-the-cards) · [4. Add the card](#4-add-the-card-to-a-dashboard) ·
+  [5. Key-figure sensors](#5-key-figure-sensors) · [6. Alert](#6-alert-on-your-phone) ·
+  [7. Older data and archive](#7-older-data-and-daily-archive-optional) · [8. BMS log](#8-bms-event-log-optional) ·
+  [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV cards and language](#10-pv-cards-and-language)
+- **Part 2 – Everyday use:** [Reading the card](#reading-the-card) · [Detail view](#module-detail-view) ·
+  [Play back a day](#play-back-a-day) · [Scale and min/max](#scale-and-minmax-per-cell) ·
+  [BMS log](#viewing-the-bms-log) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
+- **Part 3:** [Troubleshooting](#troubleshooting)
+
+---
+
+## What the package does
+
+![Battery cells card](bilder/en/01-uebersicht.png)
+
+- **See every cell:** all cells of all modules and towers (HVS and HVM, 1–3 towers) as bars. The colour shows the
+  deviation from the median: green normal, yellow ≥ 60 mV lower, red ≥ 120 mV lower. A cell that is getting weaker
+  stands out early – most clearly when the battery is empty.
+- **Key figures:** SOC, power, voltage, spread, lowest/highest cell, temperature, health, energy in/out, efficiency;
+  plus module voltage and SOC per module.
+- **Weakest cell trend** over weeks and months, a **detail view** per module with 24 h history, **play back a day**
+  like a video, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
+- **Alert** on your phone for a cell that is too low, a spread that is too large, or a BMS error.
+- Optional for **Fronius GEN24**: charge from the grid with target and end time, **charge & hold** (e.g. before an
+  announced grid shutdown), a **charge brake** to protect the cells, and a **calibration aid** for the BMS SOC
+  calibration.
+- Three **PV cards**: statistics, MPPT heatmap, solar outlook.
+- All cards in 12 languages.
+
+| HVM with 3 towers | Battery control with charge & hold, charge brake and calibration aid |
+|---|---|
+| ![HVM 3 towers](bilder/en/09-hvm-3-tuerme.png) | ![Battery control](bilder/en/07-akku-steuerung.png) |
+
+---
+
+# Part 1 – Setup
+
+Only steps 1–4 are required. Everything after that is a building block you can add.
+
+## 1. Requirements
+
+- [ ] Home Assistant **2024.10 or newer**
+- [ ] **HACS** is installed ([hacs.xyz](https://hacs.xyz))
+- [ ] BYD Battery-Box Premium **HVS or HVM**, the BMU is reachable on your network (the address BYD Be Connect
+      uses; port 8080)
+- [ ] optional: Fronius **GEN24 Plus** with the HACS integration **fronius_modbus** (for battery control)
+- [ ] optional: the HA **Energy dashboard** is set up (for the PV cards)
+
+## 2. Set up the byd_hvs integration
+
+The cards read the values of the HACS integration **byd_hvs** ("BYD HVS/HVM/LVS Battery").
+
+1. HACS → search "BYD" → download **byd_hvs** → restart Home Assistant.
+2. Settings → Devices & services → **Add integration** → "BYD" → enter the address of the BMU.
+3. In the integration's **options** (gear icon):
+   - Turn on **Aggregate modules** (`aggregate_modules`). Without it there are no sensors
+     `sensor.byd_tower_1_module_1` … with the cell voltages – the card stays empty.
+   - **Polling interval** 30–60 s (default 600 s; the integration refuses less than 10 s).
+   - The card does not need the single-cell sensors (one entity per cell). To spare the recorder, turn them off or
+     disable them.
+4. Enable the sensor **"Tower 1 Balancing Status"** (one per tower): Settings → Devices & services → BYD → Entities →
+   click the sensor → ⚙ → **Enabled**. It is disabled by default; without it the card shows "Balancing unknown".
+
+> **Important:** The BMU usually accepts only **one** connection. If BYD Be Connect or a logger on a PC runs at the
+> same time, they get in each other's way and values drop out now and then. Close Be Connect after use.
+
+## 3. Install the cards
+
+A single file loads all five cards.
+
+1. HACS → ⋮ (top right) → **Custom repositories** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger`, type
+   **Dashboard** → Add.
+   *(Once the package is in the HACS default store, searching for "BYD HVS/HVM" is enough.)*
+2. Open "HA BYD HVS/HVM Logger" → **Download**.
+3. Check: Settings → Dashboards → ⋮ → **Resources**. It must list
+   `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module). If it is missing: "Add resource"
+   with exactly this address.
+4. Reload the browser (Companion app: Settings → Companion app → Troubleshooting → *Reset frontend cache*).
+
+HACS installs only the **cards**. Sensors, blueprints, scripts and the Fronius part are in the repository and are
+added by hand in the following steps.
+
+## 4. Add the card to a dashboard
+
+Dashboard → ✏ Edit → **Add card** → at the very bottom **Manual** → paste:
+
+```yaml
+type: custom:akku-zellen-card
+```
+
+That's all: the card detects towers, modules, cells and balancing itself. Later you typically add watched cells and
+the trend (step 5):
+
+```yaml
+type: custom:akku-zellen-card
+title: Battery
+watch: [15, "T2.M3.7"]        # cell 15 of tower 1, cell 7 in module 3 of tower 2
+trend:
+  entity: sensor.akku_schwachste_zelle_abweichung
+  days: 90
+```
+
+Tip: the card needs room. In a *Sections* view set it to full width (card → Layout → width), or use a dedicated view
+of type *Panel*.
+
+## 5. Key-figure sensors
+
+Four sensors across all cells: spread, deviation of the weakest cell (for the **trend**), lowest and highest cell
+voltage (for the alert and the charge brake).
+
+- **As a package:** copy `helfer/byd_akku_zellen.yaml` to `/config/packages/`. Once, in `configuration.yaml`:
+  ```yaml
+  homeassistant:
+    packages: !include_dir_named packages
+  ```
+  Then Developer tools → YAML → *Check configuration* → restart Home Assistant.
+- **Or in the UI:** create four template helpers as described in `helfer/UI-Helfer.md` (Settings → Devices & services
+  → Helpers → Create helper → Template → Sensor).
+
+The trend fills up day by day from now on. To see months right away: step 7.
+
+## 6. Alert on your phone
+
+1. Settings → Automations & scenes → **Blueprints** → *Import blueprint* →
+   `https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_zellwarnung.yaml`
+2. Create an automation from it. Defaults: cell < 2.80 V (1 min), spread > 350 mV (10 min), BMS error.
+3. For a push message add e.g. `notify.mobile_app_<phone>` with `{{ title }}` and `{{ message }}` under "Actions"
+   (example in the README, section 5). Without an action the message appears in the HA sidebar. The texts are German.
+
+## 7. Older data and daily archive (optional)
+
+- **"Play back a day" for more than 10 days:** the HA history usually keeps only 10 days. The daily archive saves the
+  previous day every night to `/config/www/akku-archiv/`. Setup is described in `archiv/akku_archiv_paket.yaml`
+  (script to `/config/scripts/`, package file to `/config/packages/`, restart).
+- **Import data from the BYD-Logger:** if you used the "BYD-Logger mit Ladeleistungsbegrenzung", bring its day logs
+  into the long-term statistics with `importer/byd_log_import.py` (trend with months at once) and, if you like, into the
+  daily archive. First as a dry run without `--apply`, then with `--apply` (README, section 6).
+
+## 8. BMS event log (optional)
+
+The BMS keeps its own event log (charge/discharge, cell balancing, SOC calibrations, clock setting, faults). Only
+there can you see, for example, **whether the BMS has calibrated its SOC**.
+
+1. Copy `bmslog/byd_bmslog.py` to `/config/scripts/byd_bmslog.py`.
+2. Copy `bmslog/bmslog_paket.yaml` to `/config/packages/byd_bmslog.yaml` and replace `AKKU-ADRESSE` with the address of
+   the BMU (the same as in byd_hvs).
+3. Check the configuration, restart Home Assistant.
+
+From then on HA reads up to 500 new entries every evening at 20:00 (in small batches so byd_hvs can keep polling), the
+sensor `sensor.akku_letzte_kalibrierung_bms` shows the last calibration, and the **"BMS log"** button appears at the
+top right of the battery cells card. Note: the event list for the button is stored under `/config/www/` and can
+therefore be fetched without logging in – it contains only battery events.
+
+## 9. Fronius GEN24 (optional)
+
+Only for **Symo/Primo GEN24 Plus** with fronius_modbus (Modbus TCP on the inverter enabled, control allowed). Details
+in the [Fronius guide](../fronius-gen24/README.md) (German).
+
+1. **Helpers:** copy `fronius-gen24/akku_steuerung_helfer.yaml` to `/config/packages/` → check → restart.
+2. **Import the blueprints** (as in step 6), as needed:
+   - `fronius_akku_steuerung.yaml` – charge from the grid with power, target and end time (**the basis for the rest**)
+   - `fronius_akku_laden_halten.yaml` – charge & hold
+   - `fronius_akku_lade_bremse.yaml` – charge brake (needs the "highest cell voltage" sensor from step 5)
+   - `fronius_akku_kalibrierhilfe.yaml` – calibration aid
+3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
+   charge power …; for charge & hold the number **"Notstromreserve"** = backup reserve). The rest matches the
+   helpers.
+4. **Card** (the helper values such as `Automatik` / `Laden aus Netz` stay German – the automations check them;
+   the card shows them translated):
+   ```yaml
+   type: custom:akku-steuerung-card
+   mode_entity: input_select.akku_modus
+   power_entity: input_number.akku_ladeleistung
+   target_entity: input_number.akku_ziel_ladestand
+   duration_entity: input_number.akku_hochstdauer
+   end_entity: input_datetime.akku_steuerung_ende
+   soc_entity: sensor.byd_state_of_charge
+   brake: true
+   modes: [Automatik, Laden aus Netz]
+   ```
+5. **Set the charge brake and the calibration aid to "Observe" first** and check the logbook for a few days to see
+   what they would do. Only then switch to "Active".
+6. **Test charge & hold before you rely on it** – the three tests are in the Fronius guide (hold without charging,
+   charge and hold, power outage). It requires **backup power** configured on the inverter and fronius_modbus **with
+   web access** (only then does the backup reserve number exist).
+
+## 10. PV cards and language
+
+- The **PV cards** need no BYD battery, only the Energy dashboard: `type: custom:pv-statistik-card`,
+  `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – details in [pv-karten.md](pv-karten.md) (German).
+- **Language:** the cards follow the Home Assistant language (Profile → Language). To fix it per card use
+  `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`).
+
+---
+
+# Part 2 – Everyday use
+
+## Reading the card
+
+![Overview](bilder/en/01-uebersicht.png)
+
+- **Bar** = voltage of one cell. **Colour** = distance from the median of all cells: green normal, yellow ≥ 60 mV
+  lower, red ≥ 120 mV lower, blue ≥ 60 mV higher. The dashed line is the median.
+- **Cell names:** `M1.15` = module 1, cell 15; with several towers `T2.M1.15`.
+- **Module header:** average and distance from the median, below it the **module voltage** (sum of the cells) and the
+  **SOC from the BMS**. An "≈ %" after it is an estimated module SOC – only at rest and only below 10 % or above 95 %,
+  because in between the resting voltage of LFP is too flat.
+- **Balancing:** cells the BMS is currently balancing get a dot or a stripe (switch "Dots/Bars" at the bottom).
+- **Watched:** the cells from `watch` with voltage and distance from the median.
+- **Trend:** daily minimum of the weakest cell (mV below the median). Yellow and red dots = days above the alert
+  thresholds. Tap a dot to open that day for playback.
+- **Tip:** weak cells show mainly when the battery is **empty** (below ~10 %). When it is full, all cells look almost
+  the same.
+
+## Module detail view
+
+Tap a module to open the detail view:
+
+![Detail view](bilder/en/02-detailansicht.png)
+
+- the module's key figures at the top, below them large cell bars with a voltage axis
+- **History 24 h:** band of all cells (grey), watched or weakest cell (red), median, SOC (area)
+- **Slider** or tap into the history = choose a moment; bars, grid and key figures follow. "Now" jumps back.
+- **Tap a cell** to highlight it in the history and see its lowest and highest value.
+- ‹ › or the arrow keys switch modules. On a phone the view fills the screen; ✕ closes it.
+
+## Play back a day
+
+![Play back a day](bilder/en/03-tag-abspielen.png)
+
+1. At the top, **"▶ Play back a day"** or pick a day (Today, Yesterday, weekdays, 📅 calendar).
+2. ▶ plays the day (speed 30 s, 1 min or 3 min per day), ‹ › step, the slider jumps.
+3. Card, key figures, trend marker and detail view show the chosen moment. **Live** ends the playback.
+
+Without the daily archive (step 7) this reaches back as far as the HA history (usually 10 days). In the calendar, days
+with data are coloured by the largest spread of the day.
+
+## Scale and min/max per cell
+
+The **"⇕ Scale"** button at the bottom opens the bar settings:
+
+![Scale and min/max](bilder/en/04-min-max-skala.png)
+
+- **Scale:** *Auto* shows the smallest differences (moves with the values), *Day* stays fixed during playback,
+  *3.00–3.50 V* and *2.70–3.75 V* show where the battery stands in absolute terms, *Custom* with a dual slider.
+- **Min/max per cell** as in the BYD-Logger: *Today*, *24 h* or *Since reset*. Each bar is then **red up to the lowest
+  value, yellow up to the current value, green up to the highest value** in the period. During playback the whole day
+  counts.
+- **Each device** remembers both for itself. As a default for everyone: `minmax: today` or `scale: …` in the card
+  configuration.
+
+Min/max also applies in the detail view:
+
+![Min/max in the detail view](bilder/en/05-detail-min-max.png)
+
+## Viewing the BMS log
+
+Only with step 8: the **"BMS log"** button at the top right of the card.
+
+![BMS log](bilder/en/06-bms-log.png)
+
+- **Top:** last SOC fine calibration (SOC before → after and the number in 30 days), last fault, offset of the battery
+  clock, last read.
+- **Filters:** All, Calibration, Charge/discharge, Balancing, Faults, System – the number is the count in the period.
+  **Period:** 7, 30, 90 days or all.
+- **List** by day: time, event, plus SOC, voltage, current (− = charging), lowest–highest cell, temperatures. Tap an
+  entry to see the raw bytes.
+- "SOC calibration fine" is the BMS fine calibration. The SOC shown in HA does not visibly change when it happens – so
+  the log is the only proof.
+
+## On the phone
+
+<img src="bilder/en/10-handy.png" width="300" alt="Phone">
+
+On narrow screens the modules are stacked; the detail view and the BMS log fill the screen. Admins see
+**"⏱ Polling"** at the bottom – it changes the byd_hvs polling interval directly.
+
+## Battery control (Fronius)
+
+![Battery control](bilder/en/07-akku-steuerung.png)
+
+**Charge from the grid**
+
+1. Set power, target SOC and "Max. duration" (hours).
+2. Tap **"Charge from grid"** → the card shows what will happen ("Charge from the grid at a requested 2.0 kW up to
+   90 %, for at most 4 h …") → **Start**.
+3. The automation switches back to **Automatic** by itself when the target is reached or after the maximum duration.
+   "Stop now" cancels. The line "Inverter: …" shows what the inverter really does, with an estimated time
+   ("full ~6:40 PM").
+
+**Charge & hold** – e.g. when the grid operator announces a shutdown
+
+![Start charge & hold](bilder/en/08-laden-halten-starten.png)
+
+1. Set the target SOC (above) and choose **"Hold until"** – field or quick choice +6/+12/+24 h.
+2. **"Start …"** → check the text → **Start**.
+3. If the battery is below the target, it first charges from the grid, then the inverter **holds** the level (backup
+   reserve). The card shows "charging to 90 % · then holding until …" or "holding 90 % until …", the header says
+   "Holding".
+4. At the set time, with **"End"**, or when a power outage is detected, the previous backup reserve is restored.
+5. **In a power outage** the inverter releases the battery by itself – even without Home Assistant.
+
+> The charge brake does not act while charging from the grid – for a target of 100 % rather choose a low power.
+
+**Charge brake**
+
+- Stages **Off / Observe / Active**. When the highest cell reaches the start value while charging (default 3.45 V), HA
+  lowers the PV charging power in 20 % steps (never below "Min. power") and releases it below "Release below".
+- In "Observe" it only writes to the logbook what it would do. "Recent interventions" at the bottom lists the entries
+  (in German).
+
+**Calibration aid**
+
+- At night, at a low SOC, it limits discharging to a few hundred watts so the BMS can do its SOC fine calibration. It
+  helps the calibration happen; it cannot force it.
+- "last calibrated per BMS …" appears once the BMS log (step 8) is set up.
+
+---
+
+# Part 3
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| Card says "No cell data" | Turn on the byd_hvs option **Aggregate modules** (step 2). |
+| "Balancing unknown" | Enable the sensor "Tower 1 Balancing Status" (step 2). |
+| "Configuration error: custom element doesn't exist" | Resource missing or the browser has an old copy: check step 3, reload, or reset the app's frontend cache. |
+| New feature missing after an update | As above: reload the page or reset the frontend cache (HACS appends the new version to the address). |
+| Values update rarely | byd_hvs polling interval too long (default 600 s) – set 30–60 s, e.g. with "⏱ Polling". |
+| byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
+| Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the importer (step 7). |
+| "Play back a day" only 10 days | Set up the daily archive (step 7). |
+| Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |
+| "BMS log" button missing | It appears only once `sensor.akku_letzte_kalibrierung_bms` exists (step 8). |
+| BMS log: "No event list found" | The `bmslog` package has `--json-out` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
+| Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
+| Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". |
+
+Questions, bugs, ideas: [issues on GitHub](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues).

@@ -2,6 +2,8 @@
 
 Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1–3 Türme).
 
+**📖 Schritt-für-Schritt-Anleitung mit Bildern: [Deutsch](docs/anleitung.md) · [English](docs/guide.md)**
+
 - **Akku-Zellen-Karte:** jede einzelne Zelle je Modul, Modulspannung und SOC, Ausgleich, Trend der schwächsten
   Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen, wählbare Skala, Min/Max je Zelle, BMS-Ereignislog
 - **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv** und ein **Importer** für die Tageslogs des
@@ -34,7 +36,8 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 *English summary: Lovelace cards for a BYD Battery-Box HVS/HVM (1–3 towers) via the `byd_hvs` integration – every
 cell, module voltage/SOC, balancing, day replay – plus template sensors, an alert blueprint, a daily archive, an
 importer for BYD-Logger day logs, optional Fronius GEN24 battery control/charge brake, and three PV cards
-(statistics, MPPT heatmap, solar outlook). UI and docs are in German. License: MIT.*
+(statistics, MPPT heatmap, solar outlook). Cards in 12 languages; step-by-step guide in English:
+[docs/guide.md](docs/guide.md); the rest of the docs is German. License: MIT.*
 
 ## Inhalt
 
@@ -74,7 +77,7 @@ automatisch eingetragen wird: Einstellungen → Dashboards → ⋮ → Ressource
 `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`, Typ *JavaScript-Modul*.
 
 **Von Hand:** alle Dateien aus `dist/` nach `/config/www/ha-byd-hvs-hvm-logger/` kopieren und als Ressource
-`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.0.0` (JavaScript-Modul) eintragen; die Zahl nach `?v=`
+`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.1.0` (JavaScript-Modul) eintragen; die Zahl nach `?v=`
 bei jedem Update erhöhen, damit Browser und App die neue Fassung laden.
 
 HACS installiert nur die Karten. Sensoren, Blueprints, Tagesarchiv, Importer, Fronius-Teil und BMS-Log kommen aus
@@ -317,7 +320,8 @@ Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französ
   übersetzt wird nur ihre Anzeige in der Karte. Logbuch-Einträge der Lade-Bremse und der Kalibrierhilfe schreibt die Automation (deutsch).
 - Die Übersetzungen sind maschinell erstellt und noch nicht von Muttersprachlern geprüft – Verbesserungen gern als
   Issue oder Pull Request (Texte in `i18n/<karte>.i18n.json`).
-- Blueprints, Importer, Archiv-Skript und diese Anleitung sind (noch) nur deutsch.
+- Blueprints, Importer, Archiv-Skript und dieses README sind (noch) nur deutsch; die
+  [Schritt-für-Schritt-Anleitung](docs/anleitung.md) gibt es auch auf [Englisch](docs/guide.md).
 
 ## Grenzen / getestet
 
