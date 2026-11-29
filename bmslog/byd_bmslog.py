@@ -31,9 +31,9 @@ Optionen:
         · --burst 10 / --pause-s 90 (Häppchen und Pause für byd_hvs) · --end-wait 150 (am Log-Ende warten, dann vorn
         lesen) · --dry-run (nur anzeigen, nichts speichern) · --verbose (jede Seite melden)
   --json-out DATEI   nach import/read/ha zusätzlich die Ereignisliste schreiben (wie export --out DATEI)
-  export: --out DATEI (Standard /config/www/byd-bmslog/ereignisse.json) · --days 90 (alle Ereignisse so vieler Tage;
-        Feinkalibrierungen, Fehler, Ein/Aus und Firmware aus dem ganzen Log). Achtung: Dateien unter /config/www sind
-        in Home Assistant ohne Anmeldung abrufbar (/local/…) – drin stehen nur Akku-Ereignisse.
+  export: --out DATEI (Standard /config/byd_hvs_logger/bmslog/ereignisse.json) · --days 90 (alle Ereignisse so vieler
+        Tage; Feinkalibrierungen, Fehler, Ein/Aus und Firmware aus dem ganzen Log). Die Karte bekommt die Liste über die
+        Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger, nur mit Anmeldung) – bewusst nicht /config/www.
   Ein Lauf blättert vom aktuellen Stand bis zum Ende des Logs, wartet, liest vorn die neuen Einträge und hört auf, sobald
   nur noch Bekanntes kommt. Mit Häppchen dauert ein ganzer Umlauf (~3000 Seiten) etwa 9–10 Stunden – darum einmal
   täglich, z. B. abends gestartet.
@@ -451,7 +451,7 @@ EXPORT_FIELDS = ["t", "code", "event", "unit", "soc", "ziel", "soh", "u_bat", "i
 
 
 def default_export():
-    return "/config/www/byd-bmslog/ereignisse.json" if os.path.isdir("/config/.storage") else os.path.abspath("ereignisse.json")
+    return "/config/byd_hvs_logger/bmslog/ereignisse.json" if os.path.isdir("/config/.storage") else os.path.abspath("ereignisse.json")
 
 
 def export_json(db, tz, out, days=90):
@@ -502,7 +502,7 @@ def main():
     ap.add_argument("--pause-s", type=int, default=90, help="read: so lange freigeben, damit byd_hvs abfragen kann")
     ap.add_argument("--end-wait", type=int, default=150, help="read: am Log-Ende so lange warten, dann die neuesten Einträge lesen (0 = nicht)")
     ap.add_argument("--dry-run", action="store_true", help="read: nur anzeigen, nichts speichern")
-    ap.add_argument("--out", default=None, help="export: Zieldatei (Standard /config/www/byd-bmslog/ereignisse.json)")
+    ap.add_argument("--out", default=None, help="export: Zieldatei (Standard /config/byd_hvs_logger/bmslog/ereignisse.json)")
     ap.add_argument("--days", type=int, default=90, help="export: alle Ereignisse so vieler Tage (Rest nur Wichtiges)")
     ap.add_argument("--json-out", default=None, help="import/read/ha: danach zusätzlich die Ereignisliste hierhin schreiben")
     args = ap.parse_args()

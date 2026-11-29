@@ -1,7 +1,8 @@
 # Akku-Tagesarchiv für „Tag abspielen“ in der Akku-Zellen-Karte (HA BYD HVS/HVM Logger)
 #
 # Schreibt jede Nacht um 00:20 den Vortag der BYD-Zellwerte aus der HA-Datenbank (nur lesend) nach
-# /config/www/akku-archiv/ – die Karte liest es unter /local/akku-archiv (Standard von „archive“).
+# /config/byd_hvs_logger/archiv/ – die Karte bekommt es über die Begleit-Integration „BYD HVS/HVM Logger“
+# (byd_hvs_logger, nur mit Anmeldung). Ohne die Integration spielt die Karte nur Tage aus dem HA-Verlauf ab.
 # Nach einem HA-Start werden fehlende Tage der letzten 9 Tage nachgeholt; bei einem Fehler erscheint eine Meldung.
 #
 # Einbau:
@@ -18,7 +19,7 @@ shell_command:
 automation:
   - id: akku_tagesarchiv
     alias: "Akku – Tagesarchiv"
-    description: "Schreibt jede Nacht den Vortag der BYD-Zellwerte ins Archiv /config/www/akku-archiv (für „Tag abspielen“)."
+    description: "Schreibt jede Nacht den Vortag der BYD-Zellwerte ins Archiv /config/byd_hvs_logger/archiv (für „Tag abspielen“)."
     mode: single
     triggers:
       - trigger: time

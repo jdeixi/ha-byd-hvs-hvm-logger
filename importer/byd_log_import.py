@@ -455,7 +455,7 @@ def main():
     ap.add_argument("--offline", action="store_true", help="nur Logs auswerten, keine Verbindung zu HA")
     ap.add_argument("--export", help="berechnete Stundenwerte zusätzlich als JSON speichern")
     ap.add_argument("--archiv", help="zusätzlich Tagesarchiv für „Tag abspielen“ in diesen Ordner schreiben "
-                                     "(danach nach /config/www/akku-archiv kopieren)")
+                                     "(danach nach /config/byd_hvs_logger/archiv kopieren)")
     ap.add_argument("--version", action="version", version=VERSION)
     args = ap.parse_args()
     for stream in (sys.stdout, sys.stderr):  # Windows-Konsole (cp1252): Sonderzeichen nicht abstürzen lassen

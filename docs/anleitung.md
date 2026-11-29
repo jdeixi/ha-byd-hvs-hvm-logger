@@ -17,7 +17,7 @@ Assistant im Dunkelmodus.</sub>
   [7. Ältere Daten und Archiv](#7-ältere-daten-und-tagesarchiv-optional) · [8. BMS-Log](#8-bms-ereignislog-optional) ·
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV-Karten und Sprache](#10-pv-karten-und-sprache)
 - **Teil 2 – Bedienen:** [Karte lesen](#die-karte-lesen) · [Detailansicht](#detailansicht-eines-moduls) ·
-  [Tag abspielen](#tag-abspielen) · [Skala und Min/Max](#skala-und-minmax-je-zelle) · [BMS-Log](#bms-log-ansehen) ·
+  [Tag abspielen](#tag-abspielen) · [Skala und Min/Max](#skala-und-minmax-je-zelle) · [Akku-Info](#akku-info) · [BMS-Log](#bms-log-ansehen) ·
   [Handy](#am-handy) · [Akku-Steuerung](#akku-steuerung-fronius)
 - **Teil 3:** [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
 
@@ -92,6 +92,17 @@ Eine einzige Datei lädt alle fünf Karten.
 4. Browser neu laden (in der Companion-App: Einstellungen → Companion App → Fehlerbehebung →
    *Frontend-Cache zurücksetzen*).
 
+**Begleit-Integration (empfohlen):** Für das Abfrageintervall in der Karte, das Tagesarchiv (Schritt 7) und das
+BMS-Log-Fenster (Schritt 8) gibt es eine kleine Integration in einem eigenen Repository.
+
+5. HACS → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration`, Typ **Integration** → „BYD HVS/HVM Logger“
+   herunterladen → Home Assistant neu starten.
+6. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → „BYD HVS/HVM Logger“ → Abfrageintervall wählen
+   (z. B. 30 s; 0 = aus, dann gilt das Intervall von byd_hvs).
+
+Sie stößt byd_hvs im gewählten Abstand an, ohne dessen Einstellungen zu ändern, und gibt Archiv und BMS-Log nur mit
+Anmeldung an die Karte.
+
 HACS installiert nur die **Karten**. Sensoren, Blueprints, Skripte und der Fronius-Teil liegen im Repository und
 werden in den folgenden Schritten von Hand eingebaut.
 
@@ -146,8 +157,9 @@ Der Trend füllt sich ab jetzt täglich. Wer Monate sofort sehen will: Schritt 7
 ## 7. Ältere Daten und Tagesarchiv (optional)
 
 - **„Tag abspielen“ für mehr als 10 Tage:** Der HA-Verlauf hält meist nur 10 Tage. Das Tagesarchiv sichert jede Nacht
-  den Vortag nach `/config/www/akku-archiv/`. Einbau in `archiv/akku_archiv_paket.yaml` beschrieben (Skript nach
-  `/config/scripts/`, Paketdatei nach `/config/packages/`, Neustart).
+  den Vortag nach `/config/byd_hvs_logger/archiv/`. Einbau in `archiv/akku_archiv_paket.yaml` beschrieben (Skript nach
+  `/config/scripts/`, Paketdatei nach `/config/packages/`, Neustart). Die Karte bekommt das Archiv über die
+  Begleit-Integration (Schritt 3).
 - **Daten aus dem BYD-Logger übernehmen:** Wer den „BYD-Logger mit Ladeleistungsbegrenzung“ genutzt hat, holt mit
   `importer/byd_log_import.py` dessen Tageslogs in die Langzeitstatistik (Trend sofort mit Monaten) und auf Wunsch
   ins Tagesarchiv. Erst ohne `--apply` als Probelauf, dann mit `--apply` (README, Abschnitt 6).
@@ -163,9 +175,9 @@ Nur dort sieht man zum Beispiel, **ob das BMS seinen Ladestand kalibriert hat**.
 3. Konfiguration prüfen, Home Assistant neu starten.
 
 Danach liest HA jeden Abend um 20:00 bis zu 500 neue Einträge (in Häppchen, damit byd_hvs weiter abfragen kann),
-der Sensor `sensor.akku_letzte_kalibrierung_bms` zeigt die letzte Kalibrierung und in der Akku-Zellen-Karte erscheint
-oben rechts der Knopf **„BMS-Log“**. Hinweis: Die Ereignisliste für den Knopf liegt unter `/config/www/` und ist damit
-ohne Anmeldung abrufbar – sie enthält nur Akku-Ereignisse.
+der Sensor `sensor.akku_letzte_kalibrierung_bms` zeigt die letzte Kalibrierung und – mit der Begleit-Integration
+(Schritt 3) – erscheint in der Akku-Zellen-Karte oben rechts der Knopf **„BMS-Log“**. Die Ereignisliste liegt in
+`/config/byd_hvs_logger/bmslog/` und geht nur mit Anmeldung an die Karte.
 
 ## 9. Fronius GEN24 (optional)
 
@@ -272,6 +284,17 @@ Min/Max gilt auch in der Detailansicht:
 
 ![Min/Max in der Detailansicht](bilder/de/05-detail-min-max.png)
 
+## Akku-Info
+
+![Akku-Info](bilder/de/11-akku-info.png)
+
+Knopf **„Akku-Info“** oben rechts: alle Werte des Akkus in einer Tabelle wie die BMS-Ansicht des BYD-Loggers –
+Seriennummer, Typ, SOC, SOH, Spannung intern/Link, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen,
+Energie geladen/entladen, Wirkungsgrad, Zellen im Ausgleich, Firmware und Status. Bei mehreren Türmen gibt es je Turm
+eine Spalte und „Gesamt“. Darunter die **Module** (bis 8 je Turm, bei mehreren Türmen per Reiter BMS 1 | 2 | 3) mit
+Modulspannung, Umin/Umax, Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC – das schwächste Modul ist gelb bzw. rot
+markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z. B. für einen Forumsbeitrag.
+
 ## BMS-Log ansehen
 
 Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
@@ -284,6 +307,10 @@ Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
   Zeitraum. **Zeitraum:** 7, 30, 90 Tage oder alles.
 - **Liste** nach Tagen: Uhrzeit, Ereignis, dazu SOC, Spannung, Strom (− = Laden), tiefste–höchste Zelle,
   Temperaturen. Einen Eintrag antippen zeigt die Rohbytes.
+- **Lesen:** Mit der Begleit-Integration wird das Log im eingestellten Abstand gelesen (Standard alle 3 h, Auswahl
+  „BMS-Log lesen“ bei der Integration). Oben stehen der **nächste Lesevorgang** und für Admins **„Jetzt lesen“**; die
+  neuen Einträge erscheinen ein paar Minuten danach. Öfter als alle 2 h bringt meist nichts, weil der Akku erst nach
+  ~1,5 h Ruhe wieder bei den neuesten Einträgen beginnt.
 - Die „SOC calibration fine“ ist die Feinkalibrierung des BMS. Der in HA angezeigte Ladestand ändert sich dabei
   nicht sichtbar – darum ist das Log der einzige Nachweis.
 
@@ -292,7 +319,9 @@ Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
 <img src="bilder/de/10-handy.png" width="300" alt="Handy">
 
 Auf schmalen Bildschirmen stehen die Module untereinander; Detailansicht und BMS-Log füllen den Bildschirm.
-Admins sehen unten **„⏱ Abfrage“** – damit lässt sich das Abfrageintervall von byd_hvs direkt ändern.
+Admins sehen unten **„⏱ Abfrage“**: Mit der Begleit-Integration (Schritt 3) wählt man dort, wie oft byd_hvs abgefragt
+wird (Aus, 10–60 s) – die Einstellungen von byd_hvs bleiben dabei unverändert. Ohne sie führt der Knopf zu den Optionen
+von byd_hvs.
 
 ## Akku-Steuerung (Fronius)
 
@@ -347,13 +376,13 @@ Admins sehen unten **„⏱ Abfrage“** – damit lässt sich das Abfrageinterv
 | „Ausgleich unbekannt“ | Sensor „Tower 1 Balancing Status“ aktivieren (Schritt 2). |
 | „Konfigurationsfehler: custom element doesn't exist“ | Ressource fehlt oder Browser hat die alte Fassung: Schritt 3 prüfen, neu laden bzw. Frontend-Cache der App zurücksetzen. |
 | Neue Funktion fehlt nach Update | Wie oben: Seite neu laden bzw. Frontend-Cache zurücksetzen (HACS hängt eine neue Version an die Adresse an). |
-| Werte kommen selten | Abfrageintervall in byd_hvs zu groß (Vorgabe 600 s) – 30–60 s einstellen, z. B. mit „⏱ Abfrage“. |
+| Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
 | Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Importer (Schritt 7). |
-| „Tag abspielen“ nur 10 Tage | Tagesarchiv einrichten (Schritt 7). |
+| „Tag abspielen“ nur 10 Tage | Tagesarchiv (Schritt 7) und Begleit-Integration (Schritt 3) einrichten. |
 | Min/Max-Farben fehlen | „⇕ Skala“ → *Min/Max je Zelle* → Heute oder 24 h. Die Wahl gilt je Gerät. |
-| Knopf „BMS-Log“ fehlt | Er erscheint erst, wenn `sensor.akku_letzte_kalibrierung_bms` existiert (Schritt 8). |
-| BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
+| Knopf „BMS-Log“ fehlt | Er erscheint mit der Begleit-Integration (Schritt 3), sobald `sensor.akku_letzte_kalibrierung_bms` existiert (Schritt 8). |
+| BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. |
 

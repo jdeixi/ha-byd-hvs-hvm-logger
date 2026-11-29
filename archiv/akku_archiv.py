@@ -11,7 +11,8 @@ Türme und Module werden erkannt (sensor.<prefix>_tower_<t>_module_<m>), die Zei
 
   --catchup N       die letzten N vollständigen Tage nachholen, die noch keine HA-Daten im Archiv haben (Standard 9)
   --day JJJJ-MM-TT  genau diesen Tag (heute nur mit --out in einen anderen Ordner, da noch nicht vollständig)
-  --out ORDNER      Ausgabeordner (Standard /config/www/akku-archiv → in der Karte /local/akku-archiv)
+  --out ORDNER      Ausgabeordner (Standard /config/byd_hvs_logger/archiv – die Begleit-Integration byd_hvs_logger
+                    liefert es mit Anmeldung an die Karte; bewusst nicht /config/www, das wäre ohne Anmeldung abrufbar)
   --db DATEI        Datenbank (Standard /config/home-assistant_v2.db)
   --prefix byd      Anfang der Entitäts-IDs von byd_hvs
   --tz ZONE         Zeitzone (Standard: aus HA)
@@ -252,7 +253,7 @@ def main():
     global TZ
     ap = argparse.ArgumentParser(description="Akku-Tagesarchiv aus der HA-Datenbank (nur lesend) für „Tag abspielen“.")
     ap.add_argument("--day"); ap.add_argument("--catchup", type=int, default=9)
-    ap.add_argument("--out", default="/config/www/akku-archiv"); ap.add_argument("--db", default="/config/home-assistant_v2.db")
+    ap.add_argument("--out", default="/config/byd_hvs_logger/archiv"); ap.add_argument("--db", default="/config/home-assistant_v2.db")
     ap.add_argument("--prefix", default="byd"); ap.add_argument("--tz")
     ap.add_argument("--version", action="version", version=VERSION)
     x = ap.parse_args()
@@ -262,7 +263,7 @@ def main():
             TZ = ZoneInfo(tzname)
         except Exception:
             TZ = None
-    main_out = os.path.abspath(x.out) == os.path.abspath("/config/www/akku-archiv")
+    main_out = os.path.abspath(x.out) == os.path.abspath("/config/byd_hvs_logger/archiv")
     os.makedirs(x.out, exist_ok=True)
     idx_path = os.path.join(x.out, "index.json")
     try:

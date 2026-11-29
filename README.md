@@ -80,6 +80,21 @@ automatisch eingetragen wird: Einstellungen → Dashboards → ⋮ → Ressource
 `/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.1.0` (JavaScript-Modul) eintragen; die Zahl nach `?v=`
 bei jedem Update erhöhen, damit Browser und App die neue Fassung laden.
 
+### Begleit-Integration „BYD HVS/HVM Logger“ (empfohlen)
+
+Eine kleine Integration in einem eigenen Repository: **[ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration)** (HACS, Typ
+*Integration*). Die Karten laufen ohne sie; mit ihr kommen dazu:
+
+- **Abfrageintervall** einstellbar in der Karte („⏱ Abfrage“): Die Integration stößt byd_hvs im gewählten Abstand an
+  (Aktion „Entität aktualisieren“) – **ohne die Einstellungen von byd_hvs zu ändern**. Ohne sie zeigt der Knopf nur den
+  Weg zu den Optionen von byd_hvs.
+- **Tagesarchiv** für „Tag abspielen“ (Schritt 7) und **BMS-Log-Fenster** (Schritt 8a): Die Daten liegen in
+  `/config/byd_hvs_logger/` und gehen **nur mit Anmeldung** an die Karte. Unter `/config/www` liegt nichts – dort wäre
+  alles ohne Anmeldung abrufbar.
+
+Einbau: HACS → Benutzerdefinierte Repositories → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration`, Typ **Integration** → herunterladen → HA neu starten →
+Einstellungen → Geräte & Dienste → Integration hinzufügen → „BYD HVS/HVM Logger“.
+
 HACS installiert nur die Karten. Sensoren, Blueprints, Tagesarchiv, Importer, Fronius-Teil und BMS-Log kommen aus
 diesem Repository und werden wie in den folgenden Schritten beschrieben eingebaut; Blueprints lassen sich unter
 Einstellungen → Automationen & Szenen → Blueprints → „Blueprint importieren“ direkt über die GitHub-Adresse der
@@ -116,13 +131,14 @@ trend:
 | `guides` | `[2.8]` + Lade-Bremse | Hilfslinien bei fester Skala (Volt); `false` = keine |
 | `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
 | `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“); gilt auch in der Detailansicht |
-| `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor, url }` für andere Namen, `false` = aus |
+| `info` | `true` | Knopf „Akku-Info“ oben rechts: alle Werte wie in der BMS-Tabelle des BYD-Loggers, je Turm eine Spalte, Module je Turm; `false` = aus |
+| `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint mit der Begleit-Integration, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor }` für einen anderen Namen, `false` = aus |
 | `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
 | `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge` |
-| `poll_options` / `poll_min` | 5…60 / 10 | Auswahl im Admin-Knopf „Abfrage“ (ändert das Intervall von byd_hvs) |
+| `poll_options` / `poll_min` | 10…60 / 10 | Auswahl im Admin-Knopf „Abfrage“ (dazu „Aus“); stellt die Begleit-Integration ein, nicht byd_hvs |
 | `replay` | `true` | Wiedergabe-Leiste „Tag abspielen“; `false` blendet sie aus |
 | `history_days` | 10 | so viele Tage hält der HA-Verlauf (`recorder: purge_keep_days`) – so weit reicht die Wiedergabe ohne Archiv |
-| `archive` | `/local/akku-archiv` | Tagesarchiv für ältere Tage (`index.json` + `JJJJMMTT.json`); `false` = nur HA-Verlauf |
+| `archive` | automatisch | Tagesarchiv für ältere Tage – kommt von der Begleit-Integration (nur mit Anmeldung); ohne sie oder mit `false` nur HA-Verlauf |
 | `entities` | `sensor.<prefix>_…` | einzelne Kennzahlen ersetzen: `soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no` |
 | `modules` + `balancing` | automatisch | nur 1 Turm, Sensoren von Hand: Liste der Modul-Sensoren und der Ausgleichssensor |
 | `towers` | automatisch | mehrere Türme von Hand: `[{ modules: […], balancing: … }, …]` |
@@ -149,12 +165,20 @@ trend:
 - **Tag abspielen**: Leiste oben – Tag wählen (Heute, Vortage, Kalender) und abspielen. Karte, Kennzahlen,
   Trend-Markierung und Detailfenster zeigen dann diesen Zeitpunkt; ein Punkt im Trend öffnet seinen Tag.
   Ohne Archiv reicht die Wiedergabe so weit zurück, wie der HA-Verlauf Daten hält (meist 10 Tage); ältere Tage
-  kommen aus dem Tagesarchiv (Schritt 7). Wer keins einrichtet, setzt `archive: false`.
-- **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a): Ereignislog des Akkus in einem Fenster – oben letzte
+  kommen aus dem Tagesarchiv (Schritt 7, braucht die Begleit-Integration).
+- **Akku-Info** (Knopf oben rechts): eine Tabelle wie die BMS-Ansicht des BYD-Loggers – Seriennummer, Typ, SOC, SOH,
+  Spannungen, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen, Energie, Wirkungsgrad, Ausgleich, Firmware,
+  Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
+  Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
+  per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum.
+- **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a und der Begleit-Integration): Ereignislog des Akkus in einem Fenster – oben letzte
   SOC-Feinkalibrierung, letzter Fehler, Abweichung der Akku-Uhr, letzter Lesevorgang; darunter die Ereignisse nach
   Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/30/90 Tage, alles).
   Eintrag antippen zeigt die Rohbytes.
-- Admins sehen unten „⏱ Abfrage“: ändert das Abfrageintervall von byd_hvs (die Integration lädt dann neu).
+- Admins sehen unten „⏱ Abfrage“: Abfrageintervall über die Begleit-Integration (Aus, 10–60 s); die Einstellungen von
+  byd_hvs bleiben unverändert. Die Integration kann nur **häufiger** abfragen als byd_hvs selbst (dessen Vorgabe sind
+  600 s); schneller als ~20 s geht es nicht, weil ein Auslesen ~9 s dauert. Ohne die Integration führt der Knopf zu
+  den Optionen von byd_hvs.
 
 ## 4. Kennzahl-Sensoren
 
@@ -227,15 +251,18 @@ Weitere Schalter: `--von/--bis` (Tage), `--bms 1,2` (nur diese Türme), `--tz` (
 Vorgabe = Zeitzone von HA), `--spread/--weak/--lowest` (andere Sensor-IDs, leer = auslassen),
 `--min-samples` (Messungen je Stunde, Vorgabe 30), `--offline --export datei.json` (nur rechnen, ohne HA),
 `--archiv ORDNER` (zusätzlich das Tagesarchiv für „Tag abspielen“ schreiben – danach nach
-`/config/www/akku-archiv/` kopieren; Tage, die schon HA-Daten haben, bleiben unverändert).
+`/config/byd_hvs_logger/archiv/` kopieren; Tage, die schon HA-Daten haben, bleiben unverändert).
 
 ## 7. Tagesarchiv für „Tag abspielen“ (optional)
 
 Der HA-Verlauf hält meist nur 10 Tage. Damit man auch ältere Tage abspielen kann, sichert
 `archiv/akku_archiv.py` jede Nacht um 00:20 den Vortag aus der HA-Datenbank (nur lesend) nach
-`/config/www/akku-archiv/` – rund 0,8 MB je Tag und Turm. Einbau steht in `archiv/akku_archiv_paket.yaml`
+`/config/byd_hvs_logger/archiv/` – rund 0,8 MB je Tag und Turm. Einbau steht in `archiv/akku_archiv_paket.yaml`
 (Skript nach `/config/scripts/`, Paketdatei nach `/config/packages/`, HA neu starten). Türme, Module und
-Zeitzone werden erkannt. Voraussetzung: Standard-Datenbank SQLite.
+Zeitzone werden erkannt. Voraussetzung: Standard-Datenbank SQLite und die **Begleit-Integration** (Schritt 2) – sie
+liefert das Archiv mit Anmeldung an die Karte.
+
+Wer ein älteres Archiv unter `/config/www/akku-archiv/` hat: nach `/config/byd_hvs_logger/archiv/` verschieben.
 
 Für die Zeit vor HA: `byd_log_import.py --archiv` (Schritt 6) macht dasselbe aus den Logger-Tageslogs.
 
@@ -278,15 +305,19 @@ python3 byd_bmslog.py ha                         # eine Zeile JSON für den Sens
 python3 byd_bmslog.py export                     # Ereignisliste für den Knopf „BMS-Log“ der Akku-Zellen-Karte
 ```
 
-- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest täglich um 20:00 höchstens 500 Einträge (~5 min) und liefert
+- **Wie oft:** Mit der Begleit-Integration im eingestellten Abstand (Auswahl „BMS-Log lesen“: aus, 2, 3, 6, 12, 24 h;
+  Standard **3 h**) – im BMS-Log-Fenster stehen der nächste Lesevorgang und für Admins „Jetzt lesen“. Kürzer als 2 h
+  bringt meist nichts: Der Akku beginnt erst nach ~1,5 h Ruhe wieder bei den neuesten Einträgen. Ohne die Integration
+  liest die Automation des Pakets täglich um 20:00.
+- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest je Lauf höchstens 500 Einträge und liefert
   `sensor.akku_letzte_kalibrierung_bms` – Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS, als Attribute SOC
   vorher/nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler, Versatz der Akku-Uhr,
   Ergebnis des letzten Laufs. Einbau steht in der Datei.
-- **Ansehen:** Knopf „BMS-Log“ in der Akku-Zellen-Karte. Dafür schreibt das Skript (Option `--json-out`, im Paket schon
-  gesetzt) stündlich und nach jedem Lesen `/config/www/byd-bmslog/ereignisse.json`: alle Ereignisse der letzten 90 Tage,
-  dazu Feinkalibrierungen, Fehler, Ein/Aus und Firmware aus dem ganzen Log (~0,5 MB). Dateien unter `/config/www` sind
-  ohne Anmeldung abrufbar (`/local/…`) – drin stehen nur Akku-Ereignisse; wer das nicht will, lässt `--json-out` weg.
-  Von Hand: `byd_bmslog.py export --out … --days 90`.
+- **Ansehen:** Knopf „BMS-Log“ in der Akku-Zellen-Karte (braucht die **Begleit-Integration**, Schritt 2). Dafür schreibt
+  das Skript (Option `--json-out`, im Paket schon gesetzt) stündlich und nach jedem Lesen
+  `/config/byd_hvs_logger/bmslog/ereignisse.json`: alle Ereignisse der letzten 90 Tage, dazu Feinkalibrierungen, Fehler,
+  Ein/Aus und Firmware aus dem ganzen Log (~0,5 MB). Die Integration gibt sie nur mit Anmeldung an die Karte. Von Hand:
+  `byd_bmslog.py export --days 90`. Eine ältere Liste unter `/config/www/byd-bmslog/` kann weg.
 - **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
   dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
 - **BMS schonen:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit; nach einer

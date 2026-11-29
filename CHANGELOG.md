@@ -1,5 +1,23 @@
 # Änderungen
 
+## Akku-Zellen 0.13.0 · Begleit-Integration · Paket 1.2.0
+Nach der Prüfung für den HACS-Store (hacs/default#15165):
+- Neu: **Begleit-Integration „BYD HVS/HVM Logger“** (eigenes Repository `jdeixi/ha-byd-hvs-hvm-logger-integration`,
+  Domain `byd_hvs_logger`): Abfrageintervall, Tagesarchiv und BMS-Ereignisliste – Archiv und Liste nur mit Anmeldung.
+- Akku-Zellen 0.13.0: „⏱ Abfrage“ stellt die Zahl-Entität „Abfrageintervall“ der Begleit-Integration (Aus, 10–60 s) –
+  die Karte ändert die Optionen von byd_hvs **nicht mehr**. Ohne die Integration führt der Knopf zu den Optionen von
+  byd_hvs. Tagesarchiv und BMS-Log kommen nur noch über die Integration (`/api/byd_hvs_logger/…`), nicht mehr aus
+  `/local`.
+- Akku-Zellen 0.13.0: Knopf **„Akku-Info“** neben „BMS-Log“ – alle Akku-Werte wie in der BMS-Tabelle des BYD-Loggers,
+  je Turm eine Spalte (plus Gesamt), Module je Turm (bis 8, per Reiter), „Als Text kopieren“.
+- BMS-Log: Begleit-Integration liest im gewählten Abstand (Standard 3 h); im Fenster „nächster Lesevorgang“ und
+  „Jetzt lesen“. Die Automation des Pakets liest nur noch, wenn die Integration fehlt.
+- Detailansicht: kein Ruckeln mehr beim Überfahren mit der Maus (neu gezeichnet wird nur bei geänderten Werten des
+  Moduls), und ein gewählter Zeitpunkt springt beim Nachladen des 24-h-Verlaufs nicht mehr.
+- Skripte schreiben nach `/config/byd_hvs_logger/` statt nach `/config/www/` (`akku_archiv.py` → `archiv/`,
+  `byd_bmslog.py --json-out` → `bmslog/ereignisse.json`). **Umstieg:** Integration installieren,
+  `/config/www/akku-archiv/*` nach `/config/byd_hvs_logger/archiv/` verschieben, Paketdateien und Skripte erneuern.
+
 ## BMS-Log: kürzere Läufe
 - `byd_bmslog.py read` hört auf, sobald vorn Bekanntes kommt (meist 1–3 Seiten statt bis zu 25); steht der
   Lesezeiger des Akkus mitten im Log, endet der Lauf nach einer Seite. Beobachtet: Nach ~1,5 h ohne Anfrage beginnt

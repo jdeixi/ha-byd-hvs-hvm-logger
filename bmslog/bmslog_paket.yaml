@@ -1,15 +1,15 @@
 # BMS-Ereignislog des BYD-Akkus in eine Datenbank (HA BYD HVS/HVM Logger) – optional
 #
-# Liest das Ereignislog direkt aus dem Akku (wie BYD Be Connect, Port 8080) nach /config/byd_bmslog.db – einmal täglich
-# um 20:00 höchstens 25 Seiten = 500 Einträge (~5 min) – und stellt die wichtigsten Werte als Sensor bereit:
+# Liest das Ereignislog direkt aus dem Akku (wie BYD Be Connect, Port 8080) nach /config/byd_bmslog.db – mit der
+# Begleit-Integration „BYD HVS/HVM Logger“ im dort eingestellten Abstand (Standard alle 3 h, „Jetzt lesen“ in der Karte),
+# ohne sie einmal täglich um 20:00; je Lauf nur bis zu Bekanntem, höchstens 25 Seiten – und stellt bereit:
 #   sensor.akku_letzte_kalibrierung_bms   Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS (Attribute: SOC vorher/
 #                                         nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler,
 #                                         Versatz der Akku-Uhr, Anzahl Einträge …)
-#   /config/www/byd-bmslog/ereignisse.json  Ereignisliste für den Knopf „BMS-Log“ der Akku-Zellen-Karte (stündlich
-#                                         und nach jedem Lesen neu: alle Ereignisse der letzten 90 Tage, dazu
-#                                         Feinkalibrierungen, Fehler, Ein/Aus und Firmware aus dem ganzen Log).
-#                                         Achtung: Dateien unter /config/www sind ohne Anmeldung abrufbar (/local/…);
-#                                         drin stehen nur Akku-Ereignisse. Wer das nicht will: --json-out unten entfernen.
+#   /config/byd_hvs_logger/bmslog/ereignisse.json  Ereignisliste für den Knopf „BMS-Log“ der Akku-Zellen-Karte
+#                                         (stündlich und nach jedem Lesen neu: alle Ereignisse der letzten 90 Tage, dazu
+#                                         Feinkalibrierungen, Fehler, Ein/Aus und Firmware aus dem ganzen Log). Die Karte
+#                                         bekommt sie über die Begleit-Integration „BYD HVS/HVM Logger“ (nur mit Anmeldung).
 #
 # Einbau:
 #   1. bmslog/byd_bmslog.py nach /config/scripts/byd_bmslog.py kopieren
@@ -36,14 +36,14 @@
 shell_command:
   # läuft im Hintergrund weiter (ein Durchgang dauert Minuten, shell_command bricht nach 60 s ab); Ausgabe im Log-File,
   # Ergebnis im Attribut letzter_lauf
-  byd_bmslog_lesen: "nohup python3 /config/scripts/byd_bmslog.py read --host AKKU-ADRESSE --units 1 --pages 25 --db /config/byd_bmslog.db --json-out /config/www/byd-bmslog/ereignisse.json > /config/byd_bmslog.log 2>&1 &"
+  byd_bmslog_lesen: "nohup python3 /config/scripts/byd_bmslog.py read --host AKKU-ADRESSE --units 1 --pages 25 --db /config/byd_bmslog.db --json-out /config/byd_hvs_logger/bmslog/ereignisse.json > /config/byd_bmslog.log 2>&1 &"
 
 command_line:
   - sensor:
       name: Akku letzte Kalibrierung (BMS)
       unique_id: akku_letzte_kalibrierung_bms
       icon: mdi:battery-sync
-      command: "python3 /config/scripts/byd_bmslog.py ha --db /config/byd_bmslog.db --json-out /config/www/byd-bmslog/ereignisse.json"
+      command: "python3 /config/scripts/byd_bmslog.py ha --db /config/byd_bmslog.db --json-out /config/byd_hvs_logger/bmslog/ereignisse.json"
       value_template: "{{ value_json.letzte_kalibrierung_iso }}"
       device_class: timestamp
       json_attributes:
@@ -78,6 +78,10 @@ automation:
           - condition: trigger
             id: start
         then:
+          # Mit der Begleit-Integration „BYD HVS/HVM Logger“ liest sie im eingestellten Abstand (Standard alle 3 h) –
+          # dann hier nichts tun
+          - condition: template
+            value_template: "{{ integration_entities('byd_hvs_logger') | count == 0 }}"
           - action: shell_command.byd_bmslog_lesen
             data: {}
             continue_on_error: true

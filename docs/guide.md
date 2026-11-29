@@ -18,7 +18,7 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV cards and language](#10-pv-cards-and-language)
 - **Part 2 – Everyday use:** [Reading the card](#reading-the-card) · [Detail view](#module-detail-view) ·
   [Play back a day](#play-back-a-day) · [Scale and min/max](#scale-and-minmax-per-cell) ·
-  [BMS log](#viewing-the-bms-log) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
+  [Battery info](#battery-info) · [BMS log](#viewing-the-bms-log) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
 - **Part 3:** [Troubleshooting](#troubleshooting)
 
 ---
@@ -91,6 +91,17 @@ A single file loads all five cards.
    with exactly this address.
 4. Reload the browser (Companion app: Settings → Companion app → Troubleshooting → *Reset frontend cache*).
 
+**Companion integration (recommended):** a small integration in its own repository provides the polling interval in
+the card, the daily archive (step 7) and the BMS log window (step 8).
+
+5. HACS → ⋮ → **Custom repositories** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration`, type **Integration** → download "BYD HVS/HVM Logger" → restart Home
+   Assistant.
+6. Settings → Devices & services → **Add integration** → "BYD HVS/HVM Logger" → choose a polling interval (e.g. 30 s;
+   0 = off, the byd_hvs interval applies).
+
+It triggers byd_hvs at the chosen interval without changing its settings, and serves the archive and the BMS log only to
+logged-in users.
+
 HACS installs only the **cards**. Sensors, blueprints, scripts and the Fronius part are in the repository and are
 added by hand in the following steps.
 
@@ -144,8 +155,9 @@ The trend fills up day by day from now on. To see months right away: step 7.
 ## 7. Older data and daily archive (optional)
 
 - **"Play back a day" for more than 10 days:** the HA history usually keeps only 10 days. The daily archive saves the
-  previous day every night to `/config/www/akku-archiv/`. Setup is described in `archiv/akku_archiv_paket.yaml`
-  (script to `/config/scripts/`, package file to `/config/packages/`, restart).
+  previous day every night to `/config/byd_hvs_logger/archiv/`. Setup is described in `archiv/akku_archiv_paket.yaml`
+  (script to `/config/scripts/`, package file to `/config/packages/`, restart). The card gets the archive through the
+  companion integration (step 3).
 - **Import data from the BYD-Logger:** if you used the "BYD-Logger mit Ladeleistungsbegrenzung", bring its day logs
   into the long-term statistics with `importer/byd_log_import.py` (trend with months at once) and, if you like, into the
   daily archive. First as a dry run without `--apply`, then with `--apply` (README, section 6).
@@ -161,9 +173,9 @@ there can you see, for example, **whether the BMS has calibrated its SOC**.
 3. Check the configuration, restart Home Assistant.
 
 From then on HA reads up to 500 new entries every evening at 20:00 (in small batches so byd_hvs can keep polling), the
-sensor `sensor.akku_letzte_kalibrierung_bms` shows the last calibration, and the **"BMS log"** button appears at the
-top right of the battery cells card. Note: the event list for the button is stored under `/config/www/` and can
-therefore be fetched without logging in – it contains only battery events.
+sensor `sensor.akku_letzte_kalibrierung_bms` shows the last calibration, and – with the companion integration (step 3) –
+the **"BMS log"** button appears at the top right of the battery cells card. The event list lives in
+`/config/byd_hvs_logger/bmslog/` and reaches the card only for logged-in users.
 
 ## 9. Fronius GEN24 (optional)
 
@@ -267,6 +279,17 @@ Min/max also applies in the detail view:
 
 ![Min/max in the detail view](bilder/en/05-detail-min-max.png)
 
+## Battery info
+
+![Battery info](bilder/en/11-akku-info.png)
+
+The **"Battery info"** button at the top right shows all battery values in a table like the BMS view of the
+BYD-Logger – serial number, type, SOC, SOH, internal/link voltage, current, power, Umin/Umax with cell, Uav/Udiff,
+temperatures, energy charged/discharged, efficiency, cells balancing, firmware and status. With several towers there is
+one column per tower plus "Total". Below it the **modules** (up to 8 per tower; with several towers via tabs
+BMS 1 | 2 | 3) with module voltage, Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC – the weakest module
+is highlighted. **"Copy as text"** puts the table on the clipboard, e.g. for a forum post.
+
 ## Viewing the BMS log
 
 Only with step 8: the **"BMS log"** button at the top right of the card.
@@ -279,6 +302,10 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
   **Period:** 7, 30, 90 days or all.
 - **List** by day: time, event, plus SOC, voltage, current (− = charging), lowest–highest cell, temperatures. Tap an
   entry to see the raw bytes.
+- **Reading:** with the companion integration the log is read at the chosen interval (default every 3 h, select
+  "Read BMS log" of the integration). The top shows the **next read** and, for admins, **"Read now"**; new entries appear
+  a few minutes later. More often than every 2 h rarely helps, because the battery starts again at the newest entries
+  only after ~1.5 h of rest.
 - "SOC calibration fine" is the BMS fine calibration. The SOC shown in HA does not visibly change when it happens – so
   the log is the only proof.
 
@@ -287,7 +314,8 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
 <img src="bilder/en/10-handy.png" width="300" alt="Phone">
 
 On narrow screens the modules are stacked; the detail view and the BMS log fill the screen. Admins see
-**"⏱ Polling"** at the bottom – it changes the byd_hvs polling interval directly.
+**"⏱ Polling"** at the bottom: with the companion integration (step 3) you choose how often byd_hvs is polled (off,
+10–60 s) – the byd_hvs settings stay unchanged. Without it the button leads to the byd_hvs options.
 
 ## Battery control (Fronius)
 
@@ -341,13 +369,13 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 | "Balancing unknown" | Enable the sensor "Tower 1 Balancing Status" (step 2). |
 | "Configuration error: custom element doesn't exist" | Resource missing or the browser has an old copy: check step 3, reload, or reset the app's frontend cache. |
 | New feature missing after an update | As above: reload the page or reset the frontend cache (HACS appends the new version to the address). |
-| Values update rarely | byd_hvs polling interval too long (default 600 s) – set 30–60 s, e.g. with "⏱ Polling". |
+| Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
 | Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the importer (step 7). |
-| "Play back a day" only 10 days | Set up the daily archive (step 7). |
+| "Play back a day" only 10 days | Set up the daily archive (step 7) and the companion integration (step 3). |
 | Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |
-| "BMS log" button missing | It appears only once `sensor.akku_letzte_kalibrierung_bms` exists (step 8). |
-| BMS log: "No event list found" | The `bmslog` package has `--json-out` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
+| "BMS log" button missing | It appears with the companion integration (step 3) once `sensor.akku_letzte_kalibrierung_bms` exists (step 8). |
+| BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". |
 
