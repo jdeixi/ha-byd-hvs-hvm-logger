@@ -244,7 +244,8 @@ Tap a module to open the detail view:
 
 ![Detail view](bilder/en/02-detailansicht.png)
 
-- the module's key figures at the top, below them large cell bars with a voltage axis
+- the module's key figures at the top, below them large cell bars with a voltage axis. "Estimated SOC" only shows a
+  value at rest; otherwise it shows the reason, shortened (full text on hover).
 - **History 24 h:** band of all cells (grey), watched or weakest cell (red), median, SOC (area)
 - **Slider** or tap into the history = choose a moment; bars, grid and key figures follow. "Now" jumps back.
 - **Tap a cell** to highlight it in the history and see its lowest and highest value.
@@ -272,7 +273,9 @@ The **"⇕ Scale"** button at the bottom opens the bar settings:
 ![Scale and min/max](bilder/en/04-min-max-skala.png)
 
 - **Scale:** *Auto* shows the smallest differences (moves with the values), *Day* stays fixed during playback,
-  *3.00–3.50 V* and *2.70–3.75 V* show where the battery stands in absolute terms, *Custom* with a dual slider.
+  *3.00–3.50 V* and *2.70–3.75 V* show where the battery stands in absolute terms, *Custom* with a dual slider. With a
+  fixed scale, the top and bottom of the bars show the scale limits in volts (e.g. "3.50 V" / "3.00 V") – these are
+  not cell values.
 - **Min/max per cell** as in the BYD-Logger: *Today*, *24 h* or *Since reset*. Each bar is then **red up to the lowest
   value, yellow up to the current value, green up to the highest value** in the period. During playback the whole day
   counts.

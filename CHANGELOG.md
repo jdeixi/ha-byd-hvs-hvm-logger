@@ -1,5 +1,12 @@
 # Änderungen
 
+## Paket 1.4.1 (nur Anleitung und Bilder)
+- README: Bilder auf dem aktuellen Stand (Akku-Info, Tag abspielen mit Tagesgrafik, Modul nachrüsten, Akku-Steuerung),
+  Funktionsliste und englische Zusammenfassung ergänzt, Begleit-Integration in der Inhalt-Tabelle. Die Bilder kommen
+  jetzt direkt aus `docs/bilder/` (der doppelte Ordner `images/` ist weg).
+- Anleitung Deutsch/Englisch: alle Bilder neu; Skala-Grenzen in Volt und Kachel „SOC geschätzt“ beschrieben.
+- Am Code ändert sich nichts (Akku-Zellen 0.15.0 wie in 1.4.0).
+
 ## Akku-Zellen 0.15.0 · Paket 1.4.0
 - Neu: **„Modul nachrüsten …“** im Fenster „Akku-Info“ – zeigt, ob der Akku auf dem Stand steht, den BYD für ein neues
   oder getauschtes Modul verlangt (Service Guideline V1.5: 25–35 %, alle Module eines Turms ±5 %, neue Module ~30 %).

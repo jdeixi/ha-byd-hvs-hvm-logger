@@ -29,7 +29,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 
 **Laden & Halten (Notstromreserve)**
 
-<img src="../images/laden-halten.png" width="420" alt="Akku-Steuerung mit Laden & Halten">
+<img src="../docs/bilder/de/07-akku-steuerung.png" width="420" alt="Akku-Steuerung mit Laden & Halten">
 
 Für den Fall, dass der Netzbetreiber eine Abschaltung ankündigt oder der Akku aus einem anderen Grund bis zu einem
 Zeitpunkt voll bleiben soll. Gehalten wird nicht über eine Modbus-Sperre, sondern über die **Reservekapazität

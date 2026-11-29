@@ -247,7 +247,8 @@ Ein Modul antippen öffnet die Detailansicht:
 
 ![Detailansicht](bilder/de/02-detailansicht.png)
 
-- oben die Kennzahlen des Moduls, darunter große Zellbalken mit Spannungsachse
+- oben die Kennzahlen des Moduls, darunter große Zellbalken mit Spannungsachse. „SOC geschätzt“ hat nur in Ruhe einen
+  Wert; sonst steht dort gekürzt der Grund (ganzer Text beim Überfahren).
 - **Verlauf 24 h:** Band aller Zellen (grau), beobachtete bzw. schwächste Zelle (rot), Median, Ladestand (Fläche)
 - **Schieber** oder in den Verlauf tippen = Zeitpunkt wählen; Balken, Raster und Kennzahlen folgen. „Jetzt“ springt
   zurück.
@@ -277,7 +278,9 @@ Der Knopf **„⇕ Skala“** unten öffnet die Einstellungen der Balken:
 ![Skala und Min/Max](bilder/de/04-min-max-skala.png)
 
 - **Skala:** *Auto* zeigt kleinste Unterschiede (springt mit den Werten), *Tag* bleibt beim Abspielen fest,
-  *3,00–3,50 V* und *2,70–3,75 V* zeigen, wo der Akku absolut steht, *Eigene* mit Doppelschieber.
+  *3,00–3,50 V* und *2,70–3,75 V* zeigen, wo der Akku absolut steht, *Eigene* mit Doppelschieber. Bei fester Skala
+  stehen oben und unten an den Balken die Grenzen der Skala in Volt (z. B. „3,50 V“ / „3,00 V“) – das sind keine
+  Zellwerte.
 - **Min/Max je Zelle** wie im BYD-Logger: *Heute*, *24 h* oder *Seit Zurücksetzen*. Jeder Balken ist dann **rot bis
   zum Tiefstwert, gelb bis zum aktuellen Wert, grün bis zum Höchstwert** im Zeitraum. Beim Abspielen gilt der ganze
   Tag.

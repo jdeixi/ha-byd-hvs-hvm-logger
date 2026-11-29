@@ -5,7 +5,10 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
 **📖 Schritt-für-Schritt-Anleitung mit Bildern: [Deutsch](docs/anleitung.md) · [English](docs/guide.md)**
 
 - **Akku-Zellen-Karte:** jede einzelne Zelle je Modul, Modulspannung und SOC, Ausgleich, Trend der schwächsten
-  Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen, wählbare Skala, Min/Max je Zelle, BMS-Ereignislog
+  Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen (mit Tagesgrafik wie im BYD-Logger), wählbare Skala,
+  Min/Max je Zelle, Akku-Info (BMS-Tabelle), BMS-Ereignislog und eine Hilfe zum Modul-Nachrüsten
+- **Begleit-Integration** (eigenes Repository, empfohlen): Abfrageintervall, Tagesarchiv und BMS-Log – Daten nur mit
+  Anmeldung
 - **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv** und ein **Importer** für die Tageslogs des
   „BYD-Logger mit Ladeleistungsbegrenzung“
 - optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
@@ -16,39 +19,50 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
 Damit sieht man früh, wenn eine Zelle schwächer wird: Sie fällt bei leerem Akku unter die anderen,
 die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 
-![Übersicht HVS 12,8 kWh](images/uebersicht-hvs.png)
+![Übersicht HVS 12,8 kWh](docs/bilder/de/01-uebersicht.png)
 
 | HVM mit 3 Türmen (Ausgleich als Balken) | Detailansicht eines Moduls mit 24-h-Verlauf |
 |---|---|
-| ![HVM 3 Türme](images/tuerme-hvm.png) | ![Detailansicht](images/detail.png) |
+| ![HVM 3 Türme](docs/bilder/de/09-hvm-3-tuerme.png) | ![Detailansicht](docs/bilder/de/02-detailansicht.png) |
+
+| Tag abspielen mit Tagesgrafik | Akku-Info (wie die BMS-Tabelle des BYD-Loggers) |
+|---|---|
+| ![Tag abspielen](docs/bilder/de/03-tag-abspielen.png) | ![Akku-Info](docs/bilder/de/11-akku-info.png) |
 
 | Min/Max je Zelle in der Detailansicht | BMS-Ereignislog (Knopf „BMS-Log“) |
 |---|---|
-| ![Min/Max je Zelle](images/minmax-detail.png) | ![BMS-Log](images/bms-log.png) |
+| ![Min/Max je Zelle](docs/bilder/de/05-detail-min-max.png) | ![BMS-Log](docs/bilder/de/06-bms-log.png) |
+
+| Modul nachrüsten oder tauschen | Akku-Steuerung mit Laden & Halten (Fronius GEN24) |
+|---|---|
+| ![Modul nachrüsten](docs/bilder/de/12-modul-nachruesten.png) | ![Akku-Steuerung](docs/bilder/de/07-akku-steuerung.png) |
 
 <details><summary>Am Handy</summary>
 
-<img src="images/handy.png" width="300" alt="Handy-Ansicht">
+<img src="docs/bilder/de/10-handy.png" width="300" alt="Handy-Ansicht">
 </details>
 
 <sub>Bilder aus der Simulation (keine echte Anlage), Home Assistant im Dunkelmodus.</sub>
 
 *English summary: Lovelace cards for a BYD Battery-Box HVS/HVM (1–3 towers) via the `byd_hvs` integration – every
-cell, module voltage/SOC, balancing, day replay – plus template sensors, an alert blueprint, a daily archive, an
-importer for BYD-Logger day logs, optional Fronius GEN24 battery control/charge brake, and three PV cards
-(statistics, MPPT heatmap, solar outlook). Cards in 12 languages; step-by-step guide in English:
+cell, module voltage/SOC, balancing, day replay with a day chart, battery info table, BMS event log and a helper for
+adding or replacing a module – plus a companion integration (polling interval, daily archive and BMS log behind
+authentication), template sensors, an alert blueprint, an importer for BYD-Logger day logs, optional Fronius GEN24
+battery control (charge & hold, charge brake, calibration helper), and three PV cards (statistics, MPPT heatmap,
+solar outlook). Cards in 12 languages; step-by-step guide in English:
 [docs/guide.md](docs/guide.md); the rest of the docs is German. License: MIT.*
 
 ## Inhalt
 
 | Teil | Datei | wofür |
 |---|---|---|
+| Begleit-Integration | eigenes Repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | Abfrageintervall, Tagesarchiv und BMS-Log mit Anmeldung (Schritt 2) |
 | Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
 | Sensoren | `helfer/byd_akku_zellen.yaml` oder `helfer/UI-Helfer.md` | Spreizung, schwächste Zelle, tiefste und höchste Zellspannung |
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
 | Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern |
-| BMS-Log (optional) | `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS täglich direkt aus dem Akku in eine SQLite-Datenbank; Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
+| BMS-Log (optional) | `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (mit der Begleit-Integration alle 3 h, sonst täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Lade-Bremse, Kalibrierhilfe (nur GEN24 mit fronius_modbus) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
 
@@ -157,7 +171,8 @@ trend:
   unter 10 % (≈ 6 mV je %) bzw. über 95 % (≈ 3 mV je %). Dazwischen ist die Ruhespannung von LFP so flach
   (3,25–3,29 V zwischen 15 und 90 %), dass keine Schätzung möglich ist; die Karte nennt dann den Grund.
 - **Skala** (Knopf unten): Auto (zeigt kleinste Unterschiede), Tag (fest beim Abspielen), 3,00–3,50 V,
-  2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse.
+  2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse;
+  oben und unten an den Balken stehen die Grenzen der Skala in Volt (keine Zellwerte).
 - Schwache Zellen zeigen sich vor allem bei **leerem Akku** (Ladestand < 10 %): Dort weicht eine Zelle mit
   weniger Kapazität deutlich nach unten ab, bei vollem Akku kaum.
 - Modul antippen → Detailansicht: große Balken mit Spannungsachse, 24-h-Verlauf (Band aller Zellen,
@@ -286,7 +301,7 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_mo
   Reserve wieder her. Braucht eingerichteten Notstrom und fronius_modbus mit Web-Zugang; vor dem Ernstfall testen
   (Anleitung in der Fronius-Datei).
 
-  <img src="images/laden-halten.png" width="420" alt="Akku-Steuerung mit Laden & Halten">
+  <img src="docs/bilder/de/08-laden-halten-starten.png" width="420" alt="Laden & Halten starten">
 - **Lade-Bremse** (Blueprint `fronius_akku_lade_bremse.yaml`): erreicht die höchste Zelle beim Laden den
   Startwert (z. B. 3,45 V), senkt HA die PV-Ladeleistung in 20-%-Schritten, nie unter eine Mindestleistung – wie
   die Ladeleistungsbegrenzung des BYD-Loggers. Erst mit „Nur beobachten“ testen.
