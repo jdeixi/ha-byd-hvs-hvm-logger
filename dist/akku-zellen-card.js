@@ -55,7 +55,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.14.1";
+const AZ_VERSION = "0.14.2";
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
 const AZ_BMS = { sensor: "sensor.akku_letzte_kalibrierung_bms" };
@@ -1502,7 +1502,9 @@ dialog.azd::backdrop { background: rgba(0,0,0,.5); }
 .dslider { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .dslider input { flex: 1; accent-color: var(--primary-color, #03a9f4); }
 .dlive { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 10%, transparent); color: var(--primary-color, #03a9f4); cursor: pointer; }
-.dlive[hidden] { display: none; }
+/* „Jetzt“ behält seinen Platz, wenn er nicht gebraucht wird: sonst ändert sich die Schieberbreite am rechten Ende
+   und der Griff springt unter dem Finger hin und her */
+.dlive[hidden] { display: inline-block; visibility: hidden; }
 .dhint { font-size: 12px !important; }
 .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; }
 .gc { font: inherit; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 5px 7px; border-radius: 9px; border: 1px solid var(--divider-color, rgba(127,127,127,.25)); background: rgba(127,127,127,.04); color: var(--primary-text-color); cursor: pointer; text-align: left; position: relative; }

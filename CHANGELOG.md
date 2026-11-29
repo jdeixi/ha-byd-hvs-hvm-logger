@@ -1,5 +1,9 @@
 # Änderungen
 
+## Akku-Zellen 0.14.2 · Paket 1.3.1
+- Detailansicht: Der Zeitschieber springt am rechten Ende nicht mehr hin und her – der Knopf „Jetzt“ behält seinen
+  Platz, auch wenn er gerade nicht gebraucht wird (vorher wurde der Schieber beim Erreichen von „jetzt“ breiter).
+
 ## Akku-Zellen 0.14.1 · Paket 1.3.0
 - „Tag abspielen“: **Tagesgrafik wie im BYD-Logger** unter der Wiedergabe-Leiste – Leistung als rote Balken
   (linke Achse in W, − = Laden), Ladestand als grüne Linie (rechte Achse 0–100 %), Ausgleich als türkise Balken am
