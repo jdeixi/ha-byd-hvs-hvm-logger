@@ -248,7 +248,10 @@
   "bms.read_recent": "zuletzt vor {m} min angestoßen – unter 2 h kommt meist nichts Neues",
   "bms.read_now": "Jetzt lesen",
   "bms.read_started": "Lesevorgang gestartet – neue Einträge erscheinen in ein paar Minuten.",
-  "bms.read_failed": "Lesen nicht möglich"
+  "bms.read_failed": "Lesen nicht möglich",
+  "rpg.power": "Leistung (− = Laden)",
+  "rpg.tip": "Antippen oder ziehen: Zeitpunkt wählen",
+  "rpg.aria": "Tagesverlauf von Leistung, Ladestand und Ausgleich"
  },
  "en": {
   "title": "Battery cells",
@@ -499,7 +502,10 @@
   "bms.read_recent": "last triggered {m} min ago – under 2 h there is usually nothing new",
   "bms.read_now": "Read now",
   "bms.read_started": "Read started – new entries appear in a few minutes.",
-  "bms.read_failed": "Reading not possible"
+  "bms.read_failed": "Reading not possible",
+  "rpg.power": "Power (− = charging)",
+  "rpg.tip": "Tap or drag to pick a time",
+  "rpg.aria": "Daily chart of power, state of charge and balancing"
  },
  "it": {
   "title": "Celle batteria",
@@ -750,7 +756,10 @@
   "bms.read_recent": "avviata {m} min fa – sotto le 2 h di solito non c'è nulla di nuovo",
   "bms.read_now": "Leggi ora",
   "bms.read_started": "Lettura avviata – le nuove voci compaiono tra qualche minuto.",
-  "bms.read_failed": "Lettura non possibile"
+  "bms.read_failed": "Lettura non possibile",
+  "rpg.power": "Potenza (− = carica)",
+  "rpg.tip": "Tocca o trascina per scegliere l'ora",
+  "rpg.aria": "Andamento giornaliero di potenza, stato di carica e bilanciamento"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -1001,7 +1010,10 @@
   "bms.read_recent": "lancée il y a {m} min – en dessous de 2 h il n'y a généralement rien de nouveau",
   "bms.read_now": "Lire maintenant",
   "bms.read_started": "Lecture lancée – les nouvelles entrées apparaissent dans quelques minutes.",
-  "bms.read_failed": "Lecture impossible"
+  "bms.read_failed": "Lecture impossible",
+  "rpg.power": "Puissance (− = charge)",
+  "rpg.tip": "Toucher ou glisser pour choisir l'instant",
+  "rpg.aria": "Courbe journalière de la puissance, de l'état de charge et de l'équilibrage"
  },
  "es": {
   "title": "Celdas de batería",
@@ -1252,7 +1264,10 @@
   "bms.read_recent": "iniciada hace {m} min – por debajo de 2 h no suele haber nada nuevo",
   "bms.read_now": "Leer ahora",
   "bms.read_started": "Lectura iniciada – las nuevas entradas aparecen en unos minutos.",
-  "bms.read_failed": "Lectura no posible"
+  "bms.read_failed": "Lectura no posible",
+  "rpg.power": "Potencia (− = carga)",
+  "rpg.tip": "Toca o arrastra para elegir la hora",
+  "rpg.aria": "Gráfico diario de potencia, estado de carga y balanceo"
  },
  "pt": {
   "title": "Células da bateria",
@@ -1503,7 +1518,10 @@
   "bms.read_recent": "iniciada há {m} min – abaixo de 2 h normalmente não há nada novo",
   "bms.read_now": "Ler agora",
   "bms.read_started": "Leitura iniciada – as novas entradas aparecem dentro de alguns minutos.",
-  "bms.read_failed": "Leitura não possível"
+  "bms.read_failed": "Leitura não possível",
+  "rpg.power": "Potência (− = carga)",
+  "rpg.tip": "Toque ou arraste para escolher a hora",
+  "rpg.aria": "Gráfico diário de potência, estado de carga e balanceamento"
  },
  "cs": {
   "title": "Články baterie",
@@ -1764,7 +1782,10 @@
   "bms.read_recent": "spuštěno před {m} min – pod 2 h obvykle nic nového nepřibude",
   "bms.read_now": "Číst nyní",
   "bms.read_started": "Čtení spuštěno – nové záznamy se objeví za pár minut.",
-  "bms.read_failed": "Čtení není možné"
+  "bms.read_failed": "Čtení není možné",
+  "rpg.power": "Výkon (− = nabíjení)",
+  "rpg.tip": "Klepnutím nebo tažením zvolte čas",
+  "rpg.aria": "Denní průběh výkonu, stavu nabití a vyrovnávání"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -2025,7 +2046,10 @@
   "bms.read_recent": "uruchomiono {m} min temu – poniżej 2 h zwykle nie ma nic nowego",
   "bms.read_now": "Odczytaj teraz",
   "bms.read_started": "Odczyt uruchomiony – nowe wpisy pojawią się za kilka minut.",
-  "bms.read_failed": "Odczyt niemożliwy"
+  "bms.read_failed": "Odczyt niemożliwy",
+  "rpg.power": "Moc (− = ładowanie)",
+  "rpg.tip": "Dotknij lub przeciągnij, aby wybrać czas",
+  "rpg.aria": "Przebieg dzienny mocy, stanu naładowania i balansowania"
  },
  "sl": {
   "title": "Celice baterije",
@@ -2286,7 +2310,10 @@
   "bms.read_recent": "sproženo pred {m} min – pod 2 h običajno ni nič novega",
   "bms.read_now": "Preberi zdaj",
   "bms.read_started": "Branje sproženo – novi vnosi se pojavijo čez nekaj minut.",
-  "bms.read_failed": "Branje ni mogoče"
+  "bms.read_failed": "Branje ni mogoče",
+  "rpg.power": "Moč (− = polnjenje)",
+  "rpg.tip": "Tapnite ali povlecite za izbiro časa",
+  "rpg.aria": "Dnevni potek moči, stanja napolnjenosti in uravnoteženja"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -2542,7 +2569,10 @@
   "bms.read_recent": "pokrenuto prije {m} min – ispod 2 h obično nema ništa novo",
   "bms.read_now": "Pročitaj sada",
   "bms.read_started": "Čitanje pokrenuto – novi unosi pojavit će se za nekoliko minuta.",
-  "bms.read_failed": "Čitanje nije moguće"
+  "bms.read_failed": "Čitanje nije moguće",
+  "rpg.power": "Snaga (− = punjenje)",
+  "rpg.tip": "Dodirnite ili povucite za odabir vremena",
+  "rpg.aria": "Dnevni tijek snage, stanja napunjenosti i balansiranja"
  },
  "sk": {
   "title": "Články batérie",
@@ -2803,7 +2833,10 @@
   "bms.read_recent": "spustené pred {m} min – pod 2 h zvyčajne nič nové nepribudne",
   "bms.read_now": "Čítať teraz",
   "bms.read_started": "Čítanie spustené – nové záznamy sa objavia o pár minút.",
-  "bms.read_failed": "Čítanie nie je možné"
+  "bms.read_failed": "Čítanie nie je možné",
+  "rpg.power": "Výkon (− = nabíjanie)",
+  "rpg.tip": "Ťuknutím alebo potiahnutím zvoľte čas",
+  "rpg.aria": "Denný priebeh výkonu, stavu nabitia a vyrovnávania"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -3054,6 +3087,9 @@
   "bms.read_recent": "{m} min geleden gestart – onder 2 u is er meestal niets nieuws",
   "bms.read_now": "Nu lezen",
   "bms.read_started": "Lezen gestart – nieuwe regels verschijnen over een paar minuten.",
-  "bms.read_failed": "Lezen niet mogelijk"
+  "bms.read_failed": "Lezen niet mogelijk",
+  "rpg.power": "Vermogen (− = laden)",
+  "rpg.tip": "Tik of sleep om een tijdstip te kiezen",
+  "rpg.aria": "Dagverloop van vermogen, laadtoestand en balancering"
  }
 }

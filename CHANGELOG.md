@@ -1,5 +1,15 @@
 # Änderungen
 
+## Akku-Zellen 0.14.1 · Paket 1.3.0
+- „Tag abspielen“: **Tagesgrafik wie im BYD-Logger** unter der Wiedergabe-Leiste – Leistung als rote Balken
+  (linke Achse in W, − = Laden), Ladestand als grüne Linie (rechte Achse 0–100 %), Ausgleich als türkise Balken am
+  unteren Rand, senkrechte Linie = Wiedergabe-Zeitpunkt. Antippen oder Ziehen in der Grafik setzt den Zeitpunkt.
+  Nur sichtbar während der Wiedergabe; die Hauptansicht ohne Wiedergabe bleibt unverändert.
+- Kennzahlen-Kacheln: zu lange Werte (z. B. „discharging 922 W“) brechen in zwei Zeilen um statt abgeschnitten zu
+  werden. Alle 10 Kacheln in einer Reihe erst ab 1400 px Kartenbreite (vorher 900 px, da wurde auch auf Deutsch
+  gekürzt); darunter 2 Reihen à 5.
+- Anleitung (Deutsch und Englisch) und Bild „Tag abspielen“ mit der Tagesgrafik.
+
 ## Akku-Zellen 0.13.0 · Begleit-Integration · Paket 1.2.0
 Nach der Prüfung für den HACS-Store (hacs/default#15165):
 - Neu: **Begleit-Integration „BYD HVS/HVM Logger“** (eigenes Repository `jdeixi/ha-byd-hvs-hvm-logger-integration`,

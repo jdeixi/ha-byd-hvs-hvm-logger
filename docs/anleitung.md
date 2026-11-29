@@ -33,7 +33,7 @@ Assistant im Dunkelmodus.</sub>
 - **Kennzahlen:** Ladestand, Leistung, Spannung, Spreizung, tiefste/höchste Zelle, Temperatur, Gesundheit,
   Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul.
 - **Trend der schwächsten Zelle** über Wochen und Monate, **Detailansicht** je Modul mit 24-h-Verlauf,
-  **Tag abspielen** wie ein Video, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
+  **Tag abspielen** wie ein Video mit Tagesgrafik, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
 - **Warnung** aufs Handy bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler.
 - Optional für **Fronius GEN24**: Laden aus dem Netz mit Ziel und Endzeit, **Laden & Halten** (z. B. vor einer
   angekündigten Abschaltung), **Lade-Bremse** als Zellschutz und **Kalibrierhilfe** für die SOC-Kalibrierung des BMS.
@@ -260,7 +260,11 @@ Ein Modul antippen öffnet die Detailansicht:
 
 1. Oben **„▶ Tag abspielen“** oder einen Tag wählen (Heute, Gestern, Wochentage, 📅 Kalender).
 2. ▶ spielt den Tag ab (Tempo 30 s, 1 min oder 3 min pro Tag), ‹ › gehen in Schritten, der Schieber springt.
-3. Karte, Kennzahlen, Trend-Markierung und Detailansicht zeigen den gewählten Zeitpunkt. **Live** beendet die
+3. Unter dem Schieber zeigt die **Tagesgrafik** den ganzen Tag (0–24 Uhr) wie im BYD-Logger: **Leistung** als rote
+   Balken (linke Achse in W, − = Laden), **Ladestand** als grüne Linie (rechte Achse, 0–100 %), **türkise Balken**
+   am unteren Rand, wenn Zellen ausgeglichen werden. Die senkrechte Linie ist der gezeigte Zeitpunkt – Antippen oder
+   Ziehen in der Grafik springt dorthin.
+4. Karte, Kennzahlen, Trend-Markierung und Detailansicht zeigen den gewählten Zeitpunkt. **Live** beendet die
    Wiedergabe.
 
 Ohne Tagesarchiv (Schritt 7) reicht das so weit zurück, wie der HA-Verlauf Daten hat (meist 10 Tage). Im Kalender

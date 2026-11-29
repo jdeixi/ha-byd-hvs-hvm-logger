@@ -164,6 +164,8 @@ trend:
   wechseln das Modul. Bei mehreren Türmen bezieht sich die Detailansicht auf den Median des jeweiligen Turms.
 - **Tag abspielen**: Leiste oben – Tag wählen (Heute, Vortage, Kalender) und abspielen. Karte, Kennzahlen,
   Trend-Markierung und Detailfenster zeigen dann diesen Zeitpunkt; ein Punkt im Trend öffnet seinen Tag.
+  Darunter eine Tagesgrafik wie im BYD-Logger: Leistung (rot, − = Laden), Ladestand (grün) und Ausgleich (türkis) über
+  0–24 Uhr; Antippen oder Ziehen in der Grafik springt zu diesem Zeitpunkt.
   Ohne Archiv reicht die Wiedergabe so weit zurück, wie der HA-Verlauf Daten hält (meist 10 Tage); ältere Tage
   kommen aus dem Tagesarchiv (Schritt 7, braucht die Begleit-Integration).
 - **Akku-Info** (Knopf oben rechts): eine Tabelle wie die BMS-Ansicht des BYD-Loggers – Seriennummer, Typ, SOC, SOH,

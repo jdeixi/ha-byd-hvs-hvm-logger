@@ -33,7 +33,7 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
 - **Key figures:** SOC, power, voltage, spread, lowest/highest cell, temperature, health, energy in/out, efficiency;
   plus module voltage and SOC per module.
 - **Weakest cell trend** over weeks and months, a **detail view** per module with 24 h history, **play back a day**
-  like a video, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
+  like a video with a daily chart, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
 - **Alert** on your phone for a cell that is too low, a spread that is too large, or a BMS error.
 - Optional for **Fronius GEN24**: charge from the grid with target and end time, **charge & hold** (e.g. before an
   announced grid shutdown), a **charge brake** to protect the cells, and a **calibration aid** for the BMS SOC
@@ -256,7 +256,11 @@ Tap a module to open the detail view:
 
 1. At the top, **"▶ Play back a day"** or pick a day (Today, Yesterday, weekdays, 📅 calendar).
 2. ▶ plays the day (speed 30 s, 1 min or 3 min per day), ‹ › step, the slider jumps.
-3. Card, key figures, trend marker and detail view show the chosen moment. **Live** ends the playback.
+3. Below the slider, the **daily chart** shows the whole day (0–24 h) as in the BYD-Logger: **power** as red bars
+   (left axis in W, − = charging), **SOC** as a green line (right axis, 0–100 %), and **turquoise bars** along the
+   bottom while cells are being balanced. The vertical line is the moment shown – tap or drag in the chart to jump
+   there.
+4. Card, key figures, trend marker and detail view show the chosen moment. **Live** ends the playback.
 
 Without the daily archive (step 7) this reaches back as far as the HA history (usually 10 days). In the calendar, days
 with data are coloured by the largest spread of the day.
