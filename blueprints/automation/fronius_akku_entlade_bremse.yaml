@@ -1,0 +1,523 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Entlade-Bremse (Schutz der schwächsten Zelle)"
+  description: >-
+    Schützt eine schwache Zelle am Entladeende. Sinkt die tiefste Zelle beim Entladen unter die Schwelle (Standard
+    3,00 V, mindestens 1 Minute), hebt die Bremse die Notstromreserve des Wechselrichters auf den aktuellen Ladestand
+    an (aufgerundet): Der Akku entlädt sich dann nicht weiter, das Haus nimmt den Rest aus dem Netz. Ob der
+    Wechselrichter den Akku dabei bis zur Reserve aus dem Netz nachlädt (unter dem Mindest-Ladestand tut er es), ist
+    nicht belegt – es ginge um höchstens einen Prozentpunkt. Ohne Bremse würde die schwächste Zelle
+    unter Last bis ≈ 2,85 V gezogen, bevor das BMS den Ladestand auf 1 % setzt.
+
+
+    Freigabe, sobald der Ladestand mindestens 3 Punkte über der gesetzten Reserve liegt (PV oder Netz haben geladen),
+    bei Stromausfall, wenn der Akku-Modus nicht „Automatik“ ist, wenn Laden & Halten startet oder die Stufe umgestellt
+    wird. Bewusst nicht schon bei „Akku lädt“ – ein Nachladen bis zur Reserve würde sonst sofort wieder freigeben. Dann wird die gemerkte Notstromreserve
+    zurückgeschrieben. Während Laden & Halten schreibt die Bremse die Reserve nie; hat Laden & Halten am Ende die von der
+    Bremse gesetzte Reserve zurückgestellt, räumt die Bremse sie danach selbst auf.
+
+
+    Ausnahme alle N Tage (Standard 14): Ist die letzte Leer-Kalibrierung des BMS (Sensor „SOC-Sprung unten“ der
+    Begleit-Integration, Attribut „zeit“) länger her, darf der Akku einmal bis leer laufen – sonst kalibriert das BMS
+    seinen Ladestand unten nicht mehr, und die Kapazitäts-Messung in „Verlauf & Bericht“ bekäme keinen Leer-Punkt.
+    Ohne diesen Sensor gibt es keine Ausnahme.
+
+
+    Nachgerechnet an einer HVS mit schwachem Modul (10 Monate Tagesarchiv, diese Regel Nacht für Nacht): Bei 3,00 V
+    hätte die Bremse 8-mal gehalten (alle im November, nie über 16 % Ladestand), 7-mal hätte die 14-Tage-Ausnahme den
+    Akku leer laufen lassen. Je Halten kamen höchstens ~0,3 kWh weniger aus dem Akku (zusammen ~1,4 kWh); 3-mal hätte sie
+    verhindert, dass die schwache Zelle bis ≈ 2,85 V gezogen wird.
+
+
+    Laut Fronius-Anleitung entlädt sich die Batterie im netzgekoppelten Betrieb nicht unter die Reservekapazität; im
+    Notstrombetrieb gilt sie nicht. Wörtlich für die Notstromreserve steht das nicht in der Anleitung – vor dem Ernstfall
+    testen. Fällt Home Assistant aus, bleibt die angehobene Reserve stehen (der Akku wird nur nicht weiter entladen);
+    nach dem Start räumt die Automation auf.
+
+
+    Mit der Kalibrierhilfe: Sie arbeitet oberhalb ihres Stoppwerts (HVS 3,14 V) und gibt darunter frei; die Bremse greift
+    erst unter ihrer Schwelle und nie, solange die Kalibrierhilfe eingreift. Entlädt der Akku trotz angehobener Reserve
+    5 Minuten weiter, steht eine Warnung im Logbuch (z. B. wenn ein Skript die Speichersteuerung zurücksetzt).
+
+
+    Stufen (Helfer „Akku Entlade-Bremse“): „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch) und „Aktiv“. Zuerst
+    einige Nächte mit „Nur beobachten“ laufen lassen und das Logbuch prüfen.
+
+
+    Braucht: Fronius GEN24 Plus mit fronius_modbus und Web-Zugang (Entität „Notstromreserve“), den Sensor
+    sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
+    fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        cell_min_entity:
+          name: Tiefste Zellspannung (V)
+          description: Aus helfer/byd_akku_zellen.yaml dieses Pakets.
+          default: sensor.akku_tiefste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        power_entity:
+          name: Akku-Leistung (W)
+          description: "+ = Entladen, − = Laden (wie byd_hvs liefert)."
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+        soc_entity:
+          name: Ladestand (%)
+          description: Am besten der Ladestand, mit dem der Wechselrichter rechnet (fronius_modbus), wie bei Laden & Halten.
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        cell_min_no_entity:
+          name: Nummer der tiefsten Zelle
+          description: Für den Zellnamen im Logbuch (z. B. M1.15). Zählt die Zellen im Turm 1.
+          default: sensor.byd_tower_1_voltage_min_cell_no
+          selector:
+            entity:
+              domain: sensor
+        cells_per_module_entity:
+          name: Zellen je Modul
+          description: Für den Zellnamen im Logbuch; ohne gültigen Wert gelten 32 Zellen je Modul.
+          default: sensor.byd_modulecellcount
+          selector:
+            entity:
+              domain: sensor
+        last_empty_entity:
+          name: Letzte Leer-Kalibrierung (für die Ausnahme)
+          description: >-
+            Sensor „SOC-Sprung unten“ der Begleit-Integration (ab 0.3.0); sein Attribut „zeit“ ist der Zeitpunkt, an dem das
+            BMS zuletzt auf 1 % gesetzt hat. Die vorgegebene Entität passt zu HA auf Deutsch.
+          default: sensor.byd_hvs_hvm_logger_soc_sprung_unten
+          selector:
+            entity:
+              domain: sensor
+        backup_entities:
+          name: Notstrom aktiv (Binärsensoren)
+          description: Ist einer davon „an“, gibt die Bremse sofort frei – wie bei Laden & Halten.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Netzstatus (Sensoren)
+          description: Steht einer auf off_grid oder off_grid_operating, gibt die Bremse sofort frei.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stufe der Entlade-Bremse
+          description: "Eingabe-Auswahl mit den Optionen „Aus“, „Nur beobachten“, „Aktiv“. Im Logbuch stehen die Einträge bei dieser Entität."
+          default: input_select.akku_entlade_bremse
+          selector:
+            entity:
+              domain: input_select
+        active_entity:
+          name: Merker „Entlade-Bremse Eingriff“
+          description: Schalter-Helfer; an, solange die Bremse die Notstromreserve angehoben hat.
+          default: input_boolean.akku_entlade_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        memo_entity:
+          name: Merker „Entlade-Bremse Reserve“
+          description: >-
+            Text-Helfer (mindestens 50 Zeichen). Wird von dieser Automation geschrieben: {"v": Reserve vorher, "g": gesetzte
+            Reserve, "t": Zeitpunkt}. Leer = nichts zurückzustellen.
+          default: input_text.akku_entlade_bremse_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Akku-Modus
+          description: Die Bremse greift nur bei „Automatik“.
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          description: Solange er an ist, schreibt die Bremse die Notstromreserve nicht.
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        cal_active_entity:
+          name: Merker „Kalibrierhilfe Eingriff“
+          description: >-
+            Solange die Kalibrierhilfe eingreift, greift die Bremse nicht. Die Kalibrierhilfe arbeitet oberhalb ihres
+            Stoppwerts (HVS 3,14 V), die Bremse darunter (Standard 3,00 V) – sie folgen aufeinander.
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+    wechselrichter:
+      name: Wechselrichter
+      icon: mdi:solar-power
+      input:
+        reserve_entity:
+          name: Notstromreserve
+          description: Zahl-Entität von fronius_modbus (nur mit Web-Zugang).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+    schwellen:
+      name: Schwellen
+      icon: mdi:tune-variant
+      input:
+        stop_voltage:
+          name: Bremsen unter (tiefste Zelle)
+          description: Nachgerechnet (10 Monate, HVS mit schwachem Modul) – Auslösungen bei 2,95 V 8, bei 3,00 V 15, bei 3,05 V 38; davon gehalten 6 / 8 / 12, der Rest war eine Ausnahme.
+          default: 3.0
+          selector:
+            number:
+              min: 2.9
+              max: 3.2
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        max_soc:
+          name: Nur unter diesem Ladestand
+          description: Schutz vor Fehlauslösungen (Lastspitze, falscher Sensorwert) – darüber greift die Bremse nie.
+          default: 25
+          selector:
+            number:
+              min: 5
+              max: 50
+              unit_of_measurement: "%"
+              mode: box
+        exception_days:
+          name: Alle … Tage einmal bis leer laufen lassen
+          description: 0 = nie (dann kalibriert das BMS unten nicht mehr).
+          default: 14
+          selector:
+            number:
+              min: 0
+              max: 90
+              unit_of_measurement: d
+
+mode: queued
+max: 5
+
+trigger_variables:
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  t_memo: !input memo_entity
+  t_soc: !input soc_entity
+  t_active: !input active_entity
+
+variables:
+  cell_min_entity: !input cell_min_entity
+  power_entity: !input power_entity
+  soc_entity: !input soc_entity
+  cell_min_no_entity: !input cell_min_no_entity
+  cells_per_module_entity: !input cells_per_module_entity
+  last_empty_entity: !input last_empty_entity
+  stage_entity: !input stage_entity
+  active_entity: !input active_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  hold_entity: !input hold_entity
+  cal_active_entity: !input cal_active_entity
+  reserve_entity: !input reserve_entity
+  stop_voltage: !input stop_voltage
+  max_soc: !input max_soc
+  exception_days: !input exception_days
+  stufe: "{{ states(stage_entity) }}"
+  # ungültige Werte NIE als 0 V lesen (sonst würde ein ausgefallener Sensor die Bremse auslösen)
+  umin: "{{ states(cell_min_entity) | float(none) }}"
+  umin_ok: "{{ umin is number and 2.5 < umin < 3.6 }}"
+  leistung: "{{ states(power_entity) | float(0) }}"
+  soc: "{{ states(soc_entity) | float(none) }}"
+  reserve: "{{ states(reserve_entity) | float(none) }}"
+  eingriff: "{{ is_state(active_entity, 'on') }}"
+  automatik: "{{ is_state(mode_entity, 'Automatik') }}"
+  halten: "{{ is_state(hold_entity, 'on') }}"
+  kalib: "{{ is_state(cal_active_entity, 'on') }}"
+  notstrom: >-
+    {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+       or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+  merker: >-
+    {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+  m_vorher: "{{ merker.get('v') if merker is mapping else none }}"
+  m_gesetzt: "{{ merker.get('g') if merker is mapping else none }}"
+  nr: "{{ states(cell_min_no_entity) | int(0) }}"
+  zellen: "{{ states(cells_per_module_entity) | int(0) }}"
+  zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
+  # Ausnahme: letzte Leer-Kalibrierung laut BMS länger her als N Tage (ohne Sensor: keine Ausnahme)
+  leer_zeit: "{{ state_attr(last_empty_entity, 'zeit') }}"
+  leer_tage: >-
+    {% set z = leer_zeit | string %}
+    {% if leer_zeit and z | length >= 10 %}{{ ((now().date() - strptime(z[:10], '%Y-%m-%d').date()).days) }}{% else %}{{ none }}{% endif %}
+  ausnahme: "{{ exception_days | int(0) > 0 and leer_tage is number and leer_tage >= exception_days | int(0) }}"
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input cell_min_entity
+    below: !input stop_voltage
+    for:
+      minutes: 1
+    id: tief
+  # Ladestand wieder 3 Punkte über der gesetzten Reserve
+  - trigger: template
+    id: erholt
+    value_template: >-
+      {% set t = states(t_memo) %}{% set g = (t | from_json).get('g') if t.startswith('{') else none %}
+      {{ is_state(t_active, 'on') and g is number and states(t_soc) | float(0) >= g + 3 }}
+    for:
+      minutes: 2
+  - trigger: state
+    entity_id:
+      - !input stage_entity
+      - !input mode_entity
+      - !input hold_entity
+    id: einstellung
+  - trigger: template
+    id: notstrom
+    value_template: >-
+      {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+         or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+    for:
+      seconds: 30
+  # hält die Reserve? Entlädt der Akku trotz Eingriff weiter, steht das im Logbuch
+  - trigger: numeric_state
+    entity_id: !input power_entity
+    above: 200
+    for:
+      minutes: 5
+    id: leck
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/10"
+    id: takt
+
+conditions: []
+
+actions:
+  - choose:
+      # ---------- freigeben: Reserve zurückstellen (nie während Laden & Halten) ----------
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ eingriff and (stufe != 'Aktiv' or not automatik or halten or notstrom
+                 or (soc is number and m_gesetzt is number and soc >= m_gesetzt + 3)
+                 or (soc is number and soc > max_soc | float(25) + 5)) }}
+        sequence:
+          - variables:
+              grund: >-
+                {% if notstrom %}Stromausfall erkannt
+                {%- elif halten %}Laden & Halten übernimmt die Notstromreserve
+                {%- elif not automatik %}Akku-Modus „{{ states(mode_entity) }}“
+                {%- elif stufe != 'Aktiv' %}Stufe „{{ stufe }}“
+                {%- else %}Ladestand {{ soc | round(0) }} % – wieder über der Reserve{% endif %}
+          - if:
+              - condition: template
+                value_template: "{{ not halten and m_vorher is number and reserve is number and reserve | int == m_gesetzt | int(-1) }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input reserve_entity
+                data:
+                  value: "{{ m_vorher | int }}"
+                continue_on_error: true
+              - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+          - variables:
+              zurueck: "{{ m_vorher is number and states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input active_entity
+          # Merker nur leeren, wenn zurückgestellt (sonst räumt der Takt nach Laden & Halten auf)
+          - if:
+              - condition: template
+                value_template: "{{ zurueck or not (m_vorher is number) }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: ""
+          - action: logbook.log
+            data:
+              entity_id: !input stage_entity
+              message: >-
+                gelöst ({{ grund }}){% if zurueck %} · Notstromreserve wieder {{ m_vorher | int }} %{% elif halten %} · Reserve bleibt bei Laden & Halten{% endif %}
+                · tiefste Zelle {{ zelle }} {{ '%.3f' | format(umin) if umin is number else '–' }} V
+
+      # ---------- Eingriff, aber der Akku entlädt weiter: Reserve hält nicht (z. B. von anderer Stelle zurückgesetzt) ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ eingriff and trigger.id == 'leck' and leistung > 200 }}"
+        sequence:
+          - action: logbook.log
+            data:
+              entity_id: !input stage_entity
+              message: >-
+                Achtung: Der Akku entlädt trotz angehobener Notstromreserve weiter ({{ (leistung / 1000) | round(1) }} kW,
+                Reserve {{ reserve | int if reserve is number else '–' }} %, Ladestand {{ soc | round(0) if soc is number else '–' }} %) –
+                hält der Wechselrichter die Reserve? Andere Automationen, die die Reserve oder die Speichersteuerung zurücksetzen, prüfen.
+
+      # ---------- aufräumen: Laden & Halten hat die von der Bremse gesetzte Reserve als „vorher“ zurückgestellt ----------
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ not eingriff and not halten and trigger.id in ['takt', 'start', 'einstellung'] and m_vorher is number
+                 and reserve is number and reserve | int == m_gesetzt | int(-1) }}
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: !input reserve_entity
+            data:
+              value: "{{ m_vorher | int }}"
+            continue_on_error: true
+          - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: ""
+              - action: logbook.log
+                data:
+                  entity_id: !input stage_entity
+                  message: "aufgeräumt · Notstromreserve wieder {{ m_vorher | int }} %"
+
+      # ---------- Merker erledigt (Reserve steht wieder auf „vorher“) oder älter als 3 Tage: leeren ----------
+      # nicht schon bei „Reserve ≠ gesetzt“ – Laden & Halten schaltet sich aus, bevor es seine Reserve zurückschreibt
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ not eingriff and not halten and trigger.id in ['takt', 'start'] and m_vorher is number
+                 and reserve is number and reserve | int != m_gesetzt | int(-1)
+                 and (reserve | int == m_vorher | int or now().timestamp() - merker.get('t', 0) | float(0) > 3 * 86400) }}
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+
+      # ---------- bremsen ----------
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ not eingriff and stufe in ['Aktiv', 'Nur beobachten'] and automatik and not halten and not notstrom and not kalib
+                 and trigger.id in ['tief', 'takt', 'einstellung'] and umin_ok and umin < stop_voltage | float(3.0)
+                 and leistung > 100 and soc is number and soc < max_soc | float(25) }}
+        sequence:
+          - variables:
+              neu: "{{ [5, (soc | round(0, 'ceil')) | int] | max }}"
+          - choose:
+              # Ausnahme: Leer-Kalibrierung fällig → laufen lassen (einmal je Takt ins Logbuch genügt beim Auslöser „tief“)
+              - conditions:
+                  - condition: template
+                    value_template: "{{ ausnahme }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ trigger.id == 'tief' }}"
+                    then:
+                      - action: logbook.log
+                        data:
+                          entity_id: !input stage_entity
+                          message: >-
+                            lässt leer laufen (letzte Leer-Kalibrierung vor {{ leer_tage }} Tagen) · tiefste Zelle {{ zelle }}
+                            {{ '%.3f' | format(umin) }} V · Ladestand {{ soc | round(0) }} %
+              # nur beobachten
+              - conditions:
+                  - condition: template
+                    value_template: "{{ stufe == 'Nur beobachten' }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ trigger.id == 'tief' }}"
+                    then:
+                      - action: logbook.log
+                        data:
+                          entity_id: !input stage_entity
+                          message: >-
+                            würde bremsen (nur beobachtet): Notstromreserve {{ reserve | int if reserve is number else '–' }} → {{ neu }} % ·
+                            tiefste Zelle {{ zelle }} {{ '%.3f' | format(umin) }} V · Entladen {{ (leistung / 1000) | round(1) }} kW ·
+                            Ladestand {{ soc | round(0) }} %
+              # Reserve steht schon so hoch: nichts zu tun (ins Logbuch, damit man es sieht)
+              - conditions:
+                  - condition: template
+                    value_template: "{{ reserve is number and neu <= reserve | int }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ trigger.id == 'tief' }}"
+                    then:
+                      - action: logbook.log
+                        data:
+                          entity_id: !input stage_entity
+                          message: >-
+                            nichts zu tun: Notstromreserve steht schon auf {{ reserve | int }} % · tiefste Zelle {{ zelle }}
+                            {{ '%.3f' | format(umin) }} V · Ladestand {{ soc | round(0) }} %
+              # Reserve lesbar und anzuheben
+              - conditions:
+                  - condition: template
+                    value_template: "{{ reserve is number and neu > reserve | int }}"
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: '{"v": {{ reserve | int }}, "g": {{ neu }}, "t": {{ now().timestamp() | int }}}'
+                  - action: number.set_value
+                    target:
+                      entity_id: !input reserve_entity
+                    data:
+                      value: "{{ neu }}"
+                    continue_on_error: true
+                  - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == neu }}"
+                    timeout: "00:01:00"
+                    continue_on_timeout: true
+                  - variables:
+                      ok: "{{ states(reserve_entity) | float(-1) | int(-1) == neu }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ ok }}"
+                    then:
+                      - action: input_boolean.turn_on
+                        target:
+                          entity_id: !input active_entity
+                    else:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: ""
+                  - action: logbook.log
+                    data:
+                      entity_id: !input stage_entity
+                      message: >-
+                        {% if ok %}bremst: Notstromreserve {{ reserve | int }} → {{ neu }} %{% else %}Notstromreserve ließ sich nicht auf {{ neu }} % setzen (steht auf {{ states(reserve_entity) }}){% endif %}
+                        · tiefste Zelle {{ zelle }} {{ '%.3f' | format(umin) }} V · Entladen {{ (leistung / 1000) | round(1) }} kW ·
+                        Ladestand {{ soc | round(0) }} %

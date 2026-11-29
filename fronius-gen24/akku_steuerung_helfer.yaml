@@ -1,8 +1,8 @@
 # Akku-Steuerung und Lade-Bremse für Fronius GEN24 + BYD Battery-Box HVS/HVM: die Helfer.
 # Gebraucht von den Blueprints fronius_akku_steuerung.yaml, fronius_akku_lade_bremse.yaml,
 # fronius_akku_kalibrierhilfe.yaml (Teil der Lade-Bremse), fronius_akku_laden_halten.yaml und
-# fronius_akku_ladesperre.yaml (Ladesperre beim Halten, für „Modul nachrüsten“) und
-# fronius_akku_vollladen.yaml (Vollladen-Wächter)
+# fronius_akku_ladesperre.yaml (Ladesperre beim Halten, für „Modul nachrüsten“),
+# fronius_akku_vollladen.yaml (Vollladen-Wächter) und fronius_akku_entlade_bremse.yaml (Entlade-Bremse)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
 # Einbau als Paket:
@@ -36,6 +36,16 @@ input_select:
   akku_lade_bremse:
     name: Akku Lade-Bremse
     icon: mdi:car-brake-alert
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Entlade-Bremse (fronius_akku_entlade_bremse.yaml): Aus / Nur beobachten / Aktiv – hebt am Entladeende die
+  # Notstromreserve an, wenn die tiefste Zelle unter die Schwelle fällt (Schutz einer schwachen Zelle)
+  akku_entlade_bremse:
+    name: Akku Entlade-Bremse
+    icon: mdi:battery-arrow-down-outline
     options:
       - Aus
       - Nur beobachten
@@ -203,8 +213,17 @@ input_text:
     name: Akku Vollladen Merker
     icon: mdi:note-text-outline
     max: 100
+  # Entlade-Bremse: gemerkte Notstromreserve {"v": vorher, "g": gesetzt}; leer = nichts zurückzustellen
+  akku_entlade_bremse_merker:
+    name: Akku Entlade-Bremse Merker
+    icon: mdi:note-text-outline
+    max: 60
 
 input_boolean:
+  # Entlade-Bremse: an, solange sie die Notstromreserve angehoben hat
+  akku_entlade_bremse_eingriff:
+    name: Akku Entlade-Bremse Eingriff
+    icon: mdi:battery-lock
   # Vollladen-Wächter: an, solange die Automation selbst aus dem Netz auf 100 % lädt
   akku_vollladen_eingriff:
     name: Akku Vollladen Eingriff

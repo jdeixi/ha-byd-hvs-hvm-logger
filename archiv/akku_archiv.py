@@ -26,8 +26,9 @@ Format je Tag (JJJJMMTT.json):
 index.json: [{day, n, socMin, socMax, spMax, lo, swMin (mV), src, complete, msoc, mt, md, ml}]
   msoc/mt: Ladestand und Zeitpunkt (Unix-s) der Abfrage mit dem tiefsten Ladestand des Tages; md/ml: je Turm eine Liste
   je Modul – Ø der Modulzellen bzw. tiefste Zelle des Moduls minus Median aller Zellen des Turms (mV). Für den
-  Modulvergleich der Karte („Verlauf & Bericht“).
-  ix (Stand der Kennzahlen, 3), ein/eout (geladen/entladen, Wh), ecv (Tag mit Leistungswerten, %), gs (SOC-Änderung in Lücken), kd/ks (Entladung in
+  Modulvergleich der Karte („Verlauf & Bericht“); cd: je Turm die Abweichung jeder Zelle vom Turm-Median zu diesem
+  Zeitpunkt (2 Zeichen je Zelle, Wert + 2048) – für den Zell-Verlauf (ab 1.3.0).
+  ix (Stand der Kennzahlen, 4), ein/eout (geladen/entladen, Wh), ecv (Tag mit Leistungswerten, %), gs (SOC-Änderung in Lücken), kd/ks (Entladung in
   Wh und SOC-Punkte im Bereich 30–95 % – kWh je 100 % laut BMS), an (Anker voll/leer: [t, "v"|"l", ein, eout bis dahin,
   soc] – Energie zwischen leer und voll), km (Messungen der nutzbaren Kapazität, die an diesem Tag enden:
   [{a, b, k, e, x, sa, sb}], siehe capacity_pairs), bm/bn (je Turm und Modul: Ausgleich in Minuten je Zelle, Zellen mit Ausgleich).
@@ -49,10 +50,10 @@ try:
 except ImportError:  # sehr altes Python
     ZoneInfo = None
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 STEP = 120
-IX = 3                          # Stand der Tageskennzahlen im Index (älter → nachrechnen)
+IX = 4                          # Stand der Tageskennzahlen im Index (älter → nachrechnen)
 FULL_MV, EMPTY_MV = 3640, 2865  # das BMS setzt 100 % bei höchster Zelle ≈ 3,65 V, 1 % bei tiefster Zelle ≈ 2,85 V
 PAIR_DAYS, PAIR_OTHER = 7, 0.15  # Kapazitäts-Messung: höchstens 7 Tage, Gegenrichtung höchstens 15 %
 GAP, BRIDGE = 600, 1800         # Lücken zwischen zwei Abfragen: bis GAP normal, bis BRIDGE nur bei gleicher Leistung (s)
@@ -81,9 +82,19 @@ def dec(s):
     return [B64.index(s[i]) * 64 + B64.index(s[i + 1]) + 2000 for i in range(0, len(s) - 1, 2)]
 
 
+def enc_dev(values):
+    """Abweichungen (mV, −2048…+2047) je Zelle als 2 Zeichen Base64url (Wert + 2048)."""
+    out = []
+    for v in values:
+        x = max(0, min(4095, int(round(v)) + 2048))
+        out.append(B64[x >> 6] + B64[x & 63])
+    return "".join(out)
+
+
 def module_summary(o):
     """Kennzahl je Modul zum Zeitpunkt des tiefsten Ladestands (dort zeigen sich schwache Module/Zellen):
-    Ø und tiefste Zelle des Moduls minus Median aller Zellen des Turms (mV). None, wenn es nicht geht."""
+    Ø und tiefste Zelle des Moduls minus Median aller Zellen des Turms (mV), dazu je Zelle die Abweichung vom
+    Turm-Median (cd, je Turm ein Text, siehe enc_dev). None, wenn es nicht geht."""
     socs, cvs = o.get("soc") or [], o.get("cv") or []
     best = None
     for i, soc in enumerate(socs):
@@ -99,7 +110,7 @@ def module_summary(o):
         return None
     per0 = int(o.get("per") or 0)
     towers = o.get("towers") or [{"t": 1, "modules": len(cells) // per0 if per0 else 0, "per": per0}]
-    md, ml, pos = [], [], 0
+    md, ml, cd, pos = [], [], [], 0
     for tw in towers:
         per, nm = int(tw.get("per") or per0 or 0), int(tw.get("modules") or 0)
         if per <= 0 or nm <= 0 or len(cells) < pos + per * nm:
@@ -111,7 +122,8 @@ def module_summary(o):
         med = c[n // 2] if n % 2 else (c[n // 2 - 1] + c[n // 2]) / 2
         md.append([int(round(sum(tc[m * per:(m + 1) * per]) / per - med)) for m in range(nm)])
         ml.append([int(round(min(tc[m * per:(m + 1) * per]) - med)) for m in range(nm)])
-    return {"msoc": round(socs[best], 1), "mt": int(o["t0"] + o["dt"][best]), "md": md, "ml": ml}
+        cd.append(enc_dev([v - med for v in tc]))
+    return {"msoc": round(socs[best], 1), "mt": int(o["t0"] + o["dt"][best]), "md": md, "ml": ml, "cd": cd}
 
 
 def _bits(h):
@@ -293,11 +305,11 @@ def backfill(out_dir, idx, budget=25.0):
         summ = met = None
         if o:
             try:
-                summ = module_summary(o) if "md" not in e else None
+                summ = module_summary(o)
             except (KeyError, IndexError, TypeError, ValueError):
                 summ = None
             met = _metrics(o)
-        if "md" not in e:
+        if summ or "md" not in e:
             e.update(summ or {"md": None})  # None = nicht möglich, nicht jedes Mal neu versuchen
         e.update(met or {"ix": IX})
         n += 1

@@ -216,6 +216,7 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
    - `fronius_akku_kalibrierhilfe.yaml` – calibration aid
    - `fronius_akku_ladesperre.yaml` – charge block for "Add a module" (needs charge & hold)
    - `fronius_akku_vollladen.yaml` – full-charge guard (enter the power helper of the battery control)
+   - `fronius_akku_entlade_bremse.yaml` – discharge brake (enter the backup reserve as for charge & hold)
 3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
    charge power …; for charge & hold the number **"Notstromreserve"** = backup reserve). The rest matches the
    helpers.
@@ -232,7 +233,7 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Set the charge brake and the calibration aid to "Observe" first** and check the logbook for a few days to see
+5. **Set the charge brake, the calibration aid and the discharge brake to "Observe" first** and check the logbook for a few days to see
    what they would do. Only then switch to "Active".
 6. **Test charge & hold before you rely on it** – the three tests are in the Fronius guide (hold without charging,
    charge and hold, power outage). It requires **backup power** configured on the inverter and fronius_modbus **with
@@ -364,8 +365,9 @@ Hide it with `retrofit: false`.
 
 ![History & report](bilder/en/13-history-report.png)
 
-At the bottom of the "Battery info" window: **"History & report …"** (needs the daily archive, step 7). Three views at
-the top: **Modules**, **Balancing** and **Capacity**; period 30, 90, 365 days or all, with several towers via tabs.
+At the bottom of the "Battery info" window: **"History & report …"** (needs the daily archive, step 7). Four views at
+the top: **Modules**, **Cells**, **Balancing** and **Capacity**; period 30, 90, 365 days or all, with several towers via
+tabs.
 
 **Modules**
 
@@ -375,6 +377,16 @@ the top: **Modules**, **Balancing** and **Capacity**; period 30, 90, 365 days or
 - **Table:** per module the first and the latest value in the period and the change (yellow from −20 mV, red from
   −50 mV).
 - **After replacing a module**, the new module should catch up with the others here.
+
+**Cells**
+
+![Cells](bilder/en/16-history-cells.png)
+
+For one module (by default the weakest) the distance of **every cell** from its tower's median at the lowest SOC of the
+day – so you see which cells are getting weaker and since when. By default only **days on which the SOC fell to 10 %**:
+the lower the SOC, the larger the distances, so only those days are comparable ("all days" switches). In colour the four
+weakest cells, grey the others; the table compares the median of the first and the last 7 days per cell. The condition
+report contains this for the weakest module of each tower. Needs the archive script 1.3.0 or later.
 
 **Balancing**
 
@@ -497,6 +509,17 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 - At night, at a low SOC, it limits discharging to a few hundred watts so the BMS can do its SOC fine calibration. It
   helps the calibration happen; it cannot force it.
 - "last calibrated per BMS …" appears once the BMS log (step 8) is set up.
+
+**Discharge brake**
+
+- For a battery with a weak cell: if the lowest cell falls below the threshold at the end of discharging (default
+  3.00 V), HA raises the backup reserve to the current state of charge. The battery stops discharging and the house
+  takes the rest from the grid – otherwise the load would pull the weak cell down to ≈ 2.85 V.
+- Released once the state of charge is 3 points above the set reserve again, immediately in a power outage. It never writes the reserve while charge
+  & hold is running.
+- Every 14 days the battery may run down to empty once so the BMS can calibrate at the bottom (needs the "SOC jump at
+  empty" sensor of the companion integration 0.3.0 or later).
+- The card shows "holding the battery: backup reserve … (before …)" while it is active. "Observe" first.
 
 ---
 

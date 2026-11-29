@@ -106,7 +106,14 @@
   "full.ago": {
    "one": "vor {n} Tag",
    "other": "vor {n} Tagen"
-  }
+  },
+  "dis.title": "Entlade-Bremse",
+  "dis.confirm": "Aktiv: Sinkt die tiefste Zelle am Entladeende unter die Schwelle (Standard 3,00 V), hebt HA die Notstromreserve auf den aktuellen Ladestand an – der Akku entlädt sich nicht weiter, das Haus nimmt den Rest aus dem Netz. Freigabe, sobald der Ladestand wieder 3 Punkte darüber liegt, bei Stromausfall sofort. Alle 14 Tage darf er einmal bis leer laufen, damit das BMS kalibriert. Einschalten?",
+  "dis.st_off": "aus",
+  "dis.st_ready": "bereit – greift am Entladeende, wenn die tiefste Zelle unter die Schwelle fällt · tiefste Zelle {u}",
+  "dis.st_observe": "beobachtet nur – würde am Entladeende die Notstromreserve anheben (siehe Logbuch) · tiefste Zelle {u}",
+  "dis.st_active": "hält den Akku: Notstromreserve {r} (vorher {v}) · tiefste Zelle {u} · gibt frei, sobald der Ladestand 3 Punkte darüber liegt",
+  "dis.log": "Entlade-Bremse: {msg}"
  },
  "en": {
   "title": "Battery control",
@@ -215,7 +222,14 @@
   "full.ago": {
    "one": "{n} day ago",
    "other": "{n} days ago"
-  }
+  },
+  "dis.title": "Discharge brake",
+  "dis.confirm": "Active: if the lowest cell falls below the threshold at the end of discharging (default 3.00 V), HA raises the backup reserve to the current state of charge – the battery stops discharging and the house takes the rest from the grid. Released once the state of charge is 3 points above it again, immediately in a power outage. Every 14 days it may run down to empty once so the BMS can calibrate. Turn on?",
+  "dis.st_off": "off",
+  "dis.st_ready": "ready – kicks in at the end of discharging when the lowest cell falls below the threshold · lowest cell {u}",
+  "dis.st_observe": "observing only – would raise the backup reserve at the end of discharging (see logbook) · lowest cell {u}",
+  "dis.st_active": "holding the battery: backup reserve {r} (before {v}) · lowest cell {u} · released once the state of charge is 3 points above it",
+  "dis.log": "Discharge brake: {msg}"
  },
  "it": {
   "title": "Controllo batteria",
@@ -324,7 +338,14 @@
   "full.ago": {
    "one": "{n} giorno fa",
    "other": "{n} giorni fa"
-  }
+  },
+  "dis.title": "Freno di scarica",
+  "dis.confirm": "Attivo: se la cella più bassa scende sotto la soglia alla fine della scarica (predefinito 3,00 V), HA alza la riserva di emergenza allo stato di carica attuale – la batteria smette di scaricarsi e la casa prende il resto dalla rete. Rilascio quando lo stato di carica torna 3 punti sopra, subito in caso di blackout. Ogni 14 giorni può scaricarsi una volta fino a vuota, perché il BMS possa calibrare. Attivare?",
+  "dis.st_off": "spento",
+  "dis.st_ready": "pronto – interviene alla fine della scarica quando la cella più bassa scende sotto la soglia · cella più bassa {u}",
+  "dis.st_observe": "solo osservazione – alzerebbe la riserva di emergenza alla fine della scarica (vedi registro) · cella più bassa {u}",
+  "dis.st_active": "trattiene la batteria: riserva di emergenza {r} (prima {v}) · cella più bassa {u} · rilascio quando lo stato di carica è 3 punti sopra",
+  "dis.log": "Freno di scarica: {msg}"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -433,7 +454,14 @@
   "full.ago": {
    "one": "il y a {n} jour",
    "other": "il y a {n} jours"
-  }
+  },
+  "dis.title": "Frein de décharge",
+  "dis.confirm": "Actif : si la cellule la plus basse passe sous le seuil en fin de décharge (3,00 V par défaut), HA relève la réserve de secours à l'état de charge actuel – la batterie cesse de se décharger et la maison prend le reste sur le réseau. Libération dès que l'état de charge repasse 3 points au-dessus, immédiatement en cas de coupure. Tous les 14 jours, elle peut se vider une fois pour que le BMS s'étalonne. Activer ?",
+  "dis.st_off": "désactivé",
+  "dis.st_ready": "prêt – agit en fin de décharge quand la cellule la plus basse passe sous le seuil · cellule la plus basse {u}",
+  "dis.st_observe": "observe seulement – relèverait la réserve de secours en fin de décharge (voir journal) · cellule la plus basse {u}",
+  "dis.st_active": "retient la batterie : réserve de secours {r} (avant {v}) · cellule la plus basse {u} · libérée dès que l'état de charge est 3 points au-dessus",
+  "dis.log": "Frein de décharge : {msg}"
  },
  "es": {
   "title": "Control de batería",
@@ -542,7 +570,14 @@
   "full.ago": {
    "one": "hace {n} día",
    "other": "hace {n} días"
-  }
+  },
+  "dis.title": "Freno de descarga",
+  "dis.confirm": "Activo: si la celda más baja cae por debajo del umbral al final de la descarga (3,00 V por defecto), HA sube la reserva de emergencia al estado de carga actual – la batería deja de descargarse y la casa toma el resto de la red. Se libera cuando el estado de carga vuelve a estar 3 puntos por encima, de inmediato en un apagón. Cada 14 días puede vaciarse una vez para que el BMS se calibre. ¿Activar?",
+  "dis.st_off": "apagado",
+  "dis.st_ready": "listo – actúa al final de la descarga cuando la celda más baja cae por debajo del umbral · celda más baja {u}",
+  "dis.st_observe": "solo observa – subiría la reserva de emergencia al final de la descarga (ver registro) · celda más baja {u}",
+  "dis.st_active": "retiene la batería: reserva de emergencia {r} (antes {v}) · celda más baja {u} · se libera cuando el estado de carga esté 3 puntos por encima",
+  "dis.log": "Freno de descarga: {msg}"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -651,7 +686,14 @@
   "full.ago": {
    "one": "há {n} dia",
    "other": "há {n} dias"
-  }
+  },
+  "dis.title": "Travão de descarga",
+  "dis.confirm": "Ativo: se a célula mais baixa descer abaixo do limiar no fim da descarga (3,00 V por defeito), o HA sobe a reserva de emergência para o estado de carga atual – a bateria deixa de descarregar e a casa tira o resto da rede. Liberta quando o estado de carga voltar a estar 3 pontos acima, de imediato num corte de energia. A cada 14 dias pode descarregar uma vez até vazia, para o BMS calibrar. Ativar?",
+  "dis.st_off": "desligado",
+  "dis.st_ready": "pronto – atua no fim da descarga quando a célula mais baixa desce abaixo do limiar · célula mais baixa {u}",
+  "dis.st_observe": "apenas observa – subiria a reserva de emergência no fim da descarga (ver registo) · célula mais baixa {u}",
+  "dis.st_active": "segura a bateria: reserva de emergência {r} (antes {v}) · célula mais baixa {u} · liberta quando o estado de carga estiver 3 pontos acima",
+  "dis.log": "Travão de descarga: {msg}"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -762,7 +804,14 @@
    "few": "před {n} dny",
    "many": "před {n} dny",
    "other": "před {n} dny"
-  }
+  },
+  "dis.title": "Brzda vybíjení",
+  "dis.confirm": "Aktivní: klesne-li nejnižší článek na konci vybíjení pod práh (výchozí 3,00 V), HA zvýší záložní rezervu na aktuální stav nabití – baterie se dál nevybíjí a dům bere zbytek ze sítě. Uvolnění, jakmile je stav nabití znovu o 3 body výš, při výpadku proudu okamžitě. Každých 14 dní se smí jednou vybít do prázdna, aby BMS mohl kalibrovat. Zapnout?",
+  "dis.st_off": "vypnuto",
+  "dis.st_ready": "připraveno – zasáhne na konci vybíjení, když nejnižší článek klesne pod práh · nejnižší článek {u}",
+  "dis.st_observe": "jen sleduje – na konci vybíjení by zvýšila záložní rezervu (viz deník) · nejnižší článek {u}",
+  "dis.st_active": "drží baterii: záložní rezerva {r} (předtím {v}) · nejnižší článek {u} · uvolní, jakmile je stav nabití o 3 body výš",
+  "dis.log": "Brzda vybíjení: {msg}"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -873,7 +922,14 @@
    "few": "{n} dni temu",
    "many": "{n} dni temu",
    "other": "{n} dnia temu"
-  }
+  },
+  "dis.title": "Hamulec rozładowania",
+  "dis.confirm": "Aktywny: gdy najniższe ogniwo pod koniec rozładowania spadnie poniżej progu (domyślnie 3,00 V), HA podnosi rezerwę awaryjną do bieżącego stanu naładowania – akumulator przestaje się rozładowywać, a dom bierze resztę z sieci. Zwolnienie, gdy stan naładowania znów będzie o 3 punkty wyżej, przy awarii zasilania natychmiast. Co 14 dni może raz rozładować się do końca, aby BMS mógł się skalibrować. Włączyć?",
+  "dis.st_off": "wyłączone",
+  "dis.st_ready": "gotowy – działa pod koniec rozładowania, gdy najniższe ogniwo spadnie poniżej progu · najniższe ogniwo {u}",
+  "dis.st_observe": "tylko obserwuje – pod koniec rozładowania podniósłby rezerwę awaryjną (zob. dziennik) · najniższe ogniwo {u}",
+  "dis.st_active": "trzyma akumulator: rezerwa awaryjna {r} (wcześniej {v}) · najniższe ogniwo {u} · zwolni, gdy stan naładowania będzie o 3 punkty wyżej",
+  "dis.log": "Hamulec rozładowania: {msg}"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -984,7 +1040,14 @@
    "two": "pred {n} dnevoma",
    "few": "pred {n} dnevi",
    "other": "pred {n} dnevi"
-  }
+  },
+  "dis.title": "Zavora praznjenja",
+  "dis.confirm": "Aktivno: če najnižja celica ob koncu praznjenja pade pod prag (privzeto 3,00 V), HA dvigne rezervo za izpad na trenutno stanje napolnjenosti – baterija se ne prazni več, hiša vzame preostanek iz omrežja. Sprostitev, ko je stanje napolnjenosti spet 3 točke višje, ob izpadu takoj. Vsakih 14 dni se sme enkrat izprazniti do konca, da BMS lahko kalibrira. Vklopim?",
+  "dis.st_off": "izklopljeno",
+  "dis.st_ready": "pripravljeno – ukrepa ob koncu praznjenja, ko najnižja celica pade pod prag · najnižja celica {u}",
+  "dis.st_observe": "samo opazuje – ob koncu praznjenja bi dvignila rezervo za izpad (glej dnevnik) · najnižja celica {u}",
+  "dis.st_active": "drži baterijo: rezerva za izpad {r} (prej {v}) · najnižja celica {u} · sprosti, ko je stanje napolnjenosti 3 točke višje",
+  "dis.log": "Zavora praznjenja: {msg}"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -1094,7 +1157,14 @@
    "one": "prije {n} dan",
    "few": "prije {n} dana",
    "other": "prije {n} dana"
-  }
+  },
+  "dis.title": "Kočnica pražnjenja",
+  "dis.confirm": "Aktivno: padne li najniža ćelija na kraju pražnjenja ispod praga (zadano 3,00 V), HA podiže rezervu za nestanak struje na trenutno stanje napunjenosti – baterija se više ne prazni, a kuća ostatak uzima iz mreže. Otpuštanje čim je stanje napunjenosti ponovno 3 boda više, kod nestanka struje odmah. Svakih 14 dana smije se jednom isprazniti do kraja kako bi BMS mogao kalibrirati. Uključiti?",
+  "dis.st_off": "isključeno",
+  "dis.st_ready": "spremno – djeluje na kraju pražnjenja kad najniža ćelija padne ispod praga · najniža ćelija {u}",
+  "dis.st_observe": "samo promatra – na kraju pražnjenja podigla bi rezervu za nestanak struje (vidi dnevnik) · najniža ćelija {u}",
+  "dis.st_active": "drži bateriju: rezerva za nestanak struje {r} (prije {v}) · najniža ćelija {u} · otpušta čim je stanje napunjenosti 3 boda više",
+  "dis.log": "Kočnica pražnjenja: {msg}"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -1205,7 +1275,14 @@
    "few": "pred {n} dňami",
    "many": "pred {n} dňami",
    "other": "pred {n} dňami"
-  }
+  },
+  "dis.title": "Brzda vybíjania",
+  "dis.confirm": "Aktívne: ak najnižší článok na konci vybíjania klesne pod prah (predvolene 3,00 V), HA zvýši záložnú rezervu na aktuálny stav nabitia – batéria sa ďalej nevybíja a dom berie zvyšok zo siete. Uvoľnenie, keď je stav nabitia znova o 3 body vyššie, pri výpadku prúdu okamžite. Každých 14 dní sa smie raz vybiť do prázdna, aby BMS mohol kalibrovať. Zapnúť?",
+  "dis.st_off": "vypnuté",
+  "dis.st_ready": "pripravené – zasiahne na konci vybíjania, keď najnižší článok klesne pod prah · najnižší článok {u}",
+  "dis.st_observe": "len sleduje – na konci vybíjania by zvýšila záložnú rezervu (pozri denník) · najnižší článok {u}",
+  "dis.st_active": "drží batériu: záložná rezerva {r} (predtým {v}) · najnižší článok {u} · uvoľní, keď je stav nabitia o 3 body vyššie",
+  "dis.log": "Brzda vybíjania: {msg}"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -1314,6 +1391,13 @@
   "full.ago": {
    "one": "{n} dag geleden",
    "other": "{n} dagen geleden"
-  }
+  },
+  "dis.title": "Ontlaadrem",
+  "dis.confirm": "Actief: zakt de laagste cel aan het einde van het ontladen onder de drempel (standaard 3,00 V), dan verhoogt HA de noodstroomreserve naar de huidige laadtoestand – de accu ontlaadt niet verder en het huis haalt de rest uit het net. Vrijgave zodra de laadtoestand weer 3 punten hoger ligt, bij een stroomstoring direct. Elke 14 dagen mag hij één keer leeglopen, zodat het BMS kan kalibreren. Inschakelen?",
+  "dis.st_off": "uit",
+  "dis.st_ready": "gereed – grijpt in aan het einde van het ontladen als de laagste cel onder de drempel zakt · laagste cel {u}",
+  "dis.st_observe": "observeert alleen – zou aan het einde van het ontladen de noodstroomreserve verhogen (zie logboek) · laagste cel {u}",
+  "dis.st_active": "houdt de accu vast: noodstroomreserve {r} (eerder {v}) · laagste cel {u} · vrijgave zodra de laadtoestand 3 punten hoger ligt",
+  "dis.log": "Ontlaadrem: {msg}"
  }
 }

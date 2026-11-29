@@ -1,5 +1,21 @@
 # Änderungen
 
+## Akku-Zellen 0.19.0 · Akku-Steuerung 0.10.0 · Tagesarchiv-Skript 1.3.0 · Paket 1.7.0
+- Neu: **Entlade-Bremse** (`fronius_akku_entlade_bremse.yaml`, Akku-Steuerung 0.10.0 Teil „Entlade-Bremse“): schützt
+  eine schwache Zelle am Entladeende – fällt die tiefste Zelle unter die Schwelle (Standard 3,00 V, unter 25 % Ladestand),
+  hebt sie die Notstromreserve auf den aktuellen Ladestand an (aufgerundet); Freigabe, sobald der Ladestand wieder
+  3 Punkte darüber liegt, bei Stromausfall,
+  anderem Akku-Modus oder Stufe. Schreibt die Reserve nie während Laden & Halten und räumt danach selbst auf. Alle 14 Tage
+  darf der Akku einmal bis leer laufen (BMS-Kalibrierung unten, Kapazitäts-Messung). Bewusst nicht über
+  `block_discharging` (keine Rückfallzeit). Neue Helfer `input_select.akku_entlade_bremse`,
+  `input_boolean.akku_entlade_bremse_eingriff`, `input_text.akku_entlade_bremse_merker`.
+- „Verlauf & Bericht“: neue Ansicht **Zellen** – für ein Modul (Standard: das schwächste) der Abstand jeder Zelle zum
+  Turm-Median beim tiefsten Ladestand, standardmäßig nur an vergleichbaren Tagen (Ladestand bis 10 %); die vier
+  schwächsten Zellen farbig, Tabelle mit dem Median der ersten und letzten 7 Tage. Zustandsbericht und Text enthalten
+  die schwächsten Zellen des schwächsten Moduls je Turm. Lange Lücken (über 21 Tage) unterbrechen die Linien.
+- Tagesarchiv-Skript 1.3.0: je Tag zusätzlich `cd` (Abstand jeder Zelle zum Turm-Median beim tiefsten Ladestand) in
+  `index.json`; rechnet alle Tage einmal nach (Stand `ix` 4).
+
 ## Akku-Zellen 0.18.0 · Tagesarchiv-Skript 1.2.0 · Paket 1.6.0
 - „Verlauf & Bericht“ mit drei Ansichten: **Module** (wie bisher), **Ausgleich** und **Kapazität**.
 - **Ausgleich:** je Modul Minuten Balancing je Zelle und Tag (gleitend über 7 Tage), Tabelle mit Ø, Tagen mit

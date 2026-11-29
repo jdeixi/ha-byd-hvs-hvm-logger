@@ -14,7 +14,7 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   "BYD-Logger mit Ladeleistungsbegrenzung"
 - optional for **Fronius GEN24**: battery control (charge from the grid with target and end time), charge & hold (e.g.
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
-  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection) and calibration aid (helps the BMS with its SOC fine calibration)
+  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration) and discharge brake (protects a weak cell at the end of discharging)
 - plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
 
 This shows early when a cell gets weaker: with an empty battery it drops below the others, the spread grows, and the
@@ -42,6 +42,10 @@ other modules get balanced down to it.
 |---|---|
 | ![Balancing](docs/bilder/en/14-history-balancing.png) | ![Capacity](docs/bilder/en/15-history-capacity.png) |
 
+| History: weakest cells of a module | |
+|---|---|
+| ![Cells](docs/bilder/en/16-history-cells.png) | |
+
 | Battery control with charge & hold (Fronius GEN24) | |
 |---|---|
 | ![Battery control](docs/bilder/en/07-battery-control.png) | |
@@ -65,7 +69,7 @@ other modules get balanced down to it.
 | Log import | `importer/byd_log_import.py` | BYD-Logger day logs → long-term statistics and daily archive |
 | Daily archive | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid (only GEN24 with fronius_modbus) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake (only GEN24 with fronius_modbus) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook |
 
 The step-by-step guide is in English and German. Blueprints, importer, archive script, the Fronius guide
@@ -158,7 +162,7 @@ trend:
 | `minmax` | `off` | min/max per cell like the BYD-Logger: bar red up to the lowest value, yellow up to now, green up to the highest value; `today` (since midnight), `24h`; also switchable in the scale menu (there also "since reset"); applies in the detail view too |
 | `info` | `true` | "Battery info" button at the top right: all values like the BMS table of the BYD-Logger, one column per tower, modules per tower; `false` = off |
 | `retrofit` | `true` | "Add a module …" button in the "Battery info" window: shows whether the battery is in the BYD window for a new module (25–35 %); with the Fronius helpers also "bring to target and hold" (admins). `false` = off, `{ control: false }` = without the control part; other helpers with `{ hold, flag, marker, until, target, before, mode }` |
-| `history` | `true` | "History & report …" button in the "Battery info" window: modules at the lowest SOC, balancing and usable capacity (from the daily archive) and a condition report as an HTML file; `false` = off |
+| `history` | `true` | "History & report …" button in the "Battery info" window: modules and cells at the lowest SOC, balancing and usable capacity (from the daily archive) and a condition report as an HTML file; `false` = off |
 | `history_marks` | – | your own marks in "History & report", e.g. `[{ date: 2026-12-05, text: Module 1 replaced }]`; firmware updates, serial number changes and faults come from the BMS log |
 | `bmslog` | automatic | "BMS log" button at the top right (battery event log, see 8a); appears with the companion integration as soon as `sensor.akku_letzte_kalibrierung_bms` exists; `{ sensor }` for another name, `false` = off |
 | `balancing_style` | `dots` | balancing as a dot (`dots`) or a stripe in the bar (`bars`); also switchable in the card |
@@ -212,6 +216,8 @@ trend:
   - **Modules:** for every day, the distance of each module from its tower's median at the lowest SOC of the day –
     average of the module cells and its lowest cell; there weak modules and cells show. Table start → latest → change.
     A new or replaced module should catch up with the others.
+  - **Cells:** for each cell of a module the distance from the tower median at the lowest SOC, only on comparable days
+    (SOC down to 10 %) – shows which cells are getting weaker and since when; the weakest cells also in the report.
   - **Balancing:** minutes of balancing per cell and day for each module. The BMS balances the cells that are higher –
     a module that is hardly balanced while the others are balanced a lot is lower.
   - **Capacity:** measured energy between **empty** (lowest cell ≈ 2.85 V, BMS sets 1 %) and **full** (highest cell
@@ -330,7 +336,8 @@ For the time before HA: `byd_log_import.py --archiv` (step 6) does the same from
 From version 1.1.0 the script also writes a small figure per module into `index.json` for every day (at the lowest
 SOC of the day: average and lowest cell of each module vs the tower median) – that is what "History & report" shows.
 From 1.2.0 also energy in/out, balancing per module, the moments "empty" and "full" and from them the measurements of
-the usable capacity – for "History & report" and the sensors of the companion integration (early warning). Older
+the usable capacity – for "History & report" and the sensors of the companion integration (early warning). From 1.3.0
+also the distance of every cell from the tower median for each day ("Cells" view). Older
 archive days are filled in automatically, up to 25 s per run.
 
 ## 8. Fronius GEN24: battery control, charge & hold, charge block, full charge and charge brake (optional)

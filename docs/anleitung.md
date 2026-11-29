@@ -219,6 +219,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    - `fronius_akku_kalibrierhilfe.yaml` – Kalibrierhilfe
    - `fronius_akku_ladesperre.yaml` – Ladesperre für „Modul nachrüsten“ (braucht Laden & Halten)
    - `fronius_akku_vollladen.yaml` – Vollladen-Wächter (Leistungs-Helfer der Akku-Steuerung eintragen)
+   - `fronius_akku_entlade_bremse.yaml` – Entlade-Bremse (Notstromreserve wie bei Laden & Halten eintragen)
 3. Aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von fronius_modbus
    (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“**). Der Rest passt zu
    den Helfern.
@@ -234,7 +235,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Lade-Bremse und Kalibrierhilfe zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
+5. **Lade-Bremse, Kalibrierhilfe und Entlade-Bremse zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
    tun würden. Erst dann „Aktiv“.
 6. **Laden & Halten vor dem Ernstfall testen** – die drei Tests stehen in der Fronius-Anleitung (Halten ohne Laden,
    Laden und Halten, Stromausfall). Voraussetzung ist eingerichteter **Notstrom** am Wechselrichter und
@@ -371,8 +372,9 @@ Ausblenden: `retrofit: false`.
 
 ![Verlauf & Bericht](bilder/de/13-verlauf-bericht.png)
 
-Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“** (braucht das Tagesarchiv, Schritt 7). Oben drei Ansichten:
-**Module**, **Ausgleich** und **Kapazität**; Zeitraum 30, 90, 365 Tage oder alles, bei mehreren Türmen per Reiter.
+Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“** (braucht das Tagesarchiv, Schritt 7). Oben vier Ansichten:
+**Module**, **Zellen**, **Ausgleich** und **Kapazität**; Zeitraum 30, 90, 365 Tage oder alles, bei mehreren Türmen per
+Reiter.
 
 **Module**
 
@@ -381,6 +383,16 @@ Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“** (braucht das T
   und Zellen am deutlichsten; ein gesundes Modul liegt nahe 0. Punkt antippen zeigt Tag, Wert und Ladestand.
 - **Tabelle:** je Modul der erste und der letzte Wert im Zeitraum und die Änderung (gelb ab −20 mV, rot ab −50 mV).
 - **Nach einem Modultausch** sollte sich das neue Modul hier an die anderen angleichen.
+
+**Zellen**
+
+![Zellen](bilder/de/16-verlauf-zellen.png)
+
+Für ein Modul (Standard: das schwächste) der Abstand **jeder Zelle** zum Median ihres Turms beim tiefsten Ladestand des
+Tages – so sieht man, welche Zellen nachlassen und seit wann. Standardmäßig nur **Tage, an denen der Ladestand bis 10 %
+fiel**: Je tiefer der Ladestand, desto größer die Abstände, nur solche Tage sind vergleichbar („alle Tage“ schaltet um).
+Farbig die vier schwächsten Zellen, grau die übrigen; die Tabelle vergleicht je Zelle den Median der ersten und der
+letzten 7 Tage. Der Zustandsbericht enthält das für das schwächste Modul jedes Turms. Braucht das Archiv-Skript ab 1.3.0.
 
 **Ausgleich**
 
@@ -507,6 +519,16 @@ von byd_hvs.
 - Begrenzt nachts bei niedrigem Ladestand das Entladen auf wenige hundert Watt, damit das BMS seine
   SOC-Feinkalibrierung machen kann. Sie begünstigt die Kalibrierung, erzwingen lässt sie sich nicht.
 - „laut BMS zuletzt kalibriert …“ erscheint, wenn das BMS-Log (Schritt 8) eingerichtet ist.
+
+**Entlade-Bremse**
+
+- Für einen Akku mit schwacher Zelle: Fällt die tiefste Zelle am Entladeende unter die Schwelle (Standard 3,00 V),
+  hebt HA die Notstromreserve auf den aktuellen Ladestand an. Der Akku entlädt sich nicht weiter, das Haus nimmt den
+  Rest aus dem Netz – sonst zöge die Last die schwache Zelle bis ≈ 2,85 V herunter.
+- Freigabe, sobald der Ladestand wieder 3 Punkte über der gesetzten Reserve liegt, bei Stromausfall sofort. Während Laden & Halten schreibt sie die Reserve nie.
+- Alle 14 Tage darf der Akku einmal bis leer laufen, damit das BMS unten kalibriert (braucht den Sensor „SOC-Sprung
+  unten“ der Begleit-Integration ab 0.3.0).
+- Die Karte zeigt „hält den Akku: Notstromreserve … (vorher …)“, solange sie eingreift. Zuerst „Beobachten“.
 
 ---
 

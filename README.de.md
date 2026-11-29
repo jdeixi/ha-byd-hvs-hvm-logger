@@ -14,7 +14,7 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   „BYD-Logger mit Ladeleistungsbegrenzung“
 - optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
   einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Ladesperre für den Modul-Einbau,
-  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz) und Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen)
+  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen) und Entlade-Bremse (schützt eine schwache Zelle am Entladeende)
 - dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
 
 Damit sieht man früh, wenn eine Zelle schwächer wird: Sie fällt bei leerem Akku unter die anderen,
@@ -42,6 +42,10 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 |---|---|
 | ![Ausgleich](docs/bilder/de/14-verlauf-ausgleich.png) | ![Kapazität](docs/bilder/de/15-verlauf-kapazitaet.png) |
 
+| Verlauf: schwächste Zellen eines Moduls | |
+|---|---|
+| ![Zellen](docs/bilder/de/16-verlauf-zellen.png) | |
+
 | Akku-Steuerung mit Laden & Halten (Fronius GEN24) | |
 |---|---|
 | ![Akku-Steuerung](docs/bilder/de/07-akku-steuerung.png) | |
@@ -67,7 +71,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
 | Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe (nur GEN24 mit fronius_modbus) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse (nur GEN24 mit fronius_modbus) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
 
 ## 1. Voraussetzung: Integration byd_hvs
@@ -156,7 +160,7 @@ trend:
 | `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“); gilt auch in der Detailansicht |
 | `info` | `true` | Knopf „Akku-Info“ oben rechts: alle Werte wie in der BMS-Tabelle des BYD-Loggers, je Turm eine Spalte, Module je Turm; `false` = aus |
 | `retrofit` | `true` | Knopf „Modul nachrüsten …“ im Fenster „Akku-Info“: zeigt, ob der Akku im BYD-Fenster für ein neues Modul steht (25–35 %); mit den Fronius-Helfern dazu „Anfahren und halten“ (Admins). `false` = aus, `{ control: false }` = ohne Steuerteil; andere Helfer mit `{ hold, flag, marker, until, target, before, mode }` |
-| `history` | `true` | Knopf „Verlauf & Bericht …“ im Fenster „Akku-Info“: Module beim tiefsten Ladestand, Ausgleich und nutzbare Kapazität (aus dem Tagesarchiv) und ein Zustandsbericht als HTML-Datei; `false` = aus |
+| `history` | `true` | Knopf „Verlauf & Bericht …“ im Fenster „Akku-Info“: Module und Zellen beim tiefsten Ladestand, Ausgleich und nutzbare Kapazität (aus dem Tagesarchiv) und ein Zustandsbericht als HTML-Datei; `false` = aus |
 | `history_marks` | – | eigene Markierungen in „Verlauf & Bericht“, z. B. `[{ date: 2026-12-05, text: Modul 1 getauscht }]`; Firmware-Updates, Seriennummer und Fehler kommen aus dem BMS-Log |
 | `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint mit der Begleit-Integration, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor }` für einen anderen Namen, `false` = aus |
 | `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
@@ -211,6 +215,8 @@ trend:
   - **Module:** je Tag der Abstand jedes Moduls zum Median seines Turms beim tiefsten Ladestand des Tages – Ø der
     Modulzellen und seine tiefste Zelle; dort zeigen sich schwache Module und Zellen. Tabelle Beginn → zuletzt →
     Änderung. Ein neues oder getauschtes Modul sollte sich an die anderen angleichen.
+  - **Zellen:** je Zelle eines Moduls der Abstand zum Turm-Median beim tiefsten Ladestand, nur an vergleichbaren Tagen
+    (Ladestand bis 10 %) – zeigt, welche Zellen nachlassen und seit wann; die schwächsten Zellen auch im Bericht.
   - **Ausgleich:** Minuten Balancing je Zelle und Tag je Modul. Das BMS gleicht die Zellen ab, die höher stehen – ein
     Modul, das kaum ausgeglichen wird, während die anderen viel ausgeglichen werden, steht tiefer.
   - **Kapazität:** gemessene Energie zwischen **leer** (tiefste Zelle ≈ 2,85 V, BMS setzt 1 %) und **voll** (höchste
@@ -332,7 +338,8 @@ Für die Zeit vor HA: `byd_log_import.py --archiv` (Schritt 6) macht dasselbe au
 Ab Version 1.1.0 schreibt das Skript je Tag zusätzlich eine kleine Kennzahl je Modul in `index.json` (beim tiefsten
 Ladestand des Tages: Ø und tiefste Zelle jedes Moduls zum Turm-Median) – die zeigt „Verlauf & Bericht“. Ab 1.2.0
 außerdem Energie rein/raus, Ausgleich je Modul, die Zeitpunkte „leer“ und „voll“ und daraus die Messungen der
-nutzbaren Kapazität – für „Verlauf & Bericht“ und die Sensoren der Begleit-Integration (Frühwarnung). Ältere
+nutzbaren Kapazität – für „Verlauf & Bericht“ und die Sensoren der Begleit-Integration (Frühwarnung). Ab 1.3.0 je Tag
+auch der Abstand jeder Zelle zum Turm-Median (Ansicht „Zellen“). Ältere
 Archivtage rechnet es selbst nach, höchstens 25 s je Lauf.
 
 ## 8. Fronius GEN24: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen und Lade-Bremse (optional)
@@ -367,6 +374,12 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_mo
   („SOC calibration fine“) machen kann, und merkt sich den letzten vollständigen Durchgang. Sie begünstigt die
   Kalibrierung, erzwingen lässt sie sich nicht, und ob sie stattfand, zeigt nur das BMS-Log – Einzelheiten und Grenzen
   in der Fronius-Anleitung.
+- **Entlade-Bremse** (Blueprint `fronius_akku_entlade_bremse.yaml`, optional): Fällt die tiefste Zelle am Entladeende
+  unter eine Schwelle (Standard 3,00 V), hebt HA die Notstromreserve auf den aktuellen Ladestand an – der Akku entlädt
+  sich nicht weiter, bis der Ladestand wieder 3 Punkte darüber liegt; bei Stromausfall gibt sie sofort frei. Alle 14 Tage darf der Akku einmal bis
+  leer laufen, damit das BMS unten kalibriert. Für eine schwache Zelle bis zum Tausch; an einem Akku mit schwachem Modul
+  nachgerechnet: 8-mal gehalten in 10 Monaten (alle im November), je höchstens ~0,3 kWh. Erst mit „Nur beobachten“
+  testen.
 
 ## 8a. BMS-Ereignislog in eine Datenbank (optional)
 
