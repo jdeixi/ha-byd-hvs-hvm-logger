@@ -1,5 +1,10 @@
 # Änderungen
 
+## Akku-Zellen 0.14.4 (noch nicht veröffentlicht)
+- Detailansicht am Handy: Beim Ziehen am Zeitschieber springt die Ansicht nicht mehr auf und ab. Die Min/Max-Zeile
+  unter den Zellbalken („jetzt“ bzw. Uhrzeit) brach je nach Zeitpunkt mal ein-, mal zweizeilig um, ebenso die Werte
+  der angetippten Zelle – beides hat jetzt eine feste Höhe.
+
 ## Akku-Zellen 0.14.3 · Paket 1.3.2
 - Module bei fester Skala (z. B. „3,00–3,50 V“ oder „Tag“ beim Abspielen): Die kleinen Zahlen oben und unten an den
   Balken tragen jetzt die Einheit („3,50 V“ / „3,00 V“) und einen Hinweis „Skala oben/unten“ – vorher sahen sie wie

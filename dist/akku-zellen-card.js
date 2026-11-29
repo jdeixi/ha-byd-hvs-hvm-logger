@@ -55,7 +55,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.14.3";
+const AZ_VERSION = "0.14.4";
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
 const AZ_BMS = { sensor: "sensor.akku_letzte_kalibrierung_bms" };
@@ -1015,7 +1015,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const medL = `<line x1="${padL}" x2="${W - padR}" y1="${Y(X.med).toFixed(1)}" y2="${Y(X.med).toFixed(1)}" class="medl"/><text x="${W - padR}" y="${(Y(X.med) - 4).toFixed(1)}" text-anchor="end" class="ml">${this._e(this._multi ? "dlg.median_tower" : "dlg.median", { v: this._n(X.med / 1000, 3) })}</text>`;
     const avgL = `<line x1="${padL}" x2="${W - padR}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" class="avgl"/>`;
     wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px">${g}${avgL}${medL}${bars}</svg>`;
-    d.querySelector(".dmml").innerHTML = ME ? `<span class="lg"><i class="b mlo"></i>${this._e("mm.lo")}</span><span class="lg"><i class="b mcur"></i>${X.live ? this._e("mm.cur") : azEsc(azHHMM(X.t))}</span><span class="lg"><i class="b mhi"></i>${this._e("mm.hi")}</span><span class="lg">${azEsc(this._mmLabel(this._rp ? true : null))}</span>` : "";
+    d.querySelector(".dmml").innerHTML = ME ? `<span class="lg"><i class="b mlo"></i>${this._e("mm.lo")}</span><span class="lg"><i class="b mcur"></i><span class="mmx"><span${X.live ? "" : " hidden"}>${this._e("mm.cur")}</span><span${X.live ? " hidden" : ""}>${azEsc(azHHMM(X.t))}</span></span></span><span class="lg"><i class="b mhi"></i>${this._e("mm.hi")}</span><span class="lg">${azEsc(this._mmLabel(this._rp ? true : null))}</span>` : "";
 
     // Auswahl-Info
     const selEl = d.querySelector(".dsel"), TS = this._twSeries(tw);
@@ -1031,6 +1031,7 @@ Object.assign(AkkuZellenCard.prototype, {
       const mmx = clo > 1000 && chi > 1000 ? this._t("cell.mm", { lo: this._n(Math.min(clo, v) / 1000, 3), hi: this._n(Math.max(chi, v) / 1000, 3) }) : "";
       selEl.textContent = `${this._cellName(tw, n)}: ${this._n(v / 1000, 3)} V (${v - X.med >= 0 ? "+" : ""}${this._n(v - X.med)} mV)${mmx || ext}`;
     } else selEl.textContent = this._t("dlg.sel_hint");
+    selEl.classList.toggle("val", !!this._dc);
 
     // --- Zellraster ---
     d.querySelector(".dgrid").innerHTML = X.cv.map((v, j) => {
@@ -1479,6 +1480,8 @@ dialog.azd::backdrop { background: rgba(0,0,0,.5); }
 .cb.mm.watch rect.mmf { stroke: var(--primary-text-color); stroke-width: 1.2; } .cb.mm.sel rect.mmf { stroke: var(--primary-color, #03a9f4); stroke-width: 2.5; }
 .dmml { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; color: var(--secondary-text-color); }
 .dmml:empty { display: none; }
+/* „jetzt“ und Uhrzeit belegen denselben Platz: Die Zeile bricht beim Ziehen am Zeitschieber nicht mal so, mal so um */
+.mmx { display: inline-grid; font-variant-numeric: tabular-nums; } .mmx > span { grid-area: 1 / 1; } .mmx > [hidden] { display: block; visibility: hidden; }
 .cb rect.balb { fill: var(--az-bal); } .cb circle.bald { fill: var(--az-bal); }
 .cb text.val { fill: var(--primary-text-color); font-size: 9.5px; }
 .cb text.cn { font-size: 10px; }
@@ -1531,6 +1534,9 @@ dialog.azd::backdrop { background: rgba(0,0,0,.5); }
   .dbody { flex: 1 1 auto; min-height: 0; max-height: none; padding: 10px calc(10px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)); }
   .dk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* Werte der angetippten Zelle: eigene Zeile mit fester Höhe – sonst wechselt sie beim Ziehen zwischen 1 und 2 Zeilen
+     und alles darunter (auch der Zeitschieber) springt */
+  .dsh .dsel.val { flex: 1 0 100%; min-height: 2.6em; line-height: 1.3; }
 }
 `;
 
