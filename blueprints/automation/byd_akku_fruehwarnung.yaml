@@ -1,0 +1,221 @@
+blueprint:
+  name: BYD-Akku – Frühwarnung
+  description: >-
+    Meldet einmal am Tag (zur Prüfzeit), wenn sich ein schwaches Modul oder ein Kapazitätsverlust abzeichnet – lange
+    bevor eine Zelle unter die Abschaltspannung fällt. Danach höchstens einmal je Wiederholzeit (Standard 7 Tage).
+
+
+    Geprüft werden vier Dinge (jede Schwelle lässt sich mit 0 bzw. leer abschalten):
+
+    1. **Schwächstes Modul**: tiefste Zelle des Moduls minus Median des Turms beim tiefsten Ladestand des Tages, Median
+       der letzten 7 Tage, an denen der Ladestand bis 10 % fiel (vergleichbar über die Jahreszeiten). Gesunde Module
+       liegen bei wenigen mV; Meldung unter der Grenze (Standard −150 mV).
+
+    2. **Verschlechterung** desselben Werts gegenüber 30–60 Tage vorher (Standard um mehr als 40 mV).
+
+    3. **SOC-Sprung unten**: Beim Erreichen von „leer“ (tiefste Zelle ≈ 2,85 V) zeigte das BMS noch so viele
+       Prozentpunkte und setzte dann auf 1 %. Große Sprünge heißen: Das BMS rechnet mit mehr Energie, als die schwächste
+       Zelle hergibt. Geprüft wird der Durchschnitt der letzten fünf Sprünge (Standard ab 10 Punkten), weil ein
+       einzelner Sprung von der Last abhängt.
+
+    4. **Nutzbare Kapazität**: zuletzt gemessene Energie zwischen voll und leer in Prozent der Nennkapazität (Standard
+       unter 70 %).
+
+
+    Gemeldet wird nur, was nicht älter als die eingestellte Zahl Tage ist (Standard 45) – im Sommer wird der Akku
+    selten leer, dann bleiben die Werte stehen.
+
+
+    Braucht die Begleit-Integration „BYD HVS/HVM Logger“ ab 0.3.0 (Sensoren „Schwächstes Modul“, „Nutzbare Kapazität“,
+    „SOC-Sprung unten“), das Tagesarchiv-Skript ab 1.2.0 und für den SOC-Sprung das BMS-Log. Die vorgegebenen
+    Entitäten passen zu Home Assistant auf Deutsch; in anderen Sprachen unter „Sensoren“ die drei Sensoren der
+    Integration auswählen. In der Meldung stehen die Variablen title, message und url zur Verfügung.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        module_entity:
+          name: Schwächstes Modul (mV)
+          default: sensor.byd_hvs_hvm_logger_schwachstes_modul
+          selector:
+            entity:
+              integration: byd_hvs_logger
+              domain: sensor
+        jump_entity:
+          name: SOC-Sprung unten (Prozentpunkte)
+          default: sensor.byd_hvs_hvm_logger_soc_sprung_unten
+          selector:
+            entity:
+              integration: byd_hvs_logger
+              domain: sensor
+        capacity_entity:
+          name: Nutzbare Kapazität (kWh)
+          default: sensor.byd_hvs_hvm_logger_nutzbare_kapazitat
+          selector:
+            entity:
+              integration: byd_hvs_logger
+              domain: sensor
+    schwellen:
+      name: Schwellen
+      icon: mdi:tune-variant
+      input:
+        module_limit_mv:
+          name: Schwächstes Modul unter (mV)
+          description: 0 = nicht prüfen. Gesunde Module liegen bei −5 bis −20 mV.
+          default: -150
+          selector:
+            number:
+              min: -1000
+              max: 0
+              step: 10
+              unit_of_measurement: mV
+              mode: box
+        module_change_mv:
+          name: Verschlechterung in 30 Tagen um mehr als (mV)
+          description: 0 = nicht prüfen.
+          default: 40
+          selector:
+            number:
+              min: 0
+              max: 500
+              step: 5
+              unit_of_measurement: mV
+              mode: box
+        jump_limit:
+          name: SOC-Sprung unten ab (Prozentpunkte, Ø der letzten fünf)
+          description: 0 = nicht prüfen.
+          default: 10
+          selector:
+            number:
+              min: 0
+              max: 50
+              unit_of_measurement: "%"
+              mode: box
+        capacity_limit_pct:
+          name: Nutzbare Kapazität unter (% der Nennkapazität)
+          description: 0 = nicht prüfen. Die Nennkapazität kommt aus Akkutyp und Modulzahl (byd_hvs).
+          default: 70
+          selector:
+            number:
+              min: 0
+              max: 100
+              unit_of_measurement: "%"
+              mode: box
+    zeitplan:
+      name: Zeitplan
+      icon: mdi:calendar-clock
+      collapsed: true
+      input:
+        check_time:
+          name: Prüfzeit
+          description: Das Tagesarchiv wird nachts (00:20) geschrieben – danach prüfen.
+          default: "09:00:00"
+          selector:
+            time:
+        max_age_days:
+          name: Nur Werte der letzten … Tage
+          description: Ältere Werte (z. B. die letzte Messung aus dem Winter) werden nicht mehr gemeldet.
+          default: 45
+          selector:
+            number:
+              min: 7
+              max: 365
+              unit_of_measurement: d
+        repeat_days:
+          name: Wiederholen frühestens nach (Tagen)
+          default: 7
+          selector:
+            number:
+              min: 1
+              max: 60
+              unit_of_measurement: d
+    meldung:
+      name: Meldung
+      icon: mdi:message-alert-outline
+      input:
+        dashboard_url:
+          name: Link in der Meldung (optional)
+          description: Pfad der Dashboard-Ansicht mit der Akku-Karte, z. B. /lovelace/akku. Steht als {{ url }} zur Verfügung.
+          default: ""
+          selector:
+            text:
+        notify_actions:
+          name: Aktionen beim Auslösen
+          description: >-
+            Was passieren soll, z. B. „Benachrichtigungen → Mobile App“ mit Titel {{ title }} und Text {{ message }}.
+            Ohne Änderung erscheint eine Meldung in der Seitenleiste von Home Assistant.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: byd_akku_fruehwarnung
+          selector:
+            action: {}
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input check_time
+
+variables:
+  module_entity: !input module_entity
+  jump_entity: !input jump_entity
+  capacity_entity: !input capacity_entity
+  module_limit: !input module_limit_mv
+  module_change: !input module_change_mv
+  jump_limit: !input jump_limit
+  capacity_limit: !input capacity_limit_pct
+  repeat_days: !input repeat_days
+  max_age_days: !input max_age_days
+  url: !input dashboard_url
+  title: "BYD-Akku: Frühwarnung"
+  # je Prüfung ein Satz – leer, wenn nicht ausgelöst oder abgeschaltet
+  befunde: >-
+    {% set out = namespace(l=[]) %}
+    {% set ab = (now() - timedelta(days=max_age_days | int(45))).strftime('%Y-%m-%d') %}
+    {% set mv = states(module_entity) | float(none) %}
+    {% set a = state_attr(module_entity, 'aenderung_mv') %}
+    {% set md = (state_attr(module_entity, 'letzter_tag') or '') | string %}
+    {% set name = 'Modul ' ~ (state_attr(module_entity, 'modul') or '?') ~ ((' (Turm ' ~ state_attr(module_entity, 'turm') ~ ')') if (state_attr(module_entity, 'module_mv') or []) | count > 1 else '') %}
+    {% if md[:10] >= ab %}
+      {% if module_limit | float(0) < 0 and mv is not none and mv < module_limit | float(0) %}
+        {% set out.l = out.l + [name ~ ': tiefste Zelle ' ~ mv | int ~ ' mV zum Turm-Median beim tiefsten Ladestand (Grenze ' ~ module_limit | int ~ ' mV, Stand ' ~ md ~ ').'] %}
+      {% endif %}
+      {% if module_change | float(0) > 0 and a is number and a < -(module_change | float(0)) %}
+        {% set out.l = out.l + [name ~ ': in 30 Tagen um ' ~ (-a) | int ~ ' mV schlechter geworden (vorher ' ~ state_attr(module_entity, 'vergleich_mv') ~ ' mV, Stand ' ~ md ~ ').'] %}
+      {% endif %}
+    {% endif %}
+    {% set j5 = state_attr(jump_entity, 'mittel_letzte_5') %}
+    {% set jz = (state_attr(jump_entity, 'zeit') or '') | string %}
+    {% if jump_limit | float(0) > 0 and j5 is number and j5 >= jump_limit | float(0) and jz[:10] >= ab %}
+      {% set out.l = out.l + ['Ladestand unten: Bei „leer“ lag das BMS im Schnitt der letzten fünf Mal ' ~ j5 ~ ' Prozentpunkte zu hoch (zuletzt ' ~ state_attr(jump_entity, 'soc_vorher') ~ ' → ' ~ state_attr(jump_entity, 'ziel') ~ ' % am ' ~ jz[:10] ~ ').'] %}
+    {% endif %}
+    {% set p = state_attr(capacity_entity, 'anteil_nenn_prozent') %}
+    {% set cd = (state_attr(capacity_entity, 'gemessen_am') or '') | string %}
+    {% if capacity_limit | float(0) > 0 and p is number and p < capacity_limit | float(0) and cd[:10] >= ab %}
+      {% set out.l = out.l + ['Nutzbar zuletzt ' ~ states(capacity_entity) ~ ' kWh = ' ~ p ~ ' % von ' ~ state_attr(capacity_entity, 'nenn_kwh') ~ ' kWh Nennkapazität (' ~ state_attr(capacity_entity, 'richtung') ~ ' am ' ~ cd ~ '; geladen leer → voll zuletzt ' ~ (state_attr(capacity_entity, 'geladen_kwh') or '–') ~ ' kWh).'] %}
+    {% endif %}
+    {{ out.l }}
+  message: >-
+    {{ befunde | join('\n') }}{{ ('\n\nVerlauf: Akku-Zellen-Karte → Akku-Info → Verlauf & Bericht' ~ ((' – ' ~ url) if url else '')) }}
+
+conditions:
+  - condition: template
+    value_template: "{{ befunde | count > 0 }}"
+  # höchstens einmal je Wiederholzeit (last_triggered ändert sich nur, wenn die Bedingungen erfüllt waren)
+  - condition: template
+    value_template: >-
+      {{ this.attributes.last_triggered is none
+         or (now() - this.attributes.last_triggered) > timedelta(days=repeat_days | float(7), minutes=-10) }}
+
+actions:
+  - choose: []
+    default: !input notify_actions

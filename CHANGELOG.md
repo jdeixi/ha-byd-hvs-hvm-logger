@@ -1,5 +1,30 @@
 # Änderungen
 
+## Akku-Zellen 0.18.0 · Tagesarchiv-Skript 1.2.0 · Paket 1.6.0
+- „Verlauf & Bericht“ mit drei Ansichten: **Module** (wie bisher), **Ausgleich** und **Kapazität**.
+- **Ausgleich:** je Modul Minuten Balancing je Zelle und Tag (gleitend über 7 Tage), Tabelle mit Ø, Tagen mit
+  Ausgleich und Zahl der Zellen; Hinweis, wenn ein Modul kaum ausgeglichen wird, während die anderen viel ausgeglichen
+  werden (es steht dann tiefer).
+- **Kapazität:** gemessene Energie zwischen leer (tiefste Zelle ≈ 2,85 V, das BMS setzt 1 %) und voll (höchste Zelle
+  ≈ 3,65 V, 100 %) – geladen leer → voll und entnommen voll → leer, in kWh und Prozent der Nennkapazität; dazu die Energie
+  je 100 % der SOC-Anzeige (Entladung 30–95 %), die Gesundheit laut BMS, der Durchsatz im Zeitraum und aus dem BMS-Log der Sprung des Ladestands an den
+  Enden („Start end SOC calibration“).
+- **Markierungen** in allen Verlaufsdiagrammen: Firmware-Update, Seriennummer geändert, Fehler (aus dem BMS-Log), Striche
+  für leer/voll laut BMS, eigene Markierungen mit der neuen Option `history_marks`.
+- Zustandsbericht mit Ausgleich, Kapazität und Markierungen; Tabellen am Handy seitlich scrollbar.
+- Tagesarchiv-Skript 1.2.0: je Tag zusätzlich Energie rein/raus, Ausgleich je Modul, Zeitpunkte „leer“/„voll“ und
+  daraus die Messungen der nutzbaren Kapazität (`ix`, `ein`/`eout`, `ecv`, `gs`, `kd`/`ks`, `an`, `km`, `bm`/`bn` in
+  `index.json`); rechnet ältere Tage aus den Tagesdateien nach. Kurze Lücken bei gleichmäßiger Leistung (z. B. ein
+  Neustart) werden überbrückt.
+- BMS-Log-Skript: Liste `enden` (alle Sprünge an den Enden, ganzes Log) in der Ereignisliste, `sprung_unten`,
+  `sprung_oben` und `sprung_unten_mittel_5` in der Zusammenfassung. Wer den Paketteil bmslog eingebaut hat, ersetzt
+  auch `/config/scripts/byd_bmslog.py` – sein stündlicher Sensor schreibt die Ereignisliste sonst ohne `enden`.
+- Neu: Blueprint **Frühwarnung** (`byd_akku_fruehwarnung.yaml`): meldet einmal am Tag (höchstens alle 7 Tage), wenn das
+  schwächste Modul unter eine Grenze fällt oder sich verschlechtert, der Ladestand unten stark springt oder die nutzbare
+  Kapazität unter einen Anteil der Nennkapazität sinkt. Braucht die Begleit-Integration ab 0.3.0
+  ([v0.3.0](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration/releases/tag/v0.3.0)).
+- Anleitung (Deutsch und Englisch) und README mit neuen Abschnitten und Bildern 14 und 15.
+
 ## Akku-Zellen 0.17.1 · Akku-Steuerung 0.9.1 · Paket 1.5.0
 - BMS-Log: Mit der **Begleit-Integration ab 0.2.0** ([v0.2.0](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration/releases/tag/v0.2.0)) **liest sie das Ereignislog selbst** (kein Skript, kein shell_command,
   kein Neustart für den Paketteil nötig). Akku-Zellen 0.17.1 und Akku-Steuerung 0.9.1 finden dafür auch ihren Sensor

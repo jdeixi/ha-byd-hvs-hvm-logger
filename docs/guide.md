@@ -34,7 +34,10 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
   plus module voltage and SOC per module.
 - **Weakest cell trend** over weeks and months, a **detail view** per module with 24 h history, **play back a day**
   like a video with a daily chart, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
-- **Alert** on your phone for a cell that is too low, a spread that is too large, or a BMS error.
+- **History & report:** modules at the lowest SOC over months, balancing per module, **usable capacity** between
+  empty and full, firmware updates as marks – and a condition report for your installer or BYD.
+- **Alert** on your phone for a cell that is too low, a spread that is too large, or a BMS error – and an **early
+  warning** when a module gets weaker or the usable capacity drops.
 - Optional for **Fronius GEN24**: charge from the grid with target and end time, **charge & hold** (e.g. before an
   announced grid shutdown), a **charge brake** to protect the cells, and a **calibration aid** for the BMS SOC
   calibration.
@@ -152,12 +155,26 @@ The trend fills up day by day from now on. To see months right away: step 7.
 3. For a push message add e.g. `notify.mobile_app_<phone>` with `{{ title }}` and `{{ message }}` under "Actions"
    (example in the README, section 5). Without an action the message appears in the HA sidebar. The texts are German.
 
+**Early warning** (needs the companion integration 0.3.0 or later and the daily archive, step 7): import the blueprint
+`https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_fruehwarnung.yaml` and create
+an automation from it. It checks once a day (default 09:00) and notifies at most every 7 days:
+
+- **Weakest module** (sensor of the integration): lowest cell of the module vs the tower median at the lowest SOC,
+  median of the last 7 days on which the SOC fell to 10 %. Notifies below −150 mV (healthy modules: −5 to −20 mV) or
+  when it gets worse by more than 40 mV within 30 days.
+- **SOC jump at empty** from 10 percentage points on average over the last five times (from the BMS log, step 8).
+- **Usable capacity** below 70 % of the nominal capacity.
+
+Only values from the last 45 days (adjustable) are reported. Every threshold can be changed or turned off with 0. The default sensors match HA in German; in other languages pick
+the three sensors of the "BYD HVS/HVM Logger" integration. The message texts are German.
+
 ## 7. Older data and daily archive (optional)
 
 - **"Play back a day" for more than 10 days:** the HA history usually keeps only 10 days. The daily archive saves the
   previous day every night to `/config/byd_hvs_logger/archiv/`. Setup is described in `archiv/akku_archiv_paket.yaml`
   (script to `/config/scripts/`, package file to `/config/packages/`, restart). The card gets the archive through the
-  companion integration (step 3).
+  companion integration (step 3). From version 1.2.0 the script also works out balancing, energy and the capacity
+  measurements for "History & report" and the early warning – to update, just replace the file.
 - **Import data from the BYD-Logger:** if you used the "BYD-Logger mit Ladeleistungsbegrenzung", bring its day logs
   into the long-term statistics with `importer/byd_log_import.py` (trend with months at once) and, if you like, into the
   daily archive. First as a dry run without `--apply`, then with `--apply` (README, section 6).
@@ -170,7 +187,9 @@ there can you see, for example, **whether the BMS has calibrated its SOC**.
 **With the companion integration from version 0.2.0** (step 3) there is nothing else to do: it reads the log from the
 battery itself (address from byd_hvs), every 3 hours by default, and provides the sensor **"BMS last calibration"**. The
 **"BMS log"** button appears at the top right of the battery cells card. If you used the package part (script) so far:
-set "Read BMS log by" to **"Integration"** in the integration's options – the database is reused.
+set "Read BMS log by" to **"Integration"** in the integration's options – the database is reused. As long as the
+package part is still installed, also replace `/config/scripts/byd_bmslog.py` when updating: its sensor rewrites the
+event list every hour – with an old script the jumps at the ends are missing.
 
 **Without the companion integration** (or with "Read BMS log by: Script"):
 
@@ -345,21 +364,62 @@ Hide it with `retrofit: false`.
 
 ![History & report](bilder/en/13-history-report.png)
 
-At the bottom of the "Battery info" window: **"History & report …"** (needs the daily archive, step 7).
+At the bottom of the "Battery info" window: **"History & report …"** (needs the daily archive, step 7). Three views at
+the top: **Modules**, **Balancing** and **Capacity**; period 30, 90, 365 days or all, with several towers via tabs.
+
+**Modules**
 
 - **Chart:** for every day, the distance of each module from its tower's median at the **lowest SOC of the day** –
   either the **lowest cell** of the module or the **average** of its cells. With an empty battery weak modules and cells
-  show most clearly; a healthy module stays close to 0. Period 30, 90, 365 days or all; with several towers via tabs.
-  Tap a point to see day, value and SOC.
+  show most clearly; a healthy module stays close to 0. Tap a point to see day, value and SOC.
 - **Table:** per module the first and the latest value in the period and the change (yellow from −20 mV, red from
   −50 mV).
 - **After replacing a module**, the new module should catch up with the others here.
-- **Condition report:** "Download report (HTML)" creates a file with current values, modules, both charts, the last
-  21 days as a table, the trend of the weakest cell and the BMS log summary. Open it in the browser and print it as
-  PDF – e.g. for your installer or a warranty claim with BYD. "Copy as text" puts the essentials on the clipboard.
 
-The archive script writes the figures every night from version 1.1.0; it fills in older days bit by bit.
-Hide it with `history: false`.
+**Balancing**
+
+![Balancing](bilder/en/14-history-balancing.png)
+
+When balancing, the BMS discharges individual cells through resistors – the ones that are higher than the rest. The
+chart shows per module how many **minutes per day** its cells were balanced on average (rolling over 7 days); the table
+shows the average, on how many days there was any balancing and how many cells. **A module that is hardly balanced
+while the others are balanced a lot is lower than the rest** – the card then points this out. Whether balancing
+changes after a firmware update can be read from the marks.
+
+**Capacity**
+
+![Capacity](bilder/en/15-history-capacity.png)
+
+- **Measured:** the energy that really went into or came out of the battery between **empty** and **full**. Empty means:
+  the lowest cell reaches ≈ 2.85 V – that is where the BMS sets its state of charge to 1 %. Full means: the highest cell
+  reaches ≈ 3.65 V – there it sets it to 100 %. Blue = charged empty → full, orange = discharged full → empty. A
+  measurement is made when "empty" is followed by "full" (or the other way round), all archive days in between are
+  complete and hardly any energy flowed in the opposite direction. In summer the battery is rarely empty – then there
+  are few measurements.
+- **For comparison:** the nominal capacity (battery type × number of modules) and, dashed, the energy that came out
+  per 100 % of the SOC display when discharging (between 30 and 95 %, mean over 30 days) – if the display is right, it
+  is close to the usable capacity. The summary also shows the health (SoH) according to the BMS.
+- **Jump of the state of charge at the ends** (lower chart, from the BMS log): by how many percentage points was the
+  BMS off when it detected "empty" (red) or "full" (green)? If it still shows e.g. 13 % with an empty battery and then
+  sets 1 %, it assumes more energy than the weakest cell can deliver.
+- Above it a summary: latest measurements in kWh and percent of the nominal capacity, energy per 100 % of the SOC
+  display, health according to the BMS, throughput in the period (≈ full cycles) and the latest jump at the bottom.
+
+**Marks** in all charts: **FW** = firmware update, **SN** = serial number changed (module replaced?), **!** = fault
+reported by the BMS – from the BMS log (step 8). Small ticks at the bottom or top: empty or full according to the BMS.
+Your own marks, e.g. for a module replacement, in the card configuration:
+
+```yaml
+history_marks:
+  - { date: 2026-12-05, text: Module 1 replaced }
+```
+
+**Condition report:** "Download report (HTML)" creates a file with current values, modules, the charts of all three
+views with tables, the marks, the trend of the weakest cell and the BMS log summary. Open it in the browser and print
+it as PDF – e.g. for your installer or a warranty claim with BYD. "Copy as text" puts the essentials on the clipboard.
+
+The archive script writes the figures every night – for "Balancing" and "Capacity" from version 1.2.0; it fills in
+older days bit by bit from the daily files (up to 25 s per run). Hide it with `history: false`.
 
 ## Viewing the BMS log
 

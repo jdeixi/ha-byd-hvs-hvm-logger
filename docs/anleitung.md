@@ -34,7 +34,10 @@ Assistant im Dunkelmodus.</sub>
   Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul.
 - **Trend der schwächsten Zelle** über Wochen und Monate, **Detailansicht** je Modul mit 24-h-Verlauf,
   **Tag abspielen** wie ein Video mit Tagesgrafik, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
-- **Warnung** aufs Handy bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler.
+- **Verlauf & Bericht:** Module beim tiefsten Ladestand über Monate, Ausgleich je Modul, **nutzbare Kapazität**
+  zwischen leer und voll, Firmware-Updates als Markierung – und ein Zustandsbericht für Installateur oder BYD.
+- **Warnung** aufs Handy bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler – und eine **Frühwarnung**, wenn
+  ein Modul schwächer wird oder die nutzbare Kapazität sinkt.
 - Optional für **Fronius GEN24**: Laden aus dem Netz mit Ziel und Endzeit, **Laden & Halten** (z. B. vor einer
   angekündigten Abschaltung), **Lade-Bremse** als Zellschutz und **Kalibrierhilfe** für die SOC-Kalibrierung des BMS.
 - Drei **PV-Karten**: Statistik, MPPT-Heatmap, Sonnen-Vorschau.
@@ -154,12 +157,27 @@ Der Trend füllt sich ab jetzt täglich. Wer Monate sofort sehen will: Schritt 7
    `{{ message }}` eintragen (Beispiel im README, Abschnitt 5). Ohne Aktion erscheint die Meldung in der
    Seitenleiste von HA.
 
+**Frühwarnung** (braucht die Begleit-Integration ab 0.3.0 und das Tagesarchiv, Schritt 7): Blueprint
+`https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_fruehwarnung.yaml`
+importieren und daraus eine Automation erstellen. Sie prüft einmal am Tag (Standard 09:00) und meldet höchstens alle
+7 Tage:
+
+- **Schwächstes Modul** (Sensor der Integration): tiefste Zelle des Moduls zum Turm-Median beim tiefsten Ladestand,
+  Median der letzten 7 Tage, an denen der Ladestand bis 10 % fiel. Meldung unter −150 mV (gesunde Module: −5 bis
+  −20 mV) oder wenn es in 30 Tagen um mehr als 40 mV schlechter wird.
+- **SOC-Sprung unten** ab 10 Prozentpunkten im Schnitt der letzten fünf Male (aus dem BMS-Log, Schritt 8).
+- **Nutzbare Kapazität** unter 70 % der Nennkapazität.
+
+Gemeldet werden nur Werte der letzten 45 Tage (einstellbar). Jede Schwelle lässt sich ändern oder mit 0 abschalten. Die vorgegebenen Sensoren passen zu HA auf Deutsch; in anderen
+Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
+
 ## 7. Ältere Daten und Tagesarchiv (optional)
 
 - **„Tag abspielen“ für mehr als 10 Tage:** Der HA-Verlauf hält meist nur 10 Tage. Das Tagesarchiv sichert jede Nacht
   den Vortag nach `/config/byd_hvs_logger/archiv/`. Einbau in `archiv/akku_archiv_paket.yaml` beschrieben (Skript nach
   `/config/scripts/`, Paketdatei nach `/config/packages/`, Neustart). Die Karte bekommt das Archiv über die
-  Begleit-Integration (Schritt 3).
+  Begleit-Integration (Schritt 3). Ab Version 1.2.0 rechnet das Skript dabei auch Ausgleich, Energie und die
+  Kapazitäts-Messungen für „Verlauf & Bericht“ und die Frühwarnung – beim Aktualisieren einfach die Datei ersetzen.
 - **Daten aus dem BYD-Logger übernehmen:** Wer den „BYD-Logger mit Ladeleistungsbegrenzung“ genutzt hat, holt mit
   `importer/byd_log_import.py` dessen Tageslogs in die Langzeitstatistik (Trend sofort mit Monaten) und auf Wunsch
   ins Tagesarchiv. Erst ohne `--apply` als Probelauf, dann mit `--apply` (README, Abschnitt 6).
@@ -173,6 +191,8 @@ Nur dort sieht man zum Beispiel, **ob das BMS seinen Ladestand kalibriert hat**.
 Akku (Adresse aus byd_hvs), standardmäßig alle 3 Stunden, und liefert den Sensor **„BMS letzte Kalibrierung“**. In der
 Akku-Zellen-Karte erscheint oben rechts der Knopf **„BMS-Log“**. Wer bisher den Paketteil (Skript) benutzt hat: in den
 Optionen der Integration „BMS-Log lesen durch“ auf **„Integration“** stellen – die Datenbank wird weiterverwendet.
+Solange der Paketteil noch eingebaut ist, beim Aktualisieren auch `/config/scripts/byd_bmslog.py` ersetzen: Sein
+Sensor schreibt die Ereignisliste stündlich neu – mit einem alten Skript fehlen dann die Sprünge an den Enden.
 
 **Ohne Begleit-Integration** (oder mit „BMS-Log lesen durch: Skript“):
 
@@ -351,21 +371,62 @@ Ausblenden: `retrofit: false`.
 
 ![Verlauf & Bericht](bilder/de/13-verlauf-bericht.png)
 
-Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“** (braucht das Tagesarchiv, Schritt 7).
+Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“** (braucht das Tagesarchiv, Schritt 7). Oben drei Ansichten:
+**Module**, **Ausgleich** und **Kapazität**; Zeitraum 30, 90, 365 Tage oder alles, bei mehreren Türmen per Reiter.
+
+**Module**
 
 - **Diagramm:** für jeden Tag der Abstand jedes Moduls zum Median seines Turms beim **tiefsten Ladestand des Tages** –
   wahlweise die **tiefste Zelle** des Moduls oder der **Ø** seiner Zellen. Bei leerem Akku zeigen sich schwache Module
-  und Zellen am deutlichsten; ein gesundes Modul liegt nahe 0. Zeitraum 30, 90, 365 Tage oder alles; bei mehreren
-  Türmen per Reiter. Punkt antippen zeigt Tag, Wert und Ladestand.
+  und Zellen am deutlichsten; ein gesundes Modul liegt nahe 0. Punkt antippen zeigt Tag, Wert und Ladestand.
 - **Tabelle:** je Modul der erste und der letzte Wert im Zeitraum und die Änderung (gelb ab −20 mV, rot ab −50 mV).
 - **Nach einem Modultausch** sollte sich das neue Modul hier an die anderen angleichen.
-- **Zustandsbericht:** „Bericht herunterladen (HTML)“ erzeugt eine Datei mit aktuellen Werten, Modulen, beiden
-  Diagrammen, den letzten 21 Tagen als Tabelle, dem Trend der schwächsten Zelle und der Zusammenfassung des
-  BMS-Logs. Im Browser öffnen und als PDF drucken – z. B. für den Installateur oder eine Reklamation bei BYD.
-  „Als Text kopieren“ legt das Wichtigste als Text in die Zwischenablage.
 
-Die Kennzahlen schreibt das Archiv-Skript ab Version 1.1.0 jede Nacht; ältere Tage rechnet es nach und nach nach.
-Ausblenden: `history: false`.
+**Ausgleich**
+
+![Ausgleich](bilder/de/14-verlauf-ausgleich.png)
+
+Beim Ausgleich (Balancing) entlädt das BMS einzelne Zellen über Widerstände – die, die höher stehen als die übrigen.
+Das Diagramm zeigt je Modul, wie viele **Minuten am Tag** seine Zellen im Schnitt ausgeglichen wurden (gleitend über
+7 Tage), die Tabelle den Schnitt, an wie vielen Tagen überhaupt und wie viele Zellen. **Ein Modul, das kaum
+ausgeglichen wird, während die anderen viel ausgeglichen werden, steht tiefer als die übrigen** – die Karte weist
+dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lässt sich an den Markierungen ablesen.
+
+**Kapazität**
+
+![Kapazität](bilder/de/15-verlauf-kapazitaet.png)
+
+- **Gemessen:** die Energie, die zwischen **leer** und **voll** wirklich in den Akku hinein- bzw. aus ihm herausging.
+  Leer heißt: Die tiefste Zelle erreicht ≈ 2,85 V – dort setzt das BMS seinen Ladestand auf 1 %. Voll heißt: Die
+  höchste Zelle erreicht ≈ 3,65 V – dort setzt es ihn auf 100 %. Blau = geladen leer → voll, orange = entnommen
+  voll → leer. Eine Messung entsteht, wenn auf „leer“ ein „voll“ folgt (oder umgekehrt), alle Archivtage dazwischen
+  vollständig sind und kaum Energie in die Gegenrichtung floss. Im Sommer wird der Akku selten leer – dann gibt es
+  wenige Messungen.
+- **Zum Vergleich:** die Nennkapazität (Akkutyp × Modulzahl) und gestrichelt die Energie, die beim Entladen je 100 %
+  der SOC-Anzeige herauskam (zwischen 30 und 95 %, Mittel über 30 Tage) – stimmt die Anzeige, liegt sie bei der
+  nutzbaren Kapazität. Dazu in der Zusammenfassung die Gesundheit (SoH) laut BMS.
+- **Sprung des Ladestands an den Enden** (unteres Diagramm, aus dem BMS-Log): Wie viele Prozentpunkte lag das BMS
+  daneben, als es „leer“ (rot) bzw. „voll“ (grün) erkannte? Zeigt es bei leerem Akku z. B. noch 13 % und setzt dann
+  auf 1 %, rechnet es mit mehr Energie, als die schwächste Zelle hergibt.
+- Darüber eine Zusammenfassung: letzte Messungen in kWh und Prozent der Nennkapazität, Energie je 100 % der
+  SOC-Anzeige, Gesundheit laut BMS, Durchsatz im Zeitraum (≈ volle Zyklen) und der letzte Sprung unten.
+
+**Markierungen** in allen Diagrammen: **FW** = Firmware-Update, **SN** = Seriennummer geändert (Modul getauscht?),
+**!** = Fehler laut BMS – aus dem BMS-Log (Schritt 8). Kleine Striche unten bzw. oben: leer bzw. voll laut BMS.
+Eigene Markierungen, z. B. für einen Modultausch, in der Kartenkonfiguration:
+
+```yaml
+history_marks:
+  - { date: 2026-12-05, text: Modul 1 getauscht }
+```
+
+**Zustandsbericht:** „Bericht herunterladen (HTML)“ erzeugt eine Datei mit aktuellen Werten, Modulen, den Diagrammen
+aller drei Ansichten mit Tabellen, den Markierungen, dem Trend der schwächsten Zelle und der Zusammenfassung des
+BMS-Logs. Im Browser öffnen und als PDF drucken – z. B. für den Installateur oder eine Reklamation bei BYD. „Als Text
+kopieren“ legt das Wichtigste als Text in die Zwischenablage.
+
+Die Kennzahlen schreibt das Archiv-Skript jede Nacht – für „Ausgleich“ und „Kapazität“ ab Version 1.2.0; ältere Tage
+rechnet es nach und nach (bis zu 25 s je Lauf) aus den Tagesdateien nach. Ausblenden: `history: false`.
 
 ## BMS-Log ansehen
 

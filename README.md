@@ -38,6 +38,10 @@ other modules get balanced down to it.
 |---|---|
 | ![Add a module](docs/bilder/en/12-add-module.png) | ![History & report](docs/bilder/en/13-history-report.png) |
 
+| History: balancing per module | History: usable capacity between empty and full |
+|---|---|
+| ![Balancing](docs/bilder/en/14-history-balancing.png) | ![Capacity](docs/bilder/en/15-history-capacity.png) |
+
 | Battery control with charge & hold (Fronius GEN24) | |
 |---|---|
 | ![Battery control](docs/bilder/en/07-battery-control.png) | |
@@ -53,12 +57,13 @@ other modules get balanced down to it.
 
 | Part | File | Purpose |
 |---|---|---|
-| Companion integration | separate repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | polling interval, daily archive and BMS log with authentication (step 2) |
+| Companion integration | separate repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | polling interval, daily archive and BMS log with authentication, reading the BMS log, sensors for the early warning (step 2) |
 | Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
 | Sensors | `helfer/byd_akku_zellen.yaml` or `helfer/UI-Helfer.md` | spread, weakest cell, lowest and highest cell voltage |
 | Alert | `blueprints/automation/byd_akku_zellwarnung.yaml` | notification for a too low cell, too large spread or a BMS error |
+| Early warning | `blueprints/automation/byd_akku_fruehwarnung.yaml` | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
 | Log import | `importer/byd_log_import.py` | BYD-Logger day logs → long-term statistics and daily archive |
-| Daily archive | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day" |
+| Daily archive | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid (only GEN24 with fronius_modbus) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook |
@@ -108,6 +113,10 @@ A small integration in a separate repository:
 - **Daily archive** for "play back a day" (step 7) and the **BMS log window** (step 8a): the data lives in
   `/config/byd_hvs_logger/` and reaches the card **only with authentication**. Nothing is put under `/config/www` –
   everything there could be fetched without authentication.
+- **Reading the BMS log** (from 0.2.0) directly from the battery, without a script (step 8a).
+- **Sensors for the early warning** (from 0.3.0): "Weakest module" (mV), "Usable capacity" (kWh) from the daily archive
+  and "SOC jump at empty" from the BMS log – with long-term statistics in HA and for the blueprint
+  `byd_akku_fruehwarnung.yaml` (step 5).
 
 Installation: HACS → ⋮ → Custom repositories → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration`, type
 **Integration** → download → restart HA → Settings → Devices & services → Add integration → "BYD HVS/HVM Logger".
@@ -149,7 +158,8 @@ trend:
 | `minmax` | `off` | min/max per cell like the BYD-Logger: bar red up to the lowest value, yellow up to now, green up to the highest value; `today` (since midnight), `24h`; also switchable in the scale menu (there also "since reset"); applies in the detail view too |
 | `info` | `true` | "Battery info" button at the top right: all values like the BMS table of the BYD-Logger, one column per tower, modules per tower; `false` = off |
 | `retrofit` | `true` | "Add a module …" button in the "Battery info" window: shows whether the battery is in the BYD window for a new module (25–35 %); with the Fronius helpers also "bring to target and hold" (admins). `false` = off, `{ control: false }` = without the control part; other helpers with `{ hold, flag, marker, until, target, before, mode }` |
-| `history` | `true` | "History & report …" button in the "Battery info" window: modules at the lowest SOC of each day (from the daily archive) and a condition report as an HTML file; `false` = off |
+| `history` | `true` | "History & report …" button in the "Battery info" window: modules at the lowest SOC, balancing and usable capacity (from the daily archive) and a condition report as an HTML file; `false` = off |
+| `history_marks` | – | your own marks in "History & report", e.g. `[{ date: 2026-12-05, text: Module 1 replaced }]`; firmware updates, serial number changes and faults come from the BMS log |
 | `bmslog` | automatic | "BMS log" button at the top right (battery event log, see 8a); appears with the companion integration as soon as `sensor.akku_letzte_kalibrierung_bms` exists; `{ sensor }` for another name, `false` = off |
 | `balancing_style` | `dots` | balancing as a dot (`dots`) or a stripe in the bar (`bars`); also switchable in the card |
 | `power_positive` | `discharge` | sign of `sensor.byd_power`: `discharge` (+ = discharging, as byd_hvs delivers it) or `charge` |
@@ -197,12 +207,21 @@ trend:
   comparison. With a Fronius GEN24 (charge & hold + charge block, step 8) additionally **"bring to target and hold"**:
   bring the battery to the target and hold it there until the installation – from below via the backup reserve, from
   above via a charge block (Modbus; if HA fails it stays in place – untested, test it first).
-- **History & report** (in the "Battery info" window): for every day, the distance of each module from its tower's
-  median at the lowest SOC of the day – average of the module cells and its lowest cell; there weak modules and cells
-  show. Line chart per module (30/90/365 days, all) with a table start → latest → change. A new or replaced module
-  should catch up with the others. **Condition report:** one HTML file with current values, modules, these charts, the
-  last 21 days as a table, the trend of the weakest cell and the BMS log summary – open it in the browser and print it
-  as PDF for your installer or BYD; also "copy as text". Needs the daily archive (step 7).
+- **History & report** (in the "Battery info" window, needs the daily archive, step 7), three views with 30/90/365
+  days or all:
+  - **Modules:** for every day, the distance of each module from its tower's median at the lowest SOC of the day –
+    average of the module cells and its lowest cell; there weak modules and cells show. Table start → latest → change.
+    A new or replaced module should catch up with the others.
+  - **Balancing:** minutes of balancing per cell and day for each module. The BMS balances the cells that are higher –
+    a module that is hardly balanced while the others are balanced a lot is lower.
+  - **Capacity:** measured energy between **empty** (lowest cell ≈ 2.85 V, BMS sets 1 %) and **full** (highest cell
+    ≈ 3.65 V, BMS sets 100 %) – what is really usable, next to the nominal capacity, the health (SoH) according to the
+    BMS and the energy per 100 % of the SOC display. Plus, from the BMS log, by how many percentage points the SOC jumps
+    at the ends.
+  - **Marks** in all charts: firmware update, serial number changed, fault (BMS log) and your own (`history_marks`).
+  - **Condition report:** one HTML file with current values, modules, the charts and tables of all three views, the
+    marks, the trend of the weakest cell and the BMS log summary – open it in the browser and print it as PDF for your
+    installer or BYD; also "copy as text".
 - **BMS log** (button at the top right, only with step 8a and the companion integration): the battery's event log in a
   window – at the top the last SOC fine calibration, last error, deviation of the battery clock, last read; below it the
   events by day, filterable (calibration, charge/discharge, balancing, errors, system) and by period (7/30/90 days, all).
@@ -249,6 +268,18 @@ Example text (German): *„Zellen-Spreizung 380 mV, schwächste Zelle M1.15 (−
 
 On the threshold: under load at the end of discharge the spread is briefly much larger than at rest. On an HVS with an
 aged cell, 250 mV would have triggered 10 notifications in one month, 350 mV none.
+
+**Early warning** (`blueprints/automation/byd_akku_fruehwarnung.yaml`, needs the companion integration 0.3.0 or later
+and the daily archive 1.2.0 or later): checks once a day (default 09:00) and notifies at most every 7 days when
+
+- the **weakest module** is below −150 mV (lowest cell vs the tower median at the lowest SOC, median of the last 7 days
+  with the SOC down to 10 % – healthy modules −5 to −20 mV) or gets worse by more than 40 mV within 30 days,
+- the SOC jumps by 10 or more percentage points at "empty" on average over the last five times (BMS log, step 8a),
+- the **usable capacity** drops below 70 % of the nominal capacity.
+
+Only values from the last 45 days are reported. Every threshold can be set and turned off with 0. Notification and push as for the cell alert (`{{ title }}`,
+`{{ message }}`, `{{ url }}`); the texts are German. The default sensors match HA in German – in other languages pick
+the three sensors of the integration.
 
 ## 6. Take over the past from the BYD-Logger (optional)
 
@@ -298,7 +329,9 @@ For the time before HA: `byd_log_import.py --archiv` (step 6) does the same from
 
 From version 1.1.0 the script also writes a small figure per module into `index.json` for every day (at the lowest
 SOC of the day: average and lowest cell of each module vs the tower median) – that is what "History & report" shows.
-Older archive days are filled in automatically, up to 25 s per run.
+From 1.2.0 also energy in/out, balancing per module, the moments "empty" and "full" and from them the measurements of
+the usable capacity – for "History & report" and the sensors of the companion integration (early warning). Older
+archive days are filled in automatically, up to 25 s per run.
 
 ## 8. Fronius GEN24: battery control, charge & hold, charge block, full charge and charge brake (optional)
 
@@ -336,8 +369,9 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_m
 
 **With the companion integration 0.2.0 or later, it reads the event log itself** (address from byd_hvs, same logic as the
 script below, option "Read BMS log by: Integration") and provides the sensor "BMS last calibration" – then nothing of
-this section needs to be set up. The script remains for setups without the integration, for importing BYD-Logger
-exports and for reading the whole history once.
+this section needs to be set up. If the package part is still installed, also replace `/config/scripts/byd_bmslog.py`
+when updating – its hourly sensor rewrites the event list. The script remains for setups without the integration, for
+importing BYD-Logger exports and for reading the whole history once.
 
 The BMS keeps its own event log: charge/discharge start/stop, cell balancing, SOC calibrations, clock setting, errors.
 `bmslog/byd_bmslog.py` writes it into an SQLite database (default `/config/byd_bmslog.db`) – **directly from the

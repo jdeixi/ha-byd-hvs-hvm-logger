@@ -26,7 +26,12 @@ Format je Tag (JJJJMMTT.json):
 index.json: [{day, n, socMin, socMax, spMax, lo, swMin (mV), src, complete, msoc, mt, md, ml}]
   msoc/mt: Ladestand und Zeitpunkt (Unix-s) der Abfrage mit dem tiefsten Ladestand des Tages; md/ml: je Turm eine Liste
   je Modul – Ø der Modulzellen bzw. tiefste Zelle des Moduls minus Median aller Zellen des Turms (mV). Für den
-  Modulvergleich der Karte („Verlauf & Bericht“). Fehlt das bei älteren Tagen, rechnet jeder Lauf bis zu 25 s nach.
+  Modulvergleich der Karte („Verlauf & Bericht“).
+  ix (Stand der Kennzahlen, 3), ein/eout (geladen/entladen, Wh), ecv (Tag mit Leistungswerten, %), gs (SOC-Änderung in Lücken), kd/ks (Entladung in
+  Wh und SOC-Punkte im Bereich 30–95 % – kWh je 100 % laut BMS), an (Anker voll/leer: [t, "v"|"l", ein, eout bis dahin,
+  soc] – Energie zwischen leer und voll), km (Messungen der nutzbaren Kapazität, die an diesem Tag enden:
+  [{a, b, k, e, x, sa, sb}], siehe capacity_pairs), bm/bn (je Turm und Modul: Ausgleich in Minuten je Zelle, Zellen mit Ausgleich).
+  Fehlt das bei älteren Tagen, rechnet jeder Lauf bis zu 25 s nach.
 
 Aufruf in HA: shell_command.akku_archiv (archiv/akku_archiv_paket.yaml), nachts 00:20 und nach dem Start.
 """
@@ -44,9 +49,13 @@ try:
 except ImportError:  # sehr altes Python
     ZoneInfo = None
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 STEP = 120
+IX = 3                          # Stand der Tageskennzahlen im Index (älter → nachrechnen)
+FULL_MV, EMPTY_MV = 3640, 2865  # das BMS setzt 100 % bei höchster Zelle ≈ 3,65 V, 1 % bei tiefster Zelle ≈ 2,85 V
+PAIR_DAYS, PAIR_OTHER = 7, 0.15  # Kapazitäts-Messung: höchstens 7 Tage, Gegenrichtung höchstens 15 %
+GAP, BRIDGE = 600, 1800         # Lücken zwischen zwei Abfragen: bis GAP normal, bis BRIDGE nur bei gleicher Leistung (s)
 TZ = None
 
 
@@ -105,21 +114,192 @@ def module_summary(o):
     return {"msoc": round(socs[best], 1), "mt": int(o["t0"] + o["dt"][best]), "md": md, "ml": ml}
 
 
+def _bits(h):
+    """Ausgleich als Hex wie byd_hvs (Zeichen 0 = Zellen 1–4, höchstes Bit = niedrigste Zelle) → 0/1 je Zelle."""
+    out = []
+    for ch in h:
+        v = int(ch, 16)
+        out += [(v >> 3) & 1, (v >> 2) & 1, (v >> 1) & 1, v & 1]
+    return out
+
+
+def day_metrics(o):
+    """Energie, Kapazitäts-Anker und Ausgleich eines Tages (aus der Tagesdatei), für „Verlauf & Bericht“.
+
+    ein/eout   geladen/entladen (Wh); ecv = Anteil des Tages mit Leistungswerten (%), gs = Änderung des Ladestands
+               in Lücken ohne Leistungswerte (Punkte) – dann fehlt dort Energie
+    kd/ks      Entladeenergie (Wh) und SOC-Punkte dabei, nur im mittleren Bereich 30–95 % ohne Sprünge – daraus die
+               kWh je 100 %, mit denen das BMS rechnet
+    an         Anker [[t, "v"|"l", ein bis dahin, eout bis dahin, soc]]: v = voll (höchste Zelle ≥ FULL_MV oder
+               SOC ≥ 99,5 %), l = leer (tiefste Zelle ≤ EMPTY_MV bei SOC < 30 % oder SOC ≤ 2 %). Dort setzt das BMS
+               seinen Ladestand auf 100 % bzw. 1 % – die Energie zwischen zwei Ankern ist die tatsächlich nutzbare.
+    bm/bn      je Turm und Modul: Ausgleich in Minuten je Zelle (Ø) und Zahl der Zellen, die ausgeglichen wurden
+    """
+    dts, soc, p, lo, cv, bal = o["dt"], o["soc"], o["p"], o["lo"], o["cv"], o.get("bal") or []
+    n = len(dts)
+    per0 = int(o.get("per") or 0)
+    towers = o.get("towers") or [{"t": 1, "modules": int(o.get("cells") or 0) // per0 if per0 else 0, "per": per0}]
+    ein = eout = kd = ks = gs = 0.0
+    cov = 0
+    an = []
+    arm_v = arm_l = True
+    prev_v = prev_l = None
+
+    def is_full(i):
+        s = soc[i]
+        if s is not None and s >= 99.5:
+            return True
+        if s is None or s < 70 or not cv[i]:
+            return False
+        try:
+            return max(dec(cv[i])) >= FULL_MV
+        except ValueError:
+            return False
+
+    def is_empty(i):
+        s = soc[i]
+        return s is not None and (s <= 2 or (s < 30 and lo[i] is not None and lo[i] <= EMPTY_MV))
+
+    for i in range(n):
+        if i:
+            g, pp, pn = dts[i] - dts[i - 1], p[i - 1], p[i]
+            s0, s1 = soc[i - 1], soc[i]
+            e = None
+            if 0 < g <= GAP and pp is not None:
+                e = pp * g / 3600.0
+            elif GAP < g <= BRIDGE and pp is not None and pn is not None and abs(pn - pp) <= max(300, 0.35 * abs(pp)):
+                e = (pp + pn) / 2 * g / 3600.0  # Lücke bei gleichmäßiger Leistung überbrücken (z. B. Neustart)
+            if e is not None:
+                cov += g
+                if e > 0:
+                    eout += e
+                else:
+                    ein -= e
+                if (g <= 300 and pp > 100 and pn is not None and pn > 100 and s0 is not None and s1 is not None
+                        and s1 >= 30 and s0 <= 95 and 0 <= s0 - s1 <= 3):
+                    kd += e
+                    ks += s0 - s1
+            elif s0 is not None and s1 is not None:
+                gs += abs(s1 - s0)  # Ladestand hat sich in einer nicht überbrückten Lücke geändert
+        s = soc[i]
+        if s is not None:
+            if s < 70:
+                arm_v = True
+            if s > 30:
+                arm_l = True
+        f, m = is_full(i), is_empty(i)
+        # nur am Übergang (nicht am Tagesbeginn mitten in einem vollen bzw. leeren Abschnitt)
+        if f and prev_v is False and arm_v:
+            an.append([int(o["t0"] + dts[i]), "v", int(round(ein)), int(round(eout)), s])
+            arm_v = False
+        if m and prev_l is False and arm_l:
+            an.append([int(o["t0"] + dts[i]), "l", int(round(ein)), int(round(eout)), s])
+            arm_l = False
+        prev_v, prev_l = f, m
+    mins = [[0.0] * (int(tw.get("modules") or 0) * int(tw.get("per") or per0 or 0)) for tw in towers]
+    for i in range(min(n, len(bal))):
+        b = bal[i]
+        if not b:
+            continue
+        g = (dts[i + 1] - dts[i]) if i + 1 < n else (dts[i] - dts[i - 1] if i else 0)
+        g = min(max(g, 0), GAP)
+        for ti, h in enumerate((b.split("|") if len(towers) > 1 else [b])[:len(towers)]):
+            if not h or set(h) <= {"0"}:
+                continue
+            try:
+                bb = _bits(h)
+            except ValueError:
+                continue
+            row = mins[ti]
+            for c in range(min(len(row), len(bb))):
+                if bb[c]:
+                    row[c] += g / 60.0
+    bm, bn = [], []
+    for ti, tw in enumerate(towers):
+        per, nm, row = int(tw.get("per") or per0 or 0), int(tw.get("modules") or 0), mins[ti]
+        if per <= 0:
+            bm.append([]); bn.append([])
+            continue
+        bm.append([round(sum(row[k * per:(k + 1) * per]) / per, 1) for k in range(nm)])
+        bn.append([sum(1 for x in row[k * per:(k + 1) * per] if x > 0) for k in range(nm)])
+    return {"ix": IX, "ein": int(round(ein)), "eout": int(round(eout)), "ecv": int(round(100 * cov / 86400)), "gs": round(gs, 1),
+            "kd": int(round(kd)), "ks": round(ks, 1), "an": an, "bm": bm, "bn": bn}
+
+
+def _metrics(o):
+    try:
+        return day_metrics(o)
+    except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError):
+        return {"ix": IX}
+
+
+def capacity_pairs(idx):
+    """Messungen der nutzbaren Kapazität aus den Ankern: Energie von leer bis voll (geladen) bzw. von voll bis leer
+    (entnommen), über höchstens PAIR_DAYS Tage, alle Tage dazwischen vollständig (ecv ≥ 90 %, gs ≤ 2) und kaum
+    Energie in der Gegenrichtung (≤ PAIR_OTHER). Ergebnis am Tag des zweiten Ankers:
+    km = [{a, b (Unix-s), k ("l" = leer→voll, "v" = voll→leer), e (netto Wh), x (Gegenrichtung Wh), sa, sb (SOC)}].
+    Gibt True zurück, wenn sich etwas geändert hat."""
+    days = sorted(d for d, e in idx.items() if e.get("ix") == IX and "ein" in e)
+    cin = cout = 0.0
+    anchors, ok_days = [], set()
+    for day in days:
+        e = idx[day]
+        for a in e.get("an") or []:
+            anchors.append((a[0], a[1], cin + a[2], cout + a[3], day, a[4]))
+        cin += e["ein"]
+        cout += e["eout"]
+        if e.get("ecv", 0) >= 90 and e.get("gs", 0) <= 2:
+            ok_days.add(day)
+    res = {}
+    for x, y in zip(anchors, anchors[1:]):
+        if x[1] == y[1]:
+            continue
+        d0, d1 = date.fromisoformat(x[4]), date.fromisoformat(y[4])
+        if (d1 - d0).days > PAIR_DAYS or not all((d0 + timedelta(days=k)).isoformat() in ok_days for k in range((d1 - d0).days + 1)):
+            continue
+        ein, eout = y[2] - x[2], y[3] - x[3]
+        main, other = (ein, eout) if x[1] == "l" else (eout, ein)
+        if main <= 0 or other > PAIR_OTHER * main:
+            continue
+        res.setdefault(y[4], []).append({"a": x[0], "b": y[0], "k": x[1], "e": int(round(main - other)),
+                                         "x": int(round(other)), "sa": x[5], "sb": y[5]})
+    changed = False
+    for day in days:
+        new = res.get(day)
+        if idx[day].get("km") != new:
+            if new:
+                idx[day]["km"] = new
+            else:
+                idx[day].pop("km", None)
+            changed = True
+    return changed
+
+
 def backfill(out_dir, idx, budget=25.0):
-    """Ältere Tage ohne Modul-Kennzahl nachrechnen (aus den Tagesdateien), höchstens budget Sekunden."""
+    """Ältere Tage ohne aktuelle Kennzahlen (Modul-Abstand, Energie, Ausgleich) aus den Tagesdateien nachrechnen,
+    höchstens budget Sekunden je Lauf."""
     start, n = time.time(), 0
     for day in sorted(idx, reverse=True):  # neueste zuerst – die braucht die Karte zuerst
         e = idx[day]
-        if "md" in e:
+        if e.get("ix") == IX:
             continue
         if time.time() - start > budget:
             break
         path = os.path.join(out_dir, day.replace("-", "") + ".json")
         try:
-            summ = module_summary(json.load(open(path)))
-        except (OSError, ValueError, KeyError, IndexError, TypeError):
-            summ = None
-        e.update(summ or {"md": None})  # None = nicht möglich, nicht jedes Mal neu versuchen
+            o = json.load(open(path))
+        except (OSError, ValueError):
+            o = None
+        summ = met = None
+        if o:
+            try:
+                summ = module_summary(o) if "md" not in e else None
+            except (KeyError, IndexError, TypeError, ValueError):
+                summ = None
+            met = _metrics(o)
+        if "md" not in e:
+            e.update(summ or {"md": None})  # None = nicht möglich, nicht jedes Mal neu versuchen
+        e.update(met or {"ix": IX})
         n += 1
     return n
 
@@ -306,7 +486,7 @@ def write_day(out_dir, d, samples, stats, socs, meta, idx):
                           "spMax": int(round(max(stats["sp"], e.get("spMax", 0) if lg else 0))),
                           "lo": int(round(min(stats["lo"], e.get("lo", 1e9) if lg else 1e9))),
                           "swMin": int(round(min(stats["sw"], e.get("swMin", 0) if lg else 0))),
-                          "src": "+".join(src), "complete": True, **(summ or {"md": None})}
+                          "src": "+".join(src), "complete": True, **(summ or {"md": None}), **_metrics(o)}
     return len(o["dt"]), "+".join(src)
 
 
@@ -351,12 +531,13 @@ def main():
             continue
         n, src = write_day(x.out, d, *r, idx)
         done.append(f"{d.isoformat()} ({n} Schritte, {src})")
-    if done or filled:
+    paired = capacity_pairs(idx)
+    if done or filled or paired:
         tmp = idx_path + ".tmp"
         with open(tmp, "w") as fh:
             json.dump(sorted(idx.values(), key=lambda e: e["day"]), fh, separators=(",", ":"))
         os.replace(tmp, idx_path)
-    print("archiviert: " + (", ".join(done) if done else "nichts Neues") + (f"; Modul-Kennzahl für {filled} ältere Tage nachgerechnet" if filled else ""))
+    print("archiviert: " + (", ".join(done) if done else "nichts Neues") + (f"; Kennzahlen für {filled} ältere Tage nachgerechnet" if filled else ""))
 
 
 if __name__ == "__main__":
