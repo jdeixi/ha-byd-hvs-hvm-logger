@@ -132,6 +132,7 @@ trend:
 | `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
 | `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“); gilt auch in der Detailansicht |
 | `info` | `true` | Knopf „Akku-Info“ oben rechts: alle Werte wie in der BMS-Tabelle des BYD-Loggers, je Turm eine Spalte, Module je Turm; `false` = aus |
+| `retrofit` | `true` | Knopf „Modul nachrüsten …“ im Fenster „Akku-Info“: zeigt, ob der Akku im BYD-Fenster für ein neues Modul steht (25–35 %); `false` = aus |
 | `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint mit der Begleit-Integration, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor }` für einen anderen Namen, `false` = aus |
 | `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
 | `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge` |
@@ -173,6 +174,9 @@ trend:
   Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
   Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
   per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum.
+- **Modul nachrüsten oder tauschen** (im Fenster „Akku-Info“): zeigt, ob der Akku im Fenster steht, das BYD für ein
+  neues Modul verlangt (25–35 %, Module ±5 %), wie weit noch zu entladen/laden ist, ob in Ruhe, wann zuletzt voll
+  geladen, und die Modulspannungen – auf Wunsch mit der gemessenen Spannung des neuen Moduls als Vergleich. Steuert nichts.
 - **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a und der Begleit-Integration): Ereignislog des Akkus in einem Fenster – oben letzte
   SOC-Feinkalibrierung, letzter Fehler, Abweichung der Akku-Uhr, letzter Lesevorgang; darunter die Ereignisse nach
   Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/30/90 Tage, alles).

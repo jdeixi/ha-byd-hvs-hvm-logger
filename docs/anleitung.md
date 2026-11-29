@@ -17,7 +17,7 @@ Assistant im Dunkelmodus.</sub>
   [7. Ältere Daten und Archiv](#7-ältere-daten-und-tagesarchiv-optional) · [8. BMS-Log](#8-bms-ereignislog-optional) ·
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV-Karten und Sprache](#10-pv-karten-und-sprache)
 - **Teil 2 – Bedienen:** [Karte lesen](#die-karte-lesen) · [Detailansicht](#detailansicht-eines-moduls) ·
-  [Tag abspielen](#tag-abspielen) · [Skala und Min/Max](#skala-und-minmax-je-zelle) · [Akku-Info](#akku-info) · [BMS-Log](#bms-log-ansehen) ·
+  [Tag abspielen](#tag-abspielen) · [Skala und Min/Max](#skala-und-minmax-je-zelle) · [Akku-Info](#akku-info) · [Modul nachrüsten](#modul-nachrüsten-oder-tauschen) · [BMS-Log](#bms-log-ansehen) ·
   [Handy](#am-handy) · [Akku-Steuerung](#akku-steuerung-fronius)
 - **Teil 3:** [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
 
@@ -298,6 +298,32 @@ Energie geladen/entladen, Wirkungsgrad, Zellen im Ausgleich, Firmware und Status
 eine Spalte und „Gesamt“. Darunter die **Module** (bis 8 je Turm, bei mehreren Türmen per Reiter BMS 1 | 2 | 3) mit
 Modulspannung, Umin/Umax, Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC – das schwächste Modul ist gelb bzw. rot
 markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z. B. für einen Forumsbeitrag.
+
+## Modul nachrüsten oder tauschen
+
+![Modul nachrüsten oder tauschen](bilder/de/12-modul-nachruesten.png)
+
+Im Fenster „Akku-Info“ unten: **„Modul nachrüsten …“**. Es zeigt, ob der Akku auf dem richtigen Stand für ein neues
+Modul ist – es **steuert nichts**. BYD verlangt (Service Guideline V1.5, Abschnitte 2.7 und 3.2): neues Modul nur bei
+**25–35 %** einsetzen, alle Module eines Turms höchstens **5 %** auseinander, neue Module kommen mit etwa 30 %. Sonst
+drohen vorübergehender Kapazitätsverlust und Sprünge im Ladestand. Das gilt auch beim Tausch eines Moduls.
+
+- **Ziel-Ladestand:** Standard 30 %. Wer die Tabelle aus der BYD-Anleitung hat (gemessene Spannung des neuen Moduls →
+  Ladestand), trägt den Wert von dort ein. Das Fenster ist Ziel ± 5 %.
+- **Oben** steht „Bereit zum Einbau“ oder wie weit noch zu entladen bzw. zu laden ist (mit ungefähren kWh).
+- **Zustand:** Ruhespannungen sind erst nach 10 min ohne Laden/Entladen vergleichbar.
+- **Zuletzt voll geladen:** aus der Langzeitstatistik des Ladestands (sonst aus dem Tagesarchiv). Der Ladestand des BMS
+  stimmt nach einem Vollladen am besten – darum vorher einmal auf 100 % laden.
+- **Module:** Spannung, Ø je Zelle und Abstand zum Turm-Ø. Wer die Spannung des neuen Moduls mit dem Multimeter misst,
+  sieht es als eigene Zeile zum Vergleich. Nur Gegenprobe: Zwischen 10 und 95 % ist die Ruhespannung von LFP sehr
+  flach, und Multimeter haben oft 0,5 % Toleranz oder mehr – entscheidend ist der Ladestand.
+- Bei mehreren Türmen den Turm wählen, in den das Modul kommt. Ziel und Messwert merkt sich das Gerät.
+
+Auf das Ziel bringen geht z. B. mit der [Akku-Steuerung](#akku-steuerung-fronius) („Entladen“ bzw. „Laden aus Netz“
+mit Ziel-Ladestand) oder indem man wartet, bis der Hausverbrauch den Akku leert. Den Einbau macht am besten der
+Installateur nach der BYD-Anleitung; danach in BYD Be Connect die Modulzahl anpassen. Anschließend zeigt die Karte das
+neue Modul – dort sieht man, ob seine Zellen zu den anderen passen. Danach den Akku einmal voll laden.
+Ausblenden: `retrofit: false`.
 
 ## BMS-Log ansehen
 

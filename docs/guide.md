@@ -18,7 +18,7 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV cards and language](#10-pv-cards-and-language)
 - **Part 2 – Everyday use:** [Reading the card](#reading-the-card) · [Detail view](#module-detail-view) ·
   [Play back a day](#play-back-a-day) · [Scale and min/max](#scale-and-minmax-per-cell) ·
-  [Battery info](#battery-info) · [BMS log](#viewing-the-bms-log) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
+  [Battery info](#battery-info) · [Add a module](#add-or-replace-a-module) · [BMS log](#viewing-the-bms-log) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
 - **Part 3:** [Troubleshooting](#troubleshooting)
 
 ---
@@ -293,6 +293,32 @@ temperatures, energy charged/discharged, efficiency, cells balancing, firmware a
 one column per tower plus "Total". Below it the **modules** (up to 8 per tower; with several towers via tabs
 BMS 1 | 2 | 3) with module voltage, Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC – the weakest module
 is highlighted. **"Copy as text"** puts the table on the clipboard, e.g. for a forum post.
+
+## Add or replace a module
+
+![Add or replace a module](bilder/en/12-modul-nachruesten.png)
+
+At the bottom of the "Battery info" window: **"Add a module …"**. It shows whether the battery is at the right level
+for a new module – it **controls nothing**. BYD requires (Service Guideline V1.5, sections 2.7 and 3.2): only add a new
+module at **25–35 %**, all modules of a tower within **5 %** of each other; new modules ship at about 30 %. Otherwise
+temporary capacity loss and SOC jumps may occur. This also applies when replacing a module.
+
+- **Target SOC:** 30 % by default. If you have the table from the BYD manual (measured voltage of the new module →
+  SOC), enter the value from there. The window is target ± 5 %.
+- **At the top** it says "Ready to install" or how far there is still to discharge or charge (with approximate kWh).
+- **State:** rest voltages are only comparable after 10 min without charging/discharging.
+- **Last full charge:** from the long-term statistics of the SOC (otherwise from the daily archive). The BMS SOC is
+  most accurate after a full charge – so charge to 100 % once beforehand.
+- **Modules:** voltage, average per cell and difference to the tower average. If you measure the new module with a
+  multimeter, it appears as an extra row for comparison. Only a cross-check: between 10 and 95 % the rest voltage of
+  LFP is very flat, and multimeters often have a tolerance of 0.5 % or more – the SOC is what counts.
+- With several towers, choose the tower the module goes into. Target and measured value are remembered per device.
+
+To reach the target, use e.g. the [battery control](#battery-control-fronius) ("Discharge" or "Charge from grid" with a
+target SOC), or wait until the house load empties the battery. The installation is best done by the installer according
+to the BYD manual; afterwards adjust the number of modules in BYD Be Connect. The card then shows the new module, so
+you can see whether its cells match the others. Then charge the battery to 100 % once.
+Hide it with `retrofit: false`.
 
 ## Viewing the BMS log
 

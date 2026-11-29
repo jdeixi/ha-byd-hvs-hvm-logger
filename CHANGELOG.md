@@ -1,5 +1,13 @@
 # Änderungen
 
+## Akku-Zellen 0.15.0 · Paket 1.4.0
+- Neu: **„Modul nachrüsten …“** im Fenster „Akku-Info“ – zeigt, ob der Akku auf dem Stand steht, den BYD für ein neues
+  oder getauschtes Modul verlangt (Service Guideline V1.5: 25–35 %, alle Module eines Turms ±5 %, neue Module ~30 %).
+  Ziel-Ladestand einstellbar (z. B. aus der Tabelle der BYD-Anleitung), Turm wählbar, „Bereit zum Einbau“ bzw. wie
+  weit noch zu entladen/laden ist (≈ kWh), Ruhe-Zustand, zuletzt voll geladen (Langzeitstatistik, sonst Tagesarchiv),
+  Modulspannungen je Zelle und optional die gemessene Spannung des neuen Moduls als Gegenprobe. Steuert nichts.
+  Ausblenden mit `retrofit: false`. Anleitung (Deutsch/Englisch) mit Bild.
+
 ## Akku-Zellen 0.14.4 · Paket 1.3.3
 - Detailansicht am Handy: Beim Ziehen am Zeitschieber springt die Ansicht nicht mehr auf und ab. Die Min/Max-Zeile
   unter den Zellbalken („jetzt“ bzw. Uhrzeit) brach je nach Zeitpunkt mal ein-, mal zweizeilig um, ebenso die Werte
