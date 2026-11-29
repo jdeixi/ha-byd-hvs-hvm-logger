@@ -1,5 +1,13 @@
 # Änderungen
 
+## Akku-Zellen 0.14.3 · Paket 1.3.2
+- Module bei fester Skala (z. B. „3,00–3,50 V“ oder „Tag“ beim Abspielen): Die kleinen Zahlen oben und unten an den
+  Balken tragen jetzt die Einheit („3,50 V“ / „3,00 V“) und einen Hinweis „Skala oben/unten“ – vorher sahen sie wie
+  ein Zellwert aus.
+- Detailansicht: Kachel „SOC geschätzt“ bleibt einzeilig. Die Begründung (z. B. „nur in Ruhe …“, solange geladen oder
+  entladen wird) ist gekürzt, der volle Text steht im Hinweis beim Überfahren – vorher wurde die Kachel dreizeilig und
+  die Kennzahlen darunter sprangen.
+
 ## Akku-Zellen 0.14.2 · Paket 1.3.1
 - Detailansicht: Der Zeitschieber springt am rechten Ende nicht mehr hin und her – der Knopf „Jetzt“ behält seinen
   Platz, auch wenn er gerade nicht gebraucht wird (vorher wurde der Schieber beim Erreichen von „jetzt“ breiter).

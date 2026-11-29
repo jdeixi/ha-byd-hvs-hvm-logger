@@ -55,7 +55,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.14.2";
+const AZ_VERSION = "0.14.3";
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
 const AZ_BMS = { sensor: "sensor.akku_letzte_kalibrierung_bms" };
@@ -597,7 +597,8 @@ class AkkuZellenCard extends HTMLElement {
     let mmLo = Infinity, mmHi = -Infinity;
     if (MM && !SR) for (const m of D.mods) { const e = MM[m.id]; if (e) for (let k = 0; k < m.cv.length; k++) { if (e.lo[k] < mmLo) mmLo = e.lo[k]; if (e.hi[k] > mmHi) mmHi = e.hi[k]; } }
     const lo = SR ? SR[0] : Math.min(D.min, D.med - 30, mmLo) - 15, hi = SR ? SR[1] : Math.max(D.max, D.med + 30, mmHi) + 10, span = hi - lo;
-    const scl = SR ? `<span class="sct">${this._n(hi / 1000, 2)}</span><span class="scb">${this._n(lo / 1000, 2)}</span>`
+    // feste Skala: Ober- und Untergrenze der Balken in Volt (mit Einheit, damit man sie nicht für Zellwerte hält)
+    const scl = SR ? `<span class="sct" title="${this._e("scale.hi")}">${this._n(hi / 1000, 2)} V</span><span class="scb" title="${this._e("scale.lo")}">${this._n(lo / 1000, 2)} V</span>`
       + this._guides().filter((g) => g.v > lo && g.v < hi).map((g) => `<div class="gl ${g.cls}" style="bottom:${(((g.v - lo) / span) * 100).toFixed(1)}%" title="${azEsc(g.t)}"></div>`).join("") : "";
     const y = (v) => Math.max(2, Math.min(100, ((v - lo) / span) * 100));
     const medY = y(D.med);
@@ -973,7 +974,7 @@ Object.assign(AkkuZellenCard.prototype, {
       (() => { if (this._config.soc_estimate === false) return "";
         const R = this._rpSample(), soc = X.live || R ? this._towerSoc(tw, R) : X.soc;
         const e = this._socEst(soc, avg, X.med, X.live ? this._rest(null) : R ? this._rest(R) : null);
-        return `<div class="k" title="${azEsc(e.why)}"><div class="kl">${this._e("dk.soc_est")}</div><div class="kv">${e.v != null ? `≈ ${this._n(e.v)} %` : `– <small>${azEsc(e.why)}</small>`}</div></div>`; })(),
+        return `<div class="k" title="${azEsc(e.why)}"><div class="kl">${this._e("dk.soc_est")}</div><div class="kv">${e.v != null ? `≈ ${this._n(e.v)} %` : `– <small class="why">${azEsc(e.why)}</small>`}</div></div>`; })(),
     ].join("");
 
     // --- große Zellbalken mit Spannungsachse ---
@@ -1544,6 +1545,8 @@ ha-card { display: block; padding: 14px 16px 12px; container-type: inline-size; 
 /* zu lange Werte (z. B. „discharging 2.50 kW“) in zwei Zeilen statt abgeschnitten */
 .kv { font-size: 15px; font-weight: 500; color: var(--primary-text-color); overflow-wrap: break-word; text-wrap: balance; font-variant-numeric: tabular-nums; }
 .kv small { font-size: 11.5px; font-weight: 400; color: var(--secondary-text-color); }
+/* Begründung beim geschätzten SOC: eine Zeile, ganzer Text im Hinweis – sonst wird die Kachel dreizeilig und das Raster springt */
+.kv small.why { display: inline-block; max-width: calc(100% - 1.4em); vertical-align: bottom; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k.warn { border-color: color-mix(in srgb, var(--az-warn) 60%, transparent); background: color-mix(in srgb, var(--az-warn) 10%, transparent); }
 .k.bad { border-color: color-mix(in srgb, var(--az-bad) 60%, transparent); background: color-mix(in srgb, var(--az-bad) 10%, transparent); }
 .watch-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--primary-text-color); }
