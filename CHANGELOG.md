@@ -1,5 +1,47 @@
 # Änderungen
 
+## Akku-Zellen 0.17.1 · Akku-Steuerung 0.9.1 · Paket 1.5.0
+- BMS-Log: Mit der **Begleit-Integration ab 0.2.0** ([v0.2.0](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration/releases/tag/v0.2.0)) **liest sie das Ereignislog selbst** (kein Skript, kein shell_command,
+  kein Neustart für den Paketteil nötig). Akku-Zellen 0.17.1 und Akku-Steuerung 0.9.1 finden dafür auch ihren Sensor
+  „BMS letzte Kalibrierung“ (statt `sensor.akku_letzte_kalibrierung_bms`); mit dem Skript ändert sich nichts. Doku
+  (README, Anleitungen, `bmslog/bmslog_paket.yaml`) entsprechend.
+- Neu: **Vollladen-Wächter** (`fronius_akku_vollladen.yaml`, Akku-Steuerung 0.9.0 Abschnitt „Vollladen“): merkt sich,
+  wann der Ladestand des BMS zuletzt voll war; ist das länger her als eingestellt (Standard 14 Tage), erinnert er oder
+  lädt nachts aus dem Netz auf 100 % – kleine Leistung, Endleistung ab hoher Zelle, Abbruch über 3,65 V, Ende bei
+  „voll“ laut BMS, neuer Versuch frühestens nach 3 Tagen; Ziel, Leistung und Dauer der Akku-Steuerung werden zurück-
+  gestellt. Neue Helfer `input_select.akku_vollladen`, `input_number.akku_vollladen_tage`,
+  `input_datetime.akku_zuletzt_voll`, `input_boolean.akku_vollladen_eingriff`, `input_text.akku_vollladen_merker`.
+- Akku-Zellen 0.17.0: „Modul nachrüsten“ nimmt „zuletzt voll“ aus dem Vollladen-Wächter, wenn es ihn gibt.
+- Neu: **„Verlauf & Bericht …“** im Fenster „Akku-Info“ (Akku-Zellen 0.17.0): je Tag der Abstand jedes Moduls zum
+  Turm-Median beim tiefsten Ladestand (tiefste Zelle bzw. Ø), als Liniendiagramm über 30/90/365 Tage oder alles, mit
+  Tabelle Beginn → zuletzt → Änderung – zeigt schwache Module und ob ein neues Modul aufschließt. **Zustandsbericht**
+  als HTML-Datei (zum Drucken als PDF für Installateur/BYD) und als Text. Option `history: false`.
+- Tagesarchiv-Skript 1.1.0: schreibt dafür je Tag `msoc`, `mt`, `md`, `ml` in `index.json` und rechnet ältere Tage
+  nach (höchstens 25 s je Lauf).
+- Neu: **„Anfahren und halten“** im Fenster „Modul nachrüsten“ (nur Fronius GEN24, nur Admins): bringt den Akku auf
+  den Ziel-Ladestand und hält ihn dort bis zur gewählten Zeit – nach unten über die Notstromreserve (Laden & Halten),
+  nach oben über eine **Ladesperre**, damit PV ihn nicht wieder auflädt. Liegt er darüber, entlädt ihn der
+  Hausverbrauch; liegt er darunter, lädt Laden & Halten aus dem Netz. Die Karte merkt das bisherige Ziel und setzt
+  Ziel, „Halten bis“ und Ladesperre, bevor sie Laden & Halten einschaltet; „Beenden“ stellt alles zurück. Status
+  „lädt aus dem Netz“, „✓ Laden gesperrt“ und Warnungen, wenn der Akku trotz Sperre lädt oder die Sperre nach
+  3 Minuten nicht greift (Automation fehlt?).
+- Neuer Blueprint `fronius_akku_ladesperre.yaml` (eigene Automation, Laden & Halten bleibt unverändert):
+  Speicher-Steuermodus `block_charging`, solange Laden & Halten läuft, der Schalter „Akku Halten Ladesperre“ an ist und
+  der Akku-Modus „Automatik“ ist; bei jeder Änderung und alle 5 min erneut gesetzt (nach einem Moduswechsel erst nach
+  15 s, wenn die Akku-Steuerung fertig ist); am Ende (gleich warum, beim Start mit 1 min Schonfrist) zurück auf
+  `auto` (nur wenn noch gesperrt), Ziel-Ladestand zurück; Meldung, wenn der Akku trotz Sperre 5 min lädt.
+  **Ungetestet an einer echten Anlage** – Test in der Fronius-Anleitung. Fällt Home Assistant aus, bleibt die Sperre
+  stehen (fronius_modbus setzt keine Rückfallzeit).
+- Neue Helfer in `fronius-gen24/akku_steuerung_helfer.yaml`: `input_boolean.akku_halten_ladesperre`,
+  `input_boolean.akku_ladesperre_eingriff`, `input_number.akku_halten_ziel_vorher`.
+- Akku-Steuerung 0.8.0: Laden & Halten zeigt „Laden gesperrt (Modul nachrüsten) · bei Stromausfall gibt der
+  Wechselrichter nur das Entladen frei“ bzw. „Ladesperre folgt“.
+- Anleitungen (Deutsch/Englisch), README und Fronius-Anleitung ergänzt, Bild „Modul nachrüsten“ neu.
+- **README jetzt auf Englisch** (`README.md`, für GitHub und den HACS-Store), die deutsche Fassung steht in
+  `README.de.md`; beide verlinken sich oben. Installation in README und Anleitungen: Das Paket steht jetzt im
+  HACS-Standard-Store (Suche „BYD HVS/HVM Logger“), das benutzerdefinierte Repository nur noch als Ausweg.
+- Englische Bilder der Anleitung mit englischen Dateinamen (`docs/bilder/en/01-overview.png` …).
+
 ## Paket 1.4.1 (nur Anleitung und Bilder)
 - README: Bilder auf dem aktuellen Stand (Akku-Info, Tag abspielen mit Tagesgrafik, Modul nachrüsten, Akku-Steuerung),
   Funktionsliste und englische Zusammenfassung ergänzt, Begleit-Integration in der Inhalt-Tabelle. Die Bilder kommen

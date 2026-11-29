@@ -1,0 +1,383 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Ladesperre beim Halten (Modul nachrüsten)"
+  description: >-
+    Ergänzt „Laden & Halten“: Solange Laden & Halten läuft und der Schalter „Akku Halten Ladesperre“ an ist, sperrt
+    diese Automation das Laden des Akkus – Speicher-Steuermodus block_charging von fronius_modbus (Laden 0 %, Entladen
+    frei). So bleibt der Ladestand beim Ziel, z. B. 30 % für ein neues BYD-Modul, auch wenn tagsüber PV da ist. Nach
+    unten hält die Notstromreserve von Laden & Halten; dorthin kommt der Akku nur über den Hausverbrauch.
+    Die Akku-Zellen-Karte („Akku-Info“ → „Modul nachrüsten …“) stellt Ziel, „Halten bis“ und diesen Schalter ein und
+    startet Laden & Halten.
+
+
+    Ablauf: Laden & Halten an + Ladesperre an + Akku-Modus „Automatik“ → block_charging. Gesetzt wird bei jeder
+    Änderung und alle 5 Minuten erneut – die Akku-Steuerung stellt z. B. am Ende von „Laden aus Netz“ selbst auf auto.
+    Während „Laden aus Netz“ wird nicht gesperrt. Endet Laden & Halten (gleich warum): Steuermodus zurück auf auto –
+    nur, wenn er noch auf block_charging steht –, Schalter „Ladesperre“ aus und der Ziel-Ladestand zurück auf den Wert
+    vor dem Start. Lädt der Akku trotz Sperre 5 Minuten lang, kommt eine Warnung.
+
+
+    Achtung: Anders als die Notstromreserve ist die Sperre eine Einstellung über Modbus, und fronius_modbus setzt keine
+    Rückfallzeit. Fällt Home Assistant aus, bleibt das Laden gesperrt, bis jemand den Steuermodus wieder auf auto stellt.
+    Bei einem Stromausfall gibt der Wechselrichter über die Reserve nur das Entladen frei; ob er im Notstrom trotz
+    Sperre aus PV lädt, steht nicht in der Fronius-Anleitung. Endet Laden & Halten bei einem erkannten Stromausfall
+    (Sensoren dort eingetragen), löst diese Automation die Sperre sofort. Nur für die Tage bis zum Einbau verwenden und
+    vorher testen (fronius-gen24/README.md, Abschnitt „Ladesperre“).
+
+
+    Braucht: die Automation „Laden & Halten“ (fronius_akku_laden_halten.yaml), die Akku-Steuerung und die Helfer aus
+    fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        flag_entity:
+          name: Schalter „Ladesperre“
+          description: an = beim Halten zusätzlich das Laden sperren (setzt die Karte „Modul nachrüsten“)
+          default: input_boolean.akku_halten_ladesperre
+          selector:
+            entity:
+              domain: input_boolean
+        marker_entity:
+          name: Merker „Ladesperre Eingriff“
+          description: Wird von dieser Automation geschrieben – an, solange sie den Wechselrichter gesperrt hat.
+          default: input_boolean.akku_ladesperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        mode_entity:
+          name: Akku-Modus der Akku-Steuerung
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        target_entity:
+          name: Ziel-Ladestand (%)
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        target_before_entity:
+          name: Ziel-Ladestand vor dem Start
+          description: Zahl-Helfer 0–100; die Karte merkt hier das bisherige Ziel, am Ende wird es zurückgestellt (0 = nichts).
+          default: input_number.akku_halten_ziel_vorher
+          selector:
+            entity:
+              domain: input_number
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        power_entity:
+          name: Akku-Leistung (W)
+          description: Für die Warnung „lädt trotz Sperre“.
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+        power_positive:
+          name: Vorzeichen der Akku-Leistung
+          description: byd_hvs meldet Entladen positiv („discharge“).
+          default: discharge
+          selector:
+            select:
+              options:
+                - label: "+ = Entladen (byd_hvs)"
+                  value: discharge
+                - label: "+ = Laden"
+                  value: charge
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Speicher-Steuermodus
+          description: Auswahl „Speicher-Steuermodus“ der Integration fronius_modbus.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        option_block:
+          name: Option „Laden sperren“
+          default: block_charging
+          selector:
+            text: {}
+        option_auto:
+          name: Option „Automatik“
+          default: auto
+          selector:
+            text: {}
+    meldung:
+      name: Meldung
+      icon: mdi:message-alert-outline
+      collapsed: true
+      input:
+        notify_actions:
+          name: Meldung
+          description: >-
+            Läuft beim Sperren, beim Lösen, wenn der Akku trotz Sperre lädt, und bei Fehlern. Verfügbar: {{ title }},
+            {{ message }} und {{ anlass }} („sperre“, „ende“, „laedt“, „fehler“). Ohne Änderung erscheint eine Meldung in
+            der Seitenleiste.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_ladesperre
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+trigger_variables:
+  t_marker: !input marker_entity
+  t_mode: !input storage_mode_entity
+  t_block: !input option_block
+  t_power: !input power_entity
+  t_sign: !input power_positive
+
+variables:
+  hold_entity: !input hold_entity
+  flag_entity: !input flag_entity
+  marker_entity: !input marker_entity
+  mode_entity: !input mode_entity
+  target_entity: !input target_entity
+  target_before_entity: !input target_before_entity
+  storage_mode_entity: !input storage_mode_entity
+  option_block: !input option_block
+  option_auto: !input option_auto
+  power_entity: !input power_entity
+
+triggers:
+  - trigger: state
+    entity_id: !input hold_entity
+    id: halten
+  - trigger: state
+    entity_id: !input flag_entity
+    id: sperre
+  - trigger: state
+    entity_id: !input mode_entity
+    not_to:
+      - unavailable
+      - unknown
+    id: modus
+  - trigger: state
+    entity_id: !input storage_mode_entity
+    id: wr
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/5"
+    id: takt
+  # lädt trotz Sperre (> 150 W, 5 min lang)
+  - trigger: template
+    id: laedt
+    value_template: >-
+      {% set p = states(t_power) | float(0) %}
+      {{ is_state(t_marker, 'on') and states(t_mode) == t_block and (0 - p if t_sign == 'discharge' else p) > 150 }}
+    for:
+      minutes: 5
+
+conditions: []
+
+actions:
+  # kurz warten: beim Start entscheidet Laden & Halten erst, ob es aus dem Netz lädt; nach einem Moduswechsel stellt
+  # die Akku-Steuerung selbst auf auto und setzt die Raten zurück – erst danach sperren
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id in ['halten', 'sperre', 'modus'] }}"
+    then:
+      - delay:
+          seconds: 15
+  - variables:
+      an: "{{ is_state(hold_entity, 'on') }}"
+      sperre: "{{ is_state(flag_entity, 'on') }}"
+      eingriff: "{{ is_state(marker_entity, 'on') }}"
+      automatik: "{{ is_state(mode_entity, 'Automatik') }}"
+      wr: "{{ states(storage_mode_entity) }}"
+      wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
+      soll: "{{ an and sperre and automatik }}"
+      vorher: "{{ states(target_before_entity) | float(0) }}"
+      ziel: "{{ states(target_entity) | float(0) }}"
+      # Aufräumen ohne Ende von Laden & Halten nur, wenn sich seit 1 min nichts getan hat – die Karte setzt beim Start
+      # erst Ziel, Ladesperre und „Ziel vorher“ und schaltet Laden & Halten Sekunden später ein
+      ruhig: >-
+        {% set lc = expand([hold_entity, flag_entity, target_before_entity]) | map(attribute='last_changed') | list %}
+        {{ lc | count > 0 and (now() - (lc | max)).total_seconds() > 60 }}
+  - choose:
+      # ---------- Laden & Halten ist aus (gleich warum): Sperre lösen, Schalter aus, Ziel zurück ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ not an and (sperre or eingriff or vorher >= 10) and (trigger.id == 'halten' or ruhig) }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and wr == option_block }}"
+            then:
+              - action: select.select_option
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: !input option_auto
+                continue_on_error: true
+              - wait_template: "{{ states(storage_mode_entity) != option_block }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+          - variables:
+              geloest: "{{ not eingriff or states(storage_mode_entity) != option_block }}"
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and geloest }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input marker_entity
+          - if:
+              - condition: template
+                value_template: "{{ sperre }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input flag_entity
+          - if:
+              - condition: template
+                value_template: "{{ vorher >= 10 }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: "{{ [100, vorher] | min }}"
+                continue_on_error: true
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_before_entity
+                data:
+                  value: 0
+          # melden nur, wenn wirklich gesperrt war: beim Ende einmal, misslungenes Lösen beim ersten Mal (danach alle 5 min
+          # still erneut); ein liegengebliebener Schalter ohne Sperre wird still aufgeräumt
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and (geloest or trigger.id != 'takt') }}"
+            then:
+              - variables:
+                  anlass: "{{ 'ende' if geloest else 'fehler' }}"
+                  title: Akku – Ladesperre beendet
+                  message: >-
+                    {% if geloest %}Laden & Halten ist beendet – der Akku darf wieder laden (Steuermodus auto).{% if vorher >= 10 %} Ziel-Ladestand wieder {{ vorher | int }} %.{% endif %}
+                    {%- else %}Laden & Halten ist beendet, aber der Steuermodus steht noch auf „{{ states(storage_mode_entity) }}“ – der Akku lädt NICHT.
+                    Wechselrichter bzw. fronius_modbus prüfen; neuer Versuch alle 5 Minuten.{% endif %}
+              - choose: []
+                default: !input notify_actions
+
+      # ---------- sperren (bzw. nach einer Umstellung erneut sperren) ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ soll and wr_da and wr != option_block }}"
+        sequence:
+          - action: select.select_option
+            target:
+              entity_id: !input storage_mode_entity
+            data:
+              option: !input option_block
+            continue_on_error: true
+          - wait_template: "{{ states(storage_mode_entity) == option_block }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - variables:
+              ok: "{{ states(storage_mode_entity) == option_block }}"
+          - if:
+              - condition: template
+                value_template: "{{ ok and not eingriff }}"
+            then:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input marker_entity
+          - if:
+              - condition: template
+                value_template: "{{ ok and eingriff }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Ladesperre
+                  entity_id: !input flag_entity
+                  message: "erneut gesperrt (Steuermodus stand auf „{{ wr }}“)"
+          # melden: beim ersten Sperren und bei Fehlern (nicht bei jedem erneuten Setzen, nicht alle 5 min)
+          - if:
+              - condition: template
+                value_template: "{{ (ok and not eingriff) or (not ok and trigger.id != 'takt') }}"
+            then:
+              - variables:
+                  anlass: "{{ 'sperre' if ok else 'fehler' }}"
+                  title: Akku – Ladesperre
+                  message: >-
+                    {% if ok %}Laden gesperrt (PV und Netz), solange Laden & Halten läuft – Ziel {{ ziel | int }} %.
+                    Nach unten hält die Notstromreserve; bei Stromausfall gibt der Wechselrichter das Entladen frei,
+                    die Ladesperre löst aber nur Home Assistant.
+                    {%- else %}Achtung: Der Steuermodus ließ sich nicht auf „{{ option_block }}“ stellen (steht auf „{{ states(storage_mode_entity) }}“).
+                    Der Akku kann weiter laden. Neuer Versuch alle 5 Minuten.{% endif %}
+              - choose: []
+                default: !input notify_actions
+
+      # ---------- Sperre nicht mehr gewollt (Schalter aus oder anderer Akku-Modus), Halten läuft weiter ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ an and eingriff and not soll and wr_da }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ wr == option_block }}"
+            then:
+              - action: select.select_option
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: !input option_auto
+                continue_on_error: true
+              - wait_template: "{{ states(storage_mode_entity) != option_block }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ states(storage_mode_entity) != option_block }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input marker_entity
+              - action: logbook.log
+                data:
+                  name: Akku Ladesperre
+                  entity_id: !input flag_entity
+                  message: >-
+                    gelöst ({{ 'Ladesperre ausgeschaltet' if not sperre else 'Akku-Modus „' ~ states(mode_entity) ~ '“' }}),
+                    Laden & Halten läuft weiter
+
+      # ---------- lädt trotz Sperre ----------
+      - conditions:
+          - condition: trigger
+            id: laedt
+        sequence:
+          - variables:
+              anlass: laedt
+              title: Akku – Ladesperre wirkt nicht
+              message: >-
+                Der Steuermodus steht auf „{{ option_block }}“, aber der Akku lädt seit 5 Minuten
+                ({{ states(power_entity) }} W). Die Sperre wirkt an diesem Wechselrichter offenbar nicht – der Ladestand
+                kann über das Ziel steigen. Laden & Halten beenden oder den Wechselrichter prüfen.
+          - choose: []
+            default: !input notify_actions

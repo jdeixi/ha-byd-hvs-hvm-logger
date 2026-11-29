@@ -23,7 +23,10 @@ Format je Tag (JJJJMMTT.json):
   cv[] (alle Zellen hintereinander, Turm für Turm: je Zelle 2 Zeichen Base64url, Wert = mV − 2000),
   bal[] (Ausgleich wie byd_hvs als Hex; Zeichen 0 = Zellen 1–4, höchstes Bit = niedrigste Zelle; "" = keiner;
          v2: je Turm, mit „|“ getrennt), v2 zusätzlich towers = [{t, modules, per}]
-index.json: [{day, n, socMin, socMax, spMax, lo, swMin (mV), src, complete}]
+index.json: [{day, n, socMin, socMax, spMax, lo, swMin (mV), src, complete, msoc, mt, md, ml}]
+  msoc/mt: Ladestand und Zeitpunkt (Unix-s) der Abfrage mit dem tiefsten Ladestand des Tages; md/ml: je Turm eine Liste
+  je Modul – Ø der Modulzellen bzw. tiefste Zelle des Moduls minus Median aller Zellen des Turms (mV). Für den
+  Modulvergleich der Karte („Verlauf & Bericht“). Fehlt das bei älteren Tagen, rechnet jeder Lauf bis zu 25 s nach.
 
 Aufruf in HA: shell_command.akku_archiv (archiv/akku_archiv_paket.yaml), nachts 00:20 und nach dem Start.
 """
@@ -41,7 +44,7 @@ try:
 except ImportError:  # sehr altes Python
     ZoneInfo = None
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 STEP = 120
 TZ = None
@@ -62,6 +65,63 @@ def enc(cells):
         x = max(0, min(4095, int(round(v)) - 2000))
         out.append(B64[x >> 6] + B64[x & 63])
     return "".join(out)
+
+
+def dec(s):
+    """Umkehrung von enc(): je Zelle 2 Zeichen Base64url → mV."""
+    return [B64.index(s[i]) * 64 + B64.index(s[i + 1]) + 2000 for i in range(0, len(s) - 1, 2)]
+
+
+def module_summary(o):
+    """Kennzahl je Modul zum Zeitpunkt des tiefsten Ladestands (dort zeigen sich schwache Module/Zellen):
+    Ø und tiefste Zelle des Moduls minus Median aller Zellen des Turms (mV). None, wenn es nicht geht."""
+    socs, cvs = o.get("soc") or [], o.get("cv") or []
+    best = None
+    for i, soc in enumerate(socs):
+        if soc is None or i >= len(cvs) or not cvs[i]:
+            continue
+        if best is None or soc < socs[best]:
+            best = i
+    if best is None:
+        return None
+    try:
+        cells = dec(cvs[best])
+    except ValueError:
+        return None
+    per0 = int(o.get("per") or 0)
+    towers = o.get("towers") or [{"t": 1, "modules": len(cells) // per0 if per0 else 0, "per": per0}]
+    md, ml, pos = [], [], 0
+    for tw in towers:
+        per, nm = int(tw.get("per") or per0 or 0), int(tw.get("modules") or 0)
+        if per <= 0 or nm <= 0 or len(cells) < pos + per * nm:
+            return None
+        tc = cells[pos:pos + per * nm]
+        pos += per * nm
+        c = sorted(tc)
+        n = len(c)
+        med = c[n // 2] if n % 2 else (c[n // 2 - 1] + c[n // 2]) / 2
+        md.append([int(round(sum(tc[m * per:(m + 1) * per]) / per - med)) for m in range(nm)])
+        ml.append([int(round(min(tc[m * per:(m + 1) * per]) - med)) for m in range(nm)])
+    return {"msoc": round(socs[best], 1), "mt": int(o["t0"] + o["dt"][best]), "md": md, "ml": ml}
+
+
+def backfill(out_dir, idx, budget=25.0):
+    """Ältere Tage ohne Modul-Kennzahl nachrechnen (aus den Tagesdateien), höchstens budget Sekunden."""
+    start, n = time.time(), 0
+    for day in sorted(idx, reverse=True):  # neueste zuerst – die braucht die Karte zuerst
+        e = idx[day]
+        if "md" in e:
+            continue
+        if time.time() - start > budget:
+            break
+        path = os.path.join(out_dir, day.replace("-", "") + ".json")
+        try:
+            summ = module_summary(json.load(open(path)))
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            summ = None
+        e.update(summ or {"md": None})  # None = nicht möglich, nicht jedes Mal neu versuchen
+        n += 1
+    return n
 
 
 def day_bounds(d):
@@ -237,6 +297,7 @@ def write_day(out_dir, d, samples, stats, socs, meta, idx):
     with open(tmp, "w") as fh:
         json.dump(o, fh, separators=(",", ":"))
     os.replace(tmp, path)
+    summ = module_summary(o)
     e = idx.get(d.isoformat(), {})
     lg = "logger" in src
     allsoc = socs + ([e["socMin"], e["socMax"]] if lg and e.get("socMin") is not None else [])
@@ -245,7 +306,7 @@ def write_day(out_dir, d, samples, stats, socs, meta, idx):
                           "spMax": int(round(max(stats["sp"], e.get("spMax", 0) if lg else 0))),
                           "lo": int(round(min(stats["lo"], e.get("lo", 1e9) if lg else 1e9))),
                           "swMin": int(round(min(stats["sw"], e.get("swMin", 0) if lg else 0))),
-                          "src": "+".join(src), "complete": True}
+                          "src": "+".join(src), "complete": True, **(summ or {"md": None})}
     return len(o["dt"]), "+".join(src)
 
 
@@ -278,6 +339,7 @@ def main():
     else:
         days = [today - timedelta(days=i) for i in range(x.catchup, 0, -1)]
         days = [d for d in days if "ha" not in str(idx.get(d.isoformat(), {}).get("src", ""))]
+    filled = backfill(x.out, idx)  # unabhängig von der Datenbank
     con = connect(x.db)
     layout = discover(con, x.prefix)
     if not layout:
@@ -289,12 +351,12 @@ def main():
             continue
         n, src = write_day(x.out, d, *r, idx)
         done.append(f"{d.isoformat()} ({n} Schritte, {src})")
-    if done:
+    if done or filled:
         tmp = idx_path + ".tmp"
         with open(tmp, "w") as fh:
             json.dump(sorted(idx.values(), key=lambda e: e["day"]), fh, separators=(",", ":"))
         os.replace(tmp, idx_path)
-    print("archiviert: " + (", ".join(done) if done else "nichts Neues"))
+    print("archiviert: " + (", ".join(done) if done else "nichts Neues") + (f"; Modul-Kennzahl für {filled} ältere Tage nachgerechnet" if filled else ""))
 
 
 if __name__ == "__main__":

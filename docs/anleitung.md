@@ -1,7 +1,7 @@
 # Anleitung: HA BYD HVS/HVM Logger
 
 Schritt für Schritt vom ersten Einrichten bis zum Alltag mit der Karte. Nachschlagen (alle Schlüssel, alle Optionen)
-geht im [README](../README.md) und in der [Fronius-Anleitung](../fronius-gen24/README.md).
+geht im [README](../README.de.md) und in der [Fronius-Anleitung](../fronius-gen24/README.md).
 
 *English version: [guide.md](guide.md)*
 
@@ -17,7 +17,7 @@ Assistant im Dunkelmodus.</sub>
   [7. Ältere Daten und Archiv](#7-ältere-daten-und-tagesarchiv-optional) · [8. BMS-Log](#8-bms-ereignislog-optional) ·
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV-Karten und Sprache](#10-pv-karten-und-sprache)
 - **Teil 2 – Bedienen:** [Karte lesen](#die-karte-lesen) · [Detailansicht](#detailansicht-eines-moduls) ·
-  [Tag abspielen](#tag-abspielen) · [Skala und Min/Max](#skala-und-minmax-je-zelle) · [Akku-Info](#akku-info) · [Modul nachrüsten](#modul-nachrüsten-oder-tauschen) · [BMS-Log](#bms-log-ansehen) ·
+  [Tag abspielen](#tag-abspielen) · [Skala und Min/Max](#skala-und-minmax-je-zelle) · [Akku-Info](#akku-info) · [Modul nachrüsten](#modul-nachrüsten-oder-tauschen) · [Verlauf & Bericht](#verlauf--bericht) · [BMS-Log](#bms-log-ansehen) ·
   [Handy](#am-handy) · [Akku-Steuerung](#akku-steuerung-fronius)
 - **Teil 3:** [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
 
@@ -82,9 +82,9 @@ Die Karten lesen die Werte der HACS-Integration **byd_hvs** („BYD HVS/HVM/LVS 
 
 Eine einzige Datei lädt alle fünf Karten.
 
-1. HACS → ⋮ (oben rechts) → **Benutzerdefinierte Repositories** →
-   `https://github.com/jdeixi/ha-byd-hvs-hvm-logger`, Typ **Dashboard** → Hinzufügen.
-   *(Sobald das Paket im HACS-Standard-Store steht, genügt die Suche nach „BYD HVS/HVM“.)*
+1. HACS → Suche **„BYD HVS/HVM Logger“** (Typ Dashboard). Das Paket steht im HACS-Standard-Store. Taucht es noch
+   nicht auf: ⋮ → *Neu laden*, oder als **Benutzerdefiniertes Repository** hinzufügen
+   (`https://github.com/jdeixi/ha-byd-hvs-hvm-logger`, Typ **Dashboard**).
 2. „HA BYD HVS/HVM Logger“ öffnen → **Herunterladen**.
 3. Prüfen: Einstellungen → Dashboards → ⋮ → **Ressourcen**. Dort muss
    `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript-Modul) stehen. Fehlt der Eintrag:
@@ -169,6 +169,13 @@ Der Trend füllt sich ab jetzt täglich. Wer Monate sofort sehen will: Schritt 7
 Das BMS führt ein eigenes Ereignislog (Laden/Entladen, Zellausgleich, SOC-Kalibrierungen, Uhr stellen, Fehler).
 Nur dort sieht man zum Beispiel, **ob das BMS seinen Ladestand kalibriert hat**.
 
+**Mit der Begleit-Integration ab Version 0.2.0** (Schritt 3) ist nichts weiter zu tun: Sie liest das Log selbst aus dem
+Akku (Adresse aus byd_hvs), standardmäßig alle 3 Stunden, und liefert den Sensor **„BMS letzte Kalibrierung“**. In der
+Akku-Zellen-Karte erscheint oben rechts der Knopf **„BMS-Log“**. Wer bisher den Paketteil (Skript) benutzt hat: in den
+Optionen der Integration „BMS-Log lesen durch“ auf **„Integration“** stellen – die Datenbank wird weiterverwendet.
+
+**Ohne Begleit-Integration** (oder mit „BMS-Log lesen durch: Skript“):
+
 1. `bmslog/byd_bmslog.py` nach `/config/scripts/byd_bmslog.py` kopieren.
 2. `bmslog/bmslog_paket.yaml` nach `/config/packages/byd_bmslog.yaml` kopieren und darin `AKKU-ADRESSE` durch die
    Adresse der BMU ersetzen (dieselbe wie in byd_hvs).
@@ -190,6 +197,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    - `fronius_akku_laden_halten.yaml` – Laden & Halten
    - `fronius_akku_lade_bremse.yaml` – Lade-Bremse (braucht den Sensor „höchste Zellspannung“ aus Schritt 5)
    - `fronius_akku_kalibrierhilfe.yaml` – Kalibrierhilfe
+   - `fronius_akku_ladesperre.yaml` – Ladesperre für „Modul nachrüsten“ (braucht Laden & Halten)
+   - `fronius_akku_vollladen.yaml` – Vollladen-Wächter (Leistungs-Helfer der Akku-Steuerung eintragen)
 3. Aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von fronius_modbus
    (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“**). Der Rest passt zu
    den Helfern.
@@ -307,7 +316,7 @@ markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z.
 ![Modul nachrüsten oder tauschen](bilder/de/12-modul-nachruesten.png)
 
 Im Fenster „Akku-Info“ unten: **„Modul nachrüsten …“**. Es zeigt, ob der Akku auf dem richtigen Stand für ein neues
-Modul ist – es **steuert nichts**. BYD verlangt (Service Guideline V1.5, Abschnitte 2.7 und 3.2): neues Modul nur bei
+Modul ist. BYD verlangt (Service Guideline V1.5, Abschnitte 2.7 und 3.2): neues Modul nur bei
 **25–35 %** einsetzen, alle Module eines Turms höchstens **5 %** auseinander, neue Module kommen mit etwa 30 %. Sonst
 drohen vorübergehender Kapazitätsverlust und Sprünge im Ladestand. Das gilt auch beim Tausch eines Moduls.
 
@@ -322,11 +331,41 @@ drohen vorübergehender Kapazitätsverlust und Sprünge im Ladestand. Das gilt a
   flach, und Multimeter haben oft 0,5 % Toleranz oder mehr – entscheidend ist der Ladestand.
 - Bei mehreren Türmen den Turm wählen, in den das Modul kommt. Ziel und Messwert merkt sich das Gerät.
 
-Auf das Ziel bringen geht z. B. mit der [Akku-Steuerung](#akku-steuerung-fronius) („Entladen“ bzw. „Laden aus Netz“
-mit Ziel-Ladestand) oder indem man wartet, bis der Hausverbrauch den Akku leert. Den Einbau macht am besten der
+**Anfahren und halten** (nur Fronius GEN24 mit Laden & Halten und der Automation „Ladesperre“ aus Schritt 9; nur
+Admins): „Halten bis“ wählen (z. B. bis der Installateur da ist), „Starten …“, bestätigen. Liegt der Akku unter dem
+Ziel, lädt er aus dem Netz darauf; liegt er darüber, entlädt ihn der Hausverbrauch bis dorthin (je nach Verbrauch
+einige Stunden). Danach halten ihn die Notstromreserve nach unten und eine **Ladesperre** nach oben, damit PV ihn
+nicht wieder auflädt. „Beenden“ oder die Uhrzeit stellt alles zurück (Reserve, Steuermodus, Ziel-Ladestand).
+Wichtig: Die Ladesperre ist eine Modbus-Einstellung – **fällt Home Assistant aus, bleibt das Laden gesperrt**, bis
+jemand den Steuermodus wieder auf `auto` stellt. Bei Stromausfall gibt der Wechselrichter nur das Entladen frei. Noch
+nicht an einer echten Anlage getestet: vorher den Test „Ladesperre testen“ aus der Fronius-Anleitung machen.
+
+Ohne Fronius geht es z. B. mit der Steuerung des eigenen Wechselrichters oder indem man wartet, bis der Hausverbrauch
+den Akku leert. Den Einbau macht am besten der
 Installateur nach der BYD-Anleitung; danach in BYD Be Connect die Modulzahl anpassen. Anschließend zeigt die Karte das
-neue Modul – dort sieht man, ob seine Zellen zu den anderen passen. Danach den Akku einmal voll laden.
+neue Modul – dort und unter [Verlauf & Bericht](#verlauf--bericht) sieht man, ob seine Zellen zu den anderen passen.
+Danach den Akku einmal voll laden.
 Ausblenden: `retrofit: false`.
+
+## Verlauf & Bericht
+
+![Verlauf & Bericht](bilder/de/13-verlauf-bericht.png)
+
+Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“** (braucht das Tagesarchiv, Schritt 7).
+
+- **Diagramm:** für jeden Tag der Abstand jedes Moduls zum Median seines Turms beim **tiefsten Ladestand des Tages** –
+  wahlweise die **tiefste Zelle** des Moduls oder der **Ø** seiner Zellen. Bei leerem Akku zeigen sich schwache Module
+  und Zellen am deutlichsten; ein gesundes Modul liegt nahe 0. Zeitraum 30, 90, 365 Tage oder alles; bei mehreren
+  Türmen per Reiter. Punkt antippen zeigt Tag, Wert und Ladestand.
+- **Tabelle:** je Modul der erste und der letzte Wert im Zeitraum und die Änderung (gelb ab −20 mV, rot ab −50 mV).
+- **Nach einem Modultausch** sollte sich das neue Modul hier an die anderen angleichen.
+- **Zustandsbericht:** „Bericht herunterladen (HTML)“ erzeugt eine Datei mit aktuellen Werten, Modulen, beiden
+  Diagrammen, den letzten 21 Tagen als Tabelle, dem Trend der schwächsten Zelle und der Zusammenfassung des
+  BMS-Logs. Im Browser öffnen und als PDF drucken – z. B. für den Installateur oder eine Reklamation bei BYD.
+  „Als Text kopieren“ legt das Wichtigste als Text in die Zwischenablage.
+
+Die Kennzahlen schreibt das Archiv-Skript ab Version 1.1.0 jede Nacht; ältere Tage rechnet es nach und nach nach.
+Ausblenden: `history: false`.
 
 ## BMS-Log ansehen
 
@@ -381,9 +420,20 @@ von byd_hvs.
 4. Zur eingestellten Zeit, mit **„Beenden“** oder bei einem erkannten Stromausfall wird die alte Notstromreserve
    wiederhergestellt.
 5. **Bei Stromausfall** gibt der Wechselrichter den Akku selbst frei – auch ohne Home Assistant.
+6. Wurde Laden & Halten aus „Modul nachrüsten“ gestartet, steht zusätzlich „Laden gesperrt (Modul nachrüsten)“ da –
+   dann gibt der Wechselrichter bei Stromausfall nur das Entladen frei (siehe
+   [Modul nachrüsten](#modul-nachrüsten-oder-tauschen)).
 
 > Während des Ladens aus dem Netz greift die Lade-Bremse nicht – für ein Ziel von 100 % lieber eine kleine Leistung
 > wählen.
+
+**Vollladen**
+
+- Stufen **Aus / Erinnern / Aktiv**. Die Zeile darunter: „zuletzt voll vor 5 Tagen (24.11.) · fällig ab 08.12.“.
+- Ist der Akku länger als eingestellt nicht voll gewesen (Standard 14 Tage), kommt bei „Erinnern“ eine Meldung; bei
+  „Aktiv“ lädt Home Assistant ihn nachts aus dem Netz auf 100 % – mit kleiner Leistung, ab hoher Zellspannung mit
+  Endleistung – und stellt danach Ziel, Leistung und Dauer der Akku-Steuerung zurück.
+- Warum: Der Ladestand des BMS ist nach einem Vollladen am genauesten. Einzelheiten in der Fronius-Anleitung.
 
 **Lade-Bremse**
 

@@ -1,6 +1,8 @@
 # Akku-Steuerung und Lade-Bremse für Fronius GEN24 + BYD Battery-Box HVS/HVM: die Helfer.
 # Gebraucht von den Blueprints fronius_akku_steuerung.yaml, fronius_akku_lade_bremse.yaml,
-# fronius_akku_kalibrierhilfe.yaml (Teil der Lade-Bremse) und fronius_akku_laden_halten.yaml
+# fronius_akku_kalibrierhilfe.yaml (Teil der Lade-Bremse), fronius_akku_laden_halten.yaml und
+# fronius_akku_ladesperre.yaml (Ladesperre beim Halten, für „Modul nachrüsten“) und
+# fronius_akku_vollladen.yaml (Vollladen-Wächter)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
 # Einbau als Paket:
@@ -49,7 +51,27 @@ input_select:
       - Nur beobachten
       - Aktiv
 
+  # Vollladen-Wächter: Aus / Nur erinnern / Aktiv (lädt bei Bedarf nachts aus dem Netz auf 100 %)
+  akku_vollladen:
+    name: Akku Vollladen
+    icon: mdi:battery-charging-100
+    options:
+      - Aus
+      - Nur erinnern
+      - Aktiv
+
 input_number:
+  # Vollladen-Wächter: spätestens nach so vielen Tagen soll der Akku einmal voll gewesen sein
+  akku_vollladen_tage:
+    name: Akku Vollladen alle
+    icon: mdi:calendar-refresh
+    min: 7
+    max: 60
+    step: 1
+    initial: 14
+    unit_of_measurement: d
+    mode: box
+
   # Leistung für „Laden aus Netz“ und „Entladen“
   akku_ladeleistung:
     name: Akku Ladeleistung
@@ -123,6 +145,17 @@ input_number:
     unit_of_measurement: "%"
     mode: box
 
+  # Ladesperre beim Halten (Modul nachrüsten): Ziel-Ladestand vor dem Start (wird von der Karte geschrieben und von der
+  # Automation „Ladesperre“ am Ende zurückgestellt; 0 = nichts zurückzustellen)
+  akku_halten_ziel_vorher:
+    name: Akku Halten Ziel vorher
+    icon: mdi:battery-arrow-up-outline
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+
   # Lade-Bremse: aktuell gesetzte Grenze (wird von der Automation geschrieben; 0 = keine Bremsung)
   akku_bremse_grenze:
     name: Akku Bremse Grenze
@@ -148,6 +181,13 @@ input_datetime:
     has_date: true
     has_time: true
 
+  # Vollladen-Wächter: wann der Akku zuletzt voll war (schreibt die Automation; genau 00:00:00 = noch nicht bekannt)
+  akku_zuletzt_voll:
+    name: Akku zuletzt voll
+    icon: mdi:battery-check
+    has_date: true
+    has_time: true
+
   # Kalibrierhilfe: Zeitpunkt des letzten vollständigen Durchgangs (≥ 2 h begrenzt, tiefste Zelle durch alle Fenster).
   # Neu angelegt steht er auf „heute 00:00:00“ – genau 00:00:00 gilt als „noch keiner“.
   akku_kalibrierhilfe_zuletzt:
@@ -156,11 +196,35 @@ input_datetime:
     has_date: true
     has_time: true
 
+input_text:
+  # Vollladen-Wächter: Ziel, Leistung und Dauer vor dem Laden und Zeitpunkt des letzten Versuchs
+  # (wird von der Automation geschrieben)
+  akku_vollladen_merker:
+    name: Akku Vollladen Merker
+    icon: mdi:note-text-outline
+    max: 100
+
 input_boolean:
+  # Vollladen-Wächter: an, solange die Automation selbst aus dem Netz auf 100 % lädt
+  akku_vollladen_eingriff:
+    name: Akku Vollladen Eingriff
+    icon: mdi:battery-charging-high
+
   # Laden & Halten: an = auf das Ziel laden und bis „Akku Halten bis“ halten (Notstromreserve des Wechselrichters)
   akku_laden_halten:
     name: Akku Laden & Halten
     icon: mdi:battery-lock
+
+  # Ladesperre beim Halten (Modul nachrüsten): an = Laden & Halten sperrt zusätzlich das Laden (PV und Netz), damit der
+  # Ladestand im Fenster bleibt. Setzt die Karte „Modul nachrüsten“; die Automation „Ladesperre“ schaltet ihn am Ende aus.
+  akku_halten_ladesperre:
+    name: Akku Halten Ladesperre
+    icon: mdi:battery-off-outline
+
+  # Ladesperre: an, solange die Automation den Wechselrichter selbst auf „Laden sperren“ (block_charging) gestellt hat
+  akku_ladesperre_eingriff:
+    name: Akku Ladesperre Eingriff
+    icon: mdi:battery-lock-outline
 
   # Lade-Bremse: an, solange die Bremse den Wechselrichter selbst auf PV-Ladebegrenzung gestellt hat
   akku_bremse_eingriff:

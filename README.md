@@ -1,232 +1,242 @@
 # HA BYD HVS/HVM Logger
 
-Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1–3 Türme).
+Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1–3 towers).
 
-**📖 Schritt-für-Schritt-Anleitung mit Bildern: [Deutsch](docs/anleitung.md) · [English](docs/guide.md)**
+**🌐 English · [Deutsch](README.de.md)** — **📖 Step-by-step guide with pictures: [English](docs/guide.md) · [Deutsch](docs/anleitung.md)**
 
-- **Akku-Zellen-Karte:** jede einzelne Zelle je Modul, Modulspannung und SOC, Ausgleich, Trend der schwächsten
-  Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen (mit Tagesgrafik wie im BYD-Logger), wählbare Skala,
-  Min/Max je Zelle, Akku-Info (BMS-Tabelle), BMS-Ereignislog und eine Hilfe zum Modul-Nachrüsten
-- **Begleit-Integration** (eigenes Repository, empfohlen): Abfrageintervall, Tagesarchiv und BMS-Log – Daten nur mit
-  Anmeldung
-- **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv** und ein **Importer** für die Tageslogs des
-  „BYD-Logger mit Ladeleistungsbegrenzung“
-- optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
-  einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Lade-Bremse (Zellschutz)
-  und Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen)
-- dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
+- **Battery cells card:** every single cell per module, module voltage and SOC, balancing, trend of the weakest cell,
+  detail view with 24 h history, play back whole days (with a day chart like the BYD-Logger), selectable scale,
+  min/max per cell, battery info (BMS table), BMS event log, module history with a condition report (for your installer
+  or BYD) and a helper for adding or replacing a module (with a Fronius GEN24 also "bring to target and hold")
+- **Companion integration** (separate repository, recommended): polling interval, daily archive and BMS log – data
+  only with authentication
+- **Key-figure sensors, alert blueprint, daily archive** and an **importer** for the day logs of the
+  "BYD-Logger mit Ladeleistungsbegrenzung"
+- optional for **Fronius GEN24**: battery control (charge from the grid with target and end time), charge & hold (e.g.
+  before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
+  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection) and calibration aid (helps the BMS with its SOC fine calibration)
+- plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
 
-Damit sieht man früh, wenn eine Zelle schwächer wird: Sie fällt bei leerem Akku unter die anderen,
-die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
+This shows early when a cell gets weaker: with an empty battery it drops below the others, the spread grows, and the
+other modules get balanced down to it.
 
-![Übersicht HVS 12,8 kWh](docs/bilder/de/01-uebersicht.png)
+![Overview HVS 12.8 kWh](docs/bilder/en/01-overview.png)
 
-| HVM mit 3 Türmen (Ausgleich als Balken) | Detailansicht eines Moduls mit 24-h-Verlauf |
+| HVM with 3 towers (balancing as bars) | Module detail view with 24 h history |
 |---|---|
-| ![HVM 3 Türme](docs/bilder/de/09-hvm-3-tuerme.png) | ![Detailansicht](docs/bilder/de/02-detailansicht.png) |
+| ![HVM 3 towers](docs/bilder/en/09-hvm-3-towers.png) | ![Detail view](docs/bilder/en/02-detail-view.png) |
 
-| Tag abspielen mit Tagesgrafik | Akku-Info (wie die BMS-Tabelle des BYD-Loggers) |
+| Play back a day with the day chart | Battery info (like the BMS table of the BYD-Logger) |
 |---|---|
-| ![Tag abspielen](docs/bilder/de/03-tag-abspielen.png) | ![Akku-Info](docs/bilder/de/11-akku-info.png) |
+| ![Play back a day](docs/bilder/en/03-play-back-day.png) | ![Battery info](docs/bilder/en/11-battery-info.png) |
 
-| Min/Max je Zelle in der Detailansicht | BMS-Ereignislog (Knopf „BMS-Log“) |
+| Min/max per cell in the detail view | BMS event log ("BMS log" button) |
 |---|---|
-| ![Min/Max je Zelle](docs/bilder/de/05-detail-min-max.png) | ![BMS-Log](docs/bilder/de/06-bms-log.png) |
+| ![Min/max per cell](docs/bilder/en/05-detail-min-max.png) | ![BMS log](docs/bilder/en/06-bms-log.png) |
 
-| Modul nachrüsten oder tauschen | Akku-Steuerung mit Laden & Halten (Fronius GEN24) |
+| Add or replace a module | Module history & condition report |
 |---|---|
-| ![Modul nachrüsten](docs/bilder/de/12-modul-nachruesten.png) | ![Akku-Steuerung](docs/bilder/de/07-akku-steuerung.png) |
+| ![Add a module](docs/bilder/en/12-add-module.png) | ![History & report](docs/bilder/en/13-history-report.png) |
 
-<details><summary>Am Handy</summary>
+| Battery control with charge & hold (Fronius GEN24) | |
+|---|---|
+| ![Battery control](docs/bilder/en/07-battery-control.png) | |
 
-<img src="docs/bilder/de/10-handy.png" width="300" alt="Handy-Ansicht">
+<details><summary>On the phone</summary>
+
+<img src="docs/bilder/en/10-phone.png" width="300" alt="Phone view">
 </details>
 
-<sub>Bilder aus der Simulation (keine echte Anlage), Home Assistant im Dunkelmodus.</sub>
+<sub>Pictures from the simulation (no real system), Home Assistant in dark mode.</sub>
 
-*English summary: Lovelace cards for a BYD Battery-Box HVS/HVM (1–3 towers) via the `byd_hvs` integration – every
-cell, module voltage/SOC, balancing, day replay with a day chart, battery info table, BMS event log and a helper for
-adding or replacing a module – plus a companion integration (polling interval, daily archive and BMS log behind
-authentication), template sensors, an alert blueprint, an importer for BYD-Logger day logs, optional Fronius GEN24
-battery control (charge & hold, charge brake, calibration helper), and three PV cards (statistics, MPPT heatmap,
-solar outlook). Cards in 12 languages; step-by-step guide in English:
-[docs/guide.md](docs/guide.md); the rest of the docs is German. License: MIT.*
+## Contents
 
-## Inhalt
-
-| Teil | Datei | wofür |
+| Part | File | Purpose |
 |---|---|---|
-| Begleit-Integration | eigenes Repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | Abfrageintervall, Tagesarchiv und BMS-Log mit Anmeldung (Schritt 2) |
-| Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
-| Sensoren | `helfer/byd_akku_zellen.yaml` oder `helfer/UI-Helfer.md` | Spreizung, schwächste Zelle, tiefste und höchste Zellspannung |
-| Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
-| Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
-| Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern |
-| BMS-Log (optional) | `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (mit der Begleit-Integration alle 3 h, sonst täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Lade-Bremse, Kalibrierhilfe (nur GEN24 mit fronius_modbus) |
-| PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
+| Companion integration | separate repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | polling interval, daily archive and BMS log with authentication (step 2) |
+| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
+| Sensors | `helfer/byd_akku_zellen.yaml` or `helfer/UI-Helfer.md` | spread, weakest cell, lowest and highest cell voltage |
+| Alert | `blueprints/automation/byd_akku_zellwarnung.yaml` | notification for a too low cell, too large spread or a BMS error |
+| Log import | `importer/byd_log_import.py` | BYD-Logger day logs → long-term statistics and daily archive |
+| Daily archive | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day" |
+| BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid (only GEN24 with fronius_modbus) |
+| PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook |
 
-## 1. Voraussetzung: Integration byd_hvs
+The step-by-step guide is in English and German. Blueprints, importer, archive script, the Fronius guide
+(`fronius-gen24/README.md`) and the PV card docs are German only for now; the blueprint settings are labelled in
+German, too.
 
-Die Karte liest die Werte der HACS-Integration **byd_hvs** (BYD HVS/HVM/LVS Battery). Dort in den **Optionen**:
+## 1. Requirement: the byd_hvs integration
 
-- **Module zusammenfassen** (`aggregate_modules`) **einschalten** – sonst gibt es die Modul-Sensoren
-  `sensor.byd_tower_<t>_module_<m>` mit den Zellspannungen nicht.
-- **Abfrageintervall** setzen: Vorgabe sind 600 s; für die Karte sind 30–60 s sinnvoll (mindestens 10 s).
-- Die Einzelzell-Sensoren (je Zelle eine Entität) braucht die Karte **nicht** – wer sie nicht will,
-  schaltet sie in den Optionen ab oder deaktiviert sie.
-- **Ausgleich**: Den Sensor „Tower 1 Balancing Status“ (je Turm einer) unter Einstellungen → Geräte & Dienste →
-  BYD → Entitäten **aktivieren** – er ist ab Werk deaktiviert. Ohne ihn zeigt die Karte „Ausgleich unbekannt“.
+The card reads the values of the HACS integration **byd_hvs** (BYD HVS/HVM/LVS Battery). In its **options**:
 
-Hinweis: Die BMU des Akkus verträgt meist nur **eine** Verbindung gleichzeitig. Läuft daneben ein Logger
-(z. B. der BYD-Logger am PC), stören sich beide bei kurzen Abständen eher – dann den Abstand vergrößern.
+- **Turn on "aggregate modules"** (`aggregate_modules`) – otherwise there are no module sensors
+  `sensor.byd_tower_<t>_module_<m>` with the cell voltages.
+- **Polling interval:** the default is 600 s; 30–60 s make sense for the card (at least 10 s).
+- The card does **not** need the single-cell sensors (one entity per cell) – turn them off in the options or disable
+  them if you don't want them.
+- **Balancing:** **enable** the sensor "Tower 1 Balancing Status" (one per tower) under Settings → Devices & services →
+  BYD → Entities – it is disabled by default. Without it the card shows "balancing unknown".
 
-## 2. Karten installieren
+Note: the battery's BMU usually accepts only **one** connection at a time. If a logger runs alongside (e.g. the
+BYD-Logger on a PC), the two get in each other's way at short intervals – then increase the interval.
 
-Eine einzige Ressource lädt alle fünf Karten: `ha-byd-hvs-hvm-logger.js`.
+## 2. Install the cards
 
-**Über HACS** (Benutzerdefiniertes Repository): HACS → ⋮ → Benutzerdefinierte Repositories →
-URL dieses Repositorys, Typ **Dashboard** → „HA BYD HVS/HVM Logger“ herunterladen. Falls die Ressource nicht
-automatisch eingetragen wird: Einstellungen → Dashboards → ⋮ → Ressourcen →
-`/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`, Typ *JavaScript-Modul*.
+A single resource loads all five cards: `ha-byd-hvs-hvm-logger.js`.
 
-**Von Hand:** alle Dateien aus `dist/` nach `/config/www/ha-byd-hvs-hvm-logger/` kopieren und als Ressource
-`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.1.0` (JavaScript-Modul) eintragen; die Zahl nach `?v=`
-bei jedem Update erhöhen, damit Browser und App die neue Fassung laden.
+**Via HACS:** HACS → search for **"BYD HVS/HVM Logger"** (type *Dashboard*) → download. The package is in the HACS
+default store; if it does not show up yet, reload the HACS data (⋮ → Reload) or add it as a custom repository (⋮ →
+Custom repositories → URL of this repository, type *Dashboard*). If the resource is not added automatically:
+Settings → Dashboards → ⋮ → Resources → `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`, type
+*JavaScript module*.
 
-### Begleit-Integration „BYD HVS/HVM Logger“ (empfohlen)
+**Manually:** copy all files from `dist/` to `/config/www/ha-byd-hvs-hvm-logger/` and add the resource
+`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.1.0` (JavaScript module); raise the number after `?v=`
+with every update so browsers and the app load the new version.
 
-Eine kleine Integration in einem eigenen Repository: **[ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration)** (HACS, Typ
-*Integration*). Die Karten laufen ohne sie; mit ihr kommen dazu:
+### Companion integration "BYD HVS/HVM Logger" (recommended)
 
-- **Abfrageintervall** einstellbar in der Karte („⏱ Abfrage“): Die Integration stößt byd_hvs im gewählten Abstand an
-  (Aktion „Entität aktualisieren“) – **ohne die Einstellungen von byd_hvs zu ändern**. Ohne sie zeigt der Knopf nur den
-  Weg zu den Optionen von byd_hvs.
-- **Tagesarchiv** für „Tag abspielen“ (Schritt 7) und **BMS-Log-Fenster** (Schritt 8a): Die Daten liegen in
-  `/config/byd_hvs_logger/` und gehen **nur mit Anmeldung** an die Karte. Unter `/config/www` liegt nichts – dort wäre
-  alles ohne Anmeldung abrufbar.
+A small integration in a separate repository:
+**[ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration)** (HACS, type
+*Integration*). The cards work without it; with it you also get:
 
-Einbau: HACS → Benutzerdefinierte Repositories → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration`, Typ **Integration** → herunterladen → HA neu starten →
-Einstellungen → Geräte & Dienste → Integration hinzufügen → „BYD HVS/HVM Logger“.
+- **Polling interval** adjustable in the card ("⏱ Polling"): the integration triggers byd_hvs at the chosen interval
+  (action "update entity") – **without changing the byd_hvs settings**. Without it the button only shows the way to
+  the byd_hvs options.
+- **Daily archive** for "play back a day" (step 7) and the **BMS log window** (step 8a): the data lives in
+  `/config/byd_hvs_logger/` and reaches the card **only with authentication**. Nothing is put under `/config/www` –
+  everything there could be fetched without authentication.
 
-HACS installiert nur die Karten. Sensoren, Blueprints, Tagesarchiv, Importer, Fronius-Teil und BMS-Log kommen aus
-diesem Repository und werden wie in den folgenden Schritten beschrieben eingebaut; Blueprints lassen sich unter
-Einstellungen → Automationen & Szenen → Blueprints → „Blueprint importieren“ direkt über die GitHub-Adresse der
-Datei holen.
+Installation: HACS → ⋮ → Custom repositories → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration`, type
+**Integration** → download → restart HA → Settings → Devices & services → Add integration → "BYD HVS/HVM Logger".
 
-## 3. Karte einrichten
+HACS only installs the cards. Sensors, blueprints, daily archive, importer, the Fronius part and the BMS log come from
+this repository and are set up as described in the following steps; blueprints can be fetched directly via the
+file's GitHub address under Settings → Automations & scenes → Blueprints → "Import blueprint".
 
-Kleinste Konfiguration – Türme, Module, Zellen und Ausgleich werden erkannt:
+## 3. Set up the card
+
+Smallest configuration – towers, modules, cells and balancing are detected:
 
 ```yaml
 type: custom:akku-zellen-card
 ```
 
-Typisch mit beobachteten Zellen und Trend (braucht die Sensoren aus Schritt 4):
+Typical, with watched cells and trend (needs the sensors from step 4):
 
 ```yaml
 type: custom:akku-zellen-card
-title: Akku
+title: Battery
 watch: [15, "T2.M3.7"]
 trend:
   entity: sensor.akku_schwachste_zelle_abweichung
   days: 90
 ```
 
-| Schlüssel | Vorgabe | Bedeutung |
+| Key | Default | Meaning |
 |---|---|---|
-| `title` | „BYD HVS 12,8 kWh“ (aus Typ und Modulzahl) | Überschrift |
-| `language` | `auto` | Sprache der Karte (siehe „Sprachen“); `auto` = Sprache von Home Assistant |
-| `prefix` | `byd` | Anfang der Entitäts-IDs von byd_hvs (nur ändern, wenn umbenannt) |
-| `watch` | – | beobachtete Zellen: Zahl = Zelle im Turm 1 (1…160), oder `"M1.15"`, `"T2.M1.15"`, `"T2.47"` |
-| `warn_mv` / `alarm_mv` | 60 / 120 | ab so viel mV unter dem Median gelb / rot |
-| `trend` | – | `{ entity, days }`: Tagesminimum eines Sensors aus der Langzeitstatistik (mV zum Median) |
-| `scale` | `auto` | Skala der Zellbalken: `auto`, `day` (fest auf den abgespielten Tag) oder `[3.0, 3.5]` (Volt); auch in der Karte umschaltbar |
-| `guides` | `[2.8]` + Lade-Bremse | Hilfslinien bei fester Skala (Volt); `false` = keine |
-| `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
-| `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“); gilt auch in der Detailansicht |
-| `info` | `true` | Knopf „Akku-Info“ oben rechts: alle Werte wie in der BMS-Tabelle des BYD-Loggers, je Turm eine Spalte, Module je Turm; `false` = aus |
-| `retrofit` | `true` | Knopf „Modul nachrüsten …“ im Fenster „Akku-Info“: zeigt, ob der Akku im BYD-Fenster für ein neues Modul steht (25–35 %); `false` = aus |
-| `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint mit der Begleit-Integration, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor }` für einen anderen Namen, `false` = aus |
-| `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
-| `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge` |
-| `poll_options` / `poll_min` | 10…60 / 10 | Auswahl im Admin-Knopf „Abfrage“ (dazu „Aus“); stellt die Begleit-Integration ein, nicht byd_hvs |
-| `replay` | `true` | Wiedergabe-Leiste „Tag abspielen“; `false` blendet sie aus |
-| `history_days` | 10 | so viele Tage hält der HA-Verlauf (`recorder: purge_keep_days`) – so weit reicht die Wiedergabe ohne Archiv |
-| `archive` | automatisch | Tagesarchiv für ältere Tage – kommt von der Begleit-Integration (nur mit Anmeldung); ohne sie oder mit `false` nur HA-Verlauf |
-| `entities` | `sensor.<prefix>_…` | einzelne Kennzahlen ersetzen: `soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no` |
-| `modules` + `balancing` | automatisch | nur 1 Turm, Sensoren von Hand: Liste der Modul-Sensoren und der Ausgleichssensor |
-| `towers` | automatisch | mehrere Türme von Hand: `[{ modules: […], balancing: … }, …]` |
+| `title` | "BYD HVS 12.8 kWh" (from type and module count) | heading |
+| `language` | `auto` | language of the card (see "Languages"); `auto` = language of Home Assistant |
+| `prefix` | `byd` | start of the byd_hvs entity IDs (only change if renamed) |
+| `watch` | – | watched cells: number = cell in tower 1 (1…160), or `"M1.15"`, `"T2.M1.15"`, `"T2.47"` |
+| `warn_mv` / `alarm_mv` | 60 / 120 | yellow / red from this many mV below the median |
+| `trend` | – | `{ entity, days }`: daily minimum of a sensor from the long-term statistics (mV to the median) |
+| `scale` | `auto` | scale of the cell bars: `auto`, `day` (fixed to the played-back day) or `[3.0, 3.5]` (volts); also switchable in the card |
+| `guides` | `[2.8]` + charge brake | guide lines with a fixed scale (volts); `false` = none |
+| `soc_estimate` | `true` | show the estimated module SOC (see below); `false` = off |
+| `minmax` | `off` | min/max per cell like the BYD-Logger: bar red up to the lowest value, yellow up to now, green up to the highest value; `today` (since midnight), `24h`; also switchable in the scale menu (there also "since reset"); applies in the detail view too |
+| `info` | `true` | "Battery info" button at the top right: all values like the BMS table of the BYD-Logger, one column per tower, modules per tower; `false` = off |
+| `retrofit` | `true` | "Add a module …" button in the "Battery info" window: shows whether the battery is in the BYD window for a new module (25–35 %); with the Fronius helpers also "bring to target and hold" (admins). `false` = off, `{ control: false }` = without the control part; other helpers with `{ hold, flag, marker, until, target, before, mode }` |
+| `history` | `true` | "History & report …" button in the "Battery info" window: modules at the lowest SOC of each day (from the daily archive) and a condition report as an HTML file; `false` = off |
+| `bmslog` | automatic | "BMS log" button at the top right (battery event log, see 8a); appears with the companion integration as soon as `sensor.akku_letzte_kalibrierung_bms` exists; `{ sensor }` for another name, `false` = off |
+| `balancing_style` | `dots` | balancing as a dot (`dots`) or a stripe in the bar (`bars`); also switchable in the card |
+| `power_positive` | `discharge` | sign of `sensor.byd_power`: `discharge` (+ = discharging, as byd_hvs delivers it) or `charge` |
+| `poll_options` / `poll_min` | 10…60 / 10 | choices in the admin button "Polling" (plus "Off"); sets the companion integration, not byd_hvs |
+| `replay` | `true` | "play back a day" bar; `false` hides it |
+| `history_days` | 10 | how many days the HA history keeps (`recorder: purge_keep_days`) – that is how far playback reaches without the archive |
+| `archive` | automatic | daily archive for older days – comes from the companion integration (only with authentication); without it or with `false` only the HA history |
+| `entities` | `sensor.<prefix>_…` | replace single key figures: `soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no` |
+| `modules` + `balancing` | automatic | single tower only, sensors by hand: list of the module sensors and the balancing sensor |
+| `towers` | automatic | several towers by hand: `[{ modules: […], balancing: … }, …]` |
 
-**Lesen der Karte**
+**Reading the card**
 
-- Balkenhöhe = Zellspannung, Farbe = Abweichung vom **Median aller Zellen** (grün normal, gelb ≥ 60 mV tiefer,
-  rot ≥ 120 mV tiefer, blau ≥ 60 mV höher). Gestrichelte Linie = Median.
-- Zellnamen: `M1.15` = Modul 1, Zelle 15; bei mehreren Türmen `T2.M1.15`. Zellnummern zählen je Turm –
-  genau wie `min_cell_no` und der Ausgleich der Integration.
-- Türkis = Zelle wird gerade ausgeglichen (Bitmaske des BMS; Zeichen 0 des Hex-Werts = Zellen 1–4).
-- Unter jedem Modulkopf: **Modulspannung** (Summe der Zellen) und **SOC vom BMS**. BYD liefert keinen SOC je
-  Modul, nur für den ganzen Akku bzw. je Turm. Dazu kommt ein **geschätzter Modul-SOC „≈“**: BMS-SOC +
-  (Modul-Ø − Median) ÷ Steigung der Ruhespannung – nur in Ruhe (mind. 10 min ohne Laden/Entladen) und nur
-  unter 10 % (≈ 6 mV je %) bzw. über 95 % (≈ 3 mV je %). Dazwischen ist die Ruhespannung von LFP so flach
-  (3,25–3,29 V zwischen 15 und 90 %), dass keine Schätzung möglich ist; die Karte nennt dann den Grund.
-- **Skala** (Knopf unten): Auto (zeigt kleinste Unterschiede), Tag (fest beim Abspielen), 3,00–3,50 V,
-  2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse;
-  oben und unten an den Balken stehen die Grenzen der Skala in Volt (keine Zellwerte).
-- Schwache Zellen zeigen sich vor allem bei **leerem Akku** (Ladestand < 10 %): Dort weicht eine Zelle mit
-  weniger Kapazität deutlich nach unten ab, bei vollem Akku kaum.
-- Modul antippen → Detailansicht: große Balken mit Spannungsachse, 24-h-Verlauf (Band aller Zellen,
-  schwächste/beobachtete/gewählte Zelle, Ladestand), Zeitschieber, Zellraster, Temperaturen; ‹ › und Pfeiltasten
-  wechseln das Modul. Bei mehreren Türmen bezieht sich die Detailansicht auf den Median des jeweiligen Turms.
-- **Tag abspielen**: Leiste oben – Tag wählen (Heute, Vortage, Kalender) und abspielen. Karte, Kennzahlen,
-  Trend-Markierung und Detailfenster zeigen dann diesen Zeitpunkt; ein Punkt im Trend öffnet seinen Tag.
-  Darunter eine Tagesgrafik wie im BYD-Logger: Leistung (rot, − = Laden), Ladestand (grün) und Ausgleich (türkis) über
-  0–24 Uhr; Antippen oder Ziehen in der Grafik springt zu diesem Zeitpunkt.
-  Ohne Archiv reicht die Wiedergabe so weit zurück, wie der HA-Verlauf Daten hält (meist 10 Tage); ältere Tage
-  kommen aus dem Tagesarchiv (Schritt 7, braucht die Begleit-Integration).
-- **Akku-Info** (Knopf oben rechts): eine Tabelle wie die BMS-Ansicht des BYD-Loggers – Seriennummer, Typ, SOC, SOH,
-  Spannungen, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen, Energie, Wirkungsgrad, Ausgleich, Firmware,
-  Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
-  Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
-  per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum.
-- **Modul nachrüsten oder tauschen** (im Fenster „Akku-Info“): zeigt, ob der Akku im Fenster steht, das BYD für ein
-  neues Modul verlangt (25–35 %, Module ±5 %), wie weit noch zu entladen/laden ist, ob in Ruhe, wann zuletzt voll
-  geladen, und die Modulspannungen – auf Wunsch mit der gemessenen Spannung des neuen Moduls als Vergleich. Steuert nichts.
-- **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a und der Begleit-Integration): Ereignislog des Akkus in einem Fenster – oben letzte
-  SOC-Feinkalibrierung, letzter Fehler, Abweichung der Akku-Uhr, letzter Lesevorgang; darunter die Ereignisse nach
-  Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/30/90 Tage, alles).
-  Eintrag antippen zeigt die Rohbytes.
-- Admins sehen unten „⏱ Abfrage“: Abfrageintervall über die Begleit-Integration (Aus, 10–60 s); die Einstellungen von
-  byd_hvs bleiben unverändert. Die Integration kann nur **häufiger** abfragen als byd_hvs selbst (dessen Vorgabe sind
-  600 s); schneller als ~20 s geht es nicht, weil ein Auslesen ~9 s dauert. Ohne die Integration führt der Knopf zu
-  den Optionen von byd_hvs.
+- Bar height = cell voltage, colour = deviation from the **median of all cells** (green normal, yellow ≥ 60 mV lower,
+  red ≥ 120 mV lower, blue ≥ 60 mV higher). Dashed line = median.
+- Cell names: `M1.15` = module 1, cell 15; with several towers `T2.M1.15`. Cell numbers count per tower – exactly
+  like `min_cell_no` and the balancing of the integration.
+- Turquoise = cell is being balanced right now (bit mask of the BMS; character 0 of the hex value = cells 1–4).
+- Below each module header: **module voltage** (sum of the cells) and **SOC from the BMS**. BYD delivers no SOC per
+  module, only for the whole battery or per tower. In addition there is an **estimated module SOC "≈"**: BMS SOC +
+  (module average − median) ÷ slope of the rest voltage – only at rest (at least 10 min without charging/discharging)
+  and only below 10 % (≈ 6 mV per %) or above 95 % (≈ 3 mV per %). In between, the rest voltage of LFP is so flat
+  (3.25–3.29 V between 15 and 90 %) that no estimate is possible; the card then states the reason.
+- **Scale** (button at the bottom): Auto (shows the smallest differences), Day (fixed during playback), 3.00–3.50 V,
+  2.70–3.75 V or a custom range with a dual slider. With a fixed scale there are guide lines at 2.80 V and at the start
+  of the charge brake; the top and bottom of the bars show the scale limits in volts (not cell values).
+- Weak cells show up mainly with an **empty battery** (SOC < 10 %): there a cell with less capacity deviates clearly
+  downwards, with a full battery hardly at all.
+- Tap a module → detail view: large bars with a voltage axis, 24 h history (band of all cells, weakest/watched/selected
+  cell, SOC), time slider, cell grid, temperatures; ‹ › and the arrow keys switch modules. With several towers the
+  detail view refers to the median of the respective tower.
+- **Play back a day:** bar at the top – choose a day (today, previous days, calendar) and play it back. Card, key
+  figures, trend marker and detail window then show that moment; a point in the trend opens its day. Below it a day
+  chart like the BYD-Logger: power (red, − = charging), SOC (green) and balancing (turquoise) over 0–24 h; tapping or
+  dragging in the chart jumps to that moment. Without the archive, playback reaches back as far as the HA history keeps
+  data (usually 10 days); older days come from the daily archive (step 7, needs the companion integration).
+- **Battery info** (button at the top right): a table like the BMS view of the BYD-Logger – serial number, type, SOC,
+  SOH, voltages, current, power, Umin/Umax with cell, Uav/Udiff, temperatures, energy, efficiency, balancing, firmware,
+  status; with several towers one column per tower plus "Total". Below it the modules (up to 8 per tower) with U,
+  Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC (only where the voltage is meaningful); with several
+  towers via tabs. "Copy as text" puts everything on the clipboard, e.g. for a forum.
+- **Add or replace a module** (in the "Battery info" window): shows whether the battery is in the window BYD requires
+  for a new module (25–35 %, modules within 5 %), how far there is still to discharge/charge, whether it is at rest,
+  when it was last fully charged, and the module voltages – optionally with the measured voltage of the new module for
+  comparison. With a Fronius GEN24 (charge & hold + charge block, step 8) additionally **"bring to target and hold"**:
+  bring the battery to the target and hold it there until the installation – from below via the backup reserve, from
+  above via a charge block (Modbus; if HA fails it stays in place – untested, test it first).
+- **History & report** (in the "Battery info" window): for every day, the distance of each module from its tower's
+  median at the lowest SOC of the day – average of the module cells and its lowest cell; there weak modules and cells
+  show. Line chart per module (30/90/365 days, all) with a table start → latest → change. A new or replaced module
+  should catch up with the others. **Condition report:** one HTML file with current values, modules, these charts, the
+  last 21 days as a table, the trend of the weakest cell and the BMS log summary – open it in the browser and print it
+  as PDF for your installer or BYD; also "copy as text". Needs the daily archive (step 7).
+- **BMS log** (button at the top right, only with step 8a and the companion integration): the battery's event log in a
+  window – at the top the last SOC fine calibration, last error, deviation of the battery clock, last read; below it the
+  events by day, filterable (calibration, charge/discharge, balancing, errors, system) and by period (7/30/90 days, all).
+  Tap an entry to see the raw bytes.
+- Admins see "⏱ Polling" at the bottom: polling interval via the companion integration (off, 10–60 s); the byd_hvs
+  settings stay unchanged. The integration can only poll **more often** than byd_hvs itself (its default is 600 s);
+  faster than ~20 s does not work because one read takes ~9 s. Without the integration the button leads to the byd_hvs
+  options.
 
-## 4. Kennzahl-Sensoren
+## 4. Key-figure sensors
 
-Vier Template-Sensoren über **alle Zellen aller Türme**:
+Four template sensors over **all cells of all towers**:
 
-| Sensor | Einheit | Bedeutung |
+| Sensor | Unit | Meaning |
 |---|---|---|
-| `sensor.akku_zellen_spreizung` | mV | höchste − tiefste Zelle |
-| `sensor.akku_schwachste_zelle_abweichung` | mV | tiefste Zelle − Median (negativ) – für den Trend in der Karte |
-| `sensor.akku_tiefste_zellspannung` | V | tiefste Zellspannung |
-| `sensor.akku_hochste_zellspannung` | V | höchste Zellspannung – für die Lade-Bremse (Schritt 8) |
+| `sensor.akku_zellen_spreizung` | mV | highest − lowest cell |
+| `sensor.akku_schwachste_zelle_abweichung` | mV | lowest cell − median (negative) – for the trend in the card |
+| `sensor.akku_tiefste_zellspannung` | V | lowest cell voltage |
+| `sensor.akku_hochste_zellspannung` | V | highest cell voltage – for the charge brake (step 8) |
 
-Entweder **als Paket** (`helfer/byd_akku_zellen.yaml` nach `/config/packages/`, Anleitung in der Datei) oder
-**über die Oberfläche** als Template-Helfer (`helfer/UI-Helfer.md`). Türme und Module kommen aus
-`sensor.byd_towers` / `sensor.byd_modules` – nichts anzupassen.
+Either **as a package** (`helfer/byd_akku_zellen.yaml` to `/config/packages/`, instructions in the file) or **via the
+UI** as template helpers (`helfer/UI-Helfer.md`). Towers and modules come from `sensor.byd_towers` /
+`sensor.byd_modules` – nothing to adapt.
 
-## 5. Warnung (Blueprint)
+## 5. Alert (blueprint)
 
-`blueprints/automation/byd_akku_zellwarnung.yaml` importieren (Einstellungen → Automationen → Blueprints →
-Blueprint importieren, URL der Datei im Repository) und daraus eine Automation erstellen.
+Import `blueprints/automation/byd_akku_zellwarnung.yaml` (Settings → Automations → Blueprints → Import blueprint, URL
+of the file in the repository) and create an automation from it.
 
-Vorgaben: Zelle < 2,80 V für 1 min, Spreizung > 350 mV für 10 min, BMS-Fehler für 2 min; höchstens alle 6 h
-(Fehler immer). Ohne weitere Einstellung erscheint eine Meldung in der Seitenleiste. Push aufs Handy:
-unter „Aktionen beim Auslösen“ z. B.
+Defaults: cell < 2.80 V for 1 min, spread > 350 mV for 10 min, BMS error for 2 min; at most every 6 h (errors always).
+Without further settings a notification appears in the sidebar. Push to the phone: under "Actions when triggered" e.g.
 
 ```yaml
-- action: notify.mobile_app_mein_handy
+- action: notify.mobile_app_my_phone
   data:
     title: "{{ title }}"
     message: "{{ message }}"
@@ -235,161 +245,176 @@ unter „Aktionen beim Auslösen“ z. B.
       url: "{{ url }}"
 ```
 
-Beispieltext: *„Zellen-Spreizung 380 mV, schwächste Zelle M1.15 (−170 mV zum Median).“*
+Example text (German): *„Zellen-Spreizung 380 mV, schwächste Zelle M1.15 (−170 mV zum Median).“*
 
-Zur Schwelle: Unter Last am Entladeende ist die Spreizung kurzzeitig deutlich größer als in Ruhe. Bei einem
-HVS mit gealterter Zelle hätten 250 mV in einem Monat 10 Meldungen ausgelöst, 350 mV keine.
+On the threshold: under load at the end of discharge the spread is briefly much larger than at rest. On an HVS with an
+aged cell, 250 mV would have triggered 10 notifications in one month, 350 mV none.
 
-## 6. Vergangenheit aus dem BYD-Logger übernehmen (optional)
+## 6. Take over the past from the BYD-Logger (optional)
 
-Wer den **BYD-Logger mit Ladeleistungsbegrenzung** nutzt, hat Tageslogs wie `20260125_BYD_BMS1.log`
-(bei mehreren Türmen zusätzlich `_BMS2.log`, `_BMS3.log`). `importer/byd_log_import.py` rechnet daraus
-Stundenwerte (Mittel/Min/Max) für die drei Sensoren aus Schritt 4 und schreibt sie in die Langzeitstatistik –
-damit hat der Trend in der Karte sofort Monate an Daten.
+If you use the **BYD-Logger mit Ladeleistungsbegrenzung**, you have day logs like `20260125_BYD_BMS1.log` (with
+several towers also `_BMS2.log`, `_BMS3.log`). `importer/byd_log_import.py` computes hourly values (mean/min/max) for
+the three sensors from step 4 and writes them into the long-term statistics – so the trend in the card has months of
+data right away.
 
-Voraussetzungen: Python 3.9+ (nur Standardbibliothek; unter Windows evtl. `pip install tzdata`), die drei
-Sensoren laufen seit mindestens einer vollen Stunde, ein **langlebiges Zugriffstoken** (Profil → Sicherheit)
-in einer Datei oder in der Umgebungsvariablen `HA_TOKEN`.
+Requirements: Python 3.9+ (standard library only; on Windows possibly `pip install tzdata`), the three sensors have
+been running for at least one full hour, a **long-lived access token** (Profile → Security) in a file or in the
+environment variable `HA_TOKEN`.
 
 ```bash
-# 1. Probelauf – schreibt nichts, zeigt was passieren würde
+# 1. dry run – writes nothing, shows what would happen
 python3 byd_log_import.py --logs "C:\BYD-Logger\Log" --url http://homeassistant.local:8123 --token-file ha_token.txt
-# 2. übernehmen
+# 2. apply
 python3 byd_log_import.py --logs "C:\BYD-Logger\Log" --url http://homeassistant.local:8123 --token-file ha_token.txt --apply
 ```
 
-Sicherheit:
-- Ohne `--apply` wird **nichts** geschrieben.
-- Importiert werden nur Stunden **vor dem Anlegen des Sensors** (Zeitpunkt aus der Entitäten-Registry) –
-  was Home Assistant selbst aufgezeichnet hat, bleibt unberührt.
-- Stunden, die es schon gibt (z. B. vom letzten Lauf), werden übersprungen; ein zweiter Lauf ändert also nichts.
-  `--overwrite` ersetzt sie (nur vor dem Anlegen des Sensors).
-- Die doppelte Stunde beim Zurückstellen der Uhr (Log springt von 02:59 auf 02:00) wird richtig getrennt.
-- Bei mehreren Türmen werden die BMS-Logs zeitlich zusammengeführt (±15 s); fehlt an einem Tag das Log
-  eines Turms, wird der Tag ausgelassen.
+Safety:
+- Without `--apply` **nothing** is written.
+- Only hours **before the sensor was created** (time from the entity registry) are imported – what Home Assistant
+  recorded itself stays untouched.
+- Hours that already exist (e.g. from the last run) are skipped; a second run therefore changes nothing. `--overwrite`
+  replaces them (only before the sensor was created).
+- The double hour when the clocks go back (log jumps from 02:59 to 02:00) is separated correctly.
+- With several towers the BMS logs are merged by time (±15 s); if a tower's log is missing on a day, the day is
+  skipped.
 
-Weitere Schalter: `--von/--bis` (Tage), `--bms 1,2` (nur diese Türme), `--tz` (Zeitzone der Log-Zeiten,
-Vorgabe = Zeitzone von HA), `--spread/--weak/--lowest` (andere Sensor-IDs, leer = auslassen),
-`--min-samples` (Messungen je Stunde, Vorgabe 30), `--offline --export datei.json` (nur rechnen, ohne HA),
-`--archiv ORDNER` (zusätzlich das Tagesarchiv für „Tag abspielen“ schreiben – danach nach
-`/config/byd_hvs_logger/archiv/` kopieren; Tage, die schon HA-Daten haben, bleiben unverändert).
+More switches: `--von/--bis` (days), `--bms 1,2` (only these towers), `--tz` (time zone of the log times, default = time
+zone of HA), `--spread/--weak/--lowest` (other sensor IDs, empty = leave out), `--min-samples` (measurements per hour,
+default 30), `--offline --export file.json` (only compute, without HA), `--archiv FOLDER` (also write the daily archive
+for "play back a day" – then copy it to `/config/byd_hvs_logger/archiv/`; days that already have HA data stay
+unchanged).
 
-## 7. Tagesarchiv für „Tag abspielen“ (optional)
+## 7. Daily archive for "play back a day" (optional)
 
-Der HA-Verlauf hält meist nur 10 Tage. Damit man auch ältere Tage abspielen kann, sichert
-`archiv/akku_archiv.py` jede Nacht um 00:20 den Vortag aus der HA-Datenbank (nur lesend) nach
-`/config/byd_hvs_logger/archiv/` – rund 0,8 MB je Tag und Turm. Einbau steht in `archiv/akku_archiv_paket.yaml`
-(Skript nach `/config/scripts/`, Paketdatei nach `/config/packages/`, HA neu starten). Türme, Module und
-Zeitzone werden erkannt. Voraussetzung: Standard-Datenbank SQLite und die **Begleit-Integration** (Schritt 2) – sie
-liefert das Archiv mit Anmeldung an die Karte.
+The HA history usually keeps only 10 days. So that older days can be played back too, `archiv/akku_archiv.py` saves
+the previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/` every night at 00:20 – about
+0.8 MB per day and tower. Installation is described in `archiv/akku_archiv_paket.yaml` (script to `/config/scripts/`,
+package file to `/config/packages/`, restart HA). Towers, modules and time zone are detected. Requirements: the default
+SQLite database and the **companion integration** (step 2) – it delivers the archive to the card with authentication.
 
-Wer ein älteres Archiv unter `/config/www/akku-archiv/` hat: nach `/config/byd_hvs_logger/archiv/` verschieben.
+If you have an older archive under `/config/www/akku-archiv/`: move it to `/config/byd_hvs_logger/archiv/`.
 
-Für die Zeit vor HA: `byd_log_import.py --archiv` (Schritt 6) macht dasselbe aus den Logger-Tageslogs.
+For the time before HA: `byd_log_import.py --archiv` (step 6) does the same from the logger's day logs.
 
-## 8. Fronius GEN24: Akku-Steuerung, Laden & Halten und Lade-Bremse (optional)
+From version 1.1.0 the script also writes a small figure per module into `index.json` for every day (at the lowest
+SOC of the day: average and lowest cell of each module vs the tower median) – that is what "History & report" shows.
+Older archive days are filled in automatically, up to 25 s per run.
 
-Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_modbus**. Anleitung in
+## 8. Fronius GEN24: battery control, charge & hold, charge block, full charge and charge brake (optional)
+
+Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_modbus**. Instructions (German) in
 [`fronius-gen24/README.md`](fronius-gen24/README.md):
-- **Akku-Steuerung** (`custom:akku-steuerung-card` + Blueprint `fronius_akku_steuerung.yaml`): Laden aus dem Netz
-  mit Leistung, Ziel-Ladestand und Höchstdauer; endet selbst und stellt auf Automatik zurück. Leistungen auch in C
-  („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität).
-- **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, optional): Akku auf das Ziel laden und bis zu einer
-  Uhrzeit halten – z. B. wenn der Netzbetreiber eine Abschaltung ankündigt. Gehalten wird über die Notstromreserve
-  des Wechselrichters: Am Netz entlädt sich der Akku nicht darunter, bei einem Stromausfall gibt der Wechselrichter
-  ihn selbst frei – auch ohne Home Assistant (dafür ist die Reserve da). Danach stellt die Automation die alte
-  Reserve wieder her. Braucht eingerichteten Notstrom und fronius_modbus mit Web-Zugang; vor dem Ernstfall testen
-  (Anleitung in der Fronius-Datei).
+- **Battery control** (`custom:akku-steuerung-card` + blueprint `fronius_akku_steuerung.yaml`): charge from the grid
+  with power, target SOC and maximum duration; ends by itself and switches back to automatic. Powers also in C
+  ("2.2 kW (0.17 C)", relative to the nominal capacity).
+- **Charge & hold** (blueprint `fronius_akku_laden_halten.yaml`, optional): charge the battery to the target and hold it
+  until a given time – e.g. when the grid operator announces a shutdown. It is held via the inverter's backup reserve:
+  on the grid the battery does not discharge below it, in a power outage the inverter releases it by itself – even
+  without Home Assistant (that is what the reserve is for). Afterwards the automation restores the old reserve. Needs
+  backup power set up and fronius_modbus with web access; test before you rely on it (instructions in the Fronius
+  file).
 
-  <img src="docs/bilder/de/08-laden-halten-starten.png" width="420" alt="Laden & Halten starten">
-- **Lade-Bremse** (Blueprint `fronius_akku_lade_bremse.yaml`): erreicht die höchste Zelle beim Laden den
-  Startwert (z. B. 3,45 V), senkt HA die PV-Ladeleistung in 20-%-Schritten, nie unter eine Mindestleistung – wie
-  die Ladeleistungsbegrenzung des BYD-Loggers. Erst mit „Nur beobachten“ testen.
-- **Kalibrierhilfe** (Teil der Lade-Bremse, Blueprint `fronius_akku_kalibrierhilfe.yaml`, optional): begrenzt nachts
-  bei niedrigem Ladestand das Entladen auf wenige hundert Watt, damit das BMS seine **SOC-Feinkalibrierung**
-  („SOC calibration fine“) machen kann, und merkt sich den letzten vollständigen Durchgang. Sie begünstigt die
-  Kalibrierung, erzwingen lässt sie sich nicht, und ob sie stattfand, zeigt nur das BMS-Log – Einzelheiten und Grenzen
-  in der Fronius-Anleitung.
+  <img src="docs/bilder/en/08-start-charge-hold.png" width="420" alt="Start charge & hold">
+- **Charge block** (blueprint `fronius_akku_ladesperre.yaml`, optional, needs charge & hold): additionally blocks
+  charging while holding (`block_charging`), so the battery stays at 25–35 % for adding a module. Started from the
+  battery cells card ("Add a module …"). Unlike the reserve it is a Modbus block: if Home Assistant fails, charging
+  stays blocked. Not yet tested on a real system.
+- **Full-charge guard** (blueprint `fronius_akku_vollladen.yaml`, optional): the BMS SOC is most accurate after a full
+  charge. If the battery has not been full for longer than set (default 14 days), it reminds you ("remind") or charges
+  it from the grid to 100 % at night ("active") – at low power, with a final power once the highest cell gets high and
+  a cut-off above 3.65 V; target, power and duration of the battery control are restored afterwards. Section "Full
+  charge" in the battery control card.
+- **Charge brake** (blueprint `fronius_akku_lade_bremse.yaml`): when the highest cell reaches the start value while
+  charging (e.g. 3.45 V), HA lowers the PV charging power in 20 % steps, never below a minimum power – like the charging
+  power limitation of the BYD-Logger. Test with "observe only" first.
+- **Calibration aid** (part of the charge brake, blueprint `fronius_akku_kalibrierhilfe.yaml`, optional): at night with
+  a low SOC it limits discharging to a few hundred watts so the BMS can do its **SOC fine calibration** ("SOC
+  calibration fine"), and remembers the last complete run. It favours the calibration, it cannot force it, and whether
+  it happened only the BMS log shows – details and limits in the Fronius guide.
 
-## 8a. BMS-Ereignislog in eine Datenbank (optional)
+## 8a. BMS event log into a database (optional)
 
-Das BMS führt ein eigenes Ereignislog: Laden/Entladen Start/Stopp, Zellausgleich, SOC-Kalibrierungen, Uhr stellen,
-Fehler. `bmslog/byd_bmslog.py` schreibt es in eine SQLite-Datenbank (Standard `/config/byd_bmslog.db`) – **direkt aus
-dem Akku** (wie BYD Be Connect, Port 8080) oder aus einem Export `bmslog.xls` des BYD-Loggers. Doppelte Einträge
-werden erkannt; Exporte und direktes Lesen lassen sich mischen.
+**With the companion integration 0.2.0 or later, it reads the event log itself** (address from byd_hvs, same logic as the
+script below, option "Read BMS log by: Integration") and provides the sensor "BMS last calibration" – then nothing of
+this section needs to be set up. The script remains for setups without the integration, for importing BYD-Logger
+exports and for reading the whole history once.
+
+The BMS keeps its own event log: charge/discharge start/stop, cell balancing, SOC calibrations, clock setting, errors.
+`bmslog/byd_bmslog.py` writes it into an SQLite database (default `/config/byd_bmslog.db`) – **directly from the
+battery** (like BYD Be Connect, port 8080) or from a `bmslog.xls` export of the BYD-Logger. Duplicate entries are
+detected; exports and direct reading can be mixed.
 
 ```bash
-python3 byd_bmslog.py read --host 192.168.1.50   # direkt aus dem Akku (Turm 1; mehrere Türme: --units 1,2,3)
-python3 byd_bmslog.py import bmslog.xls          # Export einlesen (beliebig oft, auch ältere Exporte)
-python3 byd_bmslog.py info                       # Zeitraum, Ereignisarten, letzte SOC-Feinkalibrierungen
-python3 byd_bmslog.py ha                         # eine Zeile JSON für den Sensor
-python3 byd_bmslog.py export                     # Ereignisliste für den Knopf „BMS-Log“ der Akku-Zellen-Karte
+python3 byd_bmslog.py read --host 192.168.1.50   # directly from the battery (tower 1; several towers: --units 1,2,3)
+python3 byd_bmslog.py import bmslog.xls          # read an export (as often as you like, older exports too)
+python3 byd_bmslog.py info                       # period, event types, last SOC fine calibrations
+python3 byd_bmslog.py ha                         # one line of JSON for the sensor
+python3 byd_bmslog.py export                     # event list for the "BMS log" button of the battery cells card
 ```
 
-- **Wie oft:** Mit der Begleit-Integration im eingestellten Abstand (Auswahl „BMS-Log lesen“: aus, 2, 3, 6, 12, 24 h;
-  Standard **3 h**) – im BMS-Log-Fenster stehen der nächste Lesevorgang und für Admins „Jetzt lesen“. Kürzer als 2 h
-  bringt meist nichts: Der Akku beginnt erst nach ~1,5 h Ruhe wieder bei den neuesten Einträgen. Ohne die Integration
-  liest die Automation des Pakets täglich um 20:00.
-- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest je Lauf höchstens 500 Einträge und liefert
-  `sensor.akku_letzte_kalibrierung_bms` – Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS, als Attribute SOC
-  vorher/nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler, Versatz der Akku-Uhr,
-  Ergebnis des letzten Laufs. Einbau steht in der Datei.
-- **Ansehen:** Knopf „BMS-Log“ in der Akku-Zellen-Karte (braucht die **Begleit-Integration**, Schritt 2). Dafür schreibt
-  das Skript (Option `--json-out`, im Paket schon gesetzt) stündlich und nach jedem Lesen
-  `/config/byd_hvs_logger/bmslog/ereignisse.json`: alle Ereignisse der letzten 90 Tage, dazu Feinkalibrierungen, Fehler,
-  Ein/Aus und Firmware aus dem ganzen Log (~0,5 MB). Die Integration gibt sie nur mit Anmeldung an die Karte. Von Hand:
-  `byd_bmslog.py export --days 90`. Eine ältere Liste unter `/config/www/byd-bmslog/` kann weg.
-- **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
-  dabei nicht. Passend dazu: Kalibrierhilfe (Schritt 8).
-- **BMS schonen:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit; nach einer
-  längeren Pause (beobachtet: ~1,5 h ohne Anfrage) oder ~2 Minuten nach dem Ende des Logs beginnt es wieder bei den
-  neuesten. Das Log reicht bis zur Inbetriebnahme zurück (gemessen: ~3000 Seiten nach gut vier Jahren). Ein täglicher
-  Lauf liest darum nur, bis Bekanntes kommt (meist 1–3 Seiten, höchstens 25). Den ganzen Verlauf
-  einmalig: `byd_bmslog.py read --host … --pages 5000` (mit Häppchen viele Stunden).
-- **byd_hvs wird nicht gestört:** Solange das Skript verbunden ist, kommt byd_hvs nicht an den Akku. Es liest deshalb in
-  Häppchen (10 Seiten, dann 90 s Pause).
-- **Uhr:** Die Zeiten im Log kommen von der Uhr des Akkus (UTC). Stellt sie niemand nach, driftet sie (bei der
-  Entwicklung gemessen: 26 Minuten vor, ~14 s pro Tag). Beim direkten Lesen wird der Versatz gemessen und bei
-  Einträgen der letzten 7 Tage herausgerechnet; gespeichert werden Original- und korrigierte Zeit.
-- Entschlüsselt werden nur geprüfte Felder: bei Laden/Entladen, Timing, Kalibrierungen, Vorladung und Fehlern SOC,
-  SoH bzw. Ziel-SOC, Spannungen, Strom, höchste/tiefste Zelle und Temperaturen. Die Rohbytes bleiben immer erhalten.
-- Ablauf des Lesens nach [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) und
+- **How often:** with the companion integration at the chosen interval (select "BMS log read": off, 2, 3, 6, 12, 24 h;
+  default **3 h**) – the BMS log window shows the next read and, for admins, "Read now". Shorter than 2 h rarely helps:
+  the battery only starts again at the newest entries after ~1.5 h of rest. Without the integration the package's
+  automation reads daily at 20:00.
+- **In Home Assistant:** `bmslog/bmslog_paket.yaml` reads at most 500 entries per run and provides
+  `sensor.akku_letzte_kalibrierung_bms` – time of the last SOC fine calibration according to the BMS, with attributes
+  SOC before/after, lowest cell, calibrations of the last 30 days, last error, offset of the battery clock, result of
+  the last run. Installation is described in the file.
+- **Viewing:** "BMS log" button in the battery cells card (needs the **companion integration**, step 2). For it the
+  script (option `--json-out`, already set in the package) writes `/config/byd_hvs_logger/bmslog/ereignisse.json`
+  hourly and after every read: all events of the last 90 days, plus fine calibrations, errors, on/off and firmware from
+  the whole log (~0.5 MB). The integration passes it to the card only with authentication. By hand:
+  `byd_bmslog.py export --days 90`. An older list under `/config/www/byd-bmslog/` can go.
+- **This is the only way to see whether the BMS calibrated** (event "SOC calibration fine") – the reported SOC does not
+  change when it does. Matching: calibration aid (step 8).
+- **Go easy on the BMS:** with every request the battery controller pages 20 entries further into the past; after a
+  longer pause (observed: ~1.5 h without requests) or ~2 minutes after the end of the log it starts again at the newest.
+  The log goes back to commissioning (measured: ~3000 pages after a good four years). A daily run therefore only reads
+  until known entries appear (usually 1–3 pages, at most 25). The whole history once:
+  `byd_bmslog.py read --host … --pages 5000` (in chunks, many hours).
+- **byd_hvs is not disturbed:** while the script is connected, byd_hvs cannot reach the battery. It therefore reads in
+  chunks (10 pages, then a 90 s pause).
+- **Clock:** the times in the log come from the battery clock (UTC). If nobody sets it, it drifts (measured during
+  development: 26 minutes ahead, ~14 s per day). When reading directly, the offset is measured and taken out for
+  entries of the last 7 days; original and corrected time are both stored.
+- Only verified fields are decoded: for charge/discharge, timing, calibrations, pre-charge and errors SOC, SoH or target
+  SOC, voltages, current, highest/lowest cell and temperatures. The raw bytes are always kept.
+- Reading procedure after [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) and
   [redpomodoro/byd_battery_box](https://github.com/redpomodoro/byd_battery_box).
 
-## 9. PV-Karten
+## 9. PV cards
 
-Statistik, MPPT-Heatmap und Sonnen-Vorschau brauchen keinen BYD-Akku, nur das Energie-Dashboard von HA.
-Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md).
+Statistics, MPPT heatmap and solar outlook need no BYD battery, only the HA energy dashboard. Configuration (German) in
+[`docs/pv-karten.md`](docs/pv-karten.md).
 
-## Sprachen
+## Languages
 
-Alle fünf Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
-Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch und Niederländisch**. Sie nehmen die Sprache von Home
-Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französisch. Festlegen je Karte mit
-`language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Unbekannte Sprachen → Deutsch.
+All five cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
+Croatian, Slovak and Dutch**. They take the language of Home Assistant (Profile → Language); in Belgium that means
+Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`,
+`nl`). Unknown languages → German.
 
-- Zahlen, Datum und Uhrzeit folgen den Einstellungen von Home Assistant.
-- Werte von Helfern, auf die Automationen prüfen („Automatik“, „Nur beobachten“ …), bleiben in HA deutsch;
-  übersetzt wird nur ihre Anzeige in der Karte. Logbuch-Einträge der Lade-Bremse und der Kalibrierhilfe schreibt die Automation (deutsch).
-- Die Übersetzungen sind maschinell erstellt und noch nicht von Muttersprachlern geprüft – Verbesserungen gern als
-  Issue oder Pull Request (Texte in `i18n/<karte>.i18n.json`).
-- Blueprints, Importer, Archiv-Skript und dieses README sind (noch) nur deutsch; die
-  [Schritt-für-Schritt-Anleitung](docs/anleitung.md) gibt es auch auf [Englisch](docs/guide.md).
+- Numbers, date and time follow the Home Assistant settings.
+- Helper values that automations check ("Automatik", "Nur beobachten" …) stay German in HA; only their display in the
+  card is translated. Logbook entries of the charge brake and the calibration aid are written by the automation
+  (German).
+- The translations are machine-made and not yet checked by native speakers – improvements welcome as an issue or pull
+  request (texts in `i18n/<card>.i18n.json`).
 
-## Grenzen / getestet
+## Limits / tested
 
-- Getestet an einer HVS 12,8 kWh (1 Turm, 5 Module) mit byd_hvs 0.5.x und Home Assistant 2026.11.
-- HVM und 2–3 Türme: mit nachgebauten Zuständen der Integration getestet (Testseite), noch nicht an einer
-  echten Anlage. Rückmeldungen willkommen.
-- Log-Importer und Tagesarchiv mit mehreren Türmen: mit künstlich erzeugten Logs bzw. einer künstlichen
-  HA-Datenbank getestet, nicht mit echten.
-- Fronius-Teil: an einem Symo GEN24 10.0 Plus mit fronius_modbus entwickelt; Entladen ins Netz nimmt der
-  Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur).
-- LVS: sollte funktionieren, ungetestet.
-- `sensor.byd_power` ist bei byd_hvs beim Entladen positiv und beim Laden negativ (an einer HVS geprüft);
-  für andere Leistungssensoren `power_positive: charge` setzen.
+- Tested on an HVS 12.8 kWh (1 tower, 5 modules) with byd_hvs 0.5.x and Home Assistant 2026.11.
+- HVM and 2–3 towers: tested with re-created states of the integration (test page), not yet on a real system. Feedback
+  welcome.
+- Log importer and daily archive with several towers: tested with artificially generated logs and an artificial HA
+  database, not with real ones.
+- Fronius part: developed on a Symo GEN24 10.0 Plus with fronius_modbus; that inverter does not accept discharging to
+  the grid (setting in the inverter/installer).
+- LVS: should work, untested.
+- `sensor.byd_power` of byd_hvs is positive when discharging and negative when charging (checked on an HVS); for other
+  power sensors set `power_positive: charge`.
 
-## Lizenz
+## License
 
-MIT – © 2026 jdeixi, siehe [LICENSE](LICENSE). Ohne Gewähr: Steuerung und Lade-Bremse greifen in den
-Wechselrichter ein – auf eigene Verantwortung.
+MIT – © 2026 jdeixi, see [LICENSE](LICENSE). No warranty: battery control and charge brake act on the inverter – at
+your own risk.

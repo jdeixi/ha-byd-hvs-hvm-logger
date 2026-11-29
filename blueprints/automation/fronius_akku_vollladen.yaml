@@ -1,0 +1,528 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Vollladen-Wächter"
+  description: >-
+    Sorgt dafür, dass der Akku regelmäßig einmal voll wird. Der Ladestand des BMS ist nach einem Vollladen am
+    genauesten; BYD rechnet ihn sonst über den Strom mit, und er kann über Wochen abweichen. Im Sommer schafft das PV
+    von selbst – dann tut der Wächter nichts.
+
+
+    Merkt sich, wann der Ladestand des BMS zuletzt voll war (Helfer „Akku zuletzt voll“). Ist das länger her als
+    eingestellt (Standard 14 Tage – ein Erfahrungswert, BYD nennt keinen Abstand), dann zur Prüfzeit (Standard 01:00):
+    Stufe „Nur erinnern“ → Meldung. Stufe „Aktiv“ → aus dem Netz auf 100 % laden, über die Akku-Steuerung („Laden aus
+    Netz“ mit Ziel 100 %, eigener Leistung und Höchstdauer). Ziel, Leistung und Dauer werden vorher gemerkt und danach
+    zurückgestellt.
+
+
+    Zellschutz: Während „Laden aus Netz“ greift die Lade-Bremse nicht. Erreicht die höchste Zelle die Bremsspannung
+    (Standard 3,45 V), senkt der Wächter die Ladeleistung auf eine kleine Endleistung; über der Abbruchspannung
+    (Standard 3,65 V) beendet er das Laden. Er endet außerdem, sobald das BMS voll meldet, wenn die Akku-Steuerung von
+    sich aus endet (Ziel oder Höchstdauer) oder wenn jemand den Modus umstellt. Ein neuer Versuch frühestens nach
+    einigen Tagen (Standard 3), damit nicht jede Nacht aus dem Netz geladen wird, wenn es knapp nicht reicht.
+
+
+    Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Die Kalibrierhilfe
+    wünscht sich nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug.
+
+
+    Braucht: die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und die Helfer aus
+    fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
+    (helfer/byd_akku_zellen.yaml).
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stufe (Aus / Nur erinnern / Aktiv)
+          default: input_select.akku_vollladen
+          selector:
+            entity:
+              domain: input_select
+        days_entity:
+          name: Spätestens alle … Tage voll
+          default: input_number.akku_vollladen_tage
+          selector:
+            entity:
+              domain: input_number
+        last_entity:
+          name: Zuletzt voll (Datum und Uhrzeit)
+          description: Wird von dieser Automation geschrieben. Genau 00:00:00 heißt „noch nicht bekannt“.
+          default: input_datetime.akku_zuletzt_voll
+          selector:
+            entity:
+              domain: input_datetime
+        marker_entity:
+          name: Merker „Vollladen Eingriff“
+          description: Wird von dieser Automation geschrieben – an, solange sie selbst aus dem Netz lädt.
+          default: input_boolean.akku_vollladen_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        memo_entity:
+          name: Merker „Vollladen“ (Text)
+          description: Wird von dieser Automation geschrieben (Werte vor dem Laden, letzter Versuch).
+          default: input_text.akku_vollladen_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Akku-Modus der Akku-Steuerung
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        target_entity:
+          name: Ziel-Ladestand (%)
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        power_entity:
+          name: Ladeleistung der Akku-Steuerung (W)
+          description: Derselbe Helfer, den die Automation „Akku-Steuerung“ für „Laden aus Netz“ benutzt.
+          default: input_number.akku_ladeleistung
+          selector:
+            entity:
+              domain: input_number
+        duration_entity:
+          name: Höchstdauer der Akku-Steuerung (h)
+          default: input_number.akku_hochstdauer
+          selector:
+            entity:
+              domain: input_number
+        hold_entity:
+          name: Schalter „Laden & Halten“ (optional)
+          description: Läuft Laden & Halten, startet der Wächter nicht.
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: Ladestand des BMS (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        full_soc:
+          name: Voll ab Ladestand über (%)
+          description: byd_hvs meldet ganze Prozent – „über 99,5“ heißt 100 %.
+          default: 99.5
+          selector:
+            number:
+              min: 95
+              max: 100
+              step: 0.5
+              unit_of_measurement: "%"
+        cell_max_entity:
+          name: Höchste Zellspannung (V)
+          default: sensor.akku_hochste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        capacity_kwh:
+          name: Nennkapazität (kWh)
+          description: Nur für die Angabe in der Meldung, wie viel aus dem Netz geladen wird.
+          default: 12.8
+          selector:
+            number:
+              min: 2
+              max: 100
+              step: 0.1
+              unit_of_measurement: kWh
+    einstellungen:
+      name: Einstellungen und Meldung
+      icon: mdi:cog-outline
+      input:
+        check_time:
+          name: Prüfzeit
+          description: Zu dieser Uhrzeit wird geprüft und gegebenenfalls gestartet.
+          default: "01:00:00"
+          selector:
+            time: {}
+        charge_power:
+          name: Ladeleistung (W)
+          description: Eher klein wählen – während „Laden aus Netz“ greift die Lade-Bremse nicht.
+          default: 1500
+          selector:
+            number:
+              min: 300
+              max: 12800
+              step: 100
+              unit_of_measurement: W
+        taper_voltage:
+          name: Ab dieser höchsten Zelle Endleistung (V)
+          default: 3.45
+          selector:
+            number:
+              min: 3.35
+              max: 3.6
+              step: 0.005
+              unit_of_measurement: V
+        taper_power:
+          name: Endleistung (W)
+          description: Nicht kleiner als das Minimum des Leistungs-Helfers.
+          default: 500
+          selector:
+            number:
+              min: 100
+              max: 5000
+              step: 100
+              unit_of_measurement: W
+        cutoff_voltage:
+          name: Abbruch ab höchster Zelle (V)
+          description: Beim Vollladen steigt die höchste Zelle am Ende deutlich (gemessen bis ~3,66 V); das BMS schützt selbst.
+          default: 3.65
+          selector:
+            number:
+              min: 3.5
+              max: 3.7
+              step: 0.005
+              unit_of_measurement: V
+        max_hours:
+          name: Höchstdauer (h)
+          default: 10
+          selector:
+            number:
+              min: 1
+              max: 12
+              step: 0.5
+              unit_of_measurement: h
+        retry_days:
+          name: Neuer Versuch frühestens nach (Tage)
+          default: 3
+          selector:
+            number:
+              min: 1
+              max: 14
+              step: 1
+              unit_of_measurement: d
+        notify_actions:
+          name: Meldung
+          description: >-
+            Läuft bei Erinnerung, Start, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }} und {{ anlass }}
+            („erinnerung“, „start“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der Seitenleiste.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_vollladen
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+variables:
+  stage_entity: !input stage_entity
+  days_entity: !input days_entity
+  last_entity: !input last_entity
+  marker_entity: !input marker_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  target_entity: !input target_entity
+  power_entity: !input power_entity
+  duration_entity: !input duration_entity
+  hold_entity: !input hold_entity
+  soc_entity: !input soc_entity
+  cell_max_entity: !input cell_max_entity
+  capacity_kwh: !input capacity_kwh
+  charge_power: !input charge_power
+  taper_power: !input taper_power
+  cutoff_voltage: !input cutoff_voltage
+  max_hours: !input max_hours
+  retry_days: !input retry_days
+  full_soc: !input full_soc
+
+triggers:
+  - trigger: time
+    at: !input check_time
+    id: pruefen
+  - trigger: numeric_state
+    entity_id: !input soc_entity
+    above: !input full_soc
+    for:
+      minutes: 2
+    id: voll
+  - trigger: numeric_state
+    entity_id: !input cell_max_entity
+    above: !input taper_voltage
+    for:
+      minutes: 1
+    id: zelle
+  - trigger: numeric_state
+    entity_id: !input cell_max_entity
+    above: !input cutoff_voltage
+    for:
+      minutes: 1
+    id: grenze
+  - trigger: state
+    entity_id: !input mode_entity
+    not_to:
+      - unavailable
+      - unknown
+    id: modus
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/10"
+    id: takt
+
+conditions: []
+
+actions:
+  - variables:
+      stufe: "{{ states(stage_entity) }}"
+      eingriff: "{{ is_state(marker_entity, 'on') }}"
+      modus: "{{ states(mode_entity) }}"
+      soc: "{{ states(soc_entity) | float(-1) }}"
+      last_ts: >-
+        {{ 0 if (states(last_entity) | regex_search('00:00:00$')) else (state_attr(last_entity, 'timestamp') | float(0)) }}
+      tage: "{{ states(days_entity) | float(14) }}"
+      seit_tagen: "{{ ((now().timestamp() - last_ts) / 86400) | round(0) | int if last_ts > 0 else -1 }}"
+      faellig: "{{ last_ts > 0 and (now().timestamp() - last_ts) >= tage * 86400 }}"
+      memo: >-
+        {% set raw = states(memo_entity) %}{{ raw | from_json if raw.startswith('{') else {} }}
+      versuch_ts: "{{ memo.t | default(0) | float(0) }}"
+  - choose:
+      # ---------- voll: merken; läuft das Vollladen, beenden ----------
+      - conditions:
+          - condition: trigger
+            id: voll
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input last_entity
+            data:
+              timestamp: "{{ now().timestamp() | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and modus == 'Laden aus Netz' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input mode_entity
+                data:
+                  option: Automatik
+
+      # ---------- höchste Zelle hoch: auf Endleistung senken ----------
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'zelle' and eingriff and modus == 'Laden aus Netz'
+                 and states(power_entity) | float(0) > taper_power }}
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: !input power_entity
+            data:
+              value: "{{ [taper_power, state_attr(power_entity, 'min') | float(0)] | max }}"
+          - action: logbook.log
+            data:
+              name: Akku Vollladen
+              entity_id: !input stage_entity
+              message: "höchste Zelle {{ states(cell_max_entity) }} V – Ladeleistung auf {{ taper_power | int }} W gesenkt"
+
+      # ---------- höchste Zelle über der Abbruchspannung: beenden ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.id == 'grenze' and eingriff and modus == 'Laden aus Netz' }}"
+        sequence:
+          - action: logbook.log
+            data:
+              name: Akku Vollladen
+              entity_id: !input stage_entity
+              message: "beendet: höchste Zelle {{ states(cell_max_entity) }} V über {{ cutoff_voltage }} V"
+          - action: input_select.select_option
+            target:
+              entity_id: !input mode_entity
+            data:
+              option: Automatik
+
+      # ---------- Laden ist vorbei (gleich warum): Werte zurück, Merker aus, melden ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ eingriff and modus != 'Laden aus Netz' and trigger.id in ['modus', 'start', 'takt'] }}"
+        sequence:
+          - variables:
+              # voll laut BMS (schon gemerkt oder gerade jetzt – die Akku-Steuerung endet evtl. vor den 2 min des Auslösers)
+              erreicht: "{{ (last_ts > 0 and last_ts >= versuch_ts - 60) or soc > full_soc }}"
+          - if:
+              - condition: template
+                value_template: "{{ soc > full_soc and not (last_ts >= versuch_ts - 60) }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input last_entity
+                data:
+                  timestamp: "{{ now().timestamp() | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ memo.z is defined and states(target_entity) | float(-1) == 100 }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: "{{ memo.z }}"
+                continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ memo.p is defined and states(power_entity) | float(-1) in [charge_power | float, taper_power | float, [taper_power, state_attr(power_entity, 'min') | float(0)] | max | float] }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input power_entity
+                data:
+                  value: "{{ memo.p }}"
+                continue_on_error: true
+          - if:
+              - condition: template
+                value_template: "{{ memo.d is defined and states(duration_entity) | float(-1) == max_hours | float }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input duration_entity
+                data:
+                  value: "{{ memo.d }}"
+                continue_on_error: true
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'t': versuch_ts | int} | to_json }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input marker_entity
+          - variables:
+              anlass: ende
+              title: Akku – Vollladen beendet
+              message: >-
+                {% if erreicht %}Der Akku ist voll ({{ states(soc_entity) }} %). Der Ladestand des BMS ist jetzt am genauesten.
+                {%- else %}Beendet ohne 100 % (Ladestand {{ states(soc_entity) }} %, höchste Zelle {{ states(cell_max_entity) }} V).
+                Neuer Versuch frühestens in {{ retry_days | int }} Tagen.{% endif %}
+                Ziel, Leistung und Höchstdauer der Akku-Steuerung sind wieder wie vorher.
+          - choose: []
+            default: !input notify_actions
+
+      # ---------- Neustart: „zuletzt voll“ noch unbekannt → ab jetzt zählen ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.id == 'start' and last_ts == 0 }}"
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input last_entity
+            data:
+              timestamp: "{{ now().timestamp() | int }}"
+
+      # ---------- Prüfzeit ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.id == 'pruefen' and faellig and stufe in ['Nur erinnern', 'Aktiv'] }}"
+        sequence:
+          - choose:
+              # nur erinnern
+              - conditions:
+                  - condition: template
+                    value_template: "{{ stufe == 'Nur erinnern' }}"
+                sequence:
+                  - variables:
+                      anlass: erinnerung
+                      title: Akku – bitte einmal voll laden
+                      message: >-
+                        Der Akku war seit {{ seit_tagen }} Tagen nicht voll (eingestellt: alle {{ tage | int }} Tage).
+                        Einmal auf 100 % laden – dann stimmt der Ladestand des BMS wieder am besten. Das geht mit der
+                        Akku-Steuerung („Laden aus Netz“, Ziel 100 %) oder automatisch mit der Stufe „Aktiv“.
+                  - choose: []
+                    default: !input notify_actions
+              # aktiv, aber gerade nicht möglich
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ eingriff or modus != 'Automatik' or is_state(hold_entity, 'on')
+                         or (versuch_ts > 0 and now().timestamp() - versuch_ts < retry_days * 86400) }}
+                sequence:
+                  - action: logbook.log
+                    data:
+                      name: Akku Vollladen
+                      entity_id: !input stage_entity
+                      message: >-
+                        fällig (seit {{ seit_tagen }} Tagen nicht voll), heute nicht gestartet:
+                        {{ 'läuft schon' if eingriff else 'Akku-Modus „' ~ modus ~ '“' if modus != 'Automatik'
+                           else 'Laden & Halten läuft' if is_state(hold_entity, 'on') else 'letzter Versuch vor weniger als ' ~ (retry_days | int) ~ ' Tagen' }}
+            # aktiv: starten
+            default:
+              - variables:
+                  p_soll: >-
+                    {{ [[charge_power, state_attr(power_entity, 'max') | float(99999)] | min, state_attr(power_entity, 'min') | float(0)] | max }}
+                  d_soll: >-
+                    {{ [[max_hours, state_attr(duration_entity, 'max') | float(99)] | min, state_attr(duration_entity, 'min') | float(0)] | max }}
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: >-
+                    {{ {'z': states(target_entity) | float(80), 'p': states(power_entity) | float(2000),
+                        'd': states(duration_entity) | float(2), 't': now().timestamp() | int} | to_json }}
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: 100
+              - action: input_number.set_value
+                target:
+                  entity_id: !input power_entity
+                data:
+                  value: "{{ p_soll }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input duration_entity
+                data:
+                  value: "{{ d_soll }}"
+              # erst weiter, wenn HA die Werte zeigt
+              - wait_template: >-
+                  {{ states(target_entity) | float(0) == 100 and states(power_entity) | float(0) == p_soll | float
+                     and states(duration_entity) | float(0) == d_soll | float }}
+                timeout: "00:00:30"
+                continue_on_timeout: true
+              - if:
+                  - condition: template
+                    value_template: "{{ not wait.completed }}"
+                then:
+                  - variables:
+                      anlass: fehler
+                      title: Akku – Vollladen nicht gestartet
+                      message: "Ziel, Leistung oder Höchstdauer der Akku-Steuerung ließen sich nicht einstellen – nichts gestartet."
+                  - choose: []
+                    default: !input notify_actions
+                  - stop: Werte nicht übernommen
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input marker_entity
+              - action: input_select.select_option
+                target:
+                  entity_id: !input mode_entity
+                data:
+                  option: Laden aus Netz
+              - variables:
+                  anlass: start
+                  title: Akku – Vollladen
+                  message: >-
+                    Der Akku war seit {{ seit_tagen }} Tagen nicht voll. Lädt jetzt aus dem Netz auf 100 % –
+                    {% if soc >= 0 %}etwa {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh, {% endif %}mit
+                    {{ p_soll | int }} W, höchstens {{ d_soll }} h. Ab {{ taper_power | int }} W Endleistung, sobald die
+                    höchste Zelle hoch steigt.
+              - choose: []
+                default: !input notify_actions

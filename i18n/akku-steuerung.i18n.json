@@ -89,7 +89,24 @@
   "hold.warn_until": "„Halten bis“ muss in der Zukunft liegen.",
   "hold.chip": "Halten",
   "hold.then": " · danach halten bis {until}",
-  "hold.st_noraise": "an, aber die Notstromreserve steht nur auf {r} – der Akku wird nicht gehalten (Meldung beachten, neuer Versuch alle 15 min)"
+  "hold.st_noraise": "an, aber die Notstromreserve steht nur auf {r} – der Akku wird nicht gehalten (Meldung beachten, neuer Versuch alle 15 min)",
+  "hold.block_on": "Laden gesperrt (Modul nachrüsten)",
+  "hold.block_wait": "Ladesperre folgt (Modul nachrüsten)",
+  "hold.st_hold_block": "hält {r} bis {until} · Laden gesperrt (Modul nachrüsten) · bei Stromausfall gibt der Wechselrichter nur das Entladen frei",
+  "stage.Nur erinnern": "Erinnern",
+  "full.title": "Vollladen",
+  "full.confirm": "Aktiv: War der Akku {n} Tage nicht voll, lädt ihn Home Assistant nachts aus dem Netz auf 100 % – bis zu {kwh} kWh Netzstrom je Ladung, mit kleiner Leistung und Endleistung ab hoher Zellspannung (Einstellungen in der Automation „Vollladen-Wächter“).",
+  "full.st_run": "lädt gerade aus dem Netz auf 100 % (Vollladen-Wächter)",
+  "full.st_unknown": "zuletzt voll: noch nicht bekannt – zählt ab jetzt",
+  "full.st_ok": "zuletzt voll {ago} ({date}) · fällig ab {due}",
+  "full.st_due_on": "zuletzt voll {ago} ({date}) · fällig – lädt in der Nacht aus dem Netz auf 100 %",
+  "full.st_due_obs": "zuletzt voll {ago} ({date}) · fällig – bitte einmal auf 100 % laden",
+  "full.st_due_off": "zuletzt voll {ago} ({date})",
+  "full.today": "heute",
+  "full.ago": {
+   "one": "vor {n} Tag",
+   "other": "vor {n} Tagen"
+  }
  },
  "en": {
   "title": "Battery control",
@@ -181,7 +198,24 @@
   "hold.warn_until": "“Hold until” must be in the future.",
   "hold.chip": "Holding",
   "hold.then": " · then hold until {until}",
-  "hold.st_noraise": "on, but the backup reserve is only at {r} – the battery is not being held (see notification, retrying every 15 min)"
+  "hold.st_noraise": "on, but the backup reserve is only at {r} – the battery is not being held (see notification, retrying every 15 min)",
+  "hold.block_on": "charging blocked (adding a module)",
+  "hold.block_wait": "charge block follows (adding a module)",
+  "hold.st_hold_block": "holding {r} until {until} · charging blocked (adding a module) · in a power outage the inverter only releases discharging",
+  "stage.Nur erinnern": "Remind",
+  "full.title": "Full charge",
+  "full.confirm": "Active: if the battery has not been full for {n} days, Home Assistant charges it from the grid to 100 % at night – up to {kwh} kWh of grid power per charge, at low power and with a final power from high cell voltage (settings in the \"full charge guard\" automation).",
+  "full.st_run": "charging from the grid to 100 % (full charge guard)",
+  "full.st_unknown": "last full: not known yet – counting from now",
+  "full.st_ok": "last full {ago} ({date}) · due from {due}",
+  "full.st_due_on": "last full {ago} ({date}) · due – charging from the grid to 100 % tonight",
+  "full.st_due_obs": "last full {ago} ({date}) · due – please charge to 100 % once",
+  "full.st_due_off": "last full {ago} ({date})",
+  "full.today": "today",
+  "full.ago": {
+   "one": "{n} day ago",
+   "other": "{n} days ago"
+  }
  },
  "it": {
   "title": "Controllo batteria",
@@ -273,7 +307,24 @@
   "hold.warn_until": "«Mantieni fino a» deve essere nel futuro.",
   "hold.chip": "Mantiene",
   "hold.then": " · poi mantiene fino a {until}",
-  "hold.st_noraise": "attivo, ma la riserva di emergenza è solo a {r} – la batteria non viene mantenuta (vedi notifica, nuovo tentativo ogni 15 min)"
+  "hold.st_noraise": "attivo, ma la riserva di emergenza è solo a {r} – la batteria non viene mantenuta (vedi notifica, nuovo tentativo ogni 15 min)",
+  "hold.block_on": "carica bloccata (aggiunta modulo)",
+  "hold.block_wait": "segue il blocco di carica (aggiunta modulo)",
+  "hold.st_hold_block": "mantiene {r} fino a {until} · carica bloccata (aggiunta modulo) · in caso di blackout l'inverter rilascia solo la scarica",
+  "stage.Nur erinnern": "Ricorda",
+  "full.title": "Carica completa",
+  "full.confirm": "Attivo: se la batteria non è stata piena per {n} giorni, Home Assistant la carica di notte dalla rete al 100 % – fino a {kwh} kWh di corrente di rete per carica, a bassa potenza e con potenza finale da tensione di cella alta (impostazioni nell'automazione «guardiano carica completa»).",
+  "full.st_run": "sta caricando dalla rete al 100 % (guardiano carica completa)",
+  "full.st_unknown": "ultima carica completa: non ancora nota – conta da adesso",
+  "full.st_ok": "ultima carica completa {ago} ({date}) · prevista dal {due}",
+  "full.st_due_on": "ultima carica completa {ago} ({date}) · prevista – stanotte carica dalla rete al 100 %",
+  "full.st_due_obs": "ultima carica completa {ago} ({date}) · prevista – caricare una volta al 100 %",
+  "full.st_due_off": "ultima carica completa {ago} ({date})",
+  "full.today": "oggi",
+  "full.ago": {
+   "one": "{n} giorno fa",
+   "other": "{n} giorni fa"
+  }
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -365,7 +416,24 @@
   "hold.warn_until": "« Maintenir jusqu'à » doit être dans le futur.",
   "hold.chip": "Maintien",
   "hold.then": " · puis maintien jusqu'à {until}",
-  "hold.st_noraise": "activé, mais la réserve de secours n'est qu'à {r} – la batterie n'est pas maintenue (voir la notification, nouvel essai toutes les 15 min)"
+  "hold.st_noraise": "activé, mais la réserve de secours n'est qu'à {r} – la batterie n'est pas maintenue (voir la notification, nouvel essai toutes les 15 min)",
+  "hold.block_on": "charge bloquée (ajout de module)",
+  "hold.block_wait": "blocage de charge à suivre (ajout de module)",
+  "hold.st_hold_block": "maintient {r} jusqu'à {until} · charge bloquée (ajout de module) · en cas de coupure, l'onduleur ne libère que la décharge",
+  "stage.Nur erinnern": "Rappeler",
+  "full.title": "Charge complète",
+  "full.confirm": "Actif : si la batterie n'a pas été pleine depuis {n} jours, Home Assistant la charge la nuit depuis le réseau à 100 % – jusqu'à {kwh} kWh de courant réseau par charge, à faible puissance et avec une puissance finale dès une tension de cellule élevée (réglages dans l'automatisation « gardien de charge complète »).",
+  "full.st_run": "charge depuis le réseau à 100 % (gardien de charge complète)",
+  "full.st_unknown": "dernière charge complète : pas encore connue – compte à partir de maintenant",
+  "full.st_ok": "dernière charge complète {ago} ({date}) · due à partir du {due}",
+  "full.st_due_on": "dernière charge complète {ago} ({date}) · due – charge depuis le réseau à 100 % cette nuit",
+  "full.st_due_obs": "dernière charge complète {ago} ({date}) · due – charger une fois à 100 %",
+  "full.st_due_off": "dernière charge complète {ago} ({date})",
+  "full.today": "aujourd'hui",
+  "full.ago": {
+   "one": "il y a {n} jour",
+   "other": "il y a {n} jours"
+  }
  },
  "es": {
   "title": "Control de batería",
@@ -457,7 +525,24 @@
   "hold.warn_until": "«Mantener hasta» debe estar en el futuro.",
   "hold.chip": "Mantiene",
   "hold.then": " · luego mantener hasta {until}",
-  "hold.st_noraise": "activo, pero la reserva de emergencia solo está en {r} – la batería no se mantiene (ver notificación, nuevo intento cada 15 min)"
+  "hold.st_noraise": "activo, pero la reserva de emergencia solo está en {r} – la batería no se mantiene (ver notificación, nuevo intento cada 15 min)",
+  "hold.block_on": "carga bloqueada (añadir módulo)",
+  "hold.block_wait": "sigue el bloqueo de carga (añadir módulo)",
+  "hold.st_hold_block": "mantiene {r} hasta {until} · carga bloqueada (añadir módulo) · en un apagón el inversor solo libera la descarga",
+  "stage.Nur erinnern": "Recordar",
+  "full.title": "Carga completa",
+  "full.confirm": "Activo: si la batería no ha estado llena en {n} días, Home Assistant la carga de noche desde la red al 100 %: hasta {kwh} kWh de red por carga, con poca potencia y potencia final a partir de una tensión de celda alta (ajustes en la automatización «vigilante de carga completa»).",
+  "full.st_run": "cargando desde la red al 100 % (vigilante de carga completa)",
+  "full.st_unknown": "última carga completa: aún desconocida – cuenta desde ahora",
+  "full.st_ok": "última carga completa {ago} ({date}) · toca a partir del {due}",
+  "full.st_due_on": "última carga completa {ago} ({date}) · toca – esta noche carga de la red al 100 %",
+  "full.st_due_obs": "última carga completa {ago} ({date}) · toca – cargar una vez al 100 %",
+  "full.st_due_off": "última carga completa {ago} ({date})",
+  "full.today": "hoy",
+  "full.ago": {
+   "one": "hace {n} día",
+   "other": "hace {n} días"
+  }
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -549,7 +634,24 @@
   "hold.warn_until": "«Manter até» tem de estar no futuro.",
   "hold.chip": "Mantém",
   "hold.then": " · depois manter até {until}",
-  "hold.st_noraise": "ativo, mas a reserva de emergência está só em {r} – a bateria não está a ser mantida (ver notificação, nova tentativa a cada 15 min)"
+  "hold.st_noraise": "ativo, mas a reserva de emergência está só em {r} – a bateria não está a ser mantida (ver notificação, nova tentativa a cada 15 min)",
+  "hold.block_on": "carga bloqueada (adicionar módulo)",
+  "hold.block_wait": "segue o bloqueio de carga (adicionar módulo)",
+  "hold.st_hold_block": "mantém {r} até {until} · carga bloqueada (adicionar módulo) · numa falha de energia o inversor só liberta a descarga",
+  "stage.Nur erinnern": "Lembrar",
+  "full.title": "Carga completa",
+  "full.confirm": "Ativo: se a bateria não esteve cheia há {n} dias, o Home Assistant carrega-a à noite da rede até 100 % – até {kwh} kWh de rede por carga, com potência baixa e potência final a partir de tensão de célula alta (definições na automação «guardião de carga completa»).",
+  "full.st_run": "a carregar da rede até 100 % (guardião de carga completa)",
+  "full.st_unknown": "última carga completa: ainda desconhecida – conta a partir de agora",
+  "full.st_ok": "última carga completa {ago} ({date}) · devida a partir de {due}",
+  "full.st_due_on": "última carga completa {ago} ({date}) · devida – carrega da rede até 100 % esta noite",
+  "full.st_due_obs": "última carga completa {ago} ({date}) · devida – carregar uma vez a 100 %",
+  "full.st_due_off": "última carga completa {ago} ({date})",
+  "full.today": "hoje",
+  "full.ago": {
+   "one": "há {n} dia",
+   "other": "há {n} dias"
+  }
  },
  "cs": {
   "title": "Řízení baterie",
@@ -641,7 +743,26 @@
   "hold.warn_until": "„Držet do“ musí být v budoucnosti.",
   "hold.chip": "Drží",
   "hold.then": " · pak držet do {until}",
-  "hold.st_noraise": "zapnuto, ale záložní rezerva je jen na {r} – baterie se nedrží (viz oznámení, nový pokus každých 15 min)"
+  "hold.st_noraise": "zapnuto, ale záložní rezerva je jen na {r} – baterie se nedrží (viz oznámení, nový pokus každých 15 min)",
+  "hold.block_on": "nabíjení zablokováno (přidání modulu)",
+  "hold.block_wait": "blokace nabíjení následuje (přidání modulu)",
+  "hold.st_hold_block": "drží {r} do {until} · nabíjení zablokováno (přidání modulu) · při výpadku proudu střídač uvolní jen vybíjení",
+  "stage.Nur erinnern": "Připomenout",
+  "full.title": "Plné nabití",
+  "full.confirm": "Aktivní: Pokud baterie nebyla {n} dní plná, Home Assistant ji v noci nabije ze sítě na 100 % – až {kwh} kWh ze sítě na jedno nabití, malým výkonem a od vysokého napětí článku koncovým výkonem (nastavení v automatizaci „hlídač plného nabití“).",
+  "full.st_run": "nabíjí ze sítě na 100 % (hlídač plného nabití)",
+  "full.st_unknown": "naposledy plná: zatím neznámo – počítá se od teď",
+  "full.st_ok": "naposledy plná {ago} ({date}) · na řadě od {due}",
+  "full.st_due_on": "naposledy plná {ago} ({date}) · na řadě – v noci nabije ze sítě na 100 %",
+  "full.st_due_obs": "naposledy plná {ago} ({date}) · na řadě – jednou nabijte na 100 %",
+  "full.st_due_off": "naposledy plná {ago} ({date})",
+  "full.today": "dnes",
+  "full.ago": {
+   "one": "před {n} dnem",
+   "few": "před {n} dny",
+   "many": "před {n} dny",
+   "other": "před {n} dny"
+  }
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -733,7 +854,26 @@
   "hold.warn_until": "„Utrzymuj do” musi być w przyszłości.",
   "hold.chip": "Utrzymuje",
   "hold.then": " · potem utrzymywać do {until}",
-  "hold.st_noraise": "włączone, ale rezerwa awaryjna jest tylko na {r} – bateria nie jest utrzymywana (zob. powiadomienie, ponowna próba co 15 min)"
+  "hold.st_noraise": "włączone, ale rezerwa awaryjna jest tylko na {r} – bateria nie jest utrzymywana (zob. powiadomienie, ponowna próba co 15 min)",
+  "hold.block_on": "ładowanie zablokowane (dodanie modułu)",
+  "hold.block_wait": "blokada ładowania nastąpi (dodanie modułu)",
+  "hold.st_hold_block": "utrzymuje {r} do {until} · ładowanie zablokowane (dodanie modułu) · przy awarii zasilania falownik zwalnia tylko rozładowanie",
+  "stage.Nur erinnern": "Przypominaj",
+  "full.title": "Pełne ładowanie",
+  "full.confirm": "Aktywne: jeśli bateria nie była pełna od {n} dni, Home Assistant naładuje ją w nocy z sieci do 100 % – do {kwh} kWh z sieci na ładowanie, małą mocą i mocą końcową od wysokiego napięcia ogniwa (ustawienia w automatyzacji „strażnik pełnego ładowania”).",
+  "full.st_run": "ładuje z sieci do 100 % (strażnik pełnego ładowania)",
+  "full.st_unknown": "ostatnio pełna: jeszcze nieznane – liczy od teraz",
+  "full.st_ok": "ostatnio pełna {ago} ({date}) · należne od {due}",
+  "full.st_due_on": "ostatnio pełna {ago} ({date}) · należne – w nocy naładuje z sieci do 100 %",
+  "full.st_due_obs": "ostatnio pełna {ago} ({date}) · należne – naładuj raz do 100 %",
+  "full.st_due_off": "ostatnio pełna {ago} ({date})",
+  "full.today": "dziś",
+  "full.ago": {
+   "one": "{n} dzień temu",
+   "few": "{n} dni temu",
+   "many": "{n} dni temu",
+   "other": "{n} dnia temu"
+  }
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -825,7 +965,26 @@
   "hold.warn_until": "„Zadrži do“ mora biti v prihodnosti.",
   "hold.chip": "Zadrži",
   "hold.then": " · nato zadrži do {until}",
-  "hold.st_noraise": "vklopljeno, a rezerva za izpad je le na {r} – baterija se ne zadržuje (glej obvestilo, nov poskus vsakih 15 min)"
+  "hold.st_noraise": "vklopljeno, a rezerva za izpad je le na {r} – baterija se ne zadržuje (glej obvestilo, nov poskus vsakih 15 min)",
+  "hold.block_on": "polnjenje zaklenjeno (dodajanje modula)",
+  "hold.block_wait": "zapora polnjenja sledi (dodajanje modula)",
+  "hold.st_hold_block": "zadrži {r} do {until} · polnjenje zaklenjeno (dodajanje modula) · ob izpadu elektrike razsmernik sprosti le praznjenje",
+  "stage.Nur erinnern": "Opomni",
+  "full.title": "Polno polnjenje",
+  "full.confirm": "Aktivno: če baterija {n} dni ni bila polna, jo Home Assistant ponoči napolni iz omrežja na 100 % – do {kwh} kWh iz omrežja na polnjenje, z majhno močjo in končno močjo od visoke napetosti celice (nastavitve v avtomatizaciji „čuvaj polnega polnjenja“).",
+  "full.st_run": "polni iz omrežja na 100 % (čuvaj polnega polnjenja)",
+  "full.st_unknown": "nazadnje polna: še ni znano – šteje od zdaj",
+  "full.st_ok": "nazadnje polna {ago} ({date}) · na vrsti od {due}",
+  "full.st_due_on": "nazadnje polna {ago} ({date}) · na vrsti – ponoči napolni iz omrežja na 100 %",
+  "full.st_due_obs": "nazadnje polna {ago} ({date}) · na vrsti – enkrat napolnite na 100 %",
+  "full.st_due_off": "nazadnje polna {ago} ({date})",
+  "full.today": "danes",
+  "full.ago": {
+   "one": "pred {n} dnem",
+   "two": "pred {n} dnevoma",
+   "few": "pred {n} dnevi",
+   "other": "pred {n} dnevi"
+  }
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -917,7 +1076,25 @@
   "hold.warn_until": "„Zadrži do” mora biti u budućnosti.",
   "hold.chip": "Zadržava",
   "hold.then": " · zatim zadržati do {until}",
-  "hold.st_noraise": "uključeno, ali rezerva je samo na {r} – baterija se ne zadržava (vidi obavijest, novi pokušaj svakih 15 min)"
+  "hold.st_noraise": "uključeno, ali rezerva je samo na {r} – baterija se ne zadržava (vidi obavijest, novi pokušaj svakih 15 min)",
+  "hold.block_on": "punjenje blokirano (dodavanje modula)",
+  "hold.block_wait": "blokada punjenja slijedi (dodavanje modula)",
+  "hold.st_hold_block": "zadržava {r} do {until} · punjenje blokirano (dodavanje modula) · pri nestanku struje izmjenjivač otpušta samo pražnjenje",
+  "stage.Nur erinnern": "Podsjeti",
+  "full.title": "Puno punjenje",
+  "full.confirm": "Aktivno: ako baterija {n} dana nije bila puna, Home Assistant je noću puni iz mreže na 100 % – do {kwh} kWh iz mreže po punjenju, malom snagom i završnom snagom od visokog napona ćelije (postavke u automatizaciji „čuvar punog punjenja”).",
+  "full.st_run": "puni iz mreže na 100 % (čuvar punog punjenja)",
+  "full.st_unknown": "zadnji put puna: još nepoznato – broji od sada",
+  "full.st_ok": "zadnji put puna {ago} ({date}) · na redu od {due}",
+  "full.st_due_on": "zadnji put puna {ago} ({date}) · na redu – noćas puni iz mreže na 100 %",
+  "full.st_due_obs": "zadnji put puna {ago} ({date}) · na redu – jednom napunite na 100 %",
+  "full.st_due_off": "zadnji put puna {ago} ({date})",
+  "full.today": "danas",
+  "full.ago": {
+   "one": "prije {n} dan",
+   "few": "prije {n} dana",
+   "other": "prije {n} dana"
+  }
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -1009,7 +1186,26 @@
   "hold.warn_until": "„Držať do“ musí byť v budúcnosti.",
   "hold.chip": "Drží",
   "hold.then": " · potom držať do {until}",
-  "hold.st_noraise": "zapnuté, ale záložná rezerva je len na {r} – batéria sa nedrží (pozri oznámenie, nový pokus každých 15 min)"
+  "hold.st_noraise": "zapnuté, ale záložná rezerva je len na {r} – batéria sa nedrží (pozri oznámenie, nový pokus každých 15 min)",
+  "hold.block_on": "nabíjanie zablokované (pridanie modulu)",
+  "hold.block_wait": "blokovanie nabíjania nasleduje (pridanie modulu)",
+  "hold.st_hold_block": "drží {r} do {until} · nabíjanie zablokované (pridanie modulu) · pri výpadku prúdu menič uvoľní len vybíjanie",
+  "stage.Nur erinnern": "Pripomenúť",
+  "full.title": "Plné nabitie",
+  "full.confirm": "Aktívne: Ak batéria nebola {n} dní plná, Home Assistant ju v noci nabije zo siete na 100 % – až {kwh} kWh zo siete na jedno nabitie, malým výkonom a od vysokého napätia článku koncovým výkonom (nastavenia v automatizácii „strážca plného nabitia“).",
+  "full.st_run": "nabíja zo siete na 100 % (strážca plného nabitia)",
+  "full.st_unknown": "naposledy plná: zatiaľ neznáme – počíta sa od teraz",
+  "full.st_ok": "naposledy plná {ago} ({date}) · na rade od {due}",
+  "full.st_due_on": "naposledy plná {ago} ({date}) · na rade – v noci nabije zo siete na 100 %",
+  "full.st_due_obs": "naposledy plná {ago} ({date}) · na rade – raz nabite na 100 %",
+  "full.st_due_off": "naposledy plná {ago} ({date})",
+  "full.today": "dnes",
+  "full.ago": {
+   "one": "pred {n} dňom",
+   "few": "pred {n} dňami",
+   "many": "pred {n} dňami",
+   "other": "pred {n} dňami"
+  }
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -1101,6 +1297,23 @@
   "hold.warn_until": "“Vasthouden tot” moet in de toekomst liggen.",
   "hold.chip": "Vasthouden",
   "hold.then": " · daarna vasthouden tot {until}",
-  "hold.st_noraise": "aan, maar de noodstroomreserve staat maar op {r} – de batterij wordt niet vastgehouden (zie melding, nieuwe poging elke 15 min)"
+  "hold.st_noraise": "aan, maar de noodstroomreserve staat maar op {r} – de batterij wordt niet vastgehouden (zie melding, nieuwe poging elke 15 min)",
+  "hold.block_on": "laden geblokkeerd (module bijplaatsen)",
+  "hold.block_wait": "laadblokkade volgt (module bijplaatsen)",
+  "hold.st_hold_block": "houdt {r} vast tot {until} · laden geblokkeerd (module bijplaatsen) · bij een stroomstoring geeft de omvormer alleen het ontladen vrij",
+  "stage.Nur erinnern": "Herinneren",
+  "full.title": "Volledig laden",
+  "full.confirm": "Actief: was de batterij {n} dagen niet vol, dan laadt Home Assistant hem 's nachts uit het net tot 100 % – tot {kwh} kWh netstroom per lading, met laag vermogen en eindvermogen vanaf hoge celspanning (instellingen in de automatisering „volledig-laden-bewaker”).",
+  "full.st_run": "laadt uit het net tot 100 % (volledig-laden-bewaker)",
+  "full.st_unknown": "laatst vol: nog niet bekend – telt vanaf nu",
+  "full.st_ok": "laatst vol {ago} ({date}) · aan de beurt vanaf {due}",
+  "full.st_due_on": "laatst vol {ago} ({date}) · aan de beurt – laadt vannacht uit het net tot 100 %",
+  "full.st_due_obs": "laatst vol {ago} ({date}) · aan de beurt – één keer tot 100 % laden",
+  "full.st_due_off": "laatst vol {ago} ({date})",
+  "full.today": "vandaag",
+  "full.ago": {
+   "one": "{n} dag geleden",
+   "other": "{n} dagen geleden"
+  }
  }
 }

@@ -1,7 +1,7 @@
 # Guide: HA BYD HVS/HVM Logger
 
 Step by step from the first setup to everyday use of the cards. For reference (every key, every option) see the
-[README](../README.md) and the [Fronius guide](../fronius-gen24/README.md) – both in German.
+[README](../README.md) and the [Fronius guide](../fronius-gen24/README.md) (German).
 
 *Deutsche Fassung: [anleitung.md](anleitung.md)*
 
@@ -18,14 +18,14 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV cards and language](#10-pv-cards-and-language)
 - **Part 2 – Everyday use:** [Reading the card](#reading-the-card) · [Detail view](#module-detail-view) ·
   [Play back a day](#play-back-a-day) · [Scale and min/max](#scale-and-minmax-per-cell) ·
-  [Battery info](#battery-info) · [Add a module](#add-or-replace-a-module) · [BMS log](#viewing-the-bms-log) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
+  [Battery info](#battery-info) · [Add a module](#add-or-replace-a-module) · [History & report](#history--report) · [BMS log](#viewing-the-bms-log) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
 - **Part 3:** [Troubleshooting](#troubleshooting)
 
 ---
 
 ## What the package does
 
-![Battery cells card](bilder/en/01-uebersicht.png)
+![Battery cells card](bilder/en/01-overview.png)
 
 - **See every cell:** all cells of all modules and towers (HVS and HVM, 1–3 towers) as bars. The colour shows the
   deviation from the median: green normal, yellow ≥ 60 mV lower, red ≥ 120 mV lower. A cell that is getting weaker
@@ -43,7 +43,7 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
 
 | HVM with 3 towers | Battery control with charge & hold, charge brake and calibration aid |
 |---|---|
-| ![HVM 3 towers](bilder/en/09-hvm-3-tuerme.png) | ![Battery control](bilder/en/07-akku-steuerung.png) |
+| ![HVM 3 towers](bilder/en/09-hvm-3-towers.png) | ![Battery control](bilder/en/07-battery-control.png) |
 
 ---
 
@@ -82,9 +82,9 @@ The cards read the values of the HACS integration **byd_hvs** ("BYD HVS/HVM/LVS 
 
 A single file loads all five cards.
 
-1. HACS → ⋮ (top right) → **Custom repositories** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger`, type
-   **Dashboard** → Add.
-   *(Once the package is in the HACS default store, searching for "BYD HVS/HVM" is enough.)*
+1. HACS → search for **"BYD HVS/HVM Logger"** (type Dashboard). The package is in the HACS default store. If it
+   does not show up yet: ⋮ → *Reload*, or add it as a **custom repository**
+   (`https://github.com/jdeixi/ha-byd-hvs-hvm-logger`, type **Dashboard**).
 2. Open "HA BYD HVS/HVM Logger" → **Download**.
 3. Check: Settings → Dashboards → ⋮ → **Resources**. It must list
    `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module). If it is missing: "Add resource"
@@ -167,6 +167,13 @@ The trend fills up day by day from now on. To see months right away: step 7.
 The BMS keeps its own event log (charge/discharge, cell balancing, SOC calibrations, clock setting, faults). Only
 there can you see, for example, **whether the BMS has calibrated its SOC**.
 
+**With the companion integration from version 0.2.0** (step 3) there is nothing else to do: it reads the log from the
+battery itself (address from byd_hvs), every 3 hours by default, and provides the sensor **"BMS last calibration"**. The
+**"BMS log"** button appears at the top right of the battery cells card. If you used the package part (script) so far:
+set "Read BMS log by" to **"Integration"** in the integration's options – the database is reused.
+
+**Without the companion integration** (or with "Read BMS log by: Script"):
+
 1. Copy `bmslog/byd_bmslog.py` to `/config/scripts/byd_bmslog.py`.
 2. Copy `bmslog/bmslog_paket.yaml` to `/config/packages/byd_bmslog.yaml` and replace `AKKU-ADRESSE` with the address of
    the BMU (the same as in byd_hvs).
@@ -188,6 +195,8 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
    - `fronius_akku_laden_halten.yaml` – charge & hold
    - `fronius_akku_lade_bremse.yaml` – charge brake (needs the "highest cell voltage" sensor from step 5)
    - `fronius_akku_kalibrierhilfe.yaml` – calibration aid
+   - `fronius_akku_ladesperre.yaml` – charge block for "Add a module" (needs charge & hold)
+   - `fronius_akku_vollladen.yaml` – full-charge guard (enter the power helper of the battery control)
 3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
    charge power …; for charge & hold the number **"Notstromreserve"** = backup reserve). The rest matches the
    helpers.
@@ -223,7 +232,7 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
 
 ## Reading the card
 
-![Overview](bilder/en/01-uebersicht.png)
+![Overview](bilder/en/01-overview.png)
 
 - **Bar** = voltage of one cell. **Colour** = distance from the median of all cells: green normal, yellow ≥ 60 mV
   lower, red ≥ 120 mV lower, blue ≥ 60 mV higher. The dashed line is the median.
@@ -242,7 +251,7 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
 
 Tap a module to open the detail view:
 
-![Detail view](bilder/en/02-detailansicht.png)
+![Detail view](bilder/en/02-detail-view.png)
 
 - the module's key figures at the top, below them large cell bars with a voltage axis. "Estimated SOC" only shows a
   value at rest; otherwise it shows the reason, shortened (full text on hover).
@@ -253,7 +262,7 @@ Tap a module to open the detail view:
 
 ## Play back a day
 
-![Play back a day](bilder/en/03-tag-abspielen.png)
+![Play back a day](bilder/en/03-play-back-day.png)
 
 1. At the top, **"▶ Play back a day"** or pick a day (Today, Yesterday, weekdays, 📅 calendar).
 2. ▶ plays the day (speed 30 s, 1 min or 3 min per day), ‹ › step, the slider jumps.
@@ -270,7 +279,7 @@ with data are coloured by the largest spread of the day.
 
 The **"⇕ Scale"** button at the bottom opens the bar settings:
 
-![Scale and min/max](bilder/en/04-min-max-skala.png)
+![Scale and min/max](bilder/en/04-min-max-scale.png)
 
 - **Scale:** *Auto* shows the smallest differences (moves with the values), *Day* stays fixed during playback,
   *3.00–3.50 V* and *2.70–3.75 V* show where the battery stands in absolute terms, *Custom* with a dual slider. With a
@@ -288,7 +297,7 @@ Min/max also applies in the detail view:
 
 ## Battery info
 
-![Battery info](bilder/en/11-akku-info.png)
+![Battery info](bilder/en/11-battery-info.png)
 
 The **"Battery info"** button at the top right shows all battery values in a table like the BMS view of the
 BYD-Logger – serial number, type, SOC, SOH, internal/link voltage, current, power, Umin/Umax with cell, Uav/Udiff,
@@ -299,10 +308,10 @@ is highlighted. **"Copy as text"** puts the table on the clipboard, e.g. for a f
 
 ## Add or replace a module
 
-![Add or replace a module](bilder/en/12-modul-nachruesten.png)
+![Add or replace a module](bilder/en/12-add-module.png)
 
 At the bottom of the "Battery info" window: **"Add a module …"**. It shows whether the battery is at the right level
-for a new module – it **controls nothing**. BYD requires (Service Guideline V1.5, sections 2.7 and 3.2): only add a new
+for a new module. BYD requires (Service Guideline V1.5, sections 2.7 and 3.2): only add a new
 module at **25–35 %**, all modules of a tower within **5 %** of each other; new modules ship at about 30 %. Otherwise
 temporary capacity loss and SOC jumps may occur. This also applies when replacing a module.
 
@@ -317,11 +326,40 @@ temporary capacity loss and SOC jumps may occur. This also applies when replacin
   LFP is very flat, and multimeters often have a tolerance of 0.5 % or more – the SOC is what counts.
 - With several towers, choose the tower the module goes into. Target and measured value are remembered per device.
 
-To reach the target, use e.g. the [battery control](#battery-control-fronius) ("Discharge" or "Charge from grid" with a
-target SOC), or wait until the house load empties the battery. The installation is best done by the installer according
+**Bring to target and hold** (Fronius GEN24 only, with charge & hold and the "charge block" automation from step 9;
+admins only): choose "Hold until" (e.g. until the installer arrives), "Start …", confirm. If the battery is below the
+target, it charges from the grid; if it is above, the house load discharges it down to the target (a few hours,
+depending on consumption). Then the backup reserve holds it from below and a **charge block** from above, so PV does
+not charge it up again. "Stop" or the end time restores everything (reserve, storage control mode, target SOC).
+Important: the charge block is a Modbus setting – **if Home Assistant fails, charging stays blocked** until someone
+sets the storage control mode back to `auto`. During a power outage the inverter only releases discharging. Not yet
+tested on a real system: do the "test the charge block" steps from the Fronius guide first.
+
+Without Fronius, use your own inverter's control or wait until the house load empties the battery. The installation is best done by the installer according
 to the BYD manual; afterwards adjust the number of modules in BYD Be Connect. The card then shows the new module, so
-you can see whether its cells match the others. Then charge the battery to 100 % once.
+you can see whether its cells match the others (also under [History & report](#history--report)). Then charge the
+battery to 100 % once.
 Hide it with `retrofit: false`.
+
+## History & report
+
+![History & report](bilder/en/13-history-report.png)
+
+At the bottom of the "Battery info" window: **"History & report …"** (needs the daily archive, step 7).
+
+- **Chart:** for every day, the distance of each module from its tower's median at the **lowest SOC of the day** –
+  either the **lowest cell** of the module or the **average** of its cells. With an empty battery weak modules and cells
+  show most clearly; a healthy module stays close to 0. Period 30, 90, 365 days or all; with several towers via tabs.
+  Tap a point to see day, value and SOC.
+- **Table:** per module the first and the latest value in the period and the change (yellow from −20 mV, red from
+  −50 mV).
+- **After replacing a module**, the new module should catch up with the others here.
+- **Condition report:** "Download report (HTML)" creates a file with current values, modules, both charts, the last
+  21 days as a table, the trend of the weakest cell and the BMS log summary. Open it in the browser and print it as
+  PDF – e.g. for your installer or a warranty claim with BYD. "Copy as text" puts the essentials on the clipboard.
+
+The archive script writes the figures every night from version 1.1.0; it fills in older days bit by bit.
+Hide it with `history: false`.
 
 ## Viewing the BMS log
 
@@ -344,7 +382,7 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
 
 ## On the phone
 
-<img src="bilder/en/10-handy.png" width="300" alt="Phone">
+<img src="bilder/en/10-phone.png" width="300" alt="Phone">
 
 On narrow screens the modules are stacked; the detail view and the BMS log fill the screen. Admins see
 **"⏱ Polling"** at the bottom: with the companion integration (step 3) you choose how often byd_hvs is polled (off,
@@ -352,7 +390,7 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 
 ## Battery control (Fronius)
 
-![Battery control](bilder/en/07-akku-steuerung.png)
+![Battery control](bilder/en/07-battery-control.png)
 
 **Charge from the grid**
 
@@ -365,7 +403,7 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 
 **Charge & hold** – e.g. when the grid operator announces a shutdown
 
-![Start charge & hold](bilder/en/08-laden-halten-starten.png)
+![Start charge & hold](bilder/en/08-start-charge-hold.png)
 
 1. Set the target SOC (above) and choose **"Hold until"** – field or quick choice +6/+12/+24 h.
 2. **"Start …"** → check the text → **Start**.
@@ -374,8 +412,18 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
    "Holding".
 4. At the set time, with **"End"**, or when a power outage is detected, the previous backup reserve is restored.
 5. **In a power outage** the inverter releases the battery by itself – even without Home Assistant.
+6. If charge & hold was started from "Add a module", it also says "charging blocked (adding a module)" – then the
+   inverter only releases discharging during a power outage (see [Add a module](#add-or-replace-a-module)).
 
 > The charge brake does not act while charging from the grid – for a target of 100 % rather choose a low power.
+
+**Full charge**
+
+- Stages **Off / Remind / Active**. The line below: "last full 5 days ago (11/24) · due from 12/08".
+- If the battery has not been full for longer than set (default 14 days), "Remind" sends a notification; "Active"
+  charges it from the grid to 100 % at night – at low power, with a final power from high cell voltage – and then
+  restores target, power and duration of the battery control.
+- Why: the BMS SOC is most accurate after a full charge. Details in the Fronius guide (German).
 
 **Charge brake**
 
