@@ -1,6 +1,6 @@
 # Änderungen
 
-## Akku-Zellen 0.14.4 (noch nicht veröffentlicht)
+## Akku-Zellen 0.14.4 · Paket 1.3.3
 - Detailansicht am Handy: Beim Ziehen am Zeitschieber springt die Ansicht nicht mehr auf und ab. Die Min/Max-Zeile
   unter den Zellbalken („jetzt“ bzw. Uhrzeit) brach je nach Zeitpunkt mal ein-, mal zweizeilig um, ebenso die Werte
   der angetippten Zelle – beides hat jetzt eine feste Höhe.
