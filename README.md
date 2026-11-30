@@ -14,7 +14,7 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   "BYD-Logger mit Ladeleistungsbegrenzung"
 - optional for **Fronius GEN24**: battery control (charge from the grid with target and end time), charge & hold (e.g.
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
-  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration) and discharge brake (protects a weak cell at the end of discharging)
+  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging) and gentle grid charging (lowers the power near the end when charging from the grid)
 - plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
 
 This shows early when a cell gets weaker: with an empty battery it drops below the others, the spread grows, and the
@@ -69,7 +69,7 @@ other modules get balanced down to it.
 | Log import | `importer/byd_log_import.py` | BYD-Logger day logs → long-term statistics and daily archive |
 | Daily archive | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake (only GEN24 with fronius_modbus) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging (only GEN24 with fronius_modbus) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook |
 
 The step-by-step guide is in English and German. Blueprints, importer, archive script, the Fronius guide
@@ -362,7 +362,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_m
 - **Full-charge guard** (blueprint `fronius_akku_vollladen.yaml`, optional): the BMS SOC is most accurate after a full
   charge. If the battery has not been full for longer than set (default 14 days), it reminds you ("remind") or charges
   it from the grid to 100 % at night ("active") – at low power, with a final power once the highest cell gets high and
-  a cut-off above 3.65 V; target, power and duration of the battery control are restored afterwards. Section "Full
+  a cut-off above 3.70 V (with "gentle grid charging" active, that one lowers the power); target, power and duration
+  of the battery control are restored afterwards. Section "Full
   charge" in the battery control card.
 - **Charge brake** (blueprint `fronius_akku_lade_bremse.yaml`): when the highest cell reaches the start value while
   charging (e.g. 3.45 V), HA lowers the PV charging power in 20 % steps, never below a minimum power – like the charging
@@ -371,6 +372,20 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_m
   a low SOC it limits discharging to a few hundred watts so the BMS can do its **SOC fine calibration** ("SOC
   calibration fine"), and remembers the last complete run. It favours the calibration, it cannot force it, and whether
   it happened only the BMS log shows – details and limits in the Fronius guide.
+- **Discharge brake** (blueprint `fronius_akku_entlade_bremse.yaml`, optional): if the lowest cell falls below a
+  threshold at the end of discharging (default 3.00 V), HA raises the backup reserve to the current state of charge – the
+  battery stops discharging until the state of charge is 3 points above it again; in a power outage it releases
+  immediately. Every 14 days the battery may run down to empty once so the BMS calibrates at the bottom. For a weak cell
+  until it is replaced; recalculated on a battery with a weak module: held 8 times in 10 months (all in November), at
+  most ~0.3 kWh each. Test with "observe only" first.
+- **Gentle grid charging** (blueprint `fronius_akku_netzladen_sanft.yaml`, optional): when charging from the grid
+  (battery control, also the full-charge guard and charge & hold), HA lowers the grid charging power in two steps shortly
+  before the highest cell rises steeply at the end – by default from 3.40 V to 1.2 kW, from 3.41 V to 0.6 kW. It only
+  ever lowers the power and never ends the charge itself. Recalculated: from 3.45 V it would be too late. Whether it
+  helps the cells is not proven – the BMS only reports "full" once a cell reaches ≈ 3.65 V, at any power; fewer peaks
+  above that and fewer charging bursts at the end are possible. Charging takes longer: calculated from a few charges,
+  about 10–40 minutes more up to the steep rise; how long the final phase to 100 % takes at 600 W has not been measured
+  yet. Test with "observe only" first.
 
 ## 8a. BMS event log into a database (optional)
 

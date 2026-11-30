@@ -2,7 +2,8 @@
 # Gebraucht von den Blueprints fronius_akku_steuerung.yaml, fronius_akku_lade_bremse.yaml,
 # fronius_akku_kalibrierhilfe.yaml (Teil der Lade-Bremse), fronius_akku_laden_halten.yaml und
 # fronius_akku_ladesperre.yaml (Ladesperre beim Halten, für „Modul nachrüsten“),
-# fronius_akku_vollladen.yaml (Vollladen-Wächter) und fronius_akku_entlade_bremse.yaml (Entlade-Bremse)
+# fronius_akku_vollladen.yaml (Vollladen-Wächter), fronius_akku_entlade_bremse.yaml (Entlade-Bremse) und
+# fronius_akku_netzladen_sanft.yaml (Sanftes Netzladen)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
 # Einbau als Paket:
@@ -46,6 +47,16 @@ input_select:
   akku_entlade_bremse:
     name: Akku Entlade-Bremse
     icon: mdi:battery-arrow-down-outline
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Sanftes Netzladen (fronius_akku_netzladen_sanft.yaml): Aus / Nur beobachten / Aktiv – senkt beim Laden aus dem
+  # Netz die Leistung in zwei Stufen, bevor die höchste Zelle am Ende steil ansteigt
+  akku_netzladen_sanft:
+    name: Akku Sanftes Netzladen
+    icon: mdi:transmission-tower-import
     options:
       - Aus
       - Nur beobachten
@@ -216,6 +227,12 @@ input_text:
   # Entlade-Bremse: gemerkte Notstromreserve {"v": vorher, "g": gesetzt}; leer = nichts zurückzustellen
   akku_entlade_bremse_merker:
     name: Akku Entlade-Bremse Merker
+    icon: mdi:note-text-outline
+    max: 60
+
+  # Sanftes Netzladen: erreichte Stufe der laufenden Netzladung {"s": Stufe, "p": Leistung, "t": Zeitpunkt}; leer = keine
+  akku_netzladen_sanft_merker:
+    name: Akku Sanftes Netzladen Merker
     icon: mdi:note-text-outline
     max: 60
 

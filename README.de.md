@@ -14,7 +14,7 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   „BYD-Logger mit Ladeleistungsbegrenzung“
 - optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
   einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Ladesperre für den Modul-Einbau,
-  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen) und Entlade-Bremse (schützt eine schwache Zelle am Entladeende)
+  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende) und Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung)
 - dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
 
 Damit sieht man früh, wenn eine Zelle schwächer wird: Sie fällt bei leerem Akku unter die anderen,
@@ -71,7 +71,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
 | Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse (nur GEN24 mit fronius_modbus) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen (nur GEN24 mit fronius_modbus) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
 
 ## 1. Voraussetzung: Integration byd_hvs
@@ -364,7 +364,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_mo
 - **Vollladen-Wächter** (Blueprint `fronius_akku_vollladen.yaml`, optional): Der Ladestand des BMS ist nach einem
   Vollladen am genauesten. War der Akku länger nicht voll als eingestellt (Standard 14 Tage), erinnert er („Nur
   erinnern“) oder lädt nachts aus dem Netz auf 100 % („Aktiv“) – mit kleiner Leistung, Endleistung ab hoher Zelle und
-  Abbruch über 3,65 V; Ziel, Leistung und Dauer der Akku-Steuerung stellt er danach zurück. Abschnitt „Vollladen“ in
+  Abbruch über 3,70 V (ist „Sanftes Netzladen“ aktiv, übernimmt es das Senken); Ziel, Leistung und Dauer der
+  Akku-Steuerung stellt er danach zurück. Abschnitt „Vollladen“ in
   der Akku-Steuerungs-Karte.
 - **Lade-Bremse** (Blueprint `fronius_akku_lade_bremse.yaml`): erreicht die höchste Zelle beim Laden den
   Startwert (z. B. 3,45 V), senkt HA die PV-Ladeleistung in 20-%-Schritten, nie unter eine Mindestleistung – wie
@@ -380,6 +381,14 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_mo
   leer laufen, damit das BMS unten kalibriert. Für eine schwache Zelle bis zum Tausch; an einem Akku mit schwachem Modul
   nachgerechnet: 8-mal gehalten in 10 Monaten (alle im November), je höchstens ~0,3 kWh. Erst mit „Nur beobachten“
   testen.
+- **Sanftes Netzladen** (Blueprint `fronius_akku_netzladen_sanft.yaml`, optional): Beim Laden aus dem Netz
+  (Akku-Steuerung, auch Vollladen-Wächter und Laden & Halten) senkt HA die Netz-Ladeleistung in zwei Stufen, kurz bevor
+  die höchste Zelle am Ende steil ansteigt – Standard ab 3,40 V auf 1,2 kW, ab 3,41 V auf 0,6 kW. Schreibt nur nach
+  unten und beendet die Ladung nie selbst. Nachgerechnet: ab 3,45 V wäre es zu spät. Ob es den Zellen hilft, ist nicht
+  belegt – das BMS meldet „voll“ erst, wenn eine Zelle ≈ 3,65 V erreicht, bei jeder Leistung; möglich sind weniger
+  Spitzen darüber und weniger Lade-Stöße am Ende. Die Ladung dauert länger: aus wenigen Ladungen berechnet etwa
+  10–40 Minuten mehr bis zum steilen Anstieg; wie lange die Endphase bis 100 % mit 600 W dauert, ist noch nicht
+  gemessen. Erst mit „Nur beobachten“ testen.
 
 ## 8a. BMS-Ereignislog in eine Datenbank (optional)
 

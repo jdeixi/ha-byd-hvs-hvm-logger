@@ -1,0 +1,404 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Sanftes Netzladen (sanftes Ende beim Laden aus dem Netz)"
+  description: >-
+    Senkt beim Laden aus dem Netz die Ladeleistung in zwei Stufen, kurz bevor die höchste Zelle am Ende steil ansteigt:
+    Stufe 1 ab 3,40 V auf 1.200 W, Stufe 2 ab 3,41 V auf 600 W (vorläufige Werte, siehe unten). Gilt für jede Ladung
+    über die Akku-Steuerung („Laden aus Netz“ mit Steuermodus charge_from_grid) – auch für die des Vollladen-Wächters und
+    von Laden & Halten. Die Lade-Bremse greift dabei nicht, sie wirkt nur in „Automatik“.
+
+
+    Schreibt nur die Netz-Ladeleistung des Wechselrichters und nur nach unten. Die erreichte Stufe gilt bis zum Ende der
+    Ladung (nach dem Senken sackt die Zellspannung etwas ab). Schreibt die Akku-Steuerung dazwischen eine höhere Leistung
+    (z. B. weil jemand die Leistung ändert), wird sie wieder gesenkt. Die Leistung der Akku-Steuerung selbst bleibt
+    unverändert und gilt für die nächste Ladung. Beendet die Ladung nie selbst – das Ende (Ziel oder Höchstdauer) bleibt
+    bei der Akku-Steuerung; danach ist nichts zurückzustellen. Wird die Stufe während der Ladung auf „Aus“ oder „Nur
+    beobachten“ gestellt, bekommt der Wechselrichter wieder die Leistung der Akku-Steuerung.
+
+
+    Nachgerechnet (10 Monate Tagesarchiv einer HVS, drei Netzladungen mit 1,4–2,0 kW): Ab 3,40 V der höchsten Zelle
+    kamen noch rund 0,2 kWh bis zum steilen Anstieg (3,50 V), ab 3,45 V fast nichts mehr – darum greift diese Automation
+    früher als der Zellschutz des Vollladen-Wächters. Bei höherer Leistung liegt die Zellspannung höher, 3,40 V kommt dann
+    früher (bei über 2,6 kW etwa 1 kWh vorher). In den feinen HA-Werten (20 s) zweier Netzladungen mit 2,0 und 2,5 kW
+    hätte Stufe 1 etwa 7 Minuten, Stufe 2 etwa 3,5 Minuten vor dem steilen Anstieg gegriffen. Die Werte für Stufe 2
+    stützen sich sonst auf wenige Ladungen mit rund 1,2 kW.
+
+
+    Ob das sanfte Ende den Zellen hilft, ist nicht belegt: Das BMS meldet „voll“ erst, wenn eine Zelle etwa 3,65 V
+    erreicht – im Archiv bei jeder Ladeleistung gleich. Danach lädt der Wechselrichter in kurzen Stößen mit voller
+    Leistung weiter, bis das BMS auf 100 % gezählt hat; in diesen Stößen stieg die höchste Zelle mit 2,0 kW bis 3,657 V,
+    mit 2,5 kW bis 3,692 V (je eine Ladung). Möglich sind also niedrigere Spitzen in den Stößen. Die Ladung dauert länger – aus wenigen Ladungen berechnet bis zum steilen
+    Anstieg bei 2,5 kW etwa 10 Minuten, bei 4 kW bis etwa 40 Minuten mehr; wie lange die Endphase bis 100 % mit 600 W
+    dauert, ist noch nicht gemessen. Reicht die Höchstdauer der Akku-Steuerung knapp nicht mehr, steht ein Hinweis im
+    Logbuch.
+
+
+    Stufen (Helfer „Akku Sanftes Netzladen“): „Aus“, „Nur beobachten“ (schreibt ins Logbuch, auf wie viel es senken
+    würde, und merkt sich die Stufe in seinem Merker) und „Aktiv“. Zuerst einige Netzladungen mit „Nur beobachten“ laufen lassen.
+
+
+    Braucht: Fronius GEN24 Plus mit fronius_modbus, die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml), den
+    Sensor sensor.akku_hochste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
+    fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        cell_max_entity:
+          name: Höchste Zellspannung (V)
+          description: Aus helfer/byd_akku_zellen.yaml dieses Pakets.
+          default: sensor.akku_hochste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        cell_max_no_entity:
+          name: Nummer der höchsten Zelle
+          description: Für den Zellnamen im Logbuch (z. B. M2.29). Zählt die Zellen im Turm 1.
+          default: sensor.byd_tower_1_voltage_max_cell_no
+          selector:
+            entity:
+              domain: sensor
+        cells_per_module_entity:
+          name: Zellen je Modul
+          description: Für den Zellnamen im Logbuch; ohne gültigen Wert gelten 32 Zellen je Modul.
+          default: sensor.byd_modulecellcount
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stufe „Sanftes Netzladen“
+          description: "Eingabe-Auswahl mit den Optionen „Aus“, „Nur beobachten“, „Aktiv“. Im Logbuch stehen die Einträge bei dieser Entität."
+          default: input_select.akku_netzladen_sanft
+          selector:
+            entity:
+              domain: input_select
+        memo_entity:
+          name: Merker „Sanftes Netzladen“
+          description: >-
+            Text-Helfer (mindestens 40 Zeichen). Wird von dieser Automation geschrieben: {"s": erreichte Stufe, "p": Leistung
+            der Stufe in W, "t": Zeitpunkt}. Leer = keine Stufe erreicht.
+          default: input_text.akku_netzladen_sanft_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Akku-Modus der Akku-Steuerung
+          description: Greift nur bei „Laden aus Netz“.
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        power_entity:
+          name: Leistung der Akku-Steuerung (W)
+          description: Derselbe Helfer, den die Automation „Akku-Steuerung“ für „Laden aus Netz“ benutzt. Wird nur gelesen.
+          default: input_number.akku_ladeleistung
+          selector:
+            entity:
+              domain: input_number
+        end_entity:
+          name: Ende der Akku-Steuerung (Datum und Uhrzeit)
+          description: Für den Hinweis, wenn die Höchstdauer knapp wird. Wird nur gelesen.
+          default: input_datetime.akku_steuerung_ende
+          selector:
+            entity:
+              domain: input_datetime
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Speicher-Steuermodus
+          description: Auswahl-Entität der Integration fronius_modbus (wie bei der Akku-Steuerung).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        grid_charge_entity:
+          name: Netz-Ladeleistung
+          description: Zahl-Entität der Integration fronius_modbus (wie bei der Akku-Steuerung). Nur diese schreibt die Automation.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        option_charge:
+          name: Option „Laden aus Netz“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: charge_from_grid
+          selector:
+            text:
+    stufen:
+      name: Stufen
+      icon: mdi:stairs-down
+      input:
+        stage1_voltage:
+          name: Stufe 1 ab höchster Zelle (V)
+          description: Nachgerechnet bei 1,4–2,0 kW – ab 3,40 V noch rund 0,2 kWh bis zum steilen Anstieg, ab 3,45 V fast nichts mehr.
+          default: 3.4
+          selector:
+            number:
+              min: 3.35
+              max: 3.5
+              step: 0.005
+              unit_of_measurement: V
+              mode: box
+        stage1_power:
+          name: Stufe 1 – Leistung (W)
+          default: 1200
+          selector:
+            number:
+              min: 100
+              max: 12800
+              step: 50
+              unit_of_measurement: W
+              mode: box
+        stage2_voltage:
+          name: Stufe 2 ab höchster Zelle (V)
+          description: Vorläufig – bei rund 1,2 kW kamen ab 3,41 V noch etwa 75 Wh bis zum steilen Anstieg (wenige Ladungen).
+          default: 3.41
+          selector:
+            number:
+              min: 3.35
+              max: 3.55
+              step: 0.005
+              unit_of_measurement: V
+              mode: box
+        stage2_power:
+          name: Stufe 2 – Leistung (W)
+          description: Vorläufig.
+          default: 600
+          selector:
+            number:
+              min: 100
+              max: 12800
+              step: 50
+              unit_of_measurement: W
+              mode: box
+        hint_minutes:
+          name: Hinweis, wenn bis zur Höchstdauer weniger bleibt als (min)
+          description: Beim Erreichen von Stufe 1 – mit weniger Leistung dauert der Rest länger. 0 = kein Hinweis.
+          default: 45
+          selector:
+            number:
+              min: 0
+              max: 180
+              step: 5
+              unit_of_measurement: min
+
+mode: queued
+max: 10
+
+trigger_variables:
+  t_cell: !input cell_max_entity
+  t_mode: !input mode_entity
+  t_storage: !input storage_mode_entity
+  t_option: !input option_charge
+  t_u1: !input stage1_voltage
+  t_u2: !input stage2_voltage
+
+variables:
+  cell_max_entity: !input cell_max_entity
+  cell_max_no_entity: !input cell_max_no_entity
+  cells_per_module_entity: !input cells_per_module_entity
+  stage_entity: !input stage_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  power_entity: !input power_entity
+  end_entity: !input end_entity
+  storage_mode_entity: !input storage_mode_entity
+  grid_charge_entity: !input grid_charge_entity
+  option_charge: !input option_charge
+  stage1_voltage: !input stage1_voltage
+  stage1_power: !input stage1_power
+  stage2_voltage: !input stage2_voltage
+  stage2_power: !input stage2_power
+  hint_minutes: !input hint_minutes
+
+triggers:
+  # höchste Zelle erreicht Stufe 1 bzw. 2, während aus dem Netz geladen wird (feuert nur beim Überschreiten)
+  - trigger: template
+    id: stufe
+    value_template: >-
+      {{ is_state(t_mode, 'Laden aus Netz') and is_state(t_storage, t_option)
+         and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= t_u1 | float }}
+    for:
+      seconds: 30
+  - trigger: template
+    id: stufe
+    value_template: >-
+      {{ is_state(t_mode, 'Laden aus Netz') and is_state(t_storage, t_option)
+         and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= t_u2 | float }}
+    for:
+      seconds: 30
+  # die Akku-Steuerung (oder jemand) hat die Netz-Ladeleistung geändert
+  - trigger: state
+    entity_id: !input grid_charge_entity
+    to: ~
+    id: netzzahl
+  - trigger: state
+    entity_id:
+      - !input stage_entity
+      - !input mode_entity
+      - !input storage_mode_entity
+    to: ~
+    id: einstellung
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/5"
+    id: takt
+
+conditions: []
+
+actions:
+  # Zustände erst beim Start des Laufs lesen (Variablen auf oberster Ebene rendert HA schon beim Auslösen – bei
+  # „queued“ wären sie für den zweiten von zwei gleichzeitigen Läufen veraltet)
+  - variables:
+      # Toleranz beim Vergleich der Netz-Ladeleistung (der Wechselrichter liest gerundet zurück)
+      tol: 20
+      stufe: "{{ states(stage_entity) }}"
+      # ungültige Werte nie verwenden (ausgefallener Sensor = keine Stufe)
+      umax: "{{ states(cell_max_entity) | float(none) }}"
+      umax_ok: "{{ umax is number and 2.5 < umax < 4.0 }}"
+      netz: "{{ is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, option_charge) }}"
+      ist: "{{ states(grid_charge_entity) | float(none) }}"
+      p_st: "{{ states(power_entity) | float(none) }}"
+      merker: >-
+        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      # ein Merker älter als einen Tag stammt nicht von dieser Ladung (z. B. HA war beim Ende aus)
+      m_s: >-
+        {{ (merker.get('s') if merker is mapping and now().timestamp() - merker.get('t', 0) | float(0) < 86400 else 0) | int(0) }}
+      m_p: "{{ (merker.get('p') if merker is mapping else none) | float(none) }}"
+      # Stufe nach der Zelle jetzt; erreicht bleibt erreicht (die Spannung sackt nach dem Senken ab)
+      jetzt_s: >-
+        {{ 2 if umax_ok and umax >= stage2_voltage | float else 1 if umax_ok and umax >= stage1_voltage | float else 0 }}
+      neu_s: "{{ [m_s, jetzt_s] | max if netz else 0 }}"
+      # Ziel: Leistung der Stufe, nie über der Leistung der Akku-Steuerung
+      stufe_w: "{{ stage2_power | float if neu_s == 2 else stage1_power | float if neu_s == 1 else none }}"
+      ziel: "{{ ([stufe_w, p_st] | min if p_st is number else stufe_w) if stufe_w is number else none }}"
+      nr: "{{ states(cell_max_no_entity) | int(0) }}"
+      zellen: "{{ states(cells_per_module_entity) | int(0) }}"
+      zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
+      rest_min: >-
+        {% set e = state_attr(end_entity, 'timestamp') | float(0) %}{{ ((e - now().timestamp()) / 60) | round(0) | int if e > 0 else none }}
+  - choose:
+      # ---------- keine Netzladung (mehr): Merker leeren – zurückzustellen ist nichts ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ not netz and states(memo_entity) not in ['', 'unknown', 'unavailable'] }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+
+      # ---------- Stufe während der Ladung auf „Aus“ oder „Nur beobachten“: Leistung der Akku-Steuerung zurück ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ netz and stufe != 'Aktiv' and m_s > 0 and trigger.id in ['einstellung', 'start'] }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ ist is number and m_p is number and p_st is number and (ist - m_p) | abs <= tol and p_st > ist + tol }}
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input grid_charge_entity
+                data:
+                  value: "{{ p_st | round(0) }}"
+                continue_on_error: true
+              - action: logbook.log
+                data:
+                  name: Akku Sanftes Netzladen
+                  entity_id: !input stage_entity
+                  message: "Stufe „{{ stufe }}“ · Netz-Ladeleistung wieder {{ p_st | round(0) | int }} W (Akku-Steuerung)"
+          # „Aus“: Merker leeren; „Nur beobachten“: Merker behalten (sonst stünde dieselbe Stufe noch einmal im Logbuch)
+          - if:
+              - condition: template
+                value_template: "{{ stufe not in ['Nur beobachten'] }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: ""
+
+      # ---------- Netzladung mit Stufe „Aktiv“ oder „Nur beobachten“ ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ netz and stufe in ['Aktiv', 'Nur beobachten'] and neu_s > 0 }}"
+        sequence:
+          # neue Stufe erreicht: merken und ins Logbuch (je Stufe einmal)
+          - if:
+              - condition: template
+                value_template: "{{ neu_s > m_s }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: '{"s": {{ neu_s }}, "p": {{ ziel | round(0) | int }}, "t": {{ now().timestamp() | int }}}'
+              - action: logbook.log
+                data:
+                  name: Akku Sanftes Netzladen
+                  entity_id: !input stage_entity
+                  message: >-
+                    {% if ist is number and ist > ziel + tol %}{{ 'senkt' if stufe == 'Aktiv' else 'würde senken (nur beobachtet):' }}
+                    Netz-Ladeleistung {{ ist | round(0) | int }} → {{ ziel | round(0) | int }} W
+                    {%- else %}Stufe erreicht, Netz-Ladeleistung {{ ist | round(0) | int if ist is number else '–' }} W ist schon nicht höher{% endif %}
+                    (Stufe {{ neu_s }}) · höchste Zelle {{ zelle }} {{ '%.3f' | format(umax) if umax is number else '–' }} V
+                    {%- if m_s == 0 and hint_minutes | int(0) > 0 and rest_min is number and rest_min < hint_minutes | int(0) %}
+                    · Achtung: Höchstdauer der Akku-Steuerung endet in {{ [rest_min, 0] | max }} min – mit weniger Leistung reicht das evtl. nicht bis zum Ziel{% endif %}
+          # Aktiv: Netz-Ladeleistung senken, wenn sie (wieder) höher steht – nur wenn sie lesbar ist
+          - if:
+              - condition: template
+                value_template: "{{ stufe == 'Aktiv' and ziel is number and ist is number and ist > ziel + tol }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input grid_charge_entity
+                data:
+                  value: "{{ ziel | round(0) }}"
+                continue_on_error: true
+              - wait_template: "{{ states(grid_charge_entity) | float(99999) <= ziel + tol }}"
+                timeout: "00:00:30"
+                continue_on_timeout: true
+              - choose:
+                  # nicht angenommen: einmal melden (der Takt versucht es alle 5 min still weiter)
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ not wait.completed and trigger.id != 'takt' }}"
+                    sequence:
+                      - action: logbook.log
+                        data:
+                          name: Akku Sanftes Netzladen
+                          entity_id: !input stage_entity
+                          message: >-
+                            Netz-Ladeleistung ließ sich nicht auf {{ ziel | round(0) | int }} W setzen (steht auf
+                            {{ states(grid_charge_entity) }}) – Stufe {{ neu_s }}
+                  # schon gemerkte Stufe, aber höher geschrieben (Akku-Steuerung, Neustart, Wechsel auf „Aktiv“): vermerken
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ wait.completed and neu_s == m_s }}"
+                    sequence:
+                      - action: logbook.log
+                        data:
+                          name: Akku Sanftes Netzladen
+                          entity_id: !input stage_entity
+                          message: >-
+                            Netz-Ladeleistung wieder {{ ziel | round(0) | int }} W (stand auf {{ ist | round(0) | int }} W) · Stufe {{ neu_s }}
+                            · höchste Zelle {{ zelle }} {{ '%.3f' | format(umax) if umax is number else '–' }} V

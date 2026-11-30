@@ -360,6 +360,7 @@ actions:
                   value: ""
           - action: logbook.log
             data:
+              name: Akku Entlade-Bremse
               entity_id: !input stage_entity
               message: >-
                 gelöst ({{ grund }}){% if zurueck %} · Notstromreserve wieder {{ m_vorher | int }} %{% elif halten %} · Reserve bleibt bei Laden & Halten{% endif %}
@@ -372,6 +373,7 @@ actions:
         sequence:
           - action: logbook.log
             data:
+              name: Akku Entlade-Bremse
               entity_id: !input stage_entity
               message: >-
                 Achtung: Der Akku entlädt trotz angehobener Notstromreserve weiter ({{ (leistung / 1000) | round(1) }} kW,
@@ -405,6 +407,7 @@ actions:
                   value: ""
               - action: logbook.log
                 data:
+                  name: Akku Entlade-Bremse
                   entity_id: !input stage_entity
                   message: "aufgeräumt · Notstromreserve wieder {{ m_vorher | int }} %"
 
@@ -445,6 +448,7 @@ actions:
                     then:
                       - action: logbook.log
                         data:
+                          name: Akku Entlade-Bremse
                           entity_id: !input stage_entity
                           message: >-
                             lässt leer laufen (letzte Leer-Kalibrierung vor {{ leer_tage }} Tagen) · tiefste Zelle {{ zelle }}
@@ -460,6 +464,7 @@ actions:
                     then:
                       - action: logbook.log
                         data:
+                          name: Akku Entlade-Bremse
                           entity_id: !input stage_entity
                           message: >-
                             würde bremsen (nur beobachtet): Notstromreserve {{ reserve | int if reserve is number else '–' }} → {{ neu }} % ·
@@ -476,6 +481,7 @@ actions:
                     then:
                       - action: logbook.log
                         data:
+                          name: Akku Entlade-Bremse
                           entity_id: !input stage_entity
                           message: >-
                             nichts zu tun: Notstromreserve steht schon auf {{ reserve | int }} % · tiefste Zelle {{ zelle }}
@@ -516,6 +522,7 @@ actions:
                           value: ""
                   - action: logbook.log
                     data:
+                      name: Akku Entlade-Bremse
                       entity_id: !input stage_entity
                       message: >-
                         {% if ok %}bremst: Notstromreserve {{ reserve | int }} → {{ neu }} %{% else %}Notstromreserve ließ sich nicht auf {{ neu }} % setzen (steht auf {{ states(reserve_entity) }}){% endif %}

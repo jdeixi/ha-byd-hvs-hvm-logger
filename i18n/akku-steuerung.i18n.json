@@ -113,7 +113,15 @@
   "dis.st_ready": "bereit – greift am Entladeende, wenn die tiefste Zelle unter die Schwelle fällt · tiefste Zelle {u}",
   "dis.st_observe": "beobachtet nur – würde am Entladeende die Notstromreserve anheben (siehe Logbuch) · tiefste Zelle {u}",
   "dis.st_active": "hält den Akku: Notstromreserve {r} (vorher {v}) · tiefste Zelle {u} · gibt frei, sobald der Ladestand 3 Punkte darüber liegt",
-  "dis.log": "Entlade-Bremse: {msg}"
+  "dis.log": "Entlade-Bremse: {msg}",
+  "grid.title": "Sanftes Netzladen",
+  "grid.confirm": "Aktiv: Beim Laden aus dem Netz senkt HA die Netz-Ladeleistung am Wechselrichter in zwei Stufen, sobald die höchste Zelle gegen Ende steigt. Die Ladung dauert dadurch etwas länger; ob es den Zellen hilft, ist noch nicht belegt. Einschalten?",
+  "grid.st_off": "aus – beim Laden aus dem Netz bleibt die eingestellte Leistung bis zum Ende",
+  "grid.st_ready": "bereit – greift beim Laden aus dem Netz, wenn die höchste Zelle gegen Ende steigt · höchste Zelle {cell} {u}",
+  "grid.st_ready_observe": "beobachtet nur – würde beim Laden aus dem Netz gegen Ende die Leistung senken (siehe Logbuch) · höchste Zelle {cell} {u}",
+  "grid.st_active": "senkt das Laden aus dem Netz auf {p} (Stufe {s}) · höchste Zelle {cell} {u}",
+  "grid.st_observe": "würde jetzt auf {p} senken (Stufe {s}, nur beobachtet) · höchste Zelle {cell} {u}",
+  "grid.log": "Sanftes Netzladen: {msg}"
  },
  "en": {
   "title": "Battery control",
@@ -229,7 +237,15 @@
   "dis.st_ready": "ready – kicks in at the end of discharging when the lowest cell falls below the threshold · lowest cell {u}",
   "dis.st_observe": "observing only – would raise the backup reserve at the end of discharging (see logbook) · lowest cell {u}",
   "dis.st_active": "holding the battery: backup reserve {r} (before {v}) · lowest cell {u} · released once the state of charge is 3 points above it",
-  "dis.log": "Discharge brake: {msg}"
+  "dis.log": "Discharge brake: {msg}",
+  "grid.title": "Gentle grid charging",
+  "grid.confirm": "Active: when charging from the grid, HA lowers the grid charging power at the inverter in two steps as soon as the highest cell rises near the end. Charging takes a little longer; whether this helps the cells is not proven yet. Turn on?",
+  "grid.st_off": "off – when charging from the grid, the set power stays until the end",
+  "grid.st_ready": "ready – kicks in when charging from the grid as the highest cell rises near the end · highest cell {cell} {u}",
+  "grid.st_ready_observe": "observing only – would lower the power near the end when charging from the grid (see logbook) · highest cell {cell} {u}",
+  "grid.st_active": "lowering grid charging to {p} (step {s}) · highest cell {cell} {u}",
+  "grid.st_observe": "would now lower to {p} (step {s}, observing only) · highest cell {cell} {u}",
+  "grid.log": "Gentle grid charging: {msg}"
  },
  "it": {
   "title": "Controllo batteria",
@@ -345,7 +361,15 @@
   "dis.st_ready": "pronto – interviene alla fine della scarica quando la cella più bassa scende sotto la soglia · cella più bassa {u}",
   "dis.st_observe": "solo osservazione – alzerebbe la riserva di emergenza alla fine della scarica (vedi registro) · cella più bassa {u}",
   "dis.st_active": "trattiene la batteria: riserva di emergenza {r} (prima {v}) · cella più bassa {u} · rilascio quando lo stato di carica è 3 punti sopra",
-  "dis.log": "Freno di scarica: {msg}"
+  "dis.log": "Freno di scarica: {msg}",
+  "grid.title": "Carica da rete dolce",
+  "grid.confirm": "Attivo: durante la carica da rete, HA riduce la potenza di carica da rete dell'inverter in due fasi non appena la cella più alta sale verso la fine. La carica dura un po' di più; non è ancora dimostrato che aiuti le celle. Attivare?",
+  "grid.st_off": "spento – durante la carica da rete la potenza impostata resta fino alla fine",
+  "grid.st_ready": "pronto – interviene durante la carica da rete quando la cella più alta sale verso la fine · cella più alta {cell} {u}",
+  "grid.st_ready_observe": "solo osservazione – ridurrebbe la potenza verso la fine della carica da rete (vedi registro) · cella più alta {cell} {u}",
+  "grid.st_active": "riduce la carica da rete a {p} (fase {s}) · cella più alta {cell} {u}",
+  "grid.st_observe": "ridurrebbe ora a {p} (fase {s}, solo osservazione) · cella più alta {cell} {u}",
+  "grid.log": "Carica da rete dolce: {msg}"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -461,7 +485,15 @@
   "dis.st_ready": "prêt – agit en fin de décharge quand la cellule la plus basse passe sous le seuil · cellule la plus basse {u}",
   "dis.st_observe": "observe seulement – relèverait la réserve de secours en fin de décharge (voir journal) · cellule la plus basse {u}",
   "dis.st_active": "retient la batterie : réserve de secours {r} (avant {v}) · cellule la plus basse {u} · libérée dès que l'état de charge est 3 points au-dessus",
-  "dis.log": "Frein de décharge : {msg}"
+  "dis.log": "Frein de décharge : {msg}",
+  "grid.title": "Charge réseau douce",
+  "grid.confirm": "Actif : pendant la charge depuis le réseau, HA réduit la puissance de charge réseau de l'onduleur en deux paliers dès que la cellule la plus haute monte en fin de charge. La charge dure un peu plus longtemps ; il n'est pas encore prouvé que cela aide les cellules. Activer ?",
+  "grid.st_off": "désactivé – pendant la charge réseau, la puissance réglée reste jusqu'à la fin",
+  "grid.st_ready": "prêt – agit pendant la charge réseau quand la cellule la plus haute monte en fin de charge · cellule la plus haute {cell} {u}",
+  "grid.st_ready_observe": "observe seulement – réduirait la puissance en fin de charge réseau (voir journal) · cellule la plus haute {cell} {u}",
+  "grid.st_active": "réduit la charge réseau à {p} (palier {s}) · cellule la plus haute {cell} {u}",
+  "grid.st_observe": "réduirait maintenant à {p} (palier {s}, observe seulement) · cellule la plus haute {cell} {u}",
+  "grid.log": "Charge réseau douce : {msg}"
  },
  "es": {
   "title": "Control de batería",
@@ -577,7 +609,15 @@
   "dis.st_ready": "listo – actúa al final de la descarga cuando la celda más baja cae por debajo del umbral · celda más baja {u}",
   "dis.st_observe": "solo observa – subiría la reserva de emergencia al final de la descarga (ver registro) · celda más baja {u}",
   "dis.st_active": "retiene la batería: reserva de emergencia {r} (antes {v}) · celda más baja {u} · se libera cuando el estado de carga esté 3 puntos por encima",
-  "dis.log": "Freno de descarga: {msg}"
+  "dis.log": "Freno de descarga: {msg}",
+  "grid.title": "Carga suave de la red",
+  "grid.confirm": "Activo: al cargar de la red, HA reduce la potencia de carga de red del inversor en dos pasos en cuanto la celda más alta sube hacia el final. La carga tarda algo más; aún no está demostrado que ayude a las celdas. ¿Activar?",
+  "grid.st_off": "apagado – al cargar de la red, la potencia ajustada se mantiene hasta el final",
+  "grid.st_ready": "listo – actúa al cargar de la red cuando la celda más alta sube hacia el final · celda más alta {cell} {u}",
+  "grid.st_ready_observe": "solo observa – reduciría la potencia hacia el final de la carga de red (ver registro) · celda más alta {cell} {u}",
+  "grid.st_active": "reduce la carga de red a {p} (paso {s}) · celda más alta {cell} {u}",
+  "grid.st_observe": "reduciría ahora a {p} (paso {s}, solo observa) · celda más alta {cell} {u}",
+  "grid.log": "Carga suave de la red: {msg}"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -693,7 +733,15 @@
   "dis.st_ready": "pronto – atua no fim da descarga quando a célula mais baixa desce abaixo do limiar · célula mais baixa {u}",
   "dis.st_observe": "apenas observa – subiria a reserva de emergência no fim da descarga (ver registo) · célula mais baixa {u}",
   "dis.st_active": "segura a bateria: reserva de emergência {r} (antes {v}) · célula mais baixa {u} · liberta quando o estado de carga estiver 3 pontos acima",
-  "dis.log": "Travão de descarga: {msg}"
+  "dis.log": "Travão de descarga: {msg}",
+  "grid.title": "Carga suave da rede",
+  "grid.confirm": "Ativo: ao carregar da rede, o HA reduz a potência de carga da rede no inversor em dois passos assim que a célula mais alta sobe perto do fim. A carga demora um pouco mais; ainda não está provado que ajude as células. Ativar?",
+  "grid.st_off": "desligado – ao carregar da rede, a potência definida mantém-se até ao fim",
+  "grid.st_ready": "pronto – atua ao carregar da rede quando a célula mais alta sobe perto do fim · célula mais alta {cell} {u}",
+  "grid.st_ready_observe": "apenas observa – reduziria a potência perto do fim da carga da rede (ver registo) · célula mais alta {cell} {u}",
+  "grid.st_active": "reduz a carga da rede para {p} (passo {s}) · célula mais alta {cell} {u}",
+  "grid.st_observe": "reduziria agora para {p} (passo {s}, apenas observa) · célula mais alta {cell} {u}",
+  "grid.log": "Carga suave da rede: {msg}"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -811,7 +859,15 @@
   "dis.st_ready": "připraveno – zasáhne na konci vybíjení, když nejnižší článek klesne pod práh · nejnižší článek {u}",
   "dis.st_observe": "jen sleduje – na konci vybíjení by zvýšila záložní rezervu (viz deník) · nejnižší článek {u}",
   "dis.st_active": "drží baterii: záložní rezerva {r} (předtím {v}) · nejnižší článek {u} · uvolní, jakmile je stav nabití o 3 body výš",
-  "dis.log": "Brzda vybíjení: {msg}"
+  "dis.log": "Brzda vybíjení: {msg}",
+  "grid.title": "Šetrné nabíjení ze sítě",
+  "grid.confirm": "Aktivní: při nabíjení ze sítě HA sníží nabíjecí výkon ze sítě na střídači ve dvou krocích, jakmile nejvyšší článek ke konci stoupá. Nabíjení tím trvá o něco déle; zda to článkům pomáhá, zatím není prokázáno. Zapnout?",
+  "grid.st_off": "vypnuto – při nabíjení ze sítě zůstává nastavený výkon až do konce",
+  "grid.st_ready": "připraveno – zasáhne při nabíjení ze sítě, když nejvyšší článek ke konci stoupá · nejvyšší článek {cell} {u}",
+  "grid.st_ready_observe": "jen sleduje – ke konci nabíjení ze sítě by snížilo výkon (viz deník) · nejvyšší článek {cell} {u}",
+  "grid.st_active": "snižuje nabíjení ze sítě na {p} (krok {s}) · nejvyšší článek {cell} {u}",
+  "grid.st_observe": "nyní by snížilo na {p} (krok {s}, jen sleduje) · nejvyšší článek {cell} {u}",
+  "grid.log": "Šetrné nabíjení ze sítě: {msg}"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -929,7 +985,15 @@
   "dis.st_ready": "gotowy – działa pod koniec rozładowania, gdy najniższe ogniwo spadnie poniżej progu · najniższe ogniwo {u}",
   "dis.st_observe": "tylko obserwuje – pod koniec rozładowania podniósłby rezerwę awaryjną (zob. dziennik) · najniższe ogniwo {u}",
   "dis.st_active": "trzyma akumulator: rezerwa awaryjna {r} (wcześniej {v}) · najniższe ogniwo {u} · zwolni, gdy stan naładowania będzie o 3 punkty wyżej",
-  "dis.log": "Hamulec rozładowania: {msg}"
+  "dis.log": "Hamulec rozładowania: {msg}",
+  "grid.title": "Łagodne ładowanie z sieci",
+  "grid.confirm": "Aktywne: podczas ładowania z sieci HA obniża moc ładowania z sieci w falowniku w dwóch krokach, gdy tylko najwyższe ogniwo pod koniec rośnie. Ładowanie trwa przez to nieco dłużej; nie jest jeszcze udowodnione, że pomaga ogniwom. Włączyć?",
+  "grid.st_off": "wyłączone – podczas ładowania z sieci ustawiona moc pozostaje do końca",
+  "grid.st_ready": "gotowe – działa podczas ładowania z sieci, gdy najwyższe ogniwo pod koniec rośnie · najwyższe ogniwo {cell} {u}",
+  "grid.st_ready_observe": "tylko obserwuje – pod koniec ładowania z sieci obniżyłoby moc (zob. dziennik) · najwyższe ogniwo {cell} {u}",
+  "grid.st_active": "obniża ładowanie z sieci do {p} (krok {s}) · najwyższe ogniwo {cell} {u}",
+  "grid.st_observe": "obniżyłoby teraz do {p} (krok {s}, tylko obserwuje) · najwyższe ogniwo {cell} {u}",
+  "grid.log": "Łagodne ładowanie z sieci: {msg}"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -1047,7 +1111,15 @@
   "dis.st_ready": "pripravljeno – ukrepa ob koncu praznjenja, ko najnižja celica pade pod prag · najnižja celica {u}",
   "dis.st_observe": "samo opazuje – ob koncu praznjenja bi dvignila rezervo za izpad (glej dnevnik) · najnižja celica {u}",
   "dis.st_active": "drži baterijo: rezerva za izpad {r} (prej {v}) · najnižja celica {u} · sprosti, ko je stanje napolnjenosti 3 točke višje",
-  "dis.log": "Zavora praznjenja: {msg}"
+  "dis.log": "Zavora praznjenja: {msg}",
+  "grid.title": "Nežno polnjenje iz omrežja",
+  "grid.confirm": "Aktivno: pri polnjenju iz omrežja HA zmanjša moč polnjenja iz omrežja na razsmerniku v dveh korakih, takoj ko najvišja celica proti koncu naraste. Polnjenje zato traja nekoliko dlje; ali to pomaga celicam, še ni dokazano. Vklopim?",
+  "grid.st_off": "izklopljeno – pri polnjenju iz omrežja ostane nastavljena moč do konca",
+  "grid.st_ready": "pripravljeno – ukrepa pri polnjenju iz omrežja, ko najvišja celica proti koncu narašča · najvišja celica {cell} {u}",
+  "grid.st_ready_observe": "samo opazuje – proti koncu polnjenja iz omrežja bi zmanjšalo moč (glej dnevnik) · najvišja celica {cell} {u}",
+  "grid.st_active": "zmanjšuje polnjenje iz omrežja na {p} (korak {s}) · najvišja celica {cell} {u}",
+  "grid.st_observe": "bi zdaj zmanjšalo na {p} (korak {s}, samo opazuje) · najvišja celica {cell} {u}",
+  "grid.log": "Nežno polnjenje iz omrežja: {msg}"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -1164,7 +1236,15 @@
   "dis.st_ready": "spremno – djeluje na kraju pražnjenja kad najniža ćelija padne ispod praga · najniža ćelija {u}",
   "dis.st_observe": "samo promatra – na kraju pražnjenja podigla bi rezervu za nestanak struje (vidi dnevnik) · najniža ćelija {u}",
   "dis.st_active": "drži bateriju: rezerva za nestanak struje {r} (prije {v}) · najniža ćelija {u} · otpušta čim je stanje napunjenosti 3 boda više",
-  "dis.log": "Kočnica pražnjenja: {msg}"
+  "dis.log": "Kočnica pražnjenja: {msg}",
+  "grid.title": "Blago punjenje iz mreže",
+  "grid.confirm": "Aktivno: pri punjenju iz mreže HA smanjuje snagu punjenja iz mreže na izmjenjivaču u dva koraka čim najviša ćelija pred kraj raste. Punjenje zato traje nešto dulje; još nije dokazano da to pomaže ćelijama. Uključiti?",
+  "grid.st_off": "isključeno – pri punjenju iz mreže postavljena snaga ostaje do kraja",
+  "grid.st_ready": "spremno – djeluje pri punjenju iz mreže kad najviša ćelija pred kraj raste · najviša ćelija {cell} {u}",
+  "grid.st_ready_observe": "samo promatra – pred kraj punjenja iz mreže smanjilo bi snagu (vidi dnevnik) · najviša ćelija {cell} {u}",
+  "grid.st_active": "smanjuje punjenje iz mreže na {p} (korak {s}) · najviša ćelija {cell} {u}",
+  "grid.st_observe": "sada bi smanjilo na {p} (korak {s}, samo promatra) · najviša ćelija {cell} {u}",
+  "grid.log": "Blago punjenje iz mreže: {msg}"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -1282,7 +1362,15 @@
   "dis.st_ready": "pripravené – zasiahne na konci vybíjania, keď najnižší článok klesne pod prah · najnižší článok {u}",
   "dis.st_observe": "len sleduje – na konci vybíjania by zvýšila záložnú rezervu (pozri denník) · najnižší článok {u}",
   "dis.st_active": "drží batériu: záložná rezerva {r} (predtým {v}) · najnižší článok {u} · uvoľní, keď je stav nabitia o 3 body vyššie",
-  "dis.log": "Brzda vybíjania: {msg}"
+  "dis.log": "Brzda vybíjania: {msg}",
+  "grid.title": "Šetrné nabíjanie zo siete",
+  "grid.confirm": "Aktívne: pri nabíjaní zo siete HA zníži nabíjací výkon zo siete na meniči v dvoch krokoch, hneď ako najvyšší článok ku koncu stúpa. Nabíjanie preto trvá o niečo dlhšie; či to článkom pomáha, zatiaľ nie je preukázané. Zapnúť?",
+  "grid.st_off": "vypnuté – pri nabíjaní zo siete zostáva nastavený výkon až do konca",
+  "grid.st_ready": "pripravené – zasiahne pri nabíjaní zo siete, keď najvyšší článok ku koncu stúpa · najvyšší článok {cell} {u}",
+  "grid.st_ready_observe": "len sleduje – ku koncu nabíjania zo siete by znížilo výkon (pozri denník) · najvyšší článok {cell} {u}",
+  "grid.st_active": "znižuje nabíjanie zo siete na {p} (krok {s}) · najvyšší článok {cell} {u}",
+  "grid.st_observe": "teraz by znížilo na {p} (krok {s}, len sleduje) · najvyšší článok {cell} {u}",
+  "grid.log": "Šetrné nabíjanie zo siete: {msg}"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -1398,6 +1486,14 @@
   "dis.st_ready": "gereed – grijpt in aan het einde van het ontladen als de laagste cel onder de drempel zakt · laagste cel {u}",
   "dis.st_observe": "observeert alleen – zou aan het einde van het ontladen de noodstroomreserve verhogen (zie logboek) · laagste cel {u}",
   "dis.st_active": "houdt de accu vast: noodstroomreserve {r} (eerder {v}) · laagste cel {u} · vrijgave zodra de laadtoestand 3 punten hoger ligt",
-  "dis.log": "Ontlaadrem: {msg}"
+  "dis.log": "Ontlaadrem: {msg}",
+  "grid.title": "Zacht laden uit net",
+  "grid.confirm": "Actief: bij laden uit het net verlaagt HA het netlaadvermogen van de omvormer in twee stappen zodra de hoogste cel tegen het einde stijgt. Het laden duurt daardoor wat langer; of het de cellen helpt, is nog niet bewezen. Inschakelen?",
+  "grid.st_off": "uit – bij laden uit het net blijft het ingestelde vermogen tot het einde",
+  "grid.st_ready": "gereed – grijpt in bij laden uit het net wanneer de hoogste cel tegen het einde stijgt · hoogste cel {cell} {u}",
+  "grid.st_ready_observe": "observeert alleen – zou tegen het einde van het laden uit het net het vermogen verlagen (zie logboek) · hoogste cel {cell} {u}",
+  "grid.st_active": "verlaagt laden uit net naar {p} (stap {s}) · hoogste cel {cell} {u}",
+  "grid.st_observe": "zou nu verlagen naar {p} (stap {s}, observeert alleen) · hoogste cel {cell} {u}",
+  "grid.log": "Zacht laden uit net: {msg}"
  }
 }

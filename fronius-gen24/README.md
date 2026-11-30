@@ -1,6 +1,6 @@
-# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe und Entlade-Bremse
+# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse und Sanftes Netzladen
 
-Sieben Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
+Acht Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
 Sie passen zur Karte `custom:akku-steuerung-card`.
 
 | Teil | Datei | wofür |
@@ -11,6 +11,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Ladesperre (Modul nachrüsten) | `blueprints/automation/fronius_akku_ladesperre.yaml` | sperrt während Laden & Halten zusätzlich das Laden, damit der Ladestand beim Ziel bleibt – gestartet aus der Akku-Zellen-Karte („Akku-Info“ → „Modul nachrüsten …“); **ungetestet** |
 | Vollladen-Wächter | `blueprints/automation/fronius_akku_vollladen.yaml` | sorgt dafür, dass der Akku regelmäßig einmal voll wird (Standard spätestens alle 14 Tage): erinnert oder lädt nachts aus dem Netz auf 100 % |
 | Lade-Bremse | `blueprints/automation/fronius_akku_lade_bremse.yaml` | Zellschutz: senkt die PV-Ladeleistung, wenn die höchste Zelle zu hoch steigt |
+| Sanftes Netzladen | `blueprints/automation/fronius_akku_netzladen_sanft.yaml` | senkt beim Laden aus dem Netz die Leistung in zwei Stufen, bevor die höchste Zelle am Ende steil ansteigt; Nutzen noch nicht belegt |
 | Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
 | Entlade-Bremse | `blueprints/automation/fronius_akku_entlade_bremse.yaml` | Schutz einer schwachen Zelle: hebt am Entladeende die Notstromreserve an, wenn die tiefste Zelle unter die Schwelle fällt |
 
@@ -114,8 +115,14 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   Wächters stehen.
 - **Zellschutz:** Während „Laden aus Netz“ greift die Lade-Bremse nicht. Erreicht die höchste Zelle die Bremsspannung
   (Standard 3,45 V), senkt der Wächter die Ladeleistung auf eine Endleistung (Standard 500 W); über der
-  Abbruchspannung (Standard 3,65 V – beim Vollladen steigt die höchste Zelle am Ende deutlich, gemessen bis 3,66 V)
-  beendet er das Laden. Das BMS schützt die Zellen ohnehin selbst.
+  Abbruchspannung (Standard 3,70 V, ab Paket 1.8.0; vorher 3,65 V) beendet er das Laden. Das BMS schützt die Zellen ohnehin selbst. Steht **Sanftes Netzladen** auf „Aktiv“, senkt der
+  Wächter nicht selbst – das übernimmt Sanftes Netzladen, früher und in zwei Stufen; den Abbruch behält der Wächter.
+  Warum 3,70 V: Das BMS meldet „voll“ (Kalibrierung auf 100 %) erst bei einer höchsten Zelle von ≈ 3,65 V (191 Fälle,
+  Median 3,652–3,655 V). Danach lädt der Wechselrichter in kurzen Stößen weiter; darin stieg die Zelle am 28./29.11. bis
+  3,657 V (2,0 kW) bzw. 3,692 V (2,5 kW). Ein Abbruch bei 3,65 V läge genau an der Kalibriergrenze und könnte die
+  Ladung beenden, bevor das BMS auf 100 % gezählt hat. Bei diesen beiden Ladungen hätte er nicht gegriffen (höchstens
+  20–30 s am Stück darüber, der Abbruch braucht 1 Minute); mit kleiner Leistung ist das nicht gemessen. Wer seine
+  Automation mit 3,65 V angelegt hat, stellt das Feld „Abbruch ab höchster Zelle“ dort auf 3,70 V.
 - **Ende:** sobald das BMS voll meldet (2 min über 99,5 %), wenn die Akku-Steuerung von sich aus endet (Ziel oder
   Höchstdauer), bei Abbruch oder wenn jemand den Modus umstellt. Ein neuer Versuch frühestens nach 3 Tagen, damit nicht
   jede Nacht aus dem Netz geladen wird, wenn es knapp nicht reicht.
@@ -212,6 +219,42 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
 - Stufen „Aus“, „Nur beobachten“ (Logbuch-Eintrag, was sie tun würde) und „Aktiv“; die Karte zeigt die letzten zwei
   Einträge mit denen der Lade-Bremse.
 
+**Sanftes Netzladen (Ende beim Laden aus dem Netz)**
+
+- Während „Laden aus Netz“ greift die Lade-Bremse nicht – sie wirkt nur in „Automatik“. Ohne Eingriff läuft die
+  eingestellte Leistung bis zum Ende: Die höchste Zelle steigt dann binnen ein, zwei Minuten von 3,45 auf über 3,6 V,
+  und der Wechselrichter lädt in Stößen weiter (charging/holding), bis das BMS den Ladestand auf 100 % gezählt hat.
+- `fronius_akku_netzladen_sanft.yaml` senkt bei jeder Ladung über die Akku-Steuerung („Laden aus Netz“ mit Steuermodus
+  `charge_from_grid` – auch beim Vollladen-Wächter und bei Laden & Halten) die **Netz-Ladeleistung** des
+  Wechselrichters in zwei Stufen: ab einer höchsten Zelle von 3,40 V auf 1.200 W, ab 3,41 V auf 600 W (jeweils
+  30 Sekunden lang). Die erreichte Stufe gilt bis zum Ende der Ladung – nach dem Senken sackt die Zellspannung etwas ab.
+- Sie schreibt **nur die Netz-Ladeleistung und nur nach unten** (nie mehr als die Leistung der Akku-Steuerung). Die
+  Leistung der Akku-Steuerung bleibt, wie sie ist, und gilt für die nächste Ladung. Schreibt die Akku-Steuerung
+  zwischendurch eine höhere Leistung (z. B. weil jemand die Leistung ändert), senkt sie wieder. Sie beendet die Ladung nie
+  selbst – Ziel und Höchstdauer bleiben bei der Akku-Steuerung; danach ist nichts zurückzustellen. Wird die Stufe während
+  der Ladung auf „Aus“ oder „Nur beobachten“ gestellt, bekommt der Wechselrichter wieder die Leistung der Akku-Steuerung.
+- **Nachgerechnet** (HVS 12,8, Tagesarchiv 25.01.–28.11.2026 in 2-Minuten-Schritten, BMS-Log): Bei drei Netzladungen mit
+  1,4–2,0 kW kamen ab 3,40 V noch 210–235 Wh bis zum steilen Anstieg (höchste Zelle 3,50 V), ab 3,45 V nur 0–50 Wh –
+  die 3,45 V des Vollladen-Wächters kommen zu spät. Bei höherer Leistung liegt die Zellspannung höher, 3,40 V kommt dann
+  früher (über 2,6 kW etwa 1 kWh vorher). In den feinen HA-Werten (alle ~20 s) der Netzladungen vom 28.11. (2,0 kW) und
+  29.11. (2,5 kW) hätte Stufe 1 etwa 7 Minuten und Stufe 2 etwa 3,5 Minuten vor dem steilen Anstieg gegriffen. Die
+  Werte für Stufe 2 stützen sich sonst auf wenige Ladungen mit rund 1,2 kW und sind vorläufig.
+- **Ob es den Zellen hilft, ist nicht belegt.** Das BMS meldet „voll“ (Kalibrierung auf 100 %) erst, wenn eine Zelle
+  ≈ 3,65 V erreicht – in 191 Fällen im Median 3,652–3,655 V, bei jeder Ladeleistung gleich; auch die Zeit über 3,50 V
+  hing nicht von der Leistung ab. Nach dem ersten Stopp lädt der Wechselrichter in drei, vier kurzen Stößen (20–30 s,
+  dazwischen „holding“) mit **voller** Leistung weiter, bis das BMS auf 100 % gezählt hat. In diesen Stößen stieg die
+  höchste Zelle am 28.11. mit 2,0 kW bis 3,657 V, am 29.11. mit 2,5 kW bis 3,692 V. Möglich sind also niedrigere
+  Spitzen in den Stößen – belegt ist das erst mit einer begleiteten Ladung (siehe Sicherheit).
+- **Dauer:** Die Ladung dauert länger – aus wenigen Ladungen berechnet bis zum steilen Anstieg bei 2,5 kW etwa
+  10 Minuten, bei 4 kW bis etwa 40 Minuten mehr. Wie lange die Endphase bis 100 % mit 600 W dauert, ist noch nicht
+  gemessen (mit voller Leistung zählte das BMS in etwa 10–12 Minuten auf 100 %). Die Höchstdauer der Akku-Steuerung wird beim Start fest gesetzt; bleiben beim Erreichen von Stufe 1
+  weniger als 45 Minuten, steht ein Hinweis im Logbuch.
+- **Mit dem Vollladen-Wächter:** Steht Sanftes Netzladen auf „Aktiv“, senkt der Wächter nicht mehr selbst (seine
+  Endleistung ab 3,45 V); seinen Abbruch behält er.
+- Stufen „Aus“, „Nur beobachten“ (Logbuch-Eintrag „würde senken …“, je Stufe einmal; die Stufe steht auch im Merker)
+  und „Aktiv“; die Karte zeigt den Teil „Sanftes Netzladen“ unter der Lade-Bremse und die letzten zwei Einträge mit
+  denen der Lade-Bremse.
+
 ## Voraussetzungen
 
 - Fronius **GEN24 Plus** mit BYD Battery-Box HVS/HVM.
@@ -219,7 +262,7 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
   Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
 - HACS-Integration **byd_hvs** (Ladestand, Leistung, Zellnummern).
-- Für die Lade-Bremse der Sensor `sensor.akku_hochste_zellspannung`, für Kalibrierhilfe und Entlade-Bremse
+- Für Lade-Bremse und Sanftes Netzladen der Sensor `sensor.akku_hochste_zellspannung`, für Kalibrierhilfe und Entlade-Bremse
   `sensor.akku_tiefste_zellspannung` – beide aus `helfer/byd_akku_zellen.yaml`.
 - Für die Entlade-Bremse wie bei Laden & Halten die Zahl „Notstromreserve“ (fronius_modbus mit Web-Zugang).
 - Für die Kalibrierhilfe zusätzlich die Modi `discharge_limit` und `auto` sowie die Zahl „Entladebegrenzung“ von
@@ -256,7 +299,11 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
    Die Entlade-Bremse ist optional: Automation aus `fronius_akku_entlade_bremse.yaml`, Pflicht ist dort nur die Zahl
    „Notstromreserve“; als Ladestand denselben wie bei Laden & Halten und für die Ausfall-Erkennung dieselben Sensoren
    eintragen.
-4. **Lade-Bremse, Kalibrierhilfe und Entlade-Bremse zuerst auf „Nur beobachten“** stellen (siehe Sicherheit).
+   Sanftes Netzladen ist optional: Automation aus `fronius_akku_netzladen_sanft.yaml`; Pflicht sind dort
+   „Speicher-Steuermodus“ und „Netz-Ladeleistung“ von fronius_modbus (dieselben wie bei der Akku-Steuerung), dazu den
+   **Leistungs-Helfer der Akku-Steuerung** eintragen (Vorgabe `input_number.akku_ladeleistung`).
+4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe und Entlade-Bremse zuerst auf „Nur beobachten“** stellen (siehe
+   Sicherheit).
 5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein):
    ```yaml
    type: custom:akku-steuerung-card
@@ -268,9 +315,9 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
    soc_entity: sensor.byd_state_of_charge
    capacity_kwh: 12.8          # Nennkapazität für die C-Angabe
    max_power_w: 12800
-   brake: true                 # Teil „Lade-Bremse“ mit den Helfern aus diesem Paket (Kalibrierhilfe und Entlade-
-                               # Bremse erscheinen, sobald ihr Helfer existiert; brake: { calibration: false } bzw.
-                               # { discharge: false } blendet sie aus)
+   brake: true                 # Teil „Lade-Bremse“ mit den Helfern aus diesem Paket (Sanftes Netzladen, Kalibrierhilfe
+                               # und Entlade-Bremse erscheinen, sobald ihr Helfer existiert; brake: { grid: false },
+                               # { calibration: false } bzw. { discharge: false } blendet sie aus)
    modes: [Automatik, Laden aus Netz]   # „Entladen“ ausblenden, falls der Wechselrichter es nicht annimmt
    reset_script: script.akku_raten_zuruecksetzen   # siehe unten
    ```
@@ -324,7 +371,8 @@ vor dem ersten Lauf mit der Modbus-Dokumentation von Fronius vergleichen.
   der Steuermodus wieder `auto` ist und die Raten auf 100 % stehen – sonst Raten zurücksetzen.
 - **Entladen ins Netz** kann der Wechselrichter ablehnen (er fällt dann z. B. auf `pv_charge_limit` zurück).
   In dem Fall „Entladen“ in der Karte mit `modes` ausblenden.
-- Die Lade-Bremse greift nur im Akku-Modus „Automatik“. Während „Laden aus Netz“ oder „Entladen“ bremst sie nicht.
+- Die Lade-Bremse greift nur im Akku-Modus „Automatik“. Während „Laden aus Netz“ oder „Entladen“ bremst sie nicht;
+  beim Laden aus dem Netz übernimmt das Sanftes Netzladen.
   Dasselbe gilt für die Kalibrierhilfe; sie wartet außerdem, solange die Lade-Bremse eingreift.
 - Während die Kalibrierhilfe eingreift, kommt Hauslast über dem Grenzwert aus dem Netz – das kostet je Nacht ein paar
   hundert Wattstunden Netzbezug.
@@ -334,6 +382,12 @@ vor dem ersten Lauf mit der Modbus-Dokumentation von Fronius vergleichen.
   bleiben. Dann das Skript zum Zurücksetzen der Raten (bzw. alles, was die Modbus-Speicherreserve auf 5 % setzt)
   einmal auslösen und prüfen, dass der Akku weiter steht. Mit Stufe „Aus“ muss die alte Reserve wieder stehen. Danach
   die Schwelle zurück auf 3,00 V.
+- **Sanftes Netzladen testen:** zuerst bei ein paar Netzladungen „Nur beobachten“ und im Logbuch („Akku Sanftes
+  Netzladen“) prüfen, wann es senken würde. Für „Aktiv“ eine Netzladung begleiten, am besten ab etwa 75 % Ladestand
+  (rund 3 kWh Netzstrom): Bei 3,40 V muss die Netz-Ladeleistung auf 1.200 W fallen, bei 3,41 V auf 600 W; die Leistung
+  der Akku-Steuerung bleibt. Danach mit einer früheren Netzladung mit voller Leistung vergleichen: Spitze der höchsten
+  Zelle, Minuten über 3,50 V, Zahl der Wechsel charging/holding (Verlauf in HA) und im BMS-Log die Spannung bei „Start
+  end SOC calibration“ sowie die Zahl der Lade-Stöße bis 100 %.
 - **Laden & Halten vor dem Ernstfall testen** – jeder Schritt einzeln, mit Blick auf die Karte:
   1. Halten ohne Laden: Ziel = aktueller Ladestand, „Halten bis“ in einer Stunde, starten. Die Karte zeigt
      „hält … %“; die Notstromreserve in der Fronius-Weboberfläche steht auf diesem Wert; der Akku entlädt nicht

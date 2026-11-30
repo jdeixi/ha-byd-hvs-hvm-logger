@@ -220,6 +220,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    - `fronius_akku_ladesperre.yaml` – Ladesperre für „Modul nachrüsten“ (braucht Laden & Halten)
    - `fronius_akku_vollladen.yaml` – Vollladen-Wächter (Leistungs-Helfer der Akku-Steuerung eintragen)
    - `fronius_akku_entlade_bremse.yaml` – Entlade-Bremse (Notstromreserve wie bei Laden & Halten eintragen)
+   - `fronius_akku_netzladen_sanft.yaml` – Sanftes Netzladen (Speicher-Steuermodus, Netz-Ladeleistung und
+     Leistungs-Helfer wie bei der Akku-Steuerung eintragen)
 3. Aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von fronius_modbus
    (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“**). Der Rest passt zu
    den Helfern.
@@ -235,7 +237,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Lade-Bremse, Kalibrierhilfe und Entlade-Bremse zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
+5. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe und Entlade-Bremse zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
    tun würden. Erst dann „Aktiv“.
 6. **Laden & Halten vor dem Ernstfall testen** – die drei Tests stehen in der Fronius-Anleitung (Halten ohne Laden,
    Laden und Halten, Stromausfall). Voraussetzung ist eingerichteter **Notstrom** am Wechselrichter und
@@ -498,14 +500,14 @@ von byd_hvs.
    [Modul nachrüsten](#modul-nachrüsten-oder-tauschen)).
 
 > Während des Ladens aus dem Netz greift die Lade-Bremse nicht – für ein Ziel von 100 % lieber eine kleine Leistung
-> wählen.
+> wählen oder „Sanftes Netzladen“ einrichten.
 
 **Vollladen**
 
 - Stufen **Aus / Erinnern / Aktiv**. Die Zeile darunter: „zuletzt voll vor 5 Tagen (24.11.) · fällig ab 08.12.“.
 - Ist der Akku länger als eingestellt nicht voll gewesen (Standard 14 Tage), kommt bei „Erinnern“ eine Meldung; bei
   „Aktiv“ lädt Home Assistant ihn nachts aus dem Netz auf 100 % – mit kleiner Leistung, ab hoher Zellspannung mit
-  Endleistung – und stellt danach Ziel, Leistung und Dauer der Akku-Steuerung zurück.
+  Endleistung (oder über „Sanftes Netzladen“) – und stellt danach Ziel, Leistung und Dauer der Akku-Steuerung zurück.
 - Warum: Der Ladestand des BMS ist nach einem Vollladen am genauesten. Einzelheiten in der Fronius-Anleitung.
 
 **Lade-Bremse**
@@ -513,6 +515,16 @@ von byd_hvs.
 - Stufen **Aus / Beobachten / Aktiv**. Erreicht die höchste Zelle beim Laden den Startwert (Standard 3,45 V), senkt
   HA die PV-Ladeleistung in 20-%-Schritten (nie unter „Mindestens“) und gibt sie unter „Freigabe unter“ wieder frei.
 - In „Beobachten“ steht nur im Logbuch, was sie tun würde. „Letzte Eingriffe“ unten zeigt die Einträge.
+
+**Sanftes Netzladen**
+
+- Die Lade-Bremse wirkt nur in „Automatik“. Beim Laden aus dem Netz senkt stattdessen Sanftes Netzladen die
+  Netz-Ladeleistung in zwei Stufen, sobald die höchste Zelle gegen Ende steigt (Standard ab 3,40 V auf 1,2 kW, ab
+  3,41 V auf 0,6 kW). Die erreichte Stufe gilt bis zum Ende der Ladung; die Leistung der Akku-Steuerung bleibt für die
+  nächste Ladung, wie sie war.
+- Die Karte zeigt während der Ladung z. B. „senkt das Laden aus dem Netz auf 600 W (Stufe 2)“. In „Beobachten“ steht
+  nur im Logbuch, auf wie viel es senken würde.
+- Ob es den Zellen hilft, ist noch nicht belegt; die Ladung dauert etwas länger. Einzelheiten in der Fronius-Anleitung.
 
 **Kalibrierhilfe**
 
@@ -550,6 +562,7 @@ von byd_hvs.
 | Knopf „BMS-Log“ fehlt | Er erscheint mit der Begleit-Integration (Schritt 3), sobald `sensor.akku_letzte_kalibrierung_bms` existiert (Schritt 8). |
 | BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |
-| Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. |
+| Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
+| Sanftes Netzladen greift nicht | Nur bei „Laden aus Netz“ (Steuermodus `charge_from_grid`) und Stufe „Aktiv“; es senkt nur und schreibt nie mehr als die Leistung der Akku-Steuerung. Im Logbuch „Akku Sanftes Netzladen“ nachsehen. |
 
 Fragen, Fehler, Ideen: [Issues auf GitHub](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues).

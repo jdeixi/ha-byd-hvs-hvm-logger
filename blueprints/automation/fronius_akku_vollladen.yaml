@@ -15,8 +15,10 @@ blueprint:
 
     Zellschutz: Während „Laden aus Netz“ greift die Lade-Bremse nicht. Erreicht die höchste Zelle die Bremsspannung
     (Standard 3,45 V), senkt der Wächter die Ladeleistung auf eine kleine Endleistung; über der Abbruchspannung
-    (Standard 3,65 V) beendet er das Laden. Er endet außerdem, sobald das BMS voll meldet, wenn die Akku-Steuerung von
-    sich aus endet (Ziel oder Höchstdauer) oder wenn jemand den Modus umstellt. Ein neuer Versuch frühestens nach
+    (Standard 3,70 V) beendet er das Laden. Er endet außerdem, sobald das BMS voll meldet, wenn die Akku-Steuerung von
+    sich aus endet (Ziel oder Höchstdauer) oder wenn jemand den Modus umstellt. Steht „Sanftes Netzladen“
+    (fronius_akku_netzladen_sanft.yaml) auf „Aktiv“, übernimmt es das Senken – früher und in zwei Stufen –, und der Wächter
+    senkt nicht selbst; den Abbruch behält er. Ein neuer Versuch frühestens nach
     einigen Tagen (Standard 3), damit nicht jede Nacht aus dem Netz geladen wird, wenn es knapp nicht reicht.
 
 
@@ -95,6 +97,13 @@ blueprint:
           selector:
             entity:
               domain: input_number
+        gentle_entity:
+          name: Stufe „Sanftes Netzladen“ (optional)
+          description: Steht sie auf „Aktiv“, senkt der Wächter die Leistung nicht selbst (das übernimmt „Sanftes Netzladen“).
+          default: input_select.akku_netzladen_sanft
+          selector:
+            entity:
+              domain: input_select
         hold_entity:
           name: Schalter „Laden & Halten“ (optional)
           description: Läuft Laden & Halten, startet der Wächter nicht.
@@ -180,12 +189,15 @@ blueprint:
               unit_of_measurement: W
         cutoff_voltage:
           name: Abbruch ab höchster Zelle (V)
-          description: Beim Vollladen steigt die höchste Zelle am Ende deutlich (gemessen bis ~3,66 V); das BMS schützt selbst.
-          default: 3.65
+          description: >-
+            Nicht unter 3,65 V: Erst wenn eine Zelle ≈ 3,65 V erreicht, meldet das BMS „voll“ und setzt den Ladestand auf
+            100 % – darunter verhindert der Abbruch genau das. In den kurzen Lade-Stößen danach wurden bis 3,69 V gemessen
+            (2,5 kW). Das BMS schützt die Zellen selbst.
+          default: 3.7
           selector:
             number:
               min: 3.5
-              max: 3.7
+              max: 3.75
               step: 0.005
               unit_of_measurement: V
         max_hours:
@@ -234,6 +246,7 @@ variables:
   power_entity: !input power_entity
   duration_entity: !input duration_entity
   hold_entity: !input hold_entity
+  gentle_entity: !input gentle_entity
   soc_entity: !input soc_entity
   cell_max_entity: !input cell_max_entity
   capacity_kwh: !input capacity_kwh
@@ -320,7 +333,7 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ trigger.id == 'zelle' and eingriff and modus == 'Laden aus Netz'
+              {{ trigger.id == 'zelle' and eingriff and modus == 'Laden aus Netz' and not is_state(gentle_entity, 'Aktiv')
                  and states(power_entity) | float(0) > taper_power }}
         sequence:
           - action: input_number.set_value
@@ -522,7 +535,8 @@ actions:
                   message: >-
                     Der Akku war seit {{ seit_tagen }} Tagen nicht voll. Lädt jetzt aus dem Netz auf 100 % –
                     {% if soc >= 0 %}etwa {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh, {% endif %}mit
-                    {{ p_soll | int }} W, höchstens {{ d_soll }} h. Ab {{ taper_power | int }} W Endleistung, sobald die
-                    höchste Zelle hoch steigt.
+                    {{ p_soll | int }} W, höchstens {{ d_soll }} h.
+                    {% if is_state(gentle_entity, 'Aktiv') %}Gegen Ende senkt „Sanftes Netzladen“ die Leistung.
+                    {%- else %}Ab {{ taper_power | int }} W Endleistung, sobald die höchste Zelle hoch steigt.{% endif %}
               - choose: []
                 default: !input notify_actions

@@ -1,5 +1,22 @@
 # Änderungen
 
+## Akku-Steuerung 0.11.0 · Paket 1.8.0
+- Neu: **Sanftes Netzladen** (`fronius_akku_netzladen_sanft.yaml`, Akku-Steuerung 0.11.0 Teil „Sanftes Netzladen“
+  unter der Lade-Bremse): senkt bei jeder Ladung aus dem Netz über die Akku-Steuerung (auch Vollladen-Wächter und Laden
+  & Halten) die Netz-Ladeleistung des Wechselrichters in zwei Stufen, bevor die höchste Zelle am Ende steil ansteigt –
+  Standard ab 3,40 V auf 1.200 W, ab 3,41 V auf 600 W (Stufe 2 vorläufig). Schreibt nur nach unten, merkt sich die
+  erreichte Stufe bis zum Ende der Ladung und beendet sie nie selbst. Nachgerechnet: 3,45 V kommen zu spät. Ob es den
+  Zellen hilft, ist nicht belegt – das BMS meldet „voll“ bei jeder Leistung bei ≈ 3,65 V. Neue Helfer
+  `input_select.akku_netzladen_sanft`, `input_text.akku_netzladen_sanft_merker`.
+- Vollladen-Wächter: senkt nicht mehr selbst, wenn Sanftes Netzladen auf „Aktiv“ steht (neues optionales Feld „Stufe
+  Sanftes Netzladen“); der Abbruch bleibt. Abbruch jetzt standardmäßig erst ab **3,70 V** (bisher 3,65 V – genau dort
+  kalibriert das BMS auf 100 %, ein Abbruch könnte das verhindern). Bestehende Automationen behalten ihren Wert: das Feld
+  „Abbruch ab höchster Zelle“ dort auf 3,70 V stellen.
+- Fix Entlade-Bremse: Ihren Logbuch-Einträgen fehlte das Pflichtfeld `name` – Home Assistant bricht den Lauf an dieser
+  Stelle ab. Die Eingriffe selbst stehen im Ablauf vorher, es fehlten aber alle Einträge – auch die von „Nur
+  beobachten“, der Stufe für den Anfang.
+- Englische README: Abschnitt zur Entlade-Bremse ergänzt.
+
 ## Akku-Zellen 0.19.0 · Akku-Steuerung 0.10.0 · Tagesarchiv-Skript 1.3.0 · Paket 1.7.0
 - Neu: **Entlade-Bremse** (`fronius_akku_entlade_bremse.yaml`, Akku-Steuerung 0.10.0 Teil „Entlade-Bremse“): schützt
   eine schwache Zelle am Entladeende – fällt die tiefste Zelle unter die Schwelle (Standard 3,00 V, unter 25 % Ladestand),

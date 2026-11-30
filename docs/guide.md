@@ -217,6 +217,8 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
    - `fronius_akku_ladesperre.yaml` – charge block for "Add a module" (needs charge & hold)
    - `fronius_akku_vollladen.yaml` – full-charge guard (enter the power helper of the battery control)
    - `fronius_akku_entlade_bremse.yaml` – discharge brake (enter the backup reserve as for charge & hold)
+   - `fronius_akku_netzladen_sanft.yaml` – gentle grid charging (enter storage control mode, grid charge power and the
+     power helper as for the battery control)
 3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
    charge power …; for charge & hold the number **"Notstromreserve"** = backup reserve). The rest matches the
    helpers.
@@ -233,7 +235,7 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Set the charge brake, the calibration aid and the discharge brake to "Observe" first** and check the logbook for a few days to see
+5. **Set the charge brake, gentle grid charging, the calibration aid and the discharge brake to "Observe" first** and check the logbook for a few days to see
    what they would do. Only then switch to "Active".
 6. **Test charge & hold before you rely on it** – the three tests are in the Fronius guide (hold without charging,
    charge and hold, power outage). It requires **backup power** configured on the inverter and fronius_modbus **with
@@ -487,14 +489,15 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 6. If charge & hold was started from "Add a module", it also says "charging blocked (adding a module)" – then the
    inverter only releases discharging during a power outage (see [Add a module](#add-or-replace-a-module)).
 
-> The charge brake does not act while charging from the grid – for a target of 100 % rather choose a low power.
+> The charge brake does not act while charging from the grid – for a target of 100 % rather choose a low power, or set
+> up "gentle grid charging".
 
 **Full charge**
 
 - Stages **Off / Remind / Active**. The line below: "last full 5 days ago (11/24) · due from 12/08".
 - If the battery has not been full for longer than set (default 14 days), "Remind" sends a notification; "Active"
-  charges it from the grid to 100 % at night – at low power, with a final power from high cell voltage – and then
-  restores target, power and duration of the battery control.
+  charges it from the grid to 100 % at night – at low power, with a final power from high cell voltage (or via "gentle
+  grid charging") – and then restores target, power and duration of the battery control.
 - Why: the BMS SOC is most accurate after a full charge. Details in the Fronius guide (German).
 
 **Charge brake**
@@ -503,6 +506,16 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
   lowers the PV charging power in 20 % steps (never below "Min. power") and releases it below "Release below".
 - In "Observe" it only writes to the logbook what it would do. "Recent interventions" at the bottom lists the entries
   (in German).
+
+**Gentle grid charging**
+
+- The charge brake only works in "Automatic". When charging from the grid, gentle grid charging lowers the grid charging
+  power instead, in two steps as soon as the highest cell rises near the end (default from 3.40 V to 1.2 kW, from
+  3.41 V to 0.6 kW). The step reached applies until the end of the charge; the power of the battery control stays as it
+  was for the next charge.
+- During the charge the card shows e.g. "lowering grid charging to 600 W (step 2)". In "Observe" the logbook only says
+  how far it would lower.
+- Whether this helps the cells is not proven yet; charging takes a little longer. Details in the Fronius guide (German).
 
 **Calibration aid**
 
@@ -541,6 +554,7 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 | "BMS log" button missing | It appears with the companion integration (step 3) once `sensor.akku_letzte_kalibrierung_bms` exists (step 8). |
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
-| Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". |
+| Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |
+| Gentle grid charging does not act | Only with "Charge from grid" (storage control mode `charge_from_grid`) and stage "Active"; it never raises the power above that of the battery control. Check the logbook "Akku Sanftes Netzladen". |
 
 Questions, bugs, ideas: [issues on GitHub](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues).
