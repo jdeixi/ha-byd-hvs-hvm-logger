@@ -171,10 +171,19 @@ the three sensors of the "BYD HVS/HVM Logger" integration. The message texts are
 ## 7. Older data and daily archive (optional)
 
 - **"Play back a day" for more than 10 days:** the HA history usually keeps only 10 days. The daily archive saves the
-  previous day every night to `/config/byd_hvs_logger/archiv/`. Setup is described in `archiv/akku_archiv_paket.yaml`
-  (script to `/config/scripts/`, package file to `/config/packages/`, restart). The card gets the archive through the
-  companion integration (step 3). From version 1.2.0 the script also works out balancing, energy and the capacity
-  measurements for "History & report" and the early warning – to update, just replace the file.
+  previous day every night to `/config/byd_hvs_logger/archiv/` and also works out balancing, energy and the capacity
+  measurements for "History & report" and the early warning. The card gets the archive through the companion
+  integration (step 3).
+  - **With the companion integration 0.4.0 or later** it writes the archive itself – nothing else to install. Check:
+    Settings → Devices & services → BYD HVS/HVM Logger → **Configure** → "Write daily archive by" = **Integration**.
+    The button "Write daily archive now" catches up missing days of the last 9 days at once; the sensor "Daily archive"
+    shows the newest day (should be yesterday).
+  - **As a script** (without the companion integration or with "… by: Script"): setup is described in
+    `archiv/akku_archiv_paket.yaml` (script to `/config/scripts/`, package file to `/config/packages/`, restart). To
+    update, just replace the files.
+  - **Switching from the script:** set the option to "Integration", then remove `/config/scripts/akku_archiv.py` and
+    `/config/packages/akku_archiv.yaml` and restart HA. An `akku_archiv.yaml` up to package 1.8.0 would otherwise
+    write at 00:20 as well.
 - **Import data from the BYD-Logger:** if you used the "BYD-Logger mit Ladeleistungsbegrenzung", bring its day logs
   into the long-term statistics with `importer/byd_log_import.py` (trend with months at once) and, if you like, into the
   daily archive. First as a dry run without `--apply`, then with `--apply` (README, section 6).
@@ -550,6 +559,7 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
 | Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the importer (step 7). |
 | "Play back a day" only 10 days | Set up the daily archive (step 7) and the companion integration (step 3). |
+| Notification "Battery daily archive failed" | Read the text. "No module sensors" (Keine Modul-Sensoren): turn on the byd_hvs option "aggregate modules" (step 2). "nur mit der Standard-Datenbank SQLite möglich": MariaDB/PostgreSQL are not supported. Then press "Write daily archive now" (companion integration); on success the notification disappears. |
 | Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |
 | "BMS log" button missing | It appears with the companion integration (step 3) once `sensor.akku_letzte_kalibrierung_bms` exists (step 8). |
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |

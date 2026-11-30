@@ -330,7 +330,7 @@
    "other": "{n} Tage"
   },
   "hist.all": "alle",
-  "hist.no_logger": "Der Verlauf braucht das Tagesarchiv (Begleit-Integration „BYD HVS/HVM Logger“ und archiv/akku_archiv.py).",
+  "hist.no_logger": "Der Verlauf braucht das Tagesarchiv (Begleit-Integration „BYD HVS/HVM Logger“ ab 0.4.0 – oder archiv/akku_archiv.py).",
   "hist.no_data": "Noch keine Modul-Kennzahlen im Archiv. Sie entstehen ab der nächsten Nacht (Archiv-Skript ab Version 1.1.0); ältere Tage rechnet das Skript nach und nach nach.",
   "hist.no_range": "Keine Werte in diesem Zeitraum.",
   "hist.y_min": "tiefste Zelle des Moduls zum Turm-Median (mV)",
@@ -756,7 +756,7 @@
    "other": "{n} days"
   },
   "hist.all": "all",
-  "hist.no_logger": "The history needs the daily archive (companion integration “BYD HVS/HVM Logger” and archiv/akku_archiv.py).",
+  "hist.no_logger": "The history needs the daily archive (companion integration “BYD HVS/HVM Logger” 0.4.0 or later – or archiv/akku_archiv.py).",
   "hist.no_data": "No module figures in the archive yet. They are created from the next night (archive script version 1.1.0 or later); the script fills in older days bit by bit.",
   "hist.no_range": "No values in this period.",
   "hist.y_min": "lowest cell of the module vs tower median (mV)",
@@ -1182,7 +1182,7 @@
    "other": "{n} giorni"
   },
   "hist.all": "tutti",
-  "hist.no_logger": "L'andamento richiede l'archivio giornaliero (integrazione complementare «BYD HVS/HVM Logger» e archiv/akku_archiv.py).",
+  "hist.no_logger": "L'andamento richiede l'archivio giornaliero (integrazione complementare «BYD HVS/HVM Logger» dalla 0.4.0 – oppure archiv/akku_archiv.py).",
   "hist.no_data": "Ancora nessun valore per modulo nell'archivio. Nascono dalla prossima notte (script archivio dalla versione 1.1.0); i giorni più vecchi vengono calcolati poco alla volta.",
   "hist.no_range": "Nessun valore in questo periodo.",
   "hist.y_min": "cella più bassa del modulo rispetto alla mediana della torre (mV)",
@@ -1608,7 +1608,7 @@
    "other": "{n} jours"
   },
   "hist.all": "tous",
-  "hist.no_logger": "L'historique a besoin de l'archive journalière (intégration complémentaire « BYD HVS/HVM Logger » et archiv/akku_archiv.py).",
+  "hist.no_logger": "L'historique a besoin de l'archive journalière (intégration complémentaire « BYD HVS/HVM Logger » 0.4.0 ou plus – ou archiv/akku_archiv.py).",
   "hist.no_data": "Pas encore de valeurs par module dans l'archive. Elles apparaissent dès la nuit prochaine (script d'archive à partir de la version 1.1.0) ; les jours plus anciens sont recalculés petit à petit.",
   "hist.no_range": "Aucune valeur sur cette période.",
   "hist.y_min": "cellule la plus basse du module vs médiane de la tour (mV)",
@@ -2034,7 +2034,7 @@
    "other": "{n} días"
   },
   "hist.all": "todo",
-  "hist.no_logger": "El historial necesita el archivo diario (integración complementaria «BYD HVS/HVM Logger» y archiv/akku_archiv.py).",
+  "hist.no_logger": "El historial necesita el archivo diario (integración complementaria «BYD HVS/HVM Logger» 0.4.0 o posterior – o archiv/akku_archiv.py).",
   "hist.no_data": "Aún no hay valores por módulo en el archivo. Se crean a partir de la próxima noche (script de archivo desde la versión 1.1.0); los días anteriores se calculan poco a poco.",
   "hist.no_range": "No hay valores en este periodo.",
   "hist.y_min": "celda más baja del módulo frente a la mediana de la torre (mV)",
@@ -2460,7 +2460,7 @@
    "other": "{n} dias"
   },
   "hist.all": "tudo",
-  "hist.no_logger": "O histórico precisa do arquivo diário (integração complementar «BYD HVS/HVM Logger» e archiv/akku_archiv.py).",
+  "hist.no_logger": "O histórico precisa do arquivo diário (integração complementar «BYD HVS/HVM Logger» 0.4.0 ou superior – ou archiv/akku_archiv.py).",
   "hist.no_data": "Ainda não há valores por módulo no arquivo. Surgem a partir da próxima noite (script de arquivo a partir da versão 1.1.0); os dias mais antigos são calculados aos poucos.",
   "hist.no_range": "Sem valores neste período.",
   "hist.y_min": "célula mais baixa do módulo face à mediana da torre (mV)",
@@ -2900,7 +2900,7 @@
    "other": "{n} dní"
   },
   "hist.all": "vše",
-  "hist.no_logger": "Průběh potřebuje denní archiv (doprovodná integrace „BYD HVS/HVM Logger“ a archiv/akku_archiv.py).",
+  "hist.no_logger": "Průběh potřebuje denní archiv (doprovodná integrace „BYD HVS/HVM Logger“ od 0.4.0 – nebo archiv/akku_archiv.py).",
   "hist.no_data": "V archivu zatím nejsou hodnoty modulů. Vznikají od příští noci (archivní skript od verze 1.1.0); starší dny skript postupně dopočítá.",
   "hist.no_range": "V tomto období nejsou žádné hodnoty.",
   "hist.y_min": "nejnižší článek modulu vůči mediánu věže (mV)",
@@ -3342,7 +3342,7 @@
    "other": "{n} dnia"
   },
   "hist.all": "wszystko",
-  "hist.no_logger": "Przebieg wymaga archiwum dziennego (integracja towarzysząca „BYD HVS/HVM Logger” i archiv/akku_archiv.py).",
+  "hist.no_logger": "Przebieg wymaga archiwum dziennego (integracja towarzysząca „BYD HVS/HVM Logger” od 0.4.0 – lub archiv/akku_archiv.py).",
   "hist.no_data": "W archiwum nie ma jeszcze wartości modułów. Powstają od następnej nocy (skrypt archiwum od wersji 1.1.0); starsze dni skrypt dolicza stopniowo.",
   "hist.no_range": "Brak wartości w tym okresie.",
   "hist.y_min": "najniższe ogniwo modułu względem mediany wieży (mV)",
@@ -3784,7 +3784,7 @@
    "other": "{n} dni"
   },
   "hist.all": "vse",
-  "hist.no_logger": "Potek potrebuje dnevni arhiv (spremljevalna integracija „BYD HVS/HVM Logger“ in archiv/akku_archiv.py).",
+  "hist.no_logger": "Potek potrebuje dnevni arhiv (spremljevalna integracija „BYD HVS/HVM Logger“ od 0.4.0 – ali archiv/akku_archiv.py).",
   "hist.no_data": "V arhivu še ni vrednosti modulov. Nastanejo od naslednje noči (arhivski skript od različice 1.1.0); starejše dni skript postopoma dopolni.",
   "hist.no_range": "V tem obdobju ni vrednosti.",
   "hist.y_min": "najnižja celica modula glede na mediano stolpa (mV)",
@@ -4219,7 +4219,7 @@
    "other": "{n} dana"
   },
   "hist.all": "sve",
-  "hist.no_logger": "Tijek treba dnevni arhiv (prateća integracija „BYD HVS/HVM Logger” i archiv/akku_archiv.py).",
+  "hist.no_logger": "Tijek treba dnevni arhiv (prateća integracija „BYD HVS/HVM Logger” od 0.4.0 – ili archiv/akku_archiv.py).",
   "hist.no_data": "U arhivu još nema vrijednosti modula. Nastaju od sljedeće noći (arhivska skripta od verzije 1.1.0); starije dane skripta postupno nadopunjuje.",
   "hist.no_range": "Nema vrijednosti u ovom razdoblju.",
   "hist.y_min": "najniža ćelija modula prema medijanu tornja (mV)",
@@ -4660,7 +4660,7 @@
    "other": "{n} dní"
   },
   "hist.all": "všetko",
-  "hist.no_logger": "Priebeh potrebuje denný archív (sprievodná integrácia „BYD HVS/HVM Logger“ a archiv/akku_archiv.py).",
+  "hist.no_logger": "Priebeh potrebuje denný archív (sprievodná integrácia „BYD HVS/HVM Logger“ od 0.4.0 – alebo archiv/akku_archiv.py).",
   "hist.no_data": "V archíve zatiaľ nie sú hodnoty modulov. Vznikajú od nasledujúcej noci (archivačný skript od verzie 1.1.0); staršie dni skript postupne dopočíta.",
   "hist.no_range": "V tomto období nie sú žiadne hodnoty.",
   "hist.y_min": "najnižší článok modulu voči mediánu veže (mV)",
@@ -5088,7 +5088,7 @@
    "other": "{n} dagen"
   },
   "hist.all": "alles",
-  "hist.no_logger": "Het verloop heeft het dagarchief nodig (begeleidende integratie „BYD HVS/HVM Logger” en archiv/akku_archiv.py).",
+  "hist.no_logger": "Het verloop heeft het dagarchief nodig (begeleidende integratie „BYD HVS/HVM Logger” vanaf 0.4.0 – of archiv/akku_archiv.py).",
   "hist.no_data": "Nog geen modulewaarden in het archief. Ze ontstaan vanaf de volgende nacht (archiefscript vanaf versie 1.1.0); oudere dagen rekent het script geleidelijk na.",
   "hist.no_range": "Geen waarden in deze periode.",
   "hist.y_min": "laagste cel van de module t.o.v. torenmediaan (mV)",

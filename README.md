@@ -67,7 +67,7 @@ other modules get balanced down to it.
 | Alert | `blueprints/automation/byd_akku_zellwarnung.yaml` | notification for a too low cell, too large spread or a BMS error |
 | Early warning | `blueprints/automation/byd_akku_fruehwarnung.yaml` | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
 | Log import | `importer/byd_log_import.py` | BYD-Logger day logs → long-term statistics and daily archive |
-| Daily archive | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
+| Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging (only GEN24 with fronius_modbus) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook |
@@ -118,6 +118,7 @@ A small integration in a separate repository:
   `/config/byd_hvs_logger/` and reaches the card **only with authentication**. Nothing is put under `/config/www` –
   everything there could be fetched without authentication.
 - **Reading the BMS log** (from 0.2.0) directly from the battery, without a script (step 8a).
+- **Writing the daily archive** (from 0.4.0) itself every night from the HA database, without a script (step 7).
 - **Sensors for the early warning** (from 0.3.0): "Weakest module" (mV), "Usable capacity" (kWh) from the daily archive
   and "SOC jump at empty" from the BMS log – with long-term statistics in HA and for the blueprint
   `byd_akku_fruehwarnung.yaml` (step 5).
@@ -323,11 +324,22 @@ unchanged).
 
 ## 7. Daily archive for "play back a day" (optional)
 
-The HA history usually keeps only 10 days. So that older days can be played back too, `archiv/akku_archiv.py` saves
-the previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/` every night at 00:20 – about
-0.8 MB per day and tower. Installation is described in `archiv/akku_archiv_paket.yaml` (script to `/config/scripts/`,
-package file to `/config/packages/`, restart HA). Towers, modules and time zone are detected. Requirements: the default
-SQLite database and the **companion integration** (step 2) – it delivers the archive to the card with authentication.
+The HA history usually keeps only 10 days. So that older days can be played back too, the daily archive saves the
+previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/` every night from 00:20 – about
+0.8 MB per day and tower. Towers, modules and time zone are detected. Requirements: the default SQLite database and the
+**companion integration** (step 2) – it delivers the archive to the card with authentication.
+
+- **With the companion integration 0.4.0 or later (recommended):** it writes the archive itself – no script, no YAML,
+  no restart. Option "Write daily archive by" (Settings → Devices & services → BYD HVS/HVM Logger → Configure) =
+  **Integration**; that is the default when the package part below is not installed. Button "Write daily archive now",
+  sensor "Daily archive" (newest day – should be yesterday). If HA was off at 00:20 it catches up shortly after the
+  start; failures show the notification "Battery daily archive failed".
+- **As a script** (as up to package 1.8.0): installation is described in `archiv/akku_archiv_paket.yaml` (script to
+  `/config/scripts/`, package file to `/config/packages/`, restart HA). If the integration is set to "Integration",
+  this automation does nothing.
+- **Switching from the script:** set "Write daily archive by" to "Integration". Then `/config/scripts/akku_archiv.py`
+  and `/config/packages/akku_archiv.yaml` can go (restart HA). An `akku_archiv.yaml` up to package 1.8.0 does not check
+  this yet – remove or replace it when switching, otherwise both write at 00:20.
 
 If you have an older archive under `/config/www/akku-archiv/`: move it to `/config/byd_hvs_logger/archiv/`.
 

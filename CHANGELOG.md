@@ -1,5 +1,23 @@
 # Änderungen
 
+## Tagesarchiv in der Begleit-Integration 0.4.0 · Tagesarchiv-Skript 1.4.0 · Akku-Zellen 0.19.1 · Paket 1.9.0
+- Neu: Die **Begleit-Integration schreibt das Tagesarchiv selbst** (ab 0.4.0) – kein Skript, keine YAML, kein Neustart.
+  Jede Nacht ab 00:20 den Vortag aus der HA-Datenbank (nur lesend, nur SQLite); war HA um die Zeit aus, holt sie es kurz
+  nach dem Start nach (fehlende Tage der letzten 9 Tage). Dieselbe Logik wie das Skript: `archiv_core.py` der
+  Integration wird aus `archiv/akku_archiv.py` erzeugt und schreibt Byte für Byte dieselben Dateien. Option
+  „Tagesarchiv schreiben durch“ (Integration/Skript; ohne Einstellung bleibt es beim Skript, solange es dessen Aktion
+  gibt), Knopf „Tagesarchiv jetzt schreiben“, Sensor „Tagesarchiv“ (neuester Tag). Fehler erscheinen wie bisher als
+  Meldung „Akku-Tagesarchiv fehlgeschlagen“, die Integration versucht es dann stündlich neu.
+- Tagesarchiv-Skript 1.4.0: Lauf als Funktion `run()` (für die Integration), Ergebnis unverändert. Neu ist eine
+  Sperrdatei `.akku_archiv.lock` im Archivordner – Skript und Integration schreiben nie gleichzeitig; ein zweiter Lauf
+  wird übersprungen (kein Fehler).
+- `archiv/akku_archiv_paket.yaml`: Die Automation tut nichts, wenn die Begleit-Integration selbst schreibt (Sensor
+  „Tagesarchiv“, Attribut `archiv_quelle: intern`). Umstieg: Option auf „Integration“ stellen, danach Skript und
+  YAML entfernen. Eine `akku_archiv.yaml` bis 1.8.0 prüft das noch nicht – beim Umstieg entfernen oder ersetzen.
+- Akku-Zellen 0.19.1: Der Hinweis in „Verlauf & Bericht“ ohne Tagesarchiv nennt jetzt die Begleit-Integration ab
+  0.4.0 (oder das Skript) – in allen 12 Sprachen.
+- Anleitungen DE/EN (Schritt 7, Fehlerbehebung) und READMEs angepasst.
+
 ## Akku-Steuerung 0.11.0 · Paket 1.8.0
 - Neu: **Sanftes Netzladen** (`fronius_akku_netzladen_sanft.yaml`, Akku-Steuerung 0.11.0 Teil „Sanftes Netzladen“
   unter der Lade-Bremse): senkt bei jeder Ladung aus dem Netz über die Akku-Steuerung (auch Vollladen-Wächter und Laden

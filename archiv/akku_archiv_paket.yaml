@@ -5,7 +5,11 @@
 # (byd_hvs_logger, nur mit Anmeldung). Ohne die Integration spielt die Karte nur Tage aus dem HA-Verlauf ab.
 # Nach einem HA-Start werden fehlende Tage der letzten 9 Tage nachgeholt; bei einem Fehler erscheint eine Meldung.
 #
-# Einbau:
+# Einfacher ohne diese Datei: Die Begleit-Integration ab 0.4.0 schreibt das Archiv selbst (Einstellung „Tagesarchiv
+# schreiben durch: Integration“, ohne Skript, YAML und Neustart). Steht sie darauf, tut die Automation hier nichts –
+# die Datei kann dann bleiben oder mitsamt Skript entfernt werden (danach HA neu starten).
+#
+# Einbau (nur ohne Begleit-Integration oder mit „… durch: Skript“):
 #   1. archiv/akku_archiv.py nach /config/scripts/akku_archiv.py kopieren
 #   2. diese Datei nach /config/packages/akku_archiv.yaml kopieren
 #      (configuration.yaml: homeassistant: packages: !include_dir_named packages)
@@ -28,6 +32,12 @@ automation:
       - trigger: homeassistant
         event: start
         id: start
+    conditions:
+      # Die Begleit-Integration schreibt selbst (Sensor „Tagesarchiv“, Attribut archiv_quelle = intern) – nichts tun
+      - condition: template
+        value_template: >-
+          {{ states.sensor | selectattr('attributes.archiv_quelle', 'defined')
+             | selectattr('attributes.archiv_quelle', 'eq', 'intern') | list | count == 0 }}
     actions:
       - if:
           - condition: trigger

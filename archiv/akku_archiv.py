@@ -34,7 +34,10 @@ index.json: [{day, n, socMin, socMax, spMax, lo, swMin (mV), src, complete, msoc
   [{a, b, k, e, x, sa, sb}], siehe capacity_pairs), bm/bn (je Turm und Modul: Ausgleich in Minuten je Zelle, Zellen mit Ausgleich).
   Fehlt das bei älteren Tagen, rechnet jeder Lauf bis zu 25 s nach.
 
-Aufruf in HA: shell_command.akku_archiv (archiv/akku_archiv_paket.yaml), nachts 00:20 und nach dem Start.
+Aufruf in HA: shell_command.akku_archiv (archiv/akku_archiv_paket.yaml), nachts 00:20 und nach dem Start – oder ohne
+Skript: Die Begleit-Integration byd_hvs_logger (ab 0.4.0) enthält dieselbe Logik (archiv_core.py, aus dieser Datei
+erzeugt) und schreibt das Archiv selbst („Tagesarchiv schreiben durch: Integration“). Beide nutzen die Sperrdatei
+.akku_archiv.lock im Archivordner und schreiben nie gleichzeitig.
 """
 import argparse
 import json
@@ -50,8 +53,11 @@ try:
 except ImportError:  # sehr altes Python
     ZoneInfo = None
 
-VERSION = "1.3.0"
-B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+VERSION = "1.4.0"
+DEFAULT_OUT, DEFAULT_DB = "/config/byd_hvs_logger/archiv", "/config/home-assistant_v2.db"
+LOCK = ".akku_archiv.lock"      # Sperrdatei im Archivordner (Skript und Begleit-Integration)
+LOCK_MAX_S = 3600               # ältere Sperrdatei gilt als Rest eines abgebrochenen Laufs
+B64 ="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 STEP = 120
 IX = 4                          # Stand der Tageskennzahlen im Index (älter → nachrechnen)
 FULL_MV, EMPTY_MV = 3640, 2865  # das BMS setzt 100 % bei höchster Zelle ≈ 3,65 V, 1 % bei tiefster Zelle ≈ 2,85 V
@@ -502,54 +508,118 @@ def write_day(out_dir, d, samples, stats, socs, meta, idx):
     return len(o["dt"]), "+".join(src)
 
 
-def main():
+def _pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def take_lock(out_dir):
+    """Sperrdatei im Archivordner anlegen (enthält die PID). None, wenn gerade ein anderer Lauf schreibt.
+    Eine Sperrdatei des eigenen Prozesses (die Integration läuft in HA, ein Lauf zur Zeit), eines beendeten Prozesses
+    oder älter als LOCK_MAX_S ist ein Rest und wird ersetzt."""
+    path = os.path.join(out_dir, LOCK)
+    for _ in range(3):
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            try:
+                with open(path) as fh:
+                    pid = int(fh.read().strip() or 0)
+                age = time.time() - os.path.getmtime(path)
+            except (OSError, ValueError):
+                pid, age = 0, 0
+            if pid and pid != os.getpid() and _pid_alive(pid) and age < LOCK_MAX_S:
+                return None
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            continue
+        with os.fdopen(fd, "w") as fh:
+            fh.write(str(os.getpid()))
+        return path
+    raise SystemExit(f"Sperrdatei {path} lässt sich nicht anlegen")
+
+
+def run(out=DEFAULT_OUT, db=DEFAULT_DB, prefix="byd", tzname=None, day=None, catchup=9, allow_today=False):
+    """Ein Lauf: die letzten `catchup` vollständigen Tage ohne HA-Daten nachholen (oder genau `day`), Kennzahlen
+    älterer Tage nachrechnen, index.json schreiben. allow_today: den laufenden Tag zulassen (nur für Testordner).
+    Ergebnis: {"done": ["JJJJ-MM-TT (n Schritte, src)", …], "filled": n, "skipped": bool, "text": "archiviert: …"}.
+    Fehler (Datenbank nicht lesbar, keine Modul-Sensoren …) als SystemExit mit dem Grund."""
     global TZ
-    ap = argparse.ArgumentParser(description="Akku-Tagesarchiv aus der HA-Datenbank (nur lesend) für „Tag abspielen“.")
-    ap.add_argument("--day"); ap.add_argument("--catchup", type=int, default=9)
-    ap.add_argument("--out", default="/config/byd_hvs_logger/archiv"); ap.add_argument("--db", default="/config/home-assistant_v2.db")
-    ap.add_argument("--prefix", default="byd"); ap.add_argument("--tz")
-    ap.add_argument("--version", action="version", version=VERSION)
-    x = ap.parse_args()
-    tzname = x.tz or ha_timezone(x.db)
+    TZ = None
+    tzname = tzname or ha_timezone(db)
     if tzname and ZoneInfo:
         try:
             TZ = ZoneInfo(tzname)
         except Exception:
             TZ = None
-    main_out = os.path.abspath(x.out) == os.path.abspath("/config/byd_hvs_logger/archiv")
-    os.makedirs(x.out, exist_ok=True)
-    idx_path = os.path.join(x.out, "index.json")
+    os.makedirs(out, exist_ok=True)
+    lock = take_lock(out)
+    if not lock:
+        return {"done": [], "filled": 0, "skipped": True, "text": "übersprungen – das Archiv wird gerade geschrieben"}
+    try:
+        return _run(out, db, prefix, day, catchup, allow_today)
+    finally:
+        try:
+            os.remove(lock)
+        except OSError:
+            pass
+
+
+def _run(out, db, prefix, day, catchup, allow_today):
+    idx_path = os.path.join(out, "index.json")
     try:
         idx = {e["day"]: e for e in json.load(open(idx_path))}
     except (OSError, ValueError):
         idx = {}
     today = datetime.now(TZ).date() if TZ else date.today()
-    if x.day:
-        days = [date.fromisoformat(x.day)]
-        if days[0] >= today and main_out:
+    if day:
+        days = [date.fromisoformat(day)]
+        if days[0] >= today and not allow_today:
             sys.exit("Heute ist noch nicht vollständig – nur mit --out in einen Testordner")
     else:
-        days = [today - timedelta(days=i) for i in range(x.catchup, 0, -1)]
+        days = [today - timedelta(days=i) for i in range(catchup, 0, -1)]
         days = [d for d in days if "ha" not in str(idx.get(d.isoformat(), {}).get("src", ""))]
-    filled = backfill(x.out, idx)  # unabhängig von der Datenbank
-    con = connect(x.db)
-    layout = discover(con, x.prefix)
-    if not layout:
-        sys.exit(f"Keine Modul-Sensoren sensor.{x.prefix}_tower_<t>_module_<m> in der Datenbank – byd_hvs mit „Module zusammenfassen“ einrichten.")
-    done = []
-    for d in days:
-        r = build(con, d, layout, x.prefix)
-        if not r:
-            continue
-        n, src = write_day(x.out, d, *r, idx)
-        done.append(f"{d.isoformat()} ({n} Schritte, {src})")
+    filled = backfill(out, idx)  # unabhängig von der Datenbank
+    con = connect(db)
+    try:
+        layout = discover(con, prefix)
+        if not layout:
+            sys.exit(f"Keine Modul-Sensoren sensor.{prefix}_tower_<t>_module_<m> in der Datenbank – byd_hvs mit „Module zusammenfassen“ einrichten.")
+        done = []
+        for d in days:
+            r = build(con, d, layout, prefix)
+            if not r:
+                continue
+            n, src = write_day(out, d, *r, idx)
+            done.append(f"{d.isoformat()} ({n} Schritte, {src})")
+    finally:
+        con.close()
     paired = capacity_pairs(idx)
     if done or filled or paired:
         tmp = idx_path + ".tmp"
         with open(tmp, "w") as fh:
             json.dump(sorted(idx.values(), key=lambda e: e["day"]), fh, separators=(",", ":"))
         os.replace(tmp, idx_path)
-    print("archiviert: " + (", ".join(done) if done else "nichts Neues") + (f"; Kennzahlen für {filled} ältere Tage nachgerechnet" if filled else ""))
+    text = "archiviert: " + (", ".join(done) if done else "nichts Neues") + (f"; Kennzahlen für {filled} ältere Tage nachgerechnet" if filled else "")
+    return {"done": done, "filled": filled, "skipped": False, "text": text}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Akku-Tagesarchiv aus der HA-Datenbank (nur lesend) für „Tag abspielen“.")
+    ap.add_argument("--day"); ap.add_argument("--catchup", type=int, default=9)
+    ap.add_argument("--out", default=DEFAULT_OUT); ap.add_argument("--db", default=DEFAULT_DB)
+    ap.add_argument("--prefix", default="byd"); ap.add_argument("--tz")
+    ap.add_argument("--version", action="version", version=VERSION)
+    x = ap.parse_args()
+    r = run(x.out, x.db, x.prefix, x.tz, x.day, x.catchup, allow_today=os.path.abspath(x.out) != os.path.abspath(DEFAULT_OUT))
+    print(r["text"])
 
 
 if __name__ == "__main__":

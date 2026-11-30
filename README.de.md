@@ -69,7 +69,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Frühwarnung | `blueprints/automation/byd_akku_fruehwarnung.yaml` | Meldung, wenn ein Modul schwächer wird, der Ladestand unten springt oder die nutzbare Kapazität sinkt (Begleit-Integration ab 0.3.0) |
 | Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
-| Tagesarchiv | `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
+| Tagesarchiv | Begleit-Integration ab 0.4.0 oder `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen (nur GEN24 mit fronius_modbus) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
@@ -115,6 +115,7 @@ Eine kleine Integration in einem eigenen Repository: **[ha-byd-hvs-hvm-logger-in
   `/config/byd_hvs_logger/` und gehen **nur mit Anmeldung** an die Karte. Unter `/config/www` liegt nichts – dort wäre
   alles ohne Anmeldung abrufbar.
 - **BMS-Log lesen** (ab 0.2.0) direkt aus dem Akku, ohne Skript (Schritt 8a).
+- **Tagesarchiv schreiben** (ab 0.4.0) jede Nacht selbst aus der HA-Datenbank, ohne Skript (Schritt 7).
 - **Sensoren für die Frühwarnung** (ab 0.3.0): „Schwächstes Modul“ (mV), „Nutzbare Kapazität“ (kWh) aus dem
   Tagesarchiv und „SOC-Sprung unten“ aus dem BMS-Log – mit Langzeitstatistik in HA und für den Blueprint
   `byd_akku_fruehwarnung.yaml` (Schritt 5).
@@ -324,12 +325,23 @@ Vorgabe = Zeitzone von HA), `--spread/--weak/--lowest` (andere Sensor-IDs, leer 
 
 ## 7. Tagesarchiv für „Tag abspielen“ (optional)
 
-Der HA-Verlauf hält meist nur 10 Tage. Damit man auch ältere Tage abspielen kann, sichert
-`archiv/akku_archiv.py` jede Nacht um 00:20 den Vortag aus der HA-Datenbank (nur lesend) nach
-`/config/byd_hvs_logger/archiv/` – rund 0,8 MB je Tag und Turm. Einbau steht in `archiv/akku_archiv_paket.yaml`
-(Skript nach `/config/scripts/`, Paketdatei nach `/config/packages/`, HA neu starten). Türme, Module und
-Zeitzone werden erkannt. Voraussetzung: Standard-Datenbank SQLite und die **Begleit-Integration** (Schritt 2) – sie
-liefert das Archiv mit Anmeldung an die Karte.
+Der HA-Verlauf hält meist nur 10 Tage. Damit man auch ältere Tage abspielen kann, sichert das Tagesarchiv jede Nacht
+ab 00:20 den Vortag aus der HA-Datenbank (nur lesend) nach `/config/byd_hvs_logger/archiv/` – rund 0,8 MB je Tag und
+Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenbank SQLite und die
+**Begleit-Integration** (Schritt 2) – sie liefert das Archiv mit Anmeldung an die Karte.
+
+- **Mit der Begleit-Integration ab 0.4.0 (empfohlen):** Sie schreibt das Archiv selbst – kein Skript, kein YAML, kein
+  Neustart. Einstellung „Tagesarchiv schreiben durch“ (Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger →
+  Konfigurieren) = **Integration**; das ist die Vorgabe, wenn der Paketteil unten nicht eingebaut ist. Knopf
+  „Tagesarchiv jetzt schreiben“, Sensor „Tagesarchiv“ (neuester Tag – sollte gestern sein). War HA um 00:20 aus, holt
+  sie es kurz nach dem Start nach; Fehler erscheinen als Meldung „Akku-Tagesarchiv fehlgeschlagen“.
+- **Als Skript** (wie bis Paket 1.8.0): Einbau steht in `archiv/akku_archiv_paket.yaml` (Skript nach
+  `/config/scripts/`, Paketdatei nach `/config/packages/`, HA neu starten). Steht die Integration auf „Integration“,
+  tut diese Automation nichts.
+- **Umstieg vom Skript:** in der Integration „Tagesarchiv schreiben durch“ auf „Integration“ stellen. Danach können
+  `/config/scripts/akku_archiv.py` und `/config/packages/akku_archiv.yaml` weg (HA neu starten). Eine
+  `akku_archiv.yaml` bis Paket 1.8.0 prüft das noch nicht – beim Umstieg gleich entfernen oder ersetzen, sonst schreiben
+  um 00:20 beide.
 
 Wer ein älteres Archiv unter `/config/www/akku-archiv/` hat: nach `/config/byd_hvs_logger/archiv/` verschieben.
 

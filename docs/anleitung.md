@@ -174,10 +174,19 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
 ## 7. Ältere Daten und Tagesarchiv (optional)
 
 - **„Tag abspielen“ für mehr als 10 Tage:** Der HA-Verlauf hält meist nur 10 Tage. Das Tagesarchiv sichert jede Nacht
-  den Vortag nach `/config/byd_hvs_logger/archiv/`. Einbau in `archiv/akku_archiv_paket.yaml` beschrieben (Skript nach
-  `/config/scripts/`, Paketdatei nach `/config/packages/`, Neustart). Die Karte bekommt das Archiv über die
-  Begleit-Integration (Schritt 3). Ab Version 1.2.0 rechnet das Skript dabei auch Ausgleich, Energie und die
-  Kapazitäts-Messungen für „Verlauf & Bericht“ und die Frühwarnung – beim Aktualisieren einfach die Datei ersetzen.
+  den Vortag nach `/config/byd_hvs_logger/archiv/` und rechnet dabei auch Ausgleich, Energie und die
+  Kapazitäts-Messungen für „Verlauf & Bericht“ und die Frühwarnung. Die Karte bekommt das Archiv über die
+  Begleit-Integration (Schritt 3).
+  - **Mit der Begleit-Integration ab 0.4.0** schreibt sie das Archiv selbst – nichts weiter einzubauen. Prüfen:
+    Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → **Konfigurieren** → „Tagesarchiv schreiben durch“ =
+    **Integration**. Der Knopf „Tagesarchiv jetzt schreiben“ holt fehlende Tage der letzten 9 Tage sofort; der Sensor
+    „Tagesarchiv“ zeigt den neuesten Tag (sollte gestern sein).
+  - **Als Skript** (ohne Begleit-Integration oder mit „… durch: Skript“): Einbau in `archiv/akku_archiv_paket.yaml`
+    beschrieben (Skript nach `/config/scripts/`, Paketdatei nach `/config/packages/`, Neustart). Beim Aktualisieren
+    einfach die Dateien ersetzen.
+  - **Umstieg vom Skript:** Option auf „Integration“ stellen, dann `/config/scripts/akku_archiv.py` und
+    `/config/packages/akku_archiv.yaml` entfernen und HA neu starten. Eine `akku_archiv.yaml` bis Paket 1.8.0 würde
+    sonst um 00:20 zusätzlich schreiben.
 - **Daten aus dem BYD-Logger übernehmen:** Wer den „BYD-Logger mit Ladeleistungsbegrenzung“ genutzt hat, holt mit
   `importer/byd_log_import.py` dessen Tageslogs in die Langzeitstatistik (Trend sofort mit Monaten) und auf Wunsch
   ins Tagesarchiv. Erst ohne `--apply` als Probelauf, dann mit `--apply` (README, Abschnitt 6).
@@ -558,6 +567,7 @@ von byd_hvs.
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
 | Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Importer (Schritt 7). |
 | „Tag abspielen“ nur 10 Tage | Tagesarchiv (Schritt 7) und Begleit-Integration (Schritt 3) einrichten. |
+| Meldung „Akku-Tagesarchiv fehlgeschlagen“ | Text der Meldung lesen. „Keine Modul-Sensoren“: byd_hvs-Option **Module zusammenfassen** einschalten (Schritt 2). „nur mit der Standard-Datenbank SQLite möglich“: MariaDB/PostgreSQL werden nicht unterstützt. Danach „Tagesarchiv jetzt schreiben“ drücken (Begleit-Integration); bei Erfolg verschwindet die Meldung. |
 | Min/Max-Farben fehlen | „⇕ Skala“ → *Min/Max je Zelle* → Heute oder 24 h. Die Wahl gilt je Gerät. |
 | Knopf „BMS-Log“ fehlt | Er erscheint mit der Begleit-Integration (Schritt 3), sobald `sensor.akku_letzte_kalibrierung_bms` existiert (Schritt 8). |
 | BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
