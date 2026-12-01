@@ -58,11 +58,24 @@ strings:
 first_year: 2024
 ```
 
+Wurde ein String erweitert, rechnet „je kWp“ für jeden Tag mit der damaligen Größe (`kwp_until`: frühere kWp bis
+einschließlich diesem Tag, auch mehrere Stufen). In der Kopfzeile steht dann z. B. „7,20 → 8,61 kWp“, kWh/kWp und
+der Vergleich je kWp passen auch über den Umbau hinweg:
+
+```yaml
+strings:
+  - { name: MPPT 1, statistic: sensor.wr1_mppt1_energie, kwp: 8.61, kwp_until: { "2025-05-26": 7.2 } }
+# bei strings: auto in der Reihenfolge des Energie-Dashboards:
+# kwp: [8.61, 3.6]
+# kwp_until: [{ "2025-05-26": 7.2 }, null]
+```
+
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|
 | `strings` | `auto` | `auto` oder Liste: je String `name`, `statistic`, optional `kwp`, `group`, `note`, `planned` |
 | `string_names` | „MPPT n“ | Namen in der Reihenfolge des Energie-Dashboards (nur `auto`) |
 | `kwp` | – | Liste (Reihenfolge) oder `{ "MPPT 1": 8.61 }` – nötig für „je kWp“ |
+| `kwp_until` | – | frühere Größe bis einschließlich Datum: je String `{ "JJJJ-MM-TT": kWp }`; bei `auto` Liste (Reihenfolge) oder `{ "MPPT 1": { … } }` |
 | `group` | `auto` | Gruppen je Wechselrichter; `none` = ohne Gruppen |
 | `inverter_names` | „WR n · Modell“ | Namen der Gruppen in Reihenfolge |
 | `scale` | `kwh` | `kwh` oder `kwp` |
@@ -73,7 +86,8 @@ first_year: 2024
 | `color`, `save_color`, `cost_color` | – | Farben |
 | `language` | `auto` | Sprache der Karte (siehe unten) |
 
-Werte über 125 % der kWp je Stunde gelten als Messfehler und werden nicht gezeichnet.
+Werte über 125 % der kWp je Stunde gelten als Messfehler und werden nicht gezeichnet (mit `kwp_until`: der kWp
+dieses Tages).
 
 ## Sonnen-Vorschau (`custom:sonnen-vorschau-card`)
 

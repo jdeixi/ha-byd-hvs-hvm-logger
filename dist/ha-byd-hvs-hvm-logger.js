@@ -4,5 +4,5 @@ import "./akku-zellen-card.js?v=0.21.1";
 import "./akku-steuerung-card.js?v=0.14.1";
 import "./akku-bilanz-card.js?v=0.1.1";
 import "./pv-statistik-card.js?v=0.6.0";
-import "./mppt-heatmap-card.js?v=0.6.0";
+import "./mppt-heatmap-card.js?v=0.7.0";
 import "./sonnen-vorschau-card.js?v=0.4.0";

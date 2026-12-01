@@ -14,13 +14,26 @@
  *   string_names: [...]      # Namen in derselben Reihenfolge (nur auto)
  *   kwp: [8.61, 3.6]         # kWp je String in derselben Reihenfolge (oder { "MPPT 1": 8.61 }) – für „je kWp“
  *   strings: [{ name, statistic, kwp, group, note, planned }, ...]   # von Hand wie bisher; group = Wechselrichter
+ * Wurde ein String erweitert, rechnet „je kWp“ mit der Größe des jeweiligen Tages (ab 0.7.0):
+ *   strings: [{ ..., kwp: 8.61, kwp_until: { "2025-05-26": 7.2 } }]   # 7,2 kWp bis einschließlich 26.05.2025
+ *   kwp_until: [{ "2025-05-26": 7.2 }, null]   # bei strings: auto in derselben Reihenfolge (oder { "MPPT 1": { … } })
  *   group: auto              # Gruppen je Wechselrichter (aus dem Gerät des Sensors); none = ohne Gruppen
  *   inverter_names: ["WR 1", "WR 2"]   # Namen der Gruppen in Reihenfolge
  * Einzelne Strings lassen sich oben per Chip aus- und einblenden (je Gerät gemerkt).
  *   language: auto           # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
  *                            # (Zahlen und Datum im Format von HA; Monats-/Wochentagsnamen in der Kartensprache)
  */
-const MHC_VERSION = "0.6.0";
+const MHC_VERSION = "0.7.0";
+// kWp-Verlauf eines Strings: kwp_until { "JJJJ-MM-TT": kWp } = frühere Größe bis einschließlich diesem Tag
+function mhcKwpHist(u) {
+  if (!u || typeof u !== "object" || Array.isArray(u)) return null;
+  const l = Object.entries(u).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number(v) > 0).map(([d, v]) => [d, Number(v)]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return l.length ? l : null;
+}
+function mhcKwpAt(s, k) {
+  if (s._ku) for (const [d, v] of s._ku) if (k <= d) return v;
+  return s.kwp;
+}
 // Deutsche Monats-/Wochentagsnamen (Österreich: Jänner/Jän); andere Sprachen über Intl.DateTimeFormat (_names)
 const MHC_MONS_DE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 const MHC_WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -258,7 +271,7 @@ class MpptHeatmapCard extends HTMLElement {
   /* ---------- Strings: von Hand oder automatisch aus dem Energie-Dashboard, mit Gruppe je Wechselrichter ---------- */
   _strings() {
     const c = this._config;
-    if (c.strings !== "auto") return c.strings.map((s, i) => ({ ...s, key: `${s.statistic || ""}#${i}`, group: s.group || s.inverter || null }));
+    if (c.strings !== "auto") return c.strings.map((s, i) => ({ ...s, key: `${s.statistic || ""}#${i}`, group: s.group || s.inverter || null, _ku: s.kwp ? mhcKwpHist(s.kwp_until) : null }));
     return this._auto || [];
   }
   async _prefsGet() {
@@ -279,7 +292,9 @@ class MpptHeatmapCard extends HTMLElement {
       if (!gkeys.includes(gk)) { gkeys.push(gk); glab[gk] = d ? (d.name_by_user || d.model || d.name || "") : ""; }
       const st = h.states[id], fn = st && st.attributes && st.attributes.friendly_name;
       const name = (Array.isArray(c.string_names) && c.string_names[i]) || (/mppt/i.test(id) ? `MPPT ${i + 1}` : fn || id);
-      return { name, statistic: id, kwp: kwpOf(i, name), key: id, group: gk, _glab: glab[gk] };
+      const kwp = kwpOf(i, name), ku = c.kwp_until;
+      const _ku = kwp ? mhcKwpHist(Array.isArray(ku) ? ku[i] : ku && typeof ku === "object" ? ku[name] : null) : null;
+      return { name, statistic: id, kwp, _ku, key: id, group: gk, _glab: glab[gk] };
     });
     // Gruppen-Namen: inverter_names in Reihenfolge, sonst „WR n · Modell“ (Text erst in _groupName, wegen der Sprache)
     this._gnames = {};
@@ -501,26 +516,34 @@ class MpptHeatmapCard extends HTMLElement {
     if (!all.length) { this._msg(this._t(this._config.strings === "auto" ? "msg.no_solar" : "msg.no_strings")); return; }
     const [h0, h1] = this._config.hours || [4, 21];
     const H = h1 - h0;
-    const kwp = (s) => (this._scale === "kwp" && s.kwp ? s.kwp : 1);
-    const limit = (s) => (s.kwp ? s.kwp * 1.25 : 50); // mehr als 125 % der Modulleistung je Stunde = Fehlwert
+    // kWp des jeweiligen Tages (kwp_until), sonst die feste Größe
+    const kwp = (s, k) => (this._scale === "kwp" && s.kwp ? mhcKwpAt(s, k) : 1);
+    const limit = (s, k) => (s.kwp ? mhcKwpAt(s, k) * 1.25 : 50); // mehr als 125 % der Modulleistung je Stunde = Fehlwert
     // gemeinsame Skala (99,5-Perzentil, damit einzelne Spitzen nicht alles blass machen)
     const vals = [];
     const stats = new Map();
     for (const s of active) {
-      let tot = 0, bad = 0; const prof = new Float64Array(24);
+      let tot = 0, bad = 0, spec = 0; const prof = new Float64Array(24);
       for (const k of days) {
         const a = this._get(s.statistic, k); if (!a) continue;
         for (let h = 0; h < 24; h++) {
           const v = a[h];
           if (!isFinite(v)) continue;
-          if (v < 0 || v > limit(s)) { bad++; continue; }
+          if (v < 0 || v > limit(s, k)) { bad++; continue; }
           tot += v; prof[h] += v;
-          if (h >= h0 && h < h1 && v > 0.01) vals.push(v / kwp(s));
+          if (s._ku) spec += v / mhcKwpAt(s, k);
+          if (h >= h0 && h < h1 && v > 0.01) vals.push(v / kwp(s, k));
         }
       }
       let peak = 0; for (let h = 1; h < 24; h++) if (prof[h] > prof[peak]) peak = h;
-      stats.set(s, { tot, bad, peak });
+      stats.set(s, { tot, bad, peak, spec: s._ku ? spec : s.kwp ? tot / s.kwp : 0 });
     }
+    // kWp in der Kopfzeile: bei kwp_until die Größe im gezeigten Zeitraum („7,2 → 8,61“, wenn sie sich darin ändert)
+    const kwpLabel = (s) => {
+      if (!s._ku || !days.length) return this._n(s.kwp, 2);
+      const a = mhcKwpAt(s, days[0]), b = mhcKwpAt(s, days[days.length - 1]);
+      return a === b ? this._n(b, 2) : `${this._n(a, 2)} → ${this._n(b, 2)}`;
+    };
     vals.sort((a, b) => a - b);
     const vmax = vals.length ? vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.995))] : 1;
     const C = this._colors();
@@ -560,7 +583,7 @@ class MpptHeatmapCard extends HTMLElement {
       head.className = "head";
       const st = stats.get(s);
       head.innerHTML = `<span class="name"></span><span class="meta"></span>`;
-      head.querySelector(".name").textContent = s.name + (s.note ? ` · ${s.note}` : "") + (s.kwp ? ` · ${this._n(s.kwp, 2)} kWp` : "");
+      head.querySelector(".name").textContent = s.name + (s.note ? ` · ${s.note}` : "") + (s.kwp ? ` · ${kwpLabel(s)} kWp` : "");
       if (!s.statistic) {
         head.querySelector(".meta").textContent = "";
         block.appendChild(head);
@@ -571,7 +594,7 @@ class MpptHeatmapCard extends HTMLElement {
         maps.appendChild(block);
         continue;
       }
-      head.querySelector(".meta").textContent = `${this._n(st.tot, st.tot >= 100 ? 0 : 1)} kWh` + (s.kwp ? ` · ${this._n(st.tot / s.kwp, 0)} kWh/kWp` : "")
+      head.querySelector(".meta").textContent = `${this._n(st.tot, st.tot >= 100 ? 0 : 1)} kWh` + (s.kwp ? ` · ${this._n(st.spec, 0)} kWh/kWp` : "")
         + " · " + this._t("meta.peak", { from: st.peak, to: st.peak + 1 }) + (st.bad ? " · " + this._t("meta.bad", { n: st.bad }) : "");
       block.appendChild(head);
       const cv = document.createElement("canvas");
@@ -588,18 +611,18 @@ class MpptHeatmapCard extends HTMLElement {
           const v = a ? a[h] : NaN;
           let c;
           if (!isFinite(v)) c = C.lo;
-          else if (v < 0 || v > limit(s)) c = C.bad;
-          else c = rgbOf(v / kwp(s));
+          else if (v < 0 || v > limit(s, k)) c = C.bad;
+          else c = rgbOf(v / kwp(s, k));
           ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
           const x = ML + di * cw, y = (h - h0) * cellH;
           ctx.fillRect(x, y, week ? cw - 2 : Math.ceil(cw + 0.4), cellH - (this._view === "jahr" ? 1 : week ? 2 : 1.5));
           // Woche: Zahl ins Feld, Schriftfarbe nach Helligkeit des Feldes
-          if (showNums && isFinite(v) && v >= 0.05 && v <= limit(s)) {
+          if (showNums && isFinite(v) && v >= 0.05 && v <= limit(s, k)) {
             const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
             ctx.fillStyle = lum > 140 ? "rgba(0,0,0,.72)" : "rgba(255,255,255,.9)";
             ctx.font = "10.5px system-ui, -apple-system, Roboto, sans-serif";
             ctx.textAlign = "center"; ctx.textBaseline = "middle";
-            ctx.fillText(this._n(v / kwp(s), this._scale === "kwp" ? 2 : 1), x + (cw - 2) / 2, y + (cellH - 2) / 2 + 0.5);
+            ctx.fillText(this._n(v / kwp(s, k), this._scale === "kwp" ? 2 : 1), x + (cw - 2) / 2, y + (cellH - 2) / 2 + 0.5);
           }
         }
       });
@@ -628,9 +651,9 @@ class MpptHeatmapCard extends HTMLElement {
       const show = (e) => {
         const p = pick(e); if (!p) return;
         const k = days[p.di], a = m.get(k), v = a ? a[p.h] : NaN;
-        let day = 0; if (a) for (let h = 0; h < 24; h++) if (isFinite(a[h]) && a[h] >= 0 && a[h] <= limit(s)) day += a[h];
+        let day = 0; if (a) for (let h = 0; h < 24; h++) if (isFinite(a[h]) && a[h] >= 0 && a[h] <= limit(s, k)) day += a[h];
         const dt = new Date(k + "T12:00:00Z").toLocaleDateString(this._lang, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
-        const val = !isFinite(v) ? this._t("no_data") : v < 0 || v > limit(s) ? this._t("readout.bad") : `${this._n(v, 2)} kWh` + (s.kwp ? ` (${this._n(v / s.kwp, 2)} kWh/kWp)` : "");
+        const val = !isFinite(v) ? this._t("no_data") : v < 0 || v > limit(s, k) ? this._t("readout.bad") : `${this._n(v, 2)} kWh` + (s.kwp ? ` (${this._n(v / mhcKwpAt(s, k), 2)} kWh/kWp)` : "");
         r.querySelector(".readout").textContent = this._t("readout.prod", { name: String(s.name), date: dt, from: String(p.h).padStart(2, "0"), to: String(p.h + 1).padStart(2, "0"), value: val, day: this._n(day, 1) });
         return p;
       };
@@ -657,7 +680,7 @@ class MpptHeatmapCard extends HTMLElement {
     const cmp = r.querySelector(".compare");
     const withKwp = active.filter((s) => s.kwp);
     if (withKwp.length > 1) {
-      const spec = withKwp.map((s) => ({ s, v: stats.get(s).tot / s.kwp }));
+      const spec = withKwp.map((s) => ({ s, v: stats.get(s).spec }));
       const mx = Math.max(...spec.map((x) => x.v), 0.001);
       cmp.innerHTML = `<div class="ctitle">${this._t("cmp.title")}</div>` + spec.map(({ s, v }) => `<div class="crow"><span class="cn"></span><span class="cb"><i style="width:${(100 * v) / mx}%"></i></span><span class="cv">${this._n(v, 0)} kWh/kWp</span></div>`).join("");
       cmp.querySelectorAll(".cn").forEach((el, i) => { el.textContent = spec[i].s.name; });

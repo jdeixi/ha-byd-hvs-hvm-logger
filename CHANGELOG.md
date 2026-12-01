@@ -1,5 +1,15 @@
 # Änderungen
 
+## MPPT-Heatmap 0.7.0 · Paket 1.12.0
+- Neu: **kWp-Verlauf je String** (`kwp_until`, z. B. `{ "2025-05-26": 7.2 }` = 7,2 kWp bis einschließlich diesem
+  Tag). Wurde eine Anlage erweitert, rechnet „je kWp“ jeden Tag mit der damaligen Größe: Farben, Zahlen,
+  kWh/kWp in der Kopfzeile, Vergleich je kWp und die Fehlwert-Grenze (125 % der kWp). Die Kopfzeile zeigt
+  „7,20 → 8,61 kWp“, wenn sich die Größe im gezeigten Zeitraum ändert. Geht von Hand (je String) und mit
+  `strings: auto` (Liste in der Reihenfolge des Energie-Dashboards oder je Name).
+- Ohne `kwp_until` unverändert: 11 Ansichten (Jahr/Monat/Woche, kWh und je kWp, von Hand und `auto`) mit echten
+  Daten gegen 0.6.0 verglichen – Markup und Pixel gleich.
+- Beschreibung in `docs/pv-karten.md`.
+
 ## Akku-Steuerung 0.14.1 · Paket 1.11.1
 - Fix: Fenster **„Automatiken“** (Kompaktansicht) am Handy ließ sich nicht schließen – das ✕ lag 12–46 px
   vom oberen Rand, am iPhone also unter Statusleiste bzw. Dynamic Island (HA legt die Seite mit `viewport-fit=cover` darunter). Jetzt rückt die Kopfzeile um
