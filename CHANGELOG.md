@@ -1,5 +1,24 @@
 # Änderungen
 
+## Reserve nachführen · Akku-Steuerung 0.12.0 · Paket 1.10.0
+- Neu: **Reserve nachführen** (`blueprints/automation/akku_reserve_nachfuehren.yaml`, Idee aus einer Anfrage): für den
+  Winter mit wenig PV. Unter dem Startwert (z. B. 40 %) entlädt der Akku nicht mehr; sinkt der Ladestand durch den
+  Eigenverbrauch des BMS einen ganzen Punkt unter die Reserve, senkt HA sie auf die nächste ganze Zahl über dem Ladestand
+  (1 Punkt je Lauf, nie unter die Untergrenze) – so lädt der Wechselrichter nicht aus dem Netz nach (beobachtet am GEN24:
+  gut 2 Punkte unter dem Mindestwert lädt er mit ~415 W bis dorthin). Zurück auf den Startwert, wenn PV den Akku darüber
+  lädt. Änderungen erst nach 10 Minuten Bestätigung, angehoben wird nie über den abgerundeten Ladestand. Pause bei Laden &
+  Halten (auch solange es seine Reserve noch zurückstellt), Entlade-Bremse, Kalibrierhilfe und „Laden aus
+  Netz“/„Entladen“; im Notstrom folgt die Reserve ohne Bestätigungszeit (bis 5 Punkte je Lauf), danach wird einmal neu
+  auf dem Ladestand gehalten. Nicht nur für Fronius: braucht nur einen Ladestand-Sensor und die Zahl für Mindest-Ladestand
+  bzw. Reserve. In 20 Fällen mit einem Modell des Wechselrichters nachgerechnet; an einer echten Anlage noch nicht
+  getestet – welche Einstellung das Nachladen auslöst, vorher prüfen (Test in der Fronius-Anleitung). Neue Helfer
+  `input_select.akku_reserve_nachfuhren`, `input_number.akku_reserve_start`, `input_number.akku_reserve_untergrenze`,
+  `input_text.akku_reserve_merker`.
+- Akku-Steuerung 0.12.0: Teil „Reserve nachführen“ unter „Vollladen“ (Stufe, Startwert, Untergrenze, „hält bei … seit …
+  · noch ~N Tage bis …“), erscheint nur, wenn der Helfer existiert; `reserve_follow: false` blendet ihn aus. 12 Sprachen.
+  Ohne den Helfer ist die Karte unverändert.
+- READMEs DE/EN, Anleitungen DE/EN (Einbau, Abschnitt, Fehlerbehebung), Fronius-Anleitung (Abschnitt, Test) und Bild 07.
+
 ## Tagesarchiv in der Begleit-Integration 0.4.0 · Tagesarchiv-Skript 1.4.0 · Akku-Zellen 0.19.1 · Paket 1.9.0
 - Neu: Die **Begleit-Integration schreibt das Tagesarchiv selbst** (ab 0.4.0) – kein Skript, keine YAML, kein Neustart.
   Jede Nacht ab 00:20 den Vortag aus der HA-Datenbank (nur lesend, nur SQLite); war HA um die Zeit aus, holt sie es kurz

@@ -121,7 +121,26 @@
   "grid.st_ready_observe": "beobachtet nur – würde beim Laden aus dem Netz gegen Ende die Leistung senken (siehe Logbuch) · höchste Zelle {cell} {u}",
   "grid.st_active": "senkt das Laden aus dem Netz auf {p} (Stufe {s}) · höchste Zelle {cell} {u}",
   "grid.st_observe": "würde jetzt auf {p} senken (Stufe {s}, nur beobachtet) · höchste Zelle {cell} {u}",
-  "grid.log": "Sanftes Netzladen: {msg}"
+  "grid.log": "Sanftes Netzladen: {msg}",
+  "res.title": "Reserve nachführen",
+  "res.confirm": "Aktiv: Unter dem Startwert entlädt der Akku nicht mehr. Sinkt er durch den Eigenverbrauch des BMS, senkt HA die Reserve am Wechselrichter Schritt für Schritt mit (bis zur Untergrenze), damit er nicht aus dem Netz nachlädt. Vorher mit „Beobachten“ und einem Test an der eigenen Anlage prüfen. Einschalten?",
+  "res.start": "Startwert",
+  "res.floor": "Untergrenze",
+  "res.st_off": "aus – der Wechselrichter hält seine eingestellte Reserve",
+  "res.st_ready": "bereit · Akku {soc} · hält ab {start}",
+  "res.st_ready_observe": "beobachtet nur · Akku {soc} · würde ab {start} halten (siehe Logbuch)",
+  "res.st_hold": "hält bei {r} (Start {start}) · seit {since}",
+  "res.st_hold_observe": "würde bei {r} halten (Start {start}, nur beobachtet) · seit {since}",
+  "res.eta": {
+   "one": " · noch ~{n} Tag bis {floor}",
+   "other": " · noch ~{n} Tage bis {floor}"
+  },
+  "res.at_floor": " · Untergrenze {floor} erreicht – darunter lädt der Wechselrichter aus dem Netz nach",
+  "res.st_pause": "pausiert – {why}",
+  "res.why_hold": "Laden & Halten",
+  "res.why_brake": "die Entlade-Bremse hält die Reserve",
+  "res.why_mode": "Akku-Modus „{mode}“",
+  "res.no_entity": "Reserve des Wechselrichters nicht gefunden – in der Karte unter reserve_follow: → reserve: angeben"
  },
  "en": {
   "title": "Battery control",
@@ -245,7 +264,26 @@
   "grid.st_ready_observe": "observing only – would lower the power near the end when charging from the grid (see logbook) · highest cell {cell} {u}",
   "grid.st_active": "lowering grid charging to {p} (step {s}) · highest cell {cell} {u}",
   "grid.st_observe": "would now lower to {p} (step {s}, observing only) · highest cell {cell} {u}",
-  "grid.log": "Gentle grid charging: {msg}"
+  "grid.log": "Gentle grid charging: {msg}",
+  "res.title": "Follow-down reserve",
+  "res.confirm": "Active: below the start value the battery no longer discharges. When the BMS's own consumption lowers it, HA lowers the inverter's reserve step by step (down to the lower limit) so the inverter does not recharge from the grid. Check first with “Observe” and a test on your own system. Switch on?",
+  "res.start": "Start value",
+  "res.floor": "Lower limit",
+  "res.st_off": "off – the inverter keeps its configured reserve",
+  "res.st_ready": "ready · battery {soc} · holds from {start}",
+  "res.st_ready_observe": "observing only · battery {soc} · would hold from {start} (see logbook)",
+  "res.st_hold": "holding at {r} (start {start}) · since {since}",
+  "res.st_hold_observe": "would hold at {r} (start {start}, observing only) · since {since}",
+  "res.eta": {
+   "one": " · ~{n} day left until {floor}",
+   "other": " · ~{n} days left until {floor}"
+  },
+  "res.at_floor": " · lower limit {floor} reached – below it the inverter recharges from the grid",
+  "res.st_pause": "paused – {why}",
+  "res.why_hold": "Charge & hold",
+  "res.why_brake": "the discharge brake holds the reserve",
+  "res.why_mode": "battery mode “{mode}”",
+  "res.no_entity": "Inverter reserve not found – set it in the card under reserve_follow: → reserve:"
  },
  "it": {
   "title": "Controllo batteria",
@@ -369,7 +407,26 @@
   "grid.st_ready_observe": "solo osservazione – ridurrebbe la potenza verso la fine della carica da rete (vedi registro) · cella più alta {cell} {u}",
   "grid.st_active": "riduce la carica da rete a {p} (fase {s}) · cella più alta {cell} {u}",
   "grid.st_observe": "ridurrebbe ora a {p} (fase {s}, solo osservazione) · cella più alta {cell} {u}",
-  "grid.log": "Carica da rete dolce: {msg}"
+  "grid.log": "Carica da rete dolce: {msg}",
+  "res.title": "Riserva che segue",
+  "res.confirm": "Attiva: sotto il valore iniziale la batteria non si scarica più. Se scende per il consumo proprio del BMS, HA abbassa passo per passo la riserva dell'inverter (fino al limite inferiore), così l'inverter non ricarica dalla rete. Prima verificare con «Osserva» e un test sul proprio impianto. Attivare?",
+  "res.start": "Valore iniziale",
+  "res.floor": "Limite inferiore",
+  "res.st_off": "spenta – l'inverter mantiene la riserva impostata",
+  "res.st_ready": "pronta · batteria {soc} · mantiene da {start}",
+  "res.st_ready_observe": "solo osservazione · batteria {soc} · manterrebbe da {start} (vedi registro)",
+  "res.st_hold": "mantiene a {r} (inizio {start}) · da {since}",
+  "res.st_hold_observe": "manterrebbe a {r} (inizio {start}, solo osservazione) · da {since}",
+  "res.eta": {
+   "one": " · ancora ~{n} giorno fino a {floor}",
+   "other": " · ancora ~{n} giorni fino a {floor}"
+  },
+  "res.at_floor": " · limite inferiore {floor} raggiunto – sotto l'inverter ricarica dalla rete",
+  "res.st_pause": "in pausa – {why}",
+  "res.why_hold": "Carica e mantieni",
+  "res.why_brake": "il freno di scarica mantiene la riserva",
+  "res.why_mode": "modalità batteria «{mode}»",
+  "res.no_entity": "Riserva dell'inverter non trovata – indicarla nella scheda sotto reserve_follow: → reserve:"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -493,7 +550,26 @@
   "grid.st_ready_observe": "observe seulement – réduirait la puissance en fin de charge réseau (voir journal) · cellule la plus haute {cell} {u}",
   "grid.st_active": "réduit la charge réseau à {p} (palier {s}) · cellule la plus haute {cell} {u}",
   "grid.st_observe": "réduirait maintenant à {p} (palier {s}, observe seulement) · cellule la plus haute {cell} {u}",
-  "grid.log": "Charge réseau douce : {msg}"
+  "grid.log": "Charge réseau douce : {msg}",
+  "res.title": "Réserve suiveuse",
+  "res.confirm": "Actif : sous la valeur de départ, la batterie ne se décharge plus. Si elle baisse par la consommation propre du BMS, HA abaisse pas à pas la réserve de l'onduleur (jusqu'à la limite basse) pour qu'il ne recharge pas depuis le réseau. Vérifier d'abord avec « Observation » et un essai sur sa propre installation. Activer ?",
+  "res.start": "Valeur de départ",
+  "res.floor": "Limite basse",
+  "res.st_off": "désactivée – l'onduleur garde la réserve réglée",
+  "res.st_ready": "prête · batterie {soc} · maintient dès {start}",
+  "res.st_ready_observe": "observation seule · batterie {soc} · maintiendrait dès {start} (voir journal)",
+  "res.st_hold": "maintient à {r} (départ {start}) · depuis {since}",
+  "res.st_hold_observe": "maintiendrait à {r} (départ {start}, observation seule) · depuis {since}",
+  "res.eta": {
+   "one": " · encore ~{n} jour jusqu'à {floor}",
+   "other": " · encore ~{n} jours jusqu'à {floor}"
+  },
+  "res.at_floor": " · limite basse {floor} atteinte – en dessous l'onduleur recharge depuis le réseau",
+  "res.st_pause": "en pause – {why}",
+  "res.why_hold": "Charger et maintenir",
+  "res.why_brake": "le frein de décharge maintient la réserve",
+  "res.why_mode": "mode batterie « {mode} »",
+  "res.no_entity": "Réserve de l'onduleur introuvable – l'indiquer dans la carte sous reserve_follow: → reserve:"
  },
  "es": {
   "title": "Control de batería",
@@ -617,7 +693,26 @@
   "grid.st_ready_observe": "solo observa – reduciría la potencia hacia el final de la carga de red (ver registro) · celda más alta {cell} {u}",
   "grid.st_active": "reduce la carga de red a {p} (paso {s}) · celda más alta {cell} {u}",
   "grid.st_observe": "reduciría ahora a {p} (paso {s}, solo observa) · celda más alta {cell} {u}",
-  "grid.log": "Carga suave de la red: {msg}"
+  "grid.log": "Carga suave de la red: {msg}",
+  "res.title": "Reserva que acompaña",
+  "res.confirm": "Activa: por debajo del valor inicial la batería ya no se descarga. Si baja por el consumo propio del BMS, HA reduce paso a paso la reserva del inversor (hasta el límite inferior) para que no recargue desde la red. Comprobar antes con «Observar» y una prueba en la propia instalación. ¿Activar?",
+  "res.start": "Valor inicial",
+  "res.floor": "Límite inferior",
+  "res.st_off": "apagada – el inversor mantiene la reserva configurada",
+  "res.st_ready": "lista · batería {soc} · mantiene desde {start}",
+  "res.st_ready_observe": "solo observa · batería {soc} · mantendría desde {start} (ver registro)",
+  "res.st_hold": "mantiene en {r} (inicio {start}) · desde {since}",
+  "res.st_hold_observe": "mantendría en {r} (inicio {start}, solo observa) · desde {since}",
+  "res.eta": {
+   "one": " · quedan ~{n} día hasta {floor}",
+   "other": " · quedan ~{n} días hasta {floor}"
+  },
+  "res.at_floor": " · límite inferior {floor} alcanzado – por debajo el inversor recarga desde la red",
+  "res.st_pause": "en pausa – {why}",
+  "res.why_hold": "Cargar y mantener",
+  "res.why_brake": "el freno de descarga mantiene la reserva",
+  "res.why_mode": "modo de batería «{mode}»",
+  "res.no_entity": "Reserva del inversor no encontrada – indicarla en la tarjeta en reserve_follow: → reserve:"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -741,7 +836,26 @@
   "grid.st_ready_observe": "apenas observa – reduziria a potência perto do fim da carga da rede (ver registo) · célula mais alta {cell} {u}",
   "grid.st_active": "reduz a carga da rede para {p} (passo {s}) · célula mais alta {cell} {u}",
   "grid.st_observe": "reduziria agora para {p} (passo {s}, apenas observa) · célula mais alta {cell} {u}",
-  "grid.log": "Carga suave da rede: {msg}"
+  "grid.log": "Carga suave da rede: {msg}",
+  "res.title": "Reserva acompanhante",
+  "res.confirm": "Ativa: abaixo do valor inicial a bateria deixa de descarregar. Se descer pelo consumo próprio do BMS, o HA baixa passo a passo a reserva do inversor (até ao limite inferior) para que não recarregue da rede. Verificar antes com «Observar» e um teste na própria instalação. Ativar?",
+  "res.start": "Valor inicial",
+  "res.floor": "Limite inferior",
+  "res.st_off": "desligada – o inversor mantém a reserva configurada",
+  "res.st_ready": "pronta · bateria {soc} · mantém a partir de {start}",
+  "res.st_ready_observe": "só observa · bateria {soc} · manteria a partir de {start} (ver registo)",
+  "res.st_hold": "mantém em {r} (início {start}) · desde {since}",
+  "res.st_hold_observe": "manteria em {r} (início {start}, só observa) · desde {since}",
+  "res.eta": {
+   "one": " · faltam ~{n} dia até {floor}",
+   "other": " · faltam ~{n} dias até {floor}"
+  },
+  "res.at_floor": " · limite inferior {floor} atingido – abaixo o inversor recarrega da rede",
+  "res.st_pause": "em pausa – {why}",
+  "res.why_hold": "Carregar e manter",
+  "res.why_brake": "o travão de descarga mantém a reserva",
+  "res.why_mode": "modo da bateria «{mode}»",
+  "res.no_entity": "Reserva do inversor não encontrada – indicá-la no cartão em reserve_follow: → reserve:"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -867,7 +981,28 @@
   "grid.st_ready_observe": "jen sleduje – ke konci nabíjení ze sítě by snížilo výkon (viz deník) · nejvyšší článek {cell} {u}",
   "grid.st_active": "snižuje nabíjení ze sítě na {p} (krok {s}) · nejvyšší článek {cell} {u}",
   "grid.st_observe": "nyní by snížilo na {p} (krok {s}, jen sleduje) · nejvyšší článek {cell} {u}",
-  "grid.log": "Šetrné nabíjení ze sítě: {msg}"
+  "grid.log": "Šetrné nabíjení ze sítě: {msg}",
+  "res.title": "Posuvná rezerva",
+  "res.confirm": "Aktivní: pod počáteční hodnotou se baterie už nevybíjí. Klesá-li vlastní spotřebou BMS, HA postupně snižuje rezervu střídače (až k dolní mezi), aby nedobíjel ze sítě. Nejdřív ověřit režimem „Sledovat“ a testem na vlastním zařízení. Zapnout?",
+  "res.start": "Počáteční hodnota",
+  "res.floor": "Dolní mez",
+  "res.st_off": "vypnuto – střídač drží nastavenou rezervu",
+  "res.st_ready": "připraveno · baterie {soc} · drží od {start}",
+  "res.st_ready_observe": "jen sleduje · baterie {soc} · držela by od {start} (viz deník)",
+  "res.st_hold": "drží na {r} (start {start}) · od {since}",
+  "res.st_hold_observe": "držela by na {r} (start {start}, jen sleduje) · od {since}",
+  "res.eta": {
+   "one": " · ještě ~{n} den do {floor}",
+   "few": " · ještě ~{n} dny do {floor}",
+   "many": " · ještě ~{n} dne do {floor}",
+   "other": " · ještě ~{n} dní do {floor}"
+  },
+  "res.at_floor": " · dolní mez {floor} dosažena – pod ní střídač dobíjí ze sítě",
+  "res.st_pause": "pozastaveno – {why}",
+  "res.why_hold": "Nabít a držet",
+  "res.why_brake": "brzda vybíjení drží rezervu",
+  "res.why_mode": "režim baterie „{mode}“",
+  "res.no_entity": "Rezerva střídače nenalezena – uvést v kartě pod reserve_follow: → reserve:"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -993,7 +1128,28 @@
   "grid.st_ready_observe": "tylko obserwuje – pod koniec ładowania z sieci obniżyłoby moc (zob. dziennik) · najwyższe ogniwo {cell} {u}",
   "grid.st_active": "obniża ładowanie z sieci do {p} (krok {s}) · najwyższe ogniwo {cell} {u}",
   "grid.st_observe": "obniżyłoby teraz do {p} (krok {s}, tylko obserwuje) · najwyższe ogniwo {cell} {u}",
-  "grid.log": "Łagodne ładowanie z sieci: {msg}"
+  "grid.log": "Łagodne ładowanie z sieci: {msg}",
+  "res.title": "Rezerwa nadążna",
+  "res.confirm": "Aktywna: poniżej wartości startowej bateria już się nie rozładowuje. Gdy spada przez zużycie własne BMS, HA krok po kroku obniża rezerwę falownika (do dolnej granicy), aby nie doładowywał z sieci. Najpierw sprawdzić trybem „Obserwuj” i testem we własnej instalacji. Włączyć?",
+  "res.start": "Wartość startowa",
+  "res.floor": "Dolna granica",
+  "res.st_off": "wyłączona – falownik trzyma ustawioną rezerwę",
+  "res.st_ready": "gotowa · bateria {soc} · trzyma od {start}",
+  "res.st_ready_observe": "tylko obserwuje · bateria {soc} · trzymałaby od {start} (zob. dziennik)",
+  "res.st_hold": "trzyma na {r} (start {start}) · od {since}",
+  "res.st_hold_observe": "trzymałaby na {r} (start {start}, tylko obserwuje) · od {since}",
+  "res.eta": {
+   "one": " · jeszcze ~{n} dzień do {floor}",
+   "few": " · jeszcze ~{n} dni do {floor}",
+   "many": " · jeszcze ~{n} dni do {floor}",
+   "other": " · jeszcze ~{n} dnia do {floor}"
+  },
+  "res.at_floor": " · dolna granica {floor} osiągnięta – poniżej falownik doładowuje z sieci",
+  "res.st_pause": "wstrzymana – {why}",
+  "res.why_hold": "Ładuj i trzymaj",
+  "res.why_brake": "hamulec rozładowania trzyma rezerwę",
+  "res.why_mode": "tryb baterii „{mode}”",
+  "res.no_entity": "Nie znaleziono rezerwy falownika – podać w karcie pod reserve_follow: → reserve:"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -1119,7 +1275,28 @@
   "grid.st_ready_observe": "samo opazuje – proti koncu polnjenja iz omrežja bi zmanjšalo moč (glej dnevnik) · najvišja celica {cell} {u}",
   "grid.st_active": "zmanjšuje polnjenje iz omrežja na {p} (korak {s}) · najvišja celica {cell} {u}",
   "grid.st_observe": "bi zdaj zmanjšalo na {p} (korak {s}, samo opazuje) · najvišja celica {cell} {u}",
-  "grid.log": "Nežno polnjenje iz omrežja: {msg}"
+  "grid.log": "Nežno polnjenje iz omrežja: {msg}",
+  "res.title": "Sledilna rezerva",
+  "res.confirm": "Aktivno: pod začetno vrednostjo se baterija ne prazni več. Če pada zaradi lastne porabe BMS, HA korak za korakom znižuje rezervo razsmernika (do spodnje meje), da ne polni iz omrežja. Najprej preveri z »Opazuj« in s preizkusom na lastni napravi. Vklopim?",
+  "res.start": "Začetna vrednost",
+  "res.floor": "Spodnja meja",
+  "res.st_off": "izklopljeno – razsmernik drži nastavljeno rezervo",
+  "res.st_ready": "pripravljeno · baterija {soc} · drži od {start}",
+  "res.st_ready_observe": "samo opazuje · baterija {soc} · bi držala od {start} (glej dnevnik)",
+  "res.st_hold": "drži pri {r} (začetek {start}) · od {since}",
+  "res.st_hold_observe": "bi držala pri {r} (začetek {start}, samo opazuje) · od {since}",
+  "res.eta": {
+   "one": " · še ~{n} dan do {floor}",
+   "two": " · še ~{n} dneva do {floor}",
+   "few": " · še ~{n} dni do {floor}",
+   "other": " · še ~{n} dni do {floor}"
+  },
+  "res.at_floor": " · spodnja meja {floor} dosežena – pod njo razsmernik polni iz omrežja",
+  "res.st_pause": "zaustavljeno – {why}",
+  "res.why_hold": "Napolni in drži",
+  "res.why_brake": "zavora praznjenja drži rezervo",
+  "res.why_mode": "način baterije »{mode}«",
+  "res.no_entity": "Rezerve razsmernika ni mogoče najti – navedi jo v kartici pod reserve_follow: → reserve:"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -1244,7 +1421,27 @@
   "grid.st_ready_observe": "samo promatra – pred kraj punjenja iz mreže smanjilo bi snagu (vidi dnevnik) · najviša ćelija {cell} {u}",
   "grid.st_active": "smanjuje punjenje iz mreže na {p} (korak {s}) · najviša ćelija {cell} {u}",
   "grid.st_observe": "sada bi smanjilo na {p} (korak {s}, samo promatra) · najviša ćelija {cell} {u}",
-  "grid.log": "Blago punjenje iz mreže: {msg}"
+  "grid.log": "Blago punjenje iz mreže: {msg}",
+  "res.title": "Prateća rezerva",
+  "res.confirm": "Aktivno: ispod početne vrijednosti baterija se više ne prazni. Ako pada zbog vlastite potrošnje BMS-a, HA korak po korak spušta rezervu izmjenjivača (do donje granice) da ne puni iz mreže. Najprije provjeri s „Promatraj” i testom na vlastitom sustavu. Uključiti?",
+  "res.start": "Početna vrijednost",
+  "res.floor": "Donja granica",
+  "res.st_off": "isključeno – izmjenjivač drži postavljenu rezervu",
+  "res.st_ready": "spremno · baterija {soc} · drži od {start}",
+  "res.st_ready_observe": "samo promatra · baterija {soc} · držala bi od {start} (vidi dnevnik)",
+  "res.st_hold": "drži na {r} (početak {start}) · od {since}",
+  "res.st_hold_observe": "držala bi na {r} (početak {start}, samo promatra) · od {since}",
+  "res.eta": {
+   "one": " · još ~{n} dan do {floor}",
+   "few": " · još ~{n} dana do {floor}",
+   "other": " · još ~{n} dana do {floor}"
+  },
+  "res.at_floor": " · donja granica {floor} dosegnuta – ispod nje izmjenjivač puni iz mreže",
+  "res.st_pause": "pauzirano – {why}",
+  "res.why_hold": "Napuni i drži",
+  "res.why_brake": "kočnica pražnjenja drži rezervu",
+  "res.why_mode": "način baterije „{mode}”",
+  "res.no_entity": "Rezerva izmjenjivača nije pronađena – navedi je u kartici pod reserve_follow: → reserve:"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -1370,7 +1567,28 @@
   "grid.st_ready_observe": "len sleduje – ku koncu nabíjania zo siete by znížilo výkon (pozri denník) · najvyšší článok {cell} {u}",
   "grid.st_active": "znižuje nabíjanie zo siete na {p} (krok {s}) · najvyšší článok {cell} {u}",
   "grid.st_observe": "teraz by znížilo na {p} (krok {s}, len sleduje) · najvyšší článok {cell} {u}",
-  "grid.log": "Šetrné nabíjanie zo siete: {msg}"
+  "grid.log": "Šetrné nabíjanie zo siete: {msg}",
+  "res.title": "Posuvná rezerva",
+  "res.confirm": "Aktívne: pod počiatočnou hodnotou sa batéria už nevybíja. Ak klesá vlastnou spotrebou BMS, HA postupne znižuje rezervu striedača (až po dolnú hranicu), aby nedobíjal zo siete. Najprv overiť režimom „Sledovať“ a testom na vlastnom zariadení. Zapnúť?",
+  "res.start": "Počiatočná hodnota",
+  "res.floor": "Dolná hranica",
+  "res.st_off": "vypnuté – striedač drží nastavenú rezervu",
+  "res.st_ready": "pripravené · batéria {soc} · drží od {start}",
+  "res.st_ready_observe": "len sleduje · batéria {soc} · držala by od {start} (pozri denník)",
+  "res.st_hold": "drží na {r} (štart {start}) · od {since}",
+  "res.st_hold_observe": "držala by na {r} (štart {start}, len sleduje) · od {since}",
+  "res.eta": {
+   "one": " · ešte ~{n} deň do {floor}",
+   "few": " · ešte ~{n} dni do {floor}",
+   "many": " · ešte ~{n} dňa do {floor}",
+   "other": " · ešte ~{n} dní do {floor}"
+  },
+  "res.at_floor": " · dolná hranica {floor} dosiahnutá – pod ňou striedač dobíja zo siete",
+  "res.st_pause": "pozastavené – {why}",
+  "res.why_hold": "Nabiť a držať",
+  "res.why_brake": "brzda vybíjania drží rezervu",
+  "res.why_mode": "režim batérie „{mode}“",
+  "res.no_entity": "Rezerva striedača sa nenašla – uviesť v karte pod reserve_follow: → reserve:"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -1494,6 +1712,25 @@
   "grid.st_ready_observe": "observeert alleen – zou tegen het einde van het laden uit het net het vermogen verlagen (zie logboek) · hoogste cel {cell} {u}",
   "grid.st_active": "verlaagt laden uit net naar {p} (stap {s}) · hoogste cel {cell} {u}",
   "grid.st_observe": "zou nu verlagen naar {p} (stap {s}, observeert alleen) · hoogste cel {cell} {u}",
-  "grid.log": "Zacht laden uit net: {msg}"
+  "grid.log": "Zacht laden uit net: {msg}",
+  "res.title": "Meelopende reserve",
+  "res.confirm": "Actief: onder de startwaarde ontlaadt de batterij niet meer. Daalt ze door het eigen verbruik van het BMS, dan verlaagt HA stap voor stap de reserve van de omvormer (tot de ondergrens), zodat die niet uit het net bijlaadt. Eerst controleren met „Observeren” en een test op de eigen installatie. Inschakelen?",
+  "res.start": "Startwaarde",
+  "res.floor": "Ondergrens",
+  "res.st_off": "uit – de omvormer houdt zijn ingestelde reserve",
+  "res.st_ready": "klaar · batterij {soc} · houdt vanaf {start}",
+  "res.st_ready_observe": "observeert alleen · batterij {soc} · zou vanaf {start} houden (zie logboek)",
+  "res.st_hold": "houdt op {r} (start {start}) · sinds {since}",
+  "res.st_hold_observe": "zou op {r} houden (start {start}, alleen observeren) · sinds {since}",
+  "res.eta": {
+   "one": " · nog ~{n} dag tot {floor}",
+   "other": " · nog ~{n} dagen tot {floor}"
+  },
+  "res.at_floor": " · ondergrens {floor} bereikt – daaronder laadt de omvormer uit het net bij",
+  "res.st_pause": "gepauzeerd – {why}",
+  "res.why_hold": "Laden & vasthouden",
+  "res.why_brake": "de ontlaadrem houdt de reserve",
+  "res.why_mode": "batterijmodus „{mode}”",
+  "res.no_entity": "Reserve van de omvormer niet gevonden – in de kaart opgeven onder reserve_follow: → reserve:"
  }
 }

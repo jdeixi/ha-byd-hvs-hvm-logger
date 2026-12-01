@@ -1,0 +1,501 @@
+blueprint:
+  name: "Akku – Reserve nachführen (Mindest-Ladestand folgt der Selbstentladung)"
+  description: >-
+    Für den Winter mit wenig PV: Der Akku soll eine Reserve halten (Startwert, z. B. 40 %), ohne dass der
+    Wechselrichter ihn aus dem Netz nachlädt. Viele Wechselrichter laden nach, wenn der Ladestand durch den
+    Eigenverbrauch des BMS unter den eingestellten Mindest-Ladestand sinkt (beobachtet an einem Fronius GEN24 mit BYD:
+    gut 2 Prozentpunkte unter dem Mindestwert lädt er mit ~400 W bis genau dorthin). Diese Automation stellt den
+    Mindest-Ladestand bzw. die Reserve deshalb Schritt für Schritt nach unten nach, sobald der Ladestand darunter
+    sinkt – bis zur Untergrenze (z. B. 5 %). Lädt PV den Akku wieder über den Startwert, geht die Reserve auf den
+    Startwert zurück.
+
+
+    Regeln: Senken, sobald der Ladestand einen ganzen Punkt (Abstand, einstellbar) unter der Reserve liegt – auf die
+    nächste ganze Zahl über dem Ladestand, je Lauf um 1 Punkt, nie unter die Untergrenze. So bleibt die Reserve knapp
+    über dem Ladestand: Der Akku gibt nichts ans Haus ab (er sinkt nur durch den Eigenverbrauch des BMS), und der
+    Wechselrichter hat keinen Grund nachzuladen. (Auf den abgerundeten Ladestand gesenkt, würde das Haus bei jedem
+    Schritt fast einen Punkt entnehmen – die Reserve wäre in einem Tag statt in Wochen aufgebraucht.) Auf den Startwert,
+    wenn der Ladestand mindestens den Startwert erreicht. Jede Änderung erst, wenn der Zustand die Bestätigungszeit lang
+    (Standard 10 Minuten, geprüft alle 5 Minuten) anhält – ein einzelner falscher Sensorwert ändert nichts. Angehoben
+    wird nie über den abgerundeten Ladestand (das könnte ein Nachladen aus dem Netz auslösen). Beim Einschalten wird die
+    Reserve einmal auf den abgerundeten Ladestand gehoben, wenn er unter dem Startwert liegt (dann wird ab sofort nicht
+    weiter entladen).
+
+
+    Pause (schreibt nichts): Laden & Halten läuft oder hat seine Reserve noch nicht zurückgestellt, die Entlade-Bremse
+    hat die Reserve angehoben (ihre Reserve kann der Wechselrichter dann nachladen – das gehört zur Bremse), die
+    Kalibrierhilfe greift ein, Akku-Modus „Laden aus Netz“ oder „Entladen“. Im Notstrom entlädt der Wechselrichter ohne
+    Rücksicht auf die Reserve; sie folgt dann ohne Bestätigungszeit nach unten (bis 5 Punkte je Lauf), damit er nach der
+    Rückkehr des Netzes nicht bis zur alten Reserve aus dem Netz nachlädt. Danach wird einmal neu auf dem Ladestand
+    gehalten. Ändert jemand anderes die
+    Reserve, wird der neue Wert übernommen. Ausschalten („Aus“) stellt die Reserve von vorher zurück (höchstens auf den
+    abgerundeten Ladestand), solange niemand sie inzwischen geändert hat.
+
+
+    Nicht belegt: Welche Einstellung das Nachladen auslöst (bei Fronius z. B. Notstromreserve, SoC-Minimum oder
+    Modbus-Speicherreserve) und ab wie viel darunter es beginnt. Die Reserve steht bis gut 1 Punkt über dem Ladestand:
+    Das Nachladen darf erst ab mehr als 1,2 Punkten darunter beginnen (beobachtet: gut 2). Deshalb als Ladestand den
+    nehmen, mit dem der Wechselrichter rechnet – weicht der verwendete Sensor um 0,6 Punkte ab, braucht es 1,8. Erst mit „Nur beobachten“ laufen lassen und vor
+    „Aktiv“ an der eigenen Anlage testen. Solange die Reserve hält, wird der Akku nie leer: Das BMS kalibriert seinen
+    Ladestand unten dann nicht, und „Verlauf & Bericht“ bekommt keine neue Kapazitäts-Messung.
+
+
+    Stufen (Helfer „Akku Reserve nachführen“): „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch und rechnet die Reserve
+    im Merker mit) und „Aktiv“. Braucht eine Zahl-Entität für den Mindest-Ladestand bzw. die Reserve des Wechselrichters
+    (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
+    fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    anlage:
+      name: Ladestand und Wechselrichter
+      icon: mdi:battery-heart-variant
+      input:
+        soc_entity:
+          name: Ladestand (%)
+          description: >-
+            Der Ladestand, mit dem der Wechselrichter rechnet (Fronius: „Ladezustand“ von fronius_modbus, wie bei Laden &
+            Halten). Ein anderer Sensor (z. B. von byd_hvs) kann bis ~0,6 Punkte abweichen; dann muss das Nachladen des
+            Wechselrichters erst ab 1,8 Punkten unter der Reserve beginnen (mit seinem eigenen Ladestand reichen 1,2).
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        reserve_entity:
+          name: Mindest-Ladestand bzw. Reserve des Wechselrichters
+          description: >-
+            Zahl-Entität in %, unter die der Wechselrichter den Akku nicht entlädt. Fronius GEN24: „Notstromreserve“ von
+            fronius_modbus (nur mit Web-Zugang). Andere Wechselrichter: die entsprechende Zahl ihrer Integration.
+          selector:
+            entity:
+              domain: number
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stufe
+          description: "Eingabe-Auswahl mit „Aus“, „Nur beobachten“, „Aktiv“. Im Logbuch stehen die Einträge bei dieser Entität."
+          default: input_select.akku_reserve_nachfuhren
+          selector:
+            entity:
+              domain: input_select
+        start_entity:
+          name: Startwert (%)
+          description: Zahl-Helfer. Bis hierher wird normal entladen; darunter hält die Reserve.
+          default: input_number.akku_reserve_start
+          selector:
+            entity:
+              domain: input_number
+        floor_entity:
+          name: Untergrenze (%)
+          description: Zahl-Helfer. Tiefer wird die Reserve nie gesenkt.
+          default: input_number.akku_reserve_untergrenze
+          selector:
+            entity:
+              domain: input_number
+        memo_entity:
+          name: Merker
+          description: >-
+            Text-Helfer (mindestens 120 Zeichen). Wird von dieser Automation geschrieben (Reserve vorher, gesetzte Reserve,
+            seit wann gesenkt, Bestätigungszeiten). Leer = nichts zurückzustellen.
+          default: input_text.akku_reserve_merker
+          selector:
+            entity:
+              domain: input_text
+    zusammenspiel:
+      name: Zusammenspiel mit anderen Automationen (optional)
+      icon: mdi:puzzle-outline
+      collapsed: true
+      input:
+        mode_entity:
+          name: Akku-Modus
+          description: Bei „Laden aus Netz“ oder „Entladen“ Pause. Ohne diesen Helfer wird nie pausiert.
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          description: Solange er an ist, Pause.
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        hold_before_entity:
+          name: Gemerkte Reserve von Laden & Halten
+          description: >-
+            Ab 5 hat Laden & Halten seine Reserve noch nicht zurückgestellt (es schaltet sich vorher aus und versucht es
+            alle 15 Minuten) – so lange Pause.
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        dis_memo_entity:
+          name: Merker der Entlade-Bremse
+          description: Nicht leer = die Entlade-Bremse hat die Reserve angehoben – so lange Pause.
+          default: input_text.akku_entlade_bremse_merker
+          selector:
+            entity:
+              domain: input_text
+        cal_active_entity:
+          name: Merker „Kalibrierhilfe Eingriff“
+          description: An = die Kalibrierhilfe begrenzt gerade das Entladen – so lange Pause.
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        backup_entities:
+          name: Notstrom aktiv (Binärsensoren)
+          description: Ist einer davon „an“, folgt die Reserve sofort dem Ladestand (ohne Bestätigungszeit).
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Netzstatus (Sensoren)
+          description: Steht einer auf off_grid oder off_grid_operating, folgt die Reserve sofort dem Ladestand.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    einstellungen:
+      name: Einstellungen
+      icon: mdi:tune-variant
+      collapsed: true
+      input:
+        margin:
+          name: Senken ab … unter der Reserve
+          description: >-
+            Prozentpunkte (mindestens 1). Beobachtet (Fronius GEN24 + BYD, Mindestwert 5 %): Nachladen ab gut 2 Punkten
+            darunter. Mit 1 wird gesenkt, sobald der Ladestand einen ganzen Punkt unter der Reserve liegt – auf die
+            nächste ganze Zahl über dem Ladestand.
+          default: 1
+          selector:
+            number:
+              min: 1
+              max: 1.5
+              step: 0.5
+              unit_of_measurement: "%"
+              mode: box
+        confirm_minutes:
+          name: Bestätigungszeit
+          description: So lange muss ein Zustand anhalten, bevor die Reserve geändert wird (Schutz vor Ausreißern).
+          default: 10
+          selector:
+            number:
+              min: 0
+              max: 60
+              step: 5
+              unit_of_measurement: min
+              mode: box
+
+mode: queued
+max: 3
+
+variables:
+  soc_entity: !input soc_entity
+  reserve_entity: !input reserve_entity
+  stage_entity: !input stage_entity
+  start_entity: !input start_entity
+  floor_entity: !input floor_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  hold_entity: !input hold_entity
+  hold_before_entity: !input hold_before_entity
+  dis_memo_entity: !input dis_memo_entity
+  cal_active_entity: !input cal_active_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  margin: !input margin
+  confirm_minutes: !input confirm_minutes
+
+triggers:
+  - trigger: state
+    entity_id:
+      - !input stage_entity
+      - !input start_entity
+      - !input floor_entity
+    id: einstellung
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/5"
+    id: takt
+
+conditions: []
+
+actions:
+  # Zustand erst hier lesen (bei mode: queued wären Variablen auf oberster Ebene beim Auslösen schon veraltet)
+  - variables:
+      stufe: "{{ states(stage_entity) }}"
+      aktiv: "{{ stufe == 'Aktiv' }}"
+      beob: "{{ stufe == 'Nur beobachten' }}"
+      soc: "{{ states(soc_entity) | float(none) }}"
+      soc_ok: "{{ soc is number and 0 <= soc <= 100 }}"
+      # mit Einheit, damit HA „59,4“ nicht als Zahlenpaar liest
+      soc_txt: "{{ ('%.1f' | format(soc)).replace('.', ',').replace(',0', '') ~ ' %' if soc_ok else '–' }}"
+      fs: "{{ (soc | round(0, 'floor')) | int if soc_ok else none }}"
+      res: "{{ (states(reserve_entity) | float(none) | round(0)) | int if states(reserve_entity) | float(none) is number else none }}"
+      rmin: "{{ state_attr(reserve_entity, 'min') | float(0) | round(0, 'ceil') | int }}"
+      rmax: "{{ state_attr(reserve_entity, 'max') | float(100) | round(0, 'floor') | int }}"
+      unter: "{{ [states(floor_entity) | float(5) | round(0, 'ceil') | int, rmin, 0] | max }}"
+      start: "{{ [[states(start_entity) | float(0) | round(0) | int, unter] | max, rmax] | min }}"
+      jetzt: "{{ now().timestamp() | int }}"
+      confirm_s: "{{ (confirm_minutes | float(10) * 60) | int }}"
+      halten: "{{ is_state(hold_entity, 'on') or states(hold_before_entity) | float(0) >= 5 }}"
+      bremse: "{{ states(dis_memo_entity).startswith('{') }}"
+      modus: "{{ states(mode_entity) }}"
+      notstrom: >-
+        {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+           or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+      # Notstrom: keine Pause – der Wechselrichter entlädt dann ohne Rücksicht auf die Reserve; die Reserve folgt sofort
+      # (ohne Bestätigungszeit und Schrittgrenze), sonst lädt er nach der Rückkehr des Netzes bis zur alten Reserve nach
+      pause: "{{ halten or bremse or is_state(cal_active_entity, 'on') or modus in ['Laden aus Netz', 'Entladen'] }}"
+      merker: >-
+        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      m_m: "{{ merker.get('m', '') if merker is mapping else '' }}"
+      m_v: "{{ merker.get('v') if merker is mapping else none }}"
+      m_g: "{{ merker.get('g') if merker is mapping else none }}"
+      m_s: "{{ merker.get('s', 0) | int(0) if merker is mapping else 0 }}"
+      m_q: "{{ merker.get('q', 0) if merker is mapping else 0 }}"
+      m_i: "{{ merker.get('i', 0) | int(0) if merker is mapping else 0 }}"
+      m_lt: "{{ merker.get('lt', 0) | int(0) if merker is mapping else 0 }}"
+      m_ht: "{{ merker.get('ht', 0) | int(0) if merker is mapping else 0 }}"
+      m_f: "{{ merker.get('f', 0) | int(0) if merker is mapping else 0 }}"
+      m_n: "{{ merker.get('n', 0) | int(0) if merker is mapping else 0 }}"
+      n_neu: "{{ 1 if notstrom else 0 }}"
+      # aktuelle Reserve: im Aktiv-Betrieb die echte, beim Beobachten die mitgerechnete
+      cur: "{{ res if aktiv else (m_g if m_g is number else res) }}"
+      fremd: "{{ aktiv and m_m == 'a' and res is number and m_g is number and res != m_g | int }}"
+      # senken: Ladestand mehr als den Abstand unter der Reserve (nie unter die Untergrenze)
+      tief: "{{ soc_ok and cur is number and cur > unter and soc < cur - [margin | float(1), 1] | max }}"
+      # Startwert: Ladestand mindestens Startwert (PV hat geladen) oder Startwert verstellt
+      hoch: "{{ soc_ok and cur is number and soc >= start and cur != start }}"
+      # nur einmal nach dem Einschalten: Reserve auf den Ladestand heben, wenn er unter dem Startwert liegt
+      # einmal nach dem Einschalten und nach einem Notstrom: Reserve auf den abgerundeten Ladestand heben (unter dem Startwert)
+      auf: "{{ (m_i == 1 or (m_n == 1 and not notstrom)) and soc_ok and cur is number and soc < start and fs > cur }}"
+      neu: >-
+        {%- if hoch %}{% set n = start %}{% elif tief %}{% set n = [unter, fs + 1, cur - (5 if notstrom else 1)] | max %}{% elif auf %}{% set n = fs %}{% else %}{% set n = cur %}{% endif -%}
+        {{- [[n, rmin] | max, rmax] | min if n is number else none -}}
+      lt_neu: "{{ (m_lt if m_lt > 0 else jetzt) if tief else 0 }}"
+      ht_neu: "{{ (m_ht if m_ht > 0 else jetzt) if (hoch or auf) else 0 }}"
+      reif: >-
+        {{ neu is number and cur is number and neu != cur
+           and ((tief and (notstrom or jetzt - lt_neu >= confirm_s)) or ((hoch or auf) and jetzt - ht_neu >= confirm_s)) }}
+      # nie über den abgerundeten Ladestand anheben (würde ein Nachladen aus dem Netz auslösen)
+      darf: "{{ reif and (neu < cur or (fs is number and neu <= fs)) }}"
+
+  - choose:
+      # ---------- Aus (oder Wechsel zu „Nur beobachten“): gemerkte Reserve zurückstellen ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ m_m == 'a' and not aktiv and not pause }}"
+        sequence:
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ res is number and m_g is number and res == m_g | int and m_v is number and fs is number }}"
+                sequence:
+                  - variables:
+                      zurueck: "{{ [[[m_v | int, fs] | min, rmin] | max, rmax] | min }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ zurueck != res }}"
+                    then:
+                      - action: number.set_value
+                        target:
+                          entity_id: !input reserve_entity
+                        data:
+                          value: "{{ zurueck }}"
+                        continue_on_error: true
+                      - wait_template: "{{ states(reserve_entity) | float(-1) | round(0) | int == zurueck }}"
+                        timeout: "00:01:00"
+                        continue_on_timeout: true
+                  - variables:
+                      ok: "{{ states(reserve_entity) | float(-1) | round(0) | int == zurueck }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ ok }}"
+                    then:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: ""
+                      - action: logbook.log
+                        data:
+                          name: Akku Reserve nachführen
+                          entity_id: !input stage_entity
+                          message: >-
+                            ausgeschaltet · Reserve wieder {{ zurueck }} %{% if zurueck < m_v | int %} (vorher {{ m_v | int }} %, höchstens der Ladestand){% endif %}
+                            · Ladestand {{ soc_txt }}
+                    else:
+                      - if:
+                          - condition: template
+                            value_template: "{{ jetzt - m_f > 3600 }}"
+                        then:
+                          - action: input_text.set_value
+                            target:
+                              entity_id: !input memo_entity
+                            data:
+                              value: "{{ dict(merker, f=jetzt) | to_json }}"
+                          - action: logbook.log
+                            data:
+                              name: Akku Reserve nachführen
+                              entity_id: !input stage_entity
+                              message: >-
+                                ausgeschaltet, aber die Reserve ließ sich nicht auf {{ zurueck }} % stellen (steht auf
+                                {{ states(reserve_entity) }}) – neuer Versuch alle 5 Minuten
+              # inzwischen von außen geändert: so lassen
+              - conditions:
+                  - condition: template
+                    value_template: "{{ res is number and m_g is number and res != m_g | int }}"
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: ""
+                  - action: logbook.log
+                    data:
+                      name: Akku Reserve nachführen
+                      entity_id: !input stage_entity
+                      message: "ausgeschaltet · Reserve bleibt {{ res }} % (inzwischen von außen geändert)"
+
+      # ---------- Beobachten beendet: Merker leeren ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ m_m == 'b' and not beob }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+          - action: logbook.log
+            data:
+              name: Akku Reserve nachführen
+              entity_id: !input stage_entity
+              message: "Beobachten beendet"
+
+      # ---------- Einschalten: merken, noch nichts schreiben (Änderungen nur nach Bestätigung) ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ (aktiv or beob) and m_m == '' and not pause and soc_ok and res is number }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {{ {'m': 'a' if aktiv else 'b', 'v': res, 'g': res, 's': jetzt if soc < start else 0,
+                    'q': soc if soc < start else 0, 'i': 1, 'lt': 0, 'ht': 0, 'f': 0, 'n': n_neu} | to_json }}
+          - action: logbook.log
+            data:
+              name: Akku Reserve nachführen
+              entity_id: !input stage_entity
+              message: >-
+                {{ 'eingeschaltet' if aktiv else 'beobachtet ab jetzt' }} · Reserve {{ res }} %, Startwert {{ start }} %,
+                Untergrenze {{ unter }} % · Ladestand {{ soc_txt }}
+
+      # ---------- Betrieb: Reserve ändern (Aktiv) bzw. mitrechnen (Beobachten) ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ ((aktiv and m_m == 'a') or (beob and m_m == 'b')) and not pause and soc_ok and cur is number }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ fremd }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Reserve nachführen
+                  entity_id: !input stage_entity
+                  message: "Reserve von außen auf {{ res }} % gestellt (war {{ m_g | int }} %) – übernommen"
+          - choose:
+              # Änderung bestätigt
+              - conditions:
+                  - condition: template
+                    value_template: "{{ darf }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ aktiv }}"
+                    then:
+                      - action: number.set_value
+                        target:
+                          entity_id: !input reserve_entity
+                        data:
+                          value: "{{ neu }}"
+                        continue_on_error: true
+                      - wait_template: "{{ states(reserve_entity) | float(-1) | round(0) | int == neu }}"
+                        timeout: "00:01:00"
+                        continue_on_timeout: true
+                  - variables:
+                      ok: "{{ not aktiv or states(reserve_entity) | float(-1) | round(0) | int == neu }}"
+                      s_neu: "{{ (m_s if m_s > 0 else jetzt) if neu < start else 0 }}"
+                      q_neu: "{{ (m_q if m_s > 0 else soc) if neu < start else 0 }}"
+                      text: >-
+                        {% if hoch and neu > cur and m_s > 0 %}Reserve wieder auf den Startwert {{ neu }} %
+                        {%- elif hoch %}Reserve auf den Startwert {{ neu }} %
+                        {%- elif auf %}hält ab jetzt: Reserve {{ cur }} → {{ neu }} %
+                        {%- else %}senkt Reserve {{ cur }} → {{ neu }} %{% endif %}
+                  - if:
+                      - condition: template
+                        value_template: "{{ ok }}"
+                    then:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: "{{ dict(merker, g=neu, s=s_neu, q=q_neu, i=0, lt=0, ht=0, n=n_neu) | to_json }}"
+                      # beim Beobachten entlädt der Akku normal weiter: nur den ersten Schritt, jeden 5. Punkt und die Untergrenze
+                      - if:
+                          - condition: template
+                            value_template: "{{ aktiv or not tief or m_s == 0 or neu % 5 == 0 or neu <= unter }}"
+                        then:
+                          - action: logbook.log
+                            data:
+                              name: Akku Reserve nachführen
+                              entity_id: !input stage_entity
+                              message: >-
+                                {{ text if aktiv else 'würde (nur beobachtet): ' ~ text }} · Ladestand {{ soc_txt }}
+                                {%- if notstrom %} · Notstrom{% endif %}
+                                {%- if neu <= unter and neu < start %} · Untergrenze erreicht{% endif %}
+                    else:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, n=n_neu, f=(jetzt if jetzt - m_f > 3600 else m_f)) | to_json }}"
+                      - if:
+                          - condition: template
+                            value_template: "{{ jetzt - m_f > 3600 }}"
+                        then:
+                          - action: logbook.log
+                            data:
+                              name: Akku Reserve nachführen
+                              entity_id: !input stage_entity
+                              message: >-
+                                Reserve ließ sich nicht auf {{ neu }} % stellen (steht auf {{ states(reserve_entity) }}) –
+                                neuer Versuch alle 5 Minuten
+            # sonst nur Merker nachführen (Bestätigungszeiten, übernommener Wert, Einschalt-Anheben erledigt)
+            default:
+              - variables:
+                  i_neu: "{{ 1 if auf else 0 }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ fremd or lt_neu != m_lt or ht_neu != m_ht or i_neu != m_i or n_neu != m_n }}"
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, i=i_neu, n=n_neu) | to_json }}"

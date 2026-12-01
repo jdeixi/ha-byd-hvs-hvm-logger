@@ -231,6 +231,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    - `fronius_akku_entlade_bremse.yaml` – Entlade-Bremse (Notstromreserve wie bei Laden & Halten eintragen)
    - `fronius_akku_netzladen_sanft.yaml` – Sanftes Netzladen (Speicher-Steuermodus, Netz-Ladeleistung und
      Leistungs-Helfer wie bei der Akku-Steuerung eintragen)
+   - `akku_reserve_nachfuehren.yaml` – Reserve nachführen (Notstromreserve und den Ladestand des Wechselrichters wie bei Laden & Halten eintragen; den
+     Startwert danach in der Karte einstellen, nach dem Anlegen steht er auf 5 %)
 3. Aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von fronius_modbus
    (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“**). Der Rest passt zu
    den Helfern.
@@ -246,7 +248,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe und Entlade-Bremse zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
+5. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse und Reserve nachführen zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
    tun würden. Erst dann „Aktiv“.
 6. **Laden & Halten vor dem Ernstfall testen** – die drei Tests stehen in der Fronius-Anleitung (Halten ohne Laden,
    Laden und Halten, Stromausfall). Voraussetzung ist eingerichteter **Notstrom** am Wechselrichter und
@@ -519,6 +521,18 @@ von byd_hvs.
   Endleistung (oder über „Sanftes Netzladen“) – und stellt danach Ziel, Leistung und Dauer der Akku-Steuerung zurück.
 - Warum: Der Ladestand des BMS ist nach einem Vollladen am genauesten. Einzelheiten in der Fronius-Anleitung.
 
+**Reserve nachführen** – für den Winter mit wenig PV
+
+- Stufen **Aus / Beobachten / Aktiv**, dazu **Startwert** (z. B. 40 %) und **Untergrenze** (z. B. 5 %).
+- Bis zum Startwert wird normal entladen, darunter nicht mehr. Sinkt der Ladestand durch den Eigenverbrauch des BMS
+  (gemessen 0,6–3 Punkte am Tag), senkt HA die Notstromreserve Schritt für Schritt mit – immer knapp über den
+  Ladestand. Sonst würde der Wechselrichter gut 2 Punkte unter der Reserve aus dem Netz nachladen.
+- Die Karte zeigt z. B. „hält bei 34 % (Start 40 %) · seit Sa., 28.11. · noch ~14 Tage bis 5 %“. Lädt PV den Akku
+  über den Startwert, steht wieder „bereit“.
+- Pause bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Solange die Reserve hält, wird der Akku nie leer – das
+  BMS kalibriert unten nicht. Welche Einstellung das Nachladen auslöst, ist nicht bei jeder Anlage gleich: zuerst
+  „Beobachten“ und ein Test (Fronius-Anleitung).
+
 **Lade-Bremse**
 
 - Stufen **Aus / Beobachten / Aktiv**. Erreicht die höchste Zelle beim Laden den Startwert (Standard 3,45 V), senkt
@@ -573,6 +587,8 @@ von byd_hvs.
 | BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
+| Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben. |
+| Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
 | Sanftes Netzladen greift nicht | Nur bei „Laden aus Netz“ (Steuermodus `charge_from_grid`) und Stufe „Aktiv“; es senkt nur und schreibt nie mehr als die Leistung der Akku-Steuerung. Im Logbuch „Akku Sanftes Netzladen“ nachsehen. |
 
 Fragen, Fehler, Ideen: [Issues auf GitHub](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues).

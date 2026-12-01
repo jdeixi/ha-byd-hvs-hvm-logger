@@ -1,6 +1,6 @@
-# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse und Sanftes Netzladen
+# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen und Reserve nachführen
 
-Acht Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
+Neun Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
 Sie passen zur Karte `custom:akku-steuerung-card`.
 
 | Teil | Datei | wofür |
@@ -14,6 +14,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Sanftes Netzladen | `blueprints/automation/fronius_akku_netzladen_sanft.yaml` | senkt beim Laden aus dem Netz die Leistung in zwei Stufen, bevor die höchste Zelle am Ende steil ansteigt; Nutzen noch nicht belegt |
 | Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
 | Entlade-Bremse | `blueprints/automation/fronius_akku_entlade_bremse.yaml` | Schutz einer schwachen Zelle: hebt am Entladeende die Notstromreserve an, wenn die tiefste Zelle unter die Schwelle fällt |
+| Reserve nachführen | `blueprints/automation/akku_reserve_nachfuehren.yaml` | Winter: hält unter einem Startwert eine Reserve und senkt sie mit der Selbstentladung, damit der Wechselrichter nicht aus dem Netz nachlädt; auch für andere Wechselrichter; **ungetestet** |
 
 ## Was die Blueprints tun
 
@@ -255,6 +256,48 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   und „Aktiv“; die Karte zeigt den Teil „Sanftes Netzladen“ unter der Lade-Bremse und die letzten zwei Einträge mit
   denen der Lade-Bremse.
 
+**Reserve nachführen (Winter: Reserve halten ohne Nachladen aus dem Netz)**
+
+Idee aus einer Anfrage: Wer im Winter wenig PV hat, möchte eine Reserve halten (z. B. 40 %) – aber ohne dass der
+Wechselrichter sie aus dem Netz nachlädt. Genau das tut er nämlich, wenn der Ladestand durch den Eigenverbrauch des BMS
+unter den eingestellten Mindestwert sinkt.
+
+- **Beobachtet (Archiv 2026, GEN24 + BYD HVS, Mindestwert 5 %):** Fällt der Ladestand auf 3,0–3,2 %, lädt der
+  Wechselrichter nachts mit ~415 W bis genau 5,0 % (20–30 Minuten, 125–210 Wh) – 2026 etwa zwölfmal. Der Ladestand sinkt
+  ohne Entladen um 0,6 (bei 85 %) bis 2,9 (bei tiefem Ladestand) Punkte am Tag. Von 40 % bis 5 % dauert es also grob
+  2 bis 6 Wochen.
+- **Nicht belegt:** welche Einstellung das Nachladen auslöst (Notstromreserve, SoC-Minimum im Batteriemanagement oder
+  Modbus-Speicherreserve stehen hier alle auf 5 %) und ob die Schwelle bei höheren Werten auch gut 2 Punkte beträgt.
+  Deshalb vor „Aktiv“ testen (siehe Sicherheit). Ist es die Modbus-Speicherreserve, setzt `script.reset_charging` sie
+  auf 5 % zurück – dann passt die Notstromreserve als Hebel nicht.
+- `akku_reserve_nachfuehren.yaml` (alle 5 Minuten): Bis zum **Startwert** wird normal entladen. Liegt der Ladestand
+  einen ganzen Punkt unter der Reserve, senkt HA sie auf die nächste ganze Zahl über dem Ladestand (je Lauf 1 Punkt, nie
+  unter die **Untergrenze**). Die Reserve bleibt so knapp über dem Ladestand: Der Akku gibt nichts ans Haus ab und der
+  Wechselrichter hat keinen Grund nachzuladen. Erreicht der Ladestand wieder den Startwert (PV), geht die Reserve auf
+  den Startwert zurück. Jede Änderung erst nach 10 Minuten Bestätigung – ein einzelner falscher Wert ändert nichts;
+  angehoben wird nie über den abgerundeten Ladestand.
+- **Nachgerechnet** (Modell mit Nachladen 1,9 Punkte unter der Reserve, 22 Fälle): 10 Tage Halten ohne Nachladen;
+  ohne die Automation (Reserve fest 40 %) 14-mal Nachladen. Empfindlichkeit: Kein Nachladen, solange der
+  Wechselrichter erst mehr als 1,2 Punkte unter der Reserve nachlädt – wenn die Automation seinen eigenen Ladestand
+  liest. Weicht der verwendete Sensor bis 0,6 Punkte nach oben ab, braucht es 1,8. Beobachtet: gut 2. Deshalb als
+  Ladestand den des Wechselrichters eintragen (fronius_modbus „Ladezustand“), nicht den von byd_hvs. Senkt man stattdessen auf den abgerundeten Ladestand, nimmt
+  das Haus bei jedem Schritt fast einen Punkt – die Reserve wäre in einem Tag weg.
+- **Zusammenspiel:** Pause, solange Laden & Halten läuft oder seine Reserve noch nicht zurückgestellt hat, solange die
+  Entlade-Bremse die Reserve hält (deren Reserve kann der Wechselrichter dann nachladen – das gehört zur Bremse),
+  solange die Kalibrierhilfe eingreift und bei „Laden aus Netz“/„Entladen“. Im Notstrom entlädt der Wechselrichter ohne
+  Rücksicht auf die Reserve; sie folgt dann ohne Bestätigungszeit nach unten (bis 5 Punkte je Lauf), damit er nach der
+  Rückkehr des Netzes nicht bis zur alten Reserve nachlädt – danach wird einmal neu auf dem Ladestand gehalten. Ändert
+  jemand die Reserve von Hand, übernimmt die Automation den Wert. „Aus“ stellt die Reserve von vorher zurück (höchstens
+  auf den Ladestand).
+- **Grenzen:** Solange die Reserve hält, wird der Akku nie leer – das BMS kalibriert seinen Ladestand unten nicht, die
+  Kapazitäts-Messung in „Verlauf & Bericht“ bekommt keinen Leer-Punkt, und die Kalibrierhilfe kommt nicht zum Zug.
+  Unter der Untergrenze lädt der Wechselrichter wie gewohnt nach.
+- Stufen „Aus“, „Nur beobachten“ (rechnet die Reserve im Merker mit und schreibt „würde …“ ins Logbuch – der Akku
+  entlädt dabei normal weiter, deshalb nur den ersten Schritt, jeden 5. Punkt und die Untergrenze) und „Aktiv“; die Karte zeigt den Teil „Reserve nachführen“ mit Startwert, Untergrenze
+  und „hält bei … seit … · noch ~N Tage bis …“.
+- Andere Wechselrichter: Der Blueprint braucht nur einen Ladestand-Sensor und eine Zahl-Entität für Mindest-Ladestand
+  bzw. Reserve; Laden & Halten, Entlade-Bremse und Akku-Modus sind optional.
+
 ## Voraussetzungen
 
 - Fronius **GEN24 Plus** mit BYD Battery-Box HVS/HVM.
@@ -264,7 +307,8 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
 - HACS-Integration **byd_hvs** (Ladestand, Leistung, Zellnummern).
 - Für Lade-Bremse und Sanftes Netzladen der Sensor `sensor.akku_hochste_zellspannung`, für Kalibrierhilfe und Entlade-Bremse
   `sensor.akku_tiefste_zellspannung` – beide aus `helfer/byd_akku_zellen.yaml`.
-- Für die Entlade-Bremse wie bei Laden & Halten die Zahl „Notstromreserve“ (fronius_modbus mit Web-Zugang).
+- Für die Entlade-Bremse und Reserve nachführen wie bei Laden & Halten die Zahl „Notstromreserve“ (fronius_modbus mit
+  Web-Zugang).
 - Für die Kalibrierhilfe zusätzlich die Modi `discharge_limit` und `auto` sowie die Zahl „Entladebegrenzung“ von
   fronius_modbus.
 - Für Laden & Halten: **Notstrom am Wechselrichter eingerichtet** (PV Point oder Full Backup – sonst hilft das Halten
@@ -302,8 +346,11 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
    Sanftes Netzladen ist optional: Automation aus `fronius_akku_netzladen_sanft.yaml`; Pflicht sind dort
    „Speicher-Steuermodus“ und „Netz-Ladeleistung“ von fronius_modbus (dieselben wie bei der Akku-Steuerung), dazu den
    **Leistungs-Helfer der Akku-Steuerung** eintragen (Vorgabe `input_number.akku_ladeleistung`).
-4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe und Entlade-Bremse zuerst auf „Nur beobachten“** stellen (siehe
-   Sicherheit).
+   Reserve nachführen ist optional: Automation aus `akku_reserve_nachfuehren.yaml`, Pflicht ist dort nur die Zahl
+   „Notstromreserve“; als Ladestand den des Wechselrichters (fronius_modbus „Ladezustand“, wie bei Laden & Halten). Den Startwert danach in der Karte einstellen
+   (der Helfer steht nach dem Anlegen auf 5 %).
+4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse und Reserve nachführen zuerst auf „Nur
+   beobachten“** stellen (siehe Sicherheit).
 5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein):
    ```yaml
    type: custom:akku-steuerung-card
@@ -318,6 +365,8 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
    brake: true                 # Teil „Lade-Bremse“ mit den Helfern aus diesem Paket (Sanftes Netzladen, Kalibrierhilfe
                                # und Entlade-Bremse erscheinen, sobald ihr Helfer existiert; brake: { grid: false },
                                # { calibration: false } bzw. { discharge: false } blendet sie aus)
+   # Reserve nachführen erscheint, sobald sein Helfer existiert (reserve_follow: false blendet es aus,
+   # reserve_follow: { reserve: number.… } setzt die Reserve-Entität, sonst wird die Notstromreserve gesucht)
    modes: [Automatik, Laden aus Netz]   # „Entladen“ ausblenden, falls der Wechselrichter es nicht annimmt
    reset_script: script.akku_raten_zuruecksetzen   # siehe unten
    ```
@@ -388,6 +437,13 @@ vor dem ersten Lauf mit der Modbus-Dokumentation von Fronius vergleichen.
   der Akku-Steuerung bleibt. Danach mit einer früheren Netzladung mit voller Leistung vergleichen: Spitze der höchsten
   Zelle, Minuten über 3,50 V, Zahl der Wechsel charging/holding (Verlauf in HA) und im BMS-Log die Spannung bei „Start
   end SOC calibration“ sowie die Zahl der Lade-Stöße bis 100 %.
+- **Reserve nachführen testen:** zuerst einige Tage „Nur beobachten“ und das Logbuch („Akku Reserve nachführen“)
+  ansehen. Den Hebel prüfen (kostet ein paar hundert Wh Netzstrom): nachts bei ruhendem Akku die Notstromreserve von
+  Hand 3 Punkte über den Ladestand stellen. Lädt der Wechselrichter innerhalb von etwa 15 Minuten aus dem Netz nach, ist
+  die Notstromreserve der richtige Hebel; danach sofort zurückstellen. Lädt er nicht nach, mit dem SoC-Minimum des
+  Batteriemanagements wiederholen – dann passt diese Automation mit der Notstromreserve nicht. Für „Aktiv“: Startwert
+  knapp unter den Ladestand stellen und am nächsten Tag prüfen, dass die Reserve mitgegangen ist und im Verlauf kein
+  Laden aus dem Netz steht.
 - **Laden & Halten vor dem Ernstfall testen** – jeder Schritt einzeln, mit Blick auf die Karte:
   1. Halten ohne Laden: Ziel = aktueller Ladestand, „Halten bis“ in einer Stunde, starten. Die Karte zeigt
      „hält … %“; die Notstromreserve in der Fronius-Weboberfläche steht auf diesem Wert; der Akku entlädt nicht

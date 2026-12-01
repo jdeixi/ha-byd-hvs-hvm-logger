@@ -14,7 +14,7 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   "BYD-Logger mit Ladeleistungsbegrenzung"
 - optional for **Fronius GEN24**: battery control (charge from the grid with target and end time), charge & hold (e.g.
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
-  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging) and gentle grid charging (lowers the power near the end when charging from the grid)
+  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid) and follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid)
 - plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
 
 This shows early when a cell gets weaker: with an empty battery it drops below the others, the spread grows, and the
@@ -69,7 +69,7 @@ other modules get balanced down to it.
 | Log import | `importer/byd_log_import.py` | BYD-Logger day logs → long-term statistics and daily archive |
 | Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging (only GEN24 with fronius_modbus) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren.yaml`, any inverter with its minimum state of charge as a number) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook |
 
 The step-by-step guide is in English and German. Blueprints, importer, archive script, the Fronius guide
@@ -398,6 +398,13 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_m
   above that and fewer charging bursts at the end are possible. Charging takes longer: calculated from a few charges,
   about 10–40 minutes more up to the steep rise; how long the final phase to 100 % takes at 600 W has not been measured
   yet. Test with "observe only" first.
+- **Follow-down reserve** (blueprint `akku_reserve_nachfuehren.yaml`, optional, not only for Fronius): for winter with
+  little PV. Below the start value (e.g. 40 %) the battery no longer discharges; when the BMS's own consumption lowers it,
+  HA lowers the inverter's reserve or minimum state of charge step by step – just above the state of charge, down to the
+  lower limit (e.g. 5 %). This way the inverter does not recharge from the grid (seen on a GEN24: a good 2 points below
+  its minimum it charges with ~400 W up to it). When PV charges the battery above the start value, the reserve goes back.
+  Test first which setting triggers the recharge on your own system; while the reserve holds, the BMS does not calibrate
+  at the bottom. Section "Follow-down reserve" in the battery control card. Test with "observe only" first.
 
 ## 8a. BMS event log into a database (optional)
 
