@@ -145,7 +145,33 @@
   "auto.title": "Automatiken",
   "auto.close": "Schließen",
   "chip.on": "an",
-  "chip.off": "aus"
+  "chip.off": "aus",
+  "rev.title": "Rückblick",
+  "rev.sub": {
+   "one": "letzter Tag · aus dem Logbuch",
+   "other": "letzte {n} Tage · aus dem Logbuch"
+  },
+  "rev.did": {
+   "one": "eingegriffen an {n} Tag",
+   "other": "eingegriffen an {n} Tagen"
+  },
+  "rev.would": {
+   "one": "hätte an {n} Tag eingegriffen (nur beobachtet)",
+   "other": "hätte an {n} Tagen eingegriffen (nur beobachtet)"
+  },
+  "rev.warn": {
+   "one": "Warnung an {n} Tag",
+   "other": "Warnungen an {n} Tagen"
+  },
+  "rev.none": "kein Eingriff",
+  "rev.since": "seit {date}",
+  "rev.last": "zuletzt {when}:",
+  "rev.loading": "Logbuch wird gelesen …",
+  "rev.error": "Logbuch nicht lesbar",
+  "rev.chip": {
+   "one": "{n} Tag",
+   "other": "{n} Tage"
+  }
  },
  "en": {
   "title": "Battery control",
@@ -293,7 +319,33 @@
   "auto.title": "Automations",
   "auto.close": "Close",
   "chip.on": "on",
-  "chip.off": "off"
+  "chip.off": "off",
+  "rev.title": "Recap",
+  "rev.sub": {
+   "one": "last day · from the logbook",
+   "other": "last {n} days · from the logbook"
+  },
+  "rev.did": {
+   "one": "intervened on {n} day",
+   "other": "intervened on {n} days"
+  },
+  "rev.would": {
+   "one": "would have intervened on {n} day (observe only)",
+   "other": "would have intervened on {n} days (observe only)"
+  },
+  "rev.warn": {
+   "one": "warning on {n} day",
+   "other": "warnings on {n} days"
+  },
+  "rev.none": "no intervention",
+  "rev.since": "since {date}",
+  "rev.last": "last {when}:",
+  "rev.loading": "reading the logbook …",
+  "rev.error": "logbook not readable",
+  "rev.chip": {
+   "one": "{n} day",
+   "other": "{n} days"
+  }
  },
  "it": {
   "title": "Controllo batteria",
@@ -441,7 +493,33 @@
   "auto.title": "Automazioni",
   "auto.close": "Chiudi",
   "chip.on": "attivo",
-  "chip.off": "spento"
+  "chip.off": "spento",
+  "rev.title": "Riepilogo",
+  "rev.sub": {
+   "one": "ultimo giorno · dal registro",
+   "other": "ultimi {n} giorni · dal registro"
+  },
+  "rev.did": {
+   "one": "ha agito in {n} giorno",
+   "other": "ha agito in {n} giorni"
+  },
+  "rev.would": {
+   "one": "avrebbe agito in {n} giorno (solo osservazione)",
+   "other": "avrebbe agito in {n} giorni (solo osservazione)"
+  },
+  "rev.warn": {
+   "one": "avvisi in {n} giorno",
+   "other": "avvisi in {n} giorni"
+  },
+  "rev.none": "nessun intervento",
+  "rev.since": "da {date}",
+  "rev.last": "ultima volta {when}:",
+  "rev.loading": "lettura del registro …",
+  "rev.error": "registro non leggibile",
+  "rev.chip": {
+   "one": "{n} giorno",
+   "other": "{n} giorni"
+  }
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -589,7 +667,33 @@
   "auto.title": "Automatismes",
   "auto.close": "Fermer",
   "chip.on": "actif",
-  "chip.off": "arrêt"
+  "chip.off": "arrêt",
+  "rev.title": "Bilan",
+  "rev.sub": {
+   "one": "dernier jour · d'après le journal",
+   "other": "{n} derniers jours · d'après le journal"
+  },
+  "rev.did": {
+   "one": "a agi {n} jour",
+   "other": "a agi {n} jours"
+  },
+  "rev.would": {
+   "one": "aurait agi {n} jour (observation seule)",
+   "other": "aurait agi {n} jours (observation seule)"
+  },
+  "rev.warn": {
+   "one": "avertissement sur {n} jour",
+   "other": "avertissements sur {n} jours"
+  },
+  "rev.none": "aucune intervention",
+  "rev.since": "depuis le {date}",
+  "rev.last": "dernière fois {when} :",
+  "rev.loading": "lecture du journal …",
+  "rev.error": "journal illisible",
+  "rev.chip": {
+   "one": "{n} jour",
+   "other": "{n} jours"
+  }
  },
  "es": {
   "title": "Control de batería",
@@ -737,7 +841,33 @@
   "auto.title": "Automatizaciones",
   "auto.close": "Cerrar",
   "chip.on": "activado",
-  "chip.off": "desactivado"
+  "chip.off": "desactivado",
+  "rev.title": "Resumen",
+  "rev.sub": {
+   "one": "último día · del registro",
+   "other": "últimos {n} días · del registro"
+  },
+  "rev.did": {
+   "one": "actuó {n} día",
+   "other": "actuó {n} días"
+  },
+  "rev.would": {
+   "one": "habría actuado {n} día (solo observación)",
+   "other": "habría actuado {n} días (solo observación)"
+  },
+  "rev.warn": {
+   "one": "avisos en {n} día",
+   "other": "avisos en {n} días"
+  },
+  "rev.none": "ninguna intervención",
+  "rev.since": "desde el {date}",
+  "rev.last": "última vez {when}:",
+  "rev.loading": "leyendo el registro …",
+  "rev.error": "registro no legible",
+  "rev.chip": {
+   "one": "{n} día",
+   "other": "{n} días"
+  }
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -885,7 +1015,33 @@
   "auto.title": "Automatizações",
   "auto.close": "Fechar",
   "chip.on": "ligado",
-  "chip.off": "desligado"
+  "chip.off": "desligado",
+  "rev.title": "Resumo",
+  "rev.sub": {
+   "one": "último dia · do registo",
+   "other": "últimos {n} dias · do registo"
+  },
+  "rev.did": {
+   "one": "atuou em {n} dia",
+   "other": "atuou em {n} dias"
+  },
+  "rev.would": {
+   "one": "teria atuado em {n} dia (só observação)",
+   "other": "teria atuado em {n} dias (só observação)"
+  },
+  "rev.warn": {
+   "one": "avisos em {n} dia",
+   "other": "avisos em {n} dias"
+  },
+  "rev.none": "nenhuma intervenção",
+  "rev.since": "desde {date}",
+  "rev.last": "última vez {when}:",
+  "rev.loading": "a ler o registo …",
+  "rev.error": "registo ilegível",
+  "rev.chip": {
+   "one": "{n} dia",
+   "other": "{n} dias"
+  }
  },
  "cs": {
   "title": "Řízení baterie",
@@ -1037,7 +1193,43 @@
   "auto.title": "Automatiky",
   "auto.close": "Zavřít",
   "chip.on": "zap.",
-  "chip.off": "vyp."
+  "chip.off": "vyp.",
+  "rev.title": "Přehled",
+  "rev.sub": {
+   "one": "poslední den · z deníku",
+   "few": "poslední {n} dny · z deníku",
+   "many": "posledních {n} dne · z deníku",
+   "other": "posledních {n} dní · z deníku"
+  },
+  "rev.did": {
+   "one": "dny se zásahem: {n}",
+   "few": "dny se zásahem: {n}",
+   "many": "dny se zásahem: {n}",
+   "other": "dny se zásahem: {n}"
+  },
+  "rev.would": {
+   "one": "dny, kdy by zasáhla: {n} (jen sledování)",
+   "few": "dny, kdy by zasáhla: {n} (jen sledování)",
+   "many": "dny, kdy by zasáhla: {n} (jen sledování)",
+   "other": "dny, kdy by zasáhla: {n} (jen sledování)"
+  },
+  "rev.warn": {
+   "one": "dny s varováním: {n}",
+   "few": "dny s varováním: {n}",
+   "many": "dny s varováním: {n}",
+   "other": "dny s varováním: {n}"
+  },
+  "rev.none": "žádný zásah",
+  "rev.since": "od {date}",
+  "rev.last": "naposledy {when}:",
+  "rev.loading": "čtu deník …",
+  "rev.error": "deník nelze přečíst",
+  "rev.chip": {
+   "one": "{n} den",
+   "few": "{n} dny",
+   "many": "{n} dne",
+   "other": "{n} dní"
+  }
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -1189,7 +1381,43 @@
   "auto.title": "Automatyki",
   "auto.close": "Zamknij",
   "chip.on": "wł.",
-  "chip.off": "wył."
+  "chip.off": "wył.",
+  "rev.title": "Podsumowanie",
+  "rev.sub": {
+   "one": "ostatni dzień · z dziennika",
+   "few": "ostatnie {n} dni · z dziennika",
+   "many": "ostatnich {n} dni · z dziennika",
+   "other": "ostatnich {n} dnia · z dziennika"
+  },
+  "rev.did": {
+   "one": "dni z ingerencją: {n}",
+   "few": "dni z ingerencją: {n}",
+   "many": "dni z ingerencją: {n}",
+   "other": "dni z ingerencją: {n}"
+  },
+  "rev.would": {
+   "one": "dni, w których by zadziałała: {n} (tylko obserwacja)",
+   "few": "dni, w których by zadziałała: {n} (tylko obserwacja)",
+   "many": "dni, w których by zadziałała: {n} (tylko obserwacja)",
+   "other": "dni, w których by zadziałała: {n} (tylko obserwacja)"
+  },
+  "rev.warn": {
+   "one": "dni z ostrzeżeniem: {n}",
+   "few": "dni z ostrzeżeniem: {n}",
+   "many": "dni z ostrzeżeniem: {n}",
+   "other": "dni z ostrzeżeniem: {n}"
+  },
+  "rev.none": "brak ingerencji",
+  "rev.since": "od {date}",
+  "rev.last": "ostatnio {when}:",
+  "rev.loading": "odczyt dziennika …",
+  "rev.error": "dziennik nieczytelny",
+  "rev.chip": {
+   "one": "{n} dzień",
+   "few": "{n} dni",
+   "many": "{n} dni",
+   "other": "{n} dnia"
+  }
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -1341,7 +1569,43 @@
   "auto.title": "Avtomatike",
   "auto.close": "Zapri",
   "chip.on": "vklop",
-  "chip.off": "izklop"
+  "chip.off": "izklop",
+  "rev.title": "Pregled",
+  "rev.sub": {
+   "one": "zadnji dan · iz dnevnika",
+   "two": "zadnja {n} dneva · iz dnevnika",
+   "few": "zadnji {n} dnevi · iz dnevnika",
+   "other": "zadnjih {n} dni · iz dnevnika"
+  },
+  "rev.did": {
+   "one": "dni s posegom: {n}",
+   "two": "dni s posegom: {n}",
+   "few": "dni s posegom: {n}",
+   "other": "dni s posegom: {n}"
+  },
+  "rev.would": {
+   "one": "dni, ko bi posegla: {n} (samo opazovanje)",
+   "two": "dni, ko bi posegla: {n} (samo opazovanje)",
+   "few": "dni, ko bi posegla: {n} (samo opazovanje)",
+   "other": "dni, ko bi posegla: {n} (samo opazovanje)"
+  },
+  "rev.warn": {
+   "one": "dni z opozorilom: {n}",
+   "two": "dni z opozorilom: {n}",
+   "few": "dni z opozorilom: {n}",
+   "other": "dni z opozorilom: {n}"
+  },
+  "rev.none": "brez posega",
+  "rev.since": "od {date}",
+  "rev.last": "nazadnje {when}:",
+  "rev.loading": "berem dnevnik …",
+  "rev.error": "dnevnika ni mogoče prebrati",
+  "rev.chip": {
+   "one": "{n} dan",
+   "two": "{n} dneva",
+   "few": "{n} dnevi",
+   "other": "{n} dni"
+  }
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -1491,7 +1755,38 @@
   "auto.title": "Automatike",
   "auto.close": "Zatvori",
   "chip.on": "uklj.",
-  "chip.off": "isklj."
+  "chip.off": "isklj.",
+  "rev.title": "Pregled",
+  "rev.sub": {
+   "one": "zadnji dan · iz dnevnika",
+   "few": "zadnja {n} dana · iz dnevnika",
+   "other": "zadnjih {n} dana · iz dnevnika"
+  },
+  "rev.did": {
+   "one": "dani s intervencijom: {n}",
+   "few": "dani s intervencijom: {n}",
+   "other": "dani s intervencijom: {n}"
+  },
+  "rev.would": {
+   "one": "dani kad bi intervenirala: {n} (samo promatranje)",
+   "few": "dani kad bi intervenirala: {n} (samo promatranje)",
+   "other": "dani kad bi intervenirala: {n} (samo promatranje)"
+  },
+  "rev.warn": {
+   "one": "dani s upozorenjem: {n}",
+   "few": "dani s upozorenjem: {n}",
+   "other": "dani s upozorenjem: {n}"
+  },
+  "rev.none": "bez intervencije",
+  "rev.since": "od {date}",
+  "rev.last": "zadnji put {when}:",
+  "rev.loading": "čitam dnevnik …",
+  "rev.error": "dnevnik nije čitljiv",
+  "rev.chip": {
+   "one": "{n} dan",
+   "few": "{n} dana",
+   "other": "{n} dana"
+  }
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -1643,7 +1938,43 @@
   "auto.title": "Automatiky",
   "auto.close": "Zavrieť",
   "chip.on": "zap.",
-  "chip.off": "vyp."
+  "chip.off": "vyp.",
+  "rev.title": "Prehľad",
+  "rev.sub": {
+   "one": "posledný deň · z denníka",
+   "few": "posledné {n} dni · z denníka",
+   "many": "posledných {n} dňa · z denníka",
+   "other": "posledných {n} dní · z denníka"
+  },
+  "rev.did": {
+   "one": "dni so zásahom: {n}",
+   "few": "dni so zásahom: {n}",
+   "many": "dni so zásahom: {n}",
+   "other": "dni so zásahom: {n}"
+  },
+  "rev.would": {
+   "one": "dni, keď by zasiahla: {n} (len sledovanie)",
+   "few": "dni, keď by zasiahla: {n} (len sledovanie)",
+   "many": "dni, keď by zasiahla: {n} (len sledovanie)",
+   "other": "dni, keď by zasiahla: {n} (len sledovanie)"
+  },
+  "rev.warn": {
+   "one": "dni s upozornením: {n}",
+   "few": "dni s upozornením: {n}",
+   "many": "dni s upozornením: {n}",
+   "other": "dni s upozornením: {n}"
+  },
+  "rev.none": "žiadny zásah",
+  "rev.since": "od {date}",
+  "rev.last": "naposledy {when}:",
+  "rev.loading": "čítam denník …",
+  "rev.error": "denník sa nedá prečítať",
+  "rev.chip": {
+   "one": "{n} deň",
+   "few": "{n} dni",
+   "many": "{n} dňa",
+   "other": "{n} dní"
+  }
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -1791,6 +2122,32 @@
   "auto.title": "Automatiseringen",
   "auto.close": "Sluiten",
   "chip.on": "aan",
-  "chip.off": "uit"
+  "chip.off": "uit",
+  "rev.title": "Terugblik",
+  "rev.sub": {
+   "one": "laatste dag · uit het logboek",
+   "other": "laatste {n} dagen · uit het logboek"
+  },
+  "rev.did": {
+   "one": "greep in op {n} dag",
+   "other": "greep in op {n} dagen"
+  },
+  "rev.would": {
+   "one": "zou op {n} dag hebben ingegrepen (alleen observeren)",
+   "other": "zou op {n} dagen hebben ingegrepen (alleen observeren)"
+  },
+  "rev.warn": {
+   "one": "waarschuwing op {n} dag",
+   "other": "waarschuwingen op {n} dagen"
+  },
+  "rev.none": "geen ingreep",
+  "rev.since": "sinds {date}",
+  "rev.last": "laatst {when}:",
+  "rev.loading": "logboek wordt gelezen …",
+  "rev.error": "logboek niet leesbaar",
+  "rev.chip": {
+   "one": "{n} dag",
+   "other": "{n} dagen"
+  }
  }
 }

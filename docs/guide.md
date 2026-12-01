@@ -549,6 +549,17 @@ phone the window fills the screen; the ✕ stays at the top while scrolling, bel
 
 <img src="bilder/en/21-battery-control-compact.png" width="420" alt="Battery control compact">
 
+**Recap:** at the top of the "Automations" window, each automation shows what it did in the last 10 days, taken from
+the Home Assistant logbook: on how many days it intervened (green), on how many it would have intervened in "Observe"
+mode (orange) and on how many there were warnings (red, e.g. "backup reserve could not be set"). It also shows the stage ("Active since
+12/01") and the latest message in the automation's own wording (German); tap it to see it in full. This tells you how
+often an automation would have acted before you switch it to "Active". Tapping a row jumps to its section. If there
+are warnings, the "Recap" chip shows them in red. The period follows the recorder (default 10 days): use
+`review: { days: 14 }` only if the logbook is kept that long; `review: false` hides the recap. Without `compact` it
+appears only with `review: true`.
+
+<img src="bilder/en/22-recap.png" width="420" alt="Recap in the Automations window">
+
 **Charge from the grid**
 
 1. Set power, target SOC and "Max. duration" (hours).

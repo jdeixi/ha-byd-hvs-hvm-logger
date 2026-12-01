@@ -431,7 +431,9 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_mo
 [`fronius-gen24/README.md`](fronius-gen24/README.md):
 - **Akku-Steuerung** (`custom:akku-steuerung-card` + Blueprint `fronius_akku_steuerung.yaml`): Laden aus dem Netz
   mit Leistung, Ziel-Ladestand und Höchstdauer; endet selbst und stellt auf Automatik zurück. Leistungen auch in C
-  („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität).
+  („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität). Kompakt (`compact: true`) mit Chips und Fenster „Automatiken“;
+  oben darin der **Rückblick**: je Automatik aus dem Logbuch, an wie vielen Tagen sie eingegriffen hat bzw. mit
+  „Nur beobachten“ eingegriffen hätte, und Warnungen – hilft bei der Entscheidung, was auf „Aktiv“ soll.
 - **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, optional): Akku auf das Ziel laden und bis zu einer
   Uhrzeit halten – z. B. wenn der Netzbetreiber eine Abschaltung ankündigt. Gehalten wird über die Notstromreserve
   des Wechselrichters: Am Netz entlädt sich der Akku nicht darunter, bei einem Stromausfall gibt der Wechselrichter

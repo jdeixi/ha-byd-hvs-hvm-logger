@@ -374,6 +374,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    # reserve_follow: { reserve: number.… } setzt die Reserve-Entität, sonst wird die Notstromreserve gesucht)
    modes: [Automatik, Laden aus Netz]   # „Entladen“ ausblenden, falls der Wechselrichter es nicht annimmt
    compact: true               # kurz: Kopf + je Automatik ein Chip; ein Chip öffnet das Fenster „Automatiken“ (ab 0.14.0)
+   # review: { days: 10 }      # Rückblick oben im Fenster (ab 0.15.0, mit compact Standard); review: false = aus
    reset_script: script.akku_raten_zuruecksetzen   # siehe unten
    ```
    - `admin_only` (Standard `true`) blendet die Bedienung nur in der Karte für Nicht-Admins aus. Die eigentliche
@@ -394,6 +395,13 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen
      an dieser Stelle. Die Regler für Leistung, Ziel und Höchstdauer erscheinen erst nach „Laden aus Netz“. Am Handy
      füllt das Fenster den Bildschirm; das ✕ bleibt beim Scrollen oben und unter der Statusleiste (ab 0.14.1).
+   - **Rückblick** (ab 0.15.0, mit `compact: true` Standard, sonst `review: true`): oben im Fenster „Automatiken“ je
+     Automatik aus dem Logbuch der letzten 10 Tage, an wie vielen Tagen sie eingegriffen hat, an wie vielen sie mit
+     „Nur beobachten“ eingegriffen hätte, an wie vielen es Warnungen gab („ließ sich nicht setzen“, „entlädt trotz
+     angehobener Reserve“), die Stufe („Aktiv seit …“) und die letzte Meldung. Gezählt werden Tage, nicht Meldungen
+     (die Kalibrierhilfe meldet beim Beobachten stündlich); beim Vollladen zählen auch Tage, an denen sein
+     Eingriffs-Merker an war. Hilft bei der Entscheidung, ob eine Automatik auf „Aktiv“
+     soll. `review: { days: 14 }` nur, wenn der Recorder das Logbuch so lange aufhebt (Standard 10 Tage).
    - Hinter dieser Zeile steht beim Laden die geschätzte Uhrzeit wie im Energiefluss („voll ~18:40“, bei „Laden aus
      Netz“ bis zum Ziel „80 % ~18:10“), beim Entladen „reicht bis ~06:30“ bis zur Reserve (`reserve: 5` oder
      `reserve_entity`). `eta: false` blendet sie aus.

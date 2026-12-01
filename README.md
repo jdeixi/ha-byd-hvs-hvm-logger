@@ -431,7 +431,9 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_m
 [`fronius-gen24/README.md`](fronius-gen24/README.md):
 - **Battery control** (`custom:akku-steuerung-card` + blueprint `fronius_akku_steuerung.yaml`): charge from the grid
   with power, target SOC and maximum duration; ends by itself and switches back to automatic. Powers also in C
-  ("2.2 kW (0.17 C)", relative to the nominal capacity).
+  ("2.2 kW (0.17 C)", relative to the nominal capacity). Compact (`compact: true`) with chips and an "Automations"
+  window; at its top the **recap**: per automation from the logbook, on how many days it intervened or would have
+  intervened in "Observe" mode, and warnings – helps decide what to switch to "Active".
 - **Charge & hold** (blueprint `fronius_akku_laden_halten.yaml`, optional): charge the battery to the target and hold it
   until a given time – e.g. when the grid operator announces a shutdown. It is held via the inverter's backup reserve:
   on the grid the battery does not discharge below it, in a power outage the inverter releases it by itself – even

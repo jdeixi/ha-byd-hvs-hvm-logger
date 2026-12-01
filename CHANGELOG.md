@@ -1,5 +1,24 @@
 # Änderungen
 
+## Akku-Steuerung 0.15.0 · Paket 1.14.0
+- Neu: **Rückblick** oben im Fenster „Automatiken“ (Kompaktansicht). Je Automatik – Vollladen, Reserve nachführen,
+  Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse – aus dem Logbuch der letzten 10 Tage:
+  - an wie vielen Tagen sie eingegriffen hat und an wie vielen sie mit „Nur beobachten“ eingegriffen hätte (Tage statt
+    Meldungen – die Kalibrierhilfe meldet beim Beobachten stündlich, Reserve nachführen nur jeden 5. Punkt),
+  - an wie vielen Tagen es Warnungen gab („ließ sich nicht setzen“, „entlädt trotz angehobener Reserve“), dazu rot im
+    Chip „Rückblick“; „anderweitig umgestellt“ der Lade-Bremse zählt nicht (kommt auch beim gewöhnlichen Wechsel auf
+    „Laden aus Netz“),
+  - Vollladen zusätzlich über seinen Eingriffs-Merker (Start und Ende meldet er nur als Benachrichtigung),
+  - die Stufe mit „seit …“ und die letzte Meldung im Wortlaut der Automation (antippen zeigt sie ganz); eine Zeile
+    antippen springt zu ihrem Teil.
+  So lässt sich vor dem Umstellen auf „Aktiv“ ablesen, wie oft eine Automatik eingegriffen hätte.
+- Optionen: `review: { days: 10 }` (Zeitraum; HA hebt das Logbuch so lange auf wie der Recorder, Standard 10 Tage),
+  `review: false` (aus), `review: true` (auch ohne `compact`). Ohne `compact` bleibt die Karte wie bisher – Markup und
+  Abfragen gegen 0.14.1 verglichen (u. a. die Konfiguration des Energiefluss-Popups).
+- Eine Logbuch-Abfrage für Rückblick und „Letzte Eingriffe“; beim Öffnen des Fensters neu (höchstens jede Minute).
+- Chips und Rückblick springen nicht mehr unter die feste Kopfzeile des Fensters.
+- 12 Sprachen; Doku DE/EN, Fronius-README, Bilder 21 und 22 (neu).
+
 ## Akku-Energie vom Wechselrichter · Begleit-Integration 0.5.0 · Tagesarchiv-Skript 1.5.0 · Akku-Zellen 0.22.0 · Paket 1.13.0
 - Neu: Das Tagesarchiv kann die **Akku-Energie aus den Energiezählern des Wechselrichters** nehmen statt aus der
   Leistung von byd_hvs. Das BMS kann bei kleiner Last zu wenig Strom melden: An einer HVS 12,8 fehlten nachts

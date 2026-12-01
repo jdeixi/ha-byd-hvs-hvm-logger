@@ -558,6 +558,17 @@ Fenster den Bildschirm, das ✕ bleibt beim Scrollen oben und liegt unter der St
 
 <img src="bilder/de/21-akku-steuerung-kompakt.png" width="420" alt="Akku-Steuerung kompakt">
 
+**Rückblick:** Oben im Fenster „Automatiken“ steht je Automatik, was sie in den letzten 10 Tagen getan hat – aus dem
+Logbuch von Home Assistant: an wie vielen Tagen sie eingegriffen hat (grün), an wie vielen sie mit „Nur beobachten“
+eingegriffen hätte (orange) und an wie vielen es Warnungen gab (rot, z. B. „Notstromreserve ließ sich nicht setzen“). Dazu die Stufe
+(„Aktiv seit 01.12.“) und die letzte Meldung im Wortlaut der Automation; antippen zeigt sie ganz. So sieht man vor dem
+Umstellen auf „Aktiv“, wie oft eine Automatik eingegriffen hätte. Eine Zeile antippen springt zu ihrem Teil. Gibt es
+Warnungen, zeigt der Chip „Rückblick“ sie in Rot. Der Zeitraum folgt dem Recorder (Standard 10 Tage):
+`review: { days: 14 }` nur, wenn das Logbuch so lange aufgehoben wird; `review: false` blendet den Rückblick aus. Ohne
+`compact` erscheint er nur mit `review: true`.
+
+<img src="bilder/de/22-rueckblick.png" width="420" alt="Rückblick im Fenster Automatiken">
+
 **Laden aus dem Netz**
 
 1. Leistung, Ziel-Ladestand und „Höchstens“ (Stunden) einstellen.
