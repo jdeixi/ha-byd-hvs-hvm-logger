@@ -72,7 +72,7 @@ const AKS_FULL = { mode: "input_select.akku_vollladen", last: "input_datetime.ak
 // Reserve nachführen (Automation akku_reserve_nachfuehren): Stufe, Startwert, Untergrenze, Merker {m, v, g, s, q}
 const AKS_RES = { mode: "input_select.akku_reserve_nachfuhren", start: "input_number.akku_reserve_start",
   floor: "input_number.akku_reserve_untergrenze", memo: "input_text.akku_reserve_merker", reserve: null };
-const AKS_VERSION = "0.14.0";
+const AKS_VERSION = "0.14.1";
 const AKS_KWH = { HVS: 2.56, HVM: 2.76, LVS: 4.0 }; // Modulkapazität je BYD-Typ
 const AKS_MODES = [ // Werte des Helfers (nicht übersetzen – die Automation prüft darauf); Anzeige über _t("mode.…")
   ["Automatik", "Automatik"],
@@ -998,7 +998,14 @@ dialog.autd::backdrop { background: rgba(0,0,0,.45); }
 .adt { font-size: 16px; font-weight: 500; }
 .adx { font: inherit; font-size: 18px; width: 34px; height: 34px; border-radius: 8px; border: 0; background: none; color: var(--primary-text-color); cursor: pointer; }
 .adb { padding: 0 16px 16px; }
-@media (max-width: 600px) { dialog.autd { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; } }
+@media (max-width: 600px) {
+  /* Vollbild am Handy: HA nutzt viewport-fit=cover – Kopfzeile (✕) nicht unter Statusleiste/Dynamic Island legen;
+     dvh statt vh, sonst ragt das Fenster bei sichtbarer Browserleiste über den Bildschirm (wie Akku-Zellen) */
+  dialog.autd { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  .adh { padding: calc(10px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px)); }
+  .adx { width: 44px; height: 44px; font-size: 20px; }
+  .adb { padding: 0 calc(16px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
+}
 ha-card { display: block; padding: 14px 16px 14px; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .title { font-size: 16px; font-weight: 500; color: var(--primary-text-color); }

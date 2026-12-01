@@ -387,7 +387,8 @@ unter den eingestellten Mindestwert sinkt.
    - **Kompaktansicht** (`compact: true`, ab 0.14.0): oben Ladestand, Status und Modus-Knöpfe, darunter je Automatik
      (Laden & Halten, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse) ein
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen
-     an dieser Stelle. Die Regler für Leistung, Ziel und Höchstdauer erscheinen erst nach „Laden aus Netz“.
+     an dieser Stelle. Die Regler für Leistung, Ziel und Höchstdauer erscheinen erst nach „Laden aus Netz“. Am Handy
+     füllt das Fenster den Bildschirm; das ✕ bleibt beim Scrollen oben und unter der Statusleiste (ab 0.14.1).
    - Hinter dieser Zeile steht beim Laden die geschätzte Uhrzeit wie im Energiefluss („voll ~18:40“, bei „Laden aus
      Netz“ bis zum Ziel „80 % ~18:10“), beim Entladen „reicht bis ~06:30“ bis zur Reserve (`reserve: 5` oder
      `reserve_entity`). `eta: false` blendet sie aus.

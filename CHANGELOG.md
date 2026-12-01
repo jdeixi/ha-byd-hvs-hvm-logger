@@ -1,5 +1,12 @@
 # Änderungen
 
+## Akku-Steuerung 0.14.1 · Paket 1.11.1
+- Fix: Fenster **„Automatiken“** (Kompaktansicht) am Handy ließ sich nicht schließen – das ✕ lag 12–46 px
+  vom oberen Rand, am iPhone also unter Statusleiste bzw. Dynamic Island (HA legt die Seite mit `viewport-fit=cover` darunter). Jetzt rückt die Kopfzeile um
+  den Sicherheitsabstand nach unten (wie bei den Fenstern der Akku-Zellen), das Fenster nimmt die sichtbare Höhe
+  (`dvh`) statt `vh`, das ✕ ist 44 px groß und bleibt beim Scrollen oben. Breite Bildschirme unverändert.
+- Anleitungen DE/EN und Fronius-README ergänzt.
+
 ## Akku-Bilanz 0.1.1 · Akku-Zellen 0.21.1 · Akku-Steuerung 0.14.0 · Paket 1.11.0
 - Neu: Karte **Akku-Bilanz** (`custom:akku-bilanz-card`) mit drei Reitern, alles aus der Langzeitstatistik der
   Energie-Einstellungen (Stundenwerte von Akku, Netz und Solar) und dem Ladestand:

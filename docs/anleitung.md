@@ -547,7 +547,8 @@ von byd_hvs.
 
 **Kompakt:** Mit `compact: true` zeigt die Karte nur Ladestand, Status und die Modus-Knöpfe, darunter je Automatik einen
 Chip mit ihrer Stufe (hervorgehoben, solange sie eingreift). Ein Chip öffnet das Fenster **„Automatiken“** mit allen
-Teilen wie im Bild oben, direkt an dieser Stelle; die Regler erscheinen erst nach „Laden aus Netz“.
+Teilen wie im Bild oben, direkt an dieser Stelle; die Regler erscheinen erst nach „Laden aus Netz“. Am Handy füllt das
+Fenster den Bildschirm, das ✕ bleibt beim Scrollen oben und liegt unter der Statusleiste.
 
 <img src="bilder/de/21-akku-steuerung-kompakt.png" width="420" alt="Akku-Steuerung kompakt">
 

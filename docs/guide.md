@@ -538,7 +538,8 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 
 **Compact:** with `compact: true` the card shows only the state of charge, the status and the mode buttons, and below
 them one chip per automation with its stage (highlighted while it intervenes). A chip opens the **"Automations"** window
-with all parts as in the picture above, right at that place; the sliders appear only after "Charge from grid".
+with all parts as in the picture above, right at that place; the sliders appear only after "Charge from grid". On the
+phone the window fills the screen; the ✕ stays at the top while scrolling, below the status bar.
 
 <img src="bilder/en/21-battery-control-compact.png" width="420" alt="Battery control compact">
 
