@@ -71,6 +71,7 @@
   "eta.full": " · voll ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · reicht bis ~{time}",
+  "eta.sun": " · reicht bis zur Sonne (~{time}, noch {soc} %)",
   "hold.title": "Laden & Halten",
   "hold.start": "Starten …",
   "hold.stop": "Beenden",
@@ -140,7 +141,11 @@
   "res.why_hold": "Laden & Halten",
   "res.why_brake": "die Entlade-Bremse hält die Reserve",
   "res.why_mode": "Akku-Modus „{mode}“",
-  "res.no_entity": "Reserve des Wechselrichters nicht gefunden – in der Karte unter reserve_follow: → reserve: angeben"
+  "res.no_entity": "Reserve des Wechselrichters nicht gefunden – in der Karte unter reserve_follow: → reserve: angeben",
+  "auto.title": "Automatiken",
+  "auto.close": "Schließen",
+  "chip.on": "an",
+  "chip.off": "aus"
  },
  "en": {
   "title": "Battery control",
@@ -214,6 +219,7 @@
   "eta.full": " · full ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · lasts until ~{time}",
+  "eta.sun": " · lasts until the sun (~{time}, {soc} % left)",
   "hold.title": "Charge & hold",
   "hold.start": "Start …",
   "hold.stop": "End",
@@ -283,7 +289,11 @@
   "res.why_hold": "Charge & hold",
   "res.why_brake": "the discharge brake holds the reserve",
   "res.why_mode": "battery mode “{mode}”",
-  "res.no_entity": "Inverter reserve not found – set it in the card under reserve_follow: → reserve:"
+  "res.no_entity": "Inverter reserve not found – set it in the card under reserve_follow: → reserve:",
+  "auto.title": "Automations",
+  "auto.close": "Close",
+  "chip.on": "on",
+  "chip.off": "off"
  },
  "it": {
   "title": "Controllo batteria",
@@ -357,6 +367,7 @@
   "eta.full": " · piena ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · dura fino alle ~{time}",
+  "eta.sun": " · dura fino al sole (~{time}, resta {soc} %)",
   "hold.title": "Carica e mantieni",
   "hold.start": "Avvia …",
   "hold.stop": "Termina",
@@ -426,7 +437,11 @@
   "res.why_hold": "Carica e mantieni",
   "res.why_brake": "il freno di scarica mantiene la riserva",
   "res.why_mode": "modalità batteria «{mode}»",
-  "res.no_entity": "Riserva dell'inverter non trovata – indicarla nella scheda sotto reserve_follow: → reserve:"
+  "res.no_entity": "Riserva dell'inverter non trovata – indicarla nella scheda sotto reserve_follow: → reserve:",
+  "auto.title": "Automazioni",
+  "auto.close": "Chiudi",
+  "chip.on": "attivo",
+  "chip.off": "spento"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -500,6 +515,7 @@
   "eta.full": " · pleine ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · tient jusqu'à ~{time}",
+  "eta.sun": " · tient jusqu'au soleil (~{time}, reste {soc} %)",
   "hold.title": "Charger et maintenir",
   "hold.start": "Démarrer …",
   "hold.stop": "Terminer",
@@ -569,7 +585,11 @@
   "res.why_hold": "Charger et maintenir",
   "res.why_brake": "le frein de décharge maintient la réserve",
   "res.why_mode": "mode batterie « {mode} »",
-  "res.no_entity": "Réserve de l'onduleur introuvable – l'indiquer dans la carte sous reserve_follow: → reserve:"
+  "res.no_entity": "Réserve de l'onduleur introuvable – l'indiquer dans la carte sous reserve_follow: → reserve:",
+  "auto.title": "Automatismes",
+  "auto.close": "Fermer",
+  "chip.on": "actif",
+  "chip.off": "arrêt"
  },
  "es": {
   "title": "Control de batería",
@@ -643,6 +663,7 @@
   "eta.full": " · llena ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · dura hasta ~{time}",
+  "eta.sun": " · dura hasta el sol (~{time}, quedan {soc} %)",
   "hold.title": "Cargar y mantener",
   "hold.start": "Iniciar …",
   "hold.stop": "Terminar",
@@ -712,7 +733,11 @@
   "res.why_hold": "Cargar y mantener",
   "res.why_brake": "el freno de descarga mantiene la reserva",
   "res.why_mode": "modo de batería «{mode}»",
-  "res.no_entity": "Reserva del inversor no encontrada – indicarla en la tarjeta en reserve_follow: → reserve:"
+  "res.no_entity": "Reserva del inversor no encontrada – indicarla en la tarjeta en reserve_follow: → reserve:",
+  "auto.title": "Automatizaciones",
+  "auto.close": "Cerrar",
+  "chip.on": "activado",
+  "chip.off": "desactivado"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -786,6 +811,7 @@
   "eta.full": " · cheia ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · dura até ~{time}",
+  "eta.sun": " · dura até ao sol (~{time}, restam {soc} %)",
   "hold.title": "Carregar e manter",
   "hold.start": "Iniciar …",
   "hold.stop": "Terminar",
@@ -855,7 +881,11 @@
   "res.why_hold": "Carregar e manter",
   "res.why_brake": "o travão de descarga mantém a reserva",
   "res.why_mode": "modo da bateria «{mode}»",
-  "res.no_entity": "Reserva do inversor não encontrada – indicá-la no cartão em reserve_follow: → reserve:"
+  "res.no_entity": "Reserva do inversor não encontrada – indicá-la no cartão em reserve_follow: → reserve:",
+  "auto.title": "Automatizações",
+  "auto.close": "Fechar",
+  "chip.on": "ligado",
+  "chip.off": "desligado"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -929,6 +959,7 @@
   "eta.full": " · plná ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · vydrží do ~{time}",
+  "eta.sun": " · vydrží do slunce (~{time}, zbývá {soc} %)",
   "hold.title": "Nabít a držet",
   "hold.start": "Spustit …",
   "hold.stop": "Ukončit",
@@ -1002,7 +1033,11 @@
   "res.why_hold": "Nabít a držet",
   "res.why_brake": "brzda vybíjení drží rezervu",
   "res.why_mode": "režim baterie „{mode}“",
-  "res.no_entity": "Rezerva střídače nenalezena – uvést v kartě pod reserve_follow: → reserve:"
+  "res.no_entity": "Rezerva střídače nenalezena – uvést v kartě pod reserve_follow: → reserve:",
+  "auto.title": "Automatiky",
+  "auto.close": "Zavřít",
+  "chip.on": "zap.",
+  "chip.off": "vyp."
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -1076,6 +1111,7 @@
   "eta.full": " · pełna ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · wystarczy do ~{time}",
+  "eta.sun": " · wystarczy do słońca (~{time}, zostanie {soc} %)",
   "hold.title": "Naładuj i utrzymaj",
   "hold.start": "Uruchom …",
   "hold.stop": "Zakończ",
@@ -1149,7 +1185,11 @@
   "res.why_hold": "Ładuj i trzymaj",
   "res.why_brake": "hamulec rozładowania trzyma rezerwę",
   "res.why_mode": "tryb baterii „{mode}”",
-  "res.no_entity": "Nie znaleziono rezerwy falownika – podać w karcie pod reserve_follow: → reserve:"
+  "res.no_entity": "Nie znaleziono rezerwy falownika – podać w karcie pod reserve_follow: → reserve:",
+  "auto.title": "Automatyki",
+  "auto.close": "Zamknij",
+  "chip.on": "wł.",
+  "chip.off": "wył."
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -1223,6 +1263,7 @@
   "eta.full": " · polna ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · zadošča do ~{time}",
+  "eta.sun": " · zadošča do sonca (~{time}, ostane {soc} %)",
   "hold.title": "Napolni in zadrži",
   "hold.start": "Zaženi …",
   "hold.stop": "Končaj",
@@ -1296,7 +1337,11 @@
   "res.why_hold": "Napolni in drži",
   "res.why_brake": "zavora praznjenja drži rezervo",
   "res.why_mode": "način baterije »{mode}«",
-  "res.no_entity": "Rezerve razsmernika ni mogoče najti – navedi jo v kartici pod reserve_follow: → reserve:"
+  "res.no_entity": "Rezerve razsmernika ni mogoče najti – navedi jo v kartici pod reserve_follow: → reserve:",
+  "auto.title": "Avtomatike",
+  "auto.close": "Zapri",
+  "chip.on": "vklop",
+  "chip.off": "izklop"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -1370,6 +1415,7 @@
   "eta.full": " · puna ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · traje do ~{time}",
+  "eta.sun": " · traje do sunca (~{time}, ostaje {soc} %)",
   "hold.title": "Napuni i zadrži",
   "hold.start": "Pokreni …",
   "hold.stop": "Završi",
@@ -1441,7 +1487,11 @@
   "res.why_hold": "Napuni i drži",
   "res.why_brake": "kočnica pražnjenja drži rezervu",
   "res.why_mode": "način baterije „{mode}”",
-  "res.no_entity": "Rezerva izmjenjivača nije pronađena – navedi je u kartici pod reserve_follow: → reserve:"
+  "res.no_entity": "Rezerva izmjenjivača nije pronađena – navedi je u kartici pod reserve_follow: → reserve:",
+  "auto.title": "Automatike",
+  "auto.close": "Zatvori",
+  "chip.on": "uklj.",
+  "chip.off": "isklj."
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -1515,6 +1565,7 @@
   "eta.full": " · plná ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · vydrží do ~{time}",
+  "eta.sun": " · vydrží do slnka (~{time}, zostáva {soc} %)",
   "hold.title": "Nabiť a držať",
   "hold.start": "Spustiť …",
   "hold.stop": "Ukončiť",
@@ -1588,7 +1639,11 @@
   "res.why_hold": "Nabiť a držať",
   "res.why_brake": "brzda vybíjania drží rezervu",
   "res.why_mode": "režim batérie „{mode}“",
-  "res.no_entity": "Rezerva striedača sa nenašla – uviesť v karte pod reserve_follow: → reserve:"
+  "res.no_entity": "Rezerva striedača sa nenašla – uviesť v karte pod reserve_follow: → reserve:",
+  "auto.title": "Automatiky",
+  "auto.close": "Zavrieť",
+  "chip.on": "zap.",
+  "chip.off": "vyp."
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -1662,6 +1717,7 @@
   "eta.full": " · vol ~{time}",
   "eta.target": " · {target} % ~{time}",
   "eta.reserve": " · gaat mee tot ~{time}",
+  "eta.sun": " · gaat mee tot de zon (~{time}, nog {soc} %)",
   "hold.title": "Laden & vasthouden",
   "hold.start": "Starten …",
   "hold.stop": "Beëindigen",
@@ -1731,6 +1787,10 @@
   "res.why_hold": "Laden & vasthouden",
   "res.why_brake": "de ontlaadrem houdt de reserve",
   "res.why_mode": "batterijmodus „{mode}”",
-  "res.no_entity": "Reserve van de omvormer niet gevonden – in de kaart opgeven onder reserve_follow: → reserve:"
+  "res.no_entity": "Reserve van de omvormer niet gevonden – in de kaart opgeven onder reserve_follow: → reserve:",
+  "auto.title": "Automatiseringen",
+  "auto.close": "Sluiten",
+  "chip.on": "aan",
+  "chip.off": "uit"
  }
 }

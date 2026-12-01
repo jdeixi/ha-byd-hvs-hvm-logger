@@ -1,5 +1,44 @@
 # Änderungen
 
+## Akku-Bilanz 0.1.1 · Akku-Zellen 0.21.1 · Akku-Steuerung 0.14.0 · Paket 1.11.0
+- Neu: Karte **Akku-Bilanz** (`custom:akku-bilanz-card`) mit drei Reitern, alles aus der Langzeitstatistik der
+  Energie-Einstellungen (Stundenwerte von Akku, Netz und Solar) und dem Ladestand:
+  - **Bilanz:** je Monat und Jahr eingesparter Netzbezug (Entladung × Bezugspreis) minus entgangene Einspeisung
+    (Ladung aus PV × Einspeisetarif) minus Ladung aus dem Netz (× Bezugspreis); Preise je Tag aus den Preis-Sensoren
+    (Attribut `tarife` wie bei der PV-Statistik) oder Festpreise. Eine Ladung zählt als Netzladung, wenn die PV sie in
+    der Stunde nicht decken konnte. `discharge_factor` für Akku-Zähler auf der Gleichstromseite (~0,95).
+  - **Lebenslauf:** geladen, entladen, Vollzyklen und Wirkungsgrad laut BMU (byd_hvs) seit Inbetriebnahme; je Monat
+    Zyklen, Energie, Wirkungsgrad (um die Änderung des Ladestands bereinigt), nutzbare Kapazität (Messungen des
+    Tagesarchivs), SoH und **Zwangsnachladungen** (Wechselrichter lädt unter seinem Mindest-Ladestand aus dem Netz
+    nach, Option `reserve`).
+  - **Passt der Akku?** Tage leer / voll / beides je Monat, Ø Tageshub und eine Rechnung mit den Stundenwerten des
+    letzten Jahres: wie viel Netzbezug und Geld ein Akku ohne, halb, 1,5- und doppelt so groß gebracht hätte.
+  - Mit dem Statistik-Abzug einer echten Anlage (GEN24 + HVS 12,8 kWh) nachgerechnet: Ergebnisse gleich einer
+    unabhängigen Rechnung; Zwangsnachladungen aus Stundenwerten 33 gegenüber 30 aus den 2-min-Werten des Archivs.
+    Die Ladewege der Karte (Abfragen an HA) sind nur mit der Simulation geprüft.
+- Akku-Zellen 0.20.0: **Zwangsnachladungen** als rote Punkte in „Verlauf & Bericht“ (aus der Langzeitstatistik, mit
+  Anzahl in der Legende) und als rote Bänder in der Tagesgrafik beim Abspielen eines Tags (aus den 2-min-Werten);
+  Option `forced` (`{ reserve: 5 }`, `false` = aus). **BMS-Log: Monatsübersicht** (Umschalter „Liste / Monate“):
+  Feinkalibrierungen, Sprünge des Ladestands unten/oben (Anzahl · Ø Punkte), Ausgleich (aus dem Tagesarchiv),
+  Fehler, Firmware-Updates und Einschalten je Monat. 12 Sprachen. Hauptansicht unverändert (Markup byte-gleich).
+- Akku-Steuerung 0.13.1: **„reicht bis“ beim Entladen genauer** – Verbrauch je Stunde (Median der letzten 14 Tage wie in
+  der Sonnen-Vorschau) und die Solarprognose der Energie-Einstellungen statt der jetzigen Leistung; reicht der Akku,
+  bis die PV den Verbrauch deckt: „reicht bis zur Sonne (~08:40, noch 12 %)“. Option `night` (`forecast_factor`,
+  `false` = wie bisher). kWh je Prozent nur aus Nachtstunden, in denen der Akku den Verbrauch deckt. Ohne Statistik oder
+  Prognose unverändert (Markup gleich 0.12.0). Rücktest an echten Nächten
+  einer Anlage, mit der gemessenen PV statt der Prognose: „bis zur Sonne“ in 164 von 166 Fällen richtig, Uhrzeit bis
+  zur Reserve im Mittel ~1 h zu früh (vorsichtig); mit einer echten Prognose wird es ungenauer.
+- **Aufgeräumter Akku-Reiter:** Akku-Zellen 0.21: Knopf **„Bilanz“** oben rechts neben „Akku-Info“ und „BMS-Log“ öffnet die
+  Akku-Bilanz in einem Fenster (erscheint, wenn die Karte geladen ist – im Paket immer; `bilanz: false` blendet ihn aus,
+  `bilanz: { … }` gibt ihr Optionen mit). Optional Knopf **„Steuerung“** mit `steuerung: { …Optionen der Akku-Steuerung… }`.
+  Hauptansicht ohne diese Karten unverändert.
+- Akku-Steuerung 0.14.0: **Kompaktansicht** mit `compact: true` – Ladestand, Status („reicht bis …“) und Modus-Knöpfe;
+  darunter je Automatik ein Chip mit ihrer Stufe (hervorgehoben bei Eingriff). Ein Chip öffnet das Fenster
+  **„Automatiken“** mit allen Teilen an dieser Stelle; die Regler für Leistung, Ziel und Höchstdauer erscheinen erst bei
+  „Laden aus Netz“. Ohne `compact` unverändert (Markup gleich 0.13). Akku-Bilanz 0.1.1: `title: false`.
+- READMEs DE/EN, Anleitungen DE/EN (Akku-Bilanz, Markierungen, BMS-Monate, Nachtprognose, Kompaktansicht), Bilder 17–21
+  neu, 01, 06 und 13–16 aktualisiert.
+
 ## Reserve nachführen · Akku-Steuerung 0.12.0 · Paket 1.10.0
 - Neu: **Reserve nachführen** (`blueprints/automation/akku_reserve_nachfuehren.yaml`, Idee aus einer Anfrage): für den
   Winter mit wenig PV. Unter dem Startwert (z. B. 40 %) entlädt der Akku nicht mehr; sinkt der Ladestand durch den

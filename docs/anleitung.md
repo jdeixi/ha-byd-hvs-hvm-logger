@@ -18,7 +18,7 @@ Assistant im Dunkelmodus.</sub>
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV-Karten und Sprache](#10-pv-karten-und-sprache)
 - **Teil 2 – Bedienen:** [Karte lesen](#die-karte-lesen) · [Detailansicht](#detailansicht-eines-moduls) ·
   [Tag abspielen](#tag-abspielen) · [Skala und Min/Max](#skala-und-minmax-je-zelle) · [Akku-Info](#akku-info) · [Modul nachrüsten](#modul-nachrüsten-oder-tauschen) · [Verlauf & Bericht](#verlauf--bericht) · [BMS-Log](#bms-log-ansehen) ·
-  [Handy](#am-handy) · [Akku-Steuerung](#akku-steuerung-fronius)
+  [Akku-Bilanz](#akku-bilanz) · [Handy](#am-handy) · [Akku-Steuerung](#akku-steuerung-fronius)
 - **Teil 3:** [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
 
 ---
@@ -36,6 +36,8 @@ Assistant im Dunkelmodus.</sub>
   **Tag abspielen** wie ein Video mit Tagesgrafik, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
 - **Verlauf & Bericht:** Module beim tiefsten Ladestand über Monate, Ausgleich je Modul, **nutzbare Kapazität**
   zwischen leer und voll, Firmware-Updates als Markierung – und ein Zustandsbericht für Installateur oder BYD.
+- **Akku-Bilanz** (Knopf „Bilanz“ oder eigene Karte): was der Akku in Euro bringt, je Monat und Jahr; sein **Lebenslauf** mit Zyklen,
+  Wirkungsgrad, nutzbarer Kapazität, SoH und **Zwangsnachladungen** aus dem Netz; und ob er **zur Anlage passt**.
 - **Warnung** aufs Handy bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler – und eine **Frühwarnung**, wenn
   ein Modul schwächer wird oder die nutzbare Kapazität sinkt.
 - Optional für **Fronius GEN24**: Laden aus dem Netz mit Ziel und Endzeit, **Laden & Halten** (z. B. vor einer
@@ -83,7 +85,7 @@ Die Karten lesen die Werte der HACS-Integration **byd_hvs** („BYD HVS/HVM/LVS 
 
 ## 3. Karten installieren
 
-Eine einzige Datei lädt alle fünf Karten.
+Eine einzige Datei lädt alle sechs Karten.
 
 1. HACS → Suche **„BYD HVS/HVM Logger“** (Typ Dashboard). Das Paket steht im HACS-Standard-Store. Taucht es noch
    nicht auf: ⋮ → *Neu laden*, oder als **Benutzerdefiniertes Repository** hinzufügen
@@ -131,6 +133,14 @@ trend:
 
 Tipp: Die Karte braucht Platz. In einer Ansicht vom Typ *Abschnitte* auf volle Breite stellen
 (Karte → Layout → Breite), oder eine eigene Ansicht vom Typ *Panel* nehmen.
+
+Die **Akku-Bilanz** (siehe [Akku-Bilanz](#akku-bilanz)) braucht keine eigene Karte: Sie öffnet sich über den Knopf
+**„Bilanz“** oben rechts in der Akku-Zellen-Karte, sobald das Paket geladen ist, und braucht nur den Akku in den
+Energie-Einstellungen von HA. Wer sie lieber als eigene Karte im Dashboard hat:
+
+```yaml
+type: custom:akku-bilanz-card
+```
 
 ## 5. Kennzahl-Sensoren
 
@@ -307,7 +317,8 @@ Ein Modul antippen öffnet die Detailansicht:
 3. Unter dem Schieber zeigt die **Tagesgrafik** den ganzen Tag (0–24 Uhr) wie im BYD-Logger: **Leistung** als rote
    Balken (linke Achse in W, − = Laden), **Ladestand** als grüne Linie (rechte Achse, 0–100 %), **türkise Balken**
    am unteren Rand, wenn Zellen ausgeglichen werden. Die senkrechte Linie ist der gezeigte Zeitpunkt – Antippen oder
-   Ziehen in der Grafik springt dorthin.
+   Ziehen in der Grafik springt dorthin. **Rot hinterlegt** sind Nachladungen bis zur Reserve – der Wechselrichter
+   hat den fast leeren Akku aus dem Netz nachgeladen (Zwangsnachladung).
 4. Karte, Kennzahlen, Trend-Markierung und Detailansicht zeigen den gewählten Zeitpunkt. **Live** beendet die
    Wiedergabe.
 
@@ -438,6 +449,9 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
 
 **Markierungen** in allen Diagrammen: **FW** = Firmware-Update, **SN** = Seriennummer geändert (Modul getauscht?),
 **!** = Fehler laut BMS – aus dem BMS-Log (Schritt 8). Kleine Striche unten bzw. oben: leer bzw. voll laut BMS.
+**Rote Punkte** unten: Zwangsnachladungen – der Ladestand fiel unter den Mindest-Ladestand des Wechselrichters, und er
+lud aus dem Netz nach (aus der Langzeitstatistik; Mindest-Ladestand mit `forced: { reserve: 5 }`, aus mit
+`forced: false`).
 Eigene Markierungen, z. B. für einen Modultausch, in der Kartenkonfiguration:
 
 ```yaml
@@ -469,8 +483,54 @@ Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
   „BMS-Log lesen“ bei der Integration). Oben stehen der **nächste Lesevorgang** und für Admins **„Jetzt lesen“**; die
   neuen Einträge erscheinen ein paar Minuten danach. Öfter als alle 2 h bringt meist nichts, weil der Akku erst nach
   ~1,5 h Ruhe wieder bei den neuesten Einträgen beginnt.
+- **Monate:** Der Umschalter oben zeigt statt der Liste eine Tabelle je Monat über das ganze Log: Feinkalibrierungen,
+  wie oft und wie weit der Ladestand unten bzw. oben sprang, Ausgleich (Ø Minuten je Zelle und Tag aus dem
+  Tagesarchiv), Fehler, Firmware-Updates und Einschalten.
+
+  ![BMS-Log je Monat](bilder/de/20-bms-monate.png)
 - Die „SOC calibration fine“ ist die Feinkalibrierung des BMS. Der in HA angezeigte Ladestand ändert sich dabei
   nicht sichtbar – darum ist das Log der einzige Nachweis.
+
+## Akku-Bilanz
+
+Knopf **„Bilanz“** oben rechts in der Akku-Zellen-Karte (oder eigene Karte `custom:akku-bilanz-card`), drei Reiter.
+Sie rechnet mit der Langzeitstatistik der Energie-Einstellungen (Akku, Netz, Solar) und dem Ladestand – beim Öffnen
+dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte.
+
+**Bilanz** – was der Akku in Euro bringt
+
+![Akku-Bilanz](bilder/de/17-akku-bilanz.png)
+
+- Grün nach oben: **gesparter Netzbezug** (was der Akku ins Haus abgegeben hat × Bezugspreis). Nach unten: orange die
+  **entgangene Einspeisung** (PV-Strom, der in den Akku statt ins Netz ging × Einspeisetarif) und rot die **Ladung aus
+  dem Netz** (× Bezugspreis). Der Punkt ist das Ergebnis.
+- Oben das Ergebnis dieses Jahres und seit Beginn der Statistik, darunter je Monat oder Jahr die Tabelle.
+- Preise je Tag aus den Preis-Sensoren der Energie-Einstellungen (wie bei der PV-Statistik), sonst Festpreise
+  (`price_import`, `price_export`). Messen die Akku-Zähler auf der Gleichstromseite (z. B. Fronius über SunSpec),
+  kommen im Haus nur ~95 % an – `discharge_factor: 0.95` rechnet das heraus.
+
+**Lebenslauf**
+
+![Lebenslauf](bilder/de/18-akku-lebenslauf.png)
+
+- Oben laut BMU-Zählern seit der Inbetriebnahme: geladen, entladen, **Vollzyklen** (Entladung ÷ Nennkapazität) und
+  der Wirkungsgrad. Die Monatswerte darunter kommen aus den Zählern der Energie-Einstellungen (andere Messstelle) und
+  können davon abweichen.
+- Je Monat: Zyklen, Energie, Wirkungsgrad, gemessene **nutzbare Kapazität** (aus dem Tagesarchiv, entnommen /
+  geladen), Gesundheit (SoH) und die **Zwangsnachladungen** – die Zahl über dem Balken. Eine Zwangsnachladung: Der
+  Ladestand fiel mehr als einen Punkt unter den Mindest-Ladestand des Wechselrichters, und der lud aus dem Netz bis
+  dorthin nach (beim GEN24 mit ~415 W, 20–30 min, ~0,2 kWh). Mindest-Ladestand mit `reserve: 5`.
+
+**Passt der Akku?**
+
+![Passt der Akku?](bilder/de/19-akku-passt.png)
+
+- Je Monat die Tage, an denen der Akku **leer** (rot) bzw. **voll** (grün) war; die Zahl darüber: Tage mit beidem –
+  an solchen Tagen hätte ein größerer Akku geholfen.
+- **Rechnung mit anderer Größe:** Die Karte spielt das letzte Jahr Stunde für Stunde mit einem Akku ohne, halb, 1,5-
+  und doppelt so groß durch und zeigt Netzbezug und Kosten im Vergleich. Bringen 50 % mehr deutlich weniger als die
+  zweite Hälfte der jetzigen Größe, passt der Akku. Vereinfacht (nur PV-Überschuss laden, keine Leistungsgrenze) – die
+  Unterschiede sagen mehr als die absoluten Werte.
 
 ## Am Handy
 
@@ -485,6 +545,12 @@ von byd_hvs.
 
 ![Akku-Steuerung](bilder/de/07-akku-steuerung.png)
 
+**Kompakt:** Mit `compact: true` zeigt die Karte nur Ladestand, Status und die Modus-Knöpfe, darunter je Automatik einen
+Chip mit ihrer Stufe (hervorgehoben, solange sie eingreift). Ein Chip öffnet das Fenster **„Automatiken“** mit allen
+Teilen wie im Bild oben, direkt an dieser Stelle; die Regler erscheinen erst nach „Laden aus Netz“.
+
+<img src="bilder/de/21-akku-steuerung-kompakt.png" width="420" alt="Akku-Steuerung kompakt">
+
 **Laden aus dem Netz**
 
 1. Leistung, Ziel-Ladestand und „Höchstens“ (Stunden) einstellen.
@@ -493,6 +559,11 @@ von byd_hvs.
 3. Die Automation stellt bei Erreichen des Ziels oder nach der Höchstdauer selbst auf **Automatik** zurück.
    „Jetzt beenden“ bricht ab. Die Zeile „Wechselrichter: …“ zeigt, was der Wechselrichter wirklich tut, mit
    geschätzter Uhrzeit („voll ~18:40“).
+
+**Reicht der Akku heute Nacht?** Beim Entladen steht in derselben Zeile, wie lange der Akku reicht. Ab Karte 0.13.1
+rechnet sie dafür mit dem Verbrauch je Uhrzeit der letzten 14 Tage und der Solarprognose der Energie-Einstellungen:
+„reicht bis ~05:10“ (dann ist die Reserve erreicht) oder „reicht bis zur Sonne (~08:40, noch 12 %)“. Ohne Solarprognose
+rechnet sie wie bisher mit der jetzigen Leistung.
 
 **Laden & Halten** – z. B. wenn der Netzbetreiber eine Abschaltung ankündigt
 
@@ -589,6 +660,9 @@ von byd_hvs.
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
 | Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben. |
 | Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
+| Akku-Bilanz: „Kein Akku in den Energie-Einstellungen“ | Einstellungen → Dashboards → Energie → Akku hinzufügen (Zähler für Laden und Entladen). Die Karte rechnet ab dem ersten Monat, für den es dazu Statistik gibt. |
+| Akku-Bilanz: „Keine Strompreise“ | In den Energie-Einstellungen beim Netz Preise für Bezug und Einspeisung eintragen, oder in der Karte `price_import` / `price_export` setzen. |
+| Akku-Bilanz: zu viele oder keine Zwangsnachladungen | `reserve` auf den Mindest-Ladestand des Wechselrichters setzen (Standard 5 %). Gezählt wird aus Stundenwerten – zwei Nachladungen in einer Stunde können als eine erscheinen. |
 | Sanftes Netzladen greift nicht | Nur bei „Laden aus Netz“ (Steuermodus `charge_from_grid`) und Stufe „Aktiv“; es senkt nur und schreibt nie mehr als die Leistung der Akku-Steuerung. Im Logbuch „Akku Sanftes Netzladen“ nachsehen. |
 
 Fragen, Fehler, Ideen: [Issues auf GitHub](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues).

@@ -423,7 +423,37 @@
   "hist.cell_none_cmp": "Im Zeitraum gibt es keine Tage, an denen der Ladestand bis 10 % fiel – gezeigt werden alle Tage.",
   "hist.col_cell": "Zelle",
   "hist.cd_none": "Noch keine Werte je Zelle – das Tagesarchiv-Skript ab Version 1.3.0 rechnet sie für alle Tage nach (bis zu 25 s je Lauf).",
-  "rep.cells": "Schwächste Zellen – {name} (Tage mit Ladestand bis 10 %)"
+  "rep.cells": "Schwächste Zellen – {name} (Tage mit Ladestand bis 10 %)",
+  "hist.zn_tip": {
+   "one": "Zwangsnachladung aus dem Netz",
+   "other": "{n} Zwangsnachladungen aus dem Netz"
+  },
+  "hist.zn_leg": {
+   "one": "roter Punkt: {n} Zwangsnachladung im Zeitraum (Wechselrichter lädt unter der Reserve aus dem Netz nach; aus Stundenwerten)",
+   "other": "rote Punkte: {n} Zwangsnachladungen im Zeitraum (Wechselrichter lädt unter der Reserve aus dem Netz nach; aus Stundenwerten)"
+  },
+  "rpg.forced": "Zwangsnachladung",
+  "rpg.forced_tip": "Nachladung bis zur Reserve {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Liste",
+  "bms.v.months": "Monate",
+  "bms.m.months": {
+   "one": "{n} Monat",
+   "other": "{n} Monate"
+  },
+  "bms.m.month": "Monat",
+  "bms.m.cal": "Feinkalibrierung",
+  "bms.m.ju": "Sprung unten (Anzahl · Ø Punkte)",
+  "bms.m.jo": "Sprung oben (Anzahl · Ø Punkte)",
+  "bms.m.bal": "Ausgleich Ø min je Zelle und Tag",
+  "bms.m.err": "Fehler",
+  "bms.m.fw": "Firmware (Tage)",
+  "bms.m.on": "Einschalten",
+  "bms.m.none": "Noch keine Ereignisse im BMS-Log.",
+  "bms.m.note": "Je Monat aus dem ganzen BMS-Log: Feinkalibrierungen, Sprünge des Ladestands an den Enden, Fehler, Firmware-Updates und Einschalten. Ausgleich kommt aus dem Tagesarchiv (Ø über alle Module), weil das BMS-Log Ausgleichs-Ereignisse nur für die letzten {d} Tage liefert.",
+  "pop.bilanz": "Bilanz",
+  "pop.bilanz_t": "Akku-Bilanz",
+  "pop.steuerung": "Steuerung",
+  "pop.steuerung_t": "Akku-Steuerung"
  },
  "en": {
   "title": "Battery cells",
@@ -849,7 +879,37 @@
   "hist.cell_none_cmp": "There are no days in this period on which the SOC fell to 10 % – all days are shown.",
   "hist.col_cell": "Cell",
   "hist.cd_none": "No values per cell yet – the daily archive script from version 1.3.0 calculates them for all days (up to 25 s per run).",
-  "rep.cells": "Weakest cells – {name} (days with the SOC down to 10 %)"
+  "rep.cells": "Weakest cells – {name} (days with the SOC down to 10 %)",
+  "hist.zn_tip": {
+   "one": "forced recharge from the grid",
+   "other": "{n} forced recharges from the grid"
+  },
+  "hist.zn_leg": {
+   "one": "red dot: {n} forced recharge in this period (the inverter recharges from the grid below its reserve; from hourly values)",
+   "other": "red dots: {n} forced recharges in this period (the inverter recharges from the grid below its reserve; from hourly values)"
+  },
+  "rpg.forced": "forced recharge",
+  "rpg.forced_tip": "recharge up to the reserve {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "List",
+  "bms.v.months": "Months",
+  "bms.m.months": {
+   "one": "{n} month",
+   "other": "{n} months"
+  },
+  "bms.m.month": "Month",
+  "bms.m.cal": "Fine calibration",
+  "bms.m.ju": "Jump at the bottom (count · avg. points)",
+  "bms.m.jo": "Jump at the top (count · avg. points)",
+  "bms.m.bal": "Balancing avg. min per cell and day",
+  "bms.m.err": "Faults",
+  "bms.m.fw": "Firmware (days)",
+  "bms.m.on": "Power on",
+  "bms.m.none": "No events in the BMS log yet.",
+  "bms.m.note": "Per month from the whole BMS log: fine calibrations, state-of-charge jumps at the ends, faults, firmware updates and power-ons. Balancing comes from the daily archive (average over all modules) because the BMS log only has balancing events for the last {d} days.",
+  "pop.bilanz": "Balance",
+  "pop.bilanz_t": "Battery balance",
+  "pop.steuerung": "Control",
+  "pop.steuerung_t": "Battery control"
  },
  "it": {
   "title": "Celle batteria",
@@ -1275,7 +1335,37 @@
   "hist.cell_none_cmp": "Nel periodo non ci sono giorni in cui lo stato di carica sia sceso fino al 10 % – vengono mostrati tutti i giorni.",
   "hist.col_cell": "Cella",
   "hist.cd_none": "Ancora nessun valore per cella – lo script dell'archivio giornaliero dalla versione 1.3.0 li calcola per tutti i giorni (fino a 25 s per esecuzione).",
-  "rep.cells": "Celle più deboli – {name} (giorni con stato di carica fino al 10 %)"
+  "rep.cells": "Celle più deboli – {name} (giorni con stato di carica fino al 10 %)",
+  "hist.zn_tip": {
+   "one": "ricarica forzata dalla rete",
+   "other": "{n} ricariche forzate dalla rete"
+  },
+  "hist.zn_leg": {
+   "one": "punto rosso: {n} ricarica forzata nel periodo (l'inverter ricarica dalla rete sotto la riserva; da valori orari)",
+   "other": "punti rossi: {n} ricariche forzate nel periodo (l'inverter ricarica dalla rete sotto la riserva; da valori orari)"
+  },
+  "rpg.forced": "ricarica forzata",
+  "rpg.forced_tip": "ricarica fino alla riserva {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Elenco",
+  "bms.v.months": "Mesi",
+  "bms.m.months": {
+   "one": "{n} mese",
+   "other": "{n} mesi"
+  },
+  "bms.m.month": "Mese",
+  "bms.m.cal": "Calibrazione fine",
+  "bms.m.ju": "Salto in basso (numero · media punti)",
+  "bms.m.jo": "Salto in alto (numero · media punti)",
+  "bms.m.bal": "Bilanciamento media min per cella e giorno",
+  "bms.m.err": "Errori",
+  "bms.m.fw": "Firmware (giorni)",
+  "bms.m.on": "Accensioni",
+  "bms.m.none": "Ancora nessun evento nel log BMS.",
+  "bms.m.note": "Per mese da tutto il log BMS: calibrazioni fini, salti dello stato di carica agli estremi, errori, aggiornamenti firmware e accensioni. Il bilanciamento viene dall'archivio giornaliero (media su tutti i moduli), perché il log BMS fornisce eventi di bilanciamento solo per gli ultimi {d} giorni.",
+  "pop.bilanz": "Bilancio",
+  "pop.bilanz_t": "Bilancio batteria",
+  "pop.steuerung": "Controllo",
+  "pop.steuerung_t": "Controllo batteria"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -1701,7 +1791,37 @@
   "hist.cell_none_cmp": "Aucun jour de la période où l'état de charge est descendu jusqu'à 10 % – tous les jours sont affichés.",
   "hist.col_cell": "Cellule",
   "hist.cd_none": "Pas encore de valeurs par cellule – le script d'archive journalière à partir de la version 1.3.0 les calcule pour tous les jours (jusqu'à 25 s par exécution).",
-  "rep.cells": "Cellules les plus faibles – {name} (jours avec un état de charge jusqu'à 10 %)"
+  "rep.cells": "Cellules les plus faibles – {name} (jours avec un état de charge jusqu'à 10 %)",
+  "hist.zn_tip": {
+   "one": "recharge forcée depuis le réseau",
+   "other": "{n} recharges forcées depuis le réseau"
+  },
+  "hist.zn_leg": {
+   "one": "point rouge : {n} recharge forcée sur la période (l'onduleur recharge depuis le réseau sous sa réserve ; d'après les valeurs horaires)",
+   "other": "points rouges : {n} recharges forcées sur la période (l'onduleur recharge depuis le réseau sous sa réserve ; d'après les valeurs horaires)"
+  },
+  "rpg.forced": "recharge forcée",
+  "rpg.forced_tip": "recharge jusqu'à la réserve {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Liste",
+  "bms.v.months": "Mois",
+  "bms.m.months": {
+   "one": "{n} mois",
+   "other": "{n} mois"
+  },
+  "bms.m.month": "Mois",
+  "bms.m.cal": "Calibrage fin",
+  "bms.m.ju": "Saut en bas (nombre · moy. points)",
+  "bms.m.jo": "Saut en haut (nombre · moy. points)",
+  "bms.m.bal": "Équilibrage moy. min par cellule et jour",
+  "bms.m.err": "Défauts",
+  "bms.m.fw": "Firmware (jours)",
+  "bms.m.on": "Mises sous tension",
+  "bms.m.none": "Pas encore d'événements dans le journal BMS.",
+  "bms.m.note": "Par mois sur tout le journal BMS : calibrages fins, sauts de l'état de charge aux extrémités, défauts, mises à jour du firmware et mises sous tension. L'équilibrage vient de l'archive journalière (moyenne sur tous les modules), car le journal BMS ne fournit les événements d'équilibrage que pour les {d} derniers jours.",
+  "pop.bilanz": "Bilan",
+  "pop.bilanz_t": "Bilan batterie",
+  "pop.steuerung": "Pilotage",
+  "pop.steuerung_t": "Pilotage batterie"
  },
  "es": {
   "title": "Celdas de batería",
@@ -2127,7 +2247,37 @@
   "hist.cell_none_cmp": "En el periodo no hay días en que el estado de carga bajara hasta el 10 % – se muestran todos los días.",
   "hist.col_cell": "Celda",
   "hist.cd_none": "Aún no hay valores por celda – el script del archivo diario a partir de la versión 1.3.0 los calcula para todos los días (hasta 25 s por ejecución).",
-  "rep.cells": "Celdas más débiles – {name} (días con estado de carga hasta el 10 %)"
+  "rep.cells": "Celdas más débiles – {name} (días con estado de carga hasta el 10 %)",
+  "hist.zn_tip": {
+   "one": "recarga forzada desde la red",
+   "other": "{n} recargas forzadas desde la red"
+  },
+  "hist.zn_leg": {
+   "one": "punto rojo: {n} recarga forzada en el periodo (el inversor recarga desde la red por debajo de su reserva; de valores horarios)",
+   "other": "puntos rojos: {n} recargas forzadas en el periodo (el inversor recarga desde la red por debajo de su reserva; de valores horarios)"
+  },
+  "rpg.forced": "recarga forzada",
+  "rpg.forced_tip": "recarga hasta la reserva {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Lista",
+  "bms.v.months": "Meses",
+  "bms.m.months": {
+   "one": "{n} mes",
+   "other": "{n} meses"
+  },
+  "bms.m.month": "Mes",
+  "bms.m.cal": "Calibración fina",
+  "bms.m.ju": "Salto abajo (número · media puntos)",
+  "bms.m.jo": "Salto arriba (número · media puntos)",
+  "bms.m.bal": "Equilibrado media min por celda y día",
+  "bms.m.err": "Fallos",
+  "bms.m.fw": "Firmware (días)",
+  "bms.m.on": "Encendidos",
+  "bms.m.none": "Todavía no hay eventos en el registro BMS.",
+  "bms.m.note": "Por mes de todo el registro BMS: calibraciones finas, saltos del estado de carga en los extremos, fallos, actualizaciones de firmware y encendidos. El equilibrado viene del archivo diario (media de todos los módulos), porque el registro BMS solo da eventos de equilibrado de los últimos {d} días.",
+  "pop.bilanz": "Balance",
+  "pop.bilanz_t": "Balance de la batería",
+  "pop.steuerung": "Control",
+  "pop.steuerung_t": "Control de batería"
  },
  "pt": {
   "title": "Células da bateria",
@@ -2553,7 +2703,37 @@
   "hist.cell_none_cmp": "No período não há dias em que o estado de carga tenha descido até 10 % – são mostrados todos os dias.",
   "hist.col_cell": "Célula",
   "hist.cd_none": "Ainda sem valores por célula – o script do arquivo diário a partir da versão 1.3.0 calcula-os para todos os dias (até 25 s por execução).",
-  "rep.cells": "Células mais fracas – {name} (dias com estado de carga até 10 %)"
+  "rep.cells": "Células mais fracas – {name} (dias com estado de carga até 10 %)",
+  "hist.zn_tip": {
+   "one": "recarga forçada da rede",
+   "other": "{n} recargas forçadas da rede"
+  },
+  "hist.zn_leg": {
+   "one": "ponto vermelho: {n} recarga forçada no período (o inversor recarrega da rede abaixo da reserva; de valores horários)",
+   "other": "pontos vermelhos: {n} recargas forçadas no período (o inversor recarrega da rede abaixo da reserva; de valores horários)"
+  },
+  "rpg.forced": "recarga forçada",
+  "rpg.forced_tip": "recarga até à reserva {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Lista",
+  "bms.v.months": "Meses",
+  "bms.m.months": {
+   "one": "{n} mês",
+   "other": "{n} meses"
+  },
+  "bms.m.month": "Mês",
+  "bms.m.cal": "Calibração fina",
+  "bms.m.ju": "Salto em baixo (número · média pontos)",
+  "bms.m.jo": "Salto em cima (número · média pontos)",
+  "bms.m.bal": "Balanceamento média min por célula e dia",
+  "bms.m.err": "Falhas",
+  "bms.m.fw": "Firmware (dias)",
+  "bms.m.on": "Ligações",
+  "bms.m.none": "Ainda não há eventos no registo BMS.",
+  "bms.m.note": "Por mês de todo o registo BMS: calibrações finas, saltos do estado de carga nos extremos, falhas, atualizações de firmware e ligações. O balanceamento vem do arquivo diário (média de todos os módulos), porque o registo BMS só tem eventos de balanceamento dos últimos {d} dias.",
+  "pop.bilanz": "Balanço",
+  "pop.bilanz_t": "Balanço da bateria",
+  "pop.steuerung": "Gestão",
+  "pop.steuerung_t": "Gestão da bateria"
  },
  "cs": {
   "title": "Články baterie",
@@ -2995,7 +3175,43 @@
   "hist.cell_none_cmp": "V období nejsou dny, kdy stav nabití klesl až na 10 % – zobrazeny jsou všechny dny.",
   "hist.col_cell": "Článek",
   "hist.cd_none": "Zatím žádné hodnoty po článcích – skript denního archivu od verze 1.3.0 je dopočítá pro všechny dny (až 25 s na běh).",
-  "rep.cells": "Nejslabší články – {name} (dny se stavem nabití do 10 %)"
+  "rep.cells": "Nejslabší články – {name} (dny se stavem nabití do 10 %)",
+  "hist.zn_tip": {
+   "one": "nucené dobití ze sítě",
+   "few": "{n} nucená dobití ze sítě",
+   "many": "{n} nuceného dobití ze sítě",
+   "other": "{n} nucená dobití ze sítě"
+  },
+  "hist.zn_leg": {
+   "one": "červená tečka: {n} nucené dobití v období (střídač dobíjí ze sítě pod rezervou; z hodinových hodnot)",
+   "few": "červené tečky: {n} nucená dobití v období (střídač dobíjí ze sítě pod rezervou; z hodinových hodnot)",
+   "many": "červené tečky: {n} nuceného dobití v období (střídač dobíjí ze sítě pod rezervou; z hodinových hodnot)",
+   "other": "červené tečky: {n} nucených dobití v období (střídač dobíjí ze sítě pod rezervou; z hodinových hodnot)"
+  },
+  "rpg.forced": "nucené dobití",
+  "rpg.forced_tip": "dobití na rezervu {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Seznam",
+  "bms.v.months": "Měsíce",
+  "bms.m.months": {
+   "one": "{n} měsíc",
+   "few": "{n} měsíce",
+   "many": "{n} měsíce",
+   "other": "{n} měsíců"
+  },
+  "bms.m.month": "Měsíc",
+  "bms.m.cal": "Jemná kalibrace",
+  "bms.m.ju": "Skok dole (počet · prům. body)",
+  "bms.m.jo": "Skok nahoře (počet · prům. body)",
+  "bms.m.bal": "Vyrovnávání prům. min na článek a den",
+  "bms.m.err": "Chyby",
+  "bms.m.fw": "Firmware (dny)",
+  "bms.m.on": "Zapnutí",
+  "bms.m.none": "V protokolu BMS zatím nejsou události.",
+  "bms.m.note": "Po měsících z celého protokolu BMS: jemné kalibrace, skoky stavu nabití na koncích, chyby, aktualizace firmwaru a zapnutí. Vyrovnávání pochází z denního archivu (průměr všech modulů), protože protokol BMS poskytuje události vyrovnávání jen za posledních {d} dnů.",
+  "pop.bilanz": "Bilance",
+  "pop.bilanz_t": "Bilance baterie",
+  "pop.steuerung": "Řízení",
+  "pop.steuerung_t": "Řízení baterie"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -3437,7 +3653,43 @@
   "hist.cell_none_cmp": "W okresie nie ma dni, w których stan naładowania spadł do 10 % – pokazane są wszystkie dni.",
   "hist.col_cell": "Ogniwo",
   "hist.cd_none": "Brak wartości dla ogniw – skrypt archiwum dziennego od wersji 1.3.0 oblicza je dla wszystkich dni (do 25 s na przebieg).",
-  "rep.cells": "Najsłabsze ogniwa – {name} (dni ze stanem naładowania do 10 %)"
+  "rep.cells": "Najsłabsze ogniwa – {name} (dni ze stanem naładowania do 10 %)",
+  "hist.zn_tip": {
+   "one": "wymuszone doładowanie z sieci",
+   "few": "{n} wymuszone doładowania z sieci",
+   "many": "{n} wymuszonych doładowań z sieci",
+   "other": "{n} wymuszonego doładowania z sieci"
+  },
+  "hist.zn_leg": {
+   "one": "czerwona kropka: {n} wymuszone doładowanie w okresie (falownik doładowuje z sieci poniżej rezerwy; z wartości godzinowych)",
+   "few": "czerwone kropki: {n} wymuszone doładowania w okresie (falownik doładowuje z sieci poniżej rezerwy; z wartości godzinowych)",
+   "many": "czerwone kropki: {n} wymuszonych doładowań w okresie (falownik doładowuje z sieci poniżej rezerwy; z wartości godzinowych)",
+   "other": "czerwone kropki: {n} wymuszonego doładowania w okresie (falownik doładowuje z sieci poniżej rezerwy; z wartości godzinowych)"
+  },
+  "rpg.forced": "wymuszone doładowanie",
+  "rpg.forced_tip": "doładowanie do rezerwy {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Lista",
+  "bms.v.months": "Miesiące",
+  "bms.m.months": {
+   "one": "{n} miesiąc",
+   "few": "{n} miesiące",
+   "many": "{n} miesięcy",
+   "other": "{n} miesiąca"
+  },
+  "bms.m.month": "Miesiąc",
+  "bms.m.cal": "Kalibracja dokładna",
+  "bms.m.ju": "Skok na dole (liczba · śr. punkty)",
+  "bms.m.jo": "Skok na górze (liczba · śr. punkty)",
+  "bms.m.bal": "Wyrównywanie śr. min na ogniwo i dzień",
+  "bms.m.err": "Błędy",
+  "bms.m.fw": "Firmware (dni)",
+  "bms.m.on": "Włączenia",
+  "bms.m.none": "W dzienniku BMS nie ma jeszcze zdarzeń.",
+  "bms.m.note": "Na miesiąc z całego dziennika BMS: kalibracje dokładne, skoki stanu naładowania na końcach, błędy, aktualizacje firmware i włączenia. Wyrównywanie pochodzi z archiwum dziennego (średnia wszystkich modułów), bo dziennik BMS podaje zdarzenia wyrównywania tylko z ostatnich {d} dni.",
+  "pop.bilanz": "Bilans",
+  "pop.bilanz_t": "Bilans baterii",
+  "pop.steuerung": "Sterowanie",
+  "pop.steuerung_t": "Sterowanie baterią"
  },
  "sl": {
   "title": "Celice baterije",
@@ -3879,7 +4131,43 @@
   "hist.cell_none_cmp": "V obdobju ni dni, ko bi stanje napolnjenosti padlo do 10 % – prikazani so vsi dnevi.",
   "hist.col_cell": "Celica",
   "hist.cd_none": "Še ni vrednosti po celicah – skript dnevnega arhiva od različice 1.3.0 jih izračuna za vse dni (do 25 s na zagon).",
-  "rep.cells": "Najšibkejše celice – {name} (dnevi s stanjem napolnjenosti do 10 %)"
+  "rep.cells": "Najšibkejše celice – {name} (dnevi s stanjem napolnjenosti do 10 %)",
+  "hist.zn_tip": {
+   "one": "prisilno dopolnjevanje iz omrežja",
+   "two": "{n} prisilni dopolnjevanji iz omrežja",
+   "few": "{n} prisilna dopolnjevanja iz omrežja",
+   "other": "{n} prisilnih dopolnjevanj iz omrežja"
+  },
+  "hist.zn_leg": {
+   "one": "rdeča pika: {n} prisilno dopolnjevanje v obdobju (razsmernik dopolnjuje iz omrežja pod rezervo; iz urnih vrednosti)",
+   "two": "rdeče pike: {n} prisilni dopolnjevanji v obdobju (razsmernik dopolnjuje iz omrežja pod rezervo; iz urnih vrednosti)",
+   "few": "rdeče pike: {n} prisilna dopolnjevanja v obdobju (razsmernik dopolnjuje iz omrežja pod rezervo; iz urnih vrednosti)",
+   "other": "rdeče pike: {n} prisilnih dopolnjevanj v obdobju (razsmernik dopolnjuje iz omrežja pod rezervo; iz urnih vrednosti)"
+  },
+  "rpg.forced": "prisilno dopolnjevanje",
+  "rpg.forced_tip": "dopolnjevanje do rezerve {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Seznam",
+  "bms.v.months": "Meseci",
+  "bms.m.months": {
+   "one": "{n} mesec",
+   "two": "{n} meseca",
+   "few": "{n} meseci",
+   "other": "{n} mesecev"
+  },
+  "bms.m.month": "Mesec",
+  "bms.m.cal": "Fina kalibracija",
+  "bms.m.ju": "Skok spodaj (število · povpr. točke)",
+  "bms.m.jo": "Skok zgoraj (število · povpr. točke)",
+  "bms.m.bal": "Izravnavanje povpr. min na celico in dan",
+  "bms.m.err": "Napake",
+  "bms.m.fw": "Vdelana programska oprema (dnevi)",
+  "bms.m.on": "Vklopi",
+  "bms.m.none": "V dnevniku BMS še ni dogodkov.",
+  "bms.m.note": "Po mesecih iz celotnega dnevnika BMS: fine kalibracije, skoki stanja napolnjenosti na koncih, napake, posodobitve vdelane programske opreme in vklopi. Izravnavanje je iz dnevnega arhiva (povprečje vseh modulov), ker dnevnik BMS daje dogodke izravnavanja le za zadnjih {d} dni.",
+  "pop.bilanz": "Bilanca",
+  "pop.bilanz_t": "Bilanca baterije",
+  "pop.steuerung": "Upravljanje",
+  "pop.steuerung_t": "Upravljanje baterije"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -4313,7 +4601,40 @@
   "hist.cell_none_cmp": "U razdoblju nema dana kada je stanje napunjenosti palo do 10 % – prikazani su svi dani.",
   "hist.col_cell": "Ćelija",
   "hist.cd_none": "Još nema vrijednosti po ćelijama – skripta dnevnog arhiva od verzije 1.3.0 izračunava ih za sve dane (do 25 s po pokretanju).",
-  "rep.cells": "Najslabije ćelije – {name} (dani sa stanjem napunjenosti do 10 %)"
+  "rep.cells": "Najslabije ćelije – {name} (dani sa stanjem napunjenosti do 10 %)",
+  "hist.zn_tip": {
+   "one": "prisilno dopunjavanje iz mreže",
+   "few": "{n} prisilna dopunjavanja iz mreže",
+   "other": "{n} prisilnih dopunjavanja iz mreže"
+  },
+  "hist.zn_leg": {
+   "one": "crvena točka: {n} prisilno dopunjavanje u razdoblju (izmjenjivač dopunjava iz mreže ispod rezerve; iz satnih vrijednosti)",
+   "few": "crvene točke: {n} prisilna dopunjavanja u razdoblju (izmjenjivač dopunjava iz mreže ispod rezerve; iz satnih vrijednosti)",
+   "other": "crvene točke: {n} prisilnih dopunjavanja u razdoblju (izmjenjivač dopunjava iz mreže ispod rezerve; iz satnih vrijednosti)"
+  },
+  "rpg.forced": "prisilno dopunjavanje",
+  "rpg.forced_tip": "dopunjavanje do rezerve {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Popis",
+  "bms.v.months": "Mjeseci",
+  "bms.m.months": {
+   "one": "{n} mjesec",
+   "few": "{n} mjeseca",
+   "other": "{n} mjeseci"
+  },
+  "bms.m.month": "Mjesec",
+  "bms.m.cal": "Fina kalibracija",
+  "bms.m.ju": "Skok dolje (broj · prosj. bodovi)",
+  "bms.m.jo": "Skok gore (broj · prosj. bodovi)",
+  "bms.m.bal": "Uravnoteženje prosj. min po ćeliji i danu",
+  "bms.m.err": "Greške",
+  "bms.m.fw": "Firmver (dani)",
+  "bms.m.on": "Uključivanja",
+  "bms.m.none": "U zapisniku BMS-a još nema događaja.",
+  "bms.m.note": "Po mjesecima iz cijelog zapisnika BMS-a: fine kalibracije, skokovi stanja napunjenosti na krajevima, greške, ažuriranja firmvera i uključivanja. Uravnoteženje dolazi iz dnevne arhive (prosjek svih modula), jer zapisnik BMS-a daje događaje uravnoteženja samo za zadnjih {d} dana.",
+  "pop.bilanz": "Bilanca",
+  "pop.bilanz_t": "Bilanca baterije",
+  "pop.steuerung": "Upravljanje",
+  "pop.steuerung_t": "Upravljanje baterijom"
  },
  "sk": {
   "title": "Články batérie",
@@ -4755,7 +5076,43 @@
   "hist.cell_none_cmp": "V období nie sú dni, keď stav nabitia klesol až na 10 % – zobrazené sú všetky dni.",
   "hist.col_cell": "Článok",
   "hist.cd_none": "Zatiaľ žiadne hodnoty po článkoch – skript denného archívu od verzie 1.3.0 ich dopočíta pre všetky dni (až 25 s na beh).",
-  "rep.cells": "Najslabšie články – {name} (dni so stavom nabitia do 10 %)"
+  "rep.cells": "Najslabšie články – {name} (dni so stavom nabitia do 10 %)",
+  "hist.zn_tip": {
+   "one": "nútené dobitie zo siete",
+   "few": "{n} nútené dobitia zo siete",
+   "many": "{n} núteného dobitia zo siete",
+   "other": "{n} nútených dobití zo siete"
+  },
+  "hist.zn_leg": {
+   "one": "červená bodka: {n} nútené dobitie v období (menič dobíja zo siete pod rezervou; z hodinových hodnôt)",
+   "few": "červené bodky: {n} nútené dobitia v období (menič dobíja zo siete pod rezervou; z hodinových hodnôt)",
+   "many": "červené bodky: {n} núteného dobitia v období (menič dobíja zo siete pod rezervou; z hodinových hodnôt)",
+   "other": "červené bodky: {n} nútených dobití v období (menič dobíja zo siete pod rezervou; z hodinových hodnôt)"
+  },
+  "rpg.forced": "nútené dobitie",
+  "rpg.forced_tip": "dobitie na rezervu {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Zoznam",
+  "bms.v.months": "Mesiace",
+  "bms.m.months": {
+   "one": "{n} mesiac",
+   "few": "{n} mesiace",
+   "many": "{n} mesiaca",
+   "other": "{n} mesiacov"
+  },
+  "bms.m.month": "Mesiac",
+  "bms.m.cal": "Jemná kalibrácia",
+  "bms.m.ju": "Skok dole (počet · priem. body)",
+  "bms.m.jo": "Skok hore (počet · priem. body)",
+  "bms.m.bal": "Vyrovnávanie priem. min na článok a deň",
+  "bms.m.err": "Chyby",
+  "bms.m.fw": "Firmvér (dni)",
+  "bms.m.on": "Zapnutia",
+  "bms.m.none": "V protokole BMS zatiaľ nie sú udalosti.",
+  "bms.m.note": "Po mesiacoch z celého protokolu BMS: jemné kalibrácie, skoky stavu nabitia na koncoch, chyby, aktualizácie firmvéru a zapnutia. Vyrovnávanie pochádza z denného archívu (priemer všetkých modulov), lebo protokol BMS poskytuje udalosti vyrovnávania len za posledných {d} dní.",
+  "pop.bilanz": "Bilancia",
+  "pop.bilanz_t": "Bilancia batérie",
+  "pop.steuerung": "Riadenie",
+  "pop.steuerung_t": "Riadenie batérie"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -5181,6 +5538,36 @@
   "hist.cell_none_cmp": "In deze periode zijn er geen dagen waarop de laadtoestand tot 10 % daalde – alle dagen worden getoond.",
   "hist.col_cell": "Cel",
   "hist.cd_none": "Nog geen waarden per cel – het script van het dagarchief vanaf versie 1.3.0 berekent ze voor alle dagen (tot 25 s per run).",
-  "rep.cells": "Zwakste cellen – {name} (dagen met laadtoestand tot 10 %)"
+  "rep.cells": "Zwakste cellen – {name} (dagen met laadtoestand tot 10 %)",
+  "hist.zn_tip": {
+   "one": "gedwongen bijlading uit het net",
+   "other": "{n} gedwongen bijladingen uit het net"
+  },
+  "hist.zn_leg": {
+   "one": "rode stip: {n} gedwongen bijlading in deze periode (de omvormer laadt onder zijn reserve uit het net bij; uit uurwaarden)",
+   "other": "rode stippen: {n} gedwongen bijladingen in deze periode (de omvormer laadt onder zijn reserve uit het net bij; uit uurwaarden)"
+  },
+  "rpg.forced": "gedwongen bijlading",
+  "rpg.forced_tip": "bijladen tot de reserve {a}–{b} · ~{wh} Wh",
+  "bms.v.list": "Lijst",
+  "bms.v.months": "Maanden",
+  "bms.m.months": {
+   "one": "{n} maand",
+   "other": "{n} maanden"
+  },
+  "bms.m.month": "Maand",
+  "bms.m.cal": "Fijnkalibratie",
+  "bms.m.ju": "Sprong onder (aantal · gem. punten)",
+  "bms.m.jo": "Sprong boven (aantal · gem. punten)",
+  "bms.m.bal": "Balanceren gem. min per cel en dag",
+  "bms.m.err": "Fouten",
+  "bms.m.fw": "Firmware (dagen)",
+  "bms.m.on": "Inschakelingen",
+  "bms.m.none": "Nog geen gebeurtenissen in het BMS-logboek.",
+  "bms.m.note": "Per maand uit het hele BMS-logboek: fijnkalibraties, sprongen van de laadtoestand aan de uiteinden, fouten, firmware-updates en inschakelingen. Balanceren komt uit het dagarchief (gemiddelde van alle modules), omdat het BMS-logboek balanceergebeurtenissen alleen voor de laatste {d} dagen levert.",
+  "pop.bilanz": "Balans",
+  "pop.bilanz_t": "Batterijbalans",
+  "pop.steuerung": "Besturing",
+  "pop.steuerung_t": "Batterijbesturing"
  }
 }

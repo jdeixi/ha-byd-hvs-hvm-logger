@@ -18,7 +18,7 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV cards and language](#10-pv-cards-and-language)
 - **Part 2 – Everyday use:** [Reading the card](#reading-the-card) · [Detail view](#module-detail-view) ·
   [Play back a day](#play-back-a-day) · [Scale and min/max](#scale-and-minmax-per-cell) ·
-  [Battery info](#battery-info) · [Add a module](#add-or-replace-a-module) · [History & report](#history--report) · [BMS log](#viewing-the-bms-log) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
+  [Battery info](#battery-info) · [Add a module](#add-or-replace-a-module) · [History & report](#history--report) · [BMS log](#viewing-the-bms-log) · [Battery balance](#battery-balance) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
 - **Part 3:** [Troubleshooting](#troubleshooting)
 
 ---
@@ -36,6 +36,8 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
   like a video with a daily chart, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
 - **History & report:** modules at the lowest SOC over months, balancing per module, **usable capacity** between
   empty and full, firmware updates as marks – and a condition report for your installer or BYD.
+- **Battery balance** ("Balance" button or a card of its own): what the battery earns in euros per month and year; its **lifetime** with cycles,
+  efficiency, usable capacity, SoH and **forced recharges** from the grid; and whether it **fits the system**.
 - **Alert** on your phone for a cell that is too low, a spread that is too large, or a BMS error – and an **early
   warning** when a module gets weaker or the usable capacity drops.
 - Optional for **Fronius GEN24**: charge from the grid with target and end time, **charge & hold** (e.g. before an
@@ -83,7 +85,7 @@ The cards read the values of the HACS integration **byd_hvs** ("BYD HVS/HVM/LVS 
 
 ## 3. Install the cards
 
-A single file loads all five cards.
+A single file loads all six cards.
 
 1. HACS → search for **"BYD HVS/HVM Logger"** (type Dashboard). The package is in the HACS default store. If it
    does not show up yet: ⋮ → *Reload*, or add it as a **custom repository**
@@ -130,6 +132,14 @@ trend:
 
 Tip: the card needs room. In a *Sections* view set it to full width (card → Layout → width), or use a dedicated view
 of type *Panel*.
+
+The **battery balance** (see [Battery balance](#battery-balance)) needs no card of its own: it opens via the
+**"Balance"** button at the top right of the battery cells card once the package is loaded, and only needs the battery
+in the HA energy settings. If you prefer it as a card on the dashboard:
+
+```yaml
+type: custom:akku-bilanz-card
+```
 
 ## 5. Key-figure sensors
 
@@ -302,7 +312,8 @@ Tap a module to open the detail view:
 3. Below the slider, the **daily chart** shows the whole day (0–24 h) as in the BYD-Logger: **power** as red bars
    (left axis in W, − = charging), **SOC** as a green line (right axis, 0–100 %), and **turquoise bars** along the
    bottom while cells are being balanced. The vertical line is the moment shown – tap or drag in the chart to jump
-   there.
+   there. A **red background** marks a recharge up to the reserve – the inverter recharged the almost empty battery
+   from the grid (forced recharge).
 4. Card, key figures, trend marker and detail view show the chosen moment. **Live** ends the playback.
 
 Without the daily archive (step 7) this reaches back as far as the HA history (usually 10 days). In the calendar, days
@@ -432,6 +443,8 @@ changes after a firmware update can be read from the marks.
 
 **Marks** in all charts: **FW** = firmware update, **SN** = serial number changed (module replaced?), **!** = fault
 reported by the BMS – from the BMS log (step 8). Small ticks at the bottom or top: empty or full according to the BMS.
+**Red dots** at the bottom: forced recharges – the state of charge fell below the inverter's minimum and it recharged
+from the grid (from the long-term statistics; minimum with `forced: { reserve: 5 }`, off with `forced: false`).
 Your own marks, e.g. for a module replacement, in the card configuration:
 
 ```yaml
@@ -462,8 +475,54 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
   "Read BMS log" of the integration). The top shows the **next read** and, for admins, **"Read now"**; new entries appear
   a few minutes later. More often than every 2 h rarely helps, because the battery starts again at the newest entries
   only after ~1.5 h of rest.
+- **Months:** the switch at the top shows a table per month over the whole log instead of the list: fine
+  calibrations, how often and how far the state of charge jumped at the bottom or top, balancing (avg. minutes per
+  cell and day from the daily archive), faults, firmware updates and power-ons.
+
+  ![BMS log per month](bilder/en/20-bms-months.png)
 - "SOC calibration fine" is the BMS fine calibration. The SOC shown in HA does not visibly change when it happens – so
   the log is the only proof.
+
+## Battery balance
+
+The **"Balance"** button at the top right of the battery cells card (or a card of its own, `custom:akku-bilanz-card`),
+three tabs. It works with the long-term statistics of the energy settings (battery, grid, solar) and the state of charge
+– opening it takes a few seconds. Hide the button with `bilanz: false` in the battery cells card.
+
+**Balance** – what the battery earns
+
+![Battery balance](bilder/en/17-battery-balance.png)
+
+- Green upwards: **grid import saved** (what the battery delivered to the house × import price). Downwards: orange the
+  **lost feed-in** (PV power that went into the battery instead of the grid × feed-in tariff) and red the **charging
+  from the grid** (× import price). The dot is the result.
+- At the top the result of this year and since the start of the statistics, below the table per month or year.
+- Prices per day from the price sensors of the energy settings (as in the PV statistics card), otherwise fixed prices
+  (`price_import`, `price_export`). If the battery meters measure on the DC side (e.g. Fronius via SunSpec), only ~95 %
+  reaches the house – `discharge_factor: 0.95` takes that into account.
+
+**Lifetime**
+
+![Lifetime](bilder/en/18-battery-lifetime.png)
+
+- At the top per BMU counters since commissioning: charged, discharged, **full cycles** (discharge ÷ nominal capacity)
+  and the efficiency. The monthly values below come from the meters of the energy settings (a different measuring
+  point) and can differ.
+- Per month: cycles, energy, efficiency, measured **usable capacity** (from the daily archive, out / in), health (SoH)
+  and the **forced recharges** – the number above the bar. A forced recharge: the state of charge fell more than one
+  point below the inverter's minimum and it charged from the grid back up to it (a GEN24 with ~415 W, 20–30 min,
+  ~0.2 kWh). Minimum with `reserve: 5`.
+
+**Right size?**
+
+![Right size?](bilder/en/19-battery-fit.png)
+
+- Per month the days on which the battery was **empty** (red) or **full** (green); the number above: days with both –
+  on such days a larger battery would have helped.
+- **Calculation with a different size:** the card replays the last year hour by hour with a battery that is absent,
+  half, 1.5 times and twice the size and compares grid import and cost. If 50 % more brings clearly less than the
+  second half of the current size, the battery fits. Simplified (charges only PV surplus, no power limit) – the
+  differences say more than the absolute values.
 
 ## On the phone
 
@@ -477,6 +536,12 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 
 ![Battery control](bilder/en/07-battery-control.png)
 
+**Compact:** with `compact: true` the card shows only the state of charge, the status and the mode buttons, and below
+them one chip per automation with its stage (highlighted while it intervenes). A chip opens the **"Automations"** window
+with all parts as in the picture above, right at that place; the sliders appear only after "Charge from grid".
+
+<img src="bilder/en/21-battery-control-compact.png" width="420" alt="Battery control compact">
+
 **Charge from the grid**
 
 1. Set power, target SOC and "Max. duration" (hours).
@@ -485,6 +550,11 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 3. The automation switches back to **Automatic** by itself when the target is reached or after the maximum duration.
    "Stop now" cancels. The line "Inverter: …" shows what the inverter really does, with an estimated time
    ("full ~6:40 PM").
+
+**Will the battery last tonight?** While discharging, the same line shows how long the battery lasts. From card 0.13.1
+it uses the consumption per hour of the day over the last 14 days and the solar forecast of the energy settings:
+"lasts until ~5:10 AM" (then the reserve is reached) or "lasts until the sun (~8:40 AM, 12 % left)". Without a solar
+forecast it calculates as before with the current power.
 
 **Charge & hold** – e.g. when the grid operator announces a shutdown
 
@@ -581,6 +651,9 @@ On narrow screens the modules are stacked; the detail view and the BMS log fill 
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |
 | Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card. |
 | Follow-down reserve does not hold at the start value | Check the start value in the card (5 % after creating the helper). Stage "Active"? Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". Check the logbook "Akku Reserve nachführen". |
+| Battery balance: "No battery in the energy settings" | Settings → Dashboards → Energy → add the battery (meters for charging and discharging). The card calculates from the first month with statistics for it. |
+| Battery balance: "No electricity prices" | Enter prices for import and export for the grid in the energy settings, or set `price_import` / `price_export` in the card. |
+| Battery balance: too many or no forced recharges | Set `reserve` to the inverter's minimum state of charge (default 5 %). Counted from hourly values – two recharges in one hour can show as one. |
 | Gentle grid charging does not act | Only with "Charge from grid" (storage control mode `charge_from_grid`) and stage "Active"; it never raises the power above that of the battery control. Check the logbook "Akku Sanftes Netzladen". |
 
 Questions, bugs, ideas: [issues on GitHub](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues).

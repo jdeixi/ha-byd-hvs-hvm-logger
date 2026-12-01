@@ -368,6 +368,7 @@ unter den eingestellten Mindestwert sinkt.
    # Reserve nachführen erscheint, sobald sein Helfer existiert (reserve_follow: false blendet es aus,
    # reserve_follow: { reserve: number.… } setzt die Reserve-Entität, sonst wird die Notstromreserve gesucht)
    modes: [Automatik, Laden aus Netz]   # „Entladen“ ausblenden, falls der Wechselrichter es nicht annimmt
+   compact: true               # kurz: Kopf + je Automatik ein Chip; ein Chip öffnet das Fenster „Automatiken“ (ab 0.14.0)
    reset_script: script.akku_raten_zuruecksetzen   # siehe unten
    ```
    - `admin_only` (Standard `true`) blendet die Bedienung nur in der Karte für Nicht-Admins aus. Die eigentliche
@@ -383,9 +384,22 @@ unter den eingestellten Mindestwert sinkt.
      Läuft die Ladesperre („Modul nachrüsten“), steht im Status „Laden gesperrt (Modul nachrüsten)“.
    - **Vollladen** erscheint, sobald `input_select.akku_vollladen` existiert; `full: false` blendet den Teil aus,
      `full: { mode, last, days, active }` setzt andere Helfer.
+   - **Kompaktansicht** (`compact: true`, ab 0.14.0): oben Ladestand, Status und Modus-Knöpfe, darunter je Automatik
+     (Laden & Halten, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse) ein
+     Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen
+     an dieser Stelle. Die Regler für Leistung, Ziel und Höchstdauer erscheinen erst nach „Laden aus Netz“.
    - Hinter dieser Zeile steht beim Laden die geschätzte Uhrzeit wie im Energiefluss („voll ~18:40“, bei „Laden aus
      Netz“ bis zum Ziel „80 % ~18:10“), beim Entladen „reicht bis ~06:30“ bis zur Reserve (`reserve: 5` oder
      `reserve_entity`). `eta: false` blendet sie aus.
+   - **„Reicht bis“ ab Karte 0.13.1 genauer:** statt mit der jetzigen Leistung rechnet die Karte Stunde für Stunde mit
+     dem Verbrauch je Uhrzeit (Median der letzten 14 Tage, wie die Sonnen-Vorschau) und der Solarprognose der
+     Energie-Einstellungen; wie viel kWh ein Prozent ist, lernt sie aus den letzten Nächten. Deckt die PV am Morgen den
+     Verbrauch, bevor die Reserve erreicht ist: „reicht bis zur Sonne (~08:40, noch 12 %)“. Mit echten Nächten
+     nachgerechnet, allerdings mit der gemessenen PV statt der Prognose: „bis zur Sonne“ fast immer richtig, die
+     Uhrzeit bis zur Reserve im Mittel ~1 h zu früh; mit der echten Prognose wird es ungenauer. Springt der Ladestand
+     unten (schwache Zelle) oder lädt etwas aus dem Netz, stimmt sie nicht. `night: { forecast_factor:
+     0.8 }` skaliert die Prognose (wenn sie im Winter zu hoch liegt), `night: false` rechnet wie bisher. Ohne
+     Solarprognose in den Energie-Einstellungen bleibt es bei der alten Rechnung.
 
 ## Raten zurücksetzen (GEN24)
 

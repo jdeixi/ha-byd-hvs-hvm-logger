@@ -8,6 +8,9 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   detail view with 24 h history, play back whole days (with a day chart like the BYD-Logger), selectable scale,
   min/max per cell, battery info (BMS table), BMS event log, module history with a condition report (for your installer
   or BYD) and a helper for adding or replacing a module (with a Fronius GEN24 also "bring to target and hold")
+- **Battery balance card:** what the battery earns in euros (per month and year), its lifetime (cycles, efficiency,
+  usable capacity, SoH, forced recharges from the grid) and whether it fits the system (days empty/full, calculation
+  with a different size) – from the HA energy statistics, also for other batteries
 - **Companion integration** (separate repository, recommended): polling interval, daily archive and BMS log – data
   only with authentication
 - **Key-figure sensors, alert blueprint, daily archive** and an **importer** for the day logs of the
@@ -42,13 +45,21 @@ other modules get balanced down to it.
 |---|---|
 | ![Balancing](docs/bilder/en/14-history-balancing.png) | ![Capacity](docs/bilder/en/15-history-capacity.png) |
 
-| History: weakest cells of a module | |
+| History: weakest cells of a module | BMS log per month |
 |---|---|
-| ![Cells](docs/bilder/en/16-history-cells.png) | |
+| ![Cells](docs/bilder/en/16-history-cells.png) | ![BMS log per month](docs/bilder/en/20-bms-months.png) |
 
-| Battery control with charge & hold (Fronius GEN24) | |
+| Battery balance: what the battery earns | Battery balance: lifetime |
 |---|---|
-| ![Battery control](docs/bilder/en/07-battery-control.png) | |
+| ![Battery balance](docs/bilder/en/17-battery-balance.png) | ![Lifetime](docs/bilder/en/18-battery-lifetime.png) |
+
+| Battery balance: does the battery fit the system? | |
+|---|---|
+| ![Right size?](docs/bilder/en/19-battery-fit.png) | |
+
+| Battery control with charge & hold (Fronius GEN24) | Battery control compact (chips open "Automations") |
+|---|---|
+| ![Battery control](docs/bilder/en/07-battery-control.png) | ![Battery control compact](docs/bilder/en/21-battery-control-compact.png) |
 
 <details><summary>On the phone</summary>
 
@@ -62,7 +73,7 @@ other modules get balanced down to it.
 | Part | File | Purpose |
 |---|---|---|
 | Companion integration | separate repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | polling interval, daily archive and BMS log with authentication, reading the BMS log, sensors for the early warning (step 2) |
-| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
+| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
 | Sensors | `helfer/byd_akku_zellen.yaml` or `helfer/UI-Helfer.md` | spread, weakest cell, lowest and highest cell voltage |
 | Alert | `blueprints/automation/byd_akku_zellwarnung.yaml` | notification for a too low cell, too large spread or a BMS error |
 | Early warning | `blueprints/automation/byd_akku_fruehwarnung.yaml` | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
@@ -93,7 +104,7 @@ BYD-Logger on a PC), the two get in each other's way at short intervals – then
 
 ## 2. Install the cards
 
-A single resource loads all five cards: `ha-byd-hvs-hvm-logger.js`.
+A single resource loads all six cards: `ha-byd-hvs-hvm-logger.js`.
 
 **Via HACS:** HACS → search for **"BYD HVS/HVM Logger"** (type *Dashboard*) → download. The package is in the HACS
 default store; if it does not show up yet, reload the HACS data (⋮ → Reload) or add it as a custom repository (⋮ →
@@ -165,6 +176,9 @@ trend:
 | `retrofit` | `true` | "Add a module …" button in the "Battery info" window: shows whether the battery is in the BYD window for a new module (25–35 %); with the Fronius helpers also "bring to target and hold" (admins). `false` = off, `{ control: false }` = without the control part; other helpers with `{ hold, flag, marker, until, target, before, mode }` |
 | `history` | `true` | "History & report …" button in the "Battery info" window: modules and cells at the lowest SOC, balancing and usable capacity (from the daily archive) and a condition report as an HTML file; `false` = off |
 | `history_marks` | – | your own marks in "History & report", e.g. `[{ date: 2026-12-05, text: Module 1 replaced }]`; firmware updates, serial number changes and faults come from the BMS log |
+| `forced` | `{ reserve: 5 }` | mark forced recharges (the inverter recharges from the grid below its minimum state of charge): red dots in "History & report" (from the long-term statistics of battery and grid in the energy settings), red bands in the day chart; `reserve` = minimum state of charge in %; `false` = off |
+| `bilanz` | automatic | "Balance" button at the top right: the battery balance (section 3a) in a window; appears when that card is loaded (always with the package); `{ … }` = its options, `false` = hide |
+| `steuerung` | – | "Control" button: the battery control (section 8) with these options in a window, e.g. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
 | `bmslog` | automatic | "BMS log" button at the top right (battery event log, see 8a); appears with the companion integration as soon as `sensor.akku_letzte_kalibrierung_bms` exists; `{ sensor }` for another name, `false` = off |
 | `balancing_style` | `dots` | balancing as a dot (`dots`) or a stripe in the bar (`bars`); also switchable in the card |
 | `power_positive` | `discharge` | sign of `sensor.byd_power`: `discharge` (+ = discharging, as byd_hvs delivers it) or `charge` |
@@ -199,7 +213,8 @@ trend:
 - **Play back a day:** bar at the top – choose a day (today, previous days, calendar) and play it back. Card, key
   figures, trend marker and detail window then show that moment; a point in the trend opens its day. Below it a day
   chart like the BYD-Logger: power (red, − = charging), SOC (green) and balancing (turquoise) over 0–24 h; tapping or
-  dragging in the chart jumps to that moment. Without the archive, playback reaches back as far as the HA history keeps
+  dragging in the chart jumps to that moment; red background = recharge up to the reserve (forced recharge, see
+  `forced`). Without the archive, playback reaches back as far as the HA history keeps
   data (usually 10 days); older days come from the daily archive (step 7, needs the companion integration).
 - **Battery info** (button at the top right): a table like the BMS view of the BYD-Logger – serial number, type, SOC,
   SOH, voltages, current, power, Umin/Umax with cell, Uav/Udiff, temperatures, energy, efficiency, balancing, firmware,
@@ -225,18 +240,65 @@ trend:
     ≈ 3.65 V, BMS sets 100 %) – what is really usable, next to the nominal capacity, the health (SoH) according to the
     BMS and the energy per 100 % of the SOC display. Plus, from the BMS log, by how many percentage points the SOC jumps
     at the ends.
-  - **Marks** in all charts: firmware update, serial number changed, fault (BMS log) and your own (`history_marks`).
+  - **Marks** in all charts: firmware update, serial number changed, fault (BMS log) and your own (`history_marks`);
+    red dots at the bottom = forced recharges from the grid (`forced`).
   - **Condition report:** one HTML file with current values, modules, the charts and tables of all three views, the
     marks, the trend of the weakest cell and the BMS log summary – open it in the browser and print it as PDF for your
     installer or BYD; also "copy as text".
 - **BMS log** (button at the top right, only with step 8a and the companion integration): the battery's event log in a
   window – at the top the last SOC fine calibration, last error, deviation of the battery clock, last read; below it the
   events by day, filterable (calibration, charge/discharge, balancing, errors, system) and by period (7/30/90 days, all).
-  Tap an entry to see the raw bytes.
+  Tap an entry to see the raw bytes. Switch **"Months"**: per month fine calibrations, state-of-charge jumps at the
+  bottom/top (count · avg. points), balancing (avg. minutes per cell and day from the daily archive), faults, firmware
+  updates and power-ons – over the whole log.
 - Admins see "⏱ Polling" at the bottom: polling interval via the companion integration (off, 10–60 s); the byd_hvs
   settings stay unchanged. The integration can only poll **more often** than byd_hvs itself (its default is 600 s);
   faster than ~20 s does not work because one read takes ~9 s. Without the integration the button leads to the byd_hvs
   options.
+
+## 3a. Battery balance card (optional)
+
+What the battery earns, how it ages and whether it fits the system – from the long-term statistics of the energy
+settings (battery, grid, solar) and the state of charge. Easiest via the **"Balance"** button at the top right of the
+battery cells card (a window, appears by itself); or as a card of its own. No BYD battery needed (BYD values such as the BMU counters and
+the type are added when byd_hvs is there); with the companion integration also the measured usable capacity from the
+daily archive.
+
+```yaml
+type: custom:akku-bilanz-card
+```
+
+- **Balance:** per month (12, 24 or all) or year – grid import saved (discharge × import price), lost feed-in (charging
+  from PV × feed-in tariff), charging from the grid (× import price) and the result. Prices per day as in the PV
+  statistics card (price sensors of the energy settings with the attribute `tarife`, otherwise the current price or
+  fixed prices). Charging counts as grid charging when PV could not cover it in that hour.
+- **Lifetime:** at the top charged, discharged, full cycles (discharge ÷ nominal capacity) and efficiency per BMU since
+  commissioning; per month cycles, energy, efficiency (from the meters of the energy settings, corrected for the change
+  in state of charge – can differ from the BMU counter value), measured usable capacity, SoH and **forced
+  recharges**: when the state of charge falls more than one point below the inverter's minimum, a GEN24 for example
+  charges from the grid with ~415 W back up to it (number above the bar).
+- **Right size?** Days empty / full / both on the same day per month (both = more battery would have helped), average
+  daily swing, and a calculation over the hourly values of the last year: how much grid import and money a battery that
+  is absent, half, 1.5 times or twice the size would have meant – simplified (charges only PV surplus, no power limit);
+  the differences say more than the absolute values.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `title` | "Battery balance" | heading |
+| `default_tab` | `euro` | tab when opened: `euro`, `life`, `fit` |
+| `reserve` | `5` | minimum state of charge of the inverter (%), for forced recharges; "empty" = daily minimum ≤ `reserve` + 0.5 |
+| `empty_soc` / `full_soc` | `5.5` / `99.5` | from when a day counts as empty or full (%) |
+| `discharge_factor` | `1` | share of the battery discharge that reaches the house – for meters on the DC side (e.g. Fronius via SunSpec) ~`0.95` |
+| `price_import` / `price_export` | energy settings | fixed prices per kWh; `price_import_entity` / `price_export_entity` = other price sensors |
+| `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | state of charge (with long-term statistics) and health |
+| `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU counters for the lifetime values |
+| `capacity_kwh` | from type × modules × towers | nominal capacity |
+| `battery` | energy settings | `{ charge, discharge }`: other statistic IDs for battery charge and discharge |
+| `archive` | automatic | `false` = do not load the measured capacity from the daily archive |
+| `prefix`, `language` | `byd`, `auto` | as for the battery cells card |
+
+When opened, the card loads the hourly values since the first month with battery energy in blocks of three months (a
+few seconds) and reloads them every hour.
 
 ## 4. Key-figure sensors
 
@@ -464,7 +526,7 @@ Statistics, MPPT heatmap and solar outlook need no BYD battery, only the HA ener
 
 ## Languages
 
-All five cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
+All six cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
 Croatian, Slovak and Dutch**. They take the language of Home Assistant (Profile → Language); in Belgium that means
 Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`,
 `nl`). Unknown languages → German.
@@ -488,6 +550,9 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
 - LVS: should work, untested.
 - `sensor.byd_power` of byd_hvs is positive when discharging and negative when charging (checked on an HVS); for other
   power sensors set `power_positive: charge`.
+- Battery balance: calculations checked with a statistics export of one system (GEN24 + HVS 12.8 kWh), the card itself
+  so far only with the simulation of the test page. Other inverters (AC-coupled batteries, other meters): feedback
+  welcome.
 
 ## License
 

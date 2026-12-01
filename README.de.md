@@ -8,6 +8,9 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen (mit Tagesgrafik wie im BYD-Logger), wählbare Skala,
   Min/Max je Zelle, Akku-Info (BMS-Tabelle), BMS-Ereignislog, Modul-Verlauf mit Zustandsbericht (für Installateur oder
   BYD) und eine Hilfe zum Modul-Nachrüsten (mit Fronius GEN24 auch „Anfahren und halten“)
+- **Akku-Bilanz-Karte:** was der Akku in Euro bringt (je Monat und Jahr), sein Lebenslauf (Zyklen, Wirkungsgrad,
+  nutzbare Kapazität, SoH, Zwangsnachladungen aus dem Netz) und ob er zur Anlage passt (Tage leer/voll, Rechnung mit
+  anderer Größe) – aus der Energie-Statistik von HA, auch für andere Akkus
 - **Begleit-Integration** (eigenes Repository, empfohlen): Abfrageintervall, Tagesarchiv und BMS-Log – Daten nur mit
   Anmeldung
 - **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv** und ein **Importer** für die Tageslogs des
@@ -42,13 +45,21 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 |---|---|
 | ![Ausgleich](docs/bilder/de/14-verlauf-ausgleich.png) | ![Kapazität](docs/bilder/de/15-verlauf-kapazitaet.png) |
 
-| Verlauf: schwächste Zellen eines Moduls | |
+| Verlauf: schwächste Zellen eines Moduls | BMS-Log je Monat |
 |---|---|
-| ![Zellen](docs/bilder/de/16-verlauf-zellen.png) | |
+| ![Zellen](docs/bilder/de/16-verlauf-zellen.png) | ![BMS-Log je Monat](docs/bilder/de/20-bms-monate.png) |
 
-| Akku-Steuerung mit Laden & Halten (Fronius GEN24) | |
+| Akku-Bilanz: was der Akku in Euro bringt | Akku-Bilanz: Lebenslauf |
 |---|---|
-| ![Akku-Steuerung](docs/bilder/de/07-akku-steuerung.png) | |
+| ![Akku-Bilanz](docs/bilder/de/17-akku-bilanz.png) | ![Lebenslauf](docs/bilder/de/18-akku-lebenslauf.png) |
+
+| Akku-Bilanz: Passt der Akku zur Anlage? | |
+|---|---|
+| ![Passt der Akku?](docs/bilder/de/19-akku-passt.png) | |
+
+| Akku-Steuerung mit Laden & Halten (Fronius GEN24) | Akku-Steuerung kompakt (Chips öffnen „Automatiken“) |
+|---|---|
+| ![Akku-Steuerung](docs/bilder/de/07-akku-steuerung.png) | ![Akku-Steuerung kompakt](docs/bilder/de/21-akku-steuerung-kompakt.png) |
 
 <details><summary>Am Handy</summary>
 
@@ -64,7 +75,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Teil | Datei | wofür |
 |---|---|---|
 | Begleit-Integration | eigenes Repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | Abfrageintervall, Tagesarchiv und BMS-Log mit Anmeldung, BMS-Log lesen, Sensoren für die Frühwarnung (Schritt 2) |
-| Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
+| Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
 | Sensoren | `helfer/byd_akku_zellen.yaml` oder `helfer/UI-Helfer.md` | Spreizung, schwächste Zelle, tiefste und höchste Zellspannung |
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Frühwarnung | `blueprints/automation/byd_akku_fruehwarnung.yaml` | Meldung, wenn ein Modul schwächer wird, der Ladestand unten springt oder die nutzbare Kapazität sinkt (Begleit-Integration ab 0.3.0) |
@@ -91,7 +102,7 @@ Hinweis: Die BMU des Akkus verträgt meist nur **eine** Verbindung gleichzeitig.
 
 ## 2. Karten installieren
 
-Eine einzige Ressource lädt alle fünf Karten: `ha-byd-hvs-hvm-logger.js`.
+Eine einzige Ressource lädt alle sechs Karten: `ha-byd-hvs-hvm-logger.js`.
 
 **Über HACS:** HACS → Suche **„BYD HVS/HVM Logger“** (Typ *Dashboard*) → herunterladen. Das Paket steht im
 HACS-Standard-Store; taucht es noch nicht auf, die HACS-Daten neu laden (⋮ → Neu laden) oder es als
@@ -163,6 +174,9 @@ trend:
 | `retrofit` | `true` | Knopf „Modul nachrüsten …“ im Fenster „Akku-Info“: zeigt, ob der Akku im BYD-Fenster für ein neues Modul steht (25–35 %); mit den Fronius-Helfern dazu „Anfahren und halten“ (Admins). `false` = aus, `{ control: false }` = ohne Steuerteil; andere Helfer mit `{ hold, flag, marker, until, target, before, mode }` |
 | `history` | `true` | Knopf „Verlauf & Bericht …“ im Fenster „Akku-Info“: Module und Zellen beim tiefsten Ladestand, Ausgleich und nutzbare Kapazität (aus dem Tagesarchiv) und ein Zustandsbericht als HTML-Datei; `false` = aus |
 | `history_marks` | – | eigene Markierungen in „Verlauf & Bericht“, z. B. `[{ date: 2026-12-05, text: Modul 1 getauscht }]`; Firmware-Updates, Seriennummer und Fehler kommen aus dem BMS-Log |
+| `forced` | `{ reserve: 5 }` | Zwangsnachladungen markieren (der Wechselrichter lädt unter seinem Mindest-Ladestand aus dem Netz nach): rote Punkte in „Verlauf & Bericht“ (aus der Langzeitstatistik von Akku und Netz der Energie-Einstellungen), rote Bänder in der Tagesgrafik; `reserve` = Mindest-Ladestand in %; `false` = aus |
+| `bilanz` | automatisch | Knopf „Bilanz“ oben rechts: die Akku-Bilanz (Abschnitt 3a) in einem Fenster; erscheint, wenn die Karte geladen ist (im Paket immer); `{ … }` = ihre Optionen, `false` = ausblenden |
+| `steuerung` | – | Knopf „Steuerung“: die Akku-Steuerung (Abschnitt 8) mit diesen Optionen in einem Fenster, z. B. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
 | `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint mit der Begleit-Integration, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor }` für einen anderen Namen, `false` = aus |
 | `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
 | `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge` |
@@ -197,7 +211,8 @@ trend:
 - **Tag abspielen**: Leiste oben – Tag wählen (Heute, Vortage, Kalender) und abspielen. Karte, Kennzahlen,
   Trend-Markierung und Detailfenster zeigen dann diesen Zeitpunkt; ein Punkt im Trend öffnet seinen Tag.
   Darunter eine Tagesgrafik wie im BYD-Logger: Leistung (rot, − = Laden), Ladestand (grün) und Ausgleich (türkis) über
-  0–24 Uhr; Antippen oder Ziehen in der Grafik springt zu diesem Zeitpunkt.
+  0–24 Uhr; Antippen oder Ziehen in der Grafik springt zu diesem Zeitpunkt. Rot hinterlegt: Nachladungen bis zur
+  Reserve (Zwangsnachladung, siehe `forced`).
   Ohne Archiv reicht die Wiedergabe so weit zurück, wie der HA-Verlauf Daten hält (meist 10 Tage); ältere Tage
   kommen aus dem Tagesarchiv (Schritt 7, braucht die Begleit-Integration).
 - **Akku-Info** (Knopf oben rechts): eine Tabelle wie die BMS-Ansicht des BYD-Loggers – Seriennummer, Typ, SOC, SOH,
@@ -225,18 +240,63 @@ trend:
     der Energie je 100 % der SOC-Anzeige. Dazu aus dem BMS-Log, wie viele Prozentpunkte der Ladestand an den Enden
     springt.
   - **Markierungen** in allen Diagrammen: Firmware-Update, Seriennummer geändert, Fehler (BMS-Log) und eigene
-    (`history_marks`).
+    (`history_marks`); rote Punkte unten = Zwangsnachladungen aus dem Netz (`forced`).
   - **Zustandsbericht:** eine HTML-Datei mit aktuellen Werten, Modulen, den Diagrammen und Tabellen aller drei
     Ansichten, den Markierungen, dem Trend der schwächsten Zelle und der Zusammenfassung des BMS-Logs – im Browser
     öffnen und für Installateur oder BYD als PDF drucken; dazu „Als Text kopieren“.
 - **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a und der Begleit-Integration): Ereignislog des Akkus in einem Fenster – oben letzte
   SOC-Feinkalibrierung, letzter Fehler, Abweichung der Akku-Uhr, letzter Lesevorgang; darunter die Ereignisse nach
   Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/30/90 Tage, alles).
-  Eintrag antippen zeigt die Rohbytes.
+  Eintrag antippen zeigt die Rohbytes. Umschalter **„Monate“**: je Monat Feinkalibrierungen, Sprünge des Ladestands
+  unten/oben (Anzahl · Ø Punkte), Ausgleich (Ø Minuten je Zelle und Tag aus dem Tagesarchiv), Fehler,
+  Firmware-Updates und Einschalten – über das ganze Log.
 - Admins sehen unten „⏱ Abfrage“: Abfrageintervall über die Begleit-Integration (Aus, 10–60 s); die Einstellungen von
   byd_hvs bleiben unverändert. Die Integration kann nur **häufiger** abfragen als byd_hvs selbst (dessen Vorgabe sind
   600 s); schneller als ~20 s geht es nicht, weil ein Auslesen ~9 s dauert. Ohne die Integration führt der Knopf zu
   den Optionen von byd_hvs.
+
+## 3a. Akku-Bilanz-Karte (optional)
+
+Was der Akku bringt, wie er altert und ob er zur Anlage passt – aus der Langzeitstatistik der Energie-Einstellungen
+(Akku, Netz, Solar) und dem Ladestand. Am einfachsten über den Knopf **„Bilanz“** oben rechts in der Akku-Zellen-Karte
+(Fenster, erscheint von selbst); oder als eigene Karte. Braucht keinen BYD-Akku (BYD-Werte wie BMU-Zähler und Typ kommen dazu, wenn
+byd_hvs da ist); mit der Begleit-Integration zusätzlich die gemessene nutzbare Kapazität aus dem Tagesarchiv.
+
+```yaml
+type: custom:akku-bilanz-card
+```
+
+- **Bilanz:** je Monat (12, 24 oder alle) oder Jahr – gesparter Netzbezug (Entladung × Bezugspreis), entgangene
+  Einspeisung (Ladung aus PV × Einspeisetarif), Ladung aus dem Netz (× Bezugspreis) und das Ergebnis. Preise je Tag
+  wie bei der PV-Statistik (Preis-Sensoren der Energie-Einstellungen mit Attribut `tarife`, sonst der aktuelle Preis
+  oder Festpreise). Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.
+- **Lebenslauf:** oben geladen, entladen, Vollzyklen (Entladung ÷ Nennkapazität) und Wirkungsgrad laut BMU seit der
+  Inbetriebnahme; je Monat Zyklen, Energie, Wirkungsgrad (aus den Zählern der Energie-Einstellungen, um die Änderung
+  des Ladestands bereinigt – kann vom Wert der BMU-Zähler abweichen), gemessene nutzbare Kapazität, SoH und
+  **Zwangsnachladungen**: Fällt der Ladestand mehr als einen Punkt unter den Mindest-Ladestand des Wechselrichters,
+  lädt z. B. ein GEN24 mit ~415 W aus dem Netz bis dorthin nach (Zahl über dem Balken).
+- **Passt der Akku?** Tage leer / voll / beides am selben Tag je Monat (beides = mehr Akku hätte geholfen),
+  Ø Tageshub, und eine Rechnung über die Stundenwerte des letzten Jahres: wie viel Netzbezug und Geld ein Akku ohne,
+  halb, 1,5- und doppelt so groß gebracht hätte – vereinfacht (nur PV-Überschuss laden, keine Leistungsgrenze), die
+  Unterschiede sagen mehr als die absoluten Werte.
+
+| Schlüssel | Vorgabe | Bedeutung |
+|---|---|---|
+| `title` | „Akku-Bilanz“ | Überschrift |
+| `default_tab` | `euro` | Reiter beim Öffnen: `euro`, `life`, `fit` |
+| `reserve` | `5` | Mindest-Ladestand des Wechselrichters (%), für Zwangsnachladungen; „leer“ = Tagesminimum ≤ `reserve` + 0,5 |
+| `empty_soc` / `full_soc` | `5.5` / `99.5` | ab wann ein Tag als leer bzw. voll zählt (%) |
+| `discharge_factor` | `1` | Anteil der Akku-Entladung, der im Haus ankommt – bei Zählern auf der Gleichstromseite (z. B. Fronius über SunSpec) ~`0.95` |
+| `price_import` / `price_export` | Energie-Einstellungen | Festpreise je kWh; `price_import_entity` / `price_export_entity` = andere Preis-Sensoren |
+| `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | Ladestand (mit Langzeitstatistik) und Gesundheit |
+| `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU-Zähler für die Lebensdauerwerte |
+| `capacity_kwh` | aus Typ × Module × Türme | Nennkapazität |
+| `battery` | Energie-Einstellungen | `{ charge, discharge }`: andere Statistik-IDs für Akku-Ladung und -Entladung |
+| `archive` | automatisch | `false` = gemessene Kapazität nicht aus dem Tagesarchiv laden |
+| `prefix`, `language` | `byd`, `auto` | wie bei der Akku-Zellen-Karte |
+
+Beim Öffnen lädt die Karte die Stundenwerte seit dem ersten Monat mit Akku-Energie in Abschnitten von drei Monaten
+(einige Sekunden) und danach stündlich neu.
 
 ## 4. Kennzahl-Sensoren
 
@@ -468,7 +528,7 @@ Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md).
 
 ## Sprachen
 
-Alle fünf Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
+Alle sechs Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
 Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch und Niederländisch**. Sie nehmen die Sprache von Home
 Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französisch. Festlegen je Karte mit
 `language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Unbekannte Sprachen → Deutsch.
@@ -493,6 +553,9 @@ Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französ
 - LVS: sollte funktionieren, ungetestet.
 - `sensor.byd_power` ist bei byd_hvs beim Entladen positiv und beim Laden negativ (an einer HVS geprüft);
   für andere Leistungssensoren `power_positive: charge` setzen.
+- Akku-Bilanz: Rechnungen mit dem Statistik-Abzug einer Anlage (GEN24 + HVS 12,8 kWh) geprüft, die Karte selbst
+  bisher nur mit der Simulation der Testseite. Andere Wechselrichter (AC-gekoppelte Akkus, andere Zähler): Rückmeldungen
+  willkommen.
 
 ## Lizenz
 
