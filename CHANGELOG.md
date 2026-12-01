@@ -1,5 +1,25 @@
 # Änderungen
 
+## Akku-Energie vom Wechselrichter · Begleit-Integration 0.5.0 · Tagesarchiv-Skript 1.5.0 · Akku-Zellen 0.22.0 · Paket 1.13.0
+- Neu: Das Tagesarchiv kann die **Akku-Energie aus den Energiezählern des Wechselrichters** nehmen statt aus der
+  Leistung von byd_hvs. Das BMS kann bei kleiner Last zu wenig Strom melden: An einer HVS 12,8 fehlten nachts
+  bis ~0,08 A (auch nach dem BMS-Firmware-Wechsel vom 25.11. kaum anders), übers Jahr ~7 % der Energie; die Energiebilanz des Wechselrichters und das Smart Meter bestätigen die
+  Zähler. Betroffen sind geladen/entladen, Kapazitäts-Messungen, „Nutzbare Kapazität“ und kWh je 100 %;
+  Zellspannungen, Ladestand und die Leistungskurve bleiben vom BMS.
+  - Stundenwerte der beiden Zähler aus der Langzeitstatistik (nur lesend), innerhalb der Stunde nach dem
+    Leistungsverlauf des BMS verteilt. Gegen 5-Minuten-Werte aus Solar.web: Tage gleich, Kapazitätsfenster ±0,1 kWh.
+  - Alle Tage im Archiv werden einmal neu gerechnet. Die BMS-Werte bleiben im Index (`ein_b`/`eout_b`), `es` sagt die
+    Quelle. Ohne Zähler ändert sich nichts (Byte für Byte).
+  - Schutz: Stunden mit Lücke oder Ausreißer bleiben beim BMS; zählt ein Zähler zu oft in der Gegenrichtung (falsch,
+    vertauscht), bleibt der Tag beim BMS.
+- Begleit-Integration 0.5.0: Optionen „Akku geladen – Energiezähler“ und „Akku entladen – Energiezähler“; beim
+  Speichern Prüfung gegen das BMS (30 Tage), danach sofort neu rechnen. Sensor „Tagesarchiv“: `energie_quelle`,
+  `energie_zaehler`, `tage_energie_zaehler`.
+- Tagesarchiv-Skript 1.5.0: `--energy-in`, `--energy-out`, `--energy-check`. Sind die Zähler nicht lesbar
+  (umbenannt, entfernt), schreibt der Lauf den Tag trotzdem mit BMS-Energie und meldet das; ältere Tage bleiben.
+- Akku-Zellen 0.22.0: „Verlauf & Bericht“ → Kapazität und der Bericht nennen die Quelle der Energie (12 Sprachen).
+- Doku DE/EN (Schritt 7), READMEs, Bild 15.
+
 ## MPPT-Heatmap 0.7.0 · Paket 1.12.0
 - Neu: **kWp-Verlauf je String** (`kwp_until`, z. B. `{ "2025-05-26": 7.2 }` = 7,2 kWp bis einschließlich diesem
   Tag). Wurde eine Anlage erweitert, rechnet „je kWp“ jeden Tag mit der damaligen Größe: Farben, Zahlen,

@@ -197,6 +197,12 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
   - **Umstieg vom Skript:** Option auf „Integration“ stellen, dann `/config/scripts/akku_archiv.py` und
     `/config/packages/akku_archiv.yaml` entfernen und HA neu starten. Eine `akku_archiv.yaml` bis Paket 1.8.0 würde
     sonst um 00:20 zusätzlich schreiben.
+  - **Akku-Energie vom Wechselrichter (empfohlen, ab Begleit-Integration 0.5.0):** Das BMS kann bei kleiner Last zu
+    wenig Strom messen (gemessen an einer HVS 12,8: übers Jahr ~7 % der Energie). In derselben Einstellung „Akku geladen – Energiezähler“ und „Akku
+    entladen – Energiezähler“ wählen. Bei Fronius sind das die SunSpec-Sensoren `…_mppt_module_2_lifetime_energy` und
+    `…_mppt_module_3_lifetime_energy`. Beim Speichern prüft die Integration die Zähler; danach rechnet sie alle
+    Archivtage einmal neu (Sekunden). In „Verlauf & Bericht“ → Kapazität steht dann „Energie aus den Akku-Zählern des
+    Wechselrichters“ und um wie viel das BMS darunter lag.
 - **Daten aus dem BYD-Logger übernehmen:** Wer den „BYD-Logger mit Ladeleistungsbegrenzung“ genutzt hat, holt mit
   `importer/byd_log_import.py` dessen Tageslogs in die Langzeitstatistik (Trend sofort mit Monaten) und auf Wunsch
   ins Tagesarchiv. Erst ohne `--apply` als Probelauf, dann mit `--apply` (README, Abschnitt 6).

@@ -16,6 +16,9 @@
 #   3. Konfiguration prüfen und HA neu starten (shell_command braucht einen Neustart)
 # Voraussetzung: Standard-Datenbank SQLite (home-assistant_v2.db); MariaDB/PostgreSQL werden nicht unterstützt.
 # Test von Hand: Entwicklerwerkzeuge → Aktionen → shell_command.akku_archiv mit Daten  args: "--day 2026-11-20 --out /tmp/akkutest"
+# Akku-Energie aus den Zählern des Wechselrichters (genauer als das BMS, ab Skript 1.5.0): unten im default
+# „--catchup 9 --energy-in sensor.<geladen> --energy-out sensor.<entladen>“ eintragen (Fronius: …_mppt_module_2/3_lifetime_energy);
+# vorher prüfen mit args: "--energy-check --energy-in sensor.<geladen> --energy-out sensor.<entladen>"
 
 shell_command:
   akku_archiv: "python3 /config/scripts/akku_archiv.py {{ args | default('--catchup 9') }}"

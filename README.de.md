@@ -402,6 +402,17 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
   `/config/scripts/akku_archiv.py` und `/config/packages/akku_archiv.yaml` weg (HA neu starten). Eine
   `akku_archiv.yaml` bis Paket 1.8.0 prüft das noch nicht – beim Umstieg gleich entfernen oder ersetzen, sonst schreiben
   um 00:20 beide.
+- **Akku-Energie vom Wechselrichter (ab Begleit-Integration 0.5.0, empfohlen):** Das BMS kann bei kleiner Last zu
+  wenig Strom melden. Gemessen an einer HVS 12,8 fehlten nachts bis ~0,08 A, übers Jahr ~7 % der Akku-Energie. Die
+  Energiezähler des Wechselrichters sind genauer. Trägt man sie in der Integration ein („Akku geladen –
+  Energiezähler“, „Akku entladen – Energiezähler“), kommen geladen/entladen, die Kapazitäts-Messungen und kWh je
+  100 % aus deren Stundenstatistik. Innerhalb der Stunde wird nach dem Leistungsverlauf des BMS verteilt. Alle Tage im
+  Archiv werden einmal neu gerechnet; die BMS-Werte bleiben zum Vergleich.
+  - Fronius GEN24: SunSpec-Sensoren `…_mppt_module_2_lifetime_energy` (geladen) und `…_mppt_module_3_lifetime_energy`
+    (entladen) – die Akku-„Strings“ 3 und 4 des Wechselrichters.
+  - Beim Speichern prüft die Integration die Zähler gegen das BMS (30 Tage). Erwartet: Verhältnis etwa 1,0–1,1 und kaum
+    Energie in der Gegenrichtung; vertauschte oder falsche Sensoren lehnt sie ab.
+  - Als Skript: `--energy-in <Sensor> --energy-out <Sensor>` in `args` bzw. im `shell_command`; `--energy-check` prüft nur.
 
 Wer ein älteres Archiv unter `/config/www/akku-archiv/` hat: nach `/config/byd_hvs_logger/archiv/` verschieben.
 

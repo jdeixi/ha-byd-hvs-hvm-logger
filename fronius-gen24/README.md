@@ -317,6 +317,11 @@ unter den eingestellten Mindestwert sinkt.
   „Modbus Speicherreserve“ und „SoC-Minimum“.
 - Home Assistant ab 2024.10.
 
+Tipp, unabhängig von den Blueprints: Für die Akku-Energie im Tagesarchiv (Kapazität, „Nutzbare Kapazität“) sind die
+Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Strom meldet. In der Begleit-Integration ab
+0.5.0 als „Akku geladen/entladen – Energiezähler“ die SunSpec-Sensoren `…_mppt_module_2_lifetime_energy` und
+`…_mppt_module_3_lifetime_energy` eintragen (README, Schritt 7).
+
 ## Einbau
 
 1. **Helfer:** `fronius-gen24/akku_steuerung_helfer.yaml` nach `/config/packages/` kopieren. In `configuration.yaml`:

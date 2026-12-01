@@ -402,6 +402,17 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
 - **Switching from the script:** set "Write daily archive by" to "Integration". Then `/config/scripts/akku_archiv.py`
   and `/config/packages/akku_archiv.yaml` can go (restart HA). An `akku_archiv.yaml` up to package 1.8.0 does not check
   this yet – remove or replace it when switching, otherwise both write at 00:20.
+- **Battery energy from the inverter (companion integration 0.5.0 or later, recommended):** the BMS can report too little
+  current at low load. Measured on an HVS 12.8, up to ~0.08 A were missing at night, ~7 % of the battery energy
+  over the year. The inverter's energy counters are more accurate. Once they are set in the integration ("Battery
+  charged – energy counter", "Battery discharged – energy counter"), charged/discharged, the capacity measurements and
+  kWh per 100 % come from their hourly statistics. Within each hour the energy is spread by the BMS power curve. All
+  days in the archive are recalculated once; the BMS values are kept for comparison.
+  - Fronius GEN24: the SunSpec sensors `…_mppt_module_2_lifetime_energy` (charged) and `…_mppt_module_3_lifetime_energy`
+    (discharged) – the inverter's battery "strings" 3 and 4.
+  - When saving, the integration checks the counters against the BMS (30 days). Expected: ratio about 1.0–1.1 and
+    hardly any energy in the opposite direction; swapped or wrong sensors are rejected.
+  - As a script: `--energy-in <sensor> --energy-out <sensor>` in `args` or in the `shell_command`; `--energy-check` only checks.
 
 If you have an older archive under `/config/www/akku-archiv/`: move it to `/config/byd_hvs_logger/archiv/`.
 

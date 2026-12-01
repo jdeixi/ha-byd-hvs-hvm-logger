@@ -194,6 +194,12 @@ the three sensors of the "BYD HVS/HVM Logger" integration. The message texts are
   - **Switching from the script:** set the option to "Integration", then remove `/config/scripts/akku_archiv.py` and
     `/config/packages/akku_archiv.yaml` and restart HA. An `akku_archiv.yaml` up to package 1.8.0 would otherwise
     write at 00:20 as well.
+  - **Battery energy from the inverter (recommended, companion integration 0.5.0 or later):** the BMS can measure too
+    little current at low load (measured on an HVS 12.8: ~7 % of the energy over a year). In the same options choose "Battery charged –
+    energy counter" and "Battery discharged – energy counter". On Fronius these are the SunSpec sensors
+    `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy`. When saving, the integration checks the
+    counters; then it recalculates all archive days once (seconds). "History & report" → Capacity then says "Energy
+    from the inverter's battery counters" and how much lower the BMS was.
 - **Import data from the BYD-Logger:** if you used the "BYD-Logger mit Ladeleistungsbegrenzung", bring its day logs
   into the long-term statistics with `importer/byd_log_import.py` (trend with months at once) and, if you like, into the
   daily archive. First as a dry run without `--apply`, then with `--apply` (README, section 6).
