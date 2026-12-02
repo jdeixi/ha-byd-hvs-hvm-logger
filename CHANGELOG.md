@@ -1,5 +1,24 @@
 # Änderungen
 
+## Laden & Halten wartet auf die Akku-Steuerung · Paket 1.16.2
+- **Blueprint Laden & Halten:** Endete das Laden (Ziel erreicht), schrieb Laden & Halten die Notstromreserve in
+  derselben Sekunde, in der die Akku-Steuerung den Wechselrichter auf `auto` zurückstellte. Die Reserve geht über den
+  Web-Zugang, der Steuermodus über Modbus – beides gleichzeitig stört den Wechselrichter. Am 01.12.2026 um 22:25:51
+  (Verlauf: Akku-Modus → Automatik, Notstromreserve 5 → 25 %, Modbus 6 s weg) schlug dadurch das Zurückstellen fehl,
+  und der Akku lud bis 100 %; im Test am 02.12. hing es 70 s (Akku 0,5 % über dem Ziel).
+- Jetzt wartet Laden & Halten nach jedem Wechsel des Akku-Modus, bis der Steuermodus dazu passt (höchstens 3 Minuten),
+  und dann noch 20 s, bevor es die Reserve schreibt – beim Halten nach dem Laden, beim Start aus „Entladen“ und beim
+  Ende während des Ladens (Zeit abgelaufen, Schalter aus, „Entladen“ gewählt). Bei erkanntem Stromausfall nicht.
+  Der gehaltene Wert ist der Ladestand beim Ende des Ladens (ein kurzes Absinken in der Wartezeit zählt nicht).
+  Wurde in der Wartezeit ausgeschaltet oder ist „Halten bis“ abgelaufen, schreibt sie nichts mehr; das übernimmt der
+  nächste Lauf.
+- **Neue Eingabe „Speicher-Steuermodus“ (empfohlen):** dieselbe Entität von fronius_modbus wie in der Akku-Steuerung.
+  Ohne sie wartet die Automation nur die 20 s. Bestehende Automationen laufen unverändert weiter – zum Nachrüsten die
+  Automation „Laden & Halten“ öffnen und die Entität eintragen.
+- Neu: `dev/akku-steuerung/test_laden_halten.py` – Laden & Halten zusammen mit einer nachgebildeten Akku-Steuerung und
+  einem Wechselrichter, bei dem das Schreiben der Reserve Modbus 70 s stört (10 Abläufe; der Blueprint aus 1.16.1
+  besteht 4).
+
 ## Akku-Steuerung: Meldung auch ohne Verbindung · Paket 1.16.1
 - **Fix im Blueprint Akku-Steuerung:** War die Verbindung zum Wechselrichter ganz weg (Integration nicht geladen,
   Ladestand unbekannt), brach die Meldung „… beendet: Höchstdauer abgelaufen“ mit einem Vorlagenfehler ab

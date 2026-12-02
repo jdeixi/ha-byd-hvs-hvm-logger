@@ -13,7 +13,8 @@ blueprint:
     Ablauf: Schalter „Akku Laden & Halten“ an → die bisherige Notstromreserve wird gemerkt. Liegt der Ladestand unter
     dem Ziel, stellt die Automation den Akku-Modus auf „Laden aus Netz“ (das Laden selbst übernimmt die Automation
     „Akku-Steuerung“ mit ihrer Leistung, ihrem Ziel und ihrer Höchstdauer). Ist das Laden beendet, wird die
-    Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel). PV darf weiter darüber laden.
+    Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel) – erst nachdem die Akku-Steuerung den
+    Wechselrichter zurückgestellt hat (siehe „Speicher-Steuermodus“). PV darf weiter darüber laden.
     Ende (Uhrzeit erreicht, Schalter aus, Stromausfall erkannt): laufendes „Laden aus Netz“ wird beendet und die
     gemerkte Notstromreserve zurückgeschrieben. Gelingt das nicht (Wechselrichter nicht erreichbar), versucht es die
     Automation alle 15 Minuten und nach jedem Neustart erneut.
@@ -121,6 +122,21 @@ blueprint:
               filter:
                 - integration: fronius_modbus
                   domain: number
+        storage_mode_entity:
+          name: Speicher-Steuermodus (empfohlen)
+          description: >-
+            Auswahl-Entität „Speicher-Steuermodus“ von fronius_modbus – dieselbe wie in der Akku-Steuerung. Wechselt der
+            Akku-Modus (Ziel erreicht, Schalter aus, „Entladen“), schreibt die Akku-Steuerung den Steuermodus über Modbus,
+            die Notstromreserve geht über den Web-Zugang. Beides gleichzeitig stört den Wechselrichter: Am 01.12.2026
+            schlug dadurch das Zurückstellen auf „auto“ fehl, und der Akku lud bis 100 %. Mit dieser Entität wartet die
+            Automation, bis der Steuermodus zum Akku-Modus passt (höchstens 3 Minuten), und dann noch 20 s, bevor sie die
+            Reserve schreibt; ohne sie wartet sie nur die 20 s.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
     einstellungen:
       name: Einstellungen und Meldung
       icon: mdi:cog-outline
@@ -171,6 +187,7 @@ variables:
   target_entity: !input target_entity
   soc_entity: !input soc_entity
   reserve_entity: !input reserve_entity
+  storage_mode_entity: !input storage_mode_entity
   grid_charge: !input grid_charge
   max_days: !input max_days
   an: "{{ is_state(hold_entity, 'on') }}"
@@ -252,15 +269,33 @@ actions:
                 {%- elif trigger.id == 'start' and an %}Zeit während eines Neustarts abgelaufen
                 {%- else %}nachgeholt{% endif %}
               stop_charge: "{{ trigger.id in ['aus', 'ende', 'bis', 'ausfall'] or (trigger.id == 'start' and an) }}"
+          - variables:
+              umgestellt: "{{ stop_charge and is_state(mode_entity, 'Laden aus Netz') }}"
           - if:
               - condition: template
-                value_template: "{{ stop_charge and is_state(mode_entity, 'Laden aus Netz') }}"
+                value_template: "{{ umgestellt }}"
             then:
               - action: input_select.select_option
                 target:
                   entity_id: !input mode_entity
                 data:
                   option: Automatik
+          # Akku-Modus wurde gerade gewechselt (hier auf Automatik oder von Hand auf „Entladen“): erst die Akku-Steuerung
+          # den Steuermodus schreiben lassen (Modbus), dann die Reserve (Web-Zugang) – beides zugleich stört den
+          # Wechselrichter. Bei Stromausfall nicht warten.
+          - if:
+              - condition: template
+                value_template: "{{ vorher >= 5 and ((umgestellt and trigger.id != 'ausfall') or trigger.id == 'geladen') }}"
+            then:
+              - wait_template: >-
+                  {{ storage_mode_entity in ['', none]
+                     or (is_state(mode_entity, 'Automatik') and states(storage_mode_entity) not in ['charge_from_grid', 'discharge_to_grid', 'unavailable', 'unknown'])
+                     or (is_state(mode_entity, 'Entladen') and is_state(storage_mode_entity, 'discharge_to_grid'))
+                     or (is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, 'charge_from_grid')) }}
+                timeout: "00:03:00"
+                continue_on_timeout: true
+              - delay:
+                  seconds: 20
           - if:
               - condition: template
                 value_template: "{{ vorher >= 5 }}"
@@ -407,6 +442,19 @@ actions:
                       entity_id: !input mode_entity
                     data:
                       option: Automatik
+                  # erst den Steuermodus (Modbus), dann die Reserve (Web-Zugang) – siehe Ende
+                  - wait_template: >-
+                      {{ storage_mode_entity in ['', none]
+                         or states(storage_mode_entity) not in ['charge_from_grid', 'discharge_to_grid', 'unavailable', 'unknown'] }}
+                    timeout: "00:03:00"
+                    continue_on_timeout: true
+                  - delay:
+                      seconds: 20
+                  - if:
+                      - condition: template
+                        value_template: "{{ not is_state(hold_entity, 'on') }}"
+                    then:
+                      - stop: Laden & Halten inzwischen ausgeschaltet
               - variables:
                   halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
               - action: number.set_value
@@ -465,8 +513,31 @@ actions:
                     data:
                       option: Laden aus Netz
             default:
+              # Ladestand beim Ende des Ladens (nicht nach der Wartezeit – sonst hielte ein kurzes Absinken auf 49,9 % nur 49 %)
               - variables:
                   halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+              # Laden gerade beendet: erst die Akku-Steuerung den Steuermodus schreiben lassen (Modbus), dann die Reserve
+              # (Web-Zugang). Beides zugleich stört den Wechselrichter – am 01.12.2026 schlug so das Zurückstellen auf
+              # „auto“ fehl (Akku lud bis 100 %), am 02.12. hing es 70 s.
+              - if:
+                  - condition: template
+                    value_template: "{{ trigger.id == 'geladen' }}"
+                then:
+                  - wait_template: >-
+                      {{ storage_mode_entity in ['', none]
+                         or states(storage_mode_entity) not in ['charge_from_grid', 'discharge_to_grid', 'unavailable', 'unknown'] }}
+                    timeout: "00:03:00"
+                    continue_on_timeout: true
+                  - delay:
+                      seconds: 20
+                  # inzwischen ausgeschaltet, abgelaufen oder ein anderer Modus gewählt? Dann übernimmt der nächste Lauf.
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {{ not is_state(hold_entity, 'on') or not is_state(mode_entity, 'Automatik')
+                             or now().timestamp() >= (state_attr(until_entity, 'timestamp') | float(0)) - 60 }}
+                    then:
+                      - stop: Halten inzwischen beendet oder Akku-Modus gewechselt
               - action: number.set_value
                 target:
                   entity_id: !input reserve_entity

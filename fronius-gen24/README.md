@@ -37,8 +37,9 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
   Kalibrierhilfe) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
   „korrigiert“ bzw. „Achtung … ließ sich nicht stellen“ (bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch
   jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %.
-  Auch das Schreiben der Notstromreserve (Laden & Halten, Web-Zugang) kann Modbus kurz stören: Im Test hing das
-  Zurückstellen auf `auto` am Ende des Ladens danach 70 s – die Wiederholung fängt das ab.
+  Auch das Schreiben der Notstromreserve (Laden & Halten, Web-Zugang) stört Modbus kurz: Am 01.12. schlug so das
+  Zurückstellen auf `auto` fehl, im Test am 02.12. hing es 70 s. Laden & Halten wartet deshalb ab Paket 1.16.2, bis
+  der Steuermodus passt (siehe dort).
 - **Sperre (optional):** Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen aller anderen Benutzer zurück –
   an den Helfern und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung – und meldet das.
   Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
@@ -64,7 +65,11 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
 - Liegt der Ladestand unter dem Ziel, stellt die Automation den Akku-Modus auf „Laden aus Netz“ – das Laden übernimmt
   wie gewohnt die Akku-Steuerung mit ihrer Leistung, ihrem Ziel und ihrer Höchstdauer. Ohne Netzladen (Einstellung im
   Blueprint) wird nur gehalten, was da ist.
-- Ist das Laden beendet, wird die Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel). PV darf
+- Ist das Laden beendet, wird die Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel) – ab Paket
+  1.16.2 erst, wenn die Akku-Steuerung den Wechselrichter zurückgestellt hat (Eingabe „Speicher-Steuermodus“,
+  höchstens 3 Minuten) und 20 s danach; ohne diese Eingabe nur nach 20 s. Grund: Reserve (Web-Zugang) und Steuermodus
+  (Modbus) gleichzeitig stören den Wechselrichter – am 01.12.2026 blieb er so auf `charge_from_grid`. Dasselbe gilt
+  beim Ende während des Ladens und beim Start aus „Entladen“. PV darf
   weiter darüber laden; die Lade-Bremse arbeitet in dieser Zeit normal, denn der Akku-Modus steht auf „Automatik“.
   **Während des Ladens aus dem Netz greift die Lade-Bremse nicht** (wie bei „Laden aus Netz“ immer) – dann schützt nur
   die gewählte Leistung; für ein Ziel von 100 % eine kleine Leistung wählen.
@@ -353,7 +358,8 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    Die Kalibrierhilfe ist optional; wer sie nicht will, legt aus `fronius_akku_kalibrierhilfe.yaml` keine Automation an
    (ihre drei Helfer stören nicht – oder aus dem Helfer-Paket löschen).
    Laden & Halten ist ebenfalls optional: Automation aus `fronius_akku_laden_halten.yaml`, Pflicht ist dort nur die
-   Zahl „Notstromreserve“; für die Ausfall-Erkennung „Backup-Modus“ (Fronius-Integration) und/oder „Netzstatus“
+   Zahl „Notstromreserve“; dazu den „Speicher-Steuermodus“ (empfohlen, derselbe wie in der Akku-Steuerung); für die
+   Ausfall-Erkennung „Backup-Modus“ (Fronius-Integration) und/oder „Netzstatus“
    (fronius_modbus) eintragen. Vor dem ersten echten Einsatz testen (siehe Sicherheit).
    Die Ladesperre (für „Modul nachrüsten“) ist optional und braucht Laden & Halten: Automation aus
    `fronius_akku_ladesperre.yaml`, Pflicht ist dort nur der „Speicher-Steuermodus“ von fronius_modbus.

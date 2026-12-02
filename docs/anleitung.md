@@ -252,8 +252,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    - `akku_reserve_nachfuehren.yaml` – Reserve nachführen (Notstromreserve und den Ladestand des Wechselrichters wie bei Laden & Halten eintragen; den
      Startwert danach in der Karte einstellen, nach dem Anlegen steht er auf 5 %)
 3. Aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von fronius_modbus
-   (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“**). Der Rest passt zu
-   den Helfern.
+   (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“** und – empfohlen –
+   denselben Speicher-Steuermodus). Der Rest passt zu den Helfern.
 4. **Karte:**
    ```yaml
    type: custom:akku-steuerung-card

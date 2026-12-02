@@ -249,8 +249,8 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
    - `akku_reserve_nachfuehren.yaml` – follow-down reserve (enter the backup reserve and the inverter's own state of charge as for charge & hold; then set the
      start value in the card – right after creating the helper it is 5 %)
 3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
-   charge power …; for charge & hold the number **"Notstromreserve"** = backup reserve). The rest matches the
-   helpers.
+   charge power …; for charge & hold the number **"Notstromreserve"** = backup reserve and – recommended – the same
+   storage control mode). The rest matches the helpers.
 4. **Card** (the helper values such as `Automatik` / `Laden aus Netz` stay German – the automations check them;
    the card shows them translated):
    ```yaml
