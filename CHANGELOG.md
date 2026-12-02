@@ -1,5 +1,14 @@
 # Änderungen
 
+## Tag-Leiste im Modul-Fenster · Akku-Zellen 0.24.0 · Paket 1.16.0
+- Neu: **Tag-Leiste im Modul-Fenster** über dem Verlauf – „Letzte 24 h“ (live), Heute, Gestern, die Tage davor (Punkt =
+  Spreizung laut Tagesarchiv) und 📅 Kalender; bei einem gewählten Tag ‹ ▶ ›. Bisher ging ein früherer Tag nur über die
+  Leiste „Tag abspielen“ der Karte (Fenster schließen, Tag wählen, Modul neu öffnen). Dieselbe Wiedergabe wie die Karte:
+  Verlauf, Balken, Zellraster und Kennzahlen zeigen den Tag; „Letzte 24 h“ bzw. „Live“ beendet sie.
+- Karte außerhalb des Fensters unverändert (Markup live und mit gewähltem Tag gegen 0.23.0 verglichen); am Handy
+  bricht die Leiste um.
+- 12 Sprachen; Doku DE/EN, READMEs, Bilder 02 und 05.
+
 ## Akku-Steuerung prüft den Wechselrichter · Akku-Energie überall vom Wechselrichter · Akku-Zellen 0.23.0 · Akku-Bilanz 0.2.0 · Paket 1.15.0
 - **Blueprint Akku-Steuerung mit Prüfung:** Am 01.12.2026 brach beim Zurückstellen auf `auto` die Modbus-Verbindung
   kurz ab („ModbusConnectionError“). Die Automation brach ab, der Akku-Modus stand auf „Automatik“, der

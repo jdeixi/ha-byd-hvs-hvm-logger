@@ -311,6 +311,10 @@ Ein Modul antippen öffnet die Detailansicht:
 - oben die Kennzahlen des Moduls, darunter große Zellbalken mit Spannungsachse. „SOC geschätzt“ hat nur in Ruhe einen
   Wert; sonst steht dort gekürzt der Grund (ganzer Text beim Überfahren).
 - **Verlauf 24 h:** Band aller Zellen (grau), beobachtete bzw. schwächste Zelle (rot), Median, Ladestand (Fläche)
+- **Tag-Leiste** über dem Verlauf (ab Akku-Zellen 0.24.0): „Letzte 24 h“ (live), Heute, Gestern, die Tage davor und 📅
+  (Kalender aller Tage im Archiv) – wie bei „Tag abspielen“, nur direkt im Fenster. Ein Tag zeigt Verlauf, Balken und
+  Kennzahlen dieses Tages, ‹ › blättert, ▶ spielt ihn ab. „Letzte 24 h“ oder „Live“ kehrt zurück. Es ist dieselbe
+  Wiedergabe wie in der Karte: nach dem Schließen zeigt die Karte den gewählten Tag weiter.
 - **Schieber** oder in den Verlauf tippen = Zeitpunkt wählen; Balken, Raster und Kennzahlen folgen. „Jetzt“ springt
   zurück.
 - Eine **Zelle antippen** hebt sie im Verlauf hervor und zeigt Tiefst- und Höchstwert.

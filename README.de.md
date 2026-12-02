@@ -208,8 +208,8 @@ trend:
 - Schwache Zellen zeigen sich vor allem bei **leerem Akku** (Ladestand < 10 %): Dort weicht eine Zelle mit
   weniger Kapazität deutlich nach unten ab, bei vollem Akku kaum.
 - Modul antippen → Detailansicht: große Balken mit Spannungsachse, 24-h-Verlauf (Band aller Zellen,
-  schwächste/beobachtete/gewählte Zelle, Ladestand), Zeitschieber, Zellraster, Temperaturen; ‹ › und Pfeiltasten
-  wechseln das Modul. Bei mehreren Türmen bezieht sich die Detailansicht auf den Median des jeweiligen Turms.
+  schwächste/beobachtete/gewählte Zelle, Ladestand), Tag-Leiste („Letzte 24 h“, die letzten Tage, Kalender – frühere
+  Tage direkt im Fenster), Zeitschieber, Zellraster, Temperaturen; ‹ › und Pfeiltasten wechseln das Modul. Bei mehreren Türmen bezieht sich die Detailansicht auf den Median des jeweiligen Turms.
 - **Tag abspielen**: Leiste oben – Tag wählen (Heute, Vortage, Kalender) und abspielen. Karte, Kennzahlen,
   Trend-Markierung und Detailfenster zeigen dann diesen Zeitpunkt; ein Punkt im Trend öffnet seinen Tag.
   Darunter eine Tagesgrafik wie im BYD-Logger: Leistung (rot, − = Laden), Ladestand (grün) und Ausgleich (türkis) über

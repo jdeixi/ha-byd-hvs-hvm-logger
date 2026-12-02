@@ -210,7 +210,8 @@ trend:
 - Weak cells show up mainly with an **empty battery** (SOC < 10 %): there a cell with less capacity deviates clearly
   downwards, with a full battery hardly at all.
 - Tap a module → detail view: large bars with a voltage axis, 24 h history (band of all cells, weakest/watched/selected
-  cell, SOC), time slider, cell grid, temperatures; ‹ › and the arrow keys switch modules. With several towers the
+  cell, SOC), day bar ("Last 24 h", the last days, calendar – earlier days right in the window), time slider, cell grid,
+  temperatures; ‹ › and the arrow keys switch modules. With several towers the
   detail view refers to the median of the respective tower.
 - **Play back a day:** bar at the top – choose a day (today, previous days, calendar) and play it back. Card, key
   figures, trend marker and detail window then show that moment; a point in the trend opens its day. Below it a day

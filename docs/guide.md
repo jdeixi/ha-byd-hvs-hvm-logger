@@ -307,6 +307,10 @@ Tap a module to open the detail view:
 - the module's key figures at the top, below them large cell bars with a voltage axis. "Estimated SOC" only shows a
   value at rest; otherwise it shows the reason, shortened (full text on hover).
 - **History 24 h:** band of all cells (grey), watched or weakest cell (red), median, SOC (area)
+- **Day bar** above the history (from battery cells 0.24.0): "Last 24 h" (live), today, yesterday, the days before and
+  📅 (calendar of all days in the archive) – like "Play back a day", right in the window. A day shows history, bars and
+  key figures of that day, ‹ › flips, ▶ plays it back. "Last 24 h" or "Live" returns. It is the same playback as in the
+  card: after closing, the card keeps showing the chosen day.
 - **Slider** or tap into the history = choose a moment; bars, grid and key figures follow. "Now" jumps back.
 - **Tap a cell** to highlight it in the history and see its lowest and highest value.
 - ‹ › or the arrow keys switch modules. On a phone the view fills the screen; ✕ closes it.
