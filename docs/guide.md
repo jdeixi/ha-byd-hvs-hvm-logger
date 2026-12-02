@@ -593,7 +593,8 @@ forecast it calculates as before with the current power.
 3. If the battery is below the target, it first charges from the grid, then the inverter **holds** the level (backup
    reserve). The card shows "charging to 90 % · then holding until …" or "holding 90 % until …", the header says
    "Holding".
-4. At the set time, with **"End"**, or when a power outage is detected, the previous backup reserve is restored.
+4. At the set time, with **"End"**, or when a power outage is detected, the previous backup reserve is restored. The
+   inverter starts discharging again only after a few minutes.
 5. **In a power outage** the inverter releases the battery by itself – even without Home Assistant.
 6. If charge & hold was started from "Add a module", it also says "charging blocked (adding a module)" – then the
    inverter only releases discharging during a power outage (see [Add a module](#add-or-replace-a-module)).

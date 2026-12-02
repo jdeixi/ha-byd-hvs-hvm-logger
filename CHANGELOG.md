@@ -1,5 +1,22 @@
 # Änderungen
 
+## Akku-Steuerung: Meldung auch ohne Verbindung · Paket 1.16.1
+- **Fix im Blueprint Akku-Steuerung:** War die Verbindung zum Wechselrichter ganz weg (Integration nicht geladen,
+  Ladestand unbekannt), brach die Meldung „… beendet: Höchstdauer abgelaufen“ mit einem Vorlagenfehler ab
+  (`round got invalid input 'unknown'`). Das Zurückstellen auf „Automatik“, die Warnung „Achtung … ließ sich nicht
+  stellen“ und die Korrektur danach liefen trotzdem; es fehlte nur diese Meldung. Jetzt steht dort „Akku ? %“.
+- Testläufe an einem GEN24 10.0 mit HVS (02.12.2026): Laden bis Ziel (40 % genau getroffen, nach 3 s `auto`),
+  Höchstdauer (30 min), Leistung im laufenden Laden ändern (≤ 25 s), von Hand beenden (4 s), fronius_modbus 4 Minuten
+  deaktiviert (Warnung nach 2½ min, Korrektur bei der nächsten Prüfung), Laden & Halten (laden, halten, Ende zur
+  Uhrzeit, vorzeitig aus). Dabei aufgefallen:
+  - Nach dem Zurückschreiben der Notstromreserve entlädt der Wechselrichter erst nach ein paar Minuten wieder (im Test
+    ~3 min, langsam steigend) – kein Fehler, steht jetzt in der Doku.
+  - Das Schreiben der Notstromreserve über den Web-Zugang kann Modbus kurz stören. Am Ende des Ladens bei
+    Laden & Halten hing das Zurückstellen auf `auto` dadurch 70 s (der Akku lud 0,5 % weiter); die Wiederholung aus
+    1.15.0 fängt das ab.
+- `dev/akku-steuerung/test_blueprint.py`: neuer Ablauf „Integration weg beim Ablauf der Höchstdauer“ (13 Abläufe);
+  der Vorlagenfehler bricht jetzt wie in Home Assistant den Lauf ab.
+
 ## Tag-Leiste im Modul-Fenster · Akku-Zellen 0.24.0 · Paket 1.16.0
 - Neu: **Tag-Leiste im Modul-Fenster** über dem Verlauf – „Letzte 24 h“ (live), Heute, Gestern, die Tage davor (Punkt =
   Spreizung laut Tagesarchiv) und 📅 Kalender; bei einem gewählten Tag ‹ ▶ ›. Bisher ging ein früherer Tag nur über die

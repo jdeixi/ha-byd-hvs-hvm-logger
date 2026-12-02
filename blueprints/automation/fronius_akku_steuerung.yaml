@@ -374,7 +374,7 @@ actions:
           - variables:
               anlass: ende
               title: Akku-Steuerung beendet
-              message: "{{ war }} beendet: {{ grund }}. Akku {{ states(soc_entity) | round(0) }} %, zurück auf Automatik."
+              message: "{{ war }} beendet: {{ grund }}. Akku {{ states(soc_entity) | round(0, default='?') }} %, zurück auf Automatik."
           - choose: []
             default: !input notify_actions
   # Abgleich: Speicher-Steuermodus passend zum Akku-Modus setzen – mit Kontrolle und Wiederholung.

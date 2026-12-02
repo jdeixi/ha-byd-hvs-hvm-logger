@@ -37,6 +37,8 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
   Kalibrierhilfe) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
   „korrigiert“ bzw. „Achtung … ließ sich nicht stellen“ (bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch
   jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %.
+  Auch das Schreiben der Notstromreserve (Laden & Halten, Web-Zugang) kann Modbus kurz stören: Im Test hing das
+  Zurückstellen auf `auto` am Ende des Ladens danach 70 s – die Wiederholung fängt das ab.
 - **Sperre (optional):** Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen aller anderen Benutzer zurück –
   an den Helfern und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung – und meldet das.
   Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
@@ -74,7 +76,8 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   einspeist): Ein laufendes „Laden aus Netz“ wird beendet und
   die gemerkte Notstromreserve zurückgeschrieben. Gelingt das nicht (Wechselrichter nicht erreichbar), versucht es
   die Automation alle 15 Minuten und nach jedem Neustart erneut; die Karte zeigt so lange
-  „Notstromreserve steht noch auf … %“.
+  „Notstromreserve steht noch auf … %“. Danach entlädt der Wechselrichter erst nach ein paar Minuten wieder (im Test
+  an einem GEN24 10.0 ~3 min, langsam steigend).
 - „Halten bis“ wird auf höchstens 3 Tage begrenzt (einstellbar 1–14).
 - Warum nicht „Entladen sperren“ (`block_discharging`): Wie sich die Modbus-Speichersteuerung im Notstrombetrieb
   verhält, steht nicht in der Fronius-Anleitung, und bei einem Ausfall von Home Assistant bliebe die Sperre stehen.

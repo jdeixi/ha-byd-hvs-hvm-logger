@@ -603,7 +603,7 @@ rechnet sie wie bisher mit der jetzigen Leistung.
    (Notstromreserve). Die Karte zeigt „lädt auf 90 % · hält danach bis …“ bzw. „hält 90 % bis …“, oben steht
    „Halten“.
 4. Zur eingestellten Zeit, mit **„Beenden“** oder bei einem erkannten Stromausfall wird die alte Notstromreserve
-   wiederhergestellt.
+   wiederhergestellt. Der Wechselrichter entlädt danach erst nach ein paar Minuten wieder.
 5. **Bei Stromausfall** gibt der Wechselrichter den Akku selbst frei – auch ohne Home Assistant.
 6. Wurde Laden & Halten aus „Modul nachrüsten“ gestartet, steht zusätzlich „Laden gesperrt (Modul nachrüsten)“ da –
    dann gibt der Wechselrichter bei Stromausfall nur das Entladen frei (siehe
