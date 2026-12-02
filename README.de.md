@@ -567,7 +567,9 @@ Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französ
 - Log-Importer und Tagesarchiv mit mehreren Türmen: mit künstlich erzeugten Logs bzw. einer künstlichen
   HA-Datenbank getestet, nicht mit echten.
 - Fronius-Teil: an einem Symo GEN24 10.0 Plus mit fronius_modbus entwickelt; Entladen ins Netz nimmt der
-  Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur).
+  Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur). Die Blueprints Akku-Steuerung und
+  Laden & Halten lassen sich ohne Wechselrichter durchspielen: `dev/akku-steuerung/test_blueprint.py` und
+  `test_laden_halten.py` (Python 3 mit jinja2 und pyyaml), auch mit Modbus-Ausfällen.
 - LVS: sollte funktionieren, ungetestet.
 - `sensor.byd_power` ist bei byd_hvs beim Entladen positiv und beim Laden negativ (an einer HVS geprüft);
   für andere Leistungssensoren `power_positive: charge` setzen.

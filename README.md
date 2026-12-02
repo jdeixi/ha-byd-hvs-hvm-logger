@@ -565,7 +565,9 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
 - Log importer and daily archive with several towers: tested with artificially generated logs and an artificial HA
   database, not with real ones.
 - Fronius part: developed on a Symo GEN24 10.0 Plus with fronius_modbus; that inverter does not accept discharging to
-  the grid (setting in the inverter/installer).
+  the grid (setting in the inverter/installer). The blueprints for battery control and charge & hold can be run
+  without an inverter: `dev/akku-steuerung/test_blueprint.py` and `test_laden_halten.py` (Python 3 with jinja2 and
+  pyyaml) play through their sequences, including Modbus outages.
 - LVS: should work, untested.
 - `sensor.byd_power` of byd_hvs is positive when discharging and negative when charging (checked on an HVS); for other
   power sensors set `power_positive: charge`.

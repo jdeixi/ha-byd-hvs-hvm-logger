@@ -1,0 +1,482 @@
+"""Ablauf-Test für blueprints/automation/fronius_akku_steuerung.yaml (ohne Home Assistant).
+
+Führt die Automation in einer kleinen Nachbildung aus: Zustände, Auslöser (Zustand, Vorlage, Uhrzeit, alle 5 min,
+Start), Modus „queued“, Wartezeiten und Pausen in Sekunden-Schritten. Der Wechselrichter übernimmt einen Steuermodus
+sofort – außer in Fehler-Fenstern: dann wirft das Setzen einen Fehler („Writing to the inverter failed:
+ModbusConnectionError“, wie am 01.12.2026 um 22:25) oder die Entität ist „unavailable“. Der Ladestand folgt grob dem
+Steuermodus (Laden aus Netz +2,5 kW, sonst Hauslast 400 W).
+
+Aufruf (im Repository): python3 dev/akku-steuerung/test_blueprint.py   (braucht jinja2 und pyyaml)
+"""
+import ast
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import jinja2
+import yaml
+
+BP = os.environ.get("BP") or os.path.join(os.path.dirname(__file__), "../../blueprints/automation/fronius_akku_steuerung.yaml")
+
+
+class L(yaml.SafeLoader):
+    pass
+
+
+L.add_constructor("!input", lambda l, n: {"__input__": l.construct_scalar(n)})
+D = yaml.load(open(BP, encoding="utf-8"), Loader=L)
+env = jinja2.Environment(extensions=["jinja2.ext.loopcontrols"])
+
+
+def flt(v, d="__x"):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        if d == "__x":
+            raise
+        return d
+
+
+env.filters["float"] = flt
+env.filters["int"] = lambda v, d=0: int(flt(v, d))
+def rnd(v, p=0, method="common", default="__x"):  # wie HA (forgiving_round): ohne default Fehler bei Nicht-Zahl
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        if default == "__x":
+            raise ValueError(f"round got invalid input '{v}' but no default was specified")
+        return default
+    return round(x, int(p)) if int(p) else int(round(x))
+
+
+env.filters["round"] = rnd
+
+ADMIN, GAST = "admin-id", "gast-id"
+INPUTS = dict(mode_entity="input_select.akku_modus", power_entity="input_number.akku_ladeleistung", target_entity="input_number.akku_ziel",
+              duration_entity="input_number.akku_dauer", end_entity="input_datetime.akku_ende", soc_entity="sensor.soc",
+              storage_mode_entity="select.steuermodus", grid_charge_entity="number.netz_laden", grid_discharge_entity="number.netz_entladen",
+              option_auto="auto", option_charge="charge_from_grid", option_discharge="discharge_to_grid",
+              auto_actions=[{"action": "script.reset_charging"}], allowed_users=ADMIN,
+              notify_actions=[{"action": "notify.handy", "data": {"title": "{{ title }}", "message": "{{ message }}", "anlass": "{{ anlass }}"}}])
+
+
+def resolve(x):
+    if isinstance(x, dict) and "__input__" in x:
+        return INPUTS[x["__input__"]]
+    if isinstance(x, dict):
+        return {k: resolve(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [resolve(v) for v in x]
+    return x
+
+
+BLUE = resolve({k: v for k, v in D.items() if k != "blueprint"})
+
+
+def native(r):
+    r = r.strip()
+    try:
+        return ast.literal_eval(r)
+    except Exception:
+        return {"True": True, "False": False, "None": None, "true": True, "false": False}.get(r, r)
+
+
+class St(SimpleNamespace):
+    pass
+
+
+class Sim:
+    def __init__(self, t0, soc=10.0, fail=(), unavail=(), extern=(), user_events=(), drop_template=(), gone=()):
+        self.now = t0
+        self.soc = soc
+        self.fail, self.unavail, self.extern, self.user_events, self.drop_template = list(fail), list(unavail), list(extern), list(user_events), list(drop_template)
+        # gone: ganze Integration weg (wie fronius_modbus deaktiviert, Test D 02.12.2026) – Steuermodus, Netz-Laden und
+        # Ladestand gibt es nicht („unknown“), Schreiben läuft ins Leere (HA meldet keinen Fehler)
+        self.gone = list(gone)
+        self.st, self.attrs, self.changed, self.ctx = {}, {}, {}, {}
+        for e, v in {"input_select.akku_modus": "Automatik", "input_number.akku_ladeleistung": "2500", "input_number.akku_ziel": "25",
+                     "input_number.akku_dauer": "6", "input_datetime.akku_ende": "2026-11-30 01:00:00", "select.steuermodus": "auto",
+                     "number.netz_laden": "0", "number.netz_entladen": "0"}.items():
+            self.set(e, v, None, init=True)
+        self.attrs["input_datetime.akku_ende"] = {"timestamp": (t0 - timedelta(days=2)).timestamp()}
+        self.update_soc()
+        self.queue, self.cur = [], None
+        self.notes, self.logs, self.writes, self.errors, self.scripts = [], [], [], [], []
+        self.tpl_prev = {i: False for i in range(len(self.tpl_triggers()))}
+        self.peak = soc
+
+    # ---- Zustände ----
+    def set(self, e, v, user, init=False):
+        old = self.st.get(e)
+        self.st[e] = str(v)
+        if init or old != str(v):
+            self.changed[e] = self.now
+            self.ctx[e] = user
+        if not init and old != str(v):
+            self.on_state(e, old, str(v), user)
+
+    def obj(self, e):
+        if e not in self.st:
+            return None
+        return St(entity_id=e, state=self.st[e], name=e, last_changed=self.changed[e], attributes=self.attrs.get(e, {}),
+                  context=St(user_id=self.ctx.get(e), parent_id=None))
+
+    def is_gone(self):
+        return any(a <= self.now < b for a, b in getattr(self, "gone", []))
+
+    def update_soc(self):
+        self.st["sensor.soc"] = "unknown" if self.is_gone() else f"{self.soc:.1f}"
+
+    def g(self, extra=None):
+        sim = self
+
+        class States:
+            def __call__(self, e):
+                return sim.st.get(e, "unknown")
+
+            def __getitem__(self, e):
+                return sim.obj(e)
+
+            def __getattr__(self, dom):
+                if dom == "person":
+                    return [St(name="Admin", attributes={"user_id": ADMIN}), St(name="Gast", attributes={"user_id": GAST})]
+                return []
+
+        g = dict(states=States(), is_state=lambda e, v: self.st.get(e) == v, state_attr=lambda e, a: self.attrs.get(e, {}).get(a),
+                 now=lambda: self.now, timedelta=timedelta, none=None)
+        if extra:
+            g.update(extra)
+        return g
+
+    def render(self, t, ctx):
+        if isinstance(t, str) and ("{{" in t or "{%" in t):
+            return native(env.from_string(t).render(**ctx))
+        return t
+
+    # ---- Auslöser ----
+    def tpl_triggers(self):
+        return [t for t in BLUE["triggers"] if t["trigger"] == "template"]
+
+    def on_state(self, e, old, new, user):
+        trg = SimpleNamespace(entity_id=e, from_state=St(state=old), to_state=St(state=new, name=e, context=St(user_id=user)))
+        for t in BLUE["triggers"]:
+            if t["trigger"] != "state":
+                continue
+            ids = t["entity_id"] if isinstance(t["entity_id"], list) else [t["entity_id"]]
+            if e in ids:
+                self.queue.append({"id": t["id"], "entity_id": e, "from_state": trg.from_state, "to_state": trg.to_state})
+
+    def check_triggers(self, prev_now):
+        for i, t in enumerate(self.tpl_triggers()):
+            v = self.render(t["value_template"], self.base_ctx({})) is True
+            if v and not self.tpl_prev[i] and not any(a <= self.now < b for a, b in self.drop_template):
+                self.queue.append({"id": t["id"]})
+            self.tpl_prev[i] = v
+        ts = self.attrs.get("input_datetime.akku_ende", {}).get("timestamp")
+        if ts and prev_now.timestamp() < ts <= self.now.timestamp():
+            self.queue.append({"id": "ende"})
+        if self.now.second == 0 and self.now.minute % 5 == 0:
+            self.queue.append({"id": "pruefung"})
+
+    def base_ctx(self, trig):
+        ctx = self.g({"trigger": trig})
+        for k, v in BLUE["variables"].items():
+            ctx[k] = self.render(v, ctx) if isinstance(v, str) else v
+        return ctx
+
+    # ---- Ablauf ----
+    def run(self, trig):
+        ctx = self.base_ctx(trig)
+        yield from self.seq(BLUE["actions"], ctx)
+
+    def cond(self, c, ctx):
+        k = c["condition"]
+        if k == "template":
+            return self.render(c["value_template"], ctx) is True
+        if k == "trigger":
+            return ctx["trigger"]["id"] in (c["id"] if isinstance(c["id"], list) else [c["id"]])
+        if k == "state":
+            return self.st.get(c["entity_id"]) == c["state"]
+        if k == "not":
+            return not all(self.cond(x, ctx) for x in c["conditions"])
+        raise AssertionError("Bedingung " + k)
+
+    def seq(self, seq, ctx):
+        for step in seq:
+            if "choose" in step:
+                for opt in step["choose"]:
+                    if all(self.cond(c, ctx) for c in opt["conditions"]):
+                        yield from self.seq(opt["sequence"], ctx)
+                        break
+                else:
+                    if step.get("default"):
+                        yield from self.seq(step["default"], ctx)
+            elif "if" in step:
+                if all(self.cond(c, ctx) for c in step["if"]):
+                    yield from self.seq(step["then"], ctx)
+                elif step.get("else"):
+                    yield from self.seq(step["else"], ctx)
+            elif "repeat" in step:
+                i = 0
+                while True:
+                    i += 1
+                    ctx["repeat"] = {"index": i}
+                    yield from self.seq(step["repeat"]["sequence"], ctx)
+                    if all(self.cond(c, ctx) for c in step["repeat"]["until"]):
+                        break
+                    assert i < 50, "Endlosschleife"
+            elif "variables" in step:
+                for k, t in step["variables"].items():
+                    ctx[k] = self.render(t, ctx)
+            elif "delay" in step:
+                s = int(float(self.render(step["delay"]["seconds"], ctx)))
+                for _ in range(s):
+                    yield 1
+            elif "wait_template" in step:
+                h, m, s = (int(x) for x in step["timeout"].split(":"))
+                for _ in range(h * 3600 + m * 60 + s):
+                    if self.render(step["wait_template"], ctx) is True:
+                        break
+                    yield 1
+            elif "action" in step:
+                try:
+                    self.action(step, ctx)
+                except RuntimeError as e:
+                    if not step.get("continue_on_error"):
+                        self.errors.append((self.now, str(e)))
+                        return
+            else:
+                raise AssertionError("unbekannter Schritt " + str(step))
+
+    def broken(self):
+        return any(a <= self.now < b for a, b in self.fail + self.unavail)
+
+    def action(self, step, ctx):
+        a = step["action"]
+        data = {k: self.render(v, ctx) for k, v in (step.get("data") or {}).items()}
+        ent = self.render((step.get("target") or {}).get("entity_id"), ctx)
+        if self.is_gone() and (a.startswith("select.") or (a == "number.set_value" and ent.startswith("number.netz"))):
+            return  # Entität gibt es gerade nicht – HA führt nichts aus
+        if a == "select.select_option":
+            if self.broken():
+                raise RuntimeError("Writing to the inverter failed: ModbusConnectionError")
+            self.writes.append((self.now, data["option"]))
+            self.set(ent, data["option"], None)
+        elif a == "number.set_value":
+            if ent.startswith("number.netz") and self.broken():
+                raise RuntimeError("Writing to the inverter failed: ModbusConnectionError")
+            self.set(ent, data["value"], None)
+        elif a == "input_select.select_option" or a == "input_number.set_value":
+            self.set(ent, data.get("option", data.get("value")), None)
+        elif a == "input_datetime.set_datetime":
+            ts = float(data["timestamp"])
+            self.attrs[ent] = {"timestamp": ts}
+            self.set(ent, datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), None)
+        elif a == "logbook.log":
+            assert data.get("name") and data.get("message")
+            self.logs.append((self.now, data["message"]))
+        elif a.startswith("notify.") or a == "persistent_notification.create":
+            self.notes.append((self.now, data.get("anlass"), data.get("message")))
+        elif a.startswith("script."):
+            if self.broken():
+                raise RuntimeError("Modbus Error: Not connected")
+            self.scripts.append(self.now)
+        else:
+            raise AssertionError("unbekannte Aktion " + a)
+
+    def physik(self):
+        mode = self.st["select.steuermodus"]
+        if mode in ("unavailable", "unknown"):
+            mode = self._held  # der Wechselrichter arbeitet weiter, HA sieht ihn nur nicht
+        if mode == "charge_from_grid":
+            n = self.st["number.netz_laden"]
+            self.soc = min(100, self.soc + float(self._held_n if n == "unknown" else n) / 3600 / 128)
+        elif mode == "auto":
+            self.soc = max(5, self.soc - 400 / 3600 / 128)
+        self.peak = max(self.peak, self.soc)
+        self.update_soc()
+
+    def step(self):
+        prev = self.now
+        self.now += timedelta(seconds=1)
+        self.physik()
+        # Wechselrichter-Entität nicht verfügbar? (danach meldet sie wieder ihren letzten echten Zustand)
+        un = any(a <= self.now < b for a, b in self.unavail)
+        if un and self.st["select.steuermodus"] != "unavailable":
+            self._held = self.st["select.steuermodus"]
+            self.set("select.steuermodus", "unavailable", None)
+        elif not un and self.st["select.steuermodus"] == "unavailable":
+            self.set("select.steuermodus", self._held, None)
+        weg = self.is_gone()
+        if weg and self.st["select.steuermodus"] != "unknown":
+            self._held, self._held_n = self.st["select.steuermodus"], self.st["number.netz_laden"]
+            self.set("select.steuermodus", "unknown", None)
+            self.set("number.netz_laden", "unknown", None)
+        elif not weg and self.st["select.steuermodus"] == "unknown":
+            self.set("select.steuermodus", self._held, None)
+            self.set("number.netz_laden", self._held_n, None)
+        for t, e, v, u in [x for x in self.extern if x[0] == self.now]:
+            self.set(e, v, u)
+        for t, e, v, u in [x for x in self.user_events if x[0] == self.now]:
+            self.set(e, v, u)
+        self.check_triggers(prev)
+        # Modus „queued“: ein Lauf nach dem anderen
+        while True:
+            if self.cur is None:
+                if not self.queue:
+                    return
+                assert len(self.queue) <= 10, "mehr als max: 10 Läufe in der Schlange"
+                self.cur = self.run(self.queue.pop(0))
+            try:
+                next(self.cur)
+                return  # Lauf wartet 1 s
+            except StopIteration:
+                self.cur = None
+            except Exception as e:  # z. B. Vorlagenfehler: HA bricht den Lauf ab
+                self.errors.append((self.now, f"{type(e).__name__}: {e}"))
+                self.cur = None
+
+
+T0 = datetime(2026, 12, 1, 21, 30, tzinfo=timezone.utc)
+
+
+def at(m, s=0):
+    return T0 + timedelta(minutes=m, seconds=s)
+
+
+def simulate(name, minutes, check, **kw):
+    sim = Sim(T0, **kw)
+    sim.queue.append({"id": "start"})
+    for _ in range(minutes * 60):
+        sim.step()
+    ok, msg = check(sim)
+    w = [f"{t:%H:%M:%S} {o}" for t, o in sim.writes]
+    print(f"{'ok ' if ok else 'FEHLER'} {name}: {msg}")
+    if not ok or "-v" in sys.argv:
+        print("   Schreibvorgänge:", w)
+        print("   Meldungen:", [(f"{t:%H:%M:%S}", a, m) for t, a, m in sim.notes])
+        print("   Abbrüche:", sim.errors, " Skript:", [f"{t:%H:%M:%S}" for t in sim.scripts])
+    return ok
+
+
+START = [(at(1), "input_select.akku_modus", "Laden aus Netz", ADMIN)]
+ZIEL_T = None
+
+
+def ziel_zeit(sim):
+    for t, o in sim.writes:
+        if o == "charge_from_grid":
+            return t
+    return None
+
+
+def fehlerfrei(sim):
+    return not [n for n in sim.notes if n[1] in ("fehler", "korrektur")] and not sim.errors
+
+
+results = []
+# 1) Normaler Ablauf: 10 % → Ziel 25 %, danach Automatik
+results.append(simulate("normal", 60, lambda s: (s.st["select.steuermodus"] == "auto" and s.st["input_select.akku_modus"] == "Automatik"
+                                                and s.peak < 25.6 and fehlerfrei(s) and len(s.scripts) == 1 and s.st["number.netz_laden"] == "2500",
+                                                f"Spitze {s.peak:.1f} %, Steuermodus {s.st['select.steuermodus']}, Skript {len(s.scripts)}×"), user_events=START))
+
+# Zeitpunkt, zu dem 25 % erreicht werden (aus Lauf 1): 10 → 25 % mit 2,5 kW ≈ 15 × 128 Wh / 2500 W ≈ 46 min
+probe = Sim(T0, user_events=START)
+probe.queue.append({"id": "start"})
+for _ in range(3600):
+    probe.step()
+    if probe.st["input_select.akku_modus"] == "Automatik" and probe.now > at(2):
+        break
+TZ = probe.now
+print(f"   (Ziel erreicht um {TZ:%H:%M:%S})")
+
+# 2) Wie am 01.12.: genau beim Zurückstellen bricht Modbus kurz weg (5 s)
+results.append(simulate("Aussetzer 5 s beim Zurückstellen", 90, lambda s: (s.st["select.steuermodus"] == "auto" and s.peak < 25.6 and fehlerfrei(s) and len(s.scripts) == 1,
+                                                f"Spitze {s.peak:.1f} %, Versuche auf auto: {sum(1 for t, o in s.writes if o == 'auto')}"),
+                        user_events=START, fail=[(TZ - timedelta(seconds=1), TZ + timedelta(seconds=5))]))
+
+# 3) Längerer Ausfall (8 min): Warnung, dann Korrektur durch die Prüfung
+def c3(s):
+    f = [n for n in s.notes if n[1] == "fehler"]
+    k = [n for n in s.notes if n[1] == "korrektur"]
+    fix = [t for t, o in s.writes if o == "auto"]
+    return (s.st["select.steuermodus"] == "auto" and len(f) >= 1 and len(k) == 1 and fix and fix[0] <= TZ + timedelta(minutes=13) and len(s.scripts) == 1,
+            f"{len(f)} Warnung(en), Korrektur um {fix[0]:%H:%M:%S}, Spitze {s.peak:.1f} %" if fix else "nie auf auto")
+results.append(simulate("Ausfall 8 min beim Zurückstellen", 90, c3, user_events=START, fail=[(TZ - timedelta(seconds=1), TZ + timedelta(minutes=8))]))
+
+# 4) Entität 10 min „unavailable“, kommt mit charge_from_grid zurück
+results.append(simulate("Wechselrichter 10 min nicht verfügbar", 90, lambda s: (s.st["select.steuermodus"] == "auto" and [n for n in s.notes if n[1] == "korrektur"],
+                                                f"Ende {s.st['select.steuermodus']}, Spitze {s.peak:.1f} %"),
+                        user_events=START, unavail=[(TZ - timedelta(seconds=1), TZ + timedelta(minutes=10))]))
+
+# 5) Hängt ohne erkennbaren Anlass (Automatik, Steuermodus springt auf charge_from_grid) → spätestens nach 5 min zurück
+def c5(s):
+    fix = [t for t, o in s.writes if o == "auto" and t > at(17)]
+    return (bool(fix) and fix[0] - at(17) <= timedelta(minutes=5, seconds=15) and s.st["select.steuermodus"] == "auto",
+            f"zurück nach {(fix[0] - at(17)).seconds} s" if fix else "nie zurück")
+results.append(simulate("extern hängengeblieben", 40, c5, soc=50, extern=[(at(17), "select.steuermodus", "charge_from_grid", None)]))
+
+# 6) andere Steuermodi (Ladesperre, Lade-Bremse, Kalibrierhilfe) bleiben unberührt
+results.append(simulate("andere Modi unberührt", 60, lambda s: (not s.writes and s.st["select.steuermodus"] == "discharge_limit", f"{len(s.writes)} Schreibvorgänge"),
+                        soc=50, extern=[(at(3), "select.steuermodus", "block_charging", None), (at(20), "select.steuermodus", "pv_charge_limit", None),
+                                        (at(35), "select.steuermodus", "discharge_limit", None)]))
+
+# 7) Start-Fehler: Laden aus Netz lässt sich 6 min nicht setzen → Warnung, danach setzt die Prüfung charge_from_grid
+def c7(s):
+    f = [n for n in s.notes if n[1] == "fehler"]
+    k = [n for n in s.notes if n[1] == "korrektur"]
+    return (len(f) >= 1 and len(k) == 1 and s.st["number.netz_laden"] == "2500" and s.st["select.steuermodus"] == "auto" and s.peak >= 24.9,
+            f"{len(f)} Warnung(en), Korrektur {k[0][0]:%H:%M:%S}" if k else "keine Korrektur")
+results.append(simulate("Start lässt sich 6 min nicht setzen", 100, c7, user_events=START, fail=[(at(1), at(7))]))
+
+# 8) Sperre: Gast stellt „Laden aus Netz“ → zurück auf Automatik, nie charge_from_grid
+results.append(simulate("Sperre (Gast)", 20, lambda s: (not [o for t, o in s.writes if o == "charge_from_grid"] and s.st["input_select.akku_modus"] == "Automatik"
+                                                       and [n for n in s.notes if n[1] == "sperre"], f"Schreibvorgänge {[o for t, o in s.writes]}"),
+                        user_events=[(at(1), "input_select.akku_modus", "Laden aus Netz", GAST)]))
+
+# 9) Höchstdauer: 0,5 h bei Ziel 100 %
+results.append(simulate("Höchstdauer", 50, lambda s: (s.st["select.steuermodus"] == "auto" and [n for n in s.notes if n[1] == "ende" and "Höchstdauer" in n[2]] and fehlerfrei(s),
+                                                     f"Ende {s.st['select.steuermodus']}, Ladestand {s.soc:.1f} %"),
+                        user_events=[(at(0, 30), "input_number.akku_dauer", "0.5", ADMIN), (at(0, 40), "input_number.akku_ziel", "100", ADMIN)] + START))
+
+# 10) Ziel-Auslöser verpasst (z. B. Neustart im falschen Moment) → die Prüfung beendet trotzdem
+def c10(s):
+    e = [n for n in s.notes if n[1] == "ende"]
+    return (s.st["select.steuermodus"] == "auto" and e and "Ziel" in e[0][2] and s.peak < 28, f"Spitze {s.peak:.1f} %, Meldung {e[0][2] if e else '–'}")
+results.append(simulate("Ziel-Auslöser verpasst", 90, c10, user_events=START, drop_template=[(at(2), at(90))]))
+
+# 11) Neustart mit hängendem Modus (wie heute früh): Automatik + charge_from_grid → sofort korrigiert
+def c11(s):
+    fix = [t for t, o in s.writes if o == "auto"]
+    return (bool(fix) and fix[0] < T0 + timedelta(seconds=30) and [n for n in s.notes if n[1] == "korrektur"], f"zurück um {fix[0]:%H:%M:%S}" if fix else "nie")
+sim11 = dict(soc=98)
+s11 = Sim(T0, **sim11)
+s11.st["select.steuermodus"] = "charge_from_grid"
+s11.changed["input_select.akku_modus"] = T0 - timedelta(hours=8)
+s11.queue.append({"id": "start"})
+for _ in range(600):
+    s11.step()
+ok, msg = c11(s11)
+print(f"{'ok ' if ok else 'FEHLER'} Neustart mit hängendem Modus: {msg}")
+results.append(ok)
+
+# 12) Prüfung direkt nach einem Wechsel greift nicht ein (Akku-Modus seit < 2 min)
+results.append(simulate("Prüfung kurz nach Wechsel", 10, lambda s: (not [n for n in s.notes if n[1] in ("korrektur", "fehler")], f"Meldungen {s.notes}"),
+                        user_events=[(at(4, 50), "input_select.akku_modus", "Laden aus Netz", ADMIN)]))
+
+# 13) Wie Test D am 02.12.2026: fronius_modbus ganz weg (Ladestand unbekannt), genau dann läuft die Höchstdauer ab.
+#     Erwartet: Lauf bricht nicht ab, Meldung „beendet“ trotzdem, Warnung, nach der Rückkehr Korrektur.
+def c13(s):
+    e = [n for n in s.notes if n[1] == "ende"]
+    f = [n for n in s.notes if n[1] == "fehler"]
+    k = [n for n in s.notes if n[1] == "korrektur"]
+    ok = (not s.errors and e and "Höchstdauer" in e[0][2] and f and len(k) == 1 and s.st["select.steuermodus"] == "auto"
+          and s.st["input_select.akku_modus"] == "Automatik" and len(s.scripts) == 1)
+    return ok, f"Abbrüche {len(s.errors)}, Ende-Meldung „{e[0][2] if e else '–'}“, {len(f)} Warnung(en), Korrektur {len(k)}×"
+results.append(simulate("Integration weg beim Ablauf der Höchstdauer", 50, c13,
+                        user_events=[(at(0, 30), "input_number.akku_dauer", "0.5", ADMIN), (at(0, 40), "input_number.akku_ziel", "100", ADMIN)] + START,
+                        gone=[(at(30, 30), at(34, 30))]))
+
+print(f"\n{sum(1 for r in results if r)}/{len(results)} Szenarien ok")
+sys.exit(0 if all(results) else 1)

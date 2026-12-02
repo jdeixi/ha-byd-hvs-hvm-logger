@@ -40,6 +40,9 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
   Auch das Schreiben der Notstromreserve (Laden & Halten, Web-Zugang) stört Modbus kurz: Am 01.12. schlug so das
   Zurückstellen auf `auto` fehl, im Test am 02.12. hing es 70 s. Laden & Halten wartet deshalb ab Paket 1.16.2, bis
   der Steuermodus passt (siehe dort).
+  Ohne Wechselrichter durchspielen lassen sich beide Blueprints mit `dev/akku-steuerung/test_blueprint.py`
+  (Akku-Steuerung, 13 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
+  nachgebildeten Akku-Steuerung, 10 Abläufe); Python 3 mit jinja2 und pyyaml.
 - **Sperre (optional):** Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen aller anderen Benutzer zurück –
   an den Helfern und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung – und meldet das.
   Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
