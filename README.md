@@ -177,6 +177,8 @@ trend:
 | `history` | `true` | "History & report …" button in the "Battery info" window: modules and cells at the lowest SOC, balancing and usable capacity (from the daily archive) and a condition report as an HTML file; `false` = off |
 | `history_marks` | – | your own marks in "History & report", e.g. `[{ date: 2026-12-05, text: Module 1 replaced }]`; firmware updates, serial number changes and faults come from the BMS log |
 | `forced` | `{ reserve: 5 }` | mark forced recharges (the inverter recharges from the grid below its minimum state of charge): red dots in "History & report" (from the long-term statistics of battery and grid in the energy settings), red bands in the day chart; `reserve` = minimum state of charge in %; `false` = off |
+| `totals` | `energy` | key figures "in / out" and "efficiency" (and "Battery info"): `energy` = battery meters of the energy settings over the whole long-term statistics ("since …"), the BMU counters are then in "Battery info"; `bmu` = BMU counters as up to 0.22.0. Without a battery in the energy settings the BMU counters apply. The BMU measures too little current at low load (on an HVS 12.8 kWh 81.7 % instead of about 92 % efficiency) |
+| `battery` | energy settings | `{ charge, discharge }`: other statistic IDs for battery charge and discharge (as in the battery balance) |
 | `bilanz` | automatic | "Balance" button at the top right: the battery balance (section 3a) in a window; appears when that card is loaded (always with the package); `{ … }` = its options, `false` = hide |
 | `steuerung` | – | "Control" button: the battery control (section 8) with these options in a window, e.g. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
 | `bmslog` | automatic | "BMS log" button at the top right (battery event log, see 8a); appears with the companion integration as soon as `sensor.akku_letzte_kalibrierung_bms` exists; `{ sensor }` for another name, `false` = off |
@@ -217,8 +219,8 @@ trend:
   `forced`). Without the archive, playback reaches back as far as the HA history keeps
   data (usually 10 days); older days come from the daily archive (step 7, needs the companion integration).
 - **Battery info** (button at the top right): a table like the BMS view of the BYD-Logger – serial number, type, SOC,
-  SOH, voltages, current, power, Umin/Umax with cell, Uav/Udiff, temperatures, energy, efficiency, balancing, firmware,
-  status; with several towers one column per tower plus "Total". Below it the modules (up to 8 per tower) with U,
+  SOH, voltages, current, power, Umin/Umax with cell, Uav/Udiff, temperatures, energy and efficiency (from the energy
+  settings, below them per BMU), balancing, firmware, status; with several towers one column per tower plus "Total". Below it the modules (up to 8 per tower) with U,
   Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC (only where the voltage is meaningful); with several
   towers via tabs. "Copy as text" puts everything on the clipboard, e.g. for a forum.
 - **Add or replace a module** (in the "Battery info" window): shows whether the battery is in the window BYD requires
@@ -272,9 +274,10 @@ type: custom:akku-bilanz-card
   from PV × feed-in tariff), charging from the grid (× import price) and the result. Prices per day as in the PV
   statistics card (price sensors of the energy settings with the attribute `tarife`, otherwise the current price or
   fixed prices). Charging counts as grid charging when PV could not cover it in that hour.
-- **Lifetime:** at the top charged, discharged, full cycles (discharge ÷ nominal capacity) and efficiency per BMU since
-  commissioning; per month cycles, energy, efficiency (from the meters of the energy settings, corrected for the change
-  in state of charge – can differ from the BMU counter value), measured usable capacity, SoH and **forced
+- **Lifetime:** at the top charged, discharged, full cycles (discharge ÷ nominal capacity) and efficiency over the whole
+  statistics ("since …", from the battery meters of the energy settings; the BMU values follow as a note, `totals: bmu`
+  shows the BMU at the top as before); per month cycles, energy, efficiency (the same meters, corrected for the change
+  in state of charge), measured usable capacity, SoH and **forced
   recharges**: when the state of charge falls more than one point below the inverter's minimum, a GEN24 for example
   charges from the grid with ~415 W back up to it (number above the bar).
 - **Right size?** Days empty / full / both on the same day per month (both = more battery would have helped), average
@@ -291,7 +294,8 @@ type: custom:akku-bilanz-card
 | `discharge_factor` | `1` | share of the battery discharge that reaches the house – for meters on the DC side (e.g. Fronius via SunSpec) ~`0.95` |
 | `price_import` / `price_export` | energy settings | fixed prices per kWh; `price_import_entity` / `price_export_entity` = other price sensors |
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | state of charge (with long-term statistics) and health |
-| `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU counters for the lifetime values |
+| `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU counters (note in Lifetime, with `totals: bmu` the lifetime values) |
+| `totals` | `energy` | lifetime values at the top of Lifetime: `energy` = battery meters of the energy settings (or `battery`) over the whole statistics, `bmu` = BMU counters as up to 0.1.1; without battery meters the BMU |
 | `capacity_kwh` | from type × modules × towers | nominal capacity |
 | `battery` | energy settings | `{ charge, discharge }`: other statistic IDs for battery charge and discharge |
 | `archive` | automatic | `false` = do not load the measured capacity from the daily archive |
@@ -430,7 +434,8 @@ archive days are filled in automatically, up to 25 s per run.
 Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_modbus**. Instructions (German) in
 [`fronius-gen24/README.md`](fronius-gen24/README.md):
 - **Battery control** (`custom:akku-steuerung-card` + blueprint `fronius_akku_steuerung.yaml`): charge from the grid
-  with power, target SOC and maximum duration; ends by itself and switches back to automatic. Powers also in C
+  with power, target SOC and maximum duration; ends by itself and switches back to automatic – with a check, retries
+  and a test every 5 minutes that the inverter really follows. Powers also in C
   ("2.2 kW (0.17 C)", relative to the nominal capacity). Compact (`compact: true`) with chips and an "Automations"
   window; at its top the **recap**: per automation from the logbook, on how many days it intervened or would have
   intervened in "Observe" mode, and warnings – helps decide what to switch to "Active".

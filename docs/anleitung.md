@@ -31,7 +31,9 @@ Assistant im Dunkelmodus.</sub>
   Abweichung vom Median: grün normal, gelb ≥ 60 mV tiefer, rot ≥ 120 mV tiefer. So fällt eine schwächer werdende
   Zelle früh auf – am deutlichsten bei leerem Akku.
 - **Kennzahlen:** Ladestand, Leistung, Spannung, Spreizung, tiefste/höchste Zelle, Temperatur, Gesundheit,
-  Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul.
+  Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul. Rein/raus und Wirkungsgrad kommen aus den
+  Akku-Zählern der Energie-Einstellungen über die ganze Statistik („seit …“); die BMU misst bei kleiner Last zu wenig
+  Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit `totals: bmu`).
 - **Trend der schwächsten Zelle** über Wochen und Monate, **Detailansicht** je Modul mit 24-h-Verlauf,
   **Tag abspielen** wie ein Video mit Tagesgrafik, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
 - **Verlauf & Bericht:** Module beim tiefsten Ladestand über Monate, Ausgleich je Modul, **nutzbare Kapazität**
@@ -357,7 +359,8 @@ Min/Max gilt auch in der Detailansicht:
 
 Knopf **„Akku-Info“** oben rechts: alle Werte des Akkus in einer Tabelle wie die BMS-Ansicht des BYD-Loggers –
 Seriennummer, Typ, SOC, SOH, Spannung intern/Link, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen,
-Energie geladen/entladen, Wirkungsgrad, Zellen im Ausgleich, Firmware und Status. Bei mehreren Türmen gibt es je Turm
+Energie geladen/entladen und Wirkungsgrad (aus den Energie-Einstellungen, darunter dieselben Werte laut BMU, je Turm),
+Zellen im Ausgleich, Firmware und Status. Bei mehreren Türmen gibt es je Turm
 eine Spalte und „Gesamt“. Darunter die **Module** (bis 8 je Turm, bei mehreren Türmen per Reiter BMS 1 | 2 | 3) mit
 Modulspannung, Umin/Umax, Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC – das schwächste Modul ist gelb bzw. rot
 markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z. B. für einen Forumsbeitrag.
@@ -519,9 +522,10 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
 
 ![Lebenslauf](bilder/de/18-akku-lebenslauf.png)
 
-- Oben laut BMU-Zählern seit der Inbetriebnahme: geladen, entladen, **Vollzyklen** (Entladung ÷ Nennkapazität) und
-  der Wirkungsgrad. Die Monatswerte darunter kommen aus den Zählern der Energie-Einstellungen (andere Messstelle) und
-  können davon abweichen.
+- Oben über die ganze Statistik („seit …“): geladen, entladen, **Vollzyklen** (Entladung ÷ Nennkapazität) und der
+  Wirkungsgrad – aus denselben Akku-Zählern der Energie-Einstellungen wie die Monatswerte darunter und die Kacheln der
+  Akku-Zellen-Karte. Die Werte der BMU stehen als Hinweis darunter: Sie misst bei kleiner Last zu wenig Strom (an einer
+  HVS 12,8 kWh 81,7 % statt rund 92 % Wirkungsgrad). Mit `totals: bmu` stehen oben wie bisher die BMU-Zähler.
 - Je Monat: Zyklen, Energie, Wirkungsgrad, gemessene **nutzbare Kapazität** (aus dem Tagesarchiv, entnommen /
   geladen), Gesundheit (SoH) und die **Zwangsnachladungen** – die Zahl über dem Balken. Eine Zwangsnachladung: Der
   Ladestand fiel mehr als einen Punkt unter den Mindest-Ladestand des Wechselrichters, und der lud aus dem Netz bis
@@ -575,7 +579,9 @@ Warnungen, zeigt der Chip „Rückblick“ sie in Rot. Der Zeitraum folgt dem Re
 2. **„Laden aus Netz“** antippen → die Karte zeigt, was passiert („Aus dem Netz laden mit 2,0 kW bis 90 %,
    spätestens nach 4 h …“) → **Starten**.
 3. Die Automation stellt bei Erreichen des Ziels oder nach der Höchstdauer selbst auf **Automatik** zurück.
-   „Jetzt beenden“ bricht ab. Die Zeile „Wechselrichter: …“ zeigt, was der Wechselrichter wirklich tut, mit
+   Sie prüft dabei, ob der Wechselrichter den Befehl wirklich übernommen hat, wiederholt ihn notfalls und vergleicht
+   alle 5 Minuten Akku-Modus und Steuermodus – bleibt der Wechselrichter einmal hängen, stellt sie ihn zurück und
+   meldet das. „Jetzt beenden“ bricht ab. Die Zeile „Wechselrichter: …“ zeigt, was der Wechselrichter wirklich tut, mit
    geschätzter Uhrzeit („voll ~18:40“).
 
 **Reicht der Akku heute Nacht?** Beim Entladen steht in derselben Zeile, wie lange der Akku reicht. Ab Karte 0.13.1

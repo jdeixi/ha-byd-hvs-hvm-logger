@@ -175,6 +175,8 @@ trend:
 | `history` | `true` | Knopf „Verlauf & Bericht …“ im Fenster „Akku-Info“: Module und Zellen beim tiefsten Ladestand, Ausgleich und nutzbare Kapazität (aus dem Tagesarchiv) und ein Zustandsbericht als HTML-Datei; `false` = aus |
 | `history_marks` | – | eigene Markierungen in „Verlauf & Bericht“, z. B. `[{ date: 2026-12-05, text: Modul 1 getauscht }]`; Firmware-Updates, Seriennummer und Fehler kommen aus dem BMS-Log |
 | `forced` | `{ reserve: 5 }` | Zwangsnachladungen markieren (der Wechselrichter lädt unter seinem Mindest-Ladestand aus dem Netz nach): rote Punkte in „Verlauf & Bericht“ (aus der Langzeitstatistik von Akku und Netz der Energie-Einstellungen), rote Bänder in der Tagesgrafik; `reserve` = Mindest-Ladestand in %; `false` = aus |
+| `totals` | `energy` | Kacheln „rein / raus“ und „Wirkungsgrad“ (und „Akku-Info“): `energy` = Akku-Zähler der Energie-Einstellungen über die ganze Langzeitstatistik („seit …“), die BMU-Zähler stehen dann in „Akku-Info“; `bmu` = Zähler der BMU wie bis 0.22.0. Ohne Akku in den Energie-Einstellungen gelten die BMU-Zähler. Die BMU misst bei kleiner Last zu wenig Strom (an einer HVS 12,8 kWh 81,7 % statt rund 92 % Wirkungsgrad) |
+| `battery` | Energie-Einstellungen | `{ charge, discharge }`: andere Statistik-IDs für Akku-Ladung und -Entladung (wie bei der Akku-Bilanz) |
 | `bilanz` | automatisch | Knopf „Bilanz“ oben rechts: die Akku-Bilanz (Abschnitt 3a) in einem Fenster; erscheint, wenn die Karte geladen ist (im Paket immer); `{ … }` = ihre Optionen, `false` = ausblenden |
 | `steuerung` | – | Knopf „Steuerung“: die Akku-Steuerung (Abschnitt 8) mit diesen Optionen in einem Fenster, z. B. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
 | `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint mit der Begleit-Integration, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor }` für einen anderen Namen, `false` = aus |
@@ -216,8 +218,8 @@ trend:
   Ohne Archiv reicht die Wiedergabe so weit zurück, wie der HA-Verlauf Daten hält (meist 10 Tage); ältere Tage
   kommen aus dem Tagesarchiv (Schritt 7, braucht die Begleit-Integration).
 - **Akku-Info** (Knopf oben rechts): eine Tabelle wie die BMS-Ansicht des BYD-Loggers – Seriennummer, Typ, SOC, SOH,
-  Spannungen, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen, Energie, Wirkungsgrad, Ausgleich, Firmware,
-  Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
+  Spannungen, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen, Energie und Wirkungsgrad (aus den
+  Energie-Einstellungen, darunter laut BMU), Ausgleich, Firmware, Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
   Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
   per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum.
 - **Modul nachrüsten oder tauschen** (im Fenster „Akku-Info“): zeigt, ob der Akku im Fenster steht, das BYD für ein
@@ -270,9 +272,10 @@ type: custom:akku-bilanz-card
   Einspeisung (Ladung aus PV × Einspeisetarif), Ladung aus dem Netz (× Bezugspreis) und das Ergebnis. Preise je Tag
   wie bei der PV-Statistik (Preis-Sensoren der Energie-Einstellungen mit Attribut `tarife`, sonst der aktuelle Preis
   oder Festpreise). Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.
-- **Lebenslauf:** oben geladen, entladen, Vollzyklen (Entladung ÷ Nennkapazität) und Wirkungsgrad laut BMU seit der
-  Inbetriebnahme; je Monat Zyklen, Energie, Wirkungsgrad (aus den Zählern der Energie-Einstellungen, um die Änderung
-  des Ladestands bereinigt – kann vom Wert der BMU-Zähler abweichen), gemessene nutzbare Kapazität, SoH und
+- **Lebenslauf:** oben geladen, entladen, Vollzyklen (Entladung ÷ Nennkapazität) und Wirkungsgrad über die ganze
+  Statistik („seit …“, aus den Akku-Zählern der Energie-Einstellungen; die BMU-Werte stehen als Hinweis darunter,
+  `totals: bmu` zeigt oben wie bisher die BMU); je Monat Zyklen, Energie, Wirkungsgrad (dieselben Zähler, um die
+  Änderung des Ladestands bereinigt), gemessene nutzbare Kapazität, SoH und
   **Zwangsnachladungen**: Fällt der Ladestand mehr als einen Punkt unter den Mindest-Ladestand des Wechselrichters,
   lädt z. B. ein GEN24 mit ~415 W aus dem Netz bis dorthin nach (Zahl über dem Balken).
 - **Passt der Akku?** Tage leer / voll / beides am selben Tag je Monat (beides = mehr Akku hätte geholfen),
@@ -289,7 +292,8 @@ type: custom:akku-bilanz-card
 | `discharge_factor` | `1` | Anteil der Akku-Entladung, der im Haus ankommt – bei Zählern auf der Gleichstromseite (z. B. Fronius über SunSpec) ~`0.95` |
 | `price_import` / `price_export` | Energie-Einstellungen | Festpreise je kWh; `price_import_entity` / `price_export_entity` = andere Preis-Sensoren |
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | Ladestand (mit Langzeitstatistik) und Gesundheit |
-| `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU-Zähler für die Lebensdauerwerte |
+| `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU-Zähler (Hinweis im Lebenslauf, mit `totals: bmu` die Lebensdauerwerte) |
+| `totals` | `energy` | Lebensdauerwerte oben im Lebenslauf: `energy` = Akku-Zähler der Energie-Einstellungen (bzw. `battery`) über die ganze Statistik, `bmu` = BMU-Zähler wie bis 0.1.1; ohne Akku-Zähler die BMU |
 | `capacity_kwh` | aus Typ × Module × Türme | Nennkapazität |
 | `battery` | Energie-Einstellungen | `{ charge, discharge }`: andere Statistik-IDs für Akku-Ladung und -Entladung |
 | `archive` | automatisch | `false` = gemessene Kapazität nicht aus dem Tagesarchiv laden |
@@ -430,7 +434,8 @@ Archivtage rechnet es selbst nach, höchstens 25 s je Lauf.
 Nur für **Fronius Symo/Primo GEN24 Plus** mit der HACS-Integration **fronius_modbus**. Anleitung in
 [`fronius-gen24/README.md`](fronius-gen24/README.md):
 - **Akku-Steuerung** (`custom:akku-steuerung-card` + Blueprint `fronius_akku_steuerung.yaml`): Laden aus dem Netz
-  mit Leistung, Ziel-Ladestand und Höchstdauer; endet selbst und stellt auf Automatik zurück. Leistungen auch in C
+  mit Leistung, Ziel-Ladestand und Höchstdauer; endet selbst und stellt auf Automatik zurück – mit Kontrolle,
+  Wiederholung und einer Prüfung alle 5 Minuten, ob der Wechselrichter wirklich folgt. Leistungen auch in C
   („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität). Kompakt (`compact: true`) mit Chips und Fenster „Automatiken“;
   oben darin der **Rückblick**: je Automatik aus dem Logbuch, an wie vielen Tagen sie eingegriffen hat bzw. mit
   „Nur beobachten“ eingegriffen hätte, und Warnungen – hilft bei der Entscheidung, was auf „Aktiv“ soll.

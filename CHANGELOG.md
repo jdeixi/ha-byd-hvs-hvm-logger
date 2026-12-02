@@ -1,5 +1,36 @@
 # Änderungen
 
+## Akku-Steuerung prüft den Wechselrichter · Akku-Energie überall vom Wechselrichter · Akku-Zellen 0.23.0 · Akku-Bilanz 0.2.0 · Paket 1.15.0
+- **Blueprint Akku-Steuerung mit Prüfung:** Am 01.12.2026 brach beim Zurückstellen auf `auto` die Modbus-Verbindung
+  kurz ab („ModbusConnectionError“). Die Automation brach ab, der Akku-Modus stand auf „Automatik“, der
+  Wechselrichter lud aber mit `charge_from_grid` bis 100 % weiter (Ziel war 25 %) und gab danach nichts ans Haus ab.
+  Jetzt:
+  - jeder Schreibbefehl an den Steuermodus wird kontrolliert und bis zu fünfmal wiederholt (über gut 2 Minuten),
+  - alle 5 Minuten und nach einem Neustart: passt der Steuermodus zum Akku-Modus? „Automatik“ mit
+    `charge_from_grid`/`discharge_to_grid` → zurück auf `auto` (mit den eigenen Aktionen), „Laden aus Netz“/„Entladen“
+    mit `auto` → erneut setzen; Steuermodi anderer Automationen (Ladesperre, Lade-Bremse, Kalibrierhilfe) bleiben
+    unberührt; verpasste Ziele und Endzeiten werden ebenfalls beendet,
+  - Meldungen „Akku-Steuerung korrigiert“ und „Achtung … ließ sich nicht stellen“ (Variable `anlass`: `korrektur`,
+    `fehler`), bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch jedes Mal,
+  - Netz-Lade-/Entladeleistung mit `continue_on_error`.
+- Geprüft mit `dev/akku-steuerung/test_blueprint.py` (12 Abläufe, u. a. der Aussetzer vom 01.12., 8 Minuten Ausfall,
+  Entität nicht verfügbar, Start lässt sich nicht setzen, Sperre, verpasstes Ziel, Neustart mit hängendem Modus) und
+  mit Testläufen an einem GEN24 10.0 (hängender Modus nach ≤ 5 min korrigiert, Start/Ziel/Rückkehr mit Kontrolle).
+- Kacheln **„rein / raus“ und „Wirkungsgrad“** der Akku-Zellen-Karte und die **Lebensdauerwerte im Lebenslauf** der
+  Akku-Bilanz kommen jetzt aus den Akku-Zählern der Energie-Einstellungen (beim GEN24 die Zähler des Wechselrichters)
+  über die ganze Langzeitstatistik, mit „seit …“. Bisher zeigten beide die Gesamtzähler der BMU. Die BMU misst bei
+  kleiner Last zu wenig Strom (siehe 1.13.0) – an einer HVS 12,8 kWh seit 11/2022: BMU 7.358 / 6.011 kWh = 81,7 %,
+  Wechselrichter 8.100 / 7.459 kWh = 92,1 %. Tagesarchiv, Akku-Bilanz und Kacheln rechnen damit mit denselben Zählern.
+- Die BMU-Werte bleiben sichtbar: in „Akku-Info“ als eigene Zeilen „(BMU)“ (je Turm), in den Kacheln beim Darüberfahren,
+  im Lebenslauf als Hinweis.
+- Option `totals: bmu` (beide Karten) zeigt die BMU-Zähler wie bisher; `battery: { charge, discharge }` (jetzt auch in
+  der Akku-Zellen-Karte) nimmt andere Zähler. Die Akku-Zellen-Karte gibt beides an das Fenster „Bilanz“ weiter.
+  Ohne Akku in den Energie-Einstellungen ändert sich nichts. Einträge `entities: { charge_total, discharge_total, eta }`
+  bleiben die BMU-Zähler – eine Dashboard-Konfiguration muss nicht angepasst werden.
+- Geprüft: mit `totals: bmu`, ohne Akku-Zähler und ohne Verbindung (Akku-Zellen) Markup gleich 0.22.0 bzw. 0.1.1 (alle
+  drei Reiter der Bilanz); mit echten Daten zeigen Kacheln, Akku-Info und Lebenslauf dieselben Zahlen.
+- 12 Sprachen; Doku DE/EN, READMEs, Bilder 01, 03, 04, 09, 10, 11 und 18.
+
 ## Akku-Steuerung 0.15.0 · Paket 1.14.0
 - Neu: **Rückblick** oben im Fenster „Automatiken“ (Kompaktansicht). Je Automatik – Vollladen, Reserve nachführen,
   Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse – aus dem Logbuch der letzten 10 Tage:

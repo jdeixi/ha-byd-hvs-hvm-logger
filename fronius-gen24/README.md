@@ -26,6 +26,17 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 - Beim Start eines Modus: Ende = jetzt + Höchstdauer. Ziel erreicht (Laden ≥ Ziel, Entladen ≤ Ziel) oder Ende
   erreicht → zurück auf „Automatik“ und Meldung. Eine geänderte Leistung gilt sofort. Nach einem Neustart von
   Home Assistant wird ein inzwischen abgelaufener Modus beendet.
+- **Prüfung (ab Paket 1.15.0):** Jeder Schreibbefehl an den Steuermodus wird kontrolliert und bei Bedarf bis zu
+  fünfmal wiederholt (Pausen 10/20/30/40 s). Hintergrund: Am 01.12.2026 brach beim Zurückstellen auf `auto` die
+  Modbus-Verbindung für einen Moment ab („ModbusConnectionError“); der Akku-Modus stand auf „Automatik“, der
+  Wechselrichter lud aber mit `charge_from_grid` bis 100 % weiter und gab danach nichts mehr ans Haus ab. Dazu
+  vergleicht die Automation **alle 5 Minuten** (und nach einem Neustart) Akku-Modus und Steuermodus: „Automatik“, aber
+  `charge_from_grid`/`discharge_to_grid` → zurück auf `auto` (mit den eigenen Aktionen, z. B. Raten zurücksetzen);
+  „Laden aus Netz“/„Entladen“, aber `auto` → Modus erneut setzen. Nur, wenn der Akku-Modus seit 2 Minuten steht;
+  andere Steuermodi (`block_charging` der Ladesperre, `pv_charge_limit` der Lade-Bremse, `discharge_limit` der
+  Kalibrierhilfe) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
+  „korrigiert“ bzw. „Achtung … ließ sich nicht stellen“ (bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch
+  jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %.
 - **Sperre (optional):** Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen aller anderen Benutzer zurück –
   an den Helfern und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung – und meldet das.
   Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
@@ -445,7 +456,10 @@ vor dem ersten Lauf mit der Modbus-Dokumentation von Fronius vergleichen.
 - **Erst beobachten:** Die Lade-Bremse einige Ladetage auf „Nur beobachten“ laufen lassen und im Logbuch prüfen,
   wann und wie weit sie bremsen würde. Erst dann „Aktiv“ wählen.
 - **Nach jeder manuellen Steuerung** (Blueprint, Karte, Fronius-App oder direkt über fronius_modbus) prüfen, dass
-  der Steuermodus wieder `auto` ist und die Raten auf 100 % stehen – sonst Raten zurücksetzen.
+  der Steuermodus wieder `auto` ist und die Raten auf 100 % stehen – sonst Raten zurücksetzen. Die Akku-Steuerung
+  prüft das ab Paket 1.15.0 selbst alle 5 Minuten (siehe „Prüfung“ oben); Testlauf: bei „Automatik“ den Steuermodus
+  von Hand auf `charge_from_grid` stellen – spätestens nach 5 Minuten muss er wieder `auto` sein, mit Meldung
+  „Akku-Steuerung korrigiert“.
 - **Entladen ins Netz** kann der Wechselrichter ablehnen (er fällt dann z. B. auf `pv_charge_limit` zurück).
   In dem Fall „Entladen“ in der Karte mit `modes` ausblenden.
 - Die Lade-Bremse greift nur im Akku-Modus „Automatik“. Während „Laden aus Netz“ oder „Entladen“ bremst sie nicht;

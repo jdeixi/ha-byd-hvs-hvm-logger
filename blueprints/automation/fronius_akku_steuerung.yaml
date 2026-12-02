@@ -10,6 +10,15 @@ blueprint:
     Nach einem Neustart von Home Assistant beendet sie einen inzwischen abgelaufenen Modus.
 
 
+    Prüfung: Jeder Schreibbefehl an den Steuermodus wird kontrolliert (stimmt der Zustand danach?) und bis zu fünfmal
+    wiederholt (über gut zwei Minuten verteilt) – kurze Modbus-Aussetzer des Wechselrichters überbrückt das. Dazu
+    vergleicht die Automation alle 5 Minuten den Steuermodus mit dem Akku-Modus: Steht der Akku-Modus auf „Automatik“,
+    der Steuermodus aber noch auf „Laden aus Netz“/„Entladen“ (oder umgekehrt auf „auto“, obwohl ein Modus läuft),
+    stellt sie ihn richtig und meldet das. Ziel und Höchstdauer werden dabei mitgeprüft. Andere Steuermodi (Ladesperre,
+    Lade-Bremse, Kalibrierhilfe) bleiben unberührt. Lässt sich der Steuermodus nicht setzen, kommt eine Warnung
+    (bei einem längeren Ausfall höchstens alle 30 Minuten, ins Logbuch jedes Mal).
+
+
     Optional Sperre: Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen anderer Benutzer an Modus,
     Leistung, Ziel, Höchstdauer und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung zurück und meldet das.
     Auf „Automatik“ stellen (= abbrechen) darf jeder; Änderungen durch Automationen und Integrationen sind immer erlaubt.
@@ -142,8 +151,9 @@ blueprint:
         notify_actions:
           name: Meldung
           description: >-
-            Läuft, wenn ein Modus endet (Ziel oder Höchstdauer) und wenn die Sperre eine Änderung zurücknimmt.
-            Verfügbar: {{ title }}, {{ message }} und {{ anlass }} („ende“ oder „sperre“).
+            Läuft, wenn ein Modus endet (Ziel oder Höchstdauer), wenn die Sperre eine Änderung zurücknimmt, wenn die
+            Prüfung den Steuermodus richtigstellt und wenn er sich nicht setzen lässt.
+            Verfügbar: {{ title }}, {{ message }} und {{ anlass }} („ende“, „sperre“, „korrektur“ oder „fehler“).
             Ohne Änderung erscheint eine Meldung in der Seitenleiste von Home Assistant.
           default:
             - action: persistent_notification.create
@@ -171,6 +181,10 @@ variables:
   soc_entity: !input soc_entity
   grid_charge_entity: !input grid_charge_entity
   grid_discharge_entity: !input grid_discharge_entity
+  storage_mode_entity: !input storage_mode_entity
+  option_auto: !input option_auto
+  option_charge: !input option_charge
+  option_discharge: !input option_discharge
   allowed_users: !input allowed_users
   erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
 
@@ -204,21 +218,25 @@ triggers:
   - trigger: homeassistant
     event: start
     id: start
+  # Prüfung: Steuermodus passt zum Akku-Modus? Ziel oder Höchstdauer verpasst?
+  - trigger: time_pattern
+    minutes: "/5"
+    id: pruefung
 
 conditions: []
 
 actions:
+  - variables:
+      gesperrt: >-
+        {{ trigger.id in ['modus', 'leistung', 'einstellung', 'direkt'] and erlaubt | count > 0
+           and trigger.to_state is defined and trigger.to_state is not none
+           and trigger.to_state.context.user_id is not none and trigger.to_state.context.user_id not in erlaubt
+           and not (trigger.id == 'modus' and trigger.to_state.state == 'Automatik') }}
   - choose:
       # Sperre: Änderung eines nicht erlaubten Benutzers zurücknehmen
       - conditions:
-          - condition: trigger
-            id:
-              - modus
-              - leistung
-              - einstellung
-              - direkt
           - condition: template
-            value_template: "{{ erlaubt | count > 0 and trigger.to_state is defined and trigger.to_state is not none and trigger.to_state.context.user_id is not none and trigger.to_state.context.user_id not in erlaubt and not (trigger.id == 'modus' and trigger.to_state.state == 'Automatik') }}"
+            value_template: "{{ gesperrt }}"
         sequence:
           - variables:
               wer: "{{ states.person | selectattr('attributes.user_id', 'defined') | selectattr('attributes.user_id', 'eq', trigger.to_state.context.user_id) | map(attribute='name') | first | default('Ein nicht freigegebener Benutzer') }}"
@@ -285,19 +303,6 @@ actions:
               entity_id: !input end_entity
             data:
               timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
-          - action: select.select_option
-            target:
-              entity_id: !input storage_mode_entity
-            data:
-              option: !input option_charge
-          - wait_template: "{{ states(grid_charge_entity) not in ['unavailable', 'unknown'] }}"
-            timeout: "00:00:30"
-            continue_on_timeout: true
-          - action: number.set_value
-            target:
-              entity_id: !input grid_charge_entity
-            data:
-              value: "{{ states(power_entity) | float(2000) | round(0) }}"
       # Entladen starten
       - conditions:
           - condition: trigger
@@ -312,37 +317,6 @@ actions:
               entity_id: !input end_entity
             data:
               timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
-          - action: select.select_option
-            target:
-              entity_id: !input storage_mode_entity
-            data:
-              option: !input option_discharge
-          - wait_template: "{{ states(grid_discharge_entity) not in ['unavailable', 'unknown'] }}"
-            timeout: "00:00:30"
-            continue_on_timeout: true
-          - action: number.set_value
-            target:
-              entity_id: !input grid_discharge_entity
-            data:
-              value: "{{ states(power_entity) | float(2000) | round(0) }}"
-      # zurück auf Automatik
-      - conditions:
-          - condition: trigger
-            id:
-              - modus
-          - condition: state
-            entity_id: !input mode_entity
-            state: Automatik
-        sequence:
-          - action: select.select_option
-            target:
-              entity_id: !input storage_mode_entity
-            data:
-              option: !input option_auto
-          - delay:
-              seconds: 3
-          - choose: []
-            default: !input auto_actions
       # Leistung im laufenden Modus übernehmen
       - conditions:
           - condition: trigger
@@ -353,6 +327,7 @@ actions:
             state: Laden aus Netz
         sequence:
           - action: number.set_value
+            continue_on_error: true
             target:
               entity_id: !input grid_charge_entity
             data:
@@ -366,27 +341,30 @@ actions:
             state: Entladen
         sequence:
           - action: number.set_value
+            continue_on_error: true
             target:
               entity_id: !input grid_discharge_entity
             data:
               value: "{{ states(power_entity) | float(2000) | round(0) }}"
-      # Ziel erreicht, Höchstdauer abgelaufen oder nach Neustart abgelaufen → Automatik
+      # Ziel erreicht, Höchstdauer abgelaufen oder (Neustart, Prüfung) inzwischen abgelaufen → Automatik
       - conditions:
           - condition: trigger
             id:
               - ziel
               - ende
               - start
+              - pruefung
           - condition: not
             conditions:
               - condition: state
                 entity_id: !input mode_entity
                 state: Automatik
           - condition: template
-            value_template: "{{ trigger.id != 'start' or now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
+            value_template: "{{ trigger.id not in ['start', 'pruefung'] or now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
         sequence:
           - variables:
-              grund: "{{ 'Ziel-Ladestand erreicht' if trigger.id == 'ziel' else 'Höchstdauer abgelaufen' }}"
+              ziel_erreicht: "{{ (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
+              grund: "{{ 'Ziel-Ladestand erreicht' if trigger.id == 'ziel' or (trigger.id != 'ende' and ziel_erreicht) else 'Höchstdauer abgelaufen' }}"
               war: "{{ states(mode_entity) }}"
           - action: input_select.select_option
             target:
@@ -399,3 +377,115 @@ actions:
               message: "{{ war }} beendet: {{ grund }}. Akku {{ states(soc_entity) | round(0) }} %, zurück auf Automatik."
           - choose: []
             default: !input notify_actions
+  # Abgleich: Speicher-Steuermodus passend zum Akku-Modus setzen – mit Kontrolle und Wiederholung.
+  # Nach einem Moduswechsel immer; bei Prüfung und Neustart nur, wenn er sichtbar nicht passt (und der Akku-Modus
+  # seit 2 Minuten steht). Andere Steuermodi (Sperren, Begrenzungen anderer Automationen) bleiben unberührt.
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id in ['modus', 'pruefung', 'start'] and not gesperrt }}"
+    then:
+      - variables:
+          modus: "{{ states(mode_entity) }}"
+          soll: "{{ {'Automatik': option_auto, 'Laden aus Netz': option_charge, 'Entladen': option_discharge}.get(modus, '') }}"
+          ist: "{{ states(storage_mode_entity) }}"
+          ruhig: "{{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120 }}"
+          korrektur: >-
+            {{ trigger.id in ['pruefung', 'start'] and ruhig and ist not in ['unavailable', 'unknown', '']
+               and ((modus == 'Automatik' and ist in [option_charge, option_discharge])
+                    or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
+      - if:
+          - condition: template
+            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) }}"
+        then:
+          # bis zu 5 Versuche: setzen, bis 10 s auf den neuen Zustand warten, sonst 10/20/30/40 s Pause
+          - repeat:
+              sequence:
+                - action: select.select_option
+                  continue_on_error: true
+                  target:
+                    entity_id: !input storage_mode_entity
+                  data:
+                    option: "{{ soll }}"
+                - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
+                  timeout: "00:00:10"
+                  continue_on_timeout: true
+                - if:
+                    - condition: template
+                      value_template: "{{ not is_state(storage_mode_entity, soll) and repeat.index < 5 }}"
+                  then:
+                    - delay:
+                        seconds: "{{ repeat.index * 10 }}"
+              until:
+                - condition: template
+                  value_template: "{{ is_state(storage_mode_entity, soll) or repeat.index >= 5 }}"
+          - if:
+              - condition: template
+                value_template: "{{ is_state(storage_mode_entity, soll) }}"
+            then:
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ modus == 'Laden aus Netz' }}"
+                    sequence:
+                      - wait_template: "{{ states(grid_charge_entity) not in ['unavailable', 'unknown'] }}"
+                        timeout: "00:00:30"
+                        continue_on_timeout: true
+                      - action: number.set_value
+                        continue_on_error: true
+                        target:
+                          entity_id: !input grid_charge_entity
+                        data:
+                          value: "{{ states(power_entity) | float(2000) | round(0) }}"
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ modus == 'Entladen' }}"
+                    sequence:
+                      - wait_template: "{{ states(grid_discharge_entity) not in ['unavailable', 'unknown'] }}"
+                        timeout: "00:00:30"
+                        continue_on_timeout: true
+                      - action: number.set_value
+                        continue_on_error: true
+                        target:
+                          entity_id: !input grid_discharge_entity
+                        data:
+                          value: "{{ states(power_entity) | float(2000) | round(0) }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ korrektur }}"
+                then:
+                  - variables:
+                      anlass: korrektur
+                      title: Akku-Steuerung korrigiert
+                      message: "Der Speicher-Steuermodus stand auf „{{ ist }}“, obwohl der Akku-Modus „{{ modus }}“ ist – auf „{{ soll }}“ gestellt."
+                  - action: logbook.log
+                    data:
+                      name: Akku-Steuerung
+                      message: "{{ message }}"
+                      entity_id: !input mode_entity
+                  - choose: []
+                    default: !input notify_actions
+              - if:
+                  - condition: template
+                    value_template: "{{ modus == 'Automatik' }}"
+                then:
+                  - delay:
+                      seconds: 3
+                  - choose: []
+                    default: !input auto_actions
+            else:
+              - variables:
+                  anlass: fehler
+                  title: Akku-Steuerung – Achtung
+                  message: "Achtung: Der Speicher-Steuermodus ließ sich nicht auf „{{ soll }}“ stellen (steht auf „{{ states(storage_mode_entity) }}“, Akku-Modus „{{ modus }}“). Die Automation versucht es alle 5 Minuten wieder."
+              - action: logbook.log
+                data:
+                  name: Akku-Steuerung
+                  message: "{{ message }}"
+                  entity_id: !input mode_entity
+              # Meldung sofort; bei der Prüfung alle 5 min nur zur vollen und halben Stunde (ins Logbuch jedes Mal)
+              - if:
+                  - condition: template
+                    value_template: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
+                then:
+                  - choose: []
+                    default: !input notify_actions

@@ -31,7 +31,9 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
   deviation from the median: green normal, yellow ≥ 60 mV lower, red ≥ 120 mV lower. A cell that is getting weaker
   stands out early – most clearly when the battery is empty.
 - **Key figures:** SOC, power, voltage, spread, lowest/highest cell, temperature, health, energy in/out, efficiency;
-  plus module voltage and SOC per module.
+  plus module voltage and SOC per module. Energy in/out and efficiency come from the battery meters of the energy
+  settings over the whole statistics ("since …"); the BMU measures too little current at low load, its counters are in
+  "Battery info" (as before with `totals: bmu`).
 - **Weakest cell trend** over weeks and months, a **detail view** per module with 24 h history, **play back a day**
   like a video with a daily chart, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
 - **History & report:** modules at the lowest SOC over months, balancing per module, **usable capacity** between
@@ -351,7 +353,8 @@ Min/max also applies in the detail view:
 
 The **"Battery info"** button at the top right shows all battery values in a table like the BMS view of the
 BYD-Logger – serial number, type, SOC, SOH, internal/link voltage, current, power, Umin/Umax with cell, Uav/Udiff,
-temperatures, energy charged/discharged, efficiency, cells balancing, firmware and status. With several towers there is
+temperatures, energy charged/discharged and efficiency (from the energy settings, below them the same values per BMU,
+per tower), cells balancing, firmware and status. With several towers there is
 one column per tower plus "Total". Below it the **modules** (up to 8 per tower; with several towers via tabs
 BMS 1 | 2 | 3) with module voltage, Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC – the weakest module
 is highlighted. **"Copy as text"** puts the table on the clipboard, e.g. for a forum post.
@@ -511,9 +514,10 @@ three tabs. It works with the long-term statistics of the energy settings (batte
 
 ![Lifetime](bilder/en/18-battery-lifetime.png)
 
-- At the top per BMU counters since commissioning: charged, discharged, **full cycles** (discharge ÷ nominal capacity)
-  and the efficiency. The monthly values below come from the meters of the energy settings (a different measuring
-  point) and can differ.
+- At the top over the whole statistics ("since …"): charged, discharged, **full cycles** (discharge ÷ nominal capacity)
+  and the efficiency – from the same battery meters of the energy settings as the monthly values below and the key
+  figures of the battery cells card. The BMU values follow as a note: it measures too little current at low load (on an
+  HVS 12.8 kWh 81.7 % instead of about 92 % efficiency). With `totals: bmu` the BMU counters are at the top as before.
 - Per month: cycles, energy, efficiency, measured **usable capacity** (from the daily archive, out / in), health (SoH)
   and the **forced recharges** – the number above the bar. A forced recharge: the state of charge fell more than one
   point below the inverter's minimum and it charged from the grid back up to it (a GEN24 with ~415 W, 20–30 min,
@@ -566,7 +570,9 @@ appears only with `review: true`.
 2. Tap **"Charge from grid"** → the card shows what will happen ("Charge from the grid at a requested 2.0 kW up to
    90 %, for at most 4 h …") → **Start**.
 3. The automation switches back to **Automatic** by itself when the target is reached or after the maximum duration.
-   "Stop now" cancels. The line "Inverter: …" shows what the inverter really does, with an estimated time
+   It checks that the inverter really took the command, repeats it if needed and compares battery mode and storage
+   control mode every 5 minutes – if the inverter ever gets stuck, it switches it back and reports it. "Stop now"
+   cancels. The line "Inverter: …" shows what the inverter really does, with an estimated time
    ("full ~6:40 PM").
 
 **Will the battery last tonight?** While discharging, the same line shows how long the battery lasts. From card 0.13.1
