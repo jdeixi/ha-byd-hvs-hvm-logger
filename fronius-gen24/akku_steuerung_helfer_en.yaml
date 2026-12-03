@@ -1,0 +1,304 @@
+# Battery control and charge brake for Fronius GEN24 + BYD Battery-Box HVS/HVM: the helpers (English names).
+# The entity IDs and option values are the same as in the German file akku_steuerung_helfer.yaml – use only ONE of the two.
+# Needed by the blueprints fronius_akku_…_en.yaml and akku_reserve_nachfuehren_en.yaml
+# and by the card custom:akku-steuerung-card (option values and entity IDs match the card).
+#
+# The option values stay German because the automations and the card check for them; the card shows them in your language:
+#   Automatik = automatic · Laden aus Netz = charge from grid · Entladen = discharge
+#   Aus = off · Nur beobachten = observe only · Nur erinnern = remind only · Aktiv = active
+#
+# Installation as a package:
+#   1. Copy this file to /config/packages/akku_steuerung_helfer.yaml
+#   2. In configuration.yaml (if not there yet):
+#        homeassistant:
+#          packages: !include_dir_named packages
+#   3. Developer tools → YAML → Check configuration, then restart Home Assistant
+#
+# The sensor sensor.akku_hochste_zellspannung (highest cell voltage over all cells, V) is NOT created here – it comes
+# from helfer/byd_akku_zellen.yaml of this package. The charge brake needs it.
+#
+# About “initial”: a helper with initial is set to that value at EVERY restart; changes (e.g. in the card) are lost then.
+# To keep your thresholds: start once with initial, then remove the initial line – from then on Home Assistant remembers
+# the last value. Mode, stages, limit and the “active” flags deliberately have NO initial: they must survive a restart.
+
+input_select:
+  # Battery mode of the control (the first option applies at the very first start)
+  akku_modus:
+    name: Battery mode
+    icon: mdi:home-battery
+    options:
+      - Automatik
+      - Laden aus Netz
+      - Entladen
+
+  # Stage of the charge brake: off / observe only (logbook) / active (acts on the inverter)
+  akku_lade_bremse:
+    name: Battery charge brake
+    icon: mdi:car-brake-alert
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Discharge brake: raises the backup reserve at the end of discharging when the lowest cell drops below the threshold
+  akku_entlade_bremse:
+    name: Battery discharge brake
+    icon: mdi:battery-arrow-down-outline
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Gentle grid charging: lowers the power in two steps before the highest cell rises steeply at the end
+  akku_netzladen_sanft:
+    name: Battery gentle grid charging
+    icon: mdi:transmission-tower-import
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Follow-down reserve: holds a reserve in winter and lowers it with the self-discharge
+  akku_reserve_nachfuhren:
+    name: Battery follow-down reserve
+    icon: mdi:battery-lock
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Calibration aid (part of the charge brake): limits discharging at night so the BMS can do its SOC fine calibration
+  akku_kalibrierhilfe:
+    name: Battery calibration aid
+    icon: mdi:battery-sync-outline
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Full-charge guard: off / remind only / active (charges from the grid to 100 % at night if needed)
+  akku_vollladen:
+    name: Battery full charge
+    icon: mdi:battery-charging-100
+    options:
+      - Aus
+      - Nur erinnern
+      - Aktiv
+
+input_number:
+  # Follow-down reserve: down to here the battery discharges normally, below it the reserve holds (5 % after creation –
+  # set your start value once in the card or here, e.g. 40 %)
+  akku_reserve_start:
+    name: Battery reserve start
+    icon: mdi:battery-arrow-up-outline
+    min: 5
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: slider
+
+  # Follow-down reserve: the reserve is never lowered below this
+  akku_reserve_untergrenze:
+    name: Battery reserve lower limit
+    icon: mdi:battery-arrow-down-outline
+    min: 5
+    max: 50
+    step: 1
+    unit_of_measurement: "%"
+    mode: slider
+
+  # Full-charge guard: the battery should have been full after this many days at the latest
+  akku_vollladen_tage:
+    name: Battery full charge every
+    icon: mdi:calendar-refresh
+    min: 7
+    max: 60
+    step: 1
+    initial: 14
+    unit_of_measurement: d
+    mode: box
+
+  # Power for “charge from grid” and “discharge”
+  akku_ladeleistung:
+    name: Battery charging power
+    icon: mdi:flash
+    min: 500
+    max: 12800
+    step: 100
+    unit_of_measurement: W
+    mode: slider
+
+  # Target: charging ends at ≥ target, discharging at ≤ target
+  akku_ziel_ladestand:
+    name: Battery target state of charge
+    icon: mdi:battery-arrow-up
+    min: 10
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    mode: slider
+
+  # Maximum duration of a mode; then back to automatic
+  akku_hochstdauer:
+    name: Battery maximum duration
+    icon: mdi:timer-outline
+    min: 0.5
+    max: 12
+    step: 0.5
+    unit_of_measurement: h
+    mode: slider
+
+  # Charge brake: brakes from this highest cell voltage
+  akku_bremse_start:
+    name: Battery brake start
+    icon: mdi:battery-alert-variant-outline
+    min: 3.40
+    max: 3.55
+    step: 0.005
+    initial: 3.45
+    unit_of_measurement: V
+    mode: slider
+
+  # Charge brake: releases below this highest cell voltage
+  akku_bremse_freigabe:
+    name: Battery brake release
+    icon: mdi:battery-check-outline
+    min: 3.30
+    max: 3.45
+    step: 0.005
+    initial: 3.37
+    unit_of_measurement: V
+    mode: slider
+
+  # Charge brake: never brakes below this charging power
+  akku_bremse_mindestleistung:
+    name: Battery brake minimum power
+    icon: mdi:speedometer-slow
+    min: 1000
+    max: 5000
+    step: 100
+    initial: 1800
+    unit_of_measurement: W
+    mode: slider
+
+  # Charge & hold: backup reserve before the start (written by the automation; 0 = nothing to restore)
+  akku_halten_reserve_vorher:
+    name: Battery hold previous reserve
+    icon: mdi:battery-lock-open
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+
+  # Charge block while holding (adding a module): target before the start (written by the card, restored by the automation;
+  # 0 = nothing to restore)
+  akku_halten_ziel_vorher:
+    name: Battery hold previous target
+    icon: mdi:battery-arrow-up-outline
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+
+  # Charge brake: limit currently set (written by the automation; 0 = not braking)
+  akku_bremse_grenze:
+    name: Battery brake limit
+    icon: mdi:arrow-collapse-down
+    min: 0
+    max: 20000
+    step: 10
+    unit_of_measurement: W
+    mode: box
+
+input_datetime:
+  # End of the running mode (= start + maximum duration; set by the automation)
+  akku_steuerung_ende:
+    name: Battery control end
+    icon: mdi:clock-end
+    has_date: true
+    has_time: true
+
+  # Charge & hold: until when the battery is held (set in the card)
+  akku_halten_bis:
+    name: Battery hold until
+    icon: mdi:clock-end
+    has_date: true
+    has_time: true
+
+  # Full-charge guard: when the battery was last full (written by the automation; exactly 00:00:00 = not known yet)
+  akku_zuletzt_voll:
+    name: Battery last full
+    icon: mdi:battery-check
+    has_date: true
+    has_time: true
+
+  # Calibration aid: time of the last complete run (newly created it is “today 00:00:00” – exactly 00:00:00 = none yet)
+  akku_kalibrierhilfe_zuletzt:
+    name: Battery calibration aid last run
+    icon: mdi:calendar-check
+    has_date: true
+    has_time: true
+
+input_text:
+  # Full-charge guard: target, power and duration before charging and time of the last attempt (written by the automation)
+  akku_vollladen_merker:
+    name: Battery full charge memory
+    icon: mdi:note-text-outline
+    max: 100
+
+  # Discharge brake: remembered backup reserve {"v": before, "g": set}; empty = nothing to restore
+  akku_entlade_bremse_merker:
+    name: Battery discharge brake memory
+    icon: mdi:note-text-outline
+    max: 60
+
+  # Gentle grid charging: step reached in the running charge {"s": step, "p": power, "t": time}; empty = none
+  akku_netzladen_sanft_merker:
+    name: Battery gentle grid charging memory
+    icon: mdi:note-text-outline
+    max: 60
+
+  # Follow-down reserve: previous reserve, reserve set, lowered since when, confirmation times (JSON); empty = off
+  akku_reserve_merker:
+    name: Battery reserve memory
+    icon: mdi:note-text-outline
+    max: 120
+
+input_boolean:
+  # Discharge brake: on while it has raised the backup reserve
+  akku_entlade_bremse_eingriff:
+    name: Battery discharge brake active
+    icon: mdi:battery-lock
+
+  # Full-charge guard: on while the automation itself is charging from the grid to 100 %
+  akku_vollladen_eingriff:
+    name: Battery full charge active
+    icon: mdi:battery-charging-high
+
+  # Charge & hold: on = charge to the target and hold until “Battery hold until” (backup reserve of the inverter)
+  akku_laden_halten:
+    name: Battery charge & hold
+    icon: mdi:battery-lock
+
+  # Charge block while holding (adding a module): on = charge & hold also blocks charging (PV and grid). Set by the card;
+  # the “charge block” automation switches it off at the end
+  akku_halten_ladesperre:
+    name: Battery hold charge block
+    icon: mdi:battery-off-outline
+
+  # Charge block: on while the automation itself has set the inverter to block_charging
+  akku_ladesperre_eingriff:
+    name: Battery charge block active
+    icon: mdi:battery-lock-outline
+
+  # Charge brake: on while the brake itself has set the inverter to the PV charge limit
+  akku_bremse_eingriff:
+    name: Battery brake active
+    icon: mdi:hand-back-left-outline
+
+  # Calibration aid: on while it has set the inverter to the discharge limit itself
+  akku_kalibrierhilfe_eingriff:
+    name: Battery calibration aid active
+    icon: mdi:battery-arrow-down-outline

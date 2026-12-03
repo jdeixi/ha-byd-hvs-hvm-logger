@@ -76,16 +76,16 @@ const AKS_FULL = { mode: "input_select.akku_vollladen", last: "input_datetime.ak
 // Reserve nachführen (Automation akku_reserve_nachfuehren): Stufe, Startwert, Untergrenze, Merker {m, v, g, s, q}
 const AKS_RES = { mode: "input_select.akku_reserve_nachfuhren", start: "input_number.akku_reserve_start",
   floor: "input_number.akku_reserve_untergrenze", memo: "input_text.akku_reserve_merker", reserve: null };
-const AKS_VERSION = "0.15.0";
-// Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch) einordnen – Warnung, „hätte“ (Nur beobachten),
+const AKS_VERSION = "0.15.1";
+// Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
 // an denen sein Eingriffs-Merker an war (Start und Ende meldet er nur als Benachrichtigung)
 const AKS_REV = {
-  warn: /ließ sich nicht|^Achtung/i,
-  would: /nur beobachtet/i,
-  did: { full: /Ladeleistung auf \d+ W gesenkt|^beendet:/, res: /^(senkt Reserve|hält ab jetzt|Reserve (wieder )?auf den Startwert)/,
-    brk: /^bremst\b/, gr: /^senkt\b/, cal: /^begrenzt\b/, dis: /^bremst:/ },
+  warn: /ließ sich nicht|^Achtung|could not be set|^Warning/i,
+  would: /nur beobachtet|observed only/i,
+  did: { full: /Ladeleistung auf \d+ W gesenkt|^beendet:|charging power lowered to \d+ W|^ended:/, res: /^(senkt Reserve|hält ab jetzt|Reserve (wieder )?auf den Startwert|lowers reserve|holding from now on|Reserve (back )?to the start value)/,
+    brk: /^(bremst|brakes)\b/, gr: /^(senkt|lowers)\b/, cal: /^(begrenzt|limits)\b/, dis: /^(bremst|brakes):/ },
 };
 const AKS_KWH = { HVS: 2.56, HVM: 2.76, LVS: 4.0 }; // Modulkapazität je BYD-Typ
 const AKS_MODES = [ // Werte des Helfers (nicht übersetzen – die Automation prüft darauf); Anzeige über _t("mode.…")

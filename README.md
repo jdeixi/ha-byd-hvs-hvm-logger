@@ -80,17 +80,16 @@ other modules get balanced down to it.
 | Companion integration | separate repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | polling interval, daily archive and BMS log with authentication, reading the BMS log, sensors for the early warning (step 2) |
 | Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`; new view: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card` |
 | Sensors | `helfer/byd_akku_zellen.yaml` or `helfer/UI-Helfer.md` | spread, weakest cell, lowest and highest cell voltage |
-| Alert | `blueprints/automation/byd_akku_zellwarnung.yaml` | notification for a too low cell, too large spread or a BMS error |
-| Early warning | `blueprints/automation/byd_akku_fruehwarnung.yaml` | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
+| Alert | `blueprints/automation/byd_akku_zellwarnung_en.yaml` | notification for a too low cell, too large spread or a BMS error |
+| Early warning | `blueprints/automation/byd_akku_fruehwarnung_en.yaml` | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
 | Log import | `importer/byd_log_import.py` | BYD-Logger day logs → long-term statistics and daily archive |
 | Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren.yaml`, any inverter with its minimum state of charge as a number) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*_en.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren_en.yaml`, any inverter with its minimum state of charge as a number) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook; the new view is described in the [guide](docs/guide.md#everything-in-one-view-new--classic) |
 
-The step-by-step guide is in English and German. Blueprints, importer, archive script, the Fronius guide
-(`fronius-gen24/README.md`) and the PV card docs are German only for now; the blueprint settings are labelled in
-German, too.
+Guides and blueprints are in English and German: the English blueprints end in `_en.yaml` and work exactly like the German
+ones. Importer, archive script, BMS log script and the PV card docs are German only for now.
 
 ## 1. Requirement: the byd_hvs integration
 
@@ -327,7 +326,7 @@ UI** as template helpers (`helfer/UI-Helfer.md`). Towers and modules come from `
 
 ## 5. Alert (blueprint)
 
-Import `blueprints/automation/byd_akku_zellwarnung.yaml` (Settings → Automations → Blueprints → Import blueprint, URL
+Import `blueprints/automation/byd_akku_zellwarnung_en.yaml` (Settings → Automations → Blueprints → Import blueprint, URL
 of the file in the repository) and create an automation from it.
 
 Defaults: cell < 2.80 V for 1 min, spread > 350 mV for 10 min, BMS error for 2 min; at most every 6 h (errors always).
@@ -343,12 +342,12 @@ Without further settings a notification appears in the sidebar. Push to the phon
       url: "{{ url }}"
 ```
 
-Example text (German): *„Zellen-Spreizung 380 mV, schwächste Zelle M1.15 (−170 mV zum Median).“*
+Example text: *“Cell spread 380 mV, weakest cell M1.15 (−170 mV from the median).”*
 
 On the threshold: under load at the end of discharge the spread is briefly much larger than at rest. On an HVS with an
 aged cell, 250 mV would have triggered 10 notifications in one month, 350 mV none.
 
-**Early warning** (`blueprints/automation/byd_akku_fruehwarnung.yaml`, needs the companion integration 0.3.0 or later
+**Early warning** (`blueprints/automation/byd_akku_fruehwarnung_en.yaml`, needs the companion integration 0.3.0 or later
 and the daily archive 1.2.0 or later): checks once a day (default 09:00) and notifies at most every 7 days when
 
 - the **weakest module** is below −150 mV (lowest cell vs the tower median at the lowest SOC, median of the last 7 days
@@ -357,8 +356,8 @@ and the daily archive 1.2.0 or later): checks once a day (default 09:00) and not
 - the **usable capacity** drops below 70 % of the nominal capacity.
 
 Only values from the last 45 days are reported. Every threshold can be set and turned off with 0. Notification and push as for the cell alert (`{{ title }}`,
-`{{ message }}`, `{{ url }}`); the texts are German. The default sensors match HA in German – in other languages pick
-the three sensors of the integration.
+`{{ message }}`, `{{ url }}`). The default sensors match HA in English – in other languages pick the three sensors of the
+integration.
 
 ## 6. Take over the past from the BYD-Logger (optional)
 
@@ -437,15 +436,15 @@ archive days are filled in automatically, up to 25 s per run.
 
 ## 8. Fronius GEN24: battery control, charge & hold, charge block, full charge and charge brake (optional)
 
-Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_modbus**. Instructions (German) in
-[`fronius-gen24/README.md`](fronius-gen24/README.md):
-- **Battery control** (`custom:akku-steuerung-card` + blueprint `fronius_akku_steuerung.yaml`): charge from the grid
+Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_modbus**. Instructions in the
+[Fronius guide](fronius-gen24/README.en.md):
+- **Battery control** (`custom:akku-steuerung-card` + blueprint `fronius_akku_steuerung_en.yaml`): charge from the grid
   with power, target SOC and maximum duration; ends by itself and switches back to automatic – with a check, retries
   and a test every 5 minutes that the inverter really follows. Powers also in C
   ("2.2 kW (0.17 C)", relative to the nominal capacity). Compact (`compact: true`) with chips and an "Automations"
   window; at its top the **recap**: per automation from the logbook, on how many days it intervened or would have
   intervened in "Observe" mode, and warnings – helps decide what to switch to "Active".
-- **Charge & hold** (blueprint `fronius_akku_laden_halten.yaml`, optional): charge the battery to the target and hold it
+- **Charge & hold** (blueprint `fronius_akku_laden_halten_en.yaml`, optional): charge the battery to the target and hold it
   until a given time – e.g. when the grid operator announces a shutdown. It is held via the inverter's backup reserve:
   on the grid the battery does not discharge below it, in a power outage the inverter releases it by itself – even
   without Home Assistant (that is what the reserve is for). Afterwards the automation restores the old reserve. Needs
@@ -453,30 +452,30 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_m
   file).
 
   <img src="docs/bilder/en/08-start-charge-hold.png" width="420" alt="Start charge & hold">
-- **Charge block** (blueprint `fronius_akku_ladesperre.yaml`, optional, needs charge & hold): additionally blocks
+- **Charge block** (blueprint `fronius_akku_ladesperre_en.yaml`, optional, needs charge & hold): additionally blocks
   charging while holding (`block_charging`), so the battery stays at 25–35 % for adding a module. Started from the
   battery cells card ("Add a module …"). Unlike the reserve it is a Modbus block: if Home Assistant fails, charging
   stays blocked. Not yet tested on a real system.
-- **Full-charge guard** (blueprint `fronius_akku_vollladen.yaml`, optional): the BMS SOC is most accurate after a full
+- **Full-charge guard** (blueprint `fronius_akku_vollladen_en.yaml`, optional): the BMS SOC is most accurate after a full
   charge. If the battery has not been full for longer than set (default 14 days), it reminds you ("remind") or charges
   it from the grid to 100 % at night ("active") – at low power, with a final power once the highest cell gets high and
   a cut-off above 3.70 V (with "gentle grid charging" active, that one lowers the power); target, power and duration
   of the battery control are restored afterwards. Section "Full
   charge" in the battery control card.
-- **Charge brake** (blueprint `fronius_akku_lade_bremse.yaml`): when the highest cell reaches the start value while
+- **Charge brake** (blueprint `fronius_akku_lade_bremse_en.yaml`): when the highest cell reaches the start value while
   charging (e.g. 3.45 V), HA lowers the PV charging power in 20 % steps, never below a minimum power – like the charging
   power limitation of the BYD-Logger. Test with "observe only" first.
-- **Calibration aid** (part of the charge brake, blueprint `fronius_akku_kalibrierhilfe.yaml`, optional): at night with
+- **Calibration aid** (part of the charge brake, blueprint `fronius_akku_kalibrierhilfe_en.yaml`, optional): at night with
   a low SOC it limits discharging to a few hundred watts so the BMS can do its **SOC fine calibration** ("SOC
   calibration fine"), and remembers the last complete run. It favours the calibration, it cannot force it, and whether
   it happened only the BMS log shows – details and limits in the Fronius guide.
-- **Discharge brake** (blueprint `fronius_akku_entlade_bremse.yaml`, optional): if the lowest cell falls below a
+- **Discharge brake** (blueprint `fronius_akku_entlade_bremse_en.yaml`, optional): if the lowest cell falls below a
   threshold at the end of discharging (default 3.00 V), HA raises the backup reserve to the current state of charge – the
   battery stops discharging until the state of charge is 3 points above it again; in a power outage it releases
   immediately. Every 14 days the battery may run down to empty once so the BMS calibrates at the bottom. For a weak cell
   until it is replaced; recalculated on a battery with a weak module: held 8 times in 10 months (all in November), at
   most ~0.3 kWh each. Test with "observe only" first.
-- **Gentle grid charging** (blueprint `fronius_akku_netzladen_sanft.yaml`, optional): when charging from the grid
+- **Gentle grid charging** (blueprint `fronius_akku_netzladen_sanft_en.yaml`, optional): when charging from the grid
   (battery control, also the full-charge guard and charge & hold), HA lowers the grid charging power in two steps shortly
   before the highest cell rises steeply at the end – by default from 3.40 V to 1.2 kW, from 3.41 V to 0.6 kW. It only
   ever lowers the power and never ends the charge itself. Recalculated: from 3.45 V it would be too late. Whether it
@@ -484,7 +483,7 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_m
   above that and fewer charging bursts at the end are possible. Charging takes longer: calculated from a few charges,
   about 10–40 minutes more up to the steep rise; how long the final phase to 100 % takes at 600 W has not been measured
   yet. Test with "observe only" first.
-- **Follow-down reserve** (blueprint `akku_reserve_nachfuehren.yaml`, optional, not only for Fronius): for winter with
+- **Follow-down reserve** (blueprint `akku_reserve_nachfuehren_en.yaml`, optional, not only for Fronius): for winter with
   little PV. Below the start value (e.g. 40 %) the battery no longer discharges; when the BMS's own consumption lowers it,
   HA lowers the inverter's reserve or minimum state of charge step by step – just above the state of charge, down to the
   lower limit (e.g. 5 %). This way the inverter does not recharge from the grid (seen on a GEN24: a good 2 points below
@@ -561,8 +560,8 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
 
 - Numbers, date and time follow the Home Assistant settings.
 - Helper values that automations check ("Automatik", "Nur beobachten" …) stay German in HA; only their display in the
-  card is translated. Logbook entries of the charge brake and the calibration aid are written by the automation
-  (German).
+  card is translated. Logbook entries and notifications are written by the automation: English with the `_en.yaml`
+  blueprints, German with the others.
 - The translations are machine-made and not yet checked by native speakers – improvements welcome as an issue or pull
   request (texts in `i18n/<card>.i18n.json`).
 
@@ -577,6 +576,8 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
   the grid (setting in the inverter/installer). The blueprints for battery control and charge & hold can be run
   without an inverter: `dev/akku-steuerung/test_blueprint.py` and `test_laden_halten.py` (Python 3 with jinja2 and
   pyyaml) play through their sequences, including Modbus outages.
+- English blueprints: checked automatically against the German ones and, for battery control and charge & hold, in the
+  simulation; not yet tested in a running Home Assistant. Feedback welcome.
 - New view: in use on one system (HVS, 1 tower); HVM with 3 towers, other languages and the 12-hour clock tested with the
   simulation.
 - LVS: should work, untested.

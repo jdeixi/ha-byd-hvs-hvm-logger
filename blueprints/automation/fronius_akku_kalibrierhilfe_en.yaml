@@ -1,0 +1,395 @@
+# English version of fronius_akku_kalibrierhilfe.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – charge brake · calibration aid (SOC fine calibration)
+  description: >-
+    Part of the charge brake. Favours the “SOC calibration fine” of the BYD BMS: the BMS can readjust its state of
+    charge when the lowest cell passes through a voltage window at low current (at most ~1.9 A per tower, for about 2
+    hours) – at 10–30 °C HVS 3150 / 3190 / 3200 mV (→ 9 / 18 / 22 %), HVM 3180 / 3220 / 3235 mV (→ 8 / 18 / 20 %). At
+    night the house usually draws more current, so this rarely happens.
+
+
+    In the time window (default 02:00–10:00) and with a state of charge below the start value, the calibration aid
+    limits the discharge power of the inverter to current × towers × battery voltage (default 1.7 A per tower).
+    Whatever the house needs beyond that comes from the grid during this time. If it is active for at least 2 hours in
+    a row and the lowest cell then drops below “Run finished below” – or the battery stops discharging by itself
+    (reserve reached) –, the BMS has had its opportunity: the aid releases, remembers the time as a “complete run” and
+    helps again after the set pause at the earliest. It also releases at the end of the time window, when charging, at
+    a stage other than “Aktiv”, in a battery mode other than “Automatik” or while the charge brake is intervening;
+    after that again after one hour at the earliest. It only limits when the inverter is set to “auto”.
+
+
+    Important: this is an aid, not a command. Home Assistant cannot show whether the BMS really calibrated – only the
+    BMS log does (BYD Be Connect or BYD-Logger, event “SOC calibration fine”, time in UTC); the reported state of
+    charge does not visibly change. Run it with “Nur beobachten” first; set the stage with the helper “Battery
+    calibration aid”.
+
+
+    Needs: Fronius GEN24 Plus with fronius_modbus (modes “discharge_limit” and “auto”, number “Discharge limit”), BYD
+    via byd_hvs, sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
+    fronius-gen24/akku_steuerung_helfer_en.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: State of charge (%) from the BMS
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        power_entity:
+          name: Battery power (W)
+          description: + = discharging, − = charging (as byd_hvs reports it).
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+        cell_min_entity:
+          name: Lowest cell voltage (V)
+          description: From helfer/byd_akku_zellen.yaml of this package.
+          default: sensor.akku_tiefste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        voltage_entity:
+          name: Battery voltage (V)
+          default: sensor.byd_battery_voltage
+          selector:
+            entity:
+              domain: sensor
+        towers_entity:
+          name: Number of towers
+          default: sensor.byd_towers
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        cal_mode_entity:
+          name: Stage of the calibration aid
+          description: Options “Aus” (off), “Nur beobachten” (observe only), “Aktiv” (active).
+          default: input_select.akku_kalibrierhilfe
+          selector:
+            entity:
+              domain: input_select
+        cal_active_entity:
+          name: Flag “calibration aid is intervening”
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        last_run_entity:
+          name: Last complete run
+          description: Date with time. Exactly 00:00:00 (initial value of a new helper) counts as “none yet”.
+          default: input_datetime.akku_kalibrierhilfe_zuletzt
+          selector:
+            entity:
+              domain: input_datetime
+        mode_entity:
+          name: Battery mode of the battery control
+          description: The calibration aid only acts in “Automatik” (automatic).
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        brake_active_entity:
+          name: Flag “charge brake is intervening”
+          description: While the charge brake is intervening, the calibration aid waits.
+          default: input_boolean.akku_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+    wechselrichter:
+      name: Inverter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Storage control mode
+          selector:
+            entity:
+              domain: select
+              integration: fronius_modbus
+        discharge_limit_entity:
+          name: Discharge limit (W)
+          selector:
+            entity:
+              domain: number
+              integration: fronius_modbus
+        option_auto:
+          name: Option “automatic”
+          default: auto
+          selector:
+            text:
+        option_limit:
+          name: Option “limit discharging”
+          default: discharge_limit
+          selector:
+            text:
+        release_power:
+          name: Discharge limit when releasing (W)
+          description: Highest discharge power of the battery, e.g. 12800 for an HVS 12.8.
+          default: 12800
+          selector:
+            number:
+              min: 1000
+              max: 40000
+              step: 100
+              unit_of_measurement: W
+              mode: box
+    einstellungen:
+      name: Settings
+      icon: mdi:tune-variant
+      input:
+        start_time:
+          name: Time window from
+          description: At night, when there is little load in the house (load peaks destroy the 2 hours of rest).
+          default: "02:00:00"
+          selector:
+            time:
+        end_time:
+          name: Time window until
+          default: "10:00:00"
+          selector:
+            time:
+        start_soc:
+          name: Only below this state of charge (%)
+          default: 30
+          selector:
+            number:
+              min: 5
+              max: 60
+              unit_of_measurement: "%"
+        current_per_tower:
+          name: Current per tower (A)
+          description: Below ~1.9 A the BMS recognises “rest”. Leave some margin.
+          default: 1.7
+          selector:
+            number:
+              min: 0.5
+              max: 1.9
+              step: 0.1
+              unit_of_measurement: A
+              mode: box
+        stop_voltage:
+          name: Run finished below (lowest cell, V)
+          description: >-
+            Below this value the lowest cell has passed all calibration windows. HVS 3.14 V (below 3150 mV), HVM 3.17
+            V (below 3180 mV).
+          default: 3.14
+          selector:
+            number:
+              min: 3.0
+              max: 3.25
+              step: 0.005
+              unit_of_measurement: V
+              mode: box
+        min_days:
+          name: Pause after a complete run (days)
+          default: 3
+          selector:
+            number:
+              min: 0
+              max: 30
+              unit_of_measurement: days
+    aktionen:
+      name: Actions
+      icon: mdi:play-circle-outline
+      collapsed: true
+      input:
+        release_actions:
+          name: Additional actions after releasing
+          description: E.g. a script that sets the charge/discharge rates of the GEN24 back to 100 %.
+          default: []
+          selector:
+            action: {}
+        notify_actions:
+          name: Actions after a complete run
+          description: The variables title and message are available.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_kalibrierhilfe
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+variables:
+  soc_entity: !input soc_entity
+  power_entity: !input power_entity
+  cell_min_entity: !input cell_min_entity
+  voltage_entity: !input voltage_entity
+  towers_entity: !input towers_entity
+  cal_mode_entity: !input cal_mode_entity
+  cal_active_entity: !input cal_active_entity
+  last_run_entity: !input last_run_entity
+  mode_entity: !input mode_entity
+  brake_active_entity: !input brake_active_entity
+  storage_mode_entity: !input storage_mode_entity
+  discharge_limit_entity: !input discharge_limit_entity
+  option_auto: !input option_auto
+  option_limit: !input option_limit
+  release_power: !input release_power
+  start_time: !input start_time
+  end_time: !input end_time
+  start_soc: !input start_soc
+  current_per_tower: !input current_per_tower
+  stop_voltage: !input stop_voltage
+  min_days: !input min_days
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+    id: takt
+  - trigger: state
+    entity_id: !input cal_mode_entity
+    id: einstellung
+  - trigger: homeassistant
+    event: start
+    id: start
+
+actions:
+  - variables:
+      stufe: "{{ states(cal_mode_entity) }}"
+      soc: "{{ states(soc_entity) | float(100) }}"
+      p: "{{ states(power_entity) | float(0) }}"
+      umin: "{{ states(cell_min_entity) | float(0) }}"
+      towers: "{{ [states(towers_entity) | int(1), 1] | max }}"
+      ubat: "{{ states(voltage_entity) | float(0) }}"
+      limit_w: "{{ [100, ((towers * (current_per_tower | float(1.7)) * ubat) / 100) | round(0, 'floor') * 100] | max | int }}"
+      eingriff: "{{ is_state(cal_active_entity, 'on') }}"
+      wr: "{{ states(storage_mode_entity) }}"
+      automatik: "{{ not mode_entity or is_state(mode_entity, 'Automatik') }}"
+      bremse: "{{ brake_active_entity and is_state(brake_active_entity, 'on') }}"
+      laden: "{{ p < -100 }}"
+      im_fenster: >-
+        {%- set n = now().strftime('%H:%M:%S') -%}
+        {%- if start_time <= end_time -%}{{ start_time <= n < end_time }}{%- else -%}{{ n >= start_time or n < end_time }}{%- endif -%}
+      letzte: "{{ 0 if states(last_run_entity) is search('00:00:00$') else state_attr(last_run_entity, 'timestamp') | float(0) }}"
+      faellig: "{{ letzte == 0 or (as_timestamp(now()) - letzte) >= (min_days | float(3)) * 86400 }}"
+      wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
+      merker_s: >-
+        {%- set e = expand(cal_active_entity) | first | default(none) -%}
+        {{ (now() - e.last_changed).total_seconds() if e is not none else 999999 }}
+      pause_ok: "{{ eingriff or merker_s | float >= 3600 }}"
+      durch_fenster: "{{ umin > 0 and umin < stop_voltage | float(3.14) }}"
+      fertig: "{{ eingriff and merker_s | float >= 7200 and (durch_fenster or p < 50) }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ eingriff and wr_da and (fertig or not faellig or stufe != 'Aktiv' or not im_fenster or laden
+                 or durch_fenster or not automatik or bremse or wr != option_limit) }}
+        sequence:
+          - variables:
+              grund: |-
+                {{ ('run complete' if durch_fenster else 'run complete, battery no longer discharging') if fertig else 'pause after a run' if not faellig
+                   else 'stage ' ~ stufe if stufe != 'Aktiv' else 'time window over' if not im_fenster
+                   else 'battery is charging' if laden else 'lowest cell below ' ~ stop_voltage ~ ' V after less than 2 h'
+                   if durch_fenster else 'other battery mode' if not automatik
+                   else 'charge brake is intervening' if bremse else 'inverter changed by something else (' ~ wr ~ ')' }}
+          - if:
+              - condition: template
+                value_template: "{{ wr == option_limit }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: "{{ discharge_limit_entity }}"
+                data:
+                  value: "{{ release_power }}"
+                continue_on_error: true
+              - delay:
+                  seconds: 2
+              - action: select.select_option
+                target:
+                  entity_id: "{{ storage_mode_entity }}"
+                data:
+                  option: "{{ option_auto }}"
+              - delay:
+                  seconds: 2
+              - choose: []
+                default: !input release_actions
+          - action: input_boolean.turn_off
+            target:
+              entity_id: "{{ cal_active_entity }}"
+          - action: logbook.log
+            data:
+              name: Battery calibration aid
+              entity_id: "{{ cal_mode_entity }}"
+              message: >-
+                released ({{ grund }}) · state of charge {{ soc | round(0) }} % · lowest cell {{ '%.3f' | format(umin)
+                }} V
+          - if:
+              - condition: template
+                value_template: "{{ fertig }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: "{{ last_run_entity }}"
+                data:
+                  timestamp: "{{ (as_timestamp(now()) | int) + (1 if now().strftime('%H:%M:%S') == '00:00:00' else 0) }}"
+              - variables:
+                  title: "Battery: calibration aid run complete"
+                  message: >-
+                    {{ (merker_s | float / 3600) | round(1) }} h of discharging with at most {{ limit_w }} W; {{ 'the
+                    lowest cell has passed all calibration windows' if durch_fenster else 'the battery is no longer
+                    discharging (reserve reached)' }} – lowest cell {{ '%.3f' | format(umin) }} V. Only the BMS log
+                    shows whether the BMS calibrated (“SOC calibration fine”).
+              - choose: []
+                default: !input notify_actions
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ not eingriff and stufe == 'Aktiv' and im_fenster and faellig and automatik and not bremse and not laden
+                 and soc <= start_soc | float(30) and umin >= stop_voltage | float(3.14) and ubat > 0
+                 and wr == option_auto and pause_ok }}
+        sequence:
+          - action: select.select_option
+            target:
+              entity_id: "{{ storage_mode_entity }}"
+            data:
+              option: "{{ option_limit }}"
+          - delay:
+              seconds: 2
+          - action: number.set_value
+            target:
+              entity_id: "{{ discharge_limit_entity }}"
+            data:
+              value: "{{ limit_w }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: "{{ cal_active_entity }}"
+          - action: logbook.log
+            data:
+              name: Battery calibration aid
+              entity_id: "{{ cal_mode_entity }}"
+              message: >-
+                limits discharging to {{ limit_w }} W ({{ current_per_tower }} A per tower) until {{ end_time[:5] }} ·
+                state of charge {{ soc | round(0) }} % · lowest cell {{ '%.3f' | format(umin) }} V
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'takt' and stufe == 'Nur beobachten' and now().minute == 0 and im_fenster and faellig
+                 and automatik and not bremse and not laden and soc <= start_soc | float(30)
+                 and umin >= stop_voltage | float(3.14) and ubat > 0 }}
+        sequence:
+          - action: logbook.log
+            data:
+              name: Battery calibration aid
+              entity_id: "{{ cal_mode_entity }}"
+              message: >-
+                would limit discharging to {{ limit_w }} W (observed only) · now {{ p | round(0) | int }} W · state of
+                charge {{ soc | round(0) }} % · lowest cell {{ '%.3f' | format(umin) }} V

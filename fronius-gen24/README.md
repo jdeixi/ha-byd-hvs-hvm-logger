@@ -1,5 +1,7 @@
 # Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen und Reserve nachführen
 
+*English: [README.en.md](README.en.md)*
+
 Neun Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
 Sie passen zur Karte `custom:akku-steuerung-card`.
 

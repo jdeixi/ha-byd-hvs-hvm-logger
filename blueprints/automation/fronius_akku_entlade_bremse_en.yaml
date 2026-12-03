@@ -1,0 +1,521 @@
+# English version of fronius_akku_entlade_bremse.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – discharge brake (protects the weakest cell)
+  description: >-
+    Protects a weak cell at the end of discharging. If the lowest cell drops below the threshold while discharging
+    (default 3.00 V, for at least 1 minute), the brake raises the inverter's backup reserve to the current state of
+    charge (rounded up): the battery then stops discharging and the house takes the rest from the grid. Whether the
+    inverter recharges the battery from the grid up to the reserve in that case (it does so below the minimum state of
+    charge) is not proven – it would be one percentage point at most. Without the brake the weakest cell would be
+    pulled down to ≈ 2.85 V under load before the BMS sets the state of charge to 1 %.
+
+
+    Released as soon as the state of charge is at least 3 points above the reserve that was set (PV or grid have
+    charged), in a power outage, when the battery mode is not “Automatik” (automatic), when charge & hold starts or
+    when the stage is changed. Deliberately not as soon as “battery is charging” – recharging up to the reserve would
+    otherwise release it again immediately. The remembered backup reserve is then written back. During charge & hold
+    the brake never writes the reserve; if charge & hold restored the reserve set by the brake at its end, the brake
+    cleans up afterwards by itself.
+
+
+    Exception every N days (default 14): if the last empty calibration of the BMS (sensor “SOC jump at empty” of the
+    companion integration, attribute “zeit”) is longer ago, the battery may run down to empty once – otherwise the BMS
+    no longer calibrates its state of charge at the bottom, and the capacity measurement in “History & report” would
+    get no empty point. Without this sensor there is no exception.
+
+
+    Recalculated on an HVS with a weak module (10 months of daily archive, this rule night by night): at 3.00 V the
+    brake would have held 8 times (all in November, never above 16 % state of charge), 7 times the 14-day exception
+    would have let the battery run empty. Each hold cost at most ~0.3 kWh less from the battery (~1.4 kWh in total); 3
+    times it would have prevented the weak cell from being pulled down to ≈ 2.85 V.
+
+
+    According to the Fronius manual, on the grid the battery does not discharge below the reserve capacity; in backup
+    operation it does not apply. The manual does not say this literally for the backup reserve – test it before you
+    rely on it. If Home Assistant fails, the raised reserve stays (the battery is just not discharged any further);
+    after the start the automation cleans up.
+
+
+    With the calibration aid: it works above its stop value (HVS 3.14 V) and releases below it; the brake only acts
+    below its threshold and never while the calibration aid is intervening. If the battery keeps discharging for 5
+    minutes despite the raised reserve, there is a warning in the logbook (e.g. if a script resets the storage
+    control).
+
+
+    Stages (helper “Battery discharge brake”): “Aus” (off), “Nur beobachten” (observe only – writes to the logbook)
+    and “Aktiv” (active). Run it for a few nights with “Nur beobachten” first and check the logbook.
+
+
+    Needs: Fronius GEN24 Plus with fronius_modbus and web access (entity “Backup reserve”), the sensor
+    sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
+    fronius-gen24/akku_steuerung_helfer_en.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        cell_min_entity:
+          name: Lowest cell voltage (V)
+          description: From helfer/byd_akku_zellen.yaml of this package.
+          default: sensor.akku_tiefste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        power_entity:
+          name: Battery power (W)
+          description: + = discharging, − = charging (as byd_hvs reports it).
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+        soc_entity:
+          name: State of charge (%)
+          description: Best the state of charge the inverter works with (fronius_modbus), as in charge & hold.
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        cell_min_no_entity:
+          name: Number of the lowest cell
+          description: For the cell name in the logbook (e.g. M1.15). Counts the cells in tower 1.
+          default: sensor.byd_tower_1_voltage_min_cell_no
+          selector:
+            entity:
+              domain: sensor
+        cells_per_module_entity:
+          name: Cells per module
+          description: For the cell name in the logbook; without a valid value, 32 cells per module are assumed.
+          default: sensor.byd_modulecellcount
+          selector:
+            entity:
+              domain: sensor
+        last_empty_entity:
+          name: Last empty calibration (for the exception)
+          description: >-
+            Sensor “SOC jump at empty” of the companion integration (0.3.0 or later); its attribute “zeit” is the time
+            at which the BMS last set 1 %. The default entity matches Home Assistant in English.
+          default: sensor.byd_hvs_hvm_logger_soc_jump_at_empty
+          selector:
+            entity:
+              domain: sensor
+        backup_entities:
+          name: Backup power active (binary sensors)
+          description: If one of them is “on”, the brake releases immediately – as in charge & hold.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Grid status (sensors)
+          description: If one of them is off_grid or off_grid_operating, the brake releases immediately.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stage of the discharge brake
+          description: >-
+            Input select with the options “Aus” (off), “Nur beobachten” (observe only), “Aktiv” (active). The logbook
+            entries appear at this entity.
+          default: input_select.akku_entlade_bremse
+          selector:
+            entity:
+              domain: input_select
+        active_entity:
+          name: Flag “discharge brake active”
+          description: Switch helper; on while the brake has raised the backup reserve.
+          default: input_boolean.akku_entlade_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        memo_entity:
+          name: Memory “discharge brake reserve”
+          description: >-
+            Text helper (at least 50 characters). Written by this automation: {"v": previous reserve, "g": reserve
+            set, "t": time}. Empty = nothing to restore.
+          default: input_text.akku_entlade_bremse_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Battery mode
+          description: The brake only acts in “Automatik” (automatic).
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        hold_entity:
+          name: Switch “charge & hold”
+          description: While it is on, the brake does not write the backup reserve.
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        cal_active_entity:
+          name: Flag “calibration aid active”
+          description: >-
+            While the calibration aid is intervening, the brake does not act. The calibration aid works above its stop
+            value (HVS 3.14 V), the brake below it (default 3.00 V) – one follows the other.
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+    wechselrichter:
+      name: Inverter
+      icon: mdi:solar-power
+      input:
+        reserve_entity:
+          name: Backup reserve
+          description: Number entity of fronius_modbus (only with web access).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+    schwellen:
+      name: Thresholds
+      icon: mdi:tune-variant
+      input:
+        stop_voltage:
+          name: Brake below (lowest cell)
+          description: >-
+            Recalculated (10 months, HVS with a weak module) – triggers at 2.95 V 8, at 3.00 V 15, at 3.05 V 38; of
+            these held 6 / 8 / 12, the rest was an exception.
+          default: 3.0
+          selector:
+            number:
+              min: 2.9
+              max: 3.2
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        max_soc:
+          name: Only below this state of charge
+          description: Protection against false triggers (load peak, wrong sensor value) – the brake never acts above it.
+          default: 25
+          selector:
+            number:
+              min: 5
+              max: 50
+              unit_of_measurement: "%"
+              mode: box
+        exception_days:
+          name: Let it run empty once every … days
+          description: 0 = never (the BMS then no longer calibrates at the bottom).
+          default: 14
+          selector:
+            number:
+              min: 0
+              max: 90
+              unit_of_measurement: d
+
+mode: queued
+max: 5
+
+trigger_variables:
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  t_memo: !input memo_entity
+  t_soc: !input soc_entity
+  t_active: !input active_entity
+
+variables:
+  cell_min_entity: !input cell_min_entity
+  power_entity: !input power_entity
+  soc_entity: !input soc_entity
+  cell_min_no_entity: !input cell_min_no_entity
+  cells_per_module_entity: !input cells_per_module_entity
+  last_empty_entity: !input last_empty_entity
+  stage_entity: !input stage_entity
+  active_entity: !input active_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  hold_entity: !input hold_entity
+  cal_active_entity: !input cal_active_entity
+  reserve_entity: !input reserve_entity
+  stop_voltage: !input stop_voltage
+  max_soc: !input max_soc
+  exception_days: !input exception_days
+  stufe: "{{ states(stage_entity) }}"
+  umin: "{{ states(cell_min_entity) | float(none) }}"
+  umin_ok: "{{ umin is number and 2.5 < umin < 3.6 }}"
+  leistung: "{{ states(power_entity) | float(0) }}"
+  soc: "{{ states(soc_entity) | float(none) }}"
+  reserve: "{{ states(reserve_entity) | float(none) }}"
+  eingriff: "{{ is_state(active_entity, 'on') }}"
+  automatik: "{{ is_state(mode_entity, 'Automatik') }}"
+  halten: "{{ is_state(hold_entity, 'on') }}"
+  kalib: "{{ is_state(cal_active_entity, 'on') }}"
+  notstrom: >-
+    {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+       or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+  merker: >-
+    {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+  m_vorher: "{{ merker.get('v') if merker is mapping else none }}"
+  m_gesetzt: "{{ merker.get('g') if merker is mapping else none }}"
+  nr: "{{ states(cell_min_no_entity) | int(0) }}"
+  zellen: "{{ states(cells_per_module_entity) | int(0) }}"
+  zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
+  leer_zeit: "{{ state_attr(last_empty_entity, 'zeit') }}"
+  leer_tage: >-
+    {% set z = leer_zeit | string %}
+    {% if leer_zeit and z | length >= 10 %}{{ ((now().date() - strptime(z[:10], '%Y-%m-%d').date()).days) }}{% else %}{{ none }}{% endif %}
+  ausnahme: "{{ exception_days | int(0) > 0 and leer_tage is number and leer_tage >= exception_days | int(0) }}"
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input cell_min_entity
+    below: !input stop_voltage
+    for:
+      minutes: 1
+    id: tief
+  - trigger: template
+    id: erholt
+    value_template: >-
+      {% set t = states(t_memo) %}{% set g = (t | from_json).get('g') if t.startswith('{') else none %}
+      {{ is_state(t_active, 'on') and g is number and states(t_soc) | float(0) >= g + 3 }}
+    for:
+      minutes: 2
+  - trigger: state
+    entity_id:
+      - !input stage_entity
+      - !input mode_entity
+      - !input hold_entity
+    id: einstellung
+  - trigger: template
+    id: notstrom
+    value_template: >-
+      {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+         or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+    for:
+      seconds: 30
+  - trigger: numeric_state
+    entity_id: !input power_entity
+    above: 200
+    for:
+      minutes: 5
+    id: leck
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/10"
+    id: takt
+
+conditions: []
+
+actions:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ eingriff and (stufe != 'Aktiv' or not automatik or halten or notstrom
+                 or (soc is number and m_gesetzt is number and soc >= m_gesetzt + 3)
+                 or (soc is number and soc > max_soc | float(25) + 5)) }}
+        sequence:
+          - variables:
+              grund: >-
+                {% if notstrom %}power outage detected {%- elif halten %}charge & hold takes over the backup reserve
+                {%- elif not automatik %}battery mode “{{ states(mode_entity) }}” {%- elif stufe != 'Aktiv' %}stage
+                “{{ stufe }}” {%- else %}state of charge {{ soc | round(0) }} % – above the reserve again{% endif %}
+          - if:
+              - condition: template
+                value_template: "{{ not halten and m_vorher is number and reserve is number and reserve | int == m_gesetzt | int(-1) }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input reserve_entity
+                data:
+                  value: "{{ m_vorher | int }}"
+                continue_on_error: true
+              - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+          - variables:
+              zurueck: "{{ m_vorher is number and states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input active_entity
+          - if:
+              - condition: template
+                value_template: "{{ zurueck or not (m_vorher is number) }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: ""
+          - action: logbook.log
+            data:
+              name: Battery discharge brake
+              entity_id: !input stage_entity
+              message: >-
+                released ({{ grund }}){% if zurueck %} · backup reserve back to {{ m_vorher | int }} %{% elif halten
+                %} · reserve stays with charge & hold{% endif %} · lowest cell {{ zelle }} {{ '%.3f' | format(umin) if
+                umin is number else '–' }} V
+      - conditions:
+          - condition: template
+            value_template: "{{ eingriff and trigger.id == 'leck' and leistung > 200 }}"
+        sequence:
+          - action: logbook.log
+            data:
+              name: Battery discharge brake
+              entity_id: !input stage_entity
+              message: >-
+                Warning: the battery keeps discharging despite the raised backup reserve ({{ (leistung / 1000) |
+                round(1) }} kW, reserve {{ reserve | int if reserve is number else '–' }} %, state of charge {{ soc |
+                round(0) if soc is number else '–' }} %) – does the inverter keep the reserve? Check other automations
+                that reset the reserve or the storage control.
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ not eingriff and not halten and trigger.id in ['takt', 'start', 'einstellung'] and m_vorher is number
+                 and reserve is number and reserve | int == m_gesetzt | int(-1) }}
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: !input reserve_entity
+            data:
+              value: "{{ m_vorher | int }}"
+            continue_on_error: true
+          - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: ""
+              - action: logbook.log
+                data:
+                  name: Battery discharge brake
+                  entity_id: !input stage_entity
+                  message: cleaned up · backup reserve back to {{ m_vorher | int }} %
+
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ not eingriff and not halten and trigger.id in ['takt', 'start'] and m_vorher is number
+                 and reserve is number and reserve | int != m_gesetzt | int(-1)
+                 and (reserve | int == m_vorher | int or now().timestamp() - merker.get('t', 0) | float(0) > 3 * 86400) }}
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ not eingriff and stufe in ['Aktiv', 'Nur beobachten'] and automatik and not halten and not notstrom and not kalib
+                 and trigger.id in ['tief', 'takt', 'einstellung'] and umin_ok and umin < stop_voltage | float(3.0)
+                 and leistung > 100 and soc is number and soc < max_soc | float(25) }}
+        sequence:
+          - variables:
+              neu: "{{ [5, (soc | round(0, 'ceil')) | int] | max }}"
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ ausnahme }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ trigger.id == 'tief' }}"
+                    then:
+                      - action: logbook.log
+                        data:
+                          name: Battery discharge brake
+                          entity_id: !input stage_entity
+                          message: >-
+                            lets it run empty (last empty calibration {{ leer_tage }} days ago) · lowest cell {{ zelle
+                            }} {{ '%.3f' | format(umin) }} V · state of charge {{ soc | round(0) }} %
+              - conditions:
+                  - condition: template
+                    value_template: "{{ stufe == 'Nur beobachten' }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ trigger.id == 'tief' }}"
+                    then:
+                      - action: logbook.log
+                        data:
+                          name: Battery discharge brake
+                          entity_id: !input stage_entity
+                          message: >-
+                            would brake (observed only): backup reserve {{ reserve | int if reserve is number else '–'
+                            }} → {{ neu }} % · lowest cell {{ zelle }} {{ '%.3f' | format(umin) }} V · discharging {{
+                            (leistung / 1000) | round(1) }} kW · state of charge {{ soc | round(0) }} %
+              - conditions:
+                  - condition: template
+                    value_template: "{{ reserve is number and neu <= reserve | int }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ trigger.id == 'tief' }}"
+                    then:
+                      - action: logbook.log
+                        data:
+                          name: Battery discharge brake
+                          entity_id: !input stage_entity
+                          message: >-
+                            nothing to do: backup reserve is already at {{ reserve | int }} % · lowest cell {{ zelle
+                            }} {{ '%.3f' | format(umin) }} V · state of charge {{ soc | round(0) }} %
+              - conditions:
+                  - condition: template
+                    value_template: "{{ reserve is number and neu > reserve | int }}"
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: '{"v": {{ reserve | int }}, "g": {{ neu }}, "t": {{ now().timestamp() | int }}}'
+                  - action: number.set_value
+                    target:
+                      entity_id: !input reserve_entity
+                    data:
+                      value: "{{ neu }}"
+                    continue_on_error: true
+                  - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == neu }}"
+                    timeout: "00:01:00"
+                    continue_on_timeout: true
+                  - variables:
+                      ok: "{{ states(reserve_entity) | float(-1) | int(-1) == neu }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ ok }}"
+                    then:
+                      - action: input_boolean.turn_on
+                        target:
+                          entity_id: !input active_entity
+                    else:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: ""
+                  - action: logbook.log
+                    data:
+                      name: Battery discharge brake
+                      entity_id: !input stage_entity
+                      message: >-
+                        {% if ok %}brakes: backup reserve {{ reserve | int }} → {{ neu }} %{% else %}Backup reserve
+                        could not be set to {{ neu }} % (it is {{ states(reserve_entity) }}){% endif %} · lowest cell
+                        {{ zelle }} {{ '%.3f' | format(umin) }} V · discharging {{ (leistung / 1000) | round(1) }} kW
+                        · state of charge {{ soc | round(0) }} %

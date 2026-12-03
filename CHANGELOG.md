@@ -1,5 +1,16 @@
 # Änderungen
 
+## Fronius-Anleitung und Automationen auf Englisch · Akku-Steuerung 0.15.1 · Paket 1.18.0
+- **Neu:** alle 11 Blueprints auch auf Englisch (`blueprints/automation/…_en.yaml`) – Namen, Einstellungen, Meldungen und
+  Logbuch-Einträge. Die Logik ist dieselbe wie in den deutschen. Werte, auf die Automationen und Karten prüfen
+  („Automatik“, „Nur beobachten“ …), und die Entitäts-IDs bleiben deutsch; die Karte zeigt sie übersetzt.
+- **Neu:** [Fronius-Anleitung auf Englisch](fronius-gen24/README.en.md) und die Helfer mit englischen Namen
+  (`fronius-gen24/akku_steuerung_helfer_en.yaml` – statt der deutschen Datei, nicht zusätzlich).
+- **Akku-Steuerungs-Karte 0.15.1:** Der Rückblick erkennt auch die englischen Logbuch-Einträge.
+- **Beim Aktualisieren nichts zu tun:** Deutsche Blueprints, Helfer und bestehende Automationen sind unverändert.
+- Geprüft: automatischer Vergleich mit den deutschen Blueprints und die Abläufe von Akku-Steuerung und Laden & Halten in der
+  Simulation. Im laufenden Home Assistant sind die englischen Blueprints noch nicht getestet.
+
 ## Neue Ansicht mit Umschalter Neu | Klassisch · PV-Auswertung 0.7.0 · Paket 1.17.0
 - **Neu:** Statistik, Heatmap, Sonnen-Vorschau und Akku in einer Karte mit Reitern und neuer Oberfläche:
   `type: custom:reiter-neo-card` – eine Zeile genügt, der Rest kommt aus dem Energie-Dashboard und byd_hvs.

@@ -1,0 +1,374 @@
+# English version of fronius_akku_ladesperre.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – charge block while holding (adding a module)
+  description: >-
+    Extends “charge & hold”: while charge & hold is running and the switch “Battery hold charge block” is on, this
+    automation blocks charging of the battery – storage control mode block_charging of fronius_modbus (charging 0 %,
+    discharging free). This keeps the state of charge at the target, e.g. 30 % for a new BYD module, even with PV
+    during the day. Downwards it is held by the backup reserve of charge & hold; the battery only gets down there
+    through the consumption of the house. The battery cells card (“Battery info” → “Add a module …”) sets the target,
+    “Hold until” and this switch and starts charge & hold.
+
+
+    Sequence: charge & hold on + charge block on + battery mode “Automatik” (automatic) → block_charging. It is set at
+    every change and again every 5 minutes – the battery control switches to auto by itself, e.g. at the end of “Laden
+    aus Netz” (charge from grid). It does not block during “Laden aus Netz”. When charge & hold ends (for whatever
+    reason): control mode back to auto – only if it is still block_charging –, switch “charge block” off and the
+    target state of charge back to the value before the start. If the battery charges for 5 minutes despite the block,
+    there is a warning.
+
+
+    Warning: unlike the backup reserve, the block is a setting via Modbus, and fronius_modbus sets no fallback time.
+    If Home Assistant fails, charging stays blocked until someone sets the control mode back to auto. In a power
+    outage the reserve only makes the inverter release the discharging; the Fronius manual does not say whether it
+    charges from PV in backup operation despite the block. If charge & hold ends because of a detected power outage
+    (sensors entered there), this automation releases the block immediately. Only use it for the days until the
+    installation and test it first (fronius-gen24/README.en.md, section “Charge block”).
+
+
+    Needs: the “charge & hold” automation (fronius_akku_laden_halten_en.yaml), the battery control and the helpers
+    from fronius-gen24/akku_steuerung_helfer_en.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        hold_entity:
+          name: Switch “charge & hold”
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        flag_entity:
+          name: Switch “charge block”
+          description: on = also block charging while holding (set by the card, “Add a module”)
+          default: input_boolean.akku_halten_ladesperre
+          selector:
+            entity:
+              domain: input_boolean
+        marker_entity:
+          name: Flag “charge block active”
+          description: Written by this automation – on while it has blocked the inverter.
+          default: input_boolean.akku_ladesperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        mode_entity:
+          name: Battery mode of the battery control
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        target_entity:
+          name: Target state of charge (%)
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        target_before_entity:
+          name: Target state of charge before the start
+          description: >-
+            Number helper 0–100; the card remembers the previous target here, at the end it is restored (0 = nothing).
+          default: input_number.akku_halten_ziel_vorher
+          selector:
+            entity:
+              domain: input_number
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        power_entity:
+          name: Battery power (W)
+          description: For the warning “charging despite the block”.
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+        power_positive:
+          name: Sign of the battery power
+          description: byd_hvs reports discharging as positive (“discharge”).
+          default: discharge
+          selector:
+            select:
+              options:
+                - label: + = discharging (byd_hvs)
+                  value: discharge
+                - label: + = charging
+                  value: charge
+    wechselrichter:
+      name: Inverter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Storage control mode
+          description: Select “Storage Control Mode” of the fronius_modbus integration.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        option_block:
+          name: Option “block charging”
+          default: block_charging
+          selector:
+            text: {}
+        option_auto:
+          name: Option “automatic”
+          default: auto
+          selector:
+            text: {}
+    meldung:
+      name: Notification
+      icon: mdi:message-alert-outline
+      collapsed: true
+      input:
+        notify_actions:
+          name: Notification
+          description: >-
+            Runs when blocking, when releasing, when the battery charges despite the block, and on errors. Available:
+            {{ title }}, {{ message }} and {{ anlass }} (“sperre” = block, “ende” = end, “laedt” = charging, “fehler”
+            = error). If unchanged, a notification appears in the sidebar.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_ladesperre
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+trigger_variables:
+  t_marker: !input marker_entity
+  t_mode: !input storage_mode_entity
+  t_block: !input option_block
+  t_power: !input power_entity
+  t_sign: !input power_positive
+
+variables:
+  hold_entity: !input hold_entity
+  flag_entity: !input flag_entity
+  marker_entity: !input marker_entity
+  mode_entity: !input mode_entity
+  target_entity: !input target_entity
+  target_before_entity: !input target_before_entity
+  storage_mode_entity: !input storage_mode_entity
+  option_block: !input option_block
+  option_auto: !input option_auto
+  power_entity: !input power_entity
+
+triggers:
+  - trigger: state
+    entity_id: !input hold_entity
+    id: halten
+  - trigger: state
+    entity_id: !input flag_entity
+    id: sperre
+  - trigger: state
+    entity_id: !input mode_entity
+    not_to:
+      - unavailable
+      - unknown
+    id: modus
+  - trigger: state
+    entity_id: !input storage_mode_entity
+    id: wr
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/5"
+    id: takt
+  - trigger: template
+    id: laedt
+    value_template: >-
+      {% set p = states(t_power) | float(0) %}
+      {{ is_state(t_marker, 'on') and states(t_mode) == t_block and (0 - p if t_sign == 'discharge' else p) > 150 }}
+    for:
+      minutes: 5
+
+conditions: []
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id in ['halten', 'sperre', 'modus'] }}"
+    then:
+      - delay:
+          seconds: 15
+  - variables:
+      an: "{{ is_state(hold_entity, 'on') }}"
+      sperre: "{{ is_state(flag_entity, 'on') }}"
+      eingriff: "{{ is_state(marker_entity, 'on') }}"
+      automatik: "{{ is_state(mode_entity, 'Automatik') }}"
+      wr: "{{ states(storage_mode_entity) }}"
+      wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
+      soll: "{{ an and sperre and automatik }}"
+      vorher: "{{ states(target_before_entity) | float(0) }}"
+      ziel: "{{ states(target_entity) | float(0) }}"
+      ruhig: >-
+        {% set lc = expand([hold_entity, flag_entity, target_before_entity]) | map(attribute='last_changed') | list %}
+        {{ lc | count > 0 and (now() - (lc | max)).total_seconds() > 60 }}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ not an and (sperre or eingriff or vorher >= 10) and (trigger.id == 'halten' or ruhig) }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and wr == option_block }}"
+            then:
+              - action: select.select_option
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: !input option_auto
+                continue_on_error: true
+              - wait_template: "{{ states(storage_mode_entity) != option_block }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+          - variables:
+              geloest: "{{ not eingriff or states(storage_mode_entity) != option_block }}"
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and geloest }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input marker_entity
+          - if:
+              - condition: template
+                value_template: "{{ sperre }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input flag_entity
+          - if:
+              - condition: template
+                value_template: "{{ vorher >= 10 }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: "{{ [100, vorher] | min }}"
+                continue_on_error: true
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_before_entity
+                data:
+                  value: 0
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and (geloest or trigger.id != 'takt') }}"
+            then:
+              - variables:
+                  anlass: "{{ 'ende' if geloest else 'fehler' }}"
+                  title: Battery – charge block ended
+                  message: >-
+                    {% if geloest %}Charge & hold has ended – the battery may charge again (control mode auto).{% if
+                    vorher >= 10 %} Target state of charge back to {{ vorher | int }} %.{% endif %} {%- else %}Charge
+                    & hold has ended, but the control mode is still “{{ states(storage_mode_entity) }}” – the battery
+                    is NOT charging. Check the inverter or fronius_modbus; retrying every 5 minutes.{% endif %}
+              - choose: []
+                default: !input notify_actions
+
+      - conditions:
+          - condition: template
+            value_template: "{{ soll and wr_da and wr != option_block }}"
+        sequence:
+          - action: select.select_option
+            target:
+              entity_id: !input storage_mode_entity
+            data:
+              option: !input option_block
+            continue_on_error: true
+          - wait_template: "{{ states(storage_mode_entity) == option_block }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - variables:
+              ok: "{{ states(storage_mode_entity) == option_block }}"
+          - if:
+              - condition: template
+                value_template: "{{ ok and not eingriff }}"
+            then:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input marker_entity
+          - if:
+              - condition: template
+                value_template: "{{ ok and eingriff }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Battery charge block
+                  entity_id: !input flag_entity
+                  message: blocked again (control mode was “{{ wr }}”)
+          - if:
+              - condition: template
+                value_template: "{{ (ok and not eingriff) or (not ok and trigger.id != 'takt') }}"
+            then:
+              - variables:
+                  anlass: "{{ 'sperre' if ok else 'fehler' }}"
+                  title: Battery – charge block
+                  message: >-
+                    {% if ok %}Charging blocked (PV and grid) while charge & hold is running – target {{ ziel | int }}
+                    %. Downwards the backup reserve holds; in a power outage the inverter releases the discharging,
+                    but only Home Assistant releases the charge block. {%- else %}Warning: the control mode could not
+                    be set to “{{ option_block }}” (it is “{{ states(storage_mode_entity) }}”). The battery can still
+                    charge. Retrying every 5 minutes.{% endif %}
+              - choose: []
+                default: !input notify_actions
+
+      - conditions:
+          - condition: template
+            value_template: "{{ an and eingriff and not soll and wr_da }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ wr == option_block }}"
+            then:
+              - action: select.select_option
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: !input option_auto
+                continue_on_error: true
+              - wait_template: "{{ states(storage_mode_entity) != option_block }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ states(storage_mode_entity) != option_block }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input marker_entity
+              - action: logbook.log
+                data:
+                  name: Battery charge block
+                  entity_id: !input flag_entity
+                  message: >-
+                    released ({{ 'charge block switched off' if not sperre else 'battery mode “' ~ states(mode_entity)
+                    ~ '”' }}), charge & hold keeps running
+      - conditions:
+          - condition: trigger
+            id: laedt
+        sequence:
+          - variables:
+              anlass: laedt
+              title: Battery – charge block has no effect
+              message: >-
+                The control mode is “{{ option_block }}”, but the battery has been charging for 5 minutes ({{
+                states(power_entity) }} W). The block apparently has no effect on this inverter – the state of charge
+                can rise above the target. End charge & hold or check the inverter.
+          - choose: []
+            default: !input notify_actions

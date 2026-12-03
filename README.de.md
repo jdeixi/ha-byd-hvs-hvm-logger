@@ -563,11 +563,13 @@ Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französ
 
 - Zahlen, Datum und Uhrzeit folgen den Einstellungen von Home Assistant.
 - Werte von Helfern, auf die Automationen prüfen („Automatik“, „Nur beobachten“ …), bleiben in HA deutsch;
-  übersetzt wird nur ihre Anzeige in der Karte. Logbuch-Einträge der Lade-Bremse und der Kalibrierhilfe schreibt die Automation (deutsch).
+  übersetzt wird nur ihre Anzeige in der Karte. Logbuch-Einträge und Meldungen schreibt die Automation: deutsch, mit
+  den Blueprints `…_en.yaml` englisch.
 - Die Übersetzungen sind maschinell erstellt und noch nicht von Muttersprachlern geprüft – Verbesserungen gern als
   Issue oder Pull Request (Texte in `i18n/<karte>.i18n.json`).
-- Blueprints, Importer, Archiv-Skript, Fronius-Anleitung und PV-Karten-Doku sind (noch) nur deutsch; README und
-  [Schritt-für-Schritt-Anleitung](docs/anleitung.md) gibt es auch auf Englisch ([README](README.md), [Guide](docs/guide.md)).
+- Auf Englisch gibt es auch die Blueprints (`…_en.yaml`, gleiche Logik), die [Fronius-Anleitung](fronius-gen24/README.en.md),
+  das [README](README.md) und die [Schritt-für-Schritt-Anleitung](docs/guide.md). Importer, Archiv- und BMS-Log-Skript und
+  PV-Karten-Doku sind (noch) nur deutsch.
 
 ## Grenzen / getestet
 
@@ -580,6 +582,8 @@ Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französ
   Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur). Die Blueprints Akku-Steuerung und
   Laden & Halten lassen sich ohne Wechselrichter durchspielen: `dev/akku-steuerung/test_blueprint.py` und
   `test_laden_halten.py` (Python 3 mit jinja2 und pyyaml), auch mit Modbus-Ausfällen.
+- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung und Laden & Halten dazu in der Simulation;
+  im laufenden Home Assistant noch nicht getestet.
 - Neue Ansicht: an einer Anlage (HVS, 1 Turm) im Einsatz; HVM mit 3 Türmen, andere Sprachen und 12-Stunden-Uhr mit der
   Simulation getestet.
 - LVS: sollte funktionieren, ungetestet.

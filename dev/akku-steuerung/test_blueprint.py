@@ -436,14 +436,14 @@ results.append(simulate("Sperre (Gast)", 20, lambda s: (not [o for t, o in s.wri
                         user_events=[(at(1), "input_select.akku_modus", "Laden aus Netz", GAST)]))
 
 # 9) Höchstdauer: 0,5 h bei Ziel 100 %
-results.append(simulate("Höchstdauer", 50, lambda s: (s.st["select.steuermodus"] == "auto" and [n for n in s.notes if n[1] == "ende" and "Höchstdauer" in n[2]] and fehlerfrei(s),
+results.append(simulate("Höchstdauer", 50, lambda s: (s.st["select.steuermodus"] == "auto" and [n for n in s.notes if n[1] == "ende" and ("Höchstdauer" in n[2] or "Maximum duration" in n[2])] and fehlerfrei(s),
                                                      f"Ende {s.st['select.steuermodus']}, Ladestand {s.soc:.1f} %"),
                         user_events=[(at(0, 30), "input_number.akku_dauer", "0.5", ADMIN), (at(0, 40), "input_number.akku_ziel", "100", ADMIN)] + START))
 
 # 10) Ziel-Auslöser verpasst (z. B. Neustart im falschen Moment) → die Prüfung beendet trotzdem
 def c10(s):
     e = [n for n in s.notes if n[1] == "ende"]
-    return (s.st["select.steuermodus"] == "auto" and e and "Ziel" in e[0][2] and s.peak < 28, f"Spitze {s.peak:.1f} %, Meldung {e[0][2] if e else '–'}")
+    return (s.st["select.steuermodus"] == "auto" and e and ("Ziel" in e[0][2] or "Target" in e[0][2]) and s.peak < 28, f"Spitze {s.peak:.1f} %, Meldung {e[0][2] if e else '–'}")
 results.append(simulate("Ziel-Auslöser verpasst", 90, c10, user_events=START, drop_template=[(at(2), at(90))]))
 
 # 11) Neustart mit hängendem Modus (wie heute früh): Automatik + charge_from_grid → sofort korrigiert
@@ -471,7 +471,7 @@ def c13(s):
     e = [n for n in s.notes if n[1] == "ende"]
     f = [n for n in s.notes if n[1] == "fehler"]
     k = [n for n in s.notes if n[1] == "korrektur"]
-    ok = (not s.errors and e and "Höchstdauer" in e[0][2] and f and len(k) == 1 and s.st["select.steuermodus"] == "auto"
+    ok = (not s.errors and e and ("Höchstdauer" in e[0][2] or "Maximum duration" in e[0][2]) and f and len(k) == 1 and s.st["select.steuermodus"] == "auto"
           and s.st["input_select.akku_modus"] == "Automatik" and len(s.scripts) == 1)
     return ok, f"Abbrüche {len(s.errors)}, Ende-Meldung „{e[0][2] if e else '–'}“, {len(f)} Warnung(en), Korrektur {len(k)}×"
 results.append(simulate("Integration weg beim Ablauf der Höchstdauer", 50, c13,

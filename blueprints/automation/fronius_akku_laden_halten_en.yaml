@@ -1,0 +1,557 @@
+# English version of fronius_akku_laden_halten.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – battery charge & hold (backup reserve)
+  description: >-
+    Charges the battery to the target state of charge and holds it there until a given time – e.g. before a shutdown
+    announced by the grid operator. It is held with the reserve capacity (backup reserve) of the inverter: according
+    to the Fronius manual, on the grid the battery does not discharge below the reserve capacity; in backup operation
+    the minimum state of charge you set does not apply, the battery discharges down to the minimum specified by the
+    manufacturer. So the reserve is there exactly for backup power – in a power outage the inverter releases the
+    battery by itself, even if Home Assistant is not running then. The manual does not say this literally for the
+    reserve capacity: test it before you rely on it.
+
+
+    Sequence: switch “Battery charge & hold” on → the previous backup reserve is remembered. If the state of charge is
+    below the target, the automation sets the battery mode to “Laden aus Netz” (charge from grid); the charging itself
+    is done by the “battery control” automation with its power, its target and its maximum duration. When charging has
+    finished, the backup reserve is set to the state of charge reached (at most the target) – only after the battery
+    control has set the inverter back (see “Storage control mode”). PV may still charge above it. End (time reached,
+    switch off, power outage detected): a running “Laden aus Netz” is ended and the remembered backup reserve is
+    written back. If that fails (inverter not reachable), the automation retries every 15 minutes and after every
+    restart.
+
+
+    Deliberately NOT via the Modbus block “block discharging” (block_discharging): the Fronius manual does not say how
+    the Modbus storage control behaves in backup operation, and if Home Assistant failed the block would stay.
+
+
+    Requirements: backup power (PV Point or Full Backup) set up at the inverter; fronius_modbus with web access (only
+    then does the entity “Backup reserve” exist); the “battery control” automation (fronius_akku_steuerung_en.yaml)
+    and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Test it before you use it for real (see
+    fronius-gen24/README.en.md, section “Charge & hold”).
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        hold_entity:
+          name: Switch “charge & hold”
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        until_entity:
+          name: Hold until (date and time)
+          default: input_datetime.akku_halten_bis
+          selector:
+            entity:
+              domain: input_datetime
+        before_entity:
+          name: Remembered backup reserve
+          description: >-
+            Number helper 0–100. Written by this automation: the previous reserve at the start, 0 after writing it
+            back (= nothing left to restore).
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        mode_entity:
+          name: Battery mode of the battery control
+          description: Input select with “Automatik” (automatic), “Laden aus Netz” (charge from grid), “Entladen” (discharge).
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        target_entity:
+          name: Target state of charge (%)
+          description: The same helper as for “Laden aus Netz”.
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: State of charge (%)
+          description: Best the same sensor that the “battery control” automation uses for its target.
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        backup_entities:
+          name: Detect a power outage – binary sensors (optional)
+          description: Binary sensors that are “on” in backup operation, e.g. “Backup mode” of the Fronius integration.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Detect a power outage – grid status (optional)
+          description: >-
+            Sensors that report “off_grid” or “off_grid_operating” in backup operation, e.g. “Grid status” of
+            fronius_modbus. Not the grid connection sensor: it also reports “disconnected” with the grid present when
+            the inverter does not feed in at night. Check the history first. After 30 s in this state, holding ends
+            (the inverter releases the battery in backup operation anyway; this way it does not recharge from the grid
+            up to the target when the grid returns).
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    wechselrichter:
+      name: Inverter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        reserve_entity:
+          name: Backup reserve
+          description: >-
+            Number entity “Backup reserve” of the fronius_modbus integration (web API, HYB_BACKUP_RESERVED) – not the
+            “Modbus storage reserve” and not the “SoC Minimum”.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        storage_mode_entity:
+          name: Storage control mode (recommended)
+          description: >-
+            Select entity “Storage Control Mode” of fronius_modbus – the same one as in the battery control. When the
+            battery mode changes (target reached, switch off, “Entladen”), the battery control writes the control mode
+            via Modbus, while the backup reserve goes through the web access. Both at the same time disturb the
+            inverter: on 1 December 2026 this made the return to “auto” fail, and the battery charged to 100 %. With
+            this entity the automation waits until the control mode matches the battery mode (at most 3 minutes) and
+            then another 20 s before it writes the reserve; without it, it only waits the 20 s.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+    einstellungen:
+      name: Settings and notification
+      icon: mdi:cog-outline
+      input:
+        grid_charge:
+          name: Charge from the grid up to the target first
+          description: Off = only hold what is already there (or what PV adds until then).
+          default: true
+          selector:
+            boolean: {}
+        max_days:
+          name: Hold for at most (days)
+          description: If “Hold until” is further in the future, it is limited to this duration.
+          default: 3
+          selector:
+            number:
+              min: 1
+              max: 14
+              step: 1
+              unit_of_measurement: d
+        notify_actions:
+          name: Notification
+          description: >-
+            Runs at start, hold, end and errors. Available: {{ title }}, {{ message }} and {{ anlass }} (“start”,
+            “halten” = hold, “ende” = end, “fehler” = error). If unchanged, a notification appears in the sidebar.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_laden_halten
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+trigger_variables:
+  hold_entity: !input hold_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+
+variables:
+  hold_entity: !input hold_entity
+  until_entity: !input until_entity
+  before_entity: !input before_entity
+  mode_entity: !input mode_entity
+  target_entity: !input target_entity
+  soc_entity: !input soc_entity
+  reserve_entity: !input reserve_entity
+  storage_mode_entity: !input storage_mode_entity
+  grid_charge: !input grid_charge
+  max_days: !input max_days
+  an: "{{ is_state(hold_entity, 'on') }}"
+  vorher: "{{ states(before_entity) | float(0) }}"
+  bis_ts: "{{ state_attr(until_entity, 'timestamp') | float(0) }}"
+  grenze_ts: "{{ now().timestamp() + (max_days | float(3)) * 86400 }}"
+  bis_eff: "{{ [bis_ts, grenze_ts] | min }}"
+  bis_txt: "{{ bis_eff | timestamp_custom('%d %b %H:%M') }}"
+  soc: "{{ states(soc_entity) | float(-1) }}"
+  ziel: "{{ states(target_entity) | float(0) }}"
+  halten_soll: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+
+triggers:
+  - trigger: state
+    entity_id: !input hold_entity
+    from: "off"
+    to: "on"
+    id: an
+  - trigger: state
+    entity_id: !input hold_entity
+    from: "on"
+    to: "off"
+    id: aus
+  - trigger: time
+    at: !input until_entity
+    id: ende
+  - trigger: state
+    entity_id: !input until_entity
+    id: bis
+  - trigger: state
+    entity_id: !input mode_entity
+    from: Laden aus Netz
+    not_to:
+      - unavailable
+      - unknown
+    id: geladen
+  - trigger: state
+    entity_id: !input target_entity
+    not_to:
+      - unavailable
+      - unknown
+    id: ziel
+  - trigger: template
+    id: ausfall
+    value_template: >-
+      {{ is_state(hold_entity, 'on') and ((backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+         or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0)) }}
+    for:
+      seconds: 30
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/15"
+    id: nachholen
+
+conditions: []
+
+actions:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ (trigger.id == 'aus' and vorher >= 5 and trigger.to_state.context.parent_id is none)
+                 or (trigger.id == 'ende' and an)
+                 or (trigger.id == 'bis' and an and bis_ts <= now().timestamp() + 60)
+                 or (trigger.id == 'ausfall' and an)
+                 or (trigger.id == 'geladen' and an and trigger.to_state.state == 'Entladen')
+                 or (trigger.id == 'start' and ((an and now().timestamp() >= bis_ts) or (not an and vorher >= 5)))
+                 or (trigger.id == 'nachholen' and not an and vorher >= 5) }}
+        sequence:
+          - variables:
+              grund: >-
+                {% if trigger.id == 'aus' %}switched off {%- elif trigger.id in ['ende', 'bis'] %}time is up {%- elif
+                trigger.id == 'ausfall' %}power outage detected – the inverter releases the battery in backup
+                operation {%- elif trigger.id == 'geladen' %}“Entladen” selected {%- elif trigger.id == 'start' and an
+                %}time ran out during a restart {%- else %}caught up{% endif %}
+              stop_charge: "{{ trigger.id in ['aus', 'ende', 'bis', 'ausfall'] or (trigger.id == 'start' and an) }}"
+          - variables:
+              umgestellt: "{{ stop_charge and is_state(mode_entity, 'Laden aus Netz') }}"
+          - if:
+              - condition: template
+                value_template: "{{ umgestellt }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input mode_entity
+                data:
+                  option: Automatik
+          - if:
+              - condition: template
+                value_template: "{{ vorher >= 5 and ((umgestellt and trigger.id != 'ausfall') or trigger.id == 'geladen') }}"
+            then:
+              - wait_template: >-
+                  {{ storage_mode_entity in ['', none]
+                     or (is_state(mode_entity, 'Automatik') and states(storage_mode_entity) not in ['charge_from_grid', 'discharge_to_grid', 'unavailable', 'unknown'])
+                     or (is_state(mode_entity, 'Entladen') and is_state(storage_mode_entity, 'discharge_to_grid'))
+                     or (is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, 'charge_from_grid')) }}
+                timeout: "00:03:00"
+                continue_on_timeout: true
+              - delay:
+                  seconds: 20
+          - if:
+              - condition: template
+                value_template: "{{ vorher >= 5 }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input reserve_entity
+                data:
+                  value: "{{ vorher | int }}"
+                continue_on_error: true
+              - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == vorher | int }}"
+                timeout: "00:02:00"
+                continue_on_timeout: true
+          - variables:
+              ok: "{{ vorher < 5 or states(reserve_entity) | float(-1) | int(-1) == vorher | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ ok and vorher >= 5 }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input before_entity
+                data:
+                  value: 0
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id != 'nachholen' or ok }}"
+            then:
+              - variables:
+                  anlass: "{{ 'ende' if ok else 'fehler' }}"
+                  title: Battery – charge & hold ended
+                  message: >-
+                    {% if trigger.id == 'nachholen' or (trigger.id == 'start' and not an) %}Backup reserve set back to
+                    {{ vorher | int }} % afterwards. {%- elif ok and vorher >= 5 %}Ended ({{ grund }}). Backup reserve
+                    back to {{ vorher | int }} %, battery {{ soc | round(0) }} %. {%- elif ok %}Ended ({{ grund }}).
+                    {%- else %}Ended ({{ grund }}), but the backup reserve is still {{ states(reserve_entity) }} %
+                    instead of {{ vorher | int }} % – the battery is still being held. Retrying every 15 minutes.{%
+                    endif %}
+              - choose: []
+                default: !input notify_actions
+          - if:
+              - condition: template
+                value_template: "{{ is_state(hold_entity, 'on') }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
+
+      - conditions:
+          - condition: trigger
+            id: an
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ bis_ts <= now().timestamp() + 300 }}"
+            then:
+              - variables:
+                  anlass: fehler
+                  title: Battery – charge & hold not started
+                  message: “Hold until” ({{ bis_ts | timestamp_custom('%d %b %H:%M') }}) is not in the future.
+              - choose: []
+                default: !input notify_actions
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
+              - stop: End is not in the future
+          - if:
+              - condition: template
+                value_template: "{{ vorher < 5 and not (states(reserve_entity) | is_number) }}"
+            then:
+              - variables:
+                  anlass: fehler
+                  title: Battery – charge & hold not started
+                  message: >-
+                    The backup reserve cannot be read ({{ states(reserve_entity) }}). Is fronius_modbus set up with
+                    web access?
+              - choose: []
+                default: !input notify_actions
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
+              - stop: Backup reserve cannot be read
+          - if:
+              - condition: template
+                value_template: "{{ bis_ts > grenze_ts }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input until_entity
+                data:
+                  timestamp: "{{ grenze_ts | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ vorher < 5 }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input before_entity
+                data:
+                  value: "{{ [5, states(reserve_entity) | float(5) | int(5)] | max }}"
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ grid_charge and soc >= 0 and soc < ziel - 0.5 }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ not is_state(mode_entity, 'Laden aus Netz') }}"
+                    then:
+                      - action: input_select.select_option
+                        target:
+                          entity_id: !input mode_entity
+                        data:
+                          option: Laden aus Netz
+                  - variables:
+                      anlass: start
+                      title: Battery – charge & hold
+                      message: >-
+                        Charging from the grid to {{ ziel | int }} %, then holding the battery until {{ bis_txt }}.{%
+                        if bis_ts > grenze_ts %} (“Hold until” limited to {{ max_days | int }} days.){% endif %} In a
+                        power outage the inverter releases the battery by itself.
+                  - choose: []
+                    default: !input notify_actions
+              - conditions:
+                  - condition: template
+                    value_template: "{{ is_state(mode_entity, 'Laden aus Netz') }}"
+                sequence:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: !input mode_entity
+                    data:
+                      option: Automatik
+            default:
+              - if:
+                  - condition: template
+                    value_template: "{{ is_state(mode_entity, 'Entladen') }}"
+                then:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: !input mode_entity
+                    data:
+                      option: Automatik
+                  - wait_template: >-
+                      {{ storage_mode_entity in ['', none]
+                         or states(storage_mode_entity) not in ['charge_from_grid', 'discharge_to_grid', 'unavailable', 'unknown'] }}
+                    timeout: "00:03:00"
+                    continue_on_timeout: true
+                  - delay:
+                      seconds: 20
+                  - if:
+                      - condition: template
+                        value_template: "{{ not is_state(hold_entity, 'on') }}"
+                    then:
+                      - stop: Charge & hold switched off in the meantime
+              - variables:
+                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+              - action: number.set_value
+                target:
+                  entity_id: !input reserve_entity
+                data:
+                  value: "{{ halten }}"
+                continue_on_error: true
+              - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                timeout: "00:02:00"
+                continue_on_timeout: true
+              - variables:
+                  ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                  anlass: "{{ 'halten' if ok else 'fehler' }}"
+                  title: Battery – charge & hold
+                  message: >-
+                    {% if ok %}Holding {{ halten }} % until {{ bis_txt }} (backup reserve). The battery is not
+                    discharged any further until then, the house takes its power from the grid. In a power outage the
+                    inverter releases the battery by itself. {%- else %}Warning: the backup reserve was not set to {{
+                    halten }} % (it is {{ states(reserve_entity) }} %). The battery is NOT being held right now –
+                    check the inverter or the web access of fronius_modbus.{% endif %}
+              - choose: []
+                default: !input notify_actions
+
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ an and vorher >= 5 and now().timestamp() < bis_ts - 60 and (
+                   (trigger.id == 'geladen' and trigger.to_state.state == 'Automatik')
+                   or (trigger.id == 'ziel' and is_state(mode_entity, 'Automatik'))
+                   or (trigger.id == 'bis' and is_state(mode_entity, 'Automatik') and bis_ts > grenze_ts)
+                   or (trigger.id in ['nachholen', 'start'] and is_state(mode_entity, 'Automatik')
+                       and states(reserve_entity) | is_number and states(reserve_entity) | float(0) <= vorher
+                       and halten_soll | int > vorher | int)) }}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id == 'bis' }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input until_entity
+                data:
+                  timestamp: "{{ grenze_ts | int }}"
+              - stop: Hold until limited
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.id == 'ziel' and grid_charge and soc >= 0 and soc < ziel - 0.5 }}"
+                sequence:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: !input mode_entity
+                    data:
+                      option: Laden aus Netz
+            default:
+              - variables:
+                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ trigger.id == 'geladen' }}"
+                then:
+                  - wait_template: >-
+                      {{ storage_mode_entity in ['', none]
+                         or states(storage_mode_entity) not in ['charge_from_grid', 'discharge_to_grid', 'unavailable', 'unknown'] }}
+                    timeout: "00:03:00"
+                    continue_on_timeout: true
+                  - delay:
+                      seconds: 20
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {{ not is_state(hold_entity, 'on') or not is_state(mode_entity, 'Automatik')
+                             or now().timestamp() >= (state_attr(until_entity, 'timestamp') | float(0)) - 60 }}
+                    then:
+                      - stop: Holding ended or battery mode changed in the meantime
+              - action: number.set_value
+                target:
+                  entity_id: !input reserve_entity
+                data:
+                  value: "{{ halten }}"
+                continue_on_error: true
+              - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                timeout: "00:02:00"
+                continue_on_timeout: true
+              - variables:
+                  ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                  anlass: "{{ 'halten' if ok else 'fehler' }}"
+                  title: Battery – charge & hold
+                  message: >-
+                    {% if ok %}{% if trigger.id == 'geladen' and soc < ziel - 0.5 %}Charging ended before the target –
+                    {% endif %}{% if trigger.id in ['nachholen', 'start'] %}Caught up: {% endif %}Holding {{ halten }}
+                    % until {{ bis_txt }} (backup reserve). In a power outage the inverter releases the battery by
+                    itself. {%- else %}Warning: the backup reserve was not set to {{ halten }} % (it is {{
+                    states(reserve_entity) }} %). The battery is NOT being held right now – check the inverter or the
+                    web access of fronius_modbus. Retrying every 15 minutes.{% endif %}
+              - if:
+                  - condition: template
+                    value_template: "{{ ok or trigger.id not in ['nachholen', 'start'] }}"
+                then:
+                  - choose: []
+                    default: !input notify_actions
+
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.id == 'bis' and an and bis_ts > grenze_ts }}"
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input until_entity
+            data:
+              timestamp: "{{ grenze_ts | int }}"

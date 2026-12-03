@@ -1,0 +1,221 @@
+# English version of byd_akku_zellwarnung.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: BYD battery – cell warning
+  description: >-
+    Reports when a cell of the BYD battery (HVS/HVM, 1–3 towers) drops below a voltage, the cell spread gets too large
+    or the BMS reports an error. At most once per quiet period (errors always).
+
+
+    Needs the byd_hvs integration with “aggregate modules” and the three template sensors of this package
+    (sensor.akku_tiefste_zellspannung, sensor.akku_zellen_spreizung, sensor.akku_schwachste_zelle_abweichung). The
+    variables title, message and url are available in the notification.
+
+
+    Note on the threshold: under load at the end of discharging, the spread is much larger for a short time than at
+    rest (on an HVS with an aged cell e.g. ~430 mV compared with ~230 mV). With 10 minutes of waiting time and 350 mV
+    there were no false alarms in one month, with 250 mV there were ten.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        lowest_entity:
+          name: Lowest cell voltage (V)
+          default: sensor.akku_tiefste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        spread_entity:
+          name: Cell spread (mV)
+          default: sensor.akku_zellen_spreizung
+          selector:
+            entity:
+              domain: sensor
+        weak_entity:
+          name: Weakest cell, deviation from the median (mV)
+          default: sensor.akku_schwachste_zelle_abweichung
+          selector:
+            entity:
+              domain: sensor
+        error_entity:
+          name: BMS error number
+          default: sensor.byd_error_number
+          selector:
+            entity:
+              domain: sensor
+        error_text_entity:
+          name: BMS error text
+          default: sensor.byd_error_string
+          selector:
+            entity:
+              domain: sensor
+        soc_entity:
+          name: State of charge
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        prefix:
+          name: Prefix of the byd_hvs entities
+          description: >-
+            Only change this if the entities have been renamed. Needed to name the weakest cell (e.g. M1.15 or
+            T2.M1.15).
+          default: byd
+          selector:
+            text:
+    schwellen:
+      name: Thresholds
+      icon: mdi:tune-variant
+      input:
+        min_cell_v:
+          name: Cell too low below (V)
+          description: BYD's LFP cells are cut off at about 2.5 V; 2.80 V gives an advance warning.
+          default: 2.8
+          selector:
+            number:
+              min: 2.5
+              max: 3.2
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        min_cell_minutes:
+          name: … for how long (minutes)
+          default: 1
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: min
+        spread_mv:
+          name: Spread too large above (mV)
+          default: 350
+          selector:
+            number:
+              min: 50
+              max: 800
+              step: 10
+              unit_of_measurement: mV
+              mode: box
+        spread_minutes:
+          name: … for how long (minutes)
+          default: 10
+          selector:
+            number:
+              min: 0
+              max: 120
+              unit_of_measurement: min
+        error_minutes:
+          name: BMS error present for (minutes)
+          default: 2
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: min
+        cooldown_hours:
+          name: Quiet period between two notifications (hours)
+          description: Applies to cell and spread; BMS errors are always reported.
+          default: 6
+          selector:
+            number:
+              min: 0
+              max: 48
+              unit_of_measurement: h
+    meldung:
+      name: Notification
+      icon: mdi:message-alert-outline
+      input:
+        dashboard_url:
+          name: Link in the notification (optional)
+          description: Path of the dashboard view with the battery card, e.g. /lovelace/battery. Available as {{ url }}.
+          default: ""
+          selector:
+            text:
+        notify_actions:
+          name: Actions when triggered
+          description: >-
+            What should happen, e.g. “Notifications → Mobile app” with title {{ title }} and text {{ message }}. If
+            unchanged, a notification appears in the Home Assistant sidebar.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: byd_akku_zellwarnung
+          selector:
+            action: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  cooldown_hours: !input cooldown_hours
+  p: !input prefix
+  lowest_entity: !input lowest_entity
+  spread_entity: !input spread_entity
+  weak_entity: !input weak_entity
+  error_entity: !input error_entity
+  error_text_entity: !input error_text_entity
+  soc_entity: !input soc_entity
+  url: !input dashboard_url
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input lowest_entity
+    below: !input min_cell_v
+    for:
+      minutes: !input min_cell_minutes
+    id: tief
+  - trigger: numeric_state
+    entity_id: !input spread_entity
+    above: !input spread_mv
+    for:
+      minutes: !input spread_minutes
+    id: spreizung
+  - trigger: state
+    entity_id: !input error_entity
+    not_to:
+      - "0"
+      - unknown
+      - unavailable
+    for:
+      minutes: !input error_minutes
+    id: fehler
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.id == 'fehler' or this.attributes.last_triggered is none
+         or (now() - this.attributes.last_triggered) > timedelta(hours=cooldown_hours | float(6)) }}
+
+actions:
+  - variables:
+      zelle: >-
+        {%- set T = [states('sensor.' ~ p ~ '_towers') | int(1), 1] | max -%}
+        {%- set M = states('sensor.' ~ p ~ '_modules') | int(0) -%}
+        {%- set ns = namespace(v=999999, name='?') -%}
+        {%- for t in range(1, T + 1) -%}{%- for m in range(1, M + 1) -%}
+          {%- for v in state_attr('sensor.' ~ p ~ '_tower_' ~ t ~ '_module_' ~ m, 'cell_voltages') or [] -%}
+            {%- if v | int(999999) < ns.v -%}
+              {%- set ns.v = v | int -%}
+              {%- set ns.name = ('T' ~ t ~ '.' if T > 1 else '') ~ 'M' ~ m ~ '.' ~ loop.index -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endfor -%}{%- endfor -%}
+        {{ ns.name }}
+      title: "{{ 'Battery: BMS error' if trigger.id == 'fehler' else 'Battery: weak cell' }}"
+      message: |-
+        {%- if trigger.id == 'tief' -%}
+          Cell {{ zelle }} at {{ states(lowest_entity) }} V (state of charge {{ states(soc_entity) }} %).
+        {%- elif trigger.id == 'spreizung' -%}
+          Cell spread {{ states(spread_entity) }} mV, weakest cell {{ zelle }} ({{ states(weak_entity) }} mV from the median).
+        {%- else -%}
+          BMS reports error {{ states(error_entity) }}: {{ states(error_text_entity) }}.
+        {%- endif -%}
+  - choose: []
+    default: !input notify_actions

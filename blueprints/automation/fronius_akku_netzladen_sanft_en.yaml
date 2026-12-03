@@ -1,0 +1,401 @@
+# English version of fronius_akku_netzladen_sanft.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – gentle grid charging (gentle end when charging from the grid)
+  description: >-
+    When charging from the grid, lowers the charging power in two steps shortly before the highest cell rises steeply
+    at the end: step 1 from 3.40 V to 1,200 W, step 2 from 3.41 V to 600 W (preliminary values, see below). Applies to
+    every charge via the battery control (“Laden aus Netz” = charge from grid, control mode charge_from_grid) – also
+    those of the full-charge guard and of charge & hold. The charge brake does not act then, it only works in
+    “Automatik” (automatic).
+
+
+    Only writes the grid charge power of the inverter and only downwards. The step reached applies until the end of
+    the charge (after lowering, the cell voltage sags a little). If the battery control writes a higher power in
+    between (e.g. because someone changes the power), it is lowered again. The power of the battery control itself
+    stays unchanged and applies to the next charge. Never ends the charge itself – the end (target or maximum
+    duration) stays with the battery control; afterwards there is nothing to restore. If the stage is set to “Aus” or
+    “Nur beobachten” during the charge, the inverter gets the power of the battery control again.
+
+
+    Recalculated (10 months of daily archive of an HVS, three grid charges with 1.4–2.0 kW): from 3.40 V of the
+    highest cell there were still around 0.2 kWh until the steep rise (3.50 V), from 3.45 V almost nothing – that is
+    why this automation acts earlier than the cell protection of the full-charge guard. At higher power the cell
+    voltage is higher, so 3.40 V comes earlier (above 2.6 kW about 1 kWh before). In the fine HA values (20 s) of two
+    grid charges with 2.0 and 2.5 kW, step 1 would have acted about 7 minutes and step 2 about 3.5 minutes before the
+    steep rise. Otherwise the values for step 2 are based on a few charges with around 1.2 kW.
+
+
+    Whether the gentle end helps the cells is not proven: the BMS only reports “full” once a cell reaches about 3.65 V
+    – the same at any charging power in the archive. After that the inverter keeps charging in short bursts at full
+    power until the BMS has counted to 100 %; in these bursts the highest cell rose to 3.657 V with 2.0 kW and to
+    3.692 V with 2.5 kW (one charge each). So lower peaks in the bursts are possible. Charging takes longer –
+    calculated from a few charges, up to the steep rise about 10 minutes more at 2.5 kW and up to about 40 minutes
+    more at 4 kW; how long the final phase to 100 % takes with 600 W has not been measured yet. If the maximum
+    duration of the battery control is about to be too short, there is a note in the logbook.
+
+
+    Stages (helper “Battery gentle grid charging”): “Aus” (off), “Nur beobachten” (observe only – writes to the
+    logbook how far it would lower the power, and keeps the step in its memory) and “Aktiv” (active). Run it for a few
+    grid charges with “Nur beobachten” first.
+
+
+    Needs: Fronius GEN24 Plus with fronius_modbus, the “battery control” automation (fronius_akku_steuerung_en.yaml),
+    the sensor sensor.akku_hochste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
+    fronius-gen24/akku_steuerung_helfer_en.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        cell_max_entity:
+          name: Highest cell voltage (V)
+          description: From helfer/byd_akku_zellen.yaml of this package.
+          default: sensor.akku_hochste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        cell_max_no_entity:
+          name: Number of the highest cell
+          description: For the cell name in the logbook (e.g. M2.29). Counts the cells in tower 1.
+          default: sensor.byd_tower_1_voltage_max_cell_no
+          selector:
+            entity:
+              domain: sensor
+        cells_per_module_entity:
+          name: Cells per module
+          description: For the cell name in the logbook; without a valid value, 32 cells per module are assumed.
+          default: sensor.byd_modulecellcount
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stage of “gentle grid charging”
+          description: >-
+            Input select with the options “Aus” (off), “Nur beobachten” (observe only), “Aktiv” (active). The logbook
+            entries appear at this entity.
+          default: input_select.akku_netzladen_sanft
+          selector:
+            entity:
+              domain: input_select
+        memo_entity:
+          name: Memory “gentle grid charging”
+          description: >-
+            Text helper (at least 40 characters). Written by this automation: {"s": step reached, "p": power of the
+            step in W, "t": time}. Empty = no step reached.
+          default: input_text.akku_netzladen_sanft_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Battery mode of the battery control
+          description: Only acts during “Laden aus Netz” (charge from grid).
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        power_entity:
+          name: Power of the battery control (W)
+          description: The same helper that the “battery control” automation uses for “Laden aus Netz”. Only read.
+          default: input_number.akku_ladeleistung
+          selector:
+            entity:
+              domain: input_number
+        end_entity:
+          name: End of the battery control (date and time)
+          description: For the note when the maximum duration gets tight. Only read.
+          default: input_datetime.akku_steuerung_ende
+          selector:
+            entity:
+              domain: input_datetime
+    wechselrichter:
+      name: Inverter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Storage control mode
+          description: Select entity of the fronius_modbus integration (as in the battery control).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        grid_charge_entity:
+          name: Grid charge power
+          description: >-
+            Number entity of the fronius_modbus integration (as in the battery control). The automation writes only
+            this one.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        option_charge:
+          name: Option “charge from grid” of the control mode
+          description: Only change this if the integration uses other option names.
+          default: charge_from_grid
+          selector:
+            text:
+    stufen:
+      name: Steps
+      icon: mdi:stairs-down
+      input:
+        stage1_voltage:
+          name: Step 1 from highest cell (V)
+          description: >-
+            Recalculated at 1.4–2.0 kW – from 3.40 V still around 0.2 kWh until the steep rise, from 3.45 V almost
+            nothing.
+          default: 3.4
+          selector:
+            number:
+              min: 3.35
+              max: 3.5
+              step: 0.005
+              unit_of_measurement: V
+              mode: box
+        stage1_power:
+          name: Step 1 – power (W)
+          default: 1200
+          selector:
+            number:
+              min: 100
+              max: 12800
+              step: 50
+              unit_of_measurement: W
+              mode: box
+        stage2_voltage:
+          name: Step 2 from highest cell (V)
+          description: >-
+            Preliminary – at around 1.2 kW there were still about 75 Wh from 3.41 V until the steep rise (few
+            charges).
+          default: 3.41
+          selector:
+            number:
+              min: 3.35
+              max: 3.55
+              step: 0.005
+              unit_of_measurement: V
+              mode: box
+        stage2_power:
+          name: Step 2 – power (W)
+          description: Preliminary.
+          default: 600
+          selector:
+            number:
+              min: 100
+              max: 12800
+              step: 50
+              unit_of_measurement: W
+              mode: box
+        hint_minutes:
+          name: Note when less than … is left until the maximum duration (min)
+          description: When step 1 is reached – with less power the rest takes longer. 0 = no note.
+          default: 45
+          selector:
+            number:
+              min: 0
+              max: 180
+              step: 5
+              unit_of_measurement: min
+
+mode: queued
+max: 10
+
+trigger_variables:
+  t_cell: !input cell_max_entity
+  t_mode: !input mode_entity
+  t_storage: !input storage_mode_entity
+  t_option: !input option_charge
+  t_u1: !input stage1_voltage
+  t_u2: !input stage2_voltage
+
+variables:
+  cell_max_entity: !input cell_max_entity
+  cell_max_no_entity: !input cell_max_no_entity
+  cells_per_module_entity: !input cells_per_module_entity
+  stage_entity: !input stage_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  power_entity: !input power_entity
+  end_entity: !input end_entity
+  storage_mode_entity: !input storage_mode_entity
+  grid_charge_entity: !input grid_charge_entity
+  option_charge: !input option_charge
+  stage1_voltage: !input stage1_voltage
+  stage1_power: !input stage1_power
+  stage2_voltage: !input stage2_voltage
+  stage2_power: !input stage2_power
+  hint_minutes: !input hint_minutes
+
+triggers:
+  - trigger: template
+    id: stufe
+    value_template: >-
+      {{ is_state(t_mode, 'Laden aus Netz') and is_state(t_storage, t_option)
+         and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= t_u1 | float }}
+    for:
+      seconds: 30
+  - trigger: template
+    id: stufe
+    value_template: >-
+      {{ is_state(t_mode, 'Laden aus Netz') and is_state(t_storage, t_option)
+         and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= t_u2 | float }}
+    for:
+      seconds: 30
+  - trigger: state
+    entity_id: !input grid_charge_entity
+    to: ~
+    id: netzzahl
+  - trigger: state
+    entity_id:
+      - !input stage_entity
+      - !input mode_entity
+      - !input storage_mode_entity
+    to: ~
+    id: einstellung
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/5"
+    id: takt
+
+conditions: []
+
+actions:
+  - variables:
+      tol: 20
+      stufe: "{{ states(stage_entity) }}"
+      umax: "{{ states(cell_max_entity) | float(none) }}"
+      umax_ok: "{{ umax is number and 2.5 < umax < 4.0 }}"
+      netz: "{{ is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, option_charge) }}"
+      ist: "{{ states(grid_charge_entity) | float(none) }}"
+      p_st: "{{ states(power_entity) | float(none) }}"
+      merker: >-
+        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      m_s: >-
+        {{ (merker.get('s') if merker is mapping and now().timestamp() - merker.get('t', 0) | float(0) < 86400 else 0) | int(0) }}
+      m_p: "{{ (merker.get('p') if merker is mapping else none) | float(none) }}"
+      jetzt_s: >-
+        {{ 2 if umax_ok and umax >= stage2_voltage | float else 1 if umax_ok and umax >= stage1_voltage | float else 0 }}
+      neu_s: "{{ [m_s, jetzt_s] | max if netz else 0 }}"
+      stufe_w: "{{ stage2_power | float if neu_s == 2 else stage1_power | float if neu_s == 1 else none }}"
+      ziel: "{{ ([stufe_w, p_st] | min if p_st is number else stufe_w) if stufe_w is number else none }}"
+      nr: "{{ states(cell_max_no_entity) | int(0) }}"
+      zellen: "{{ states(cells_per_module_entity) | int(0) }}"
+      zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
+      rest_min: >-
+        {% set e = state_attr(end_entity, 'timestamp') | float(0) %}{{ ((e - now().timestamp()) / 60) | round(0) | int if e > 0 else none }}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ not netz and states(memo_entity) not in ['', 'unknown', 'unavailable'] }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+
+      - conditions:
+          - condition: template
+            value_template: "{{ netz and stufe != 'Aktiv' and m_s > 0 and trigger.id in ['einstellung', 'start'] }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ ist is number and m_p is number and p_st is number and (ist - m_p) | abs <= tol and p_st > ist + tol }}
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input grid_charge_entity
+                data:
+                  value: "{{ p_st | round(0) }}"
+                continue_on_error: true
+              - action: logbook.log
+                data:
+                  name: Battery gentle grid charging
+                  entity_id: !input stage_entity
+                  message: Stage “{{ stufe }}” · grid charge power back to {{ p_st | round(0) | int }} W (battery control)
+          - if:
+              - condition: template
+                value_template: "{{ stufe not in ['Nur beobachten'] }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: ""
+
+      - conditions:
+          - condition: template
+            value_template: "{{ netz and stufe in ['Aktiv', 'Nur beobachten'] and neu_s > 0 }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ neu_s > m_s }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: '{"s": {{ neu_s }}, "p": {{ ziel | round(0) | int }}, "t": {{ now().timestamp() | int }}}'
+              - action: logbook.log
+                data:
+                  name: Battery gentle grid charging
+                  entity_id: !input stage_entity
+                  message: >-
+                    {% if ist is number and ist > ziel + tol %}{{ 'lowers' if stufe == 'Aktiv' else 'would lower
+                    (observed only):' }} grid charge power {{ ist | round(0) | int }} → {{ ziel | round(0) | int }} W
+                    {%- else %}Step reached, grid charge power {{ ist | round(0) | int if ist is number else '–' }} W
+                    is not higher anyway{% endif %} (step {{ neu_s }}) · highest cell {{ zelle }} {{ '%.3f' |
+                    format(umax) if umax is number else '–' }} V {%- if m_s == 0 and hint_minutes | int(0) > 0 and
+                    rest_min is number and rest_min < hint_minutes | int(0) %} · Note: maximum duration of the battery
+                    control ends in {{ [rest_min, 0] | max }} min – with less power that may not be enough to reach
+                    the target{% endif %}
+          - if:
+              - condition: template
+                value_template: "{{ stufe == 'Aktiv' and ziel is number and ist is number and ist > ziel + tol }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input grid_charge_entity
+                data:
+                  value: "{{ ziel | round(0) }}"
+                continue_on_error: true
+              - wait_template: "{{ states(grid_charge_entity) | float(99999) <= ziel + tol }}"
+                timeout: "00:00:30"
+                continue_on_timeout: true
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ not wait.completed and trigger.id != 'takt' }}"
+                    sequence:
+                      - action: logbook.log
+                        data:
+                          name: Battery gentle grid charging
+                          entity_id: !input stage_entity
+                          message: >-
+                            Grid charge power could not be set to {{ ziel | round(0) | int }} W (it is {{
+                            states(grid_charge_entity) }}) – step {{ neu_s }}
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ wait.completed and neu_s == m_s }}"
+                    sequence:
+                      - action: logbook.log
+                        data:
+                          name: Battery gentle grid charging
+                          entity_id: !input stage_entity
+                          message: >-
+                            Grid charge power back to {{ ziel | round(0) | int }} W (was {{ ist | round(0) | int }} W)
+                            · step {{ neu_s }} · highest cell {{ zelle }} {{ '%.3f' | format(umax) if umax is number
+                            else '–' }} V

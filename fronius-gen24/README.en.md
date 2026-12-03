@@ -1,0 +1,533 @@
+# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, calibration aid, discharge brake, gentle grid charging and follow-down reserve
+
+*Deutsch: [README.md](README.md)*
+
+Nine automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
+They go with the card `custom:akku-steuerung-card`.
+
+| Part | File | What for |
+|---|---|---|
+| Helpers | `fronius-gen24/akku_steuerung_helfer_en.yaml` | mode, power, target, maximum duration, end, charge & hold, charge block, full charge and the settings of the charge brake |
+| Battery control | `blueprints/automation/fronius_akku_steuerung_en.yaml` | automatic / charge from grid / discharge with target state of charge and maximum duration, optionally with a lock |
+| Charge & hold | `blueprints/automation/fronius_akku_laden_halten_en.yaml` | charge to the target and hold until a given time (e.g. before an announced shutdown); in a power outage the inverter releases the battery by itself |
+| Charge block (adding a module) | `blueprints/automation/fronius_akku_ladesperre_en.yaml` | additionally blocks charging during charge & hold so the state of charge stays at the target – started from the battery cells card ("Battery info" → "Add a module …"); **untested** |
+| Full-charge guard | `blueprints/automation/fronius_akku_vollladen_en.yaml` | makes sure the battery gets full regularly (default at least every 14 days): reminds you or charges from the grid to 100 % at night |
+| Charge brake | `blueprints/automation/fronius_akku_lade_bremse_en.yaml` | cell protection: lowers the PV charging power when the highest cell gets too high |
+| Gentle grid charging | `blueprints/automation/fronius_akku_netzladen_sanft_en.yaml` | lowers the power in two steps when charging from the grid, before the highest cell rises steeply at the end; benefit not proven yet |
+| Charge brake · calibration aid | `blueprints/automation/fronius_akku_kalibrierhilfe_en.yaml` | favours the SOC fine calibration of the BMS: limits discharging at night when the state of charge is low |
+| Discharge brake | `blueprints/automation/fronius_akku_entlade_bremse_en.yaml` | protects a weak cell: raises the backup reserve at the end of discharging when the lowest cell drops below the threshold |
+| Follow-down reserve | `blueprints/automation/akku_reserve_nachfuehren_en.yaml` | winter: holds a reserve below a start value and lowers it with the self-discharge so the inverter does not recharge from the grid; also for other inverters; **untested** |
+
+**German option values.** The automations and the card check for fixed values, so these stay German in Home Assistant.
+The card shows them in your language:
+
+| Value in Home Assistant | Meaning |
+|---|---|
+| `Automatik` / `Laden aus Netz` / `Entladen` | automatic / charge from grid / discharge |
+| `Aus` / `Nur beobachten` / `Nur erinnern` / `Aktiv` | off / observe only / remind only / active |
+
+The same goes for the entity IDs (e.g. `input_select.akku_modus`). The `…_en.yaml` files have exactly the same logic as
+the German ones. You can swap them at any time: create a new automation from the other blueprint and delete the old one.
+
+## What the blueprints do
+
+**Battery control (mode, target, end)**
+
+- "Charge from grid" → storage control mode `charge_from_grid`, grid charge power = the power you set.
+- "Discharge" → `discharge_to_grid`, grid discharge power = the power you set.
+- "Automatic" → `auto`, then optionally your own actions (e.g. reset the rates, see below).
+- When a mode starts: end = now + maximum duration. Target reached (charging ≥ target, discharging ≤ target) or end
+  reached → back to "Automatic" and a notification. A changed power applies immediately. After a restart of Home
+  Assistant, a mode that has run out in the meantime is ended.
+- **Check (from package 1.15.0):** every write to the control mode is verified and repeated up to five times if needed
+  (pauses 10/20/30/40 s). Background: on 1 December 2026 the Modbus connection dropped for a moment while switching back
+  to `auto` ("ModbusConnectionError"); the battery mode was "Automatic", but the inverter kept charging with
+  `charge_from_grid` up to 100 % and then gave nothing to the house. In addition, the automation compares battery mode
+  and control mode **every 5 minutes** (and after a restart): "Automatic" but `charge_from_grid`/`discharge_to_grid` →
+  back to `auto` (with your own actions, e.g. reset the rates); "Charge from grid"/"Discharge" but `auto` → set the mode
+  again. Only if the battery mode has been unchanged for 2 minutes; other control modes (`block_charging` of the charge
+  block, `pv_charge_limit` of the charge brake, `discharge_limit` of the calibration aid) are left alone. The check also
+  ends missed targets or end times. Notifications: "corrected" or "Warning … could not be set" (during a longer outage
+  every 30 minutes at most, in the logbook every time). So in the worst case the battery charges a few minutes too long
+  instead of up to 100 %.
+  Writing the backup reserve (charge & hold, web access) also disturbs Modbus for a short time: on 1 December this made
+  the return to `auto` fail, in the test on 2 December it got stuck for 70 s. From package 1.16.2, charge & hold
+  therefore waits until the control mode is right (see there).
+  Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
+  13 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
+  10 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+- **Lock (optional):** if user IDs are entered, the automation takes back changes by all other users – to the helpers and
+  directly to the control mode or the grid charge/discharge power – and reports it. Anyone may switch to "Automatic".
+  Changes by automations and integrations are always allowed.
+  User ID: Settings → People → Users tab (advanced mode) → click the user → "ID".
+  Not covered: scripts that someone runs directly.
+
+**Charge & hold (backup reserve)**
+
+<img src="../docs/bilder/en/07-battery-control.png" width="420" alt="Battery control with charge & hold">
+
+For when the grid operator announces a shutdown, or the battery should stay full until a certain time for another reason.
+It is not held with a Modbus block but with the **reserve capacity (backup reserve)** that the inverter has built in.
+According to the [Fronius manual (Symo GEN24)](https://manuals.fronius.com/html/4204260315/en-US.html), section battery
+management, on the grid the battery does not discharge below the reserve capacity; in backup operation the minimum state
+of charge you set does not apply and the battery discharges down to the minimum specified by the manufacturer. The reserve
+is there exactly for backup power: **in a power outage the inverter releases the battery by itself – even if Home
+Assistant is not running then.** The manual does not say this literally for the reserve capacity, so test it before you
+rely on it (Safety, "Test charge & hold", step 3).
+
+- Switch "Battery charge & hold" on (in the card: "Charge & hold" → choose "Hold until" → Start): the previous backup
+  reserve is remembered (`input_number.akku_halten_reserve_vorher`).
+- If the state of charge is below the target, the automation sets the battery mode to "Charge from grid" – the charging is
+  done by the battery control as usual, with its power, its target and its maximum duration. Without grid charging
+  (setting in the blueprint) it only holds what is there.
+- When charging has finished, the backup reserve is set to the state of charge reached (at most the target) – from package
+  1.16.2 only when the battery control has set the inverter back (input "Storage control mode", at most 3 minutes) and
+  20 s after that; without this input only after 20 s. Reason: reserve (web access) and control mode (Modbus) at the same
+  time disturb the inverter – on 1 December 2026 it stayed on `charge_from_grid` that way. The same applies when it ends
+  during charging and when it starts from "Discharge". PV may still charge above it; the charge brake works normally
+  during this time because the battery mode is "Automatic".
+  **While charging from the grid the charge brake does not act** (as always with "Charge from grid") – then only the power
+  you chose protects the cells; choose a small power for a target of 100 %.
+  If the target is raised while holding, it charges again. If the reserve could not be raised, it retries every 15 minutes;
+  the card shows a warning until then.
+- End – time "Hold until" reached, switch off, "Discharge" selected or power outage detected (optional: sensor "Backup
+  mode" on, or "Grid status" of fronius_modbus `off_grid`/`off_grid_operating` for 30 s; **not** the grid connection
+  sensor – it also reports `disconnected` with the grid present when the inverter does not feed in at night): a running
+  "Charge from grid" is ended and the remembered backup reserve is written back. If that fails (inverter not reachable),
+  the automation retries every 15 minutes and after every restart; the card shows "backup reserve still at … %" until then.
+  After that it takes the inverter a few minutes to discharge again (in the test on a GEN24 10.0 ~3 min, rising slowly).
+- "Hold until" is limited to 3 days at most (adjustable 1–14).
+- Why not "block discharging" (`block_discharging`): the Fronius manual does not say how the Modbus storage control behaves
+  in backup operation, and if Home Assistant failed the block would stay. The backup reserve, in contrast, is a setting of
+  the inverter with described behaviour. The charge block for "Add a module" (next section) deliberately does use a Modbus
+  block – only for the days until a module is installed.
+
+**Charge block while holding (adding a module)**
+
+To install or replace a BYD module, the battery must be at 25–35 % (BYD Service Guideline V1.5, sections 2.7 and 3.2).
+Charge & hold brings it there and holds it downwards (backup reserve); but during the day PV would charge it above the
+target again. So the automation from `fronius_akku_ladesperre_en.yaml` additionally blocks charging while charge & hold is
+running and the switch "Battery hold charge block" is on.
+
+- **Start** in the battery cells card: "Battery info" → "Add a module …" → "Bring to target and hold" (admins only). The
+  card remembers the previous target (`input_number.akku_halten_ziel_vorher`), sets target and "Hold until", switches the
+  charge block on and only then charge & hold.
+- If the state of charge is **below** the target, charge & hold charges from the grid as usual (power of the battery
+  control); it does not block during that time. If it is **above**, only the consumption of the house discharges it down to
+  the reserve – that can take hours depending on consumption (discharging to the grid is not built in).
+- **Block:** storage control mode `block_charging` of fronius_modbus – charging 0 % (PV and grid), discharging free. It is
+  only set in the battery mode "Automatic", at every change and again every 5 minutes (the battery control switches to
+  `auto` by itself, e.g. at the end of "Charge from grid"; after a change of the battery mode the block waits 15 s). The
+  calibration aid only switches away from `auto`, the charge brake only from its start voltage (default 3.45 V) – with a
+  target around 30 % the highest cell does not get there; both only release their own modes.
+- **End** (time, switch off, "Stop" in the card, power outage detected, charge & hold not started – whatever the reason):
+  control mode back to `auto`, but only if it is still `block_charging`; switch "charge block" off; target state of charge
+  back to the old value. If that fails, the automation retries every 5 minutes.
+- If the battery charges for 5 minutes despite the block (> 150 W), the automation reports it and the card shows a warning.
+- **Limits, honestly:** fronius_modbus sets no fallback time for the storage control. **If Home Assistant fails, charging
+  stays blocked** until someone sets the control mode back to `auto` (fronius_modbus, Fronius app or reset the rates). In a
+  power outage the reserve only makes the inverter release the discharging; the Fronius manual does not say whether it
+  charges from PV in backup operation despite the block. So only use it for the days until the installation, enter the
+  outage sensors for charge & hold and test it first (Safety, "Test the charge block").
+
+**Full-charge guard**
+
+The state of charge of the BMS is most accurate after a full charge; in between the BMS tracks it via the current, and it
+can drift over weeks (BYD: "The calculation of the state of charge is generally more precise if the battery regularly sees
+full cycles" – Service Guideline V1.5, section 2.5). In summer PV does this by itself; in winter often not for weeks. The
+guard from `fronius_akku_vollladen_en.yaml`:
+
+- remembers when the state of charge of the BMS was last full (`input_datetime.akku_zuletzt_voll`; the cards show it),
+- checks every night at the check time (default 01:00) whether that is longer ago than set
+  (`input_number.akku_vollladen_tage`, default 14 days – an empirical value, BYD gives no interval),
+- stage **"Remind"**: notification, **"Active"**: charges from the grid to 100 % via the battery control ("Charge from
+  grid", target 100 %, own power – default 1.5 kW – and maximum duration). Target, power and duration of the battery
+  control are remembered before (`input_text.akku_vollladen_merker`) and restored afterwards if they are still at the
+  guard's values.
+- **Cell protection:** during "Charge from grid" the charge brake does not act. When the highest cell reaches the brake
+  voltage (default 3.45 V), the guard lowers the charging power to a final power (default 500 W); above the cut-off voltage
+  (default 3.70 V, from package 1.8.0; before that 3.65 V) it ends the charging. The BMS protects the cells itself anyway.
+  If **gentle grid charging** is "Active", the guard does not lower the power itself – gentle grid charging does, earlier
+  and in two steps; the guard keeps the cut-off.
+  Why 3.70 V: the BMS only reports "full" (calibration to 100 %) at a highest cell of ≈ 3.65 V (191 cases, median
+  3.652–3.655 V). After that the inverter keeps charging in short bursts; in these the cell rose to 3.657 V (2.0 kW) and
+  3.692 V (2.5 kW) on 28/29 November. A cut-off at 3.65 V would be right at the calibration limit and could end the charge
+  before the BMS has counted to 100 %. In those two charges it would not have acted (above it for 20–30 s in a row at most,
+  the cut-off needs 1 minute); this has not been measured with a small power. If you created your automation with 3.65 V,
+  set the field "Cut-off from highest cell" to 3.70 V.
+- **End:** as soon as the BMS reports full (2 min above 99.5 %), when the battery control ends by itself (target or maximum
+  duration), at a cut-off or when someone changes the mode. A new attempt after 3 days at the earliest, so that it does not
+  charge from the grid every night when it just falls short.
+- It does not start if the battery mode is not "Automatic" or charge & hold is running. The calibration aid wants a low
+  state of charge at night – in nights with a full charge it does not get its turn.
+- In the battery control card: section **"Full charge"** with the stage (Off / Remind / Active) and "last full … · due from
+  …". The card asks before switching to "Active" and states the maximum amount of grid power per charge.
+- After a restart of Home Assistant during charging, the guard still cleans up at the end (flag
+  `input_boolean.akku_vollladen_eingriff`).
+
+**Charge brake**
+
+- Every 30 s: when the highest cell reaches the start value (default 3.45 V), the PV charge limit is set to 80 % of the
+  current charging power (rounded to 100 W), then further in 20 % steps, never below the minimum power (default 1.8 kW).
+- It releases below the release value (default 3.37 V), with a full battery (≥ 99.5 %), when no longer charging, at stage
+  "Off" or when the battery mode is not "Automatic": PV charge limit to the release power (default 12,800 W), control mode
+  back to `auto`, then optionally your own actions.
+- Stages: "Off", "Observe" (logbook only, no intervention) and "Active". Every step is in the logbook at the entity
+  "Battery charge brake" (with cell name such as `M4.16`, voltage, charging power, state of charge).
+- If the inverter is changed from outside, the brake resets itself.
+
+**Charge brake · calibration aid (SOC fine calibration)**
+
+The BYD BMS tracks its state of charge (SOC) via the current and only readjusts it at certain points. Besides the full
+charge there is the **"SOC calibration fine"**: when the lowest cell passes through a voltage window at low current (at
+most ~1.9 A per tower, for about 2 hours), the BMS sets the state of charge to a fixed value – at 10–30 °C
+
+| lowest cell | HVS → SOC | HVM → SOC |
+|---|---|---|
+| 3150 mV | 9 % | – |
+| 3180 mV | – | 8 % |
+| 3190 mV | 18 % | – |
+| 3200 mV | 22 % | – |
+| 3220 mV | – | 18 % |
+| 3235 mV | – | 20 % |
+
+(±5 mV; values from the BMS registers 288–359, in the BMS log as "SOC calibration fine".) In everyday use this rarely
+happens: at night the house usually draws more than 1.9 A × battery voltage (around 1 kW with an HVS 12.8).
+
+- In the time window (default 02:00–10:00) and below a state of charge (default 30 %), the calibration aid limits the
+  discharge power to **current × towers × battery voltage** (default 1.7 A per tower, rounded down to 100 W) – control mode
+  `discharge_limit`, number "Discharge limit" of fronius_modbus. Whatever the house needs beyond that comes from the grid
+  during this time.
+- **Complete run:** if it is active for at least 2 hours in a row and the lowest cell then drops below "Run finished below"
+  (HVS 3.14 V, HVM 3.17 V) – or the battery stops discharging by itself because the reserve has been reached –, the BMS has
+  had its opportunity. Then it releases, remembers the time in `input_datetime.akku_kalibrierhilfe_zuletzt`, reports it
+  (action of your choice, default: notification in HA) and helps again after the pause at the earliest (default 3 days).
+- It also releases at the end of the time window, as soon as the battery charges, at a stage other than "Active", in a
+  battery mode other than "Automatic" and while the charge brake is intervening; after that again after one hour at the
+  earliest. It only limits when the inverter is set to `auto`; if it is not reachable, it waits.
+- Stages as with the charge brake: "Off", "Observe" (one logbook entry per hour on what it would do) and "Active". Entries
+  are in the logbook at the entity "Battery calibration aid"; the card shows the last two together with those of the charge
+  brake.
+- **Honestly:** this is an aid, not a command – the calibration of the BYD BMS cannot be triggered, only favoured. And
+  **whether** the BMS calibrated is not visible to Home Assistant: byd_hvs does not provide the BMS log, and the reported
+  state of charge does not change when it does. In half a year of logger data with 17 calibrations according to the BMS log
+  (e.g. "5 → 22 %"), the reported SOC stayed unchanged every time and continued normally afterwards. You can look it up in
+  BYD Be Connect or the BYD-Logger (event "SOC calibration fine"; the time there is UTC).
+  If you have a cell that already drops below 2.9 V, better leave the aid off.
+
+**Discharge brake (protects the weakest cell)**
+
+- Meant for a battery with a weak cell: at the end of discharging the load pulls it down to ≈ 2.85 V (there the BMS sets
+  the state of charge to 1 %), while the other cells are still at 3.1–3.2 V.
+- If the lowest cell drops below the threshold while discharging (default 3.00 V, for at least 1 minute) and the state of
+  charge is below 25 %, the brake raises the **backup reserve** to the current state of charge (rounded up, at least 5 %).
+  The battery then stops discharging; the house takes the rest from the grid. It remembers the previous reserve in the
+  helper "Battery discharge brake memory".
+- Release – the remembered reserve is written back – as soon as the state of charge is at least 3 points above the reserve
+  that was set (2 minutes; deliberately not as soon as "battery is charging": below the minimum state of charge the inverter
+  recharges from the grid by itself – whether also up to a raised reserve is not proven), in a power outage (binary sensor
+  backup power or grid status as in charge & hold), with a battery mode other than "Automatic" or a stage other than
+  "Active". **During charge & hold it never writes the reserve**; if charge & hold restored the reserve set by the brake at
+  its end, the brake cleans up afterwards by itself (every 10 minutes).
+- **Exception every 14 days:** if the last empty calibration of the BMS (sensor "SOC jump at empty" of the companion
+  integration 0.3.0 or later) is longer ago, the brake lets the battery run down to empty once – otherwise the BMS no longer
+  calibrates its state of charge at the bottom, and the capacity measurement in "History & report" gets no empty point.
+  Without the sensor: no exception.
+- Recalculated on an HVS 12.8 with a weak module (10 months of daily archive, this rule night by night): at 3.00 V it would
+  have held 8 times (all in November, never above 16 % state of charge), 7 times the 14-day exception would have let the
+  battery run empty. Each hold cost at most ~0.3 kWh less from the battery (~1.4 kWh in total); 3 times it would have
+  prevented the weak cell from being pulled down to ≈ 2.85 V. At 2.95 V held 6 times, at 3.05 V 12 times.
+- Deliberately **not** via the storage control (`block_discharging`): that has no fallback time – if Home Assistant failed,
+  discharging would stay blocked even in backup operation. According to Fronius the backup reserve does not apply in backup
+  operation (the manual does not say this literally for the reserve – test it before you rely on it). If HA fails, the raised
+  reserve stays; the battery is just not discharged any further, and after the start the automation cleans up.
+- **With the calibration aid:** the calibration aid works above its stop value (HVS 3.14 V – that is where the windows of
+  the SOC fine calibration are) and releases below it; the brake only acts below its threshold (3.00 V) and never while the
+  calibration aid is intervening. The 14-day exception allows the empty calibration of the BMS (≈ 2.85 V).
+- **Does the reserve hold?** If the battery keeps discharging for 5 minutes despite the raised reserve, the brake writes a
+  warning to the logbook. Background: other automations sometimes set the *Modbus storage reserve* (MinRsvPct, e.g. a script
+  that resets the rates) – that is a different setting from the backup reserve; how the inverter combines the two is not
+  proven.
+- Stages "Off", "Observe" (logbook entry on what it would do) and "Active"; the card shows the last two entries with those
+  of the charge brake.
+
+**Gentle grid charging (end of charging from the grid)**
+
+- During "Charge from grid" the charge brake does not act – it only works in "Automatic". Without intervention the power you
+  set runs until the end: the highest cell then rises from 3.45 to above 3.6 V within a minute or two, and the inverter keeps
+  charging in bursts (charging/holding) until the BMS has counted the state of charge to 100 %.
+- `fronius_akku_netzladen_sanft_en.yaml` lowers the **grid charge power** of the inverter in two steps at every charge via
+  the battery control ("Charge from grid" with control mode `charge_from_grid` – also with the full-charge guard and charge
+  & hold): from a highest cell of 3.40 V to 1,200 W, from 3.41 V to 600 W (each lasting for 30 seconds). The step reached
+  applies until the end of the charge – after lowering, the cell voltage sags a little.
+- It **only writes the grid charge power and only downwards** (never more than the power of the battery control). The power
+  of the battery control stays as it is and applies to the next charge. If the battery control writes a higher power in
+  between (e.g. because someone changes the power), it lowers it again. It never ends the charge itself – target and maximum
+  duration stay with the battery control; afterwards there is nothing to restore. If the stage is set to "Off" or "Observe"
+  during the charge, the inverter gets the power of the battery control again.
+- **Recalculated** (HVS 12.8, daily archive 25 January – 28 November 2026 in 2-minute steps, BMS log): in three grid charges
+  with 1.4–2.0 kW there were still 210–235 Wh from 3.40 V until the steep rise (highest cell 3.50 V), from 3.45 V only
+  0–50 Wh – the 3.45 V of the full-charge guard come too late. At higher power the cell voltage is higher, so 3.40 V comes
+  earlier (above 2.6 kW about 1 kWh before). In the fine HA values (every ~20 s) of the grid charges of 28 November (2.0 kW)
+  and 29 November (2.5 kW), step 1 would have acted about 7 minutes and step 2 about 3.5 minutes before the steep rise.
+  Otherwise the values for step 2 are based on a few charges with around 1.2 kW and are preliminary.
+- **Whether it helps the cells is not proven.** The BMS only reports "full" (calibration to 100 %) once a cell reaches
+  ≈ 3.65 V – in 191 cases a median of 3.652–3.655 V, the same at any charging power; the time above 3.50 V did not depend on
+  the power either. After the first stop the inverter continues in three or four short bursts (20–30 s, "holding" in between)
+  at **full** power until the BMS has counted to 100 %. In these bursts the highest cell rose to 3.657 V with 2.0 kW on 28
+  November and to 3.692 V with 2.5 kW on 29 November. So lower peaks in the bursts are possible – this will only be proven by
+  an observed charge (see Safety).
+- **Duration:** charging takes longer – calculated from a few charges, up to the steep rise about 10 minutes more at 2.5 kW
+  and up to about 40 minutes more at 4 kW. How long the final phase to 100 % takes with 600 W has not been measured yet (at
+  full power the BMS counted to 100 % in about 10–12 minutes). The maximum duration of the battery control is fixed at the
+  start; if fewer than 45 minutes are left when step 1 is reached, there is a note in the logbook.
+- **With the full-charge guard:** if gentle grid charging is "Active", the guard no longer lowers the power itself (its final
+  power from 3.45 V); it keeps its cut-off.
+- Stages "Off", "Observe" (logbook entry "would lower …", once per step; the step is also in the memory) and "Active"; the
+  card shows the "Gentle grid charging" part below the charge brake and the last two entries with those of the charge brake.
+
+**Follow-down reserve (winter: hold a reserve without recharging from the grid)**
+
+The idea came from a user request: with little PV in winter you may want to hold a reserve (e.g. 40 %) – but without the
+inverter recharging it from the grid. That is exactly what it does when the state of charge drops below the minimum you set
+because of the BMS's own consumption.
+
+- **Observed (archive 2026, GEN24 + BYD HVS, minimum 5 %):** when the state of charge falls to 3.0–3.2 %, the inverter
+  charges at night with ~415 W up to exactly 5.0 % (20–30 minutes, 125–210 Wh) – about twelve times in 2026. Without
+  discharging, the state of charge drops by 0.6 (at 85 %) to 2.9 (at a low state of charge) points a day. So from 40 % to
+  5 % takes roughly 2 to 6 weeks.
+- **Not proven:** which setting triggers the recharge (backup reserve, SoC minimum in the battery management or Modbus
+  storage reserve are all at 5 % here) and whether the threshold is also a good 2 points at higher values. So test before
+  choosing "Active" (see Safety). If it is the Modbus storage reserve, `script.reset_charging` resets it to 5 % – then the
+  backup reserve is not the right lever.
+- `akku_reserve_nachfuehren_en.yaml` (every 5 minutes): down to the **start value** the battery discharges normally. If the
+  state of charge is one full point below the reserve, HA lowers it to the next whole number above the state of charge (1
+  point per run, never below the **lower limit**). The reserve thus stays just above the state of charge: the battery gives
+  nothing to the house and the inverter has no reason to recharge. When the state of charge reaches the start value again
+  (PV), the reserve returns to the start value. Every change only after 10 minutes of confirmation – a single wrong value
+  changes nothing; the reserve is never raised above the rounded-down state of charge.
+- **Recalculated** (model with recharging 1.9 points below the reserve, 22 cases): 10 days of holding without recharging;
+  without the automation (reserve fixed at 40 %) 14 recharges. Sensitivity: no recharging as long as the inverter only
+  recharges from more than 1.2 points below the reserve – if the automation reads the inverter's own state of charge. If the
+  sensor used deviates upwards by up to 0.6 points, 1.8 are needed. Observed: a good 2. So enter the state of charge of the
+  inverter (fronius_modbus "State of charge"), not that of byd_hvs. If you lowered it to the rounded-down state of charge
+  instead, the house would take almost a full point at every step – the reserve would be gone in a day.
+- **Interaction:** pause while charge & hold is running or has not restored its reserve yet, while the discharge brake holds
+  the reserve (the inverter may then recharge up to it – that is part of the brake), while the calibration aid is intervening
+  and during "Charge from grid"/"Discharge". In backup operation the inverter discharges regardless of the reserve; the
+  reserve then follows downwards without confirmation time (up to 5 points per run), so that the inverter does not recharge up
+  to the old reserve when the grid returns – after that the state of charge is held once anew. If someone changes the reserve
+  by hand, the automation adopts the value. "Off" restores the previous reserve (at most the state of charge).
+- **Limits:** as long as the reserve holds, the battery never runs empty – the BMS does not calibrate its state of charge at
+  the bottom, the capacity measurement in "History & report" gets no empty point, and the calibration aid does not get its
+  turn. Below the lower limit the inverter recharges as usual.
+- Stages "Off", "Observe" (calculates the reserve in its memory and writes "would …" to the logbook – the battery keeps
+  discharging normally, so only the first step, every 5th point and the lower limit) and "Active"; the card shows the
+  "Follow-down reserve" part with start value, lower limit and "holding at … since …".
+- Other inverters: the blueprint only needs a state of charge sensor and a number entity for the minimum state of charge or
+  reserve; charge & hold, discharge brake and battery mode are optional.
+
+## Requirements
+
+- Fronius **GEN24 Plus** with BYD Battery-Box HVS/HVM.
+- HACS integration **fronius_modbus**; **Modbus TCP** switched on at the inverter and control via Modbus allowed (in the
+  Fronius web interface under Communication → Modbus; names depend on the firmware). For "Charge from grid", charging the
+  battery from the grid may have to be allowed at the inverter first.
+- HACS integration **byd_hvs** (state of charge, power, cell numbers).
+- For the charge brake and gentle grid charging the sensor `sensor.akku_hochste_zellspannung` (highest cell voltage), for the
+  calibration aid and the discharge brake `sensor.akku_tiefste_zellspannung` (lowest cell voltage) – both from
+  `helfer/byd_akku_zellen.yaml`.
+- For the discharge brake and follow-down reserve, as for charge & hold, the number "Backup reserve" (fronius_modbus with web
+  access).
+- For the calibration aid also the modes `discharge_limit` and `auto` and the number "Discharge limit" of fronius_modbus.
+- For charge & hold: **backup power set up at the inverter** (PV Point or Full Backup – otherwise holding does not help in an
+  outage) and fronius_modbus **with web access** (user/password of the Fronius web interface in the integration); only then
+  does the number "Backup reserve" exist (web API `HYB_BACKUP_RESERVED`). Do not confuse it with "Modbus storage reserve" and
+  "SoC Minimum".
+- Home Assistant 2024.10 or later.
+
+Tip, independent of the blueprints: for the battery energy in the daily archive (capacity, "Usable capacity"), the energy
+meters of the GEN24 are more accurate than the BMS, which reports too little current at low load. In the companion
+integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetime_energy` and
+`…_mppt_module_3_lifetime_energy` as the energy meters for battery charged/discharged (README, step 7).
+
+## Installation
+
+1. **Helpers:** copy `fronius-gen24/akku_steuerung_helfer_en.yaml` to `/config/packages/`. In `configuration.yaml`:
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+   Check the configuration, restart Home Assistant. Use either this file or the German one, not both. Also install
+   `helfer/byd_akku_zellen.yaml` (provides the highest cell voltage).
+2. **Blueprints:** copy the `…_en.yaml` files to `/config/blueprints/automation/ha-byd-hvs-hvm-logger/`, or under Settings →
+   Automations & scenes → Blueprints → "Import blueprint" enter the raw file URL:
+   `https://raw.githubusercontent.com/jdeixi/ha-byd-hvs-hvm-logger/main/blueprints/automation/<file>`
+3. **Create the automations:** create one automation from each blueprint. Only the entities of fronius_modbus are required
+   (storage control mode, PV charge limit, grid charge power, grid discharge power); the rest has defaults that match the
+   helpers. Switch off older automations that control the same things first.
+   - **Calibration aid** (optional): if you do not want it, do not create an automation from
+     `fronius_akku_kalibrierhilfe_en.yaml` (its three helpers do no harm – or delete them from the helper package).
+   - **Charge & hold** (optional): `fronius_akku_laden_halten_en.yaml`; only the number "Backup reserve" is required. Also
+     enter the "Storage Control Mode" (recommended, the same one as in the battery control) and, for detecting an outage,
+     "Backup mode" (Fronius integration) and/or "Grid status" (fronius_modbus). Test it before you use it for real (see
+     Safety).
+   - **Charge block** (for "Add a module", optional, needs charge & hold): `fronius_akku_ladesperre_en.yaml`; only the
+     "Storage Control Mode" of fronius_modbus is required.
+   - **Full-charge guard** (optional): `fronius_akku_vollladen_en.yaml`; enter the **power helper that the battery control
+     uses** (default `input_number.akku_ladeleistung`). Start with the stage "Remind".
+   - **Discharge brake** (optional): `fronius_akku_entlade_bremse_en.yaml`; only the number "Backup reserve" is required; use
+     the same state of charge as for charge & hold and the same sensors for detecting an outage.
+   - **Gentle grid charging** (optional): `fronius_akku_netzladen_sanft_en.yaml`; required are "Storage Control Mode" and
+     "Grid charge power" of fronius_modbus (the same as in the battery control); also enter the **power helper of the battery
+     control** (default `input_number.akku_ladeleistung`).
+   - **Follow-down reserve** (optional): `akku_reserve_nachfuehren_en.yaml`; only the number "Backup reserve" is required; use
+     the state of charge of the inverter (fronius_modbus "State of charge", as in charge & hold). Set the start value in the
+     card afterwards (the helper is at 5 % after creation).
+4. Set **charge brake, gentle grid charging, calibration aid, discharge brake and follow-down reserve to "Observe" first**
+   (see Safety).
+5. **Card** (the resource `akku-steuerung-card.js` must be included):
+   ```yaml
+   type: custom:akku-steuerung-card
+   mode_entity: input_select.akku_modus
+   power_entity: input_number.akku_ladeleistung
+   target_entity: input_number.akku_ziel_ladestand
+   duration_entity: input_number.akku_hochstdauer
+   end_entity: input_datetime.akku_steuerung_ende
+   soc_entity: sensor.byd_state_of_charge
+   capacity_kwh: 12.8          # nominal capacity for the C value
+   max_power_w: 12800
+   brake: true                 # "Charge brake" part with the helpers of this package (gentle grid charging, calibration
+                               # aid and discharge brake appear as soon as their helper exists; brake: { grid: false },
+                               # { calibration: false } or { discharge: false } hides them)
+   # Follow-down reserve appears as soon as its helper exists (reserve_follow: false hides it,
+   # reserve_follow: { reserve: number.… } sets the reserve entity, otherwise the backup reserve is searched for)
+   modes: [Automatik, Laden aus Netz]   # hides "Discharge" if the inverter does not accept it
+   compact: true               # short: header + one chip per automation; a chip opens the "Automations" window
+   # review: { days: 10 }      # recap at the top of the window (default with compact); review: false = off
+   reset_script: script.akku_raten_zuruecksetzen   # see below
+   ```
+   - `admin_only` (default `true`) only hides the controls in the card for non-admins. The actual lock in the background is
+     the list of user IDs in the battery control blueprint.
+   - The "Reset" button of the card calls `script.reset_charging` if `reset_script` is missing – that script only exists if
+     you create it yourself.
+   - Optional for the line "Inverter: …": `storctl_entity`, `outwrte_entity`, `inwrte_entity` (sensors for StorCtl_Mod,
+     OutWRte, InWRte) and `charge_entity` / `discharge_entity`.
+   - **Charge & hold** appears as soon as the helper `input_boolean.akku_laden_halten` exists: button "Start …", field "Hold
+     until" with quick choice +6/+12/+24 h, status ("charging to 90 % · then holding until …", "holding 90 % until …"). The
+     backup reserve is searched for (`number.…backup_reserve` or `number.…notstromreserve`); other entities with
+     `hold: { reserve, backup, switch, until, before, block, block_marker }`, `hold: false` hides the part. While the charge
+     block ("Add a module") is active, the status says "charging blocked (adding a module)".
+   - **Full charge** appears as soon as `input_select.akku_vollladen` exists; `full: false` hides the part,
+     `full: { mode, last, days, active }` sets other helpers.
+   - **Compact view** (`compact: true`): at the top state of charge, status and mode buttons, below one chip per automation
+     (charge & hold, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake)
+     with its stage – highlighted while it is intervening. A chip opens the "Automations" window at that part. The sliders
+     for power, target and maximum duration only appear after "Charge from grid". On the phone the window fills the screen;
+     the ✕ stays at the top while scrolling.
+   - **In the new view** (from package 1.17.0): the same settings under `control:` of the `akku-neo-card`, then the control is
+     below the cells – see the [guide](../docs/guide.md#everything-in-one-view-new--classic).
+   - **Recap** (default with `compact: true`, otherwise `review: true`): at the top of the "Automations" window, per automation
+     from the logbook of the last 10 days: on how many days it intervened, on how many it would have intervened in "Observe",
+     on how many there were warnings ("could not be set", "keeps discharging despite the raised backup reserve"), the stage
+     ("Active since …") and the last message. It counts days, not messages (the calibration aid reports hourly while
+     observing); for the full charge, days on which its flag was on count as well. Helps decide whether to switch an automation
+     to "Active". `review: { days: 14 }` only if the recorder keeps the logbook that long (default 10 days).
+     Messages of the English blueprints are recognised from package 1.18.0.
+   - Behind this line, while charging, is the estimated time ("full ~18:40", with "Charge from grid" until the target "80 %
+     ~18:10"), while discharging "lasts until ~06:30" until the reserve (`reserve: 5` or `reserve_entity`). `eta: false` hides
+     it.
+   - **"Lasts until":** instead of using the present power, the card calculates hour by hour with the consumption per time of
+     day (median of the last 14 days) and the solar forecast of the energy settings; it learns from the last nights how many
+     kWh one percent is. If PV covers the consumption in the morning before the reserve is reached: "lasts until the sun
+     (~08:40, 12 % left)". Recalculated with real nights, but with the measured PV instead of the forecast: "until the sun" was
+     almost always right, the time until the reserve was ~1 h too early on average; with the real forecast it gets less
+     accurate. If the state of charge jumps at the bottom (weak cell) or something charges from the grid, it is not right.
+     `night: { forecast_factor: 0.8 }` scales the forecast (if it is too high in winter), `night: false` uses the simple
+     calculation. Without a solar forecast in the energy settings the simple calculation is used.
+
+## Reset the rates (GEN24)
+
+After manual control, the charge/discharge rates (InWRte/OutWRte) of the GEN24 sometimes stay below 100 % even though the
+control mode is `auto` again – then the battery does not charge or discharge as expected. The remedy is a script that sets the
+rates to 100 %, entered in both blueprints under "Additional actions" and in the card as `reset_script`. Example with the Home
+Assistant integration **Modbus** (its own `modbus:` hub to the inverter, in addition to fronius_modbus):
+
+```yaml
+script:
+  akku_raten_zuruecksetzen:
+    alias: Battery – reset rates
+    sequence:
+      - action: modbus.write_register   # StorCtl_Mod = 0 (no setpoint)
+        data: { hub: <HUB>, slave: <ID>, address: 40348, value: 0 }
+      - action: modbus.write_register   # OutWRte = 100.00 %
+        data: { hub: <HUB>, slave: <ID>, address: 40355, value: 10000 }
+      - action: modbus.write_register   # InWRte = 100.00 %
+        data: { hub: <HUB>, slave: <ID>, address: 40356, value: 10000 }
+```
+
+Adapt `<HUB>` and `<ID>` (Modbus device address of the inverter). The addresses apply to storage model 124 in the register
+format "int + SF" (counting from 0, as the Modbus integration expects) – compare them with the Modbus documentation of Fronius
+before the first run.
+
+## Safety
+
+- **Observe first:** run the charge brake on "Observe" for a few charging days and check in the logbook when and how far it
+  would brake. Only then choose "Active".
+- **After every manual control** (blueprint, card, Fronius app or directly via fronius_modbus) check that the control mode is
+  `auto` again and the rates are at 100 % – otherwise reset the rates. The battery control checks this itself every 5 minutes
+  from package 1.15.0 (see "Check" above); test run: with "Automatic", set the control mode to `charge_from_grid` by hand –
+  after 5 minutes at the latest it must be `auto` again, with the notification "Battery control corrected".
+- The inverter may refuse **discharging to the grid** (it then falls back to e.g. `pv_charge_limit`). In that case hide
+  "Discharge" in the card with `modes`.
+- The charge brake only acts in the battery mode "Automatic". During "Charge from grid" or "Discharge" it does not brake; when
+  charging from the grid, gentle grid charging takes over.
+  The same applies to the calibration aid; it also waits while the charge brake is intervening.
+- While the calibration aid is intervening, house load above the limit comes from the grid – that costs a few hundred
+  watt-hours of grid power per night.
+- **Test the discharge brake:** a few nights on "Observe" and check in the logbook ("Battery discharge brake") when it would
+  brake. For a trial run of "Active", set the threshold in the automation to just above the current lowest cell while the
+  battery is discharging below 25 %: the backup reserve must rise to the state of charge and the battery must stop. Then trigger
+  the script that resets the rates (or anything that sets the Modbus storage reserve to 5 %) once and check that the battery
+  stays stopped. With the stage "Off" the old reserve must be back. Then set the threshold back to 3.00 V.
+- **Test gentle grid charging:** first "Observe" for a few grid charges and check in the logbook ("Battery gentle grid
+  charging") when it would lower the power. For "Active", watch one grid charge, best from about 75 % state of charge (around
+  3 kWh of grid power): at 3.40 V the grid charge power must drop to 1,200 W, at 3.41 V to 600 W; the power of the battery
+  control stays. Then compare with an earlier grid charge at full power: peak of the highest cell, minutes above 3.50 V, number
+  of changes charging/holding (history in HA) and in the BMS log the voltage at "Start end SOC calibration" and the number of
+  charging bursts to 100 %.
+- **Test follow-down reserve:** first a few days on "Observe" and look at the logbook ("Battery follow-down reserve"). Check the
+  lever (costs a few hundred Wh of grid power): at night, with the battery at rest, set the backup reserve by hand to 3 points
+  above the state of charge. If the inverter recharges from the grid within about 15 minutes, the backup reserve is the right
+  lever; then set it back immediately. If it does not recharge, repeat with the SoC minimum of the battery management – then this
+  automation does not work with the backup reserve. For "Active": set the start value just below the state of charge and check the
+  next day that the reserve has followed and the history shows no charging from the grid.
+- **Test charge & hold before you rely on it** – each step on its own, watching the card:
+  1. Hold without charging: target = current state of charge, "Hold until" in one hour, start. The card shows "holding … %"; the
+     backup reserve in the Fronius web interface is at this value; the battery does not discharge any further, the house takes its
+     power from the grid. Then end it and check that the old reserve is back.
+  2. Charge and hold: target 5–10 % above the state of charge, short holding time.
+  3. Power outage (only if you have backup power set up and know how to disconnect your house from the grid safely – or with your
+     installer): disconnect the grid while holding and check that the battery supplies the house. This is the part that has to
+     work in any case; it depends on the inverter, not on Home Assistant.
+- **Test the full-charge guard:** first a few weeks on "Remind". For a trial run of "Active": set the helper "Battery last full"
+  to a date more than 14 days ago and the check time of the automation to 5 minutes from now; then check that "Charge from grid"
+  starts with target 100 %, and cancel with "Automatic" – target, power and duration must be back at the old values. Then set the
+  check time back.
+- **Test the charge block** (before you need it for installing a module), on a day with surplus PV:
+  1. In the battery cells card under "Add a module", set the target to the current state of charge (rounded), "Hold until" in one
+     hour, and start "Bring to target and hold".
+  2. After about a minute: the card shows "✓ Charging blocked", the storage control mode is `block_charging`, and the battery does
+     not charge despite the surplus PV (the surplus goes to the grid). If it does charge, the warning comes after 5 minutes – then
+     the block has no effect on this inverter.
+  3. "Stop": control mode `auto` again, backup reserve and target state of charge back at the old values, the battery charges again.
+- The **lock** of the battery control (allowed user IDs) does not apply to the switch "Battery charge & hold": anyone who may switch
+  it can also trigger "Charge from grid" with it. In the card only admins can operate it (`admin_only`).
+- After a power outage that Home Assistant did not notice (e.g. because it was off itself), holding continues until "Hold until"; the
+  inverter can then recharge from the grid up to the reserve.
+- The manual does not say how quickly the inverter recharges by itself when the state of charge drops below the backup reserve (forum
+  reports: it recharges from the grid if that is allowed). That is why the automation never sets the reserve above the state of charge
+  reached.
+- The cell name in the logbook comes from the cell number of tower 1 (`sensor.byd_tower_1_voltage_max_cell_no`); with several towers
+  the highest cell can be in another tower.
+- Use at your own risk: the automations write control registers of the inverter.

@@ -1,0 +1,487 @@
+# English version of akku_reserve_nachfuehren.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Battery – follow-down reserve (minimum state of charge follows the self-discharge)
+  description: >-
+    For winter with little PV: the battery should hold a reserve (start value, e.g. 40 %) without the inverter
+    recharging it from the grid. Many inverters recharge when the state of charge drops below the minimum you set
+    because of the BMS's own consumption (observed on a Fronius GEN24 with BYD: a good 2 percentage points below the
+    minimum it charges with ~400 W exactly up to it). This automation therefore lowers the minimum state of charge or
+    reserve step by step as soon as the state of charge drops below it – down to the lower limit (e.g. 5 %). When PV
+    charges the battery above the start value again, the reserve returns to the start value.
+
+
+    Rules: lower as soon as the state of charge is one full point (distance, adjustable) below the reserve – to the
+    next whole number above the state of charge, 1 point per run, never below the lower limit. The reserve thus stays
+    just above the state of charge: the battery gives nothing to the house (it only drops through the BMS's own
+    consumption) and the inverter has no reason to recharge. (If it were lowered to the rounded-down state of charge,
+    the house would take almost a full point at every step – the reserve would be used up in a day instead of weeks.)
+    Up to the start value when the state of charge reaches at least the start value. Every change only after the
+    condition has lasted for the confirmation time (default 10 minutes, checked every 5 minutes) – a single wrong
+    sensor value changes nothing. The reserve is never raised above the rounded-down state of charge (that could
+    trigger charging from the grid). When switched on, the reserve is raised once to the rounded-down state of charge
+    if that is below the start value (from then on the battery is not discharged any further).
+
+
+    Pause (writes nothing): charge & hold is running or has not restored its reserve yet, the discharge brake has
+    raised the reserve (the inverter may then recharge up to it – that is part of the brake), the calibration aid is
+    intervening, battery mode “Laden aus Netz” (charge from grid) or “Entladen” (discharge). In backup operation the
+    inverter discharges regardless of the reserve; the reserve then follows downwards without confirmation time (up to
+    5 points per run), so that the inverter does not recharge from the grid up to the old reserve when the grid
+    returns. After that the state of charge is held once anew. If someone else changes the reserve, the new value is
+    adopted. Switching off (“Aus”) restores the previous reserve (at most the rounded-down state of charge), as long
+    as nobody has changed it in the meantime.
+
+
+    Not proven: which setting triggers the recharge (on Fronius e.g. backup reserve, SoC minimum or Modbus storage
+    reserve) and how far below it starts. The reserve is up to a good 1 point above the state of charge: recharging
+    must not start before more than 1.2 points below it (observed: a good 2). So use the state of charge the inverter
+    itself works with – if your sensor deviates by 0.6 points, 1.8 are needed. Run it with “Nur beobachten” first and
+    test it on your own system before choosing “Aktiv”. As long as the reserve holds, the battery never runs empty:
+    the BMS then does not calibrate its state of charge at the bottom, and “History & report” gets no new capacity
+    measurement.
+
+
+    Stages (helper “Battery follow-down reserve”): “Aus” (off), “Nur beobachten” (observe only – writes to the logbook
+    and calculates the reserve in its memory) and “Aktiv” (active). Needs a number entity for the minimum state of
+    charge or reserve of the inverter (Fronius GEN24: “Backup reserve” of fronius_modbus with web access) and the
+    helpers from fronius-gen24/akku_steuerung_helfer_en.yaml (or equivalent UI helpers).
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    anlage:
+      name: State of charge and inverter
+      icon: mdi:battery-heart-variant
+      input:
+        soc_entity:
+          name: State of charge (%)
+          description: >-
+            The state of charge the inverter works with (Fronius: “State of charge” of fronius_modbus, as in charge &
+            hold). Another sensor (e.g. from byd_hvs) can deviate by up to ~0.6 points; the inverter's recharging must
+            then not start before 1.8 points below the reserve (with its own state of charge 1.2 are enough).
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        reserve_entity:
+          name: Minimum state of charge or reserve of the inverter
+          description: >-
+            Number entity in % below which the inverter does not discharge the battery. Fronius GEN24: “Backup
+            reserve” of fronius_modbus (only with web access). Other inverters: the matching number of their
+            integration.
+          selector:
+            entity:
+              domain: number
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stage
+          description: >-
+            Input select with “Aus” (off), “Nur beobachten” (observe only), “Aktiv” (active). The logbook entries
+            appear at this entity.
+          default: input_select.akku_reserve_nachfuhren
+          selector:
+            entity:
+              domain: input_select
+        start_entity:
+          name: Start value (%)
+          description: Number helper. Down to here the battery discharges normally; below it the reserve holds.
+          default: input_number.akku_reserve_start
+          selector:
+            entity:
+              domain: input_number
+        floor_entity:
+          name: Lower limit (%)
+          description: Number helper. The reserve is never lowered below this.
+          default: input_number.akku_reserve_untergrenze
+          selector:
+            entity:
+              domain: input_number
+        memo_entity:
+          name: Memory
+          description: >-
+            Text helper (at least 120 characters). Written by this automation (previous reserve, reserve set, lowered
+            since when, confirmation times). Empty = nothing to restore.
+          default: input_text.akku_reserve_merker
+          selector:
+            entity:
+              domain: input_text
+    zusammenspiel:
+      name: Working with other automations (optional)
+      icon: mdi:puzzle-outline
+      collapsed: true
+      input:
+        mode_entity:
+          name: Battery mode
+          description: >-
+            Pause while it is “Laden aus Netz” (charge from grid) or “Entladen” (discharge). Without this helper it
+            never pauses.
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        hold_entity:
+          name: Switch “charge & hold”
+          description: Pause while it is on.
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        hold_before_entity:
+          name: Reserve remembered by charge & hold
+          description: >-
+            From 5 on, charge & hold has not restored its reserve yet (it switches itself off before that and retries
+            every 15 minutes) – pause until then.
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        dis_memo_entity:
+          name: Memory of the discharge brake
+          description: Not empty = the discharge brake has raised the reserve – pause until then.
+          default: input_text.akku_entlade_bremse_merker
+          selector:
+            entity:
+              domain: input_text
+        cal_active_entity:
+          name: Flag “calibration aid active”
+          description: On = the calibration aid is limiting the discharge right now – pause until then.
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        backup_entities:
+          name: Backup power active (binary sensors)
+          description: If one of them is “on”, the reserve follows the state of charge immediately (without confirmation time).
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Grid status (sensors)
+          description: If one of them is off_grid or off_grid_operating, the reserve follows the state of charge immediately.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    einstellungen:
+      name: Settings
+      icon: mdi:tune-variant
+      collapsed: true
+      input:
+        margin:
+          name: Lower from … below the reserve
+          description: >-
+            Percentage points (at least 1). Observed (Fronius GEN24 + BYD, minimum 5 %): recharging from a good 2
+            points below it. With 1 it lowers as soon as the state of charge is one full point below the reserve – to
+            the next whole number above the state of charge.
+          default: 1
+          selector:
+            number:
+              min: 1
+              max: 1.5
+              step: 0.5
+              unit_of_measurement: "%"
+              mode: box
+        confirm_minutes:
+          name: Confirmation time
+          description: How long a condition must last before the reserve is changed (protection against outliers).
+          default: 10
+          selector:
+            number:
+              min: 0
+              max: 60
+              step: 5
+              unit_of_measurement: min
+              mode: box
+
+mode: queued
+max: 3
+
+variables:
+  soc_entity: !input soc_entity
+  reserve_entity: !input reserve_entity
+  stage_entity: !input stage_entity
+  start_entity: !input start_entity
+  floor_entity: !input floor_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  hold_entity: !input hold_entity
+  hold_before_entity: !input hold_before_entity
+  dis_memo_entity: !input dis_memo_entity
+  cal_active_entity: !input cal_active_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  margin: !input margin
+  confirm_minutes: !input confirm_minutes
+
+triggers:
+  - trigger: state
+    entity_id:
+      - !input stage_entity
+      - !input start_entity
+      - !input floor_entity
+    id: einstellung
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/5"
+    id: takt
+
+conditions: []
+
+actions:
+  - variables:
+      stufe: "{{ states(stage_entity) }}"
+      aktiv: "{{ stufe == 'Aktiv' }}"
+      beob: "{{ stufe == 'Nur beobachten' }}"
+      soc: "{{ states(soc_entity) | float(none) }}"
+      soc_ok: "{{ soc is number and 0 <= soc <= 100 }}"
+      soc_txt: "{{ ('%.1f' | format(soc)).replace('.0', '') ~ ' %' if soc_ok else '–' }}"
+      fs: "{{ (soc | round(0, 'floor')) | int if soc_ok else none }}"
+      res: "{{ (states(reserve_entity) | float(none) | round(0)) | int if states(reserve_entity) | float(none) is number else none }}"
+      rmin: "{{ state_attr(reserve_entity, 'min') | float(0) | round(0, 'ceil') | int }}"
+      rmax: "{{ state_attr(reserve_entity, 'max') | float(100) | round(0, 'floor') | int }}"
+      unter: "{{ [states(floor_entity) | float(5) | round(0, 'ceil') | int, rmin, 0] | max }}"
+      start: "{{ [[states(start_entity) | float(0) | round(0) | int, unter] | max, rmax] | min }}"
+      jetzt: "{{ now().timestamp() | int }}"
+      confirm_s: "{{ (confirm_minutes | float(10) * 60) | int }}"
+      halten: "{{ is_state(hold_entity, 'on') or states(hold_before_entity) | float(0) >= 5 }}"
+      bremse: "{{ states(dis_memo_entity).startswith('{') }}"
+      modus: "{{ states(mode_entity) }}"
+      notstrom: >-
+        {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+           or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+      pause: "{{ halten or bremse or is_state(cal_active_entity, 'on') or modus in ['Laden aus Netz', 'Entladen'] }}"
+      merker: >-
+        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      m_m: "{{ merker.get('m', '') if merker is mapping else '' }}"
+      m_v: "{{ merker.get('v') if merker is mapping else none }}"
+      m_g: "{{ merker.get('g') if merker is mapping else none }}"
+      m_s: "{{ merker.get('s', 0) | int(0) if merker is mapping else 0 }}"
+      m_q: "{{ merker.get('q', 0) if merker is mapping else 0 }}"
+      m_i: "{{ merker.get('i', 0) | int(0) if merker is mapping else 0 }}"
+      m_lt: "{{ merker.get('lt', 0) | int(0) if merker is mapping else 0 }}"
+      m_ht: "{{ merker.get('ht', 0) | int(0) if merker is mapping else 0 }}"
+      m_f: "{{ merker.get('f', 0) | int(0) if merker is mapping else 0 }}"
+      m_n: "{{ merker.get('n', 0) | int(0) if merker is mapping else 0 }}"
+      n_neu: "{{ 1 if notstrom else 0 }}"
+      cur: "{{ res if aktiv else (m_g if m_g is number else res) }}"
+      fremd: "{{ aktiv and m_m == 'a' and res is number and m_g is number and res != m_g | int }}"
+      tief: "{{ soc_ok and cur is number and cur > unter and soc < cur - [margin | float(1), 1] | max }}"
+      hoch: "{{ soc_ok and cur is number and soc >= start and cur != start }}"
+      auf: "{{ (m_i == 1 or (m_n == 1 and not notstrom)) and soc_ok and cur is number and soc < start and fs > cur }}"
+      neu: >-
+        {%- if hoch %}{% set n = start %}{% elif tief %}{% set n = [unter, fs + 1, cur - (5 if notstrom else 1)] | max %}{% elif auf %}{% set n = fs %}{% else %}{% set n = cur %}{% endif -%}
+        {{- [[n, rmin] | max, rmax] | min if n is number else none -}}
+      lt_neu: "{{ (m_lt if m_lt > 0 else jetzt) if tief else 0 }}"
+      ht_neu: "{{ (m_ht if m_ht > 0 else jetzt) if (hoch or auf) else 0 }}"
+      reif: >-
+        {{ neu is number and cur is number and neu != cur
+           and ((tief and (notstrom or jetzt - lt_neu >= confirm_s)) or ((hoch or auf) and jetzt - ht_neu >= confirm_s)) }}
+      darf: "{{ reif and (neu < cur or (fs is number and neu <= fs)) }}"
+
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ m_m == 'a' and not aktiv and not pause }}"
+        sequence:
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ res is number and m_g is number and res == m_g | int and m_v is number and fs is number }}"
+                sequence:
+                  - variables:
+                      zurueck: "{{ [[[m_v | int, fs] | min, rmin] | max, rmax] | min }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ zurueck != res }}"
+                    then:
+                      - action: number.set_value
+                        target:
+                          entity_id: !input reserve_entity
+                        data:
+                          value: "{{ zurueck }}"
+                        continue_on_error: true
+                      - wait_template: "{{ states(reserve_entity) | float(-1) | round(0) | int == zurueck }}"
+                        timeout: "00:01:00"
+                        continue_on_timeout: true
+                  - variables:
+                      ok: "{{ states(reserve_entity) | float(-1) | round(0) | int == zurueck }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ ok }}"
+                    then:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: ""
+                      - action: logbook.log
+                        data:
+                          name: Battery follow-down reserve
+                          entity_id: !input stage_entity
+                          message: >-
+                            switched off · reserve back to {{ zurueck }} %{% if zurueck < m_v | int %} (before {{ m_v
+                            | int }} %, at most the state of charge){% endif %} · state of charge {{ soc_txt }}
+                    else:
+                      - if:
+                          - condition: template
+                            value_template: "{{ jetzt - m_f > 3600 }}"
+                        then:
+                          - action: input_text.set_value
+                            target:
+                              entity_id: !input memo_entity
+                            data:
+                              value: "{{ dict(merker, f=jetzt) | to_json }}"
+                          - action: logbook.log
+                            data:
+                              name: Battery follow-down reserve
+                              entity_id: !input stage_entity
+                              message: >-
+                                switched off, but the reserve could not be set to {{ zurueck }} % (it is {{
+                                states(reserve_entity) }}) – retrying every 5 minutes
+              - conditions:
+                  - condition: template
+                    value_template: "{{ res is number and m_g is number and res != m_g | int }}"
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: ""
+                  - action: logbook.log
+                    data:
+                      name: Battery follow-down reserve
+                      entity_id: !input stage_entity
+                      message: switched off · reserve stays at {{ res }} % (changed from outside in the meantime)
+
+      - conditions:
+          - condition: template
+            value_template: "{{ m_m == 'b' and not beob }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+          - action: logbook.log
+            data:
+              name: Battery follow-down reserve
+              entity_id: !input stage_entity
+              message: Observing ended
+
+      - conditions:
+          - condition: template
+            value_template: "{{ (aktiv or beob) and m_m == '' and not pause and soc_ok and res is number }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {{ {'m': 'a' if aktiv else 'b', 'v': res, 'g': res, 's': jetzt if soc < start else 0,
+                    'q': soc if soc < start else 0, 'i': 1, 'lt': 0, 'ht': 0, 'f': 0, 'n': n_neu} | to_json }}
+          - action: logbook.log
+            data:
+              name: Battery follow-down reserve
+              entity_id: !input stage_entity
+              message: >-
+                {{ 'switched on' if aktiv else 'observing from now on' }} · reserve {{ res }} %, start value {{ start
+                }} %, lower limit {{ unter }} % · state of charge {{ soc_txt }}
+      - conditions:
+          - condition: template
+            value_template: "{{ ((aktiv and m_m == 'a') or (beob and m_m == 'b')) and not pause and soc_ok and cur is number }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ fremd }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Battery follow-down reserve
+                  entity_id: !input stage_entity
+                  message: Reserve set to {{ res }} % from outside (was {{ m_g | int }} %) – adopted
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ darf }}"
+                sequence:
+                  - if:
+                      - condition: template
+                        value_template: "{{ aktiv }}"
+                    then:
+                      - action: number.set_value
+                        target:
+                          entity_id: !input reserve_entity
+                        data:
+                          value: "{{ neu }}"
+                        continue_on_error: true
+                      - wait_template: "{{ states(reserve_entity) | float(-1) | round(0) | int == neu }}"
+                        timeout: "00:01:00"
+                        continue_on_timeout: true
+                  - variables:
+                      ok: "{{ not aktiv or states(reserve_entity) | float(-1) | round(0) | int == neu }}"
+                      s_neu: "{{ (m_s if m_s > 0 else jetzt) if neu < start else 0 }}"
+                      q_neu: "{{ (m_q if m_s > 0 else soc) if neu < start else 0 }}"
+                      text: >-
+                        {% if hoch and neu > cur and m_s > 0 %}Reserve back to the start value {{ neu }} % {%- elif
+                        hoch %}Reserve to the start value {{ neu }} % {%- elif auf %}holding from now on: reserve {{
+                        cur }} → {{ neu }} % {%- else %}lowers reserve {{ cur }} → {{ neu }} %{% endif %}
+                  - if:
+                      - condition: template
+                        value_template: "{{ ok }}"
+                    then:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: "{{ dict(merker, g=neu, s=s_neu, q=q_neu, i=0, lt=0, ht=0, n=n_neu) | to_json }}"
+                      - if:
+                          - condition: template
+                            value_template: "{{ aktiv or not tief or m_s == 0 or neu % 5 == 0 or neu <= unter }}"
+                        then:
+                          - action: logbook.log
+                            data:
+                              name: Battery follow-down reserve
+                              entity_id: !input stage_entity
+                              message: >-
+                                {{ text if aktiv else 'would (observed only): ' ~ text }} · state of charge {{ soc_txt
+                                }} {%- if notstrom %} · backup power{% endif %} {%- if neu <= unter and neu < start %}
+                                · lower limit reached{% endif %}
+                    else:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, n=n_neu, f=(jetzt if jetzt - m_f > 3600 else m_f)) | to_json }}"
+                      - if:
+                          - condition: template
+                            value_template: "{{ jetzt - m_f > 3600 }}"
+                        then:
+                          - action: logbook.log
+                            data:
+                              name: Battery follow-down reserve
+                              entity_id: !input stage_entity
+                              message: >-
+                                Reserve could not be set to {{ neu }} % (it is {{ states(reserve_entity) }}) –
+                                retrying every 5 minutes
+            default:
+              - variables:
+                  i_neu: "{{ 1 if auf else 0 }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ fremd or lt_neu != m_lt or ht_neu != m_ht or i_neu != m_i or n_neu != m_n }}"
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, i=i_neu, n=n_neu) | to_json }}"

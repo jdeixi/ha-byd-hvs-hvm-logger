@@ -1,0 +1,498 @@
+# English version of fronius_akku_steuerung.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – battery control (mode, target, end)
+  description: >-
+    Switches the battery through the modes of the HACS integration fronius_modbus according to the helper “Battery
+    mode”: “Laden aus Netz” (charge from grid) → control mode charge_from_grid with the power you set, “Entladen”
+    (discharge) → discharge_to_grid, “Automatik” (automatic) → auto. When a mode starts, the end is set to now +
+    maximum duration. When the target state of charge is reached (charging ≥ target, discharging ≤ target) or the
+    maximum duration is over, the automation switches back to “Automatik” by itself and reports it. A changed power is
+    applied immediately in the running mode. After a restart of Home Assistant it ends a mode that has run out in the
+    meantime.
+
+
+    Check: every write to the control mode is verified (is the state right afterwards?) and repeated up to five times
+    (spread over a good two minutes) – this bridges short Modbus dropouts of the inverter. In addition the automation
+    compares the control mode with the battery mode every 5 minutes: if the battery mode is “Automatik” but the
+    control mode is still “charge from grid”/“discharge” (or the other way round “auto” although a mode is running),
+    it corrects it and reports it. Target and maximum duration are checked as well. Other control modes (charge block,
+    charge brake, calibration aid) are left alone. If the control mode cannot be set, there is a warning (during a
+    longer outage every 30 minutes at most, in the logbook every time).
+
+
+    Optional lock: if user IDs are entered, the automation takes back changes by other users to mode, power, target,
+    maximum duration and directly to the control mode or the grid charge/discharge power, and reports it. Anyone may
+    switch to “Automatik” (= cancel); changes by automations and integrations are always allowed.
+
+
+    Needs: Fronius GEN24 Plus with fronius_modbus (Modbus TCP switched on at the inverter), BYD Battery-Box via
+    byd_hvs and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Goes with the card
+    custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
+    card with modes.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        mode_entity:
+          name: Battery mode
+          description: >-
+            Input select with the options “Automatik” (automatic), “Laden aus Netz” (charge from grid), “Entladen”
+            (discharge).
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        power_entity:
+          name: Power (W)
+          description: Power for “Laden aus Netz” (charge from grid) and “Entladen” (discharge).
+          default: input_number.akku_ladeleistung
+          selector:
+            entity:
+              domain: input_number
+        target_entity:
+          name: Target state of charge (%)
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        duration_entity:
+          name: Maximum duration (h)
+          default: input_number.akku_hochstdauer
+          selector:
+            entity:
+              domain: input_number
+        end_entity:
+          name: End (date and time)
+          description: Set by this automation.
+          default: input_datetime.akku_steuerung_ende
+          selector:
+            entity:
+              domain: input_datetime
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: State of charge (%)
+          description: For the target. The state of charge sensor of fronius_modbus works too.
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+    wechselrichter:
+      name: Inverter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Storage control mode
+          description: Select entity of the fronius_modbus integration (e.g. “… Storage Control Mode”).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        grid_charge_entity:
+          name: Grid charge power
+          description: Number entity of the fronius_modbus integration (e.g. “… Grid charge power”).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        grid_discharge_entity:
+          name: Grid discharge power
+          description: Number entity of the fronius_modbus integration (e.g. “… Grid discharge power”).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        option_auto:
+          name: Option “automatic” of the control mode
+          description: Only change this if the integration uses other option names.
+          default: auto
+          selector:
+            text:
+        option_charge:
+          name: Option “charge from grid” of the control mode
+          description: Only change this if the integration uses other option names.
+          default: charge_from_grid
+          selector:
+            text:
+        option_discharge:
+          name: Option “discharge to grid” of the control mode
+          description: Only change this if the integration uses other option names.
+          default: discharge_to_grid
+          selector:
+            text:
+        auto_actions:
+          name: Additional actions after returning to “Automatik”
+          description: >-
+            Run 3 s after switching to “auto”. On the GEN24 e.g. a script that sets the charge/discharge rates
+            (InWRte/OutWRte) back to 100 % – otherwise they can get stuck after manual control.
+          default: []
+          selector:
+            action: {}
+    sperre:
+      name: Lock and notification
+      icon: mdi:shield-lock-outline
+      input:
+        allowed_users:
+          name: Allowed user IDs (optional)
+          description: >-
+            User IDs, separated by commas (Settings → People → Users, click the user → “ID”; the Users tab appears in
+            advanced mode). Empty = anyone may operate it, no lock.
+          default: ""
+          selector:
+            text:
+        notify_actions:
+          name: Notification
+          description: >-
+            Runs when a mode ends (target or maximum duration), when the lock takes back a change, when the check
+            corrects the control mode and when it cannot be set. Available: {{ title }}, {{ message }} and {{ anlass
+            }} (“ende” = end, “sperre” = lock, “korrektur” = correction or “fehler” = error). If unchanged, a
+            notification appears in the Home Assistant sidebar.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_steuerung
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+trigger_variables:
+  mode_entity: !input mode_entity
+  target_entity: !input target_entity
+  soc_entity: !input soc_entity
+
+variables:
+  mode_entity: !input mode_entity
+  power_entity: !input power_entity
+  target_entity: !input target_entity
+  duration_entity: !input duration_entity
+  end_entity: !input end_entity
+  soc_entity: !input soc_entity
+  grid_charge_entity: !input grid_charge_entity
+  grid_discharge_entity: !input grid_discharge_entity
+  storage_mode_entity: !input storage_mode_entity
+  option_auto: !input option_auto
+  option_charge: !input option_charge
+  option_discharge: !input option_discharge
+  allowed_users: !input allowed_users
+  erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
+
+triggers:
+  - trigger: state
+    entity_id: !input mode_entity
+    id: modus
+  - trigger: state
+    entity_id: !input power_entity
+    id: leistung
+  - trigger: state
+    entity_id:
+      - !input target_entity
+      - !input duration_entity
+    id: einstellung
+  - trigger: state
+    entity_id:
+      - !input storage_mode_entity
+      - !input grid_charge_entity
+      - !input grid_discharge_entity
+    id: direkt
+  - trigger: template
+    id: ziel
+    value_template: "{{ is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100) }}"
+  - trigger: template
+    id: ziel
+    value_template: "{{ is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0) }}"
+  - trigger: time
+    at: !input end_entity
+    id: ende
+  - trigger: homeassistant
+    event: start
+    id: start
+  - trigger: time_pattern
+    minutes: "/5"
+    id: pruefung
+
+conditions: []
+
+actions:
+  - variables:
+      gesperrt: >-
+        {{ trigger.id in ['modus', 'leistung', 'einstellung', 'direkt'] and erlaubt | count > 0
+           and trigger.to_state is defined and trigger.to_state is not none
+           and trigger.to_state.context.user_id is not none and trigger.to_state.context.user_id not in erlaubt
+           and not (trigger.id == 'modus' and trigger.to_state.state == 'Automatik') }}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ gesperrt }}"
+        sequence:
+          - variables:
+              wer: >-
+                {{ states.person | selectattr('attributes.user_id', 'defined') | selectattr('attributes.user_id',
+                'eq', trigger.to_state.context.user_id) | map(attribute='name') | first | default('A user without
+                permission') }}
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.entity_id.startswith('input_select.') }}"
+                sequence:
+                  - action: input_select.select_option
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+                    data:
+                      option: Automatik
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.entity_id.startswith('input_number.') }}"
+                  - condition: template
+                    value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+                sequence:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+                    data:
+                      value: "{{ trigger.from_state.state | float }}"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.entity_id.startswith('select.') }}"
+                  - condition: template
+                    value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+                sequence:
+                  - action: select.select_option
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+                    data:
+                      option: "{{ trigger.from_state.state }}"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ trigger.entity_id.startswith('number.') }}"
+                  - condition: template
+                    value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+                sequence:
+                  - action: number.set_value
+                    target:
+                      entity_id: "{{ trigger.entity_id }}"
+                    data:
+                      value: "{{ trigger.from_state.state | float }}"
+          - variables:
+              anlass: sperre
+              title: Battery control locked
+              message: >-
+                {{ wer }} tried to set {{ trigger.to_state.name }} to “{{ trigger.to_state.state }}”. Only approved
+                users may control the battery – reset.
+          - choose: []
+            default: !input notify_actions
+      - conditions:
+          - condition: trigger
+            id:
+              - modus
+          - condition: state
+            entity_id: !input mode_entity
+            state: Laden aus Netz
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input end_entity
+            data:
+              timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
+      - conditions:
+          - condition: trigger
+            id:
+              - modus
+          - condition: state
+            entity_id: !input mode_entity
+            state: Entladen
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input end_entity
+            data:
+              timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
+      - conditions:
+          - condition: trigger
+            id:
+              - leistung
+          - condition: state
+            entity_id: !input mode_entity
+            state: Laden aus Netz
+        sequence:
+          - action: number.set_value
+            continue_on_error: true
+            target:
+              entity_id: !input grid_charge_entity
+            data:
+              value: "{{ states(power_entity) | float(2000) | round(0) }}"
+      - conditions:
+          - condition: trigger
+            id:
+              - leistung
+          - condition: state
+            entity_id: !input mode_entity
+            state: Entladen
+        sequence:
+          - action: number.set_value
+            continue_on_error: true
+            target:
+              entity_id: !input grid_discharge_entity
+            data:
+              value: "{{ states(power_entity) | float(2000) | round(0) }}"
+      - conditions:
+          - condition: trigger
+            id:
+              - ziel
+              - ende
+              - start
+              - pruefung
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: !input mode_entity
+                state: Automatik
+          - condition: template
+            value_template: "{{ trigger.id not in ['start', 'pruefung'] or now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
+        sequence:
+          - variables:
+              ziel_erreicht: "{{ (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
+              grund: >-
+                {{ 'Target state of charge reached' if trigger.id == 'ziel' or (trigger.id != 'ende' and
+                ziel_erreicht) else 'Maximum duration over' }}
+              war: "{{ states(mode_entity) }}"
+          - action: input_select.select_option
+            target:
+              entity_id: !input mode_entity
+            data:
+              option: Automatik
+          - variables:
+              anlass: ende
+              title: Battery control ended
+              message: >-
+                “{{ war }}” ended: {{ grund }}. Battery {{ states(soc_entity) | round(0, default='?') }} %, back to
+                automatic.
+          - choose: []
+            default: !input notify_actions
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id in ['modus', 'pruefung', 'start'] and not gesperrt }}"
+    then:
+      - variables:
+          modus: "{{ states(mode_entity) }}"
+          soll: "{{ {'Automatik': option_auto, 'Laden aus Netz': option_charge, 'Entladen': option_discharge}.get(modus, '') }}"
+          ist: "{{ states(storage_mode_entity) }}"
+          ruhig: "{{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120 }}"
+          korrektur: >-
+            {{ trigger.id in ['pruefung', 'start'] and ruhig and ist not in ['unavailable', 'unknown', '']
+               and ((modus == 'Automatik' and ist in [option_charge, option_discharge])
+                    or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
+      - if:
+          - condition: template
+            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) }}"
+        then:
+          - repeat:
+              sequence:
+                - action: select.select_option
+                  continue_on_error: true
+                  target:
+                    entity_id: !input storage_mode_entity
+                  data:
+                    option: "{{ soll }}"
+                - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
+                  timeout: "00:00:10"
+                  continue_on_timeout: true
+                - if:
+                    - condition: template
+                      value_template: "{{ not is_state(storage_mode_entity, soll) and repeat.index < 5 }}"
+                  then:
+                    - delay:
+                        seconds: "{{ repeat.index * 10 }}"
+              until:
+                - condition: template
+                  value_template: "{{ is_state(storage_mode_entity, soll) or repeat.index >= 5 }}"
+          - if:
+              - condition: template
+                value_template: "{{ is_state(storage_mode_entity, soll) }}"
+            then:
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ modus == 'Laden aus Netz' }}"
+                    sequence:
+                      - wait_template: "{{ states(grid_charge_entity) not in ['unavailable', 'unknown'] }}"
+                        timeout: "00:00:30"
+                        continue_on_timeout: true
+                      - action: number.set_value
+                        continue_on_error: true
+                        target:
+                          entity_id: !input grid_charge_entity
+                        data:
+                          value: "{{ states(power_entity) | float(2000) | round(0) }}"
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ modus == 'Entladen' }}"
+                    sequence:
+                      - wait_template: "{{ states(grid_discharge_entity) not in ['unavailable', 'unknown'] }}"
+                        timeout: "00:00:30"
+                        continue_on_timeout: true
+                      - action: number.set_value
+                        continue_on_error: true
+                        target:
+                          entity_id: !input grid_discharge_entity
+                        data:
+                          value: "{{ states(power_entity) | float(2000) | round(0) }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ korrektur }}"
+                then:
+                  - variables:
+                      anlass: korrektur
+                      title: Battery control corrected
+                      message: >-
+                        The storage control mode was “{{ ist }}” although the battery mode is “{{ modus }}” – set to
+                        “{{ soll }}”.
+                  - action: logbook.log
+                    data:
+                      name: Battery control
+                      message: "{{ message }}"
+                      entity_id: !input mode_entity
+                  - choose: []
+                    default: !input notify_actions
+              - if:
+                  - condition: template
+                    value_template: "{{ modus == 'Automatik' }}"
+                then:
+                  - delay:
+                      seconds: 3
+                  - choose: []
+                    default: !input auto_actions
+            else:
+              - variables:
+                  anlass: fehler
+                  title: Battery control – warning
+                  message: >-
+                    Warning: the storage control mode could not be set to “{{ soll }}” (it is “{{
+                    states(storage_mode_entity) }}”, battery mode “{{ modus }}”). The automation retries every 5
+                    minutes.
+              - action: logbook.log
+                data:
+                  name: Battery control
+                  message: "{{ message }}"
+                  entity_id: !input mode_entity
+              - if:
+                  - condition: template
+                    value_template: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
+                then:
+                  - choose: []
+                    default: !input notify_actions

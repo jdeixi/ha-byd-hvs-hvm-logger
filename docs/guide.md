@@ -1,12 +1,12 @@
 # Guide: HA BYD HVS/HVM Logger
 
 Step by step from the first setup to everyday use of the cards. For reference (every key, every option) see the
-[README](../README.md) and the [Fronius guide](../fronius-gen24/README.md) (German).
+[README](../README.md) and the [Fronius guide](../fronius-gen24/README.en.md).
 
 *Deutsche Fassung: [anleitung.md](anleitung.md)*
 
 <sub>All pictures come from the simulation on the test pages or from made-up data (no real system), Home Assistant
-in dark mode. The cards are fully translated; blueprints, scripts and the README are in German.</sub>
+in dark mode. The cards are fully translated, the blueprints come in English and German; some scripts are in German only.</sub>
 
 **Contents**
 
@@ -162,13 +162,13 @@ The trend fills up day by day from now on. To see months right away: step 7.
 ## 6. Alert on your phone
 
 1. Settings → Automations & scenes → **Blueprints** → *Import blueprint* →
-   `https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_zellwarnung.yaml`
+   `https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_zellwarnung_en.yaml`
 2. Create an automation from it. Defaults: cell < 2.80 V (1 min), spread > 350 mV (10 min), BMS error.
 3. For a push message add e.g. `notify.mobile_app_<phone>` with `{{ title }}` and `{{ message }}` under "Actions"
-   (example in the README, section 5). Without an action the message appears in the HA sidebar. The texts are German.
+   (example in the README, section 5). Without an action the message appears in the HA sidebar.
 
 **Early warning** (needs the companion integration 0.3.0 or later and the daily archive, step 7): import the blueprint
-`https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_fruehwarnung.yaml` and create
+`https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_fruehwarnung_en.yaml` and create
 an automation from it. It checks once a day (default 09:00) and notifies at most every 7 days:
 
 - **Weakest module** (sensor of the integration): lowest cell of the module vs the tower median at the lowest SOC,
@@ -177,8 +177,8 @@ an automation from it. It checks once a day (default 09:00) and notifies at most
 - **SOC jump at empty** from 10 percentage points on average over the last five times (from the BMS log, step 8).
 - **Usable capacity** below 70 % of the nominal capacity.
 
-Only values from the last 45 days (adjustable) are reported. Every threshold can be changed or turned off with 0. The default sensors match HA in German; in other languages pick
-the three sensors of the "BYD HVS/HVM Logger" integration. The message texts are German.
+Only values from the last 45 days (adjustable) are reported. Every threshold can be changed or turned off with 0. The default sensors match HA in English; in other languages pick
+the three sensors of the "BYD HVS/HVM Logger" integration.
 
 ## 7. Older data and daily archive (optional)
 
@@ -233,23 +233,23 @@ the **"BMS log"** button appears at the top right of the battery cells card. The
 ## 9. Fronius GEN24 (optional)
 
 Only for **Symo/Primo GEN24 Plus** with fronius_modbus (Modbus TCP on the inverter enabled, control allowed). Details
-in the [Fronius guide](../fronius-gen24/README.md) (German).
+in the [Fronius guide](../fronius-gen24/README.en.md).
 
-1. **Helpers:** copy `fronius-gen24/akku_steuerung_helfer.yaml` to `/config/packages/` → check → restart.
+1. **Helpers:** copy `fronius-gen24/akku_steuerung_helfer_en.yaml` to `/config/packages/` → check → restart.
 2. **Import the blueprints** (as in step 6), as needed:
-   - `fronius_akku_steuerung.yaml` – charge from the grid with power, target and end time (**the basis for the rest**)
-   - `fronius_akku_laden_halten.yaml` – charge & hold
-   - `fronius_akku_lade_bremse.yaml` – charge brake (needs the "highest cell voltage" sensor from step 5)
-   - `fronius_akku_kalibrierhilfe.yaml` – calibration aid
-   - `fronius_akku_ladesperre.yaml` – charge block for "Add a module" (needs charge & hold)
-   - `fronius_akku_vollladen.yaml` – full-charge guard (enter the power helper of the battery control)
-   - `fronius_akku_entlade_bremse.yaml` – discharge brake (enter the backup reserve as for charge & hold)
-   - `fronius_akku_netzladen_sanft.yaml` – gentle grid charging (enter storage control mode, grid charge power and the
+   - `fronius_akku_steuerung_en.yaml` – charge from the grid with power, target and end time (**the basis for the rest**)
+   - `fronius_akku_laden_halten_en.yaml` – charge & hold
+   - `fronius_akku_lade_bremse_en.yaml` – charge brake (needs the "highest cell voltage" sensor from step 5)
+   - `fronius_akku_kalibrierhilfe_en.yaml` – calibration aid
+   - `fronius_akku_ladesperre_en.yaml` – charge block for "Add a module" (needs charge & hold)
+   - `fronius_akku_vollladen_en.yaml` – full-charge guard (enter the power helper of the battery control)
+   - `fronius_akku_entlade_bremse_en.yaml` – discharge brake (enter the backup reserve as for charge & hold)
+   - `fronius_akku_netzladen_sanft_en.yaml` – gentle grid charging (enter storage control mode, grid charge power and the
      power helper as for the battery control)
-   - `akku_reserve_nachfuehren.yaml` – follow-down reserve (enter the backup reserve and the inverter's own state of charge as for charge & hold; then set the
+   - `akku_reserve_nachfuehren_en.yaml` – follow-down reserve (enter the backup reserve and the inverter's own state of charge as for charge & hold; then set the
      start value in the card – right after creating the helper it is 5 %)
 3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
-   charge power …; for charge & hold the number **"Notstromreserve"** = backup reserve and – recommended – the same
+   charge power …; for charge & hold the number **"Backup reserve"** and – recommended – the same
    storage control mode). The rest matches the helpers.
 4. **Card** (the helper values such as `Automatik` / `Laden aus Netz` stay German – the automations check them;
    the card shows them translated):
@@ -635,7 +635,7 @@ phone the window fills the screen; the ✕ stays at the top while scrolling, bel
 **Recap:** at the top of the "Automations" window, each automation shows what it did in the last 10 days, taken from
 the Home Assistant logbook: on how many days it intervened (green), on how many it would have intervened in "Observe"
 mode (orange) and on how many there were warnings (red, e.g. "backup reserve could not be set"). It also shows the stage ("Active since
-12/01") and the latest message in the automation's own wording (German); tap it to see it in full. This tells you how
+12/01") and the latest message in the automation's own wording; tap it to see it in full. This tells you how
 often an automation would have acted before you switch it to "Active". Tapping a row jumps to its section. If there
 are warnings, the "Recap" chip shows them in red. The period follows the recorder (default 10 days): use
 `review: { days: 14 }` only if the logbook is kept that long; `review: false` hides the recap. Without `compact` it
@@ -683,7 +683,7 @@ forecast it calculates as before with the current power.
 - If the battery has not been full for longer than set (default 14 days), "Remind" sends a notification; "Active"
   charges it from the grid to 100 % at night – at low power, with a final power from high cell voltage (or via "gentle
   grid charging") – and then restores target, power and duration of the battery control.
-- Why: the BMS SOC is most accurate after a full charge. Details in the Fronius guide (German).
+- Why: the BMS SOC is most accurate after a full charge. Details in the [Fronius guide](../fronius-gen24/README.en.md).
 
 **Follow-down reserve** – for winter with little PV
 
@@ -695,14 +695,13 @@ forecast it calculates as before with the current power.
   battery above the start value, it shows "ready" again.
 - Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". While the reserve holds, the battery never runs
   empty – the BMS does not calibrate at the bottom. Which setting triggers the recharge differs between systems: use
-  "Observe" and a test first (Fronius guide, German).
+  "Observe" and a test first ([Fronius guide](../fronius-gen24/README.en.md)).
 
 **Charge brake**
 
 - Stages **Off / Observe / Active**. When the highest cell reaches the start value while charging (default 3.45 V), HA
   lowers the PV charging power in 20 % steps (never below "Min. power") and releases it below "Release below".
-- In "Observe" it only writes to the logbook what it would do. "Recent interventions" at the bottom lists the entries
-  (in German).
+- In "Observe" it only writes to the logbook what it would do. "Recent interventions" at the bottom lists the entries.
 
 **Gentle grid charging**
 
@@ -712,7 +711,7 @@ forecast it calculates as before with the current power.
   was for the next charge.
 - During the charge the card shows e.g. "lowering grid charging to 600 W (step 2)". In "Observe" the logbook only says
   how far it would lower.
-- Whether this helps the cells is not proven yet; charging takes a little longer. Details in the Fronius guide (German).
+- Whether this helps the cells is not proven yet; charging takes a little longer. Details in the [Fronius guide](../fronius-gen24/README.en.md).
 
 **Calibration aid**
 
