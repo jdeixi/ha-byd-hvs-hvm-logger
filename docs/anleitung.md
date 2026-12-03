@@ -18,7 +18,7 @@ Assistant im Dunkelmodus.</sub>
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV-Karten und Sprache](#10-pv-karten-und-sprache)
 - **Teil 2 – Bedienen:** [Karte lesen](#die-karte-lesen) · [Detailansicht](#detailansicht-eines-moduls) ·
   [Tag abspielen](#tag-abspielen) · [Skala und Min/Max](#skala-und-minmax-je-zelle) · [Akku-Info](#akku-info) · [Modul nachrüsten](#modul-nachrüsten-oder-tauschen) · [Verlauf & Bericht](#verlauf--bericht) · [BMS-Log](#bms-log-ansehen) ·
-  [Akku-Bilanz](#akku-bilanz) · [Handy](#am-handy) · [Akku-Steuerung](#akku-steuerung-fronius)
+  [Akku-Bilanz](#akku-bilanz) · [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch) · [Handy](#am-handy) · [Akku-Steuerung](#akku-steuerung-fronius)
 - **Teil 3:** [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
 
 ---
@@ -277,6 +277,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 - **PV-Karten** brauchen keinen BYD-Akku, nur das Energie-Dashboard:
   `type: custom:pv-statistik-card`, `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – Einzelheiten in
   [pv-karten.md](pv-karten.md).
+- **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt alles in einer Karte – siehe
+  [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch).
 - **Sprache:** Die Karten nehmen die Sprache von Home Assistant (Profil → Sprache). Fest einstellen je Karte mit
   `language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`).
 
@@ -545,6 +547,38 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   und doppelt so groß durch und zeigt Netzbezug und Kosten im Vergleich. Bringen 50 % mehr deutlich weniger als die
   zweite Hälfte der jetzigen Größe, passt der Akku. Vereinfacht (nur PV-Überschuss laden, keine Leistungsgrenze) – die
   Unterschiede sagen mehr als die absoluten Werte.
+
+## Alles in einer Ansicht: Neu | Klassisch
+
+Statistik, Heatmap, Sonnen-Vorschau und Akku in **einer** Karte mit Reitern – in einer neuen, ruhigeren Oberfläche mit
+großen Zahlen. Rechts oben schaltet man zwischen **Neu** und **Klassisch** um (am Handy mit ⇆): „Klassisch“ zeigt dieselben Daten in den
+bisherigen Karten. Die Wahl merkt sich jedes Gerät für sich, das Handy kann also anders stehen als der PC.
+
+![Neue Ansicht: Statistik](bilder/de/23-neue-ansicht-statistik.png)
+
+| Akku | Sonnen-Vorschau |
+|---|---|
+| ![Akku](bilder/de/24-neue-ansicht-akku.png) | ![Sonnen-Vorschau](bilder/de/25-neue-ansicht-vorschau.png) |
+
+| Heatmap | dieselbe Ansicht auf „Klassisch“ |
+|---|---|
+| ![Heatmap](bilder/de/26-neue-ansicht-heatmap.png) | ![Klassisch](bilder/de/27-ansicht-klassisch.png) |
+
+**Einbauen:** Dashboard → Karte hinzufügen → *Manuell* → eine Zeile genügt:
+
+```yaml
+type: custom:reiter-neo-card
+```
+
+Am besten in einer eigenen Ansicht mit einem breiten Abschnitt (Abschnitt bearbeiten → Breite). Die Karte nimmt, was es
+gibt: Zähler und Prognose aus dem Energie-Dashboard, den Akku aus byd_hvs. **Bestehende Karten und Dashboards bleiben,
+wie sie sind** – die neue Ansicht kommt nur dazu, wenn du sie einbaust.
+
+- **Ablesen:** mit dem Finger oder der Maus über ein Diagramm fahren, die große Zahl zeigt dann den Wert an dieser Stelle.
+- **Balken antippen** (Statistik, Heatmap) öffnet den Monat, die Woche oder den Tag.
+- **Akku:** „Verlauf“ öffnet Verlauf & Bericht, „Trend“ klappt die Kurve der schwächsten Zelle aus; Module, „Tag abspielen“,
+  Akku-Info und BMS-Log funktionieren wie in der Akku-Zellen-Karte.
+- Eigene Einstellungen je Reiter: [pv-karten.md](pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
 
 ## Am Handy
 

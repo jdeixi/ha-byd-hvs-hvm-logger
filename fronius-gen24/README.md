@@ -418,6 +418,8 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen
      an dieser Stelle. Die Regler für Leistung, Ziel und Höchstdauer erscheinen erst nach „Laden aus Netz“. Am Handy
      füllt das Fenster den Bildschirm; das ✕ bleibt beim Scrollen oben und unter der Statusleiste (ab 0.14.1).
+   - **In der neuen Ansicht** (ab Paket 1.17.0): dieselben Einstellungen unter `control:` der `akku-neo-card`, dann steht
+     die Steuerung unter den Zellen – siehe [PV-Karten](../docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
    - **Rückblick** (ab 0.15.0, mit `compact: true` Standard, sonst `review: true`): oben im Fenster „Automatiken“ je
      Automatik aus dem Logbuch der letzten 10 Tage, an wie vielen Tagen sie eingegriffen hat, an wie vielen sie mit
      „Nur beobachten“ eingegriffen hätte, an wie vielen es Warnungen gab („ließ sich nicht setzen“, „entlädt trotz

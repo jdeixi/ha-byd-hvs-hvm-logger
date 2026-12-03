@@ -1,5 +1,16 @@
 # Änderungen
 
+## Neue Ansicht mit Umschalter Neu | Klassisch · PV-Auswertung 0.7.0 · Paket 1.17.0
+- **Neu:** Statistik, Heatmap, Sonnen-Vorschau und Akku in einer Karte mit Reitern und neuer Oberfläche:
+  `type: custom:reiter-neo-card` – eine Zeile genügt, der Rest kommt aus dem Energie-Dashboard und byd_hvs.
+- **Umschalter „Neu | Klassisch“** rechts oben: „Klassisch“ zeigt dieselben Daten in den bisherigen Karten. Jedes Gerät
+  merkt sich seine Wahl.
+- Neue Kartentypen: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`,
+  `sonnen-vorschau-neo-card` (dieselben Einstellungen wie die bisherigen Karten). Mit `control:` steht die
+  Akku-Steuerung in der Akku-Karte unter den Zellen.
+- In allen 12 Sprachen; Zahlen, Datum, Währung und 12-/24-Stunden-Uhr wie in Home Assistant eingestellt.
+- **Bestehende Karten und Dashboards bleiben unverändert**; die neue Ansicht erscheint nur, wenn man sie einbaut.
+
 ## Laden & Halten wartet auf die Akku-Steuerung · Paket 1.16.2
 - **Blueprint Laden & Halten:** Endete das Laden (Ziel erreicht), schrieb Laden & Halten die Notstromreserve in
   derselben Sekunde, in der die Akku-Steuerung den Wechselrichter auf `auto` zurückstellte. Die Reserve geht über den

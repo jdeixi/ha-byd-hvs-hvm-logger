@@ -18,7 +18,7 @@ in dark mode. The cards are fully translated; blueprints, scripts and the README
   [9. Fronius GEN24](#9-fronius-gen24-optional) · [10. PV cards and language](#10-pv-cards-and-language)
 - **Part 2 – Everyday use:** [Reading the card](#reading-the-card) · [Detail view](#module-detail-view) ·
   [Play back a day](#play-back-a-day) · [Scale and min/max](#scale-and-minmax-per-cell) ·
-  [Battery info](#battery-info) · [Add a module](#add-or-replace-a-module) · [History & report](#history--report) · [BMS log](#viewing-the-bms-log) · [Battery balance](#battery-balance) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
+  [Battery info](#battery-info) · [Add a module](#add-or-replace-a-module) · [History & report](#history--report) · [BMS log](#viewing-the-bms-log) · [Battery balance](#battery-balance) · [Everything in one view](#everything-in-one-view-new--classic) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
 - **Part 3:** [Troubleshooting](#troubleshooting)
 
 ---
@@ -274,6 +274,8 @@ in the [Fronius guide](../fronius-gen24/README.md) (German).
 
 - The **PV cards** need no BYD battery, only the Energy dashboard: `type: custom:pv-statistik-card`,
   `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – details in [pv-karten.md](pv-karten.md) (German).
+- **New view:** `type: custom:reiter-neo-card` shows everything in one card – see
+  [Everything in one view](#everything-in-one-view-new--classic).
 - **Language:** the cards follow the Home Assistant language (Profile → Language). To fix it per card use
   `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`).
 
@@ -537,6 +539,79 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   half, 1.5 times and twice the size and compares grid import and cost. If 50 % more brings clearly less than the
   second half of the current size, the battery fits. Simplified (charges only PV surplus, no power limit) – the
   differences say more than the absolute values.
+
+## Everything in one view: New | Classic
+
+Statistics, heatmap, solar forecast and battery in **one** card with tabs – with a new, calmer look and large numbers.
+The switch at the top right (⇆ on the phone) toggles between **New** and **Classic**: "Classic" shows the same data in the existing cards.
+Each device remembers its own choice, so the phone can differ from the PC.
+
+![New view: statistics](bilder/en/23-new-view-statistics.png)
+
+| Battery | Solar forecast |
+|---|---|
+| ![Battery](bilder/en/24-new-view-battery.png) | ![Solar forecast](bilder/en/25-new-view-forecast.png) |
+
+| Heatmap | the same view on "Classic" |
+|---|---|
+| ![Heatmap](bilder/en/26-new-view-heatmap.png) | ![Classic](bilder/en/27-classic-view.png) |
+
+**Add it:** dashboard → add card → *Manual* → one line is enough:
+
+```yaml
+type: custom:reiter-neo-card
+```
+
+It works best in a view of its own with a wide section (edit section → width). The card takes what is there: meters and
+forecast from the Energy dashboard, the battery from byd_hvs. **Existing cards and dashboards stay as they are** – the
+new view only appears if you add it.
+
+- **Reading values:** move a finger or the mouse over a chart; the large number shows the value at that point.
+- **Tap a bar** (statistics, heatmap) to open that month, week or day.
+- **Battery:** "History" opens history & report, "Trend" unfolds the curve of the weakest cell; modules, "Play back a day",
+  battery info and the BMS log work as in the battery cells card.
+
+**With your own settings:** each tab holds one card; it takes the same keys as the existing card (only `type` differs).
+Tabs without a `name` are named after their card, in the language of Home Assistant.
+
+```yaml
+type: custom:reiter-neo-card
+tabs:
+  - card:
+      type: custom:pv-statistik-neo-card
+      soc_entity: sensor.byd_state_of_charge
+  - card:
+      type: custom:mppt-heatmap-neo-card
+      kwp: [6.0, 4.0]                  # same order as in the Energy dashboard
+  - card:
+      type: custom:sonnen-vorschau-neo-card
+  - card:
+      type: custom:akku-neo-card
+      watch: [15]
+      trend: { entity: sensor.akku_schwachste_zelle_abweichung, days: 90 }
+      control:                         # optional, only with battery control (Fronius GEN24)
+        mode_entity: input_select.akku_modus
+        power_entity: input_number.akku_ladeleistung
+        target_entity: input_number.akku_ziel_ladestand
+        duration_entity: input_number.akku_hochstdauer
+        end_entity: input_datetime.akku_steuerung_ende
+        soc_entity: sensor.byd_state_of_charge
+        brake: true
+        modes: [Automatik, Laden aus Netz]
+```
+
+| New card | Same settings as | In addition |
+|---|---|---|
+| `akku-neo-card` | `akku-zellen-card` | `control`: settings of the `akku-steuerung-card`, which puts battery control below the cells |
+| `pv-statistik-neo-card` | `pv-statistik-card` | `vorschau`: settings of the solar forecast for the "expected" line (default: those of the solar forecast tab) |
+| `mppt-heatmap-neo-card` | `mppt-heatmap-card` | – |
+| `sonnen-vorschau-neo-card` | `sonnen-vorschau-card` | – |
+| `reiter-neo-card` | – | `tabs`, `key` (name under which the selection is remembered), `default` (first tab: `statistik`, `heatmap`, `vorschau`, `akku`), `language` |
+
+- **A single card with the switch:** list only one tab – the tab bar then disappears.
+- **Only the new version, without the switch:** put the new card directly on the dashboard, e.g. `type: custom:akku-neo-card`.
+- **Direct link:** `…/my-view#akku` opens the battery tab.
+- Extra tabs may hold any other card (set `name` and `card`).
 
 ## On the phone
 

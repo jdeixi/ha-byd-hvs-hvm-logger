@@ -1,8 +1,76 @@
 # PV-Karten: Statistik, Heatmap, Sonnen-Vorschau
 
-Drei Karten für die PV-Anlage. Sie laden mit derselben Ressource wie die Akku-Karten (`ha-byd-hvs-hvm-logger.js`)
+Drei Karten für die PV-Anlage, dazu eine neue Ansicht, die sie mit dem Akku in einer Karte zeigt. Sie laden mit derselben Ressource wie die Akku-Karten (`ha-byd-hvs-hvm-logger.js`)
 und brauchen keinen BYD-Akku – nur das **Energie-Dashboard** von Home Assistant (Solar, Netz, optional Akku).
 Währung und Zeitzone kommen aus den HA-Einstellungen; Monatsnamen „Jänner/Jän“ erscheinen nur bei Land Österreich.
+
+## Alles in einer Ansicht: Neu | Klassisch
+
+Statistik, Heatmap, Sonnen-Vorschau und Akku in **einer** Karte mit Reitern – in einer neuen, ruhigeren Oberfläche mit
+großen Zahlen. Rechts oben schaltet man zwischen **Neu** und **Klassisch** um (am Handy mit ⇆): „Klassisch“ zeigt dieselben Daten in den
+bisherigen Karten. Die Wahl merkt sich jedes Gerät für sich, das Handy kann also anders stehen als der PC.
+
+![Neue Ansicht: Statistik](bilder/de/23-neue-ansicht-statistik.png)
+
+| Akku | Sonnen-Vorschau |
+|---|---|
+| ![Akku](bilder/de/24-neue-ansicht-akku.png) | ![Sonnen-Vorschau](bilder/de/25-neue-ansicht-vorschau.png) |
+
+| Heatmap | dieselbe Ansicht auf „Klassisch“ |
+|---|---|
+| ![Heatmap](bilder/de/26-neue-ansicht-heatmap.png) | ![Klassisch](bilder/de/27-ansicht-klassisch.png) |
+
+**Einbauen:** Dashboard → Karte hinzufügen → *Manuell* → eine Zeile genügt:
+
+```yaml
+type: custom:reiter-neo-card
+```
+
+Am besten in einer eigenen Ansicht mit einem breiten Abschnitt (Abschnitt bearbeiten → Breite). Die Karte nimmt, was es
+gibt: Zähler und Prognose aus dem Energie-Dashboard, den Akku aus byd_hvs. **Bestehende Karten und Dashboards bleiben,
+wie sie sind** – die neue Ansicht kommt nur dazu, wenn du sie einbaust.
+
+**Mit eigenen Einstellungen:** Jeder Reiter trägt eine Karte; sie nimmt dieselben Schlüssel wie die bisherige Karte
+(nur `type` heißt anders). Reiter ohne `name` heißen nach ihrer Karte, in der Sprache von Home Assistant.
+
+```yaml
+type: custom:reiter-neo-card
+tabs:
+  - card:
+      type: custom:pv-statistik-neo-card
+      soc_entity: sensor.byd_state_of_charge
+  - card:
+      type: custom:mppt-heatmap-neo-card
+      kwp: [6.0, 4.0]                  # Reihenfolge wie im Energie-Dashboard
+  - card:
+      type: custom:sonnen-vorschau-neo-card
+  - card:
+      type: custom:akku-neo-card
+      watch: [15]
+      trend: { entity: sensor.akku_schwachste_zelle_abweichung, days: 90 }
+      control:                         # optional, nur mit der Akku-Steuerung (Fronius GEN24)
+        mode_entity: input_select.akku_modus
+        power_entity: input_number.akku_ladeleistung
+        target_entity: input_number.akku_ziel_ladestand
+        duration_entity: input_number.akku_hochstdauer
+        end_entity: input_datetime.akku_steuerung_ende
+        soc_entity: sensor.byd_state_of_charge
+        brake: true
+        modes: [Automatik, Laden aus Netz]
+```
+
+| neue Karte | dieselben Einstellungen wie | zusätzlich |
+|---|---|---|
+| `akku-neo-card` | `akku-zellen-card` | `control`: Einstellungen der `akku-steuerung-card`, dann steht die Steuerung unter den Zellen |
+| `pv-statistik-neo-card` | `pv-statistik-card` | `vorschau`: Einstellungen der Sonnen-Vorschau für die Linie „erwartet“ (ohne Angabe: die des Reiters Sonnen-Vorschau) |
+| `mppt-heatmap-neo-card` | `mppt-heatmap-card` | – |
+| `sonnen-vorschau-neo-card` | `sonnen-vorschau-card` | – |
+| `reiter-neo-card` | – | `tabs`, `key` (Name, unter dem die Auswahl gemerkt wird), `default` (Reiter beim ersten Öffnen: `statistik`, `heatmap`, `vorschau`, `akku`), `language` |
+
+- **Nur eine Karte mit Umschalter:** bei `tabs` nur einen Reiter angeben – dann fällt die Reiterleiste weg.
+- **Nur die neue Fassung, ohne Umschalter:** die neue Karte direkt ins Dashboard setzen, z. B. `type: custom:akku-neo-card`.
+- **Direkt-Link:** `…/meine-ansicht#akku` öffnet den Reiter „Akku“.
+- Zusätzliche Reiter dürfen jede andere Karte enthalten (`name` und `card` angeben).
 
 ## PV-Statistik (`custom:pv-statistik-card`)
 

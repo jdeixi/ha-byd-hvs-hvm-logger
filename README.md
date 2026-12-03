@@ -19,6 +19,7 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
   module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid) and follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid)
 - plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
+- a **new view** with everything in one card (statistics, heatmap, solar forecast, battery) and a **New | Classic** switch
 
 This shows early when a cell gets weaker: with an empty battery it drops below the others, the spread grows, and the
 other modules get balanced down to it.
@@ -57,6 +58,10 @@ other modules get balanced down to it.
 |---|---|
 | ![Right size?](docs/bilder/en/19-battery-fit.png) | |
 
+| New view: statistics | New view: battery |
+|---|---|
+| ![New view: statistics](docs/bilder/en/23-new-view-statistics.png) | ![New view: battery](docs/bilder/en/24-new-view-battery.png) |
+
 | Battery control with charge & hold (Fronius GEN24) | Battery control compact (chips open "Automations") |
 |---|---|
 | ![Battery control](docs/bilder/en/07-battery-control.png) | ![Battery control compact](docs/bilder/en/21-battery-control-compact.png) |
@@ -73,7 +78,7 @@ other modules get balanced down to it.
 | Part | File | Purpose |
 |---|---|---|
 | Companion integration | separate repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | polling interval, daily archive and BMS log with authentication, reading the BMS log, sensors for the early warning (step 2) |
-| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
+| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`; new view: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card` |
 | Sensors | `helfer/byd_akku_zellen.yaml` or `helfer/UI-Helfer.md` | spread, weakest cell, lowest and highest cell voltage |
 | Alert | `blueprints/automation/byd_akku_zellwarnung.yaml` | notification for a too low cell, too large spread or a BMS error |
 | Early warning | `blueprints/automation/byd_akku_fruehwarnung.yaml` | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
@@ -81,7 +86,7 @@ other modules get balanced down to it.
 | Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren.yaml`, any inverter with its minimum state of charge as a number) |
-| PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook |
+| PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook; the new view is described in the [guide](docs/guide.md#everything-in-one-view-new--classic) |
 
 The step-by-step guide is in English and German. Blueprints, importer, archive script, the Fronius guide
 (`fronius-gen24/README.md`) and the PV card docs are German only for now; the blueprint settings are labelled in
@@ -104,7 +109,7 @@ BYD-Logger on a PC), the two get in each other's way at short intervals – then
 
 ## 2. Install the cards
 
-A single resource loads all six cards: `ha-byd-hvs-hvm-logger.js`.
+A single resource loads all cards: `ha-byd-hvs-hvm-logger.js`.
 
 **Via HACS:** HACS → search for **"BYD HVS/HVM Logger"** (type *Dashboard*) → download. The package is in the HACS
 default store; if it does not show up yet, reload the HACS data (⋮ → Reload) or add it as a custom repository (⋮ →
@@ -538,14 +543,18 @@ python3 byd_bmslog.py export                     # event list for the "BMS log" 
 - Reading procedure after [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) and
   [redpomodoro/byd_battery_box](https://github.com/redpomodoro/byd_battery_box).
 
-## 9. PV cards
+## 9. PV cards and the new view
 
 Statistics, MPPT heatmap and solar outlook need no BYD battery, only the HA energy dashboard. Configuration (German) in
 [`docs/pv-karten.md`](docs/pv-karten.md).
 
+**New view:** `type: custom:reiter-neo-card` shows statistics, heatmap, solar forecast and battery in one card with tabs.
+The switch at the top right toggles between **New** and **Classic** (the existing cards), remembered per device. Existing
+dashboards do not change. Settings: [guide](docs/guide.md#everything-in-one-view-new--classic).
+
 ## Languages
 
-All six cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
+All cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
 Croatian, Slovak and Dutch**. They take the language of Home Assistant (Profile → Language); in Belgium that means
 Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`,
 `nl`). Unknown languages → German.
@@ -568,6 +577,8 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
   the grid (setting in the inverter/installer). The blueprints for battery control and charge & hold can be run
   without an inverter: `dev/akku-steuerung/test_blueprint.py` and `test_laden_halten.py` (Python 3 with jinja2 and
   pyyaml) play through their sequences, including Modbus outages.
+- New view: in use on one system (HVS, 1 tower); HVM with 3 towers, other languages and the 12-hour clock tested with the
+  simulation.
 - LVS: should work, untested.
 - `sensor.byd_power` of byd_hvs is positive when discharging and negative when charging (checked on an HVS); for other
   power sensors set `power_positive: charge`.

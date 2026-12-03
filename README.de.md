@@ -19,6 +19,7 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Ladesperre für den Modul-Einbau,
   Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung) und Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt)
 - dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
+- **neue Ansicht** mit allem in einer Karte (Statistik, Heatmap, Sonnen-Vorschau, Akku) und Umschalter **Neu | Klassisch**
 
 Damit sieht man früh, wenn eine Zelle schwächer wird: Sie fällt bei leerem Akku unter die anderen,
 die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
@@ -57,6 +58,10 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 |---|---|
 | ![Passt der Akku?](docs/bilder/de/19-akku-passt.png) | |
 
+| Neue Ansicht: Statistik | Neue Ansicht: Akku |
+|---|---|
+| ![Neue Ansicht: Statistik](docs/bilder/de/23-neue-ansicht-statistik.png) | ![Neue Ansicht: Akku](docs/bilder/de/24-neue-ansicht-akku.png) |
+
 | Akku-Steuerung mit Laden & Halten (Fronius GEN24) | Akku-Steuerung kompakt (Chips öffnen „Automatiken“) |
 |---|---|
 | ![Akku-Steuerung](docs/bilder/de/07-akku-steuerung.png) | ![Akku-Steuerung kompakt](docs/bilder/de/21-akku-steuerung-kompakt.png) |
@@ -75,7 +80,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Teil | Datei | wofür |
 |---|---|---|
 | Begleit-Integration | eigenes Repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | Abfrageintervall, Tagesarchiv und BMS-Log mit Anmeldung, BMS-Log lesen, Sensoren für die Frühwarnung (Schritt 2) |
-| Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card` |
+| Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`; neue Ansicht: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card` |
 | Sensoren | `helfer/byd_akku_zellen.yaml` oder `helfer/UI-Helfer.md` | Spreizung, schwächste Zelle, tiefste und höchste Zellspannung |
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Frühwarnung | `blueprints/automation/byd_akku_fruehwarnung.yaml` | Meldung, wenn ein Modul schwächer wird, der Ladestand unten springt oder die nutzbare Kapazität sinkt (Begleit-Integration ab 0.3.0) |
@@ -83,7 +88,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Tagesarchiv | Begleit-Integration ab 0.4.0 oder `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl) |
-| PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau |
+| PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau; neue Ansicht mit Umschalter Neu / Klassisch |
 
 ## 1. Voraussetzung: Integration byd_hvs
 
@@ -102,7 +107,7 @@ Hinweis: Die BMU des Akkus verträgt meist nur **eine** Verbindung gleichzeitig.
 
 ## 2. Karten installieren
 
-Eine einzige Ressource lädt alle sechs Karten: `ha-byd-hvs-hvm-logger.js`.
+Eine einzige Ressource lädt alle Karten: `ha-byd-hvs-hvm-logger.js`.
 
 **Über HACS:** HACS → Suche **„BYD HVS/HVM Logger“** (Typ *Dashboard*) → herunterladen. Das Paket steht im
 HACS-Standard-Store; taucht es noch nicht auf, die HACS-Daten neu laden (⋮ → Neu laden) oder es als
@@ -539,14 +544,19 @@ python3 byd_bmslog.py export                     # Ereignisliste für den Knopf 
 - Ablauf des Lesens nach [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) und
   [redpomodoro/byd_battery_box](https://github.com/redpomodoro/byd_battery_box).
 
-## 9. PV-Karten
+## 9. PV-Karten und neue Ansicht
 
 Statistik, MPPT-Heatmap und Sonnen-Vorschau brauchen keinen BYD-Akku, nur das Energie-Dashboard von HA.
 Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md).
 
+**Neue Ansicht:** `type: custom:reiter-neo-card` zeigt Statistik, Heatmap, Sonnen-Vorschau und Akku in einer Karte mit
+Reitern. Rechts oben schaltet jeder für sein Gerät zwischen **Neu** und **Klassisch** (den bisherigen Karten) um.
+Bestehende Dashboards ändern sich dadurch nicht. Einstellungen:
+[`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
+
 ## Sprachen
 
-Alle sechs Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
+Alle Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
 Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch und Niederländisch**. Sie nehmen die Sprache von Home
 Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französisch. Festlegen je Karte mit
 `language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Unbekannte Sprachen → Deutsch.
@@ -570,6 +580,8 @@ Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französ
   Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur). Die Blueprints Akku-Steuerung und
   Laden & Halten lassen sich ohne Wechselrichter durchspielen: `dev/akku-steuerung/test_blueprint.py` und
   `test_laden_halten.py` (Python 3 mit jinja2 und pyyaml), auch mit Modbus-Ausfällen.
+- Neue Ansicht: an einer Anlage (HVS, 1 Turm) im Einsatz; HVM mit 3 Türmen, andere Sprachen und 12-Stunden-Uhr mit der
+  Simulation getestet.
 - LVS: sollte funktionieren, ungetestet.
 - `sensor.byd_power` ist bei byd_hvs beim Entladen positiv und beim Laden negativ (an einer HVS geprüft);
   für andere Leistungssensoren `power_positive: charge` setzen.
