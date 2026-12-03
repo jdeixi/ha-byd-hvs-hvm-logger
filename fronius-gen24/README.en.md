@@ -330,10 +330,10 @@ because of the BMS's own consumption.
 ## Requirements
 
 - Fronius **GEN24 Plus** with BYD Battery-Box HVS/HVM.
-- HACS integration **fronius_modbus**; **Modbus TCP** switched on at the inverter and control via Modbus allowed (in the
+- Community integration **fronius_modbus**; **Modbus TCP** switched on at the inverter and control via Modbus allowed (in the
   Fronius web interface under Communication → Modbus; names depend on the firmware). For "Charge from grid", charging the
   battery from the grid may have to be allowed at the inverter first.
-- HACS integration **byd_hvs** (state of charge, power, cell numbers).
+- Community integration **byd_hvs** (state of charge, power, cell numbers).
 - For the charge brake and gentle grid charging the sensor `sensor.akku_hochste_zellspannung` (highest cell voltage), for the
   calibration aid and the discharge brake `sensor.akku_tiefste_zellspannung` (lowest cell voltage) – both from
   `helfer/byd_akku_zellen.yaml`.

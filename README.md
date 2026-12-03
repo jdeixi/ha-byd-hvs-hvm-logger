@@ -1,5 +1,8 @@
 # HA BYD HVS/HVM Logger
 
+> **AI disclosure:** The code and the documentation in this repository were written with Claude (Anthropic's AI). I
+> decide what gets built and use it every day with my own battery.
+
 Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1–3 towers).
 
 **🌐 English · [Deutsch](README.de.md)** — **📖 Step-by-step guide with pictures: [English](docs/guide.md) · [Deutsch](docs/anleitung.md)**
@@ -93,7 +96,7 @@ ones. Importer, archive script, BMS log script and the PV card docs are German o
 
 ## 1. Requirement: the byd_hvs integration
 
-The card reads the values of the HACS integration **byd_hvs** (BYD HVS/HVM/LVS Battery). In its **options**:
+The card reads the values of the community integration **byd_hvs** (BYD HVS/HVM/LVS Battery). In its **options**:
 
 - **Turn on "aggregate modules"** (`aggregate_modules`) – otherwise there are no module sensors
   `sensor.byd_tower_<t>_module_<m>` with the cell voltages.
@@ -110,11 +113,14 @@ BYD-Logger on a PC), the two get in each other's way at short intervals – then
 
 A single resource loads all cards: `ha-byd-hvs-hvm-logger.js`.
 
-**Via HACS:** HACS → search for **"BYD HVS/HVM Logger"** (type *Dashboard*) → download. The package is in the HACS
-default store; if it does not show up yet, reload the HACS data (⋮ → Reload) or add it as a custom repository (⋮ →
-Custom repositories → URL of this repository, type *Dashboard*). If the resource is not added automatically:
-Settings → Dashboards → ⋮ → Resources → `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`, type
+**Via the Marketplace (Home Assistant 2026.11 or newer):** Settings → Marketplace → search for
+**"BYD HVS/HVM Logger"** → **Install** → reload the browser. If the resource is not added automatically: Settings →
+Dashboards → ⋮ → Resources → `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`, type
 *JavaScript module*.
+
+**Via HACS (before 2026.11):** HACS → search for **"BYD HVS/HVM Logger"** (type *Dashboard*) → download. The resource is
+`/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`. If you already use HACS, the update to 2026.11 moves
+everything to the Marketplace by itself.
 
 **Manually:** copy all files from `dist/` to `/config/www/ha-byd-hvs-hvm-logger/` and add the resource
 `/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.1.0` (JavaScript module); raise the number after `?v=`
@@ -123,7 +129,7 @@ with every update so browsers and the app load the new version.
 ### Companion integration "BYD HVS/HVM Logger" (recommended)
 
 A small integration in a separate repository:
-**[ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration)** (HACS, type
+**[ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration)** (type
 *Integration*). The cards work without it; with it you also get:
 
 - **Polling interval** adjustable in the card ("⏱ Polling"): the integration triggers byd_hvs at the chosen interval
@@ -138,10 +144,12 @@ A small integration in a separate repository:
   and "SOC jump at empty" from the BMS log – with long-term statistics in HA and for the blueprint
   `byd_akku_fruehwarnung.yaml` (step 5).
 
-Installation: HACS → ⋮ → Custom repositories → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration`, type
-**Integration** → download → restart HA → Settings → Devices & services → Add integration → "BYD HVS/HVM Logger".
+Installation: Settings → Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` →
+**Add** → open it in the list → **Install** (the Marketplace asks you to connect a GitHub account once). Then set it up:
+Settings → Devices & services → Add integration → "BYD HVS/HVM Logger". Before 2026.11: HACS → ⋮ → Custom repositories →
+same address, type **Integration** → download → restart HA.
 
-HACS only installs the cards. Sensors, blueprints, daily archive, importer, the Fronius part and the BMS log come from
+The Marketplace and HACS only install the cards. Sensors, blueprints, daily archive, importer, the Fronius part and the BMS log come from
 this repository and are set up as described in the following steps; blueprints can be fetched directly via the
 file's GitHub address under Settings → Automations & scenes → Blueprints → "Import blueprint".
 
@@ -436,7 +444,7 @@ archive days are filled in automatically, up to 25 s per run.
 
 ## 8. Fronius GEN24: battery control, charge & hold, charge block, full charge and charge brake (optional)
 
-Only for **Fronius Symo/Primo GEN24 Plus** with the HACS integration **fronius_modbus**. Instructions in the
+Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fronius_modbus**. Instructions in the
 [Fronius guide](fronius-gen24/README.en.md):
 - **Battery control** (`custom:akku-steuerung-card` + blueprint `fronius_akku_steuerung_en.yaml`): charge from the grid
   with power, target SOC and maximum duration; ends by itself and switches back to automatic – with a check, retries

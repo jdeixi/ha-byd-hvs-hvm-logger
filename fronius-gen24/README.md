@@ -325,10 +325,10 @@ unter den eingestellten Mindestwert sinkt.
 ## Voraussetzungen
 
 - Fronius **GEN24 Plus** mit BYD Battery-Box HVS/HVM.
-- HACS-Integration **fronius_modbus**; am Wechselrichter **Modbus TCP** eingeschaltet und die Steuerung über Modbus
+- Community-Integration **fronius_modbus**; am Wechselrichter **Modbus TCP** eingeschaltet und die Steuerung über Modbus
   erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
   Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
-- HACS-Integration **byd_hvs** (Ladestand, Leistung, Zellnummern).
+- Community-Integration **byd_hvs** (Ladestand, Leistung, Zellnummern).
 - Für Lade-Bremse und Sanftes Netzladen der Sensor `sensor.akku_hochste_zellspannung`, für Kalibrierhilfe und Entlade-Bremse
   `sensor.akku_tiefste_zellspannung` – beide aus `helfer/byd_akku_zellen.yaml`.
 - Für die Entlade-Bremse und Reserve nachführen wie bei Laden & Halten die Zahl „Notstromreserve“ (fronius_modbus mit

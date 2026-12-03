@@ -1,5 +1,11 @@
 # Änderungen
 
+## Anleitungen: Marketplace statt HACS (03.12.2026, keine neue Version)
+- Seit Home Assistant 2026.11 ist HACS eingebaut und heißt **Marketplace**. README und Anleitungen (Deutsch, Englisch)
+  beschreiben die Installation jetzt so; der Weg für ältere Versionen mit HACS steht daneben.
+- Oben in den READMEs steht jetzt, dass Code und Anleitungen mit KI (Claude) geschrieben wurden.
+- An den Karten, Blueprints und der Integration hat sich nichts geändert.
+
 ## Fronius-Anleitung und Automationen auf Englisch · Akku-Steuerung 0.15.1 · Paket 1.18.0
 - **Neu:** alle 11 Blueprints auch auf Englisch (`blueprints/automation/…_en.yaml`) – Namen, Einstellungen, Meldungen und
   Logbuch-Einträge. Die Logik ist dieselbe wie in den deutschen. Werte, auf die Automationen und Karten prüfen

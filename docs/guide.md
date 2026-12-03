@@ -61,18 +61,23 @@ Only steps 1–4 are required. Everything after that is a building block you can
 ## 1. Requirements
 
 - [ ] Home Assistant **2024.10 or newer**
-- [ ] **HACS** is installed ([hacs.xyz](https://hacs.xyz))
+- [ ] **Marketplace** (Settings → Marketplace, built in since Home Assistant 2026.11) – on older versions **HACS**
 - [ ] BYD Battery-Box Premium **HVS or HVM**, the BMU is reachable on your network (the address BYD Be Connect
       uses; port 8080)
-- [ ] optional: Fronius **GEN24 Plus** with the HACS integration **fronius_modbus** (for battery control)
+- [ ] optional: Fronius **GEN24 Plus** with the community integration **fronius_modbus** (for battery control)
 - [ ] optional: the HA **Energy dashboard** is set up (for the PV cards)
 
 ## 2. Set up the byd_hvs integration
 
-The cards read the values of the HACS integration **byd_hvs** ("BYD HVS/HVM/LVS Battery").
+The cards read the values of the community integration **byd_hvs** ("BYD HVS/HVM/LVS Battery").
 
-1. HACS → search "BYD" → download **byd_hvs** → restart Home Assistant.
-2. Settings → Devices & services → **Add integration** → "BYD" → enter the address of the BMU.
+> **Marketplace or HACS?** Since Home Assistant 2026.11, HACS is built in and called **Marketplace**. This guide uses the
+> new name. On older versions open HACS instead, choose "Download" instead of "Install" and restart Home Assistant after
+> installing an integration. If you already use HACS, the update to 2026.11 moves everything by itself.
+
+1. Settings → Marketplace → search "BYD" → open the entry by **bbr111** (`bbr111/byd_hvs`) → **Install**.
+2. The setup usually opens right away. If not: Settings → Devices & services → **Add integration** → "BYD". Enter the
+   address of the BMU.
 3. In the integration's **options** (gear icon):
    - Turn on **Aggregate modules** (`aggregate_modules`). Without it there are no sensors
      `sensor.byd_tower_1_module_1` … with the cell voltages – the card stays empty.
@@ -89,27 +94,26 @@ The cards read the values of the HACS integration **byd_hvs** ("BYD HVS/HVM/LVS 
 
 A single file loads all six cards.
 
-1. HACS → search for **"BYD HVS/HVM Logger"** (type Dashboard). The package is in the HACS default store. If it
-   does not show up yet: ⋮ → *Reload*, or add it as a **custom repository**
-   (`https://github.com/jdeixi/ha-byd-hvs-hvm-logger`, type **Dashboard**).
-2. Open "HA BYD HVS/HVM Logger" → **Download**.
+1. Settings → Marketplace → search for **"BYD HVS/HVM Logger"** (type Dashboard).
+2. Open "HA BYD HVS/HVM Logger" → **Install**.
 3. Check: Settings → Dashboards → ⋮ → **Resources**. It must list
-   `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module). If it is missing: "Add resource"
-   with exactly this address.
+   `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module; with HACS the address starts
+   with `/hacsfiles/` instead of `/local/community/`). If it is missing: "Add resource" with exactly this address.
 4. Reload the browser (Companion app: Settings → Companion app → Troubleshooting → *Reset frontend cache*).
 
 **Companion integration (recommended):** a small integration in its own repository provides the polling interval in
 the card, the daily archive (step 7) and the BMS log window (step 8).
 
-5. HACS → ⋮ → **Custom repositories** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration`, type **Integration** → download "BYD HVS/HVM Logger" → restart Home
-   Assistant.
+5. Settings → Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Add** → open
+   "BYD HVS/HVM Logger" in the list → **Install**. The Marketplace asks you to connect a GitHub account once. (HACS: ⋮ →
+   **Custom repositories** → same address, type **Integration**.)
 6. Settings → Devices & services → **Add integration** → "BYD HVS/HVM Logger" → choose a polling interval (e.g. 30 s;
    0 = off, the byd_hvs interval applies).
 
 It triggers byd_hvs at the chosen interval without changing its settings, and serves the archive and the BMS log only to
 logged-in users.
 
-HACS installs only the **cards**. Sensors, blueprints, scripts and the Fronius part are in the repository and are
+The Marketplace installs only the **cards**. Sensors, blueprints, scripts and the Fronius part are in the repository and are
 added by hand in the following steps.
 
 ## 4. Add the card to a dashboard
@@ -741,7 +745,7 @@ forecast it calculates as before with the current power.
 | Card says "No cell data" | Turn on the byd_hvs option **Aggregate modules** (step 2). |
 | "Balancing unknown" | Enable the sensor "Tower 1 Balancing Status" (step 2). |
 | "Configuration error: custom element doesn't exist" | Resource missing or the browser has an old copy: check step 3, reload, or reset the app's frontend cache. |
-| New feature missing after an update | As above: reload the page or reset the frontend cache (HACS appends the new version to the address). |
+| New feature missing after an update | As above: reload the page or reset the frontend cache (the Marketplace appends the new version to the address). |
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
 | Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the importer (step 7). |
