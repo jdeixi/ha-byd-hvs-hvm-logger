@@ -616,9 +616,9 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
 - Log importer and daily archive with several towers: tested with artificially generated logs and an artificial HA
   database, not with real ones.
 - Fronius part: developed on a Symo GEN24 10.0 Plus with fronius_modbus; that inverter does not accept discharging to
-  the grid (setting in the inverter/installer). The blueprints for battery control and charge & hold can be run
-  without an inverter: `dev/akku-steuerung/test_blueprint.py` and `test_laden_halten.py` (Python 3 with jinja2 and
-  pyyaml) play through their sequences, including Modbus outages.
+  the grid (setting in the inverter/installer). The blueprints for battery control, charge & hold and the
+  calibration aid can be run without an inverter: `dev/akku-steuerung/test_blueprint.py`, `test_laden_halten.py` and
+  `test_kalibrierhilfe.py` (Python 3 with jinja2 and pyyaml) play through their sequences, including Modbus outages.
 - English blueprints: checked automatically against the German ones and, for battery control and charge & hold, in the
   simulation; not yet tested in a running Home Assistant. Feedback welcome.
 - New view: in use on one system (HVS, 1 tower); HVM with 3 towers, other languages and the 12-hour clock tested with the

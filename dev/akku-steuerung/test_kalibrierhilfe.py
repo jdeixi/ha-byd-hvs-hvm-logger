@@ -1,0 +1,316 @@
+"""Ablauf-Test für blueprints/automation/fronius_akku_kalibrierhilfe.yaml (ohne Home Assistant).
+
+Führt die Kalibrierhilfe in einer kleinen Nachbildung aus (Sekunden-Schritte, Modus „queued“) – zusammen mit Akku,
+Wechselrichter und einem vereinfachten Laden & Halten:
+
+- Der Akku entlädt mit der Hauslast (900 W), bei „discharge_limit“ höchstens mit der Entladebegrenzung, und nur
+  oberhalb der Notstromreserve; darunter steht er (0 W – Annahme nach dem Test vom 02.12.2026: „Akku steht, Haus aus Netz“).
+- Laden & Halten setzt beim Einschalten die Notstromreserve auf den Ladestand und beim Ausschalten wieder auf 5 %.
+  Das Schreiben der Reserve (Web-Zugang) stört Modbus 70 s lang: Schreibbefehle in dieser Zeit hängen. Nach dem Senken
+  der Reserve entlädt der Akku erst 3 Minuten später wieder (beides am 02.12.2026 beobachtet).
+
+Aufruf (im Repository): python3 dev/akku-steuerung/test_kalibrierhilfe.py [-v]   (braucht jinja2 und pyyaml)
+Andere Fassung (alter oder englischer Blueprint): BP=<datei> python3 dev/akku-steuerung/test_kalibrierhilfe.py
+"""
+import ast
+import functools
+import math
+import os
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import jinja2
+import yaml
+
+BP = os.environ.get("BP") or os.path.join(os.path.dirname(__file__), "../../blueprints/automation/fronius_akku_kalibrierhilfe.yaml")
+STOER = 70    # Sekunden Modbus-Störung nach dem Schreiben der Reserve
+ANLAUF = 180  # Sekunden, bis der Akku nach dem Senken der Reserve wieder entlädt
+LAST = 900    # Hauslast in W
+WH = 128      # Wh je % Ladestand
+
+
+class L(yaml.SafeLoader):
+    pass
+
+
+L.add_constructor("!input", lambda l, n: {"__input__": l.construct_scalar(n)})
+D = yaml.load(open(BP, encoding="utf-8"), Loader=L)
+
+STUFE, MERKER, ZULETZT, MODUS, HOLD = ("input_select.akku_kalibrierhilfe", "input_boolean.akku_kalibrierhilfe_eingriff",
+                                       "input_datetime.akku_kalibrierhilfe_zuletzt", "input_select.akku_modus", "input_boolean.akku_laden_halten")
+STM, LIMIT = "select.steuermodus", "number.entladebegrenzung"
+
+
+def eingaben(node):
+    """Alle Eingaben des Blueprints mit ihrer Vorgabe – so, wie eine bestehende Automation sie ohne Änderung bekommt."""
+    out = {}
+    for k, v in node.items():
+        if isinstance(v, dict) and "input" in v:
+            out.update(eingaben(v["input"]))
+        elif isinstance(v, dict) and "default" in v:
+            out[k] = v["default"]
+    return out
+
+
+VORGABEN = eingaben(D["blueprint"]["input"])
+
+
+def resolve(x, inputs):
+    if isinstance(x, dict) and "__input__" in x:
+        return inputs[x["__input__"]]
+    if isinstance(x, dict):
+        return {k: resolve(v, inputs) for k, v in x.items()}
+    if isinstance(x, list):
+        return [resolve(v, inputs) for v in x]
+    return x
+
+
+def flt(v, d="__x"):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        if d == "__x":
+            raise
+        return d
+
+
+def rnd(v, p=0, method="common"):
+    m = 10 ** int(p)
+    x = {"floor": math.floor, "ceil": math.ceil}.get(method, round)(float(v) * m) / m
+    return x if int(p) else int(x)
+
+
+def native(r):
+    try:
+        v = ast.literal_eval(r.strip())
+        return r if isinstance(v, set) else v
+    except Exception:
+        return r.strip()
+
+
+env = jinja2.Environment()
+env.filters["float"] = flt
+env.filters["int"] = lambda v, d=0: int(flt(v, d))
+env.filters["round"] = rnd
+env.tests["search"] = lambda v, pat: re.search(pat, str(v)) is not None
+vorlage = functools.lru_cache(None)(env.from_string)
+
+
+def zelle(soc):
+    """Tiefste Zelle (V) bei kleinem Strom, HVS – Stützstellen aus fronius-gen24/README.md, darunter angenommen."""
+    pts = [(0, 3.0), (7, 3.135), (9, 3.15), (18, 3.19), (22, 3.20), (30, 3.22), (100, 3.4)]
+    for (a, u), (b, v) in zip(pts, pts[1:]):
+        if soc <= b:
+            return u + (v - u) * (soc - a) / (b - a)
+    return 3.4
+
+
+class Sim:
+    def __init__(self, soc, reserve=5, stufe="Aktiv", hold="off", hold_da=True, t0=None, last=LAST, ereignisse=(), **eingabe):
+        self.inputs = {**VORGABEN, "storage_mode_entity": STM, "discharge_limit_entity": LIMIT, **eingabe}
+        self.blue = resolve({k: v for k, v in D.items() if k != "blueprint"}, self.inputs)
+        self.now = t0 or datetime(2026, 12, 4, 1, 30, tzinfo=timezone.utc)
+        self.soc, self.reserve, self.last = float(soc), reserve, last
+        self.st, self.changed = {}, {}
+        alt = self.now - timedelta(hours=8)
+        for e, v in {STUFE: stufe, MERKER: "off", MODUS: "Automatik", "input_boolean.akku_bremse_eingriff": "off",
+                     STM: "auto", LIMIT: "12800", "sensor.byd_towers": "1", "sensor.byd_battery_voltage": "400"}.items():
+            self.st[e], self.changed[e] = v, alt
+        if hold_da:
+            self.st[HOLD], self.changed[HOLD] = hold, alt
+        self.zuletzt = self.soc_fertig = None
+        self.merker = []  # (Uhrzeit, on/off) des Merkers „Kalibrierhilfe greift ein“
+        self.ereignisse = {self.um(t): f for t, f in ereignisse}
+        self.stoer_bis = self.entlaedt_ab = alt
+        self.queue, self.cur = [], None
+        self.log, self.notes, self.fehler, self.hing = [], [], [], []  # hing: Modbus-Befehle in der Störung
+        self.akku()
+
+    def um(self, hhmm):
+        h, m = (int(x) for x in hhmm.split(":"))
+        return self.now.replace(hour=h, minute=m, second=20)
+
+    def set(self, e, v):
+        if self.st.get(e) != str(v):
+            self.st[e], self.changed[e] = str(v), self.now
+            if e == STUFE:
+                self.queue.append({"id": "einstellung"})
+            if e == MERKER:
+                self.merker.append((f"{self.now:%H:%M}", v))
+
+    # ---- Laden & Halten (vereinfacht, Ladestand schon am Ziel) ----
+    def schreibe_reserve(self, v):
+        if v < self.reserve:
+            self.entlaedt_ab = self.now + timedelta(seconds=ANLAUF)
+        self.reserve = v
+        self.stoer_bis = self.now + timedelta(seconds=STOER)
+
+    def halten_an(self):
+        self.set(HOLD, "on")
+        self.schreibe_reserve(math.ceil(self.soc))
+
+    def halten_aus(self):
+        self.set(HOLD, "off")
+        self.schreibe_reserve(5)
+
+    # ---- Akku ----
+    def akku(self):
+        p = 0
+        if self.soc > self.reserve and self.now >= self.entlaedt_ab:
+            p = min(self.last, float(self.st[LIMIT])) if self.st[STM] == "discharge_limit" else self.last
+        self.soc -= p / 3600 / WH
+        self.st["sensor.byd_power"] = str(p)
+        self.st["sensor.byd_state_of_charge"] = f"{self.soc:.1f}"
+        self.st["sensor.akku_tiefste_zellspannung"] = f"{zelle(self.soc):.3f}"
+
+    # ---- Vorlagen und Ablauf ----
+    def g(self):
+        def expand(e):
+            return [SimpleNamespace(entity_id=e, state=self.st[e], last_changed=self.changed[e])] if e in self.st else []
+
+        def states(e):
+            if e == ZULETZT:
+                return (self.zuletzt or self.now.replace(hour=0, minute=0, second=0)).strftime("%Y-%m-%d %H:%M:%S")
+            return self.st.get(e, "unknown")
+
+        return dict(states=states, is_state=lambda e, v: self.st.get(e) == v, expand=expand, now=lambda: self.now, none=None,
+                    state_attr=lambda e, a: self.zuletzt.timestamp() if e == ZULETZT and self.zuletzt else None,
+                    as_timestamp=lambda t: t.timestamp())
+
+    def render(self, t, ctx):
+        return native(vorlage(t).render(**ctx)) if isinstance(t, str) and ("{{" in t or "{%" in t) else t
+
+    def run(self, trig):
+        ctx = {**self.g(), **self.blue["variables"], "trigger": trig}
+        yield from self.seq(self.blue["actions"], ctx)
+
+    def seq(self, seq, ctx):
+        for s in seq:
+            if "choose" in s:
+                for o in s["choose"]:
+                    if all(self.render(c["value_template"], ctx) is True for c in o["conditions"]):
+                        yield from self.seq(o["sequence"], ctx)
+                        break
+                else:
+                    yield from self.seq(s.get("default") or [], ctx)
+            elif "if" in s:
+                if all(self.render(c["value_template"], ctx) is True for c in s["if"]):
+                    yield from self.seq(s["then"], ctx)
+            elif "variables" in s:
+                for k, t in s["variables"].items():
+                    ctx[k] = self.render(t, ctx)
+            elif "delay" in s:
+                for _ in range(int(s["delay"]["seconds"])):
+                    yield
+            elif "action" in s:
+                yield from self.action(s, ctx)
+            else:
+                raise AssertionError("unbekannter Schritt " + str(s))
+
+    def action(self, s, ctx):
+        a, ent = s["action"], self.render((s.get("target") or {}).get("entity_id"), ctx)
+        data = {k: self.render(v, ctx) for k, v in (s.get("data") or {}).items()}
+        if a in ("select.select_option", "number.set_value"):  # Modbus
+            if self.now < self.stoer_bis:
+                self.hing.append((self.now, ent))
+            while self.now < self.stoer_bis:
+                yield
+            self.set(ent, data.get("option", data.get("value")))
+        elif a in ("input_boolean.turn_on", "input_boolean.turn_off"):
+            self.set(ent, a.rsplit("_", 1)[1])
+        elif a == "input_datetime.set_datetime" and ent == ZULETZT:
+            self.zuletzt, self.soc_fertig = datetime.fromtimestamp(data["timestamp"], timezone.utc), self.soc
+        elif a == "logbook.log":
+            self.log.append((self.now, data["message"]))
+        elif a == "persistent_notification.create":
+            self.notes.append((self.now, data["message"]))
+        else:
+            raise AssertionError("unbekannte Aktion " + a)
+
+    def step(self):
+        self.now += timedelta(seconds=1)
+        self.akku()
+        if self.now in self.ereignisse:
+            self.ereignisse[self.now](self)
+        if self.now.second == 0:
+            self.queue.append({"id": "takt"})
+        while self.cur or self.queue:
+            self.cur = self.cur or self.run(self.queue.pop(0))
+            try:
+                next(self.cur)
+                return
+            except StopIteration:
+                self.cur = None
+            except Exception as e:
+                self.fehler.append((self.now, f"{type(e).__name__}: {e}"))
+                self.cur = None
+
+    def bis(self, hhmm):
+        ende = self.um(hhmm)
+        while self.now < ende:
+            self.step()
+        return self
+
+    def erste(self, v):
+        """Uhrzeit des ersten Eingriffs („on“) bzw. Lösens („off“), „–“ = nie."""
+        return next((t for t, w in self.merker if w == v), "–")
+
+
+AUS, AN = Sim.halten_aus, Sim.halten_an
+
+
+def frei(s):
+    """Wechselrichter freigegeben, nichts hängen geblieben, kein Fehler im Lauf."""
+    return s.st[MERKER] == "off" and s.st[STM] == "auto" and float(s.st[LIMIT]) == 12800 and not s.hing and not s.fehler
+
+
+def pruefe(name, sim, ende, check):
+    s = sim.bis(ende)
+    ok = bool(check(s))
+    print(f"{'ok ' if ok else 'FEHLER'} {name}: begrenzt {s.erste('on')}, gelöst {s.erste('off')}, "
+          f"vollständig {f'{s.zuletzt:%H:%M}' if s.zuletzt else '–'}, Ladestand {s.soc:.0f} %, hängende Modbus-Befehle {len(s.hing)}")
+    if not ok or "-v" in sys.argv:
+        for t, m in s.log:
+            print(f"     {t:%H:%M:%S} {m}")
+        for t, m in s.notes:
+            print(f"     {t:%H:%M:%S} MELDUNG: {m}")
+        for t, m in s.fehler:
+            print(f"     {t:%H:%M:%S} ABBRUCH: {m}")
+    return ok
+
+
+def main():
+    R = []
+    ohne = lambda s: not s.zuletzt and not s.notes and frei(s)  # kein „vollständiger Durchgang“
+    nie = lambda s: not s.log and ohne(s)                       # gar kein Eingriff
+    voll = lambda s: s.zuletzt and len(s.notes) == 1 and frei(s)
+
+    # 1) Der gemeldete Fehler. Keine Eingabe gesetzt – so läuft eine bestehende Automation nach dem Aktualisieren.
+    R.append(pruefe("Laden & Halten hält 25 % die ganze Nacht", Sim(25, reserve=25, hold="on"), "09:55", nie))
+    # 2) Halten beginnt nach 2,5 h Eingriff: lösen (nicht in die Modbus-Störung hinein), aber nicht als Durchgang zählen
+    R.append(pruefe("Halten beginnt im Eingriff", Sim(29, ereignisse=[("04:30", AN)]), "09:55",
+                    lambda s: ohne(s) and s.erste("off") in ("04:35", "04:36")))
+    # 3) Kurz an und wieder aus: Der Akku entlädt erst nach 3 min wieder – auch das ist kein Durchgang
+    R.append(pruefe("Halten 3 Minuten an", Sim(29, ereignisse=[("04:30", AN), ("04:33", AUS)]), "04:45",
+                    lambda s: not s.zuletzt and s.st[MERKER] == "on" and not s.hing and not s.fehler))
+    # 4) Halten endet im Zeitfenster: danach ein normaler Durchgang
+    R.append(pruefe("Halten endet um 03:00", Sim(20, reserve=20, hold="on", ereignisse=[("03:00", AUS)]), "09:55",
+                    lambda s: voll(s) and s.erste("on") in ("03:05", "03:06")))
+    # 5)–8) Ohne Halten wie bisher
+    R.append(pruefe("Durchgang bis unter 3,14 V", Sim(24), "09:55", lambda s: voll(s) and zelle(s.soc_fertig) < 3.14))
+    R.append(pruefe("Durchgang bis zur Reserve", Sim(25, reserve=12), "09:55", lambda s: voll(s) and round(s.soc_fertig) == 12))
+    R.append(pruefe("Eingabe Laden & Halten geleert", Sim(24, hold_entity=""), "09:55", voll))
+    R.append(pruefe("Helfer Laden & Halten fehlt", Sim(24, hold_da=False), "09:55", voll))
+    # 9)–10) Nur beobachten: im Halten kein „würde begrenzen“
+    R.append(pruefe("Nur beobachten, Halten an", Sim(25, reserve=25, hold="on", stufe="Nur beobachten"), "09:55", nie))
+    R.append(pruefe("Nur beobachten, Halten aus", Sim(25, stufe="Nur beobachten", last=200), "05:30",
+                    lambda s: len(s.log) == 4 and not s.merker and ohne(s)))
+    print(f"\n{sum(R)}/{len(R)} Abläufe ok")
+    return 0 if all(R) else 1
+
+
+if __name__ == "__main__":
+    print(f"Blueprint: {os.path.basename(BP)} ({'mit' if 'hold_entity' in VORGABEN else 'ohne'} Eingabe Laden & Halten)")
+    sys.exit(main())

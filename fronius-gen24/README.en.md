@@ -97,6 +97,7 @@ rely on it (Safety, "Test charge & hold", step 3).
   the automation retries every 15 minutes and after every restart; the card shows "backup reserve still at … %" until then.
   After that it takes the inverter a few minutes to discharge again (in the test on a GEN24 10.0 ~3 min, rising slowly).
 - "Hold until" is limited to 3 days at most (adjustable 1–14).
+- Every night at the same time: see [Example: charge & hold at a set time](#example-charge--hold-at-a-set-time).
 - Why not "block discharging" (`block_discharging`): the Fronius manual does not say how the Modbus storage control behaves
   in backup operation, and if Home Assistant failed the block would stay. The backup reserve, in contrast, is a setting of
   the inverter with described behaviour. The charge block for "Add a module" (next section) deliberately does use a Modbus
@@ -205,6 +206,9 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
 - It also releases at the end of the time window, as soon as the battery charges, at a stage other than "Active", in a
   battery mode other than "Automatic" and while the charge brake is intervening; after that again after one hour at the
   earliest. It only limits when the inverter is set to `auto`; if it is not reachable, it waits.
+- **During charge & hold it pauses:** the battery does not discharge then, so the BMS cannot calibrate. It does not limit,
+  releases a limit in progress 5 minutes after charge & hold was switched on and does not count it as a run. After the end
+  it also waits 5 minutes. Input "Switch charge & hold", preset to `input_boolean.akku_laden_halten`.
 - Stages as with the charge brake: "Off", "Observe" (one logbook entry per hour on what it would do) and "Active". Entries
   are in the logbook at the entity "Battery calibration aid"; the card shows the last two together with those of the charge
   brake.
@@ -446,6 +450,113 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      `night: { forecast_factor: 0.8 }` scales the forecast (if it is too high in winter), `night: false` uses the simple
      calculation. Without a solar forecast in the energy settings the simple calculation is used.
 
+## Example: charge & hold at a set time
+
+With a tariff that has fixed cheap hours, an automation can start charge & hold by itself every night: it charges from the
+grid to 60 % from 23:02, holds that level until 05:00 and then restores the previous target. This only pays off if the
+electricity is clearly cheaper when charging than when you use it (rule of thumb: at least 15 % – roughly what charging and
+discharging lose).
+
+Required: the battery control and charge & hold are set up and were tested by hand once ("Test charge & hold" under Safety).
+Then create a new, empty automation under Settings → Automations & scenes, choose "Edit in YAML" in the ⋮ menu, paste the text
+and adapt `at`, `ziel` (target) and `bis` (until). The values `Automatik` and `Aktiv` stay German, as in the helpers:
+
+```yaml
+alias: "Battery: charge & hold at a set time"
+mode: queued
+variables:
+  ziel: 60          # charge from the grid up to this state of charge (in %)
+  bis: "05:00"      # hold until this time
+triggers:
+  - trigger: time
+    at: "23:02:00"  # start; a few minutes past the full hour
+    id: start
+  - trigger: state
+    entity_id: input_boolean.akku_laden_halten
+    from: "on"
+    to: "off"
+    id: ende
+actions:
+  - choose:
+      # Start: only from "Automatic", only if not already holding and no full charge is due
+      - conditions:
+          - condition: trigger
+            id: start
+          - condition: state
+            entity_id: input_select.akku_modus
+            state: Automatik
+          - condition: state
+            entity_id: input_boolean.akku_laden_halten
+            state: "off"
+          - condition: template
+            value_template: >-
+              {% set voll = state_attr('input_datetime.akku_zuletzt_voll', 'timestamp') | float(0) %}
+              {% set tage = states('input_number.akku_vollladen_tage') | float(14) %}
+              {% set t = today_at('01:00') %}  {# check time of the full-charge guard #}
+              {% set pruefung = as_timestamp(t if t > now() else t + timedelta(days=1)) %}
+              {{ not (is_state('input_select.akku_vollladen', 'Aktiv') and voll > 0
+                      and pruefung - voll >= tage * 86400) }}
+        sequence:
+          - action: input_number.set_value    # remember the previous target
+            target:
+              entity_id: input_number.akku_halten_ziel_vorher
+            data:
+              value: >-
+                {% set alt = states('input_number.akku_halten_ziel_vorher') | float(0) %}
+                {{ alt if alt >= 10 else states('input_number.akku_ziel_ladestand') | float(80) }}
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.akku_ziel_ladestand
+            data:
+              value: "{{ ziel }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.akku_halten_bis
+            data:
+              timestamp: >-
+                {% set t = today_at(bis) %}
+                {{ as_timestamp(t if t > now() else t + timedelta(days=1)) }}
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.akku_laden_halten
+      # End (time reached, by hand or power outage): target as before
+      - conditions:
+          - condition: trigger
+            id: ende
+          - condition: numeric_state
+            entity_id: input_number.akku_halten_ziel_vorher
+            above: 9
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.akku_ziel_ladestand
+            data:
+              value: "{{ states('input_number.akku_halten_ziel_vorher') | float(80) }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.akku_halten_ziel_vorher
+            data:
+              value: 0
+```
+
+- **It does not start** if the battery mode is not "Automatic", if charge & hold is already running, or if the full-charge
+  guard is set to "Active" and a full charge is due at its next check (otherwise the guard would not get its turn). If its check
+  time is not 01:00, change it in the template here, too.
+- **Power and maximum duration** come from the battery control. The maximum duration has to be long enough for the target,
+  otherwise only the level reached by then is held.
+- **Only on certain days:** add a condition `condition: time` with `weekday: [mon, tue, wed, thu, fri]` under
+  `conditions` in the "Start" part.
+- **Switching it off:** turn the automation off – but not while it is holding, otherwise the changed target may stay.
+- **If Home Assistant fails while charging,** the inverter keeps charging, in the worst case up to 100 %, and the battery
+  only supplies the house again once Home Assistant is back.
+- Do not use a schedule in the inverter (time-dependent battery control) at the same time; according to the fronius_modbus
+  wiki it interferes with the control via Modbus.
+- If you hold every night, the battery rarely gets empty; the BMS then hardly corrects its state of charge at the bottom.
+- This example cannot merely limit the charging or discharging power at certain times.
+
+Status: the sequence was simulated with the blueprint and checked for validity by Home Assistant, but has not yet run on a real
+system. Please check the first night.
+
 ## Reset the rates (GEN24)
 
 After manual control, the charge/discharge rates (InWRte/OutWRte) of the GEN24 sometimes stay below 100 % even though the
@@ -482,7 +593,7 @@ before the first run.
   "Discharge" in the card with `modes`.
 - The charge brake only acts in the battery mode "Automatic". During "Charge from grid" or "Discharge" it does not brake; when
   charging from the grid, gentle grid charging takes over.
-  The same applies to the calibration aid; it also waits while the charge brake is intervening.
+  The same applies to the calibration aid; it also waits while the charge brake is intervening or charge & hold is running.
 - While the calibration aid is intervening, house load above the limit comes from the grid – that costs a few hundred
   watt-hours of grid power per night.
 - **Test the discharge brake:** a few nights on "Observe" and check in the logbook ("Battery discharge brake") when it would

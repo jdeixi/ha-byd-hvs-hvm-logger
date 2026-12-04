@@ -17,6 +17,10 @@ blueprint:
     danach frühestens nach einer Stunde wieder. Begrenzt wird nur, wenn der Wechselrichter auf „automatisch“ steht.
 
 
+    Während Laden & Halten pausiert sie: Der Akku entlädt sich dann nicht, das BMS kann also nicht kalibrieren. Sie begrenzt
+    nicht, löst einen laufenden Eingriff 5 Minuten nach dem Einschalten und zählt ihn nicht als vollständigen Durchgang.
+
+
     Wichtig: Das ist eine Hilfe, kein Befehl. Ob das BMS wirklich kalibriert hat, zeigt Home Assistant nicht – das steht
     nur im BMS-Log (BYD Be Connect oder BYD-Logger, Ereignis „SOC calibration fine“, Zeit in UTC); der gemeldete
     Ladestand ändert sich dabei nicht sichtbar. Zuerst mit „Nur beobachten“ laufen lassen; Stufen über den Helfer
@@ -104,6 +108,13 @@ blueprint:
           name: Merker „Lade-Bremse greift ein“
           description: Solange die Lade-Bremse eingreift, wartet die Kalibrierhilfe.
           default: input_boolean.akku_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        hold_entity:
+          name: Schalter „Laden & Halten“ (optional)
+          description: Solange er an ist, begrenzt die Kalibrierhilfe nicht und zählt keinen Durchgang.
+          default: input_boolean.akku_laden_halten
           selector:
             entity:
               domain: input_boolean
@@ -237,6 +248,7 @@ variables:
   last_run_entity: !input last_run_entity
   mode_entity: !input mode_entity
   brake_active_entity: !input brake_active_entity
+  hold_entity: !input hold_entity
   storage_mode_entity: !input storage_mode_entity
   discharge_limit_entity: !input discharge_limit_entity
   option_auto: !input option_auto
@@ -274,6 +286,12 @@ actions:
       automatik: "{{ not mode_entity or is_state(mode_entity, 'Automatik') }}"
       bremse: "{{ brake_active_entity and is_state(brake_active_entity, 'on') }}"
       laden: "{{ p < -100 }}"
+      halten: "{{ hold_entity and is_state(hold_entity, 'on') }}"
+      # Nach jedem Wechsel von Laden & Halten 5 Minuten abwarten: Es schreibt die Notstromreserve (Web-Zugang), Modbus-Befehle
+      # hängen danach bis zu 70 s, und am Ende entlädt der Akku erst nach rund 3 Minuten wieder (02.12.2026)
+      halten_s: >-
+        {%- set e = (expand(hold_entity) | first | default(none)) if hold_entity else none -%}
+        {{ (now() - e.last_changed).total_seconds() if e is not none else 999999 }}
       im_fenster: >-
         {%- set n = now().strftime('%H:%M:%S') -%}
         {%- if start_time <= end_time -%}{{ start_time <= n < end_time }}{%- else -%}{{ n >= start_time or n < end_time }}{%- endif -%}
@@ -289,21 +307,23 @@ actions:
       pause_ok: "{{ eingriff or merker_s | float >= 3600 }}"
       # vollständig: ≥ 2 h begrenzt und danach tiefste Zelle unter dem Stoppwert oder Akku entlädt nicht mehr (Reserve)
       durch_fenster: "{{ umin > 0 and umin < stop_voltage | float(3.14) }}"
-      fertig: "{{ eingriff and merker_s | float >= 7200 and (durch_fenster or p < 50) }}"
+      # (nicht während Laden & Halten: dann steht der Akku, ohne dass das BMS kalibrieren konnte)
+      fertig: >-
+        {{ eingriff and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and halten_s | float >= 300)) }}
   - choose:
       # 1) Lösen
       - conditions:
           - condition: template
             value_template: >-
               {{ eingriff and wr_da and (fertig or not faellig or stufe != 'Aktiv' or not im_fenster or laden
-                 or durch_fenster or not automatik or bremse or wr != option_limit) }}
+                 or durch_fenster or not automatik or bremse or (halten and halten_s | float >= 300) or wr != option_limit) }}
         sequence:
           - variables:
               grund: >-
                 {{ ('Durchgang vollständig' if durch_fenster else 'Durchgang vollständig, Akku entlädt nicht mehr') if fertig else 'Pause nach einem Durchgang' if not faellig
                    else 'Stufe ' ~ stufe if stufe != 'Aktiv' else 'Zeitfenster vorbei' if not im_fenster
-                   else 'Akku lädt' if laden else 'tiefste Zelle unter ' ~ stop_voltage ~ ' V nach weniger als 2 h'
-                   if durch_fenster else 'anderer Akku-Modus' if not automatik
+                   else 'Akku lädt' if laden else 'Laden & Halten läuft' if halten
+                   else 'tiefste Zelle unter ' ~ stop_voltage ~ ' V nach weniger als 2 h' if durch_fenster else 'anderer Akku-Modus' if not automatik
                    else 'Lade-Bremse greift ein' if bremse else 'Wechselrichter anderweitig umgestellt (' ~ wr ~ ')' }}
           - if:
               - condition: template
@@ -358,7 +378,7 @@ actions:
             value_template: >-
               {{ not eingriff and stufe == 'Aktiv' and im_fenster and faellig and automatik and not bremse and not laden
                  and soc <= start_soc | float(30) and umin >= stop_voltage | float(3.14) and ubat > 0
-                 and wr == option_auto and pause_ok }}
+                 and wr == option_auto and pause_ok and not halten and halten_s | float >= 300 }}
         sequence:
           - action: select.select_option
             target:
@@ -387,7 +407,7 @@ actions:
           - condition: template
             value_template: >-
               {{ trigger.id == 'takt' and stufe == 'Nur beobachten' and now().minute == 0 and im_fenster and faellig
-                 and automatik and not bremse and not laden and soc <= start_soc | float(30)
+                 and automatik and not bremse and not laden and not halten and soc <= start_soc | float(30)
                  and umin >= stop_voltage | float(3.14) and ubat > 0 }}
         sequence:
           - action: logbook.log

@@ -1,5 +1,22 @@
 # Änderungen
 
+## Kalibrierhilfe pausiert bei Laden & Halten · Beispiel nach Uhrzeit · Paket 1.19.1
+- **Blueprint Kalibrierhilfe:** Hielt Laden & Halten den Akku im Zeitfenster bei höchstens 30 % Ladestand, griff sie auf Stufe
+  „Aktiv“ trotzdem ein. Nach 2 Stunden meldete sie einen vollständigen Durchgang und machte 3 Tage Pause, obwohl der Akku gar
+  nicht entladen hatte. Dasselbe passierte, wenn das Halten mitten in einem mehr als 2 Stunden alten Eingriff begann.
+- Jetzt begrenzt sie während Laden & Halten nicht, löst einen laufenden Eingriff und zählt ihn nicht als Durchgang. Nach
+  jedem Ein- und Ausschalten von Laden & Halten wartet sie 5 Minuten: Das Schreiben der Notstromreserve stört Modbus, und am
+  Ende entlädt der Akku erst nach rund 3 Minuten wieder.
+- **Neue Eingabe „Schalter Laden & Halten“ (optional)**, vorbelegt mit `input_boolean.akku_laden_halten`. An bestehenden
+  Automationen ist nichts zu ändern; ohne diesen Helfer arbeitet die Kalibrierhilfe wie bisher.
+- Neu: `dev/akku-steuerung/test_kalibrierhilfe.py` – 10 Abläufe in der Simulation (der bisherige Blueprint besteht 5). Im
+  laufenden Home Assistant noch nicht getestet.
+- **Beim Aktualisieren:** den Blueprint `fronius_akku_kalibrierhilfe.yaml` neu importieren. Karten unverändert, kein Neustart nötig.
+- **Neu in der Fronius-Anleitung:** [Beispiel: Laden & Halten nach Uhrzeit](fronius-gen24/README.md#beispiel-laden--halten-nach-uhrzeit) –
+  eine Automation zum Einfügen, die den Akku nachts zu einer festen Uhrzeit aus dem Netz lädt, hält und danach das bisherige
+  Ziel zurückstellt (für Tarife mit festen günstigen Stunden). In der Simulation mit dem Blueprint getestet, noch nicht an einer
+  echten Anlage.
+
 ## Alte Daten übernehmen: BYD-Logger und Solar.web · Daten-Import 0.1.0 · Paket 1.19.0
 - **Neu:** Karte `daten-import-card`. Sie übernimmt Tageslogs des BYD-Loggers (Zell-Kennzahlen, Sensoren von byd_hvs,
   Tagesarchiv) und Excel-Exporte aus Fronius Solar.web Premium (PV, Netz, Akku, Ladestand) in die Langzeitstatistik.

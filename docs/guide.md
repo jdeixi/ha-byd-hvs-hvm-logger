@@ -699,6 +699,8 @@ forecast it calculates as before with the current power.
 5. **In a power outage** the inverter releases the battery by itself – even without Home Assistant.
 6. If charge & hold was started from "Add a module", it also says "charging blocked (adding a module)" – then the
    inverter only releases discharging during a power outage (see [Add a module](#add-or-replace-a-module)).
+7. Every night at the same time (cheap night rate): see the
+   [example automation](../fronius-gen24/README.en.md#example-charge--hold-at-a-set-time).
 
 > The charge brake does not act while charging from the grid – for a target of 100 % rather choose a low power, or set
 > up "gentle grid charging".
@@ -743,6 +745,7 @@ forecast it calculates as before with the current power.
 
 - At night, at a low SOC, it limits discharging to a few hundred watts so the BMS can do its SOC fine calibration. It
   helps the calibration happen; it cannot force it.
+- It pauses during charge & hold.
 - "last calibrated per BMS …" appears once the BMS log (step 8) is set up.
 
 **Discharge brake**

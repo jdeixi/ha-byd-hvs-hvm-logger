@@ -624,9 +624,9 @@ Nur der Daten-Import kann bisher Deutsch und Englisch; in anderen Sprachen ersch
 - Log-Importer und Tagesarchiv mit mehreren Türmen: mit künstlich erzeugten Logs bzw. einer künstlichen
   HA-Datenbank getestet, nicht mit echten.
 - Fronius-Teil: an einem Symo GEN24 10.0 Plus mit fronius_modbus entwickelt; Entladen ins Netz nimmt der
-  Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur). Die Blueprints Akku-Steuerung und
-  Laden & Halten lassen sich ohne Wechselrichter durchspielen: `dev/akku-steuerung/test_blueprint.py` und
-  `test_laden_halten.py` (Python 3 mit jinja2 und pyyaml), auch mit Modbus-Ausfällen.
+  Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur). Die Blueprints Akku-Steuerung,
+  Laden & Halten und Kalibrierhilfe lassen sich ohne Wechselrichter durchspielen: `dev/akku-steuerung/test_blueprint.py`,
+  `test_laden_halten.py` und `test_kalibrierhilfe.py` (Python 3 mit jinja2 und pyyaml), auch mit Modbus-Ausfällen.
 - Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung und Laden & Halten dazu in der Simulation;
   im laufenden Home Assistant noch nicht getestet.
 - Neue Ansicht: an einer Anlage (HVS, 1 Turm) im Einsatz; HVM mit 3 Türmen, andere Sprachen und 12-Stunden-Uhr mit der

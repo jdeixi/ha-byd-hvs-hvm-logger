@@ -89,6 +89,7 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   „Notstromreserve steht noch auf … %“. Danach entlädt der Wechselrichter erst nach ein paar Minuten wieder (im Test
   an einem GEN24 10.0 ~3 min, langsam steigend).
 - „Halten bis“ wird auf höchstens 3 Tage begrenzt (einstellbar 1–14).
+- Jede Nacht zur selben Uhrzeit: siehe [Beispiel: Laden & Halten nach Uhrzeit](#beispiel-laden--halten-nach-uhrzeit).
 - Warum nicht „Entladen sperren“ (`block_discharging`): Wie sich die Modbus-Speichersteuerung im Notstrombetrieb
   verhält, steht nicht in der Fronius-Anleitung, und bei einem Ausfall von Home Assistant bliebe die Sperre stehen.
   Die Notstromreserve ist dagegen eine Einstellung des Wechselrichters mit beschriebenem Verhalten. Die Ladesperre
@@ -199,6 +200,9 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
 - Gelöst wird außerdem am Ende des Zeitfensters, sobald der Akku lädt, bei Stufe ≠ „Aktiv“, bei Akku-Modus
   ≠ „Automatik“ und solange die Lade-Bremse eingreift; danach frühestens nach einer Stunde wieder. Begrenzt wird nur,
   wenn der Wechselrichter auf `auto` steht; ist er gerade nicht erreichbar, wartet sie.
+- **Während Laden & Halten pausiert sie:** Der Akku entlädt sich dann nicht, das BMS kann also nicht kalibrieren. Sie
+  begrenzt nicht, löst einen laufenden Eingriff 5 Minuten nach dem Einschalten und zählt ihn nicht als Durchgang. Nach dem
+  Ende wartet sie ebenfalls 5 Minuten. Eingabe „Schalter Laden & Halten“, vorbelegt mit `input_boolean.akku_laden_halten`.
 - Stufen wie bei der Lade-Bremse: „Aus“, „Nur beobachten“ (einmal je Stunde ein Logbuch-Eintrag, was sie tun würde)
   und „Aktiv“. Einträge stehen im Logbuch bei der Entität „Akku Kalibrierhilfe“; die Karte zeigt die letzten zwei
   zusammen mit denen der Lade-Bremse.
@@ -442,6 +446,114 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      0.8 }` skaliert die Prognose (wenn sie im Winter zu hoch liegt), `night: false` rechnet wie bisher. Ohne
      Solarprognose in den Energie-Einstellungen bleibt es bei der alten Rechnung.
 
+## Beispiel: Laden & Halten nach Uhrzeit
+
+Bei einem Tarif mit festen günstigen Stunden kann eine Automation Laden & Halten jede Nacht selbst starten: Sie lädt ab
+23:02 Uhr aus dem Netz bis 60 %, hält den Stand bis 05:00 Uhr und stellt danach das bisherige Ziel zurück. Das lohnt
+sich nur, wenn der Strom beim Laden deutlich billiger ist als beim Verbrauchen (Faustwert: mindestens 15 % – so viel geht
+beim Laden und Entladen ungefähr verloren).
+
+Voraussetzung: Akku-Steuerung und Laden & Halten sind eingerichtet und einmal von Hand getestet (Sicherheit, Punkt
+„Laden & Halten“). Dann unter Einstellungen → Automationen & Szenen eine neue, leere Automation anlegen, über ⋮
+„In YAML bearbeiten“ wählen, den Text einfügen und `at`, `ziel` und `bis` anpassen:
+
+```yaml
+alias: "Akku: Laden & Halten nach Uhrzeit"
+mode: queued
+variables:
+  ziel: 60          # bis zu diesem Ladestand aus dem Netz laden (in %)
+  bis: "05:00"      # so lange halten
+triggers:
+  - trigger: time
+    at: "23:02:00"  # Start; ein paar Minuten nach der vollen Stunde
+    id: start
+  - trigger: state
+    entity_id: input_boolean.akku_laden_halten
+    from: "on"
+    to: "off"
+    id: ende
+actions:
+  - choose:
+      # Start: nur aus „Automatik“, nur wenn nicht schon gehalten wird und kein Vollladen fällig ist
+      - conditions:
+          - condition: trigger
+            id: start
+          - condition: state
+            entity_id: input_select.akku_modus
+            state: Automatik
+          - condition: state
+            entity_id: input_boolean.akku_laden_halten
+            state: "off"
+          - condition: template
+            value_template: >-
+              {% set voll = state_attr('input_datetime.akku_zuletzt_voll', 'timestamp') | float(0) %}
+              {% set tage = states('input_number.akku_vollladen_tage') | float(14) %}
+              {% set t = today_at('01:00') %}  {# Prüfzeit des Vollladen-Wächters #}
+              {% set pruefung = as_timestamp(t if t > now() else t + timedelta(days=1)) %}
+              {{ not (is_state('input_select.akku_vollladen', 'Aktiv') and voll > 0
+                      and pruefung - voll >= tage * 86400) }}
+        sequence:
+          - action: input_number.set_value    # bisheriges Ziel merken
+            target:
+              entity_id: input_number.akku_halten_ziel_vorher
+            data:
+              value: >-
+                {% set alt = states('input_number.akku_halten_ziel_vorher') | float(0) %}
+                {{ alt if alt >= 10 else states('input_number.akku_ziel_ladestand') | float(80) }}
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.akku_ziel_ladestand
+            data:
+              value: "{{ ziel }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.akku_halten_bis
+            data:
+              timestamp: >-
+                {% set t = today_at(bis) %}
+                {{ as_timestamp(t if t > now() else t + timedelta(days=1)) }}
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.akku_laden_halten
+      # Ende (Uhrzeit, von Hand oder Stromausfall): Ziel wie vorher
+      - conditions:
+          - condition: trigger
+            id: ende
+          - condition: numeric_state
+            entity_id: input_number.akku_halten_ziel_vorher
+            above: 9
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.akku_ziel_ladestand
+            data:
+              value: "{{ states('input_number.akku_halten_ziel_vorher') | float(80) }}"
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.akku_halten_ziel_vorher
+            data:
+              value: 0
+```
+
+- **Sie startet nicht,** wenn der Akku-Modus nicht „Automatik“ ist, Laden & Halten schon läuft oder der
+  Vollladen-Wächter auf „Aktiv“ steht und bei seiner nächsten Prüfung ein Vollladen fällig ist (sonst käme er nicht zum
+  Zug). Hat er eine andere Prüfzeit als 01:00, sie auch hier in der Vorlage ändern.
+- **Leistung und Höchstdauer** kommen aus der Akku-Steuerung. Die Höchstdauer muss für das Ziel reichen, sonst wird nur
+  der bis dahin erreichte Stand gehalten.
+- **Nur an bestimmten Tagen:** im Teil „Start“ unter `conditions` noch `- condition: time` mit
+  `weekday: [mon, tue, wed, thu, fri]` ergänzen.
+- **Abschalten:** die Automation ausschalten – aber nicht, während gerade gehalten wird, sonst kann das geänderte Ziel
+  stehen bleiben.
+- **Fällt Home Assistant beim Laden aus,** lädt der Wechselrichter weiter, im schlimmsten Fall bis 100 %, und der Akku
+  versorgt das Haus erst wieder, wenn Home Assistant zurück ist.
+- Keinen Zeitplan im Wechselrichter (Zeitabhängige Batteriesteuerung) gleichzeitig benutzen; er stört laut Wiki von
+  fronius_modbus die Steuerung über Modbus.
+- Wer jede Nacht hält, macht den Akku selten leer; das BMS gleicht seinen Ladestand dann unten kaum ab.
+- Die Lade- oder Entladeleistung zu bestimmten Zeiten nur begrenzen kann dieses Beispiel nicht.
+
+Stand: Ablauf mit dem Blueprint simuliert und von Home Assistant auf Gültigkeit geprüft, aber noch nicht an einer echten
+Anlage gelaufen. Die erste Nacht bitte kontrollieren.
+
 ## Raten zurücksetzen (GEN24)
 
 Nach manueller Steuerung bleiben beim GEN24 die Lade-/Entladeraten (InWRte/OutWRte) mitunter unter 100 % stehen,
@@ -480,7 +592,7 @@ vor dem ersten Lauf mit der Modbus-Dokumentation von Fronius vergleichen.
   In dem Fall „Entladen“ in der Karte mit `modes` ausblenden.
 - Die Lade-Bremse greift nur im Akku-Modus „Automatik“. Während „Laden aus Netz“ oder „Entladen“ bremst sie nicht;
   beim Laden aus dem Netz übernimmt das Sanftes Netzladen.
-  Dasselbe gilt für die Kalibrierhilfe; sie wartet außerdem, solange die Lade-Bremse eingreift.
+  Dasselbe gilt für die Kalibrierhilfe; sie wartet außerdem, solange die Lade-Bremse eingreift oder Laden & Halten läuft.
 - Während die Kalibrierhilfe eingreift, kommt Hauslast über dem Grenzwert aus dem Netz – das kostet je Nacht ein paar
   hundert Wattstunden Netzbezug.
 - **Entlade-Bremse testen:** einige Nächte „Nur beobachten“ und im Logbuch („Akku Entlade-Bremse“) prüfen, wann sie

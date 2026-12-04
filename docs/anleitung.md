@@ -672,6 +672,8 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 6. Wurde Laden & Halten aus „Modul nachrüsten“ gestartet, steht zusätzlich „Laden gesperrt (Modul nachrüsten)“ da –
    dann gibt der Wechselrichter bei Stromausfall nur das Entladen frei (siehe
    [Modul nachrüsten](#modul-nachrüsten-oder-tauschen)).
+7. Jede Nacht zur selben Uhrzeit (günstiger Nachtstrom): siehe die
+   [Beispiel-Automation](../fronius-gen24/README.md#beispiel-laden--halten-nach-uhrzeit).
 
 > Während des Ladens aus dem Netz greift die Lade-Bremse nicht – für ein Ziel von 100 % lieber eine kleine Leistung
 > wählen oder „Sanftes Netzladen“ einrichten.
@@ -716,6 +718,7 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 
 - Begrenzt nachts bei niedrigem Ladestand das Entladen auf wenige hundert Watt, damit das BMS seine
   SOC-Feinkalibrierung machen kann. Sie begünstigt die Kalibrierung, erzwingen lässt sie sich nicht.
+- Während Laden & Halten pausiert sie.
 - „laut BMS zuletzt kalibriert …“ erscheint, wenn das BMS-Log (Schritt 8) eingerichtet ist.
 
 **Entlade-Bremse**
