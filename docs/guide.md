@@ -274,6 +274,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
      power helper as for the battery control)
    - `akku_reserve_nachfuehren_en.yaml` – follow-down reserve (enter the backup reserve and the inverter's own state of charge as for charge & hold; then set the
      start value in the card – right after creating the helper it is 5 %)
+   - `fronius_akku_zeitplan_en.yaml` – schedule: charge & hold at fixed times (needs charge & hold; enter the backup reserve as
+     there, then set the times in the card)
 3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
    charge power …; for charge & hold the number **"Backup reserve"** and – recommended – the same
    storage control mode). The rest matches the helpers.
@@ -290,7 +292,7 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Set the charge brake, gentle grid charging, the calibration aid, the discharge brake and the follow-down reserve to "Observe" first** and check the logbook for a few days to see
+5. **Set the charge brake, gentle grid charging, the calibration aid, the discharge brake, the follow-down reserve and the schedule to "Observe" first** and check the logbook for a few days to see
    what they would do. Only then switch to "Active".
 6. **Test charge & hold before you rely on it** – the three tests are in the Fronius guide (hold without charging,
    charge and hold, power outage). It requires **backup power** configured on the inverter and fronius_modbus **with
@@ -417,8 +419,9 @@ target, it charges from the grid; if it is above, the house load discharges it d
 depending on consumption). Then the backup reserve holds it from below and a **charge block** from above, so PV does
 not charge it up again. "Stop" or the end time restores everything (reserve, storage control mode, target SOC).
 Important: the charge block is a Modbus setting – **if Home Assistant fails, charging stays blocked** until someone
-sets the storage control mode back to `auto`. During a power outage the inverter only releases discharging. Not yet
-tested on a real system: do the "test the charge block" steps from the Fronius guide first.
+sets the storage control mode back to `auto`. An option of the Fronius integration can catch this (see
+[If Home Assistant fails](../fronius-gen24/README.en.md#if-home-assistant-fails)). During a power outage the inverter only
+releases discharging. Not yet tested on a real system: do the "test the charge block" steps from the Fronius guide first.
 
 Without Fronius, use your own inverter's control or wait until the house load empties the battery. The installation is best done by the installer according
 to the BYD manual; afterwards adjust the number of modules in BYD Be Connect. The card then shows the new module, so
@@ -699,11 +702,34 @@ forecast it calculates as before with the current power.
 5. **In a power outage** the inverter releases the battery by itself – even without Home Assistant.
 6. If charge & hold was started from "Add a module", it also says "charging blocked (adding a module)" – then the
    inverter only releases discharging during a power outage (see [Add a module](#add-or-replace-a-module)).
-7. Every night at the same time (cheap night rate): see the
-   [example automation](../fronius-gen24/README.en.md#example-charge--hold-at-a-set-time).
+7. Every night at the same time (cheap night rate): see "Schedule".
 
 > The charge brake does not act while charging from the grid – for a target of 100 % rather choose a low power, or set
 > up "gentle grid charging".
+
+**Schedule** – charge & hold at fixed times
+
+<img src="bilder/en/29-schedule.png" width="420" alt="Schedule">
+
+1. **"Add time"** → choose start, end and weekdays, plus **"Charge and hold"** with a target or **"Hold only"** → **Save**. Tap a
+   row to change it; the switch next to it suspends it.
+2. Start with the stage **Observe**: every night the logbook says what the schedule would do. If that fits, switch to **Active**.
+3. At the set time charge & hold starts by itself, and ends by itself. The power comes from the battery control; afterwards the
+   target is back at its old value.
+4. If something else is going on (battery mode not "Automatic", charge & hold started by hand, full charge due), the schedule skips
+   this time; the card says why.
+
+> Charging from the grid only pays off if the electricity is clearly cheaper then (at least about 15 %). Details and limits in the
+> [Fronius guide](../fronius-gen24/README.en.md#what-the-blueprints-do).
+
+**Self-consumption** – only useful with a second storage unit
+
+<img src="bilder/en/30-self-consumption.png" width="420" alt="Self-consumption">
+
+- **Automatic:** the inverter regulates to 0 W at the grid meter. **Own target:** it permanently keeps 0 to 200 W of feed-in, at
+  night from the battery as well. This helps if a second storage unit also regulates to 0 W and the two work against each other.
+- Needs fronius_modbus with web access, but no automation. After the first change, check at the meter that power is really fed in,
+  and do not change it while charging from the grid ([details](../fronius-gen24/README.en.md#self-consumption-your-own-target-at-the-grid-meter)).
 
 **Full charge**
 
@@ -784,6 +810,8 @@ forecast it calculates as before with the current power.
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |
+| Schedule: "waiting – is the … automation running …?" | Does the automation from `fronius_akku_zeitplan_en.yaml` exist and is it switched on? Is the backup reserve entered there and readable right now (fronius_modbus with web access)? |
+| "Self-consumption" part is missing | It appears with `compact: true` or `self_consumption: true` if fronius_modbus with web access has the select "Self-consumption optimisation". |
 | Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card. |
 | Follow-down reserve does not hold at the start value | Check the start value in the card (5 % after creating the helper). Stage "Active"? Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". Check the logbook "Akku Reserve nachführen". |
 | Battery balance: "No battery in the energy settings" | Settings → Dashboards → Energy → add the battery (meters for charging and discharging). The card calculates from the first month with statistics for it. |

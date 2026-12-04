@@ -67,6 +67,15 @@ input_select:
       - Nur beobachten
       - Aktiv
 
+  # Schedule (fronius_akku_zeitplan_en.yaml): off / observe only / active – starts charge & hold at fixed times
+  akku_zeitplan:
+    name: Battery schedule
+    icon: mdi:calendar-clock
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
   # Calibration aid (part of the charge brake): limits discharging at night so the BMS can do its SOC fine calibration
   akku_kalibrierhilfe:
     name: Battery calibration aid
@@ -263,6 +272,19 @@ input_text:
   # Follow-down reserve: previous reserve, reserve set, lowered since when, confirmation times (JSON); empty = off
   akku_reserve_merker:
     name: Battery reserve memory
+    icon: mdi:note-text-outline
+    max: 120
+
+  # Schedule: the time slots (written by the card), e.g. “23:00-05:00 60 1234567; 05:00-07:00 - 12345” – start and end,
+  # target in % (“-” = hold only), weekdays of the start (1 = Monday), “aus” at the end = switched off
+  akku_zeitplan_zeiten:
+    name: Battery schedule times
+    icon: mdi:calendar-edit
+    max: 255
+
+  # Schedule: last decision, previous target (JSON, written by the automation)
+  akku_zeitplan_merker:
+    name: Battery schedule memory
     icon: mdi:note-text-outline
     max: 120
 

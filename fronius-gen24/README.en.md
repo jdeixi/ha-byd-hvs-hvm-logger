@@ -1,8 +1,8 @@
-# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, calibration aid, discharge brake, gentle grid charging and follow-down reserve
+# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, calibration aid, discharge brake, gentle grid charging, follow-down reserve and schedule
 
 *Deutsch: [README.md](README.md)*
 
-Nine automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
+Ten automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
 They go with the card `custom:akku-steuerung-card`.
 
 | Part | File | What for |
@@ -17,6 +17,7 @@ They go with the card `custom:akku-steuerung-card`.
 | Charge brake · calibration aid | `blueprints/automation/fronius_akku_kalibrierhilfe_en.yaml` | favours the SOC fine calibration of the BMS: limits discharging at night when the state of charge is low |
 | Discharge brake | `blueprints/automation/fronius_akku_entlade_bremse_en.yaml` | protects a weak cell: raises the backup reserve at the end of discharging when the lowest cell drops below the threshold |
 | Follow-down reserve | `blueprints/automation/akku_reserve_nachfuehren_en.yaml` | winter: holds a reserve below a start value and lowers it with the self-discharge so the inverter does not recharge from the grid; also for other inverters; **untested** |
+| Schedule | `blueprints/automation/fronius_akku_zeitplan_en.yaml` | starts charge & hold at fixed times, e.g. every night in the cheap hours; the times are set in the card; **has not run on a real system yet** |
 
 **German option values.** The automations and the card check for fixed values, so these stay German in Home Assistant.
 The card shows them in your language:
@@ -97,7 +98,7 @@ rely on it (Safety, "Test charge & hold", step 3).
   the automation retries every 15 minutes and after every restart; the card shows "backup reserve still at … %" until then.
   After that it takes the inverter a few minutes to discharge again (in the test on a GEN24 10.0 ~3 min, rising slowly).
 - "Hold until" is limited to 3 days at most (adjustable 1–14).
-- Every night at the same time: see [Example: charge & hold at a set time](#example-charge--hold-at-a-set-time).
+- Every night at the same time: see "Schedule" below.
 - Why not "block discharging" (`block_discharging`): the Fronius manual does not say how the Modbus storage control behaves
   in backup operation, and if Home Assistant failed the block would stay. The backup reserve, in contrast, is a setting of
   the inverter with described behaviour. The charge block for "Add a module" (next section) deliberately does use a Modbus
@@ -126,10 +127,12 @@ running and the switch "Battery hold charge block" is on.
   back to the old value. If that fails, the automation retries every 5 minutes.
 - If the battery charges for 5 minutes despite the block (> 150 W), the automation reports it and the card shows a warning.
 - **Limits, honestly:** fronius_modbus sets no fallback time for the storage control. **If Home Assistant fails, charging
-  stays blocked** until someone sets the control mode back to `auto` (fronius_modbus, Fronius app or reset the rates). In a
-  power outage the reserve only makes the inverter release the discharging; the Fronius manual does not say whether it
-  charges from PV in backup operation despite the block. So only use it for the days until the installation, enter the
-  outage sensors for charge & hold and test it first (Safety, "Test the charge block").
+  stays blocked** until someone sets the control mode back to `auto` (fronius_modbus, Fronius app or reset the rates). With the
+  fallback option of the Fronius integration, the inverter should release charging after one hour; PV then charges the battery
+  beyond the target again (see [If Home Assistant fails](#if-home-assistant-fails)). In a power outage the reserve only makes
+  the inverter release the discharging; the Fronius manual does not say whether it charges from PV in backup operation despite
+  the block. So only use it for the days until the installation, enter the outage sensors for charge & hold and test it first
+  (Safety, "Test the charge block").
 
 **Full-charge guard**
 
@@ -244,7 +247,7 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   have held 8 times (all in November, never above 16 % state of charge), 7 times the 14-day exception would have let the
   battery run empty. Each hold cost at most ~0.3 kWh less from the battery (~1.4 kWh in total); 3 times it would have
   prevented the weak cell from being pulled down to ≈ 2.85 V. At 2.95 V held 6 times, at 3.05 V 12 times.
-- Deliberately **not** via the storage control (`block_discharging`): that has no fallback time – if Home Assistant failed,
+- Deliberately **not** via the storage control (`block_discharging`): that has no fallback time of its own – if Home Assistant failed,
   discharging would stay blocked even in backup operation. According to Fronius the backup reserve does not apply in backup
   operation (the manual does not say this literally for the reserve – test it before you rely on it). If HA fails, the raised
   reserve stays; the battery is just not discharged any further, and after the start the automation cleans up.
@@ -334,6 +337,37 @@ because of the BMS's own consumption.
 - Other inverters: the blueprint only needs a state of charge sensor and a number entity for the minimum state of charge or
   reserve; charge & hold, discharge brake and battery mode are optional.
 
+**Schedule (charge & hold at set times)**
+
+For tariffs with fixed cheap hours. The automation from `fronius_akku_zeitplan_en.yaml` starts charge & hold at the time you set
+and ends it at the end of the time slot. It never writes to the inverter itself.
+
+- **Set the times** in the card, "Schedule" section → "Add time": start, end, weekdays (they apply to the start) and either
+  "Charge and hold" up to a target or "Hold only" (no charging from the grid; the level at the start is kept). At most 8 times,
+  each at least 30 minutes long, without overlaps.
+- **Power and maximum duration** come from the battery control. If the maximum duration is too short for the target, only the
+  level reached is held. Afterwards the target of the battery control is back at its old value.
+- **It decides exactly once, at the start of each time slot.** The schedule skips the slot if the battery mode is not
+  "Automatic", if charge & hold is already running (also from "Add a module"), if the full-charge guard wants to charge in that
+  time, if less than 15 minutes are left, or with "Hold only" if the state of charge is below 10 %. If the guard has a check time
+  other than 01:00, enter it in the schedule, too.
+- **Stepping in by hand:** if you end charge & hold, it does not start again in the same time slot. If you extend "Hold until",
+  your time stays. If you take the schedule off "Active" while it is holding, or delete the time, holding ends as well.
+- **Stages** "Off", "Observe" (only writes to the logbook what it would do) and "Active". The entries are in the logbook under
+  "Battery schedule".
+- **Does it pay off?** Only if the electricity is clearly cheaper when charging than when you use it (rule of thumb: at least
+  15 % – roughly what charging and discharging lose).
+- **If Home Assistant fails while charging,** the inverter keeps charging, in the worst case up to 100 %, and the battery only
+  supplies the house again once Home Assistant is back. With the fallback option of the Fronius integration, charging ends after
+  about one hour (see [If Home Assistant fails](#if-home-assistant-fails)).
+- **Limits:** if you hold every night, the battery rarely gets empty; the BMS then hardly corrects its state of charge at the
+  bottom. The schedule cannot merely limit the charging or discharging power.
+- Do not use a schedule in the inverter (time-dependent battery control) at the same time; according to the fronius_modbus wiki it
+  interferes with the control via Modbus.
+
+Status: 31 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`) and checked for validity by Home Assistant, but it
+has not run on a real system yet. Please check the first night.
+
 ## Requirements
 
 - Fronius **GEN24 Plus** with BYD Battery-Box HVS/HVM.
@@ -391,7 +425,9 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - **Follow-down reserve** (optional): `akku_reserve_nachfuehren_en.yaml`; only the number "Backup reserve" is required; use
      the state of charge of the inverter (fronius_modbus "State of charge", as in charge & hold). Set the start value in the
      card afterwards (the helper is at 5 % after creation).
-4. Set **charge brake, gentle grid charging, calibration aid, discharge brake and follow-down reserve to "Observe" first**
+   - **Schedule** (optional, needs charge & hold): `fronius_akku_zeitplan_en.yaml`; only the number "Backup reserve" is required
+     (the same as for charge & hold). Set the times in the card afterwards.
+4. Set **charge brake, gentle grid charging, calibration aid, discharge brake, follow-down reserve and schedule to "Observe" first**
    (see Safety).
 5. **Card** (the resource `akku-steuerung-card.js` must be included):
    ```yaml
@@ -409,6 +445,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
                                # { calibration: false } or { discharge: false } hides them)
    # Follow-down reserve appears as soon as its helper exists (reserve_follow: false hides it,
    # reserve_follow: { reserve: number.… } sets the reserve entity, otherwise the backup reserve is searched for)
+   # The schedule appears in the same way (schedule: false hides it)
+   # self_consumption: true    # "Self-consumption" part (from 0.16.0, default with compact); false = off
    modes: [Automatik, Laden aus Netz]   # hides "Discharge" if the inverter does not accept it
    compact: true               # short: header + one chip per automation; a chip opens the "Automations" window
    # review: { days: 10 }      # recap at the top of the window (default with compact); review: false = off
@@ -427,8 +465,14 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      block ("Add a module") is active, the status says "charging blocked (adding a module)".
    - **Full charge** appears as soon as `input_select.akku_vollladen` exists; `full: false` hides the part,
      `full: { mode, last, days, active }` sets other helpers.
+   - **Schedule** (from 0.16.0) appears as soon as `input_select.akku_zeitplan` exists; `schedule: false` hides the part,
+     `schedule: { mode, plan, memo }` sets other helpers.
+   - **Self-consumption** (from 0.16.0) appears with `compact: true` if fronius_modbus has the select "Self-consumption
+     optimisation"; `self_consumption: true` shows it without `compact` as well, `false` hides it,
+     `self_consumption: { mode, target }` sets other entities. See
+     [Self-consumption](#self-consumption-your-own-target-at-the-grid-meter).
    - **Compact view** (`compact: true`): at the top state of charge, status and mode buttons, below one chip per automation
-     (charge & hold, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake)
+     (charge & hold, schedule, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake)
      with its stage – highlighted while it is intervening. A chip opens the "Automations" window at that part. The sliders
      for power, target and maximum duration only appear after "Charge from grid". On the phone the window fills the screen;
      the ✕ stays at the top while scrolling.
@@ -454,6 +498,9 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      calculation. Without a solar forecast in the energy settings the simple calculation is used.
 
 ## Example: charge & hold at a set time
+
+**The "Schedule" blueprint is easier** (from package 1.20.0, see above): several times, weekdays and "Hold only" right in the card.
+This example is for those who prefer a single automation. Do not use both at the same time.
 
 With a tariff that has fixed cheap hours, an automation can start charge & hold by itself every night: it charges from the
 grid to 60 % from 23:02, holds that level until 05:00 and then restores the previous target. This only pays off if the
@@ -493,7 +540,8 @@ actions:
             state: "off"
           - condition: template
             value_template: >-
-              {% set voll = state_attr('input_datetime.akku_zuletzt_voll', 'timestamp') | float(0) %}
+              {% set voll = states('input_datetime.akku_zuletzt_voll') %}
+              {% set voll = 0 if voll[-8:] == '00:00:00' else as_timestamp(voll, 0) %}  {# 00:00:00 = not known yet #}
               {% set tage = states('input_number.akku_vollladen_tage') | float(14) %}
               {% set t = today_at('01:00') %}  {# check time of the full-charge guard #}
               {% set pruefung = as_timestamp(t if t > now() else t + timedelta(days=1)) %}
@@ -551,7 +599,8 @@ actions:
   `conditions` in the "Start" part.
 - **Switching it off:** turn the automation off – but not while it is holding, otherwise the changed target may stay.
 - **If Home Assistant fails while charging,** the inverter keeps charging, in the worst case up to 100 %, and the battery
-  only supplies the house again once Home Assistant is back.
+  only supplies the house again once Home Assistant is back. With the fallback option of the Fronius integration, charging ends
+  after about one hour (see [If Home Assistant fails](#if-home-assistant-fails)).
 - Do not use a schedule in the inverter (time-dependent battery control) at the same time; according to the fronius_modbus
   wiki it interferes with the control via Modbus.
 - If you hold every night, the battery rarely gets empty; the BMS then hardly corrects its state of charge at the bottom.
@@ -559,6 +608,28 @@ actions:
 
 Status: the sequence was simulated with the blueprint and checked for validity by Home Assistant, but has not yet run on a real
 system. Please check the first night.
+
+## Self-consumption: your own target at the grid meter
+
+Normally the GEN24 regulates to 0 W at the grid meter. If the system has a second storage unit that also regulates to 0 W, the two
+sometimes work against each other. Then it helps to give one of them a few watts of feed-in as its target. From card 0.16.0 there is
+the "Self-consumption" part for this – without a blueprint and without helpers:
+
+- **Automatic:** the inverter regulates to 0 W by itself.
+- **Own target:** choose 0 to 200 W of feed-in → "Change". At night these watts come from the battery; 20 W are at most 0.5 kWh a
+  day. Without a second storage unit this usually brings nothing.
+- The card does not offer grid draw as a target (negative value): the battery could keep charging from the grid with no end. If the
+  inverter already has such a value, the card warns.
+- The value stays in the inverter even if Home Assistant is not running. "Automatic" takes it back.
+
+Required: fronius_modbus **with web access** and the select "Self-consumption optimisation". When you change it, the value stored in
+the inverter applies first; the card sets the chosen one right after that.
+Do not change it while charging from the grid or while charge & hold starts or ends: writing via web access disturbed Modbus for up
+to 70 seconds in the test with the backup reserve. With self-consumption nothing stood out in the test; during a charge it has not been
+tested.
+
+Status: tested on a GEN24 10.0 (4 Dec 2026, 15 minutes at 20 W, battery discharging at about 540 W): 4 W of grid draw on average before,
+16 W of feed-in during the test, 4 W of draw again afterwards. Not tested with a second storage unit.
 
 ## Reset the rates (GEN24)
 
@@ -583,6 +654,25 @@ script:
 Adapt `<HUB>` and `<ID>` (Modbus device address of the inverter). The addresses apply to storage model 124 in the register
 format "int + SF" (counting from 0, as the Modbus integration expects) – compare them with the Modbus documentation of Fronius
 before the first run.
+
+## If Home Assistant fails
+
+Grid charging, charge block, charge brake and calibration aid set limits via Modbus. If Home Assistant fails, they stay in the
+inverter. Since version 2026.11, **Home Assistant's own Fronius integration** (not fronius_modbus) can catch this: Settings →
+Devices & services → Fronius → ⋮ → Reconfigure → "Revert the power and battery limits if Home Assistant stops". It is off by
+default.
+
+- The inverter then drops the limits one hour after they were last sent. While Home Assistant is running, the integration sends
+  them again every 15 minutes.
+- Tested on a GEN24 10.0 (firmware 1.42.9-1): grid charging at 1,000 W ended about 60 minutes after the limit was last sent.
+  Charge block, charge brake and calibration aid depend on the same register, but this was not measured there.
+- Requirement: the Fronius integration is set up for the same inverter, and control via Modbus is allowed on the inverter.
+- It can take up to 20 minutes after charging starts until the protection is armed.
+- The backup reserve is not affected. Charge & hold and the discharge brake keep holding the battery.
+- It only acts if Home Assistant or the Fronius integration fails. If only fronius_modbus or the automation hangs, the
+  integration keeps the limit alive.
+- Once Home Assistant is back, the battery control resumes an unfinished "Charge from grid" until the target or the maximum
+  duration is reached.
 
 ## Safety
 
@@ -624,6 +714,9 @@ before the first run.
   3. Power outage (only if you have backup power set up and know how to disconnect your house from the grid safely – or with your
      installer): disconnect the grid while holding and check that the battery supplies the house. This is the part that has to
      work in any case; it depends on the inverter, not on Home Assistant.
+- **Test the schedule:** first a few nights on "Observe" and look at the logbook ("Battery schedule"). For "Active", create a time in
+  the evening that starts in a few minutes, lasts 30 minutes and is 5 % above the state of charge: charge & hold must start and end
+  by itself; afterwards target and backup reserve are back at their old values and the control mode is `auto`.
 - **Test the full-charge guard:** first a few weeks on "Remind". For a trial run of "Active": set the helper "Battery last full"
   to a date more than 14 days ago and the check time of the automation to 5 minutes from now; then check that "Charge from grid"
   starts with target 100 %, and cancel with "Automatic" – target, power and duration must be back at the old values. Then set the
@@ -635,8 +728,9 @@ before the first run.
      not charge despite the surplus PV (the surplus goes to the grid). If it does charge, the warning comes after 5 minutes – then
      the block has no effect on this inverter.
   3. "Stop": control mode `auto` again, backup reserve and target state of charge back at the old values, the battery charges again.
-- The **lock** of the battery control (allowed user IDs) does not apply to the switch "Battery charge & hold": anyone who may switch
-  it can also trigger "Charge from grid" with it. In the card only admins can operate it (`admin_only`).
+- The **lock** of the battery control (allowed user IDs) does not apply to the switch "Battery charge & hold", the schedule and
+  self-consumption: anyone who may switch them can also trigger "Charge from grid" with the first two. In the card only admins can
+  operate them (`admin_only`).
 - After a power outage that Home Assistant did not notice (e.g. because it was off itself), holding continues until "Hold until"; the
   inverter can then recharge from the grid up to the reserve.
 - The manual does not say how quickly the inverter recharges by itself when the state of charge drops below the backup reserve (forum

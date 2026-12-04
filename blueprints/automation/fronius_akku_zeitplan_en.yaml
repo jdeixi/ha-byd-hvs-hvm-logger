@@ -1,0 +1,349 @@
+# English version of fronius_akku_zeitplan.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – schedule (charge & hold by time of day)
+  description: >-
+    Starts “charge & hold” at fixed times, e.g. every night in the cheap hours: charge from the grid to the target and
+    hold until the end of the time slot – or just hold without charging. Afterwards the target is back to what it was.
+    You set the times in the battery control card (window “Automations”, section “Schedule”).
+
+
+    The schedule never writes to the inverter itself; charging and holding is done by the battery control and charge &
+    hold with their power and maximum duration. At the start of each time slot it decides exactly once whether to
+    start. It skips this time slot if the battery mode is not “Automatik” (automatic), charge & hold is already
+    running by hand or the full-charge guard wants to charge from the grid to 100 % during this time. If you end
+    charge & hold by hand, it does not start again in the same time slot.
+
+
+    Stage “Nur beobachten” (observe only): it only writes to the logbook what it would do. If you change the stage
+    during a running time slot or delete the slot, it ends charge & hold.
+
+
+    Good to know: charging from the grid only pays off if the electricity is clearly cheaper at that time (rule of
+    thumb: at least 15 %). If Home Assistant fails while charging, the inverter keeps charging, in the worst case up
+    to 100 %. Do not use a schedule in the inverter itself at the same time.
+
+
+    Needs: the automations “Battery control” (fronius_akku_steuerung_en.yaml) and “Charge & hold”
+    (fronius_akku_laden_halten_en.yaml) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    wechselrichter:
+      name: State of charge and inverter
+      icon: mdi:solar-power-variant
+      input:
+        reserve_entity:
+          name: Backup reserve
+          description: >-
+            The same number as in “charge & hold” (fronius_modbus with web access). The schedule does not write it; it
+            only starts while it is readable.
+          selector:
+            entity:
+              domain: number
+        soc_entity:
+          name: State of charge (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stage (Aus = off / Nur beobachten = observe only / Aktiv = active)
+          default: input_select.akku_zeitplan
+          selector:
+            entity:
+              domain: input_select
+        plan_entity:
+          name: Times (text)
+          description: >-
+            Written by the card. Each time slot looks like “23:00-05:00 60 1234567”: start and end, target in % (“-” =
+            hold only), weekdays of the start (1 = Monday); “aus” at the end switches it off. Separate several with
+            “;”.
+          default: input_text.akku_zeitplan_zeiten
+          selector:
+            entity:
+              domain: input_text
+        memo_entity:
+          name: Memory “schedule” (text)
+          description: Written by this automation (last decision, previous target).
+          default: input_text.akku_zeitplan_merker
+          selector:
+            entity:
+              domain: input_text
+        hold_entity:
+          name: Switch “charge & hold”
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        until_entity:
+          name: Hold until
+          default: input_datetime.akku_halten_bis
+          selector:
+            entity:
+              domain: input_datetime
+        before_entity:
+          name: Backup reserve remembered by “charge & hold”
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        target_entity:
+          name: Target state of charge
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        mode_entity:
+          name: Battery mode
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+    vollladen:
+      name: Full-charge guard (optional)
+      icon: mdi:battery-charging-100
+      collapsed: true
+      input:
+        full_stage_entity:
+          name: Stage “full charge”
+          default: input_select.akku_vollladen
+          selector:
+            entity:
+              domain: input_select
+        full_last_entity:
+          name: Last full
+          default: input_datetime.akku_zuletzt_voll
+          selector:
+            entity:
+              domain: input_datetime
+        full_days_entity:
+          name: Full at least every … days
+          default: input_number.akku_vollladen_tage
+          selector:
+            entity:
+              domain: input_number
+        full_check_time:
+          name: Check time of the full-charge guard
+          default: "01:00:00"
+          selector:
+            time: {}
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+variables:
+  reserve_entity: !input reserve_entity
+  soc_entity: !input soc_entity
+  stage_entity: !input stage_entity
+  plan_entity: !input plan_entity
+  memo_entity: !input memo_entity
+  hold_entity: !input hold_entity
+  until_entity: !input until_entity
+  before_entity: !input before_entity
+  target_entity: !input target_entity
+  mode_entity: !input mode_entity
+  full_stage_entity: !input full_stage_entity
+  full_last_entity: !input full_last_entity
+  full_days_entity: !input full_days_entity
+  full_check_time: !input full_check_time
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+    id: takt
+
+conditions: []
+
+actions:
+  - variables:
+      jetzt: "{{ now().timestamp() | int }}"
+      stufe: "{{ states(stage_entity) }}"
+      plan: "{{ states(plan_entity) }}"
+      halten: "{{ states(hold_entity) }}"
+      merker: >-
+        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      m_t: "{{ merker.get('t', 0) | int(0) if merker is mapping else 0 }}"
+      m_e: "{{ merker.get('e', 0) | int(0) if merker is mapping else 0 }}"
+      m_s: "{{ merker.get('s', '') if merker is mapping else '' }}"
+      m_z: "{{ merker.get('z', 0) | float(0) if merker is mapping else 0 }}"
+      m_g: "{{ merker.get('g', 0) | float(0) if merker is mapping else 0 }}"
+      bereit: >-
+        {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and plan not in ['unavailable', 'unknown']
+           and states(memo_entity) != 'unavailable' }}
+      fenster: >-
+        {%- set ns = namespace(l=[]) -%}
+        {%- for teil in plan.split(';') -%}
+          {%- set p = teil.split() -%}
+          {%- if p | count >= 3 and 'aus' not in p and p[0] is match('^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$')
+                 and p[1] is match('^(-|[0-9]+)$') -%}
+            {%- set von = p[0][:5] -%}{%- set ende = p[0][6:] -%}
+            {%- for d in [0, 1] -%}
+              {%- set a = today_at(von) - timedelta(days=d) -%}
+              {%- set b = today_at(ende) - timedelta(days=(d if ende > von else d - 1)) -%}
+              {%- if a <= now() and now() < b and (a.isoweekday() | string) in p[2] -%}
+                {%- set ns.l = ns.l + [[as_timestamp(a) | int, as_timestamp(b) | int, p[1] | int(0)]] -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.l }}
+      von_ts: "{{ fenster | map('first') | max if fenster | count > 0 else 0 }}"
+  - condition: template
+    value_template: "{{ bereit }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ m_s == 'an' }}"
+        sequence:
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ halten == 'off' and (now() - (expand(hold_entity) | first).last_changed).total_seconds() >= 30 }}
+                sequence:
+                  - variables:
+                      zurueck: "{{ m_z >= 10 and states(target_entity) | float(0) == m_g }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ zurueck }}"
+                    then:
+                      - action: input_number.set_value
+                        target:
+                          entity_id: !input target_entity
+                        data:
+                          value: "{{ m_z }}"
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ {'t': m_t, 'e': m_e, 's': 'fertig'} | to_json }}"
+                  - action: logbook.log
+                    data:
+                      name: Battery schedule
+                      entity_id: !input stage_entity
+                      message: ended{% if zurueck %} · target back to {{ m_z | int }} %{% endif %}
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ halten == 'on' and (stufe != 'Aktiv' or m_t not in (fenster | map('first') | list))
+                         and jetzt < m_e - 60 and state_attr(until_entity, 'timestamp') | int(0) == m_e }}
+                sequence:
+                  - action: input_datetime.set_datetime
+                    target:
+                      entity_id: !input until_entity
+                    data:
+                      timestamp: "{{ jetzt }}"
+                  - action: logbook.log
+                    data:
+                      name: Battery schedule
+                      entity_id: !input stage_entity
+                      message: >-
+                        ends charge & hold early ({{ 'stage ' ~ stufe if stufe != 'Aktiv' else 'time slot changed' }})
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ halten == 'on' and m_e + 600 <= jetzt and jetzt < m_e + 660
+                         and state_attr(until_entity, 'timestamp') | float(0) <= jetzt }}
+                sequence:
+                  - action: logbook.log
+                    data:
+                      name: Battery schedule
+                      entity_id: !input stage_entity
+                      message: "Warning: charge & hold did not end in time – is the automation running?"
+
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ stufe in ['Nur beobachten', 'Aktiv'] and von_ts > 0
+                 and (von_ts > m_t or (von_ts == m_t and m_s == 'beob' and stufe == 'Aktiv'))
+                 and states(reserve_entity) | is_number and states(soc_entity) | is_number
+                 and states(mode_entity) not in ['unavailable', 'unknown']
+                 and ((halten == 'off' and states(before_entity) | float(0) < 5)
+                      or (halten == 'on' and state_attr(until_entity, 'timestamp') | float(0) > jetzt + 300)) }}
+        sequence:
+          - variables:
+              wahl: "{{ fenster | selectattr(0, 'eq', von_ts) | first }}"
+              bis_ts: "{{ wahl[1] }}"
+              soc: "{{ states(soc_entity) | float(0) }}"
+              nur_halten: "{{ wahl[2] < 10 }}"
+              ziel: "{{ soc | int if nur_halten else [wahl[2], 100] | min }}"
+              voll: >-
+                {%- set last = 0 if states(full_last_entity) | regex_search('00:00:00$') else state_attr(full_last_entity, 'timestamp') | float(0) -%}
+                {%- set tage = states(full_days_entity) | float(14) -%}
+                {%- set ns = namespace(x=false) -%}
+                {%- for d in [0, 1] -%}
+                  {%- set c = as_timestamp(today_at(full_check_time) + timedelta(days=d)) -%}
+                  {%- if jetzt <= c and c < bis_ts and c - last >= tage * 86400 -%}{%- set ns.x = true -%}{%- endif -%}
+                {%- endfor -%}
+                {{ ns.x and last > 0 and is_state(full_stage_entity, 'Aktiv') }}
+              grund: >-
+                {{ 'halten' if halten == 'on' else 'modus' if not is_state(mode_entity, 'Automatik') else 'voll' if voll
+                   else 'leer' if nur_halten and soc < 10 else 'kurz' if bis_ts - jetzt < 900 else '' }}
+              grund_txt: |-
+                {{ {'halten': 'charge & hold is already running', 'modus': 'battery mode is “' ~ states(mode_entity) ~ '”',
+                    'voll': 'full charge is due', 'leer': 'state of charge below 10 %', 'kurz': 'less than 15 minutes left'}.get(grund, '') }}
+              vorhaben: >-
+                {% if nur_halten %}holds{% elif soc >= ziel - 0.5 %}holds {{ ziel }} %{% else %}charges to {{ ziel }}
+                % and holds{% endif %} until {{ bis_ts | timestamp_custom('%H:%M') }} (state of charge {{ soc |
+                round(0) }} %)
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ stufe == 'Nur beobachten' }}"
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ {'t': von_ts, 'e': bis_ts, 's': 'beob', 'w': grund} | to_json }}"
+                  - action: logbook.log
+                    data:
+                      name: Battery schedule
+                      entity_id: !input stage_entity
+                      message: "{% if grund %}would skip: {{ grund_txt }}{% else %}observed only: {{ vorhaben }}{% endif %}"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ grund != '' }}"
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ {'t': von_ts, 'e': bis_ts, 's': 'aus', 'w': grund} | to_json }}"
+                  - action: logbook.log
+                    data:
+                      name: Battery schedule
+                      entity_id: !input stage_entity
+                      message: "skips: {{ grund_txt }}"
+            default:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ {'t': von_ts, 'e': bis_ts, 's': 'an', 'z': states(target_entity) | float(80), 'g': ziel} | to_json }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: "{{ ziel }}"
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input until_entity
+                data:
+                  timestamp: "{{ bis_ts }}"
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input hold_entity
+              - action: logbook.log
+                data:
+                  name: Battery schedule
+                  entity_id: !input stage_entity
+                  message: "starts: {{ vorhaben }}"

@@ -281,6 +281,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
      Leistungs-Helfer wie bei der Akku-Steuerung eintragen)
    - `akku_reserve_nachfuehren.yaml` – Reserve nachführen (Notstromreserve und den Ladestand des Wechselrichters wie bei Laden & Halten eintragen; den
      Startwert danach in der Karte einstellen, nach dem Anlegen steht er auf 5 %)
+   - `fronius_akku_zeitplan.yaml` – Zeitplan: Laden & Halten zu festen Uhrzeiten (braucht Laden & Halten; Notstromreserve wie
+     dort eintragen, die Zeiten danach in der Karte einstellen)
 3. Aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von fronius_modbus
    (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“** und – empfohlen –
    denselben Speicher-Steuermodus). Der Rest passt zu den Helfern.
@@ -296,7 +298,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse und Reserve nachführen zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
+5. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen und Zeitplan zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
    tun würden. Erst dann „Aktiv“.
 6. **Laden & Halten vor dem Ernstfall testen** – die drei Tests stehen in der Fronius-Anleitung (Halten ohne Laden,
    Laden und Halten, Stromausfall). Voraussetzung ist eingerichteter **Notstrom** am Wechselrichter und
@@ -427,8 +429,10 @@ Ziel, lädt er aus dem Netz darauf; liegt er darüber, entlädt ihn der Hausverb
 einige Stunden). Danach halten ihn die Notstromreserve nach unten und eine **Ladesperre** nach oben, damit PV ihn
 nicht wieder auflädt. „Beenden“ oder die Uhrzeit stellt alles zurück (Reserve, Steuermodus, Ziel-Ladestand).
 Wichtig: Die Ladesperre ist eine Modbus-Einstellung – **fällt Home Assistant aus, bleibt das Laden gesperrt**, bis
-jemand den Steuermodus wieder auf `auto` stellt. Bei Stromausfall gibt der Wechselrichter nur das Entladen frei. Noch
-nicht an einer echten Anlage getestet: vorher den Test „Ladesperre testen“ aus der Fronius-Anleitung machen.
+jemand den Steuermodus wieder auf `auto` stellt. Eine Option der Fronius-Integration kann das abfangen (siehe
+[Wenn Home Assistant ausfällt](../fronius-gen24/README.md#wenn-home-assistant-ausfällt)). Bei Stromausfall gibt der
+Wechselrichter nur das Entladen frei. Noch nicht an einer echten Anlage getestet: vorher den Test „Ladesperre testen“ aus
+der Fronius-Anleitung machen.
 
 Ohne Fronius geht es z. B. mit der Steuerung des eigenen Wechselrichters oder indem man wartet, bis der Hausverbrauch
 den Akku leert. Den Einbau macht am besten der
@@ -672,11 +676,35 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 6. Wurde Laden & Halten aus „Modul nachrüsten“ gestartet, steht zusätzlich „Laden gesperrt (Modul nachrüsten)“ da –
    dann gibt der Wechselrichter bei Stromausfall nur das Entladen frei (siehe
    [Modul nachrüsten](#modul-nachrüsten-oder-tauschen)).
-7. Jede Nacht zur selben Uhrzeit (günstiger Nachtstrom): siehe die
-   [Beispiel-Automation](../fronius-gen24/README.md#beispiel-laden--halten-nach-uhrzeit).
+7. Jede Nacht zur selben Uhrzeit (günstiger Nachtstrom): siehe „Zeitplan“.
 
 > Während des Ladens aus dem Netz greift die Lade-Bremse nicht – für ein Ziel von 100 % lieber eine kleine Leistung
 > wählen oder „Sanftes Netzladen“ einrichten.
+
+**Zeitplan** – Laden & Halten zu festen Uhrzeiten
+
+<img src="bilder/de/29-zeitplan.png" width="420" alt="Zeitplan">
+
+1. **„Zeit hinzufügen“** → Beginn, Ende und Wochentage wählen, dazu **„Laden und halten“** mit Ziel oder **„Nur halten“** →
+   **Übernehmen**. Eine Zeile antippen ändert sie, der Schalter daneben setzt sie aus.
+2. Zuerst Stufe **Beobachten**: Im Logbuch steht jede Nacht, was der Zeitplan tun würde. Passt das, auf **Aktiv** stellen.
+3. Zur eingestellten Zeit startet Laden & Halten von selbst und endet auch so. Die Leistung kommt aus der Akku-Steuerung, das
+   Ziel steht danach wieder wie vorher.
+4. Läuft gerade etwas anderes (Akku-Modus nicht „Automatik“, Laden & Halten von Hand, Vollladen fällig), setzt der Zeitplan
+   dieses Mal aus; die Karte nennt den Grund.
+
+> Aus dem Netz laden lohnt sich nur, wenn der Strom dann deutlich billiger ist (mindestens etwa 15 %). Einzelheiten und Grenzen
+> in der [Fronius-Anleitung](../fronius-gen24/README.md#was-die-blueprints-tun).
+
+**Eigenverbrauch** – nur mit zweitem Speicher sinnvoll
+
+<img src="bilder/de/30-eigenverbrauch.png" width="420" alt="Eigenverbrauch">
+
+- **Automatisch:** Der Wechselrichter regelt auf 0 W am Einspeisezähler. **Eigener Zielwert:** Er hält dauernd 0 bis 200 W
+  Einspeisung, nachts auch aus dem Akku. Das hilft, wenn ein zweiter Speicher ebenfalls auf 0 W regelt und beide gegeneinander
+  arbeiten.
+- Braucht fronius_modbus mit Web-Zugang, aber keine Automation. Nach dem ersten Umstellen am Zähler prüfen, dass wirklich
+  eingespeist wird, und nicht umstellen, während aus dem Netz geladen wird ([Einzelheiten](../fronius-gen24/README.md#eigenverbrauch-eigener-zielwert-am-einspeisezähler)).
 
 **Vollladen**
 
@@ -756,6 +784,8 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 | BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
+| Zeitplan: „wartet – läuft die Automation …?“ | Gibt es die Automation aus `fronius_akku_zeitplan.yaml` und ist sie eingeschaltet? Ist dort die „Notstromreserve“ eingetragen und gerade lesbar (fronius_modbus mit Web-Zugang)? |
+| Teil „Eigenverbrauch“ fehlt | Er erscheint mit `compact: true` oder `self_consumption: true`, wenn fronius_modbus mit Web-Zugang die Auswahl „Eigenverbrauchs-Optimierung“ hat. |
 | Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben. |
 | Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
 | Akku-Bilanz: „Kein Akku in den Energie-Einstellungen“ | Einstellungen → Dashboards → Energie → Akku hinzufügen (Zähler für Laden und Entladen). Die Karte rechnet ab dem ersten Monat, für den es dazu Statistik gibt. |

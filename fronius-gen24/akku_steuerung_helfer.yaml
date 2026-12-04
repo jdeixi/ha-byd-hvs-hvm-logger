@@ -3,7 +3,8 @@
 # fronius_akku_kalibrierhilfe.yaml (Teil der Lade-Bremse), fronius_akku_laden_halten.yaml und
 # fronius_akku_ladesperre.yaml (Ladesperre beim Halten, für „Modul nachrüsten“),
 # fronius_akku_vollladen.yaml (Vollladen-Wächter), fronius_akku_entlade_bremse.yaml (Entlade-Bremse) und
-# fronius_akku_netzladen_sanft.yaml (Sanftes Netzladen) sowie akku_reserve_nachfuehren.yaml (Reserve nachführen)
+# fronius_akku_netzladen_sanft.yaml (Sanftes Netzladen), akku_reserve_nachfuehren.yaml (Reserve nachführen) sowie
+# fronius_akku_zeitplan.yaml (Zeitplan)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
 # Einbau als Paket:
@@ -67,6 +68,15 @@ input_select:
   akku_reserve_nachfuhren:
     name: Akku Reserve nachführen
     icon: mdi:battery-lock
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Zeitplan (fronius_akku_zeitplan.yaml): Aus / Nur beobachten / Aktiv – startet Laden & Halten zu festen Uhrzeiten
+  akku_zeitplan:
+    name: Akku Zeitplan
+    icon: mdi:calendar-clock
     options:
       - Aus
       - Nur beobachten
@@ -270,6 +280,19 @@ input_text:
   # Reserve nachführen: Reserve vorher, gesetzte Reserve, seit wann gesenkt, Bestätigungszeiten (JSON); leer = aus
   akku_reserve_merker:
     name: Akku Reserve Merker
+    icon: mdi:note-text-outline
+    max: 120
+
+  # Zeitplan: die Zeitfenster (schreibt die Karte), z. B. „23:00-05:00 60 1234567; 05:00-07:00 - 12345“ – Beginn und Ende,
+  # Ziel in % („-“ = nur halten), Wochentage des Beginns (1 = Montag), „aus“ am Ende = abgeschaltet
+  akku_zeitplan_zeiten:
+    name: Akku Zeitplan Zeiten
+    icon: mdi:calendar-edit
+    max: 255
+
+  # Zeitplan: letzte Entscheidung, Ziel vorher (JSON, wird von der Automation geschrieben)
+  akku_zeitplan_merker:
+    name: Akku Zeitplan Merker
     icon: mdi:note-text-outline
     max: 120
 

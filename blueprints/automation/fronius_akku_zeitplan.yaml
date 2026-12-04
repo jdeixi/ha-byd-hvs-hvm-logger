@@ -1,0 +1,360 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Zeitplan (Laden & Halten nach Uhrzeit)"
+  description: >-
+    Startet „Laden & Halten“ zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden: aus dem Netz auf das Ziel
+    laden und bis zum Ende des Zeitfensters halten – oder nur halten, ohne zu laden. Danach steht das Ziel wieder wie vorher.
+    Die Zeiten stellst du in der Akku-Steuerungs-Karte ein (Fenster „Automatiken“, Abschnitt „Zeitplan“).
+
+
+    Der Zeitplan schreibt nie selbst in den Wechselrichter; laden und halten übernehmen die Akku-Steuerung und Laden & Halten
+    mit ihrer Leistung und Höchstdauer. Am Beginn jedes Zeitfensters entscheidet er genau einmal, ob er startet. Er setzt für
+    dieses Zeitfenster aus, wenn der Akku-Modus nicht „Automatik“ ist, Laden & Halten schon von Hand läuft oder der
+    Vollladen-Wächter in dieser Zeit aus dem Netz auf 100 % laden will. Beendest du Laden & Halten von Hand, startet er
+    im selben Zeitfenster nicht noch einmal.
+
+
+    Stufe „Nur beobachten“: Er schreibt nur ins Logbuch, was er tun würde. Stellst du die Stufe während eines laufenden
+    Zeitfensters um oder löschst es, beendet er Laden & Halten.
+
+
+    Gut zu wissen: Aus dem Netz laden lohnt sich nur, wenn der Strom dabei deutlich billiger ist (Faustwert: mindestens 15 %).
+    Fällt Home Assistant beim Laden aus, lädt der Wechselrichter weiter, im schlimmsten Fall bis 100 %. Keinen Zeitplan im
+    Wechselrichter selbst gleichzeitig benutzen.
+
+
+    Braucht: die Automationen „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und „Laden & Halten“
+    (fronius_akku_laden_halten.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    wechselrichter:
+      name: Ladestand und Wechselrichter
+      icon: mdi:solar-power-variant
+      input:
+        reserve_entity:
+          name: Notstromreserve
+          description: >-
+            Dieselbe Zahl wie in „Laden & Halten“ (fronius_modbus mit Web-Zugang). Der Zeitplan schreibt sie nicht; er startet
+            nur, solange sie lesbar ist.
+          selector:
+            entity:
+              domain: number
+        soc_entity:
+          name: Ladestand (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stufe (Aus / Nur beobachten / Aktiv)
+          default: input_select.akku_zeitplan
+          selector:
+            entity:
+              domain: input_select
+        plan_entity:
+          name: Zeiten (Text)
+          description: >-
+            Schreibt die Karte. Aufbau je Zeitfenster „23:00-05:00 60 1234567“: Beginn und Ende, Ziel in % („-“ = nur halten),
+            Wochentage des Beginns (1 = Montag); „aus“ am Ende schaltet es ab. Mehrere mit „;“ trennen.
+          default: input_text.akku_zeitplan_zeiten
+          selector:
+            entity:
+              domain: input_text
+        memo_entity:
+          name: Merker „Zeitplan“ (Text)
+          description: Wird von dieser Automation geschrieben (letzte Entscheidung, Ziel vorher).
+          default: input_text.akku_zeitplan_merker
+          selector:
+            entity:
+              domain: input_text
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        until_entity:
+          name: Halten bis
+          default: input_datetime.akku_halten_bis
+          selector:
+            entity:
+              domain: input_datetime
+        before_entity:
+          name: Gemerkte Notstromreserve von „Laden & Halten“
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        target_entity:
+          name: Ziel-Ladestand
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        mode_entity:
+          name: Akku-Modus
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+    vollladen:
+      name: Vollladen-Wächter (optional)
+      icon: mdi:battery-charging-100
+      collapsed: true
+      input:
+        full_stage_entity:
+          name: Stufe „Vollladen“
+          default: input_select.akku_vollladen
+          selector:
+            entity:
+              domain: input_select
+        full_last_entity:
+          name: Zuletzt voll
+          default: input_datetime.akku_zuletzt_voll
+          selector:
+            entity:
+              domain: input_datetime
+        full_days_entity:
+          name: Spätestens alle … Tage voll
+          default: input_number.akku_vollladen_tage
+          selector:
+            entity:
+              domain: input_number
+        full_check_time:
+          name: Prüfzeit des Vollladen-Wächters
+          default: "01:00:00"
+          selector:
+            time: {}
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+variables:
+  reserve_entity: !input reserve_entity
+  soc_entity: !input soc_entity
+  stage_entity: !input stage_entity
+  plan_entity: !input plan_entity
+  memo_entity: !input memo_entity
+  hold_entity: !input hold_entity
+  until_entity: !input until_entity
+  before_entity: !input before_entity
+  target_entity: !input target_entity
+  mode_entity: !input mode_entity
+  full_stage_entity: !input full_stage_entity
+  full_last_entity: !input full_last_entity
+  full_days_entity: !input full_days_entity
+  full_check_time: !input full_check_time
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+    id: takt
+
+conditions: []
+
+actions:
+  - variables:
+      jetzt: "{{ now().timestamp() | int }}"
+      stufe: "{{ states(stage_entity) }}"
+      plan: "{{ states(plan_entity) }}"
+      halten: "{{ states(hold_entity) }}"
+      merker: >-
+        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      m_t: "{{ merker.get('t', 0) | int(0) if merker is mapping else 0 }}"
+      m_e: "{{ merker.get('e', 0) | int(0) if merker is mapping else 0 }}"
+      m_s: "{{ merker.get('s', '') if merker is mapping else '' }}"
+      m_z: "{{ merker.get('z', 0) | float(0) if merker is mapping else 0 }}"
+      m_g: "{{ merker.get('g', 0) | float(0) if merker is mapping else 0 }}"
+      # nach einem Neustart erst weitermachen, wenn die Helfer da sind (sonst gälte der Zeitplan als leer)
+      bereit: >-
+        {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and plan not in ['unavailable', 'unknown']
+           and states(memo_entity) != 'unavailable' }}
+      # alle Zeitfenster, die gerade laufen: [Beginn, Ende, Ziel] – der Wochentag gilt für den Beginn
+      fenster: >-
+        {%- set ns = namespace(l=[]) -%}
+        {%- for teil in plan.split(';') -%}
+          {%- set p = teil.split() -%}
+          {%- if p | count >= 3 and 'aus' not in p and p[0] is match('^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$')
+                 and p[1] is match('^(-|[0-9]+)$') -%}
+            {%- set von = p[0][:5] -%}{%- set ende = p[0][6:] -%}
+            {%- for d in [0, 1] -%}
+              {%- set a = today_at(von) - timedelta(days=d) -%}
+              {%- set b = today_at(ende) - timedelta(days=(d if ende > von else d - 1)) -%}
+              {%- if a <= now() and now() < b and (a.isoweekday() | string) in p[2] -%}
+                {%- set ns.l = ns.l + [[as_timestamp(a) | int, as_timestamp(b) | int, p[1] | int(0)]] -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.l }}
+      # das zuletzt begonnene zählt (0 = keines)
+      von_ts: "{{ fenster | map('first') | max if fenster | count > 0 else 0 }}"
+  - condition: template
+    value_template: "{{ bereit }}"
+  - choose:
+      # ---------- 1) Der Zeitplan hat Laden & Halten gestartet ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ m_s == 'an' }}"
+        sequence:
+          - choose:
+              # beendet (Uhrzeit, von Hand, Stromausfall): Ziel wie vorher – außer jemand hat es inzwischen selbst geändert.
+              # 30 s warten: Die Ladesperre stellt das Ziel nach „Modul nachrüsten“ ebenfalls zurück.
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ halten == 'off' and (now() - (expand(hold_entity) | first).last_changed).total_seconds() >= 30 }}
+                sequence:
+                  - variables:
+                      zurueck: "{{ m_z >= 10 and states(target_entity) | float(0) == m_g }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ zurueck }}"
+                    then:
+                      - action: input_number.set_value
+                        target:
+                          entity_id: !input target_entity
+                        data:
+                          value: "{{ m_z }}"
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ {'t': m_t, 'e': m_e, 's': 'fertig'} | to_json }}"
+                  - action: logbook.log
+                    data:
+                      name: Akku Zeitplan
+                      entity_id: !input stage_entity
+                      message: "beendet{% if zurueck %} · Ziel wieder {{ m_z | int }} %{% endif %}"
+              # ausgeschaltet oder Zeitfenster gelöscht: über „Halten bis“ beenden, dann räumt Laden & Halten selbst auf
+              # (nur solange „Halten bis“ noch vom Zeitplan stammt – von Hand Verlängertes bleibt)
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ halten == 'on' and (stufe != 'Aktiv' or m_t not in (fenster | map('first') | list))
+                         and jetzt < m_e - 60 and state_attr(until_entity, 'timestamp') | int(0) == m_e }}
+                sequence:
+                  - action: input_datetime.set_datetime
+                    target:
+                      entity_id: !input until_entity
+                    data:
+                      timestamp: "{{ jetzt }}"
+                  - action: logbook.log
+                    data:
+                      name: Akku Zeitplan
+                      entity_id: !input stage_entity
+                      message: >-
+                        beendet Laden & Halten vorzeitig ({{ 'Stufe ' ~ stufe if stufe != 'Aktiv' else 'Zeitfenster geändert' }})
+              # Laden & Halten hat am Ende nicht beendet: einmal warnen
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ halten == 'on' and m_e + 600 <= jetzt and jetzt < m_e + 660
+                         and state_attr(until_entity, 'timestamp') | float(0) <= jetzt }}
+                sequence:
+                  - action: logbook.log
+                    data:
+                      name: Akku Zeitplan
+                      entity_id: !input stage_entity
+                      message: "Achtung: Laden & Halten hat am Ende nicht beendet – läuft die Automation?"
+
+      # ---------- 2) Neues Zeitfenster: einmal entscheiden ----------
+      # (wartet, solange Laden & Halten seine Reserve noch zurückstellt, gerade endet oder der Wechselrichter nicht lesbar ist)
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ stufe in ['Nur beobachten', 'Aktiv'] and von_ts > 0
+                 and (von_ts > m_t or (von_ts == m_t and m_s == 'beob' and stufe == 'Aktiv'))
+                 and states(reserve_entity) | is_number and states(soc_entity) | is_number
+                 and states(mode_entity) not in ['unavailable', 'unknown']
+                 and ((halten == 'off' and states(before_entity) | float(0) < 5)
+                      or (halten == 'on' and state_attr(until_entity, 'timestamp') | float(0) > jetzt + 300)) }}
+        sequence:
+          - variables:
+              wahl: "{{ fenster | selectattr(0, 'eq', von_ts) | first }}"
+              bis_ts: "{{ wahl[1] }}"
+              soc: "{{ states(soc_entity) | float(0) }}"
+              nur_halten: "{{ wahl[2] < 10 }}"
+              # nur halten: Ziel = jetziger Ladestand, dann lädt Laden & Halten nicht
+              ziel: "{{ soc | int if nur_halten else [wahl[2], 100] | min }}"
+              # will der Vollladen-Wächter in diesem Zeitfenster laden? Er startet nicht, solange gehalten wird.
+              voll: >-
+                {%- set last = 0 if states(full_last_entity) | regex_search('00:00:00$') else state_attr(full_last_entity, 'timestamp') | float(0) -%}
+                {%- set tage = states(full_days_entity) | float(14) -%}
+                {%- set ns = namespace(x=false) -%}
+                {%- for d in [0, 1] -%}
+                  {%- set c = as_timestamp(today_at(full_check_time) + timedelta(days=d)) -%}
+                  {%- if jetzt <= c and c < bis_ts and c - last >= tage * 86400 -%}{%- set ns.x = true -%}{%- endif -%}
+                {%- endfor -%}
+                {{ ns.x and last > 0 and is_state(full_stage_entity, 'Aktiv') }}
+              grund: >-
+                {{ 'halten' if halten == 'on' else 'modus' if not is_state(mode_entity, 'Automatik') else 'voll' if voll
+                   else 'leer' if nur_halten and soc < 10 else 'kurz' if bis_ts - jetzt < 900 else '' }}
+              grund_txt: >-
+                {{ {'halten': 'Laden & Halten läuft schon', 'modus': 'Akku-Modus ist „' ~ states(mode_entity) ~ '“',
+                    'voll': 'Vollladen ist fällig', 'leer': 'Ladestand unter 10 %', 'kurz': 'weniger als 15 Minuten übrig'}.get(grund, '') }}
+              vorhaben: >-
+                {% if nur_halten %}hält{% elif soc >= ziel - 0.5 %}hält {{ ziel }} %{% else %}lädt bis {{ ziel }} % und hält{% endif %}
+                bis {{ bis_ts | timestamp_custom('%H:%M') }} (Ladestand {{ soc | round(0) }} %)
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ stufe == 'Nur beobachten' }}"
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ {'t': von_ts, 'e': bis_ts, 's': 'beob', 'w': grund} | to_json }}"
+                  - action: logbook.log
+                    data:
+                      name: Akku Zeitplan
+                      entity_id: !input stage_entity
+                      message: "{% if grund %}würde aussetzen: {{ grund_txt }}{% else %}nur beobachtet: {{ vorhaben }}{% endif %}"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ grund != '' }}"
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ {'t': von_ts, 'e': bis_ts, 's': 'aus', 'w': grund} | to_json }}"
+                  - action: logbook.log
+                    data:
+                      name: Akku Zeitplan
+                      entity_id: !input stage_entity
+                      message: "setzt aus: {{ grund_txt }}"
+            default:
+              # erst merken, dann einstellen und starten
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ {'t': von_ts, 'e': bis_ts, 's': 'an', 'z': states(target_entity) | float(80), 'g': ziel} | to_json }}"
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: "{{ ziel }}"
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input until_entity
+                data:
+                  timestamp: "{{ bis_ts }}"
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input hold_entity
+              - action: logbook.log
+                data:
+                  name: Akku Zeitplan
+                  entity_id: !input stage_entity
+                  message: "startet: {{ vorhaben }}"

@@ -1,5 +1,25 @@
 # Änderungen
 
+## Zeitplan und Eigenverbrauch in der Akku-Steuerung · Akku-Steuerung 0.16.0 · PV-Auswertung 0.7.2 · Akku-Zellen 0.24.1 · Paket 1.20.0
+- **Neu: Zeitplan** (Blueprint `fronius_akku_zeitplan.yaml`, Abschnitt in der Akku-Steuerungs-Karte). Er startet Laden & Halten
+  zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden: laden und halten oder nur halten, mehrere Zeiten, je Wochentag.
+  Er schreibt nie selbst in den Wechselrichter und setzt aus, wenn gerade etwas anderes läuft; die Karte nennt den Grund.
+- **Neu: Eigenverbrauch** (nur Karte): statt 0 W am Einspeisezähler dauernd 0 bis 200 W Einspeisung halten – für Anlagen mit
+  einem zweiten Speicher, der ebenfalls regelt. Braucht fronius_modbus mit Web-Zugang, aber keine Automation.
+- Der Rückblick zählt den Zeitplan mit; beide Teile gibt es in allen 12 Sprachen.
+- **Korrektur im Beispiel „Laden & Halten nach Uhrzeit“:** Solange nicht bekannt war, wann der Akku zuletzt voll war, konnte das
+  Beispiel nach einiger Zeit aussetzen, obwohl kein Vollladen fällig war.
+- **PV-Auswertung 0.7.2 und Akku-Zellen 0.24.1:** Die Akku-Ansicht springt am unteren Seitenende nicht mehr alle paar Sekunden,
+  auch nicht in Safari und in der Home-Assistant-App am Mac. „Stand vor … s“ bricht nicht mehr abwechselnd um.
+- Geprüft: 31 Abläufe des Zeitplans in der Simulation (`dev/akku-steuerung/test_zeitplan.py`), deutsch und englisch; die Karte auf
+  der Testseite. Eigenverbrauch mit 20 W an einem GEN24 10.0 getestet. **Der Zeitplan lief noch an keiner echten Anlage** –
+  zuerst auf „Nur beobachten“ stellen.
+- **Neu in der Fronius-Anleitung:** [Wenn Home Assistant ausfällt](fronius-gen24/README.md#wenn-home-assistant-ausfällt) – mit
+  einer Option der Fronius-Integration endet Netzladen eine Stunde nach einem Ausfall von selbst. An einem GEN24 10.0 getestet.
+- **Beim Aktualisieren:** Wer den Zeitplan möchte, kopiert `fronius-gen24/akku_steuerung_helfer.yaml` neu (drei neue Helfer),
+  startet Home Assistant neu und importiert den Blueprint. „Eigenverbrauch“ erscheint mit `compact: true` von selbst, wenn
+  fronius_modbus Web-Zugang hat; `self_consumption: false` blendet es aus.
+
 ## Kalibrierhilfe pausiert bei Laden & Halten · Beispiel nach Uhrzeit · Paket 1.19.1
 - **Blueprint Kalibrierhilfe:** Hielt Laden & Halten den Akku im Zeitfenster bei höchstens 30 % Ladestand, griff sie auf Stufe
   „Aktiv“ trotzdem ein. Nach 2 Stunden meldete sie einen vollständigen Durchgang und machte 3 Tage Pause, obwohl der Akku gar

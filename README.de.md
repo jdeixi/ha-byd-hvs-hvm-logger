@@ -21,7 +21,7 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   übernehmen – im Browser, mit Vorschau und Rückweg
 - optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
   einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Ladesperre für den Modul-Einbau,
-  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung) und Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt)
+  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung), Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt) und Zeitplan (Laden & Halten zu festen Uhrzeiten)
 - dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
 - **neue Ansicht** mit allem in einer Karte (Statistik, Heatmap, Sonnen-Vorschau, Akku) und Umschalter **Neu | Klassisch**
 
@@ -91,7 +91,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Daten-Import | Karte `daten-import-card` (für den BYD-Logger auch als Skript: `importer/byd_log_import.py`) | BYD-Logger-Tageslogs und Solar.web-Exporte → Langzeitstatistik und Tagesarchiv (Schritt 6) |
 | Tagesarchiv | Begleit-Integration ab 0.4.0 oder `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Zeitplan (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau; neue Ansicht mit Umschalter Neu / Klassisch |
 
 ## 1. Voraussetzung: Integration byd_hvs
@@ -533,6 +533,13 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   die Reserve zurück. Welche Einstellung das Nachladen bei der eigenen Anlage auslöst, vorher testen; solange die
   Reserve hält, kalibriert das BMS unten nicht. Abschnitt „Reserve nachführen“ in der Akku-Steuerungs-Karte. Erst mit
   „Nur beobachten“ testen.
+- **Zeitplan** (Blueprint `fronius_akku_zeitplan.yaml`, optional, braucht Laden & Halten): startet Laden & Halten zu festen
+  Uhrzeiten, z. B. jede Nacht in den günstigen Stunden – laden und halten oder nur halten, je Wochentag. Die Zeiten stellst du
+  in der Akku-Steuerungs-Karte ein. In der Simulation getestet, noch an keiner echten Anlage. Erst mit „Nur beobachten“ testen.
+
+  <img src="docs/bilder/de/29-zeitplan.png" width="420" alt="Zeitplan in der Akku-Steuerungs-Karte">
+- **Eigenverbrauch** (nur Karte, ab 0.16.0): statt 0 W am Einspeisezähler dauernd 0 bis 200 W Einspeisung halten – für Anlagen
+  mit einem zweiten Speicher, der ebenfalls regelt. An einem GEN24 getestet, aber nicht mit einem zweiten Speicher.
 
 ## 8a. BMS-Ereignislog in eine Datenbank (optional)
 
@@ -625,9 +632,10 @@ Nur der Daten-Import kann bisher Deutsch und Englisch; in anderen Sprachen ersch
   HA-Datenbank getestet, nicht mit echten.
 - Fronius-Teil: an einem Symo GEN24 10.0 Plus mit fronius_modbus entwickelt; Entladen ins Netz nimmt der
   Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur). Die Blueprints Akku-Steuerung,
-  Laden & Halten und Kalibrierhilfe lassen sich ohne Wechselrichter durchspielen: `dev/akku-steuerung/test_blueprint.py`,
-  `test_laden_halten.py` und `test_kalibrierhilfe.py` (Python 3 mit jinja2 und pyyaml), auch mit Modbus-Ausfällen.
-- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung und Laden & Halten dazu in der Simulation;
+  Laden & Halten, Kalibrierhilfe und Zeitplan lassen sich ohne Wechselrichter durchspielen:
+  `dev/akku-steuerung/test_blueprint.py`, `test_laden_halten.py`, `test_kalibrierhilfe.py` und `test_zeitplan.py` (Python 3 mit
+  jinja2 und pyyaml), auch mit Modbus-Ausfällen.
+- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung, Laden & Halten und Zeitplan dazu in der Simulation;
   im laufenden Home Assistant noch nicht getestet.
 - Neue Ansicht: an einer Anlage (HVS, 1 Turm) im Einsatz; HVM mit 3 Türmen, andere Sprachen und 12-Stunden-Uhr mit der
   Simulation getestet.

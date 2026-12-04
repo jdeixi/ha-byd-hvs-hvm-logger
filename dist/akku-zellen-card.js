@@ -75,7 +75,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.24.0";
+const AZ_VERSION = "0.24.1";
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
 const AZ_BMS = { sensor: "sensor.akku_letzte_kalibrierung_bms" };
@@ -1738,7 +1738,8 @@ ha-card { display: block; padding: 14px 16px 12px; container-type: inline-size; 
 .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--az-bal) 18%, transparent); color: var(--primary-text-color); }
 .seg .sd { width: 5px; height: 5px; border-radius: 50%; background: var(--az-bal); }
 .seg .sb { width: 3px; height: 10px; border-radius: 1px; background: var(--az-bal); }
-.age { margin-left: auto; } .age.bad { color: var(--az-bad); }
+/* feste Breite: sonst bricht „Stand vor 10 s“ an manchen Breiten um und die Seite springt */
+.age { margin-left: auto; min-width: 13em; text-align: right; font-variant-numeric: tabular-nums; } .age.bad { color: var(--az-bad); }
 .hd .rpbadge { margin-left: 10px; font-size: 12.5px; font-weight: 500; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent); color: var(--primary-color, #03a9f4); }
 .rpb { margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
 .rpb.act { border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 45%, transparent); background: color-mix(in srgb, var(--primary-color, #03a9f4) 5%, transparent); }
