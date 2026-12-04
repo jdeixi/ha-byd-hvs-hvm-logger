@@ -4,7 +4,7 @@ Führt die Kalibrierhilfe in einer kleinen Nachbildung aus (Sekunden-Schritte, M
 Wechselrichter und einem vereinfachten Laden & Halten:
 
 - Der Akku entlädt mit der Hauslast (900 W), bei „discharge_limit“ höchstens mit der Entladebegrenzung, und nur
-  oberhalb der Notstromreserve; darunter steht er (0 W – Annahme nach dem Test vom 02.12.2026: „Akku steht, Haus aus Netz“).
+  oberhalb der Notstromreserve; darunter steht er mit genau 0 W (so meldet es byd_hvs: 12 Stillstände in 5 Tagen, 02.12.2026).
 - Laden & Halten setzt beim Einschalten die Notstromreserve auf den Ladestand und beim Ausschalten wieder auf 5 %.
   Das Schreiben der Reserve (Web-Zugang) stört Modbus 70 s lang: Schreibbefehle in dieser Zeit hängen. Nach dem Senken
   der Reserve entlädt der Akku erst 3 Minuten später wieder (beides am 02.12.2026 beobachtet).
@@ -113,7 +113,7 @@ class Sim:
         self.blue = resolve({k: v for k, v in D.items() if k != "blueprint"}, self.inputs)
         self.now = t0 or datetime(2026, 12, 4, 1, 30, tzinfo=timezone.utc)
         self.soc, self.reserve, self.last = float(soc), reserve, last
-        self.st, self.changed = {}, {}
+        self.st, self.changed, self.merker = {}, {}, []  # merker: (Uhrzeit, on/off) von „Kalibrierhilfe greift ein“
         alt = self.now - timedelta(hours=8)
         for e, v in {STUFE: stufe, MERKER: "off", MODUS: "Automatik", "input_boolean.akku_bremse_eingriff": "off",
                      STM: "auto", LIMIT: "12800", "sensor.byd_towers": "1", "sensor.byd_battery_voltage": "400"}.items():
@@ -121,7 +121,6 @@ class Sim:
         if hold_da:
             self.st[HOLD], self.changed[HOLD] = hold, alt
         self.zuletzt = self.soc_fertig = None
-        self.merker = []  # (Uhrzeit, on/off) des Merkers „Kalibrierhilfe greift ein“
         self.ereignisse = {self.um(t): f for t, f in ereignisse}
         self.stoer_bis = self.entlaedt_ab = alt
         self.queue, self.cur = [], None
@@ -161,7 +160,7 @@ class Sim:
         if self.soc > self.reserve and self.now >= self.entlaedt_ab:
             p = min(self.last, float(self.st[LIMIT])) if self.st[STM] == "discharge_limit" else self.last
         self.soc -= p / 3600 / WH
-        self.st["sensor.byd_power"] = str(p)
+        self.set("sensor.byd_power", p)
         self.st["sensor.byd_state_of_charge"] = f"{self.soc:.1f}"
         self.st["sensor.akku_tiefste_zellspannung"] = f"{zelle(self.soc):.3f}"
 
@@ -259,6 +258,7 @@ class Sim:
 
 
 AUS, AN = Sim.halten_aus, Sim.halten_an
+LEER, VOLL = (lambda s: setattr(s, "last", 0)), (lambda s: setattr(s, "last", LAST))
 
 
 def frei(s):
@@ -298,12 +298,22 @@ def main():
     # 4) Halten endet im Zeitfenster: danach ein normaler Durchgang
     R.append(pruefe("Halten endet um 03:00", Sim(20, reserve=20, hold="on", ereignisse=[("03:00", AUS)]), "09:55",
                     lambda s: voll(s) and s.erste("on") in ("03:05", "03:06")))
-    # 5)–8) Ohne Halten wie bisher
+    R.append(pruefe("Halten beginnt nach 1 h Eingriff", Sim(29, ereignisse=[("03:00", AN)]), "09:55",
+                    lambda s: ohne(s) and s.erste("off") in ("03:05", "03:06")))
+    # Reserve steht ohne Laden & Halten auf dem Ladestand (z. B. Reserve nachführen, Entlade-Bremse)
+    R.append(pruefe("Reserve = Ladestand von Anfang an", Sim(25, reserve=25), "09:55", nie))
+    R.append(pruefe("Reserve kurz nach dem Start erreicht", Sim(29, reserve=24), "09:55",
+                    lambda s: ohne(s) and len(s.merker) == 2 and s.erste("off") < "02:45"))
+    R.append(pruefe("Nur beobachten, Reserve = Ladestand", Sim(25, reserve=25, stufe="Nur beobachten"), "09:55", nie))
+    # kurze Nullwerte beim Entladen (kommen nachts vor, unter 10 min) brechen den Durchgang nicht ab
+    R.append(pruefe("Hauslast 5 Minuten weg", Sim(24, ereignisse=[("03:00", LEER), ("03:05", VOLL)]), "09:55",
+                    lambda s: voll(s) and len(s.merker) == 2 and s.soc_fertig < 8))
+    # Ohne Halten wie bisher
     R.append(pruefe("Durchgang bis unter 3,14 V", Sim(24), "09:55", lambda s: voll(s) and zelle(s.soc_fertig) < 3.14))
-    R.append(pruefe("Durchgang bis zur Reserve", Sim(25, reserve=12), "09:55", lambda s: voll(s) and round(s.soc_fertig) == 12))
+    R.append(pruefe("Durchgang bis zur Reserve", Sim(25, reserve=10), "09:55", lambda s: voll(s) and round(s.soc_fertig) == 10))
     R.append(pruefe("Eingabe Laden & Halten geleert", Sim(24, hold_entity=""), "09:55", voll))
     R.append(pruefe("Helfer Laden & Halten fehlt", Sim(24, hold_da=False), "09:55", voll))
-    # 9)–10) Nur beobachten: im Halten kein „würde begrenzen“
+    # Nur beobachten: im Halten kein „würde begrenzen“
     R.append(pruefe("Nur beobachten, Halten an", Sim(25, reserve=25, hold="on", stufe="Nur beobachten"), "09:55", nie))
     R.append(pruefe("Nur beobachten, Halten aus", Sim(25, stufe="Nur beobachten", last=200), "05:30",
                     lambda s: len(s.log) == 4 and not s.merker and ohne(s)))

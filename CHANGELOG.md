@@ -7,10 +7,13 @@
 - Jetzt begrenzt sie während Laden & Halten nicht, löst einen laufenden Eingriff und zählt ihn nicht als Durchgang. Nach
   jedem Ein- und Ausschalten von Laden & Halten wartet sie 5 Minuten: Das Schreiben der Notstromreserve stört Modbus, und am
   Ende entlädt der Akku erst nach rund 3 Minuten wieder.
+- Der falsche Durchgang kam auch vor, wenn eine andere Automation die Reserve auf dem Ladestand hielt (z. B. Reserve nachführen
+  unter 30 %). Jetzt greift die Kalibrierhilfe nur ein, wenn der Akku gerade entlädt. Steht er vor Ablauf der 2 Stunden
+  10 Minuten lang, löst sie und zählt keinen Durchgang.
 - **Neue Eingabe „Schalter Laden & Halten“ (optional)**, vorbelegt mit `input_boolean.akku_laden_halten`. An bestehenden
-  Automationen ist nichts zu ändern; ohne diesen Helfer arbeitet die Kalibrierhilfe wie bisher.
-- Neu: `dev/akku-steuerung/test_kalibrierhilfe.py` – 10 Abläufe in der Simulation (der bisherige Blueprint besteht 5). Im
-  laufenden Home Assistant noch nicht getestet.
+  Automationen ist nichts zu ändern.
+- Neu: `dev/akku-steuerung/test_kalibrierhilfe.py` – 15 Abläufe in der Simulation (der Blueprint aus 1.19.0 besteht 6). Die
+  Automation selbst lief so noch nicht in Home Assistant.
 - **Beim Aktualisieren:** den Blueprint `fronius_akku_kalibrierhilfe.yaml` neu importieren. Karten unverändert, kein Neustart nötig.
 - **Neu in der Fronius-Anleitung:** [Beispiel: Laden & Halten nach Uhrzeit](fronius-gen24/README.md#beispiel-laden--halten-nach-uhrzeit) –
   eine Automation zum Einfügen, die den Akku nachts zu einer festen Uhrzeit aus dem Netz lädt, hält und danach das bisherige

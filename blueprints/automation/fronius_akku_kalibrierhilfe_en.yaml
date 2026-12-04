@@ -15,7 +15,9 @@ blueprint:
     (reserve reached) –, the BMS has had its opportunity: the aid releases, remembers the time as a “complete run” and
     helps again after the set pause at the earliest. It also releases at the end of the time window, when charging, at
     a stage other than “Aktiv”, in a battery mode other than “Automatik” or while the charge brake is intervening;
-    after that again after one hour at the earliest. It only limits when the inverter is set to “auto”.
+    after that again after one hour at the earliest. It only limits when the inverter is set to “auto” and the battery
+    is discharging at that moment. If the battery stands still for 10 minutes before the 2 hours are over (e.g.
+    because another automation holds the reserve), it also releases; that does not count as a run.
 
 
     During charge & hold it pauses: the battery does not discharge then, so the BMS cannot calibrate. It does not
@@ -292,6 +294,9 @@ actions:
       halten_s: >-
         {%- set e = (expand(hold_entity) | first | default(none)) if hold_entity else none -%}
         {{ (now() - e.last_changed).total_seconds() if e is not none else 999999 }}
+      steht: >-
+        {%- set e = expand(power_entity) | first | default(none) -%}
+        {{ p < 50 and e is not none and (now() - e.last_changed).total_seconds() >= 600 }}
       im_fenster: >-
         {%- set n = now().strftime('%H:%M:%S') -%}
         {%- if start_time <= end_time -%}{{ start_time <= n < end_time }}{%- else -%}{{ n >= start_time or n < end_time }}{%- endif -%}
@@ -310,7 +315,8 @@ actions:
           - condition: template
             value_template: >-
               {{ eingriff and wr_da and (fertig or not faellig or stufe != 'Aktiv' or not im_fenster or laden
-                 or durch_fenster or not automatik or bremse or (halten and halten_s | float >= 300) or wr != option_limit) }}
+                 or durch_fenster or not automatik or bremse or (halten and halten_s | float >= 300) or steht
+                 or wr != option_limit) }}
         sequence:
           - variables:
               grund: |-
@@ -318,7 +324,8 @@ actions:
                    else 'stage ' ~ stufe if stufe != 'Aktiv' else 'time window over' if not im_fenster
                    else 'battery is charging' if laden else 'charge & hold is running' if halten
                    else 'lowest cell below ' ~ stop_voltage ~ ' V after less than 2 h' if durch_fenster else 'other battery mode' if not automatik
-                   else 'charge brake is intervening' if bremse else 'inverter changed by something else (' ~ wr ~ ')' }}
+                   else 'charge brake is intervening' if bremse else 'battery at rest after less than 2 h' if steht
+                   else 'inverter changed by something else (' ~ wr ~ ')' }}
           - if:
               - condition: template
                 value_template: "{{ wr == option_limit }}"
@@ -371,9 +378,9 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ not eingriff and stufe == 'Aktiv' and im_fenster and faellig and automatik and not bremse and not laden
+              {{ not eingriff and stufe == 'Aktiv' and im_fenster and faellig and automatik and not bremse
                  and soc <= start_soc | float(30) and umin >= stop_voltage | float(3.14) and ubat > 0
-                 and wr == option_auto and pause_ok and not halten and halten_s | float >= 300 }}
+                 and wr == option_auto and pause_ok and not halten and halten_s | float >= 300 and p >= 50 }}
         sequence:
           - action: select.select_option
             target:
@@ -401,7 +408,7 @@ actions:
           - condition: template
             value_template: >-
               {{ trigger.id == 'takt' and stufe == 'Nur beobachten' and now().minute == 0 and im_fenster and faellig
-                 and automatik and not bremse and not laden and not halten and soc <= start_soc | float(30)
+                 and automatik and not bremse and p >= 50 and not halten and soc <= start_soc | float(30)
                  and umin >= stop_voltage | float(3.14) and ubat > 0 }}
         sequence:
           - action: logbook.log

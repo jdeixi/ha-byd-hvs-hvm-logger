@@ -199,7 +199,9 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   in HA) und hilft frühestens nach der Pause (Standard 3 Tage) wieder.
 - Gelöst wird außerdem am Ende des Zeitfensters, sobald der Akku lädt, bei Stufe ≠ „Aktiv“, bei Akku-Modus
   ≠ „Automatik“ und solange die Lade-Bremse eingreift; danach frühestens nach einer Stunde wieder. Begrenzt wird nur,
-  wenn der Wechselrichter auf `auto` steht; ist er gerade nicht erreichbar, wartet sie.
+  wenn der Wechselrichter auf `auto` steht und der Akku gerade entlädt; ist der Wechselrichter nicht erreichbar, wartet sie.
+- **Steht der Akku** vor Ablauf der 2 Stunden 10 Minuten lang, löst sie und zählt keinen Durchgang. Das kommt vor, wenn eine
+  andere Automation die Reserve auf dem Ladestand hält (z. B. Reserve nachführen oder die Entlade-Bremse).
 - **Während Laden & Halten pausiert sie:** Der Akku entlädt sich dann nicht, das BMS kann also nicht kalibrieren. Sie
   begrenzt nicht, löst einen laufenden Eingriff 5 Minuten nach dem Einschalten und zählt ihn nicht als Durchgang. Nach dem
   Ende wartet sie ebenfalls 5 Minuten. Eingabe „Schalter Laden & Halten“, vorbelegt mit `input_boolean.akku_laden_halten`.

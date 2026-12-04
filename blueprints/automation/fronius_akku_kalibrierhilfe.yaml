@@ -14,7 +14,9 @@ blueprint:
     das BMS seine Gelegenheit: Sie löst, merkt sich den Zeitpunkt als „vollständigen Durchgang“ und hilft frühestens
     nach der eingestellten Pause wieder. Gelöst wird auch am Ende des
     Zeitfensters, beim Laden, bei Stufe ≠ „Aktiv“, im Akku-Modus ≠ „Automatik“ oder solange die Lade-Bremse eingreift;
-    danach frühestens nach einer Stunde wieder. Begrenzt wird nur, wenn der Wechselrichter auf „automatisch“ steht.
+    danach frühestens nach einer Stunde wieder. Begrenzt wird nur, wenn der Wechselrichter auf „automatisch“ steht und der
+    Akku gerade entlädt. Steht der Akku vor Ablauf der 2 Stunden 10 Minuten still (z. B. weil eine andere Automation die
+    Reserve hält), löst sie ebenfalls; das zählt nicht als Durchgang.
 
 
     Während Laden & Halten pausiert sie: Der Akku entlädt sich dann nicht, das BMS kann also nicht kalibrieren. Sie begrenzt
@@ -292,6 +294,10 @@ actions:
       halten_s: >-
         {%- set e = (expand(hold_entity) | first | default(none)) if hold_entity else none -%}
         {{ (now() - e.last_changed).total_seconds() if e is not none else 999999 }}
+      # Akku steht seit 10 Minuten (byd_hvs meldet dann durchgehend 0.0 W; kurze Nullwerte beim Entladen dauern nur Minuten)
+      steht: >-
+        {%- set e = expand(power_entity) | first | default(none) -%}
+        {{ p < 50 and e is not none and (now() - e.last_changed).total_seconds() >= 600 }}
       im_fenster: >-
         {%- set n = now().strftime('%H:%M:%S') -%}
         {%- if start_time <= end_time -%}{{ start_time <= n < end_time }}{%- else -%}{{ n >= start_time or n < end_time }}{%- endif -%}
@@ -316,7 +322,8 @@ actions:
           - condition: template
             value_template: >-
               {{ eingriff and wr_da and (fertig or not faellig or stufe != 'Aktiv' or not im_fenster or laden
-                 or durch_fenster or not automatik or bremse or (halten and halten_s | float >= 300) or wr != option_limit) }}
+                 or durch_fenster or not automatik or bremse or (halten and halten_s | float >= 300) or steht
+                 or wr != option_limit) }}
         sequence:
           - variables:
               grund: >-
@@ -324,7 +331,8 @@ actions:
                    else 'Stufe ' ~ stufe if stufe != 'Aktiv' else 'Zeitfenster vorbei' if not im_fenster
                    else 'Akku lädt' if laden else 'Laden & Halten läuft' if halten
                    else 'tiefste Zelle unter ' ~ stop_voltage ~ ' V nach weniger als 2 h' if durch_fenster else 'anderer Akku-Modus' if not automatik
-                   else 'Lade-Bremse greift ein' if bremse else 'Wechselrichter anderweitig umgestellt (' ~ wr ~ ')' }}
+                   else 'Lade-Bremse greift ein' if bremse else 'Akku steht nach weniger als 2 h' if steht
+                   else 'Wechselrichter anderweitig umgestellt (' ~ wr ~ ')' }}
           - if:
               - condition: template
                 value_template: "{{ wr == option_limit }}"
@@ -376,9 +384,9 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ not eingriff and stufe == 'Aktiv' and im_fenster and faellig and automatik and not bremse and not laden
+              {{ not eingriff and stufe == 'Aktiv' and im_fenster and faellig and automatik and not bremse
                  and soc <= start_soc | float(30) and umin >= stop_voltage | float(3.14) and ubat > 0
-                 and wr == option_auto and pause_ok and not halten and halten_s | float >= 300 }}
+                 and wr == option_auto and pause_ok and not halten and halten_s | float >= 300 and p >= 50 }}
         sequence:
           - action: select.select_option
             target:
@@ -407,7 +415,7 @@ actions:
           - condition: template
             value_template: >-
               {{ trigger.id == 'takt' and stufe == 'Nur beobachten' and now().minute == 0 and im_fenster and faellig
-                 and automatik and not bremse and not laden and not halten and soc <= start_soc | float(30)
+                 and automatik and not bremse and p >= 50 and not halten and soc <= start_soc | float(30)
                  and umin >= stop_voltage | float(3.14) and ubat > 0 }}
         sequence:
           - action: logbook.log

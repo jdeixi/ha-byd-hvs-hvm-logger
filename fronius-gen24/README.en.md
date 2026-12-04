@@ -205,7 +205,10 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   (action of your choice, default: notification in HA) and helps again after the pause at the earliest (default 3 days).
 - It also releases at the end of the time window, as soon as the battery charges, at a stage other than "Active", in a
   battery mode other than "Automatic" and while the charge brake is intervening; after that again after one hour at the
-  earliest. It only limits when the inverter is set to `auto`; if it is not reachable, it waits.
+  earliest. It only limits when the inverter is set to `auto` and the battery is discharging at that moment; if the inverter
+  is not reachable, it waits.
+- **If the battery stands still** for 10 minutes before the 2 hours are over, it releases and does not count a run. This
+  happens when another automation holds the reserve at the state of charge (e.g. follow-down reserve or the discharge brake).
 - **During charge & hold it pauses:** the battery does not discharge then, so the BMS cannot calibrate. It does not limit,
   releases a limit in progress 5 minutes after charge & hold was switched on and does not count it as a run. After the end
   it also waits 5 minutes. Input "Switch charge & hold", preset to `input_boolean.akku_laden_halten`.
