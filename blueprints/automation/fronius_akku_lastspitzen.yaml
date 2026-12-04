@@ -1,0 +1,291 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Lastspitzen (Monatsspitze, Netzladen begrenzen)"
+  description: >-
+    Merkt sich die höchste Viertelstunde Netzbezug jedes Monats – danach richtet sich künftig ein Teil der Netzkosten
+    (Leistungspreis). Die Karte zeigt die letzten zwölf Monate. Gezählt wird immer, auch bei Stufe „Aus“.
+
+
+    Dazu begrenzt sie auf Wunsch das Laden aus dem Netz: Solange die Akku-Steuerung lädt, bleibt der Bezug von Haus und Akku
+    zusammen unter der Obergrenze aus der Karte. Läuft im Haus viel, lädt der Akku langsamer, danach wieder schneller – nie mit
+    mehr als der Leistung der Akku-Steuerung und nie mit mehr als der Stufe von „Sanftes Netzladen“. Das Laden dauert dadurch
+    länger und kann vor dem Ziel an der Höchstdauer enden. Was das Haus allein braucht, lässt sich beim Laden nicht begrenzen.
+
+
+    Nicht begrenzt wird, was der Wechselrichter von selbst aus dem Netz lädt, z. B. beim Halten oder unter der Notstromreserve.
+
+
+    Stufen: „Aus“ (nur zählen), „Nur beobachten“ (schreibt einmal je Ladung ins Logbuch, dass sie begrenzen würde) und „Aktiv“.
+
+
+    Braucht: die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml), einen Zähler für den Netzbezug (kWh oder Wh) und
+    die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    netz:
+      name: Netz
+      icon: mdi:transmission-tower
+      input:
+        import_entity:
+          name: Zähler Netzbezug
+          description: Zählt immer weiter hoch (kWh oder Wh), z. B. vom Fronius Smart Meter.
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: energy
+        grid_power_entity:
+          name: Netzleistung jetzt (W)
+          description: Netzbezug positiv, Einspeisung negativ, z. B. „Wirkleistung“ des Fronius Smart Meter.
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: power
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Speicher-Steuermodus
+          description: Auswahl-Entität der Integration fronius_modbus (wie bei der Akku-Steuerung).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        grid_charge_entity:
+          name: Netz-Ladeleistung
+          description: Zahl-Entität der Integration fronius_modbus (wie bei der Akku-Steuerung). Nur diese schreibt die Automation.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        option_charge:
+          name: Option „Laden aus Netz“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: charge_from_grid
+          selector:
+            text:
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stufe (Aus / Nur beobachten / Aktiv)
+          default: input_select.akku_lastspitzen
+          selector:
+            entity:
+              domain: input_select
+        values_entity:
+          name: Einstellungen (Text)
+          description: Schreibt die Karte. Leer = 2.000 W Obergrenze.
+          default: input_text.akku_lastspitzen_werte
+          selector:
+            entity:
+              domain: input_text
+        months_entity:
+          name: Monatsspitzen (Text)
+          description: >-
+            Wird von dieser Automation geschrieben, je Monat „JJMM:kW:TTHHMM“ (Beginn der Viertelstunde), höchstens zwölf.
+          default: input_text.akku_lastspitzen_monate
+          selector:
+            entity:
+              domain: input_text
+        memo_entity:
+          name: Merker „Lastspitzen“ (Text)
+          description: Wird von dieser Automation geschrieben (Zählerstand der Viertelstunde, gesetzte Leistung).
+          default: input_text.akku_lastspitzen_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Akku-Modus der Akku-Steuerung
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        power_entity:
+          name: Leistung der Akku-Steuerung (W)
+          default: input_number.akku_ladeleistung
+          selector:
+            entity:
+              domain: input_number
+        soft_stage_entity:
+          name: Stufe „Sanftes Netzladen“
+          default: input_select.akku_netzladen_sanft
+          selector:
+            entity:
+              domain: input_select
+        soft_memo_entity:
+          name: Merker „Sanftes Netzladen“
+          default: input_text.akku_netzladen_sanft_merker
+          selector:
+            entity:
+              domain: input_text
+
+mode: queued
+max: 5
+max_exceeded: silent
+
+variables:
+  import_entity: !input import_entity
+  grid_power_entity: !input grid_power_entity
+  storage_mode_entity: !input storage_mode_entity
+  grid_charge_entity: !input grid_charge_entity
+  option_charge: !input option_charge
+  stage_entity: !input stage_entity
+  values_entity: !input values_entity
+  months_entity: !input months_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  power_entity: !input power_entity
+  soft_stage_entity: !input soft_stage_entity
+  soft_memo_entity: !input soft_memo_entity
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+    id: takt
+
+conditions: []
+
+actions:
+  - variables:
+      jetzt: "{{ now().timestamp() | int }}"
+      # Beginn der laufenden Viertelstunde (die Uhr-Viertelstunde, wie beim Netzbetreiber)
+      q: "{{ jetzt // 900 * 900 }}"
+      stufe: "{{ states(stage_entity) }}"
+      werte: >-
+        {% set t = states(values_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      merker: >-
+        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      m_t: "{{ merker.get('t', 0) | int(0) if merker is mapping else 0 }}"
+      m_e: "{{ merker.get('e', 0) | float(0) if merker is mapping else 0 }}"
+      # gesetzte Netz-Ladeleistung (0 = nichts gesetzt, -1 = in dieser Ladung schon „würde begrenzen“ gemeldet)
+      m_g: "{{ merker.get('g', 0) | int(0) if merker is mapping else 0 }}"
+      # Zählerstand in Wh; ungültig = none
+      zaehler: >-
+        {% set v = states(import_entity) %}
+        {{ v | float * {'kWh': 1000, 'MWh': 1000000}.get(state_attr(import_entity, 'unit_of_measurement'), 1) if v | is_number else none }}
+      # ---- Viertelstunde fertig? Nur, wenn ihr Beginn bekannt ist (nach einem Ausfall zählt erst die nächste ganze) ----
+      fertig: >-
+        {{ zaehler is number and m_t > 0 and m_t // 900 * 900 == q - 900 and jetzt - q < 180 and zaehler >= m_e }}
+      kw: "{{ ((zaehler - m_e) * 3.6 / (jetzt - m_t)) | round(2) if fertig else 0 }}"
+      neu_t: "{{ m_t if m_t >= q else jetzt if zaehler is number and jetzt - q < 180 else 0 }}"
+      neu_e: "{{ m_e if m_t >= q else zaehler if neu_t > 0 else 0 }}"
+  - if:
+      - condition: template
+        value_template: "{{ fertig and kw < 100 and states(months_entity) != 'unavailable' }}"
+    then:
+      - variables:
+          monat: "{{ (q - 900) | timestamp_custom('%y%m') }}"
+          liste: >-
+            {{ states(months_entity).split() | select('match', '^[0-9]{4}:[0-9.]+:[0-9]{6}$') | list }}
+          bisher: >-
+            {% set l = liste | select('match', '^' ~ monat ~ ':') | list %}{{ (l[0].split(':')[1]) | float(0) if l | count > 0 else -1 }}
+      - if:
+          - condition: template
+            value_template: "{{ kw > bisher }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: !input months_entity
+            data:
+              value: >-
+                {{ (((liste | reject('match', '^' ~ monat ~ ':') | list)
+                     + [monat ~ ':' ~ kw ~ ':' ~ (q - 900) | timestamp_custom('%d%H%M')]) | sort)[-12:] | join(' ') }}
+  # ---- Netzladen begrenzen ----
+  - variables:
+      netz: "{{ is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, option_charge) }}"
+      an: "{{ stufe in ['Aktiv', 'Nur beobachten'] and (werte.get('la', 1) if werte is mapping else 1) | int(1) == 1 }}"
+      grenze: "{{ [(werte.get('l', 2000) if werte is mapping else 2000) | float(2000), 500] | max }}"
+      ist: "{{ states(grid_charge_entity) | float(none) }}"
+      bezug: "{{ states(grid_power_entity) | float(none) }}"
+      sanft: >-
+        {% set t = states(soft_memo_entity) %}{% if is_state(soft_stage_entity, 'Aktiv') and t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      # höchstens so viel wie die Akku-Steuerung und die erreichte Stufe von „Sanftes Netzladen“
+      deckel: >-
+        {% set p = states(power_entity) | float(2000) %}
+        {{ [p, sanft.get('p', p) | float(p)] | min if sanft is mapping else p }}
+      # so viel darf bis zum Ende der Viertelstunde im Mittel noch bezogen werden (5 % Luft für plötzliche Verbraucher)
+      frei: >-
+        {% set rest = [q + 900 - jetzt, 60] | max %}
+        {{ [[(grenze * 900 - (zaehler - neu_e) * 3600) / rest, 0] | max if zaehler is number and neu_t > 0 else grenze,
+            grenze * 0.95] | min }}
+      # nie unter 100 W: bei 0 W stellt fronius_modbus den Steuermodus anders dar; nach oben höchstens 500 W je Minute
+      soll: >-
+        {{ (([[[ist + frei - bezug, ist + 500] | min, deckel] | min, 100] | max) / 10) | round(0) | int * 10
+           if ist is number and bezug is number else none }}
+      # was jetzt zu tun ist: los (begrenzen), beob (würde begrenzen), weiter (nachstellen), zurueck (ausgeschaltet)
+      tat: >-
+        {%- if not netz -%}{{ 'ende' if m_g != 0 else '' }}
+        {%- elif m_g > 0 and not (an and stufe == 'Aktiv') -%}zurueck
+        {%- elif not an or soll is not number -%}
+        {%- elif m_g <= 0 and soll <= ist - 100 -%}{{ 'los' if stufe == 'Aktiv' else 'beob' if m_g == 0 else '' }}
+        {%- elif m_g > 0 and ((soll - ist) | abs >= 100 or ist < soll and soll >= deckel - 10) -%}weiter
+        {%- endif -%}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'beob' }}"
+        sequence:
+          - action: logbook.log
+            data:
+              name: Akku Lastspitzen
+              entity_id: !input stage_entity
+              message: >-
+                würde das Laden aus dem Netz begrenzen (nur beobachtet): {{ ist | int }} → {{ soll }} W · Netzbezug
+                {{ bezug | int }} W, Obergrenze {{ grenze | int }} W
+      - conditions:
+          - condition: template
+            value_template: "{{ tat in ['los', 'weiter'] }}"
+        sequence:
+          - action: number.set_value
+            continue_on_error: true
+            target:
+              entity_id: !input grid_charge_entity
+            data:
+              value: "{{ soll }}"
+          - if:
+              - condition: template
+                value_template: "{{ tat == 'los' }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Lastspitzen
+                  entity_id: !input stage_entity
+                  message: >-
+                    begrenzt das Laden aus dem Netz: {{ ist | int }} → {{ soll }} W · Netzbezug {{ bezug | int }} W,
+                    Obergrenze {{ grenze | int }} W
+      # ausgeschaltet, während begrenzt wird: wieder die Leistung der Akku-Steuerung
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'zurueck' and ist is number }}"
+        sequence:
+          - action: number.set_value
+            continue_on_error: true
+            target:
+              entity_id: !input grid_charge_entity
+            data:
+              value: "{{ deckel | int }}"
+          - action: logbook.log
+            data:
+              name: Akku Lastspitzen
+              entity_id: !input stage_entity
+              message: "begrenzt nicht mehr · Netz-Ladeleistung wieder {{ deckel | int }} W"
+  - variables:
+      neu_g: "{{ soll if tat in ['los', 'weiter'] else -1 if tat == 'beob' else 0 if tat in ['ende', 'zurueck'] else m_g }}"
+  - if:
+      - condition: template
+        value_template: "{{ (neu_t != m_t or neu_g != m_g) and states(memo_entity) != 'unavailable' }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: !input memo_entity
+        data:
+          value: "{{ {'t': neu_t, 'e': neu_e | round(1), 'g': neu_g} | to_json }}"

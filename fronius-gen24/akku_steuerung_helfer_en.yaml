@@ -76,6 +76,25 @@ input_select:
       - Nur beobachten
       - Aktiv
 
+  # Peak loads (fronius_akku_lastspitzen_en.yaml, fronius_akku_netzziel_en.yaml): off / observe only / active – the monthly
+  # peak is counted even when off
+  akku_lastspitzen:
+    name: Battery peak loads
+    icon: mdi:chart-bar
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Feed-in (fronius_akku_netzziel_en.yaml): off / observe only / active – feeds in from the battery at a fixed time
+  akku_einspeisen:
+    name: Battery feed-in
+    icon: mdi:transmission-tower-export
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
   # Calibration aid (part of the charge brake): limits discharging at night so the BMS can do its SOC fine calibration
   akku_kalibrierhilfe:
     name: Battery calibration aid
@@ -287,6 +306,36 @@ input_text:
     name: Battery schedule memory
     icon: mdi:note-text-outline
     max: 120
+
+  # Peak loads: settings (written by the card, JSON)
+  akku_lastspitzen_werte:
+    name: Battery peak loads settings
+    icon: mdi:tune-variant
+    max: 160
+
+  # Peak loads: highest quarter-hour per month “YYMM:kW:DDHHMM”, twelve at most (written by the automation)
+  akku_lastspitzen_monate:
+    name: Battery peak loads months
+    icon: mdi:chart-bar
+    max: 255
+
+  # Peak loads: meter reading of the running quarter-hour, power set (JSON, written by the automation)
+  akku_lastspitzen_merker:
+    name: Battery peak loads memory
+    icon: mdi:note-text-outline
+    max: 100
+
+  # Feed-in: settings (written by the card, JSON)
+  akku_einspeisen_werte:
+    name: Battery feed-in settings
+    icon: mdi:tune-variant
+    max: 160
+
+  # Cap peaks and feed-in: target value set, step (JSON, written by the automation)
+  akku_netzziel_merker:
+    name: Battery grid target memory
+    icon: mdi:note-text-outline
+    max: 160
 
 input_boolean:
   # Discharge brake: on while it has raised the backup reserve

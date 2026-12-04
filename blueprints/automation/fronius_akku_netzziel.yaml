@@ -1,0 +1,419 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Spitzen kappen und Einspeisen (Ziel am Netzanschluss)"
+  description: >-
+    Stellt die Eigenverbrauchs-Optimierung des Wechselrichters für eine Zeit auf einen festen Wert am Netzanschluss. Zwei Aufgaben,
+    beide in der Akku-Steuerungs-Karte einstellbar (Fenster „Automatiken“):
+
+
+    Spitzen kappen (Abschnitt „Lastspitzen“): Wird der Akku leer, kommen einige hundert Watt gleichmäßig aus dem Netz. Der Akku
+    behält dadurch Vorrat und fängt große Verbraucher ab, statt dass sie voll aus dem Netz laufen. Drei Stufen: je leerer der
+    Akku, desto mehr Netzbezug. Eine Stufe endet erst, wenn der Ladestand 4 % darüber liegt.
+
+
+    Einspeisen: Speist in einem Zeitfenster mit fester Leistung ins Netz ein, bis der Akku den eingestellten Ladestand hat.
+
+
+    Sie setzt aus, solange der Akku-Modus nicht „Automatik“ ist, Laden & Halten läuft, eine andere Automatik den Steuermodus
+    benutzt oder die Eigenverbrauchs-Optimierung von Hand auf „Eigener Zielwert“ steht. Stellst du währenddessen selbst auf
+    „Automatisch“ oder einen eigenen Wert (0 bis 200 W), pausiert sie nach drei Minuten, bis du die Stufe neu einschaltest oder
+    nichts mehr zu tun ist. Am Ende stellt sie 20 W ein und schaltet zurück auf „Automatisch“.
+
+
+    Wichtig: Der Wechselrichter behält den Wert, auch wenn Home Assistant ausfällt. Beim Spitzen kappen lädt der Akku dann weiter
+    aus dem Netz, im schlimmsten Fall bis er voll ist; beim Einspeisen entlädt er sich bis zur Notstromreserve. Bevor du diese
+    Automation abschaltest oder löschst, beide Stufen auf „Aus“ stellen und eine Minute warten.
+
+
+    Gut zu wissen: Der Wechselrichter holt den eingestellten Netzbezug auch, wenn die Sonne scheint, und lädt damit den Akku.
+    Spitzen kappen kostet deshalb etwas mehr Strom und lohnt sich nur, wenn dein Netzbetreiber die höchste Viertelstunde
+    verrechnet.
+
+
+    Braucht: fronius_modbus mit Web-Zugang (Kunden-Passwort), die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und
+    die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus mit Web-Zugang)
+      icon: mdi:solar-power-variant
+      input:
+        optimisation_entity:
+          name: Eigenverbrauchs-Optimierung
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        feed_target_entity:
+          name: Ziel-Einspeisung
+          description: Positiv = Einspeisung, negativ = Netzbezug.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        storage_mode_entity:
+          name: Speicher-Steuermodus
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+    sonne:
+      name: Sonnen-Vorhersage (optional, nur fürs Einspeisen)
+      icon: mdi:weather-partly-cloudy
+      collapsed: true
+      input:
+        forecast_entity:
+          name: PV-Vorhersage für morgen (kWh)
+          description: Leer = ohne Vorhersage einspeisen.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+        forecast_min:
+          name: Nur einspeisen, wenn mindestens vorhergesagt sind
+          default: 25
+          selector:
+            number:
+              min: 0
+              max: 200
+              step: 1
+              unit_of_measurement: kWh
+              mode: box
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        soc_entity:
+          name: Ladestand (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        peak_stage_entity:
+          name: Stufe „Lastspitzen“
+          default: input_select.akku_lastspitzen
+          selector:
+            entity:
+              domain: input_select
+        peak_values_entity:
+          name: Einstellungen „Lastspitzen“ (Text)
+          default: input_text.akku_lastspitzen_werte
+          selector:
+            entity:
+              domain: input_text
+        feed_stage_entity:
+          name: Stufe „Einspeisen“
+          default: input_select.akku_einspeisen
+          selector:
+            entity:
+              domain: input_select
+        feed_values_entity:
+          name: Einstellungen „Einspeisen“ (Text)
+          default: input_text.akku_einspeisen_werte
+          selector:
+            entity:
+              domain: input_text
+        memo_entity:
+          name: Merker „Netzziel“ (Text)
+          description: Wird von dieser Automation geschrieben (gesetzter Wert, Stufe).
+          default: input_text.akku_netzziel_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Akku-Modus
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+    meldung:
+      name: Meldung
+      icon: mdi:bell-outline
+      collapsed: true
+      input:
+        notify_actions:
+          name: Meldung, wenn sich der Wert nicht zurückstellen lässt
+          description: "Verfügbar: {{ title }} und {{ message }}."
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_netzziel
+          selector:
+            action: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  optimisation_entity: !input optimisation_entity
+  feed_target_entity: !input feed_target_entity
+  storage_mode_entity: !input storage_mode_entity
+  forecast_entity: !input forecast_entity
+  forecast_min: !input forecast_min
+  soc_entity: !input soc_entity
+  peak_stage_entity: !input peak_stage_entity
+  peak_values_entity: !input peak_values_entity
+  feed_stage_entity: !input feed_stage_entity
+  feed_values_entity: !input feed_values_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  hold_entity: !input hold_entity
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+    id: takt
+
+conditions:
+  # nach einem Neustart erst weitermachen, wenn Helfer und Wechselrichter lesbar sind
+  - condition: template
+    value_template: >-
+      {{ states(optimisation_entity) in ['auto', 'manual'] and states(memo_entity) != 'unavailable'
+         and states(peak_stage_entity) in ['Aus', 'Nur beobachten', 'Aktiv']
+         and states(feed_stage_entity) in ['Aus', 'Nur beobachten', 'Aktiv'] }}
+
+actions:
+  - variables:
+      jetzt: "{{ now().timestamp() | int }}"
+      s_k: "{{ states(peak_stage_entity) }}"
+      s_f: "{{ states(feed_stage_entity) }}"
+      wk: >-
+        {% set t = states(peak_values_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      wf: >-
+        {% set t = states(feed_values_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      merker: >-
+        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      # w = gesetzter Wert (0 = nichts gesetzt), s = ok/neu/weg, p = 1: pausiert (von Hand geändert), k = Stufe, f = beendetes Zeitfenster,
+      # b = beobachtetes Zeitfenster, r = seit wann zurückgestellt wird oder der Wert abweicht (1 = schon gemeldet)
+      m_w: "{{ merker.get('w', 0) | int(0) }}"
+      m_s: "{{ merker.get('s', '') }}"
+      m_p: "{{ merker.get('p', 0) | int(0) }}"
+      m_k: "{{ merker.get('k', 0) | int(0) }}"
+      m_f: "{{ merker.get('f', 0) | int(0) }}"
+      m_b: "{{ merker.get('b', 0) | int(0) }}"
+      m_r: "{{ merker.get('r', 0) | int(0) }}"
+      sco: "{{ states(optimisation_entity) }}"
+      zahl: "{{ states(feed_target_entity) | float(none) }}"
+      # Ladestand nur verwenden, solange er frisch ist (ein eingefrorener Wert würde endlos aus dem Netz laden)
+      soc: >-
+        {% set s = expand(soc_entity) | first | default(none) %}
+        {{ s.state | float if s is not none and s.state | is_number and (now() - s.last_reported).total_seconds() < 3600 else none }}
+      steuer: "{{ states(storage_mode_entity) }}"
+      # läuft etwas anderes? (Steuermodus nicht lesbar: nicht anfangen, aber auch nicht aufhören)
+      sperre: >-
+        {{ soc is not number or is_state(hold_entity, 'on') or not is_state(mode_entity, 'Automatik')
+           or (steuer != 'auto' and not (m_w != 0 and steuer in ['unavailable', 'unknown'])) }}
+      # ---- Spitzen kappen: Stufe nach Ladestand, gelöst erst 4 % darüber ----
+      stufen: "{{ wk.get('k', [[24, 500], [15, 1200], [10, 1900]]) }}"
+      k_an: "{{ s_k != 'Aus' and wk.get('ka', 0) | int(0) == 1 and now().month in wk.get('m', [1, 2, 3, 10, 11, 12]) }}"
+      k_neu: >-
+        {%- if not k_an or soc is not number -%}0
+        {%- else -%}
+          {%- set ns = namespace(lo=0, hi=0) -%}
+          {%- for s in stufen -%}
+            {%- if soc < s[0] -%}{%- set ns.lo = loop.index -%}{%- endif -%}
+            {%- if soc < s[0] + 4 -%}{%- set ns.hi = loop.index -%}{%- endif -%}
+          {%- endfor -%}
+          {{ [ns.lo, [m_k, ns.hi] | min] | max }}
+        {%- endif -%}
+      k_w: "{{ 0 - (stufen[k_neu - 1][1] | int(0)) if k_neu > 0 else 0 }}"
+      # ---- Einspeisen: läuft gerade ein Zeitfenster? [Beginn, Ende] ----
+      f_von: "{{ wf.get('a', '20:00') }}:00"
+      f_bis: "{{ wf.get('e', '23:00') }}:00"
+      f_ziel: "{{ [wf.get('s', 45) | int(45), 10] | max }}"
+      fenster: >-
+        {%- set ns = namespace(l=[0, 0]) -%}
+        {%- for d in [0, 1] -%}
+          {%- set a = today_at(f_von) - timedelta(days=d) -%}
+          {%- set b = today_at(f_bis) - timedelta(days=(d if f_bis > f_von else d - 1)) -%}
+          {%- if a <= now() and now() < b and a.month in wf.get('m', [5, 6, 7, 8]) -%}
+            {%- set ns.l = [as_timestamp(a) | int, as_timestamp(b) | int] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.l }}
+      sonne: >-
+        {{ forecast_entity is not string or forecast_entity == '' or states(forecast_entity) | float(0) >= forecast_min | float(0)
+           or m_w > 0 }}
+      f_w: >-
+        {{ wf.get('p', 1500) | int(0) if s_f != 'Aus' and fenster[0] > 0 and fenster[0] != m_f and soc is number
+           and soc > f_ziel and sonne else 0 }}
+      # ---- Ergebnis ----
+      wer: "{{ 'f' if s_f == 'Aktiv' and f_w > 0 else 'k' if s_k == 'Aktiv' and k_w < 0 else '' }}"
+      soll: "{{ 0 if sperre or wer == '' else f_w if wer == 'f' else k_w }}"
+      # ein Zeitfenster ist fertig, wenn der Ladestand erreicht ist (sonst begänne es nach dem Anstieg von vorn)
+      neu_f: "{{ fenster[0] if m_w > 0 and fenster[0] > 0 and soc is number and soc <= f_ziel else m_f }}"
+      # von Hand geändert? Erst nach drei Minuten (der Wechselrichter liest manchmal noch den alten Wert zurück) und nur bei einem
+      # harmlosen Wert – jeder andere gehört weiter dieser Automation, damit sie ihn am Ende sicher zurückstellt
+      anders: >-
+        {{ m_w != 0 and m_s == 'ok' and (sco == 'auto' or (zahl is number and 0 <= zahl <= 200 and (zahl - m_w) | abs > 15)) }}
+      hand: "{{ anders and m_r > 0 and jetzt - m_r >= 170 }}"
+      neu_p: "{{ 1 if hand else m_p if wer != '' else 0 }}"
+      f_txt: "speist {{ f_w }} W ein, bis {{ f_ziel }} % oder {{ f_bis[:5] }} (Ladestand {{ soc | round(0, default='–') }} %)"
+      k_txt: "holt {{ 0 - k_w }} W aus dem Netz (Ladestand {{ soc | round(0, default='–') }} %)"
+      tat: >-
+        {%- if hand -%}hand
+        {%- elif anders -%}
+        {%- elif m_w != 0 and (soll == 0 or m_s == 'weg') -%}weg
+        {%- elif soll != 0 and neu_p == 0 and (soll != m_w or m_s != 'ok') and (m_w != 0 or sco == 'auto') -%}setzen
+        {%- endif -%}
+      log_f: "{{ s_f == 'Nur beobachten' and f_w > 0 and not sperre and m_b != fenster[0] }}"
+      log_k: "{{ s_k == 'Nur beobachten' and k_neu > m_k and not sperre }}"
+      neu: >-
+        {{ {'w': 0 if hand else soll if tat == 'setzen' else m_w,
+            's': '' if hand else 'neu' if tat == 'setzen' else 'weg' if tat == 'weg' else m_s,
+            'p': neu_p, 'k': k_neu, 'f': neu_f, 'b': fenster[0] if log_f else m_b,
+            'r': (m_r if m_r > 0 else jetzt) if tat == 'weg' or (anders and not hand) else 0} }}
+  # erst merken, dann schreiben (nach einem Ausfall geht es hier weiter)
+  - if:
+      - condition: template
+        value_template: "{{ neu != merker }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: !input memo_entity
+        data:
+          value: "{{ neu | to_json }}"
+  - if:
+      - condition: template
+        value_template: "{{ log_f }}"
+    then:
+      - action: logbook.log
+        data:
+          name: Akku Einspeisen
+          entity_id: !input feed_stage_entity
+          message: "nur beobachtet: {{ f_txt }}"
+  - if:
+      - condition: template
+        value_template: "{{ log_k }}"
+    then:
+      - action: logbook.log
+        data:
+          name: Akku Lastspitzen
+          entity_id: !input peak_stage_entity
+          message: "nur beobachtet: {{ k_txt }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'hand' }}"
+        sequence:
+          - action: logbook.log
+            data:
+              name: "{{ 'Akku Einspeisen' if m_w > 0 else 'Akku Lastspitzen' }}"
+              entity_id: "{{ feed_stage_entity if m_w > 0 else peak_stage_entity }}"
+              message: "setzt aus: Zielwert wurde von Hand geändert"
+      # ---------- Wert setzen ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'setzen' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ sco == 'auto' }}"
+            then:
+              - action: select.select_option
+                continue_on_error: true
+                target:
+                  entity_id: !input optimisation_entity
+                data:
+                  option: manual
+              - wait_template: "{{ states(feed_target_entity) | is_number }}"
+                timeout: "00:01:30"
+                continue_on_timeout: true
+          # Umstellen nicht angenommen: nächste Minute noch einmal
+          - condition: template
+            value_template: "{{ states(feed_target_entity) | is_number }}"
+          - action: number.set_value
+            continue_on_error: true
+            target:
+              entity_id: !input feed_target_entity
+            data:
+              value: "{{ soll }}"
+          - wait_template: "{{ is_state(optimisation_entity, 'manual') and (states(feed_target_entity) | float(999999) - soll) | abs <= 15 }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          # nimmt der Wechselrichter einen etwas anderen Wert, ist das in Ordnung; sonst nächste Minute noch einmal
+          - condition: template
+            value_template: "{{ states(feed_target_entity) | float(0) * soll > 0 }}"
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(neu, s='ok') | to_json }}"
+          - action: logbook.log
+            data:
+              name: "{{ 'Akku Einspeisen' if wer == 'f' else 'Akku Lastspitzen' }}"
+              entity_id: "{{ feed_stage_entity if wer == 'f' else peak_stage_entity }}"
+              message: "{{ f_txt if wer == 'f' else k_txt }}"
+      # ---------- Zurück auf „Automatisch“: vorher 20 W, damit der Wert beim nächsten Umstellen harmlos ist ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'weg' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ sco == 'manual' and zahl is number }}"
+            then:
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: !input feed_target_entity
+                data:
+                  value: 20
+              - wait_template: "{{ (states(feed_target_entity) | float(999999) - 20) | abs <= 15 }}"
+                timeout: "00:00:30"
+                continue_on_timeout: true
+          - action: select.select_option
+            continue_on_error: true
+            target:
+              entity_id: !input optimisation_entity
+            data:
+              option: auto
+          - wait_template: "{{ is_state(optimisation_entity, 'auto') }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ wait.completed }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ dict(neu, w=0, s='', r=0) | to_json }}"
+              - action: logbook.log
+                data:
+                  name: "{{ 'Akku Einspeisen' if m_w > 0 else 'Akku Lastspitzen' }}"
+                  entity_id: "{{ feed_stage_entity if m_w > 0 else peak_stage_entity }}"
+                  message: "beendet, Eigenverbrauch wieder automatisch"
+            else:
+              # klappt es 10 Minuten lang nicht, einmal melden (versucht wird es jede Minute weiter)
+              - if:
+                  - condition: template
+                    value_template: "{{ m_r > 1 and jetzt - m_r >= 600 }}"
+                then:
+                  - variables:
+                      title: Akku-Steuerung – Achtung
+                      message: >-
+                        Die Eigenverbrauchs-Optimierung lässt sich nicht auf „Automatisch“ stellen (Zielwert {{ m_w }} W). Bitte am
+                        Wechselrichter prüfen.
+                  - choose: []
+                    default: !input notify_actions
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ dict(neu, r=1) | to_json }}"

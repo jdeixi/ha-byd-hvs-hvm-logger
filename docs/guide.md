@@ -276,6 +276,9 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
      start value in the card – right after creating the helper it is 5 %)
    - `fronius_akku_zeitplan_en.yaml` – schedule: charge & hold at fixed times (needs charge & hold; enter the backup reserve as
      there, then set the times in the card)
+   - `fronius_akku_lastspitzen_en.yaml` – peak loads: shows the highest quarter-hour of the month and limits grid charging (enter the
+     grid import meter, the grid power and the power helper of the battery control)
+   - `fronius_akku_netzziel_en.yaml` – cap peaks and feed-in (needs fronius_modbus with web access)
 3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
    charge power …; for charge & hold the number **"Backup reserve"** and – recommended – the same
    storage control mode). The rest matches the helpers.
@@ -292,7 +295,7 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Set the charge brake, gentle grid charging, the calibration aid, the discharge brake, the follow-down reserve and the schedule to "Observe" first** and check the logbook for a few days to see
+5. **Set the charge brake, gentle grid charging, the calibration aid, the discharge brake, the follow-down reserve, the schedule, peak loads and feed-in to "Observe" first** and check the logbook for a few days to see
    what they would do. Only then switch to "Active".
 6. **Test charge & hold before you rely on it** – the three tests are in the Fronius guide (hold without charging,
    charge and hold, power outage). It requires **backup power** configured on the inverter and fronius_modbus **with
@@ -731,6 +734,30 @@ forecast it calculates as before with the current power.
 - Needs fronius_modbus with web access, but no automation. After the first change, check at the meter that power is really fed in,
   and do not change it while charging from the grid ([details](../fronius-gen24/README.en.md#self-consumption-your-own-target-at-the-grid-meter)).
 
+**Peak loads** – if your grid operator charges for the highest quarter-hour of the month
+
+<img src="bilder/en/31-peak-loads.png" width="420" alt="Peak loads">
+
+1. At the top is the **highest quarter-hour** of this month, below it one bar per month. It always counts, even at "Off".
+2. **Limit grid charging:** when the battery charges from the grid, house and battery together stay below the **limit**. Charging then
+   takes longer.
+3. **Cap peaks:** before the battery runs empty, a little power comes steadily from the grid. That way the battery keeps some charge
+   for large loads. The emptier the battery, the more grid import; set the stages and months below.
+4. Start with the stage **Observe**, check the logbook after a few days, then **Active**. Without a capacity charge, capping brings
+   nothing; it costs a little more electricity.
+
+**Feed-in** – from the battery to the grid at fixed times
+
+<img src="bilder/en/32-feed-in.png" width="420" alt="Feed-in">
+
+1. Choose **start** and **end**, then the **power** and the **state of charge** at which it stops.
+2. Tap the **months** in which it should feed in (default May to August).
+3. First **Observe**, then **Active**. With a fixed feed-in tariff this earns nothing.
+
+> Both parts pause while charge & hold or another automation is running. If Home Assistant fails, the set value stays in the inverter;
+> "Automatic" under "Self-consumption" takes it back. Feed-in and absorbing a peak have not run on a real system yet
+> ([details](../fronius-gen24/README.en.md#what-the-blueprints-do)).
+
 **Full charge**
 
 - Stages **Off / Remind / Active**. The line below: "last full 5 days ago (11/24) · due from 12/08".
@@ -811,6 +838,8 @@ forecast it calculates as before with the current power.
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |
 | Schedule: "waiting – is the … automation running …?" | Does the automation from `fronius_akku_zeitplan_en.yaml` exist and is it switched on? Is the backup reserve entered there and readable right now (fronius_modbus with web access)? |
+| "Peak loads" or "Feed-in" part is missing | It appears as soon as `input_select.akku_lastspitzen` or `input_select.akku_einspeisen` exists. Copy the helper file again and restart Home Assistant. |
+| Peak loads: no bars | Does the automation from `fronius_akku_lastspitzen_en.yaml` exist and is it switched on? The first value comes after the first full quarter-hour. |
 | "Self-consumption" part is missing | It appears with `compact: true` or `self_consumption: true` if fronius_modbus with web access has the select "Self-consumption optimisation". |
 | Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card. |
 | Follow-down reserve does not hold at the start value | Check the start value in the card (5 % after creating the helper). Stage "Active"? Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". Check the logbook "Akku Reserve nachführen". |

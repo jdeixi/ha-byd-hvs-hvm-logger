@@ -4,7 +4,8 @@
 # fronius_akku_ladesperre.yaml (Ladesperre beim Halten, für „Modul nachrüsten“),
 # fronius_akku_vollladen.yaml (Vollladen-Wächter), fronius_akku_entlade_bremse.yaml (Entlade-Bremse) und
 # fronius_akku_netzladen_sanft.yaml (Sanftes Netzladen), akku_reserve_nachfuehren.yaml (Reserve nachführen) sowie
-# fronius_akku_zeitplan.yaml (Zeitplan)
+# fronius_akku_zeitplan.yaml (Zeitplan), fronius_akku_lastspitzen.yaml (Lastspitzen) und fronius_akku_netzziel.yaml
+# (Spitzen kappen und Einspeisen)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
 # Einbau als Paket:
@@ -77,6 +78,25 @@ input_select:
   akku_zeitplan:
     name: Akku Zeitplan
     icon: mdi:calendar-clock
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Lastspitzen (fronius_akku_lastspitzen.yaml, fronius_akku_netzziel.yaml): Aus / Nur beobachten / Aktiv – begrenzt das
+  # Laden aus dem Netz und kappt Spitzen; die Monatsspitze wird auch bei „Aus“ gezählt
+  akku_lastspitzen:
+    name: Akku Lastspitzen
+    icon: mdi:chart-bar
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Einspeisen (fronius_akku_netzziel.yaml): Aus / Nur beobachten / Aktiv – speist zu einer festen Zeit aus dem Akku ein
+  akku_einspeisen:
+    name: Akku Einspeisen
+    icon: mdi:transmission-tower-export
     options:
       - Aus
       - Nur beobachten
@@ -295,6 +315,36 @@ input_text:
     name: Akku Zeitplan Merker
     icon: mdi:note-text-outline
     max: 120
+
+  # Lastspitzen: Einstellungen (schreibt die Karte, JSON) – Obergrenze, Stufen, Monate
+  akku_lastspitzen_werte:
+    name: Akku Lastspitzen Werte
+    icon: mdi:tune-variant
+    max: 160
+
+  # Lastspitzen: höchste Viertelstunde je Monat „JJMM:kW:TTHHMM“, höchstens zwölf (schreibt die Automation)
+  akku_lastspitzen_monate:
+    name: Akku Lastspitzen Monate
+    icon: mdi:chart-bar
+    max: 255
+
+  # Lastspitzen: Zählerstand der laufenden Viertelstunde, gesetzte Leistung (JSON, schreibt die Automation)
+  akku_lastspitzen_merker:
+    name: Akku Lastspitzen Merker
+    icon: mdi:note-text-outline
+    max: 100
+
+  # Einspeisen: Einstellungen (schreibt die Karte, JSON) – Zeitfenster, Leistung, Ladestand, Monate
+  akku_einspeisen_werte:
+    name: Akku Einspeisen Werte
+    icon: mdi:tune-variant
+    max: 160
+
+  # Spitzen kappen und Einspeisen: gesetzter Zielwert, Stufe (JSON, schreibt die Automation)
+  akku_netzziel_merker:
+    name: Akku Netzziel Merker
+    icon: mdi:note-text-outline
+    max: 160
 
 input_boolean:
   # Entlade-Bremse: an, solange sie die Notstromreserve angehoben hat

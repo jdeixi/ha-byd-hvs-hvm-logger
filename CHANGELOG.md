@@ -1,5 +1,23 @@
 # Änderungen
 
+## Lastspitzen und Einspeisen in der Akku-Steuerung · Akku-Steuerung 0.17.3 · Paket 1.21.0
+- **Neu: Lastspitzen** (Blueprint `fronius_akku_lastspitzen.yaml`): Die Karte zeigt die höchste Viertelstunde Netzbezug der letzten
+  zwölf Monate. Auf Wunsch bleibt das Laden aus dem Netz unter einer Obergrenze für Haus und Akku zusammen.
+- **Neu: Spitzen kappen** (Blueprint `fronius_akku_netzziel.yaml`): Bei fast leerem Akku kommt gleichmäßig wenig Strom aus dem Netz,
+  damit der Akku große Verbraucher abfängt. Das lohnt sich nur mit einem Leistungspreis.
+- **Neu: Einspeisen** (derselbe Blueprint): speist zu festen Zeiten aus dem Akku ein, bis zu einem eingestellten Ladestand, nur in
+  den gewählten Monaten und auf Wunsch nur, wenn am nächsten Tag genug Sonne kommt.
+- **Das Fenster „Automatiken“ springt nicht mehr:** In Safari und in der Home-Assistant-App rutschte die Ansicht ganz unten bei jeder
+  Aktualisierung nach oben. Und am Ende des Fensters scrollt die Seite dahinter nicht mehr mit.
+- Geprüft: 35 Abläufe in der Simulation (`dev/akku-steuerung/test_lastspitzen.py`), deutsch und englisch. Der Netzbezug beim Kappen lief
+  15 Minuten an einem GEN24 10.0. **Einspeisen, das Abfangen einer Spitze und das Begrenzen des Netzladens liefen noch an keiner
+  echten Anlage** – zuerst auf „Nur beobachten“ stellen.
+- **Zeitplan (neu in 1.20.0) getestet:** Er lief 45 Minuten an einem GEN24 10.0, lud den Akku bis zum Ziel, hielt ihn und stellte
+  danach alles zurück.
+- **Mehrere Türme:** Ein Nutzer meldet, dass eine HVM 27,6 kWh mit 2 Türmen richtig angezeigt wird.
+- **Beim Aktualisieren:** Wer die neuen Teile möchte, kopiert `fronius-gen24/akku_steuerung_helfer.yaml` neu (sieben neue Helfer),
+  startet Home Assistant neu und importiert die beiden Blueprints.
+
 ## Zeitplan und Eigenverbrauch in der Akku-Steuerung · Akku-Steuerung 0.16.0 · PV-Auswertung 0.7.2 · Akku-Zellen 0.24.1 · Paket 1.20.0
 - **Neu: Zeitplan** (Blueprint `fronius_akku_zeitplan.yaml`, Abschnitt in der Akku-Steuerungs-Karte). Er startet Laden & Halten
   zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden: laden und halten oder nur halten, mehrere Zeiten, je Wochentag.

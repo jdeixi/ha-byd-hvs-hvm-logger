@@ -21,7 +21,7 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   Home Assistant – in the browser, with a preview and undo
 - optional for **Fronius GEN24**: battery control (charge from the grid with target and end time), charge & hold (e.g.
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
-  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid), follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid) and schedule (charge & hold at fixed times)
+  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid), follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid), schedule (charge & hold at fixed times), peak loads (show and lower the highest quarter-hour of the month) and feed-in (from the battery at fixed times)
 - plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
 - a **new view** with everything in one card (statistics, heatmap, solar forecast, battery) and a **New | Classic** switch
 
@@ -89,7 +89,7 @@ other modules get balanced down to it.
 | Data import | card `daten-import-card` (for the BYD-Logger also as a script: `importer/byd_log_import.py`) | BYD-Logger day logs and Solar.web exports → long-term statistics and daily archive (step 6) |
 | Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*_en.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging, schedule (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren_en.yaml`, any inverter with its minimum state of charge as a number) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*_en.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging, schedule, peak loads, feed-in (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren_en.yaml`, any inverter with its minimum state of charge as a number) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook; the new view is described in the [guide](docs/guide.md#everything-in-one-view-new--classic) |
 
 Guides and blueprints are in English and German: the English blueprints end in `_en.yaml` and work exactly like the German
@@ -532,11 +532,20 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   at the bottom. Section "Follow-down reserve" in the battery control card. Test with "observe only" first.
 - **Schedule** (blueprint `fronius_akku_zeitplan_en.yaml`, optional, needs charge & hold): starts charge & hold at fixed times,
   e.g. every night in the cheap hours – charge and hold or hold only, per weekday. You set the times in the battery control card.
-  Tested in the simulation, not on a real system yet. Test with "observe only" first.
+  Tested in the simulation and once for 45 minutes on a GEN24 (charge, then hold). Test with "observe only" first.
 
   <img src="docs/bilder/en/29-schedule.png" width="420" alt="Schedule in the battery control card">
 - **Self-consumption** (card only, from 0.16.0): permanently keep 0 to 200 W of feed-in at the grid meter instead of 0 W – for
   systems with a second storage unit that is regulating too. Tested on one GEN24, but not with a second storage unit.
+- **Peak loads** (blueprints `fronius_akku_lastspitzen_en.yaml` and `fronius_akku_netzziel_en.yaml`, optional): shows the highest
+  quarter-hour of grid import per month, keeps a limit when charging from the grid and can cap peaks – when the battery is almost
+  empty, a little power then comes steadily from the grid so that the battery absorbs large loads. Only useful if your grid operator
+  charges for the highest quarter-hour.
+
+  <img src="docs/bilder/en/31-peak-loads.png" width="420" alt="Peak loads in the battery control card">
+- **Feed-in** (blueprint `fronius_akku_netzziel_en.yaml`, optional): feeds in from the battery at fixed times, down to a set state of
+  charge. Tested in the simulation, not on a real system yet; the grid draw of the capping ran for 15 minutes on a GEN24. Test with
+  "observe only" first.
 
 ## 8a. BMS event log into a database (optional)
 
@@ -615,8 +624,8 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
 ## Limits / tested
 
 - Tested on an HVS 12.8 kWh (1 tower, 5 modules) with byd_hvs 0.5.x and Home Assistant 2026.11.
-- HVM and 2–3 towers: tested with re-created states of the integration (test page), not yet on a real system. Feedback
-  welcome.
+- HVM and 2–3 towers: tested with re-created states of the integration (test page). One user reports that an HVM 27.6 kWh with
+  2 towers is displayed correctly; 3 towers have not run on a real system yet. Feedback welcome.
 - Data import: recalculated with real data of one system (10 months of BYD-Logger, 3 years of Solar.web); writing, second run
   and undo in a test Home Assistant with artificial data. Several towers, several inverters and English Solar.web exports only
   with artificial data – feedback welcome.
@@ -624,10 +633,10 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
   database, not with real ones.
 - Fronius part: developed on a Symo GEN24 10.0 Plus with fronius_modbus; that inverter does not accept discharging to
   the grid (setting in the inverter/installer). The blueprints for battery control, charge & hold, the
-  calibration aid and the schedule can be run without an inverter: `dev/akku-steuerung/test_blueprint.py`,
-  `test_laden_halten.py`, `test_kalibrierhilfe.py` and `test_zeitplan.py` (Python 3 with jinja2 and pyyaml) play through their
+  calibration aid, the schedule, peak loads and feed-in can be run without an inverter: `dev/akku-steuerung/test_blueprint.py`,
+  `test_laden_halten.py`, `test_kalibrierhilfe.py`, `test_zeitplan.py` and `test_lastspitzen.py` (Python 3 with jinja2 and pyyaml) play through their
   sequences, including Modbus outages.
-- English blueprints: checked automatically against the German ones and, for battery control, charge & hold and the schedule, in
+- English blueprints: checked automatically against the German ones and, for battery control, charge & hold, the schedule and peak loads, in
   the simulation; not yet tested in a running Home Assistant. Feedback welcome.
 - New view: in use on one system (HVS, 1 tower); HVM with 3 towers, other languages and the 12-hour clock tested with the
   simulation.

@@ -1,8 +1,8 @@
-# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Reserve nachführen und Zeitplan
+# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen
 
 *English: [README.en.md](README.en.md)*
 
-Zehn Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
+Zwölf Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
 Sie passen zur Karte `custom:akku-steuerung-card`.
 
 | Teil | Datei | wofür |
@@ -17,7 +17,9 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
 | Entlade-Bremse | `blueprints/automation/fronius_akku_entlade_bremse.yaml` | Schutz einer schwachen Zelle: hebt am Entladeende die Notstromreserve an, wenn die tiefste Zelle unter die Schwelle fällt |
 | Reserve nachführen | `blueprints/automation/akku_reserve_nachfuehren.yaml` | Winter: hält unter einem Startwert eine Reserve und senkt sie mit der Selbstentladung, damit der Wechselrichter nicht aus dem Netz nachlädt; auch für andere Wechselrichter; **ungetestet** |
-| Zeitplan | `blueprints/automation/fronius_akku_zeitplan.yaml` | startet Laden & Halten zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden; Zeiten in der Karte einstellbar; **noch an keiner echten Anlage gelaufen** |
+| Zeitplan | `blueprints/automation/fronius_akku_zeitplan.yaml` | startet Laden & Halten zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden; Zeiten in der Karte einstellbar; einmal an einem GEN24 getestet |
+| Lastspitzen | `blueprints/automation/fronius_akku_lastspitzen.yaml` | zeigt die höchste Viertelstunde Netzbezug je Monat und begrenzt auf Wunsch das Laden aus dem Netz; **das Begrenzen lief noch an keiner echten Anlage** |
+| Spitzen kappen und Einspeisen | `blueprints/automation/fronius_akku_netzziel.yaml` | holt bei fast leerem Akku gleichmäßig Strom aus dem Netz, damit der Akku Vorrat für große Verbraucher behält; speist im Sommer zu festen Zeiten aus dem Akku ein; **nur der Netzbezug ist kurz an einem GEN24 getestet** |
 
 ## Was die Blueprints tun
 
@@ -360,8 +362,58 @@ eingestellten Uhrzeit und beendet es am Ende des Zeitfensters. Sie schreibt nie 
 - Keinen Zeitplan im Wechselrichter (Zeitabhängige Batteriesteuerung) gleichzeitig benutzen; er stört laut Wiki von
   fronius_modbus die Steuerung über Modbus.
 
-Stand: 31 Abläufe in der Simulation (`dev/akku-steuerung/test_zeitplan.py`) und von Home Assistant auf Gültigkeit geprüft,
-aber noch an keiner echten Anlage gelaufen. Die erste Nacht bitte kontrollieren.
+Stand: 31 Abläufe in der Simulation (`dev/akku-steuerung/test_zeitplan.py`). Auf „Aktiv“ einmal an einem GEN24 10.0 getestet
+(04.12.2026, 18:00–18:45): Der Akku lud mit 2.500 W von 24 auf 29 %, hielt diesen Stand bis zum Ende, danach standen
+Notstromreserve und Ziel wieder wie vorher. Eine ganze Nacht, „nur halten“ und mehrere Zeiten liefen dort noch nicht. Die erste
+Nacht bitte kontrollieren.
+
+**Lastspitzen (höchste Viertelstunde im Monat)**
+
+<img src="../docs/bilder/de/31-lastspitzen.png" width="420" alt="Lastspitzen in der Akku-Steuerungs-Karte">
+
+Manche Netzbetreiber verrechnen die höchste Viertelstunde des Monats (Leistungspreis); in Österreich soll das je nach
+Netzbetreiber ab 2027, spätestens 2028 kommen. Dafür gibt es drei Teile, jeder für sich nutzbar:
+
+- **Monatsspitze:** Die Karte zeigt die höchste Viertelstunde Netzbezug der letzten zwölf Monate. Gezählt wird aus dem
+  Bezugszähler, auch bei Stufe „Aus“. Fällt Home Assistant oder der Zähler aus, fehlt diese Viertelstunde.
+- **Netzladen begrenzen:** Solange die Akku-Steuerung aus dem Netz lädt, bleiben Haus und Akku zusammen unter der
+  **Obergrenze** aus der Karte (Standard 2 kW). Läuft im Haus viel, lädt der Akku langsamer. Das Laden dauert dadurch länger
+  und kann an der Höchstdauer enden, bevor das Ziel erreicht ist. Was das Haus allein braucht, lässt sich nicht begrenzen; auch
+  nicht, was der Wechselrichter von selbst nachlädt (z. B. unter der Notstromreserve).
+- **Spitzen kappen** (Automation aus `fronius_akku_netzziel.yaml`): Ohne diesen Teil versorgt der Akku das Haus, bis er leer
+  ist, und jeder große Verbraucher danach läuft voll aus dem Netz. Mit ihm kommen schon vorher einige hundert Watt gleichmäßig
+  aus dem Netz, und der Akku behält Vorrat für die Spitzen. Drei Stufen, je leerer der Akku, desto mehr Netzbezug (Standard:
+  unter 24 % 500 W, unter 15 % 1.200 W, unter 10 % 1.900 W), nur in den gewählten Monaten.
+
+Gut zu wissen beim Kappen: Der Wechselrichter holt den eingestellten Netzbezug auch, wenn die Sonne scheint, und lädt damit den
+Akku. Das kostet etwas mehr Strom. Es lohnt sich nur, wenn dein Netzbetreiber die höchste Viertelstunde verrechnet – vorher
+nachrechnen.
+
+**Einspeisen**
+
+<img src="../docs/bilder/de/32-einspeisen.png" width="420" alt="Einspeisen in der Akku-Steuerungs-Karte">
+
+Speist in einem Zeitfenster mit fester Leistung aus dem Akku ins Netz ein, bis er den eingestellten Ladestand hat – gedacht für
+Sommerabende, wenn der Akku am nächsten Tag sicher wieder voll wird. Beginn, Ende, Leistung, Ladestand und Monate stellst du in
+der Karte ein; in der Automation lässt sich eine Sonnen-Vorhersage eintragen, dann speist sie nur ein, wenn morgen genug Sonne
+kommt. Bei einem festen Einspeisetarif bringt das kein Geld, nur mit Preisen, die am Abend höher sind.
+
+**Für Spitzen kappen und Einspeisen gilt:**
+
+- Beide stellen die Eigenverbrauchs-Optimierung des Wechselrichters auf einen festen Wert am Netzanschluss. Einspeisen hat
+  Vorrang. Am Ende steht sie wieder auf „Automatisch“.
+- Sie setzen aus, solange Laden & Halten läuft, der Akku-Modus nicht „Automatik“ ist, eine andere Automatik den Steuermodus
+  benutzt oder du unter „Eigenverbrauch“ selbst einen Zielwert eingestellt hast.
+- Stellst du während des Kappens oder Einspeisens den Eigenverbrauch von Hand um, pausieren sie nach drei Minuten. Weiter geht es,
+  wenn du die Stufe neu einschaltest.
+- **Fällt Home Assistant aus, bleibt der Wert im Wechselrichter stehen.** Beim Kappen lädt der Akku dann weiter aus dem Netz, im
+  schlimmsten Fall bis er voll ist; beim Einspeisen entlädt er sich bis zur Notstromreserve. Die Rückfall-Option der
+  Fronius-Integration hilft hier nicht. Zurück geht es in der Karte unter „Eigenverbrauch“ mit „Automatisch“.
+- Bevor du die Automation abschaltest oder löschst: beide Stufen auf „Aus“ stellen und eine Minute warten.
+
+Stand: 35 Abläufe in der Simulation (`dev/akku-steuerung/test_lastspitzen.py`). An einem GEN24 10.0 kurz getestet (04.12.2026,
+15 Minuten mit 1.000 W Netzbezug): Der Bezug hielt sich bei 1.003 bis 1.015 W, der Überschuss lud den Akku. **Noch nicht an einer
+echten Anlage getestet:** ob der Akku eine Spitze wirklich abfängt, das Einspeisen und das Begrenzen des Netzladens.
 
 ## Voraussetzungen
 
@@ -381,6 +433,9 @@ aber noch an keiner echten Anlage gelaufen. Die erste Nacht bitte kontrollieren.
   Integration); nur dann gibt es die Zahl „Notstromreserve“ (Web-API `HYB_BACKUP_RESERVED`). Nicht verwechseln mit
   „Modbus Speicherreserve“ und „SoC-Minimum“.
 - Für den Zeitplan: Akku-Steuerung und Laden & Halten eingerichtet und einmal von Hand getestet.
+- Für Lastspitzen ein Zähler für den Netzbezug (kWh oder Wh) und die aktuelle Netzleistung, z. B. vom Fronius Smart Meter.
+- Für Spitzen kappen und Einspeisen fronius_modbus **mit Web-Zugang** (Auswahl „Eigenverbrauchs-Optimierung“ und Zahl
+  „Ziel-Einspeisung“).
 - Home Assistant ab 2024.10.
 
 Tipp, unabhängig von den Blueprints: Für die Akku-Energie im Tagesarchiv (Kapazität, „Nutzbare Kapazität“) sind die
@@ -423,8 +478,12 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    (der Helfer steht nach dem Anlegen auf 5 %).
    Der Zeitplan ist optional und braucht Laden & Halten: Automation aus `fronius_akku_zeitplan.yaml`, Pflicht ist dort nur
    die Zahl „Notstromreserve“ (dieselbe wie bei Laden & Halten). Die Zeiten danach in der Karte einstellen.
-4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen und Zeitplan zuerst auf „Nur
-   beobachten“** stellen (siehe Sicherheit).
+   Lastspitzen ist optional: Automation aus `fronius_akku_lastspitzen.yaml`; Pflicht sind der Zähler für den Netzbezug, die
+   Netzleistung, „Speicher-Steuermodus“ und „Netz-Ladeleistung“, dazu den **Leistungs-Helfer der Akku-Steuerung** eintragen.
+   Spitzen kappen und Einspeisen sind optional: eine gemeinsame Automation aus `fronius_akku_netzziel.yaml`; Pflicht sind
+   „Eigenverbrauchs-Optimierung“, „Ziel-Einspeisung“ und „Speicher-Steuermodus“. Alles Weitere stellst du in der Karte ein.
+4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen
+   zuerst auf „Nur beobachten“** stellen (siehe Sicherheit).
 5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein):
    ```yaml
    type: custom:akku-steuerung-card
@@ -441,7 +500,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
                                # { calibration: false } bzw. { discharge: false } blendet sie aus)
    # Reserve nachführen erscheint, sobald sein Helfer existiert (reserve_follow: false blendet es aus,
    # reserve_follow: { reserve: number.… } setzt die Reserve-Entität, sonst wird die Notstromreserve gesucht)
-   # Zeitplan erscheint ebenso (schedule: false blendet ihn aus)
+   # Zeitplan, Lastspitzen und Einspeisen erscheinen ebenso (schedule: false, peaks: false bzw. feed_in: false blendet sie aus)
    # self_consumption: true    # Teil „Eigenverbrauch“ (ab 0.16.0, mit compact Standard); false = aus
    modes: [Automatik, Laden aus Netz]   # „Entladen“ ausblenden, falls der Wechselrichter es nicht annimmt
    compact: true               # kurz: Kopf + je Automatik ein Chip; ein Chip öffnet das Fenster „Automatiken“ (ab 0.14.0)
@@ -466,8 +525,11 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    - **Eigenverbrauch** (ab 0.16.0) erscheint mit `compact: true`, wenn fronius_modbus die Auswahl „Eigenverbrauchs-Optimierung“
      hat; `self_consumption: true` zeigt ihn auch ohne `compact`, `false` blendet ihn aus, `self_consumption: { mode, target }`
      setzt andere Entitäten. Siehe [Eigenverbrauch](#eigenverbrauch-eigener-zielwert-am-einspeisezähler).
+   - **Lastspitzen** und **Einspeisen** (ab 0.17.0) erscheinen, sobald `input_select.akku_lastspitzen` bzw.
+     `input_select.akku_einspeisen` existiert; `peaks: false` und `feed_in: false` blenden sie aus,
+     `peaks: { mode, values, months, memo }` und `feed_in: { mode, values, memo }` setzen andere Helfer.
    - **Kompaktansicht** (`compact: true`, ab 0.14.0): oben Ladestand, Status und Modus-Knöpfe, darunter je Automatik
-     (Laden & Halten, Zeitplan, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse) ein
+     (Laden & Halten, Zeitplan, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Lastspitzen, Einspeisen) ein
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen
      an dieser Stelle. Die Regler für Leistung, Ziel und Höchstdauer erscheinen erst nach „Laden aus Netz“. Am Handy
      füllt das Fenster den Bildschirm; das ✕ bleibt beim Scrollen oben und unter der Statusleiste (ab 0.14.1).
@@ -615,8 +677,8 @@ Dafür gibt es ab Karte 0.16.0 den Teil „Eigenverbrauch“ – ohne Blueprint 
 - **Automatisch:** Der Wechselrichter regelt selbst auf 0 W.
 - **Eigener Zielwert:** 0 bis 200 W Einspeisung wählen → „Umstellen“. Nachts kommen diese Watt aus dem Akku; 20 W sind
   höchstens 0,5 kWh am Tag. Ohne zweiten Speicher bringt das meist nichts.
-- Netzbezug als Ziel (negativer Wert) bietet die Karte nicht an: Der Akku könnte damit ohne Ende aus dem Netz laden. Steht im
-  Wechselrichter schon so ein Wert, warnt sie.
+- Netzbezug als Ziel (negativer Wert) bietet dieser Teil nicht an: Der Akku könnte damit ohne Ende aus dem Netz laden. Steht im
+  Wechselrichter schon so ein Wert, warnt die Karte. Nur „Spitzen kappen“ setzt ihn, und das überwacht die Automation.
 - Der Wert bleibt im Wechselrichter stehen, auch wenn Home Assistant nicht läuft. Zurück geht es mit „Automatisch“.
 
 Voraussetzung: fronius_modbus **mit Web-Zugang** und der Auswahl „Eigenverbrauchs-Optimierung“. Beim Umstellen gilt zuerst der
@@ -667,7 +729,8 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
 - Voraussetzung: Die Fronius-Integration ist für denselben Wechselrichter eingerichtet, und die Steuerung über Modbus ist am
   Wechselrichter erlaubt.
 - Der Schutz kann erst bis zu 20 Minuten nach Ladebeginn scharf sein.
-- Nicht betroffen ist die Notstromreserve. Laden & Halten und die Entlade-Bremse halten den Akku also weiter.
+- Nicht betroffen ist die Notstromreserve. Laden & Halten und die Entlade-Bremse halten den Akku also weiter. Auch der Zielwert
+  von Spitzen kappen und Einspeisen bleibt stehen.
 - Er greift nur, wenn Home Assistant oder die Fronius-Integration ausfällt. Hängt nur fronius_modbus oder die Automation, hält
   die Integration die Grenze weiter aufrecht.
 - Läuft Home Assistant wieder, setzt die Akku-Steuerung ein nicht beendetes „Laden aus Netz“ fort, bis Ziel oder Höchstdauer
@@ -719,6 +782,10 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
 - **Zeitplan testen:** zuerst ein paar Nächte „Nur beobachten“ und das Logbuch („Akku Zeitplan“) ansehen. Für „Aktiv“ abends
   eine Zeit anlegen, die in wenigen Minuten beginnt, 30 Minuten dauert und 5 % über dem Ladestand liegt: Laden & Halten muss von
   selbst starten und enden, danach stehen Ziel und Notstromreserve wieder wie vorher, der Steuermodus auf `auto`.
+- **Spitzen kappen und Einspeisen testen:** zuerst ein paar Tage „Nur beobachten“ und das Logbuch („Akku Lastspitzen“, „Akku
+  Einspeisen“) ansehen. Für „Aktiv“ beim Einspeisen ein Zeitfenster anlegen, das in wenigen Minuten beginnt, mit kleiner
+  Leistung und einem Ladestand knapp unter dem aktuellen: Am Zähler muss die Einspeisung stehen, am Ende der Eigenverbrauch
+  wieder auf „Automatisch“. Beim Kappen den Netzbezug am Zähler ansehen, sobald der Akku unter die erste Stufe fällt.
 - **Vollladen-Wächter testen:** zuerst ein paar Wochen „Nur erinnern“. Für einen Probelauf von „Aktiv“: den Helfer
   „Akku zuletzt voll“ auf ein Datum vor mehr als 14 Tagen stellen und die Prüfzeit der Automation auf in 5 Minuten;
   dann prüfen, dass „Laden aus Netz“ mit Ziel 100 % startet, und mit „Automatik“ abbrechen – Ziel, Leistung und Dauer
@@ -732,8 +799,8 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   3. „Beenden“: Steuermodus wieder `auto`, Notstromreserve und Ziel-Ladestand wieder auf den alten Werten, der Akku
      lädt wieder.
 - Die **Sperre** der Akku-Steuerung (erlaubte Benutzer-IDs) gilt nicht für den Schalter „Akku Laden & Halten“, den
-  Zeitplan und den Eigenverbrauch: Wer sie schalten darf, kann über die ersten beiden auch „Laden aus Netz“ auslösen. In der Karte
-  bedienen sie nur Admins (`admin_only`).
+  Zeitplan, den Eigenverbrauch, Lastspitzen und Einspeisen: Wer sie schalten darf, kann den Akku auch aus dem Netz laden oder
+  ins Netz entladen. In der Karte bedienen sie nur Admins (`admin_only`).
 - Nach einem Stromausfall, den Home Assistant nicht mitbekommen hat (z. B. weil es selbst aus war), läuft das Halten
   bis „Halten bis“ weiter; der Wechselrichter kann dann bis zur Reserve aus dem Netz nachladen.
 - Wie schnell der Wechselrichter von sich aus nachlädt, wenn der Ladestand unter die Notstromreserve fällt, steht

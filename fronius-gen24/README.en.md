@@ -1,8 +1,8 @@
-# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, calibration aid, discharge brake, gentle grid charging, follow-down reserve and schedule
+# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, calibration aid, discharge brake, gentle grid charging, follow-down reserve, schedule, peak loads and feed-in
 
 *Deutsch: [README.md](README.md)*
 
-Ten automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
+Twelve automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
 They go with the card `custom:akku-steuerung-card`.
 
 | Part | File | What for |
@@ -17,7 +17,9 @@ They go with the card `custom:akku-steuerung-card`.
 | Charge brake · calibration aid | `blueprints/automation/fronius_akku_kalibrierhilfe_en.yaml` | favours the SOC fine calibration of the BMS: limits discharging at night when the state of charge is low |
 | Discharge brake | `blueprints/automation/fronius_akku_entlade_bremse_en.yaml` | protects a weak cell: raises the backup reserve at the end of discharging when the lowest cell drops below the threshold |
 | Follow-down reserve | `blueprints/automation/akku_reserve_nachfuehren_en.yaml` | winter: holds a reserve below a start value and lowers it with the self-discharge so the inverter does not recharge from the grid; also for other inverters; **untested** |
-| Schedule | `blueprints/automation/fronius_akku_zeitplan_en.yaml` | starts charge & hold at fixed times, e.g. every night in the cheap hours; the times are set in the card; **has not run on a real system yet** |
+| Schedule | `blueprints/automation/fronius_akku_zeitplan_en.yaml` | starts charge & hold at fixed times, e.g. every night in the cheap hours; the times are set in the card; tested once on a GEN24 |
+| Peak loads | `blueprints/automation/fronius_akku_lastspitzen_en.yaml` | shows the highest quarter-hour of grid import per month and, if you want, limits charging from the grid; **the limiting has not run on a real system yet** |
+| Cap peaks and feed-in | `blueprints/automation/fronius_akku_netzziel_en.yaml` | draws power steadily from the grid when the battery is almost empty, so that the battery keeps some charge for large loads; feeds in from the battery at fixed times in summer; **only the grid draw was tested briefly on a GEN24** |
 
 **German option values.** The automations and the card check for fixed values, so these stay German in Home Assistant.
 The card shows them in your language:
@@ -365,8 +367,58 @@ and ends it at the end of the time slot. It never writes to the inverter itself.
 - Do not use a schedule in the inverter (time-dependent battery control) at the same time; according to the fronius_modbus wiki it
   interferes with the control via Modbus.
 
-Status: 31 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`) and checked for validity by Home Assistant, but it
-has not run on a real system yet. Please check the first night.
+Status: 31 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`). Tested once as "Active" on a GEN24 10.0
+(4 December 2026, 18:00–18:45): the battery charged from 24 to 29 % with 2,500 W and held that level until the end; afterwards the
+backup reserve and the target were back to their previous values. A whole night, "hold only" and several times have not run there
+yet. Please check the first night.
+
+**Peak loads (highest quarter-hour of the month)**
+
+<img src="../docs/bilder/en/31-peak-loads.png" width="420" alt="Peak loads in the battery control card">
+
+Some grid operators charge for the highest quarter-hour of the month (capacity charge); in Austria this is planned from 2027, by 2028
+at the latest, depending on the grid operator. There are three parts for this, each usable on its own:
+
+- **Monthly peak:** the card shows the highest quarter-hour of grid import for the last twelve months. It is counted from the import
+  meter, even at stage "Off". If Home Assistant or the meter drops out, that quarter-hour is missing.
+- **Limit grid charging:** while the battery control charges from the grid, house and battery together stay below the **limit** from
+  the card (default 2 kW). If the house needs a lot, the battery charges more slowly. Charging therefore takes longer and can end at
+  the maximum duration before the target is reached. What the house needs on its own cannot be limited; neither can what the inverter
+  recharges by itself (e.g. below the backup reserve).
+- **Cap peaks** (automation from `fronius_akku_netzziel_en.yaml`): without this part, the battery supplies the house until it is
+  empty, and every large load after that runs entirely from the grid. With it, a few hundred watts already come steadily from the
+  grid earlier, and the battery keeps some charge for the peaks. Three stages: the emptier the battery, the more grid import
+  (default: below 24 % 500 W, below 15 % 1,200 W, below 10 % 1,900 W), only in the chosen months.
+
+Good to know about capping: the inverter draws the set power from the grid even when the sun is shining, and charges the battery with
+it. That costs a little more electricity. It only pays off if your grid operator charges for the highest quarter-hour – do the maths
+first.
+
+**Feed-in**
+
+<img src="../docs/bilder/en/32-feed-in.png" width="420" alt="Feed-in in the battery control card">
+
+Feeds into the grid from the battery at a fixed power during a time slot until it has reached the set state of charge – meant for
+summer evenings when the battery is sure to be full again the next day. You set start, end, power, state of charge and months in the
+card; in the automation you can enter a solar forecast, then it only feeds in if enough sun is expected tomorrow. With a fixed feed-in
+tariff this earns nothing, only with prices that are higher in the evening.
+
+**For capping peaks and for feed-in:**
+
+- Both set the inverter's self-consumption optimisation to a fixed value at the grid connection. Feed-in has priority. At the end it
+  is back on "Automatic".
+- They pause while charge & hold is running, the battery mode is not "Automatic", another automation is using the control mode or you
+  have set your own target under "Self-consumption".
+- If you change self-consumption by hand while they are capping or feeding in, they pause after three minutes. They continue when you
+  turn the stage on again.
+- **If Home Assistant fails, the value stays in the inverter.** When capping, the battery then keeps charging from the grid, in the
+  worst case until it is full; when feeding in, it discharges down to the backup reserve. The fallback option of the Fronius
+  integration does not help here. "Automatic" under "Self-consumption" in the card takes it back.
+- Before you switch off or delete the automation: set both stages to "Off" and wait one minute.
+
+Status: 35 sequences in the simulation (`dev/akku-steuerung/test_lastspitzen.py`). Tested briefly on a GEN24 10.0 (4 December 2026,
+15 minutes with 1,000 W of grid import): the import stayed at 1,003 to 1,015 W, the surplus charged the battery. **Not yet tested on a
+real system:** whether the battery really absorbs a peak, the feed-in and the limiting of grid charging.
 
 ## Requirements
 
@@ -385,6 +437,9 @@ has not run on a real system yet. Please check the first night.
   outage) and fronius_modbus **with web access** (user/password of the Fronius web interface in the integration); only then
   does the number "Backup reserve" exist (web API `HYB_BACKUP_RESERVED`). Do not confuse it with "Modbus storage reserve" and
   "SoC Minimum".
+- For peak loads a meter for the grid import (kWh or Wh) and the current grid power, e.g. from the Fronius Smart Meter.
+- For capping peaks and feed-in fronius_modbus **with web access** (select "Self-consumption optimisation" and number "Target
+  feed-in").
 - Home Assistant 2024.10 or later.
 
 Tip, independent of the blueprints: for the battery energy in the daily archive (capacity, "Usable capacity"), the energy
@@ -427,7 +482,12 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      card afterwards (the helper is at 5 % after creation).
    - **Schedule** (optional, needs charge & hold): `fronius_akku_zeitplan_en.yaml`; only the number "Backup reserve" is required
      (the same as for charge & hold). Set the times in the card afterwards.
-4. Set **charge brake, gentle grid charging, calibration aid, discharge brake, follow-down reserve and schedule to "Observe" first**
+   - **Peak loads** (optional): `fronius_akku_lastspitzen_en.yaml`; required are the grid import meter, the grid power, "Storage
+     control mode" and "Grid charge power"; also enter the **power helper of the battery control**.
+   - **Cap peaks and feed-in** (optional, one automation for both): `fronius_akku_netzziel_en.yaml`; required are "Self-consumption
+     optimisation", "Target feed-in" and "Storage control mode". Everything else is set in the card.
+4. Set **charge brake, gentle grid charging, calibration aid, discharge brake, follow-down reserve, schedule, peak loads and feed-in to
+   "Observe" first**
    (see Safety).
 5. **Card** (the resource `akku-steuerung-card.js` must be included):
    ```yaml
@@ -445,7 +505,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
                                # { calibration: false } or { discharge: false } hides them)
    # Follow-down reserve appears as soon as its helper exists (reserve_follow: false hides it,
    # reserve_follow: { reserve: number.… } sets the reserve entity, otherwise the backup reserve is searched for)
-   # The schedule appears in the same way (schedule: false hides it)
+   # Schedule, peak loads and feed-in appear in the same way (schedule: false, peaks: false or feed_in: false hides them)
    # self_consumption: true    # "Self-consumption" part (from 0.16.0, default with compact); false = off
    modes: [Automatik, Laden aus Netz]   # hides "Discharge" if the inverter does not accept it
    compact: true               # short: header + one chip per automation; a chip opens the "Automations" window
@@ -471,8 +531,12 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      optimisation"; `self_consumption: true` shows it without `compact` as well, `false` hides it,
      `self_consumption: { mode, target }` sets other entities. See
      [Self-consumption](#self-consumption-your-own-target-at-the-grid-meter).
+   - **Peak loads** and **feed-in** (from 0.17.0) appear as soon as `input_select.akku_lastspitzen` or
+     `input_select.akku_einspeisen` exists; `peaks: false` and `feed_in: false` hide them,
+     `peaks: { mode, values, months, memo }` and `feed_in: { mode, values, memo }` set other helpers.
    - **Compact view** (`compact: true`): at the top state of charge, status and mode buttons, below one chip per automation
-     (charge & hold, schedule, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake)
+     (charge & hold, schedule, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake,
+     peak loads, feed-in)
      with its stage – highlighted while it is intervening. A chip opens the "Automations" window at that part. The sliders
      for power, target and maximum duration only appear after "Charge from grid". On the phone the window fills the screen;
      the ✕ stays at the top while scrolling.
@@ -618,8 +682,8 @@ the "Self-consumption" part for this – without a blueprint and without helpers
 - **Automatic:** the inverter regulates to 0 W by itself.
 - **Own target:** choose 0 to 200 W of feed-in → "Change". At night these watts come from the battery; 20 W are at most 0.5 kWh a
   day. Without a second storage unit this usually brings nothing.
-- The card does not offer grid draw as a target (negative value): the battery could keep charging from the grid with no end. If the
-  inverter already has such a value, the card warns.
+- This part does not offer grid draw as a target (negative value): the battery could keep charging from the grid with no end. If the
+  inverter already has such a value, the card warns. Only "Cap peaks" sets one, supervised by its automation.
 - The value stays in the inverter even if Home Assistant is not running. "Automatic" takes it back.
 
 Required: fronius_modbus **with web access** and the select "Self-consumption optimisation". When you change it, the value stored in
@@ -668,7 +732,8 @@ default.
   Charge block, charge brake and calibration aid depend on the same register, but this was not measured there.
 - Requirement: the Fronius integration is set up for the same inverter, and control via Modbus is allowed on the inverter.
 - It can take up to 20 minutes after charging starts until the protection is armed.
-- The backup reserve is not affected. Charge & hold and the discharge brake keep holding the battery.
+- The backup reserve is not affected. Charge & hold and the discharge brake keep holding the battery. The target value of capping
+  peaks and feed-in stays as well.
 - It only acts if Home Assistant or the Fronius integration fails. If only fronius_modbus or the automation hangs, the
   integration keeps the limit alive.
 - Once Home Assistant is back, the battery control resumes an unfinished "Charge from grid" until the target or the maximum
@@ -717,6 +782,10 @@ default.
 - **Test the schedule:** first a few nights on "Observe" and look at the logbook ("Battery schedule"). For "Active", create a time in
   the evening that starts in a few minutes, lasts 30 minutes and is 5 % above the state of charge: charge & hold must start and end
   by itself; afterwards target and backup reserve are back at their old values and the control mode is `auto`.
+- **Test capping peaks and feed-in:** first a few days on "Observe" and look at the logbook ("Battery peak loads", "Battery feed-in").
+  For "Active" with feed-in, create a time slot that starts in a few minutes, with low power and a state of charge just below the
+  current one: the meter must show the feed-in, and at the end self-consumption must be back on "Automatic". For capping, watch the
+  grid import at the meter once the battery drops below the first stage.
 - **Test the full-charge guard:** first a few weeks on "Remind". For a trial run of "Active": set the helper "Battery last full"
   to a date more than 14 days ago and the check time of the automation to 5 minutes from now; then check that "Charge from grid"
   starts with target 100 %, and cancel with "Automatic" – target, power and duration must be back at the old values. Then set the
@@ -728,9 +797,9 @@ default.
      not charge despite the surplus PV (the surplus goes to the grid). If it does charge, the warning comes after 5 minutes – then
      the block has no effect on this inverter.
   3. "Stop": control mode `auto` again, backup reserve and target state of charge back at the old values, the battery charges again.
-- The **lock** of the battery control (allowed user IDs) does not apply to the switch "Battery charge & hold", the schedule and
-  self-consumption: anyone who may switch them can also trigger "Charge from grid" with the first two. In the card only admins can
-  operate them (`admin_only`).
+- The **lock** of the battery control (allowed user IDs) does not apply to the switch "Battery charge & hold", the schedule,
+  self-consumption, peak loads and feed-in: anyone who may switch them can also charge the battery from the grid or discharge it to
+  the grid. In the card only admins can operate them (`admin_only`).
 - After a power outage that Home Assistant did not notice (e.g. because it was off itself), holding continues until "Hold until"; the
   inverter can then recharge from the grid up to the reserve.
 - The manual does not say how quickly the inverter recharges by itself when the state of charge drops below the backup reserve (forum

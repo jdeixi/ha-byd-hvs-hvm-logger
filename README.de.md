@@ -21,7 +21,7 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   übernehmen – im Browser, mit Vorschau und Rückweg
 - optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
   einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Ladesperre für den Modul-Einbau,
-  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung), Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt) und Zeitplan (Laden & Halten zu festen Uhrzeiten)
+  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung), Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt), Zeitplan (Laden & Halten zu festen Uhrzeiten), Lastspitzen (höchste Viertelstunde im Monat anzeigen und senken) und Einspeisen (zu festen Zeiten aus dem Akku)
 - dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
 - **neue Ansicht** mit allem in einer Karte (Statistik, Heatmap, Sonnen-Vorschau, Akku) und Umschalter **Neu | Klassisch**
 
@@ -91,7 +91,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Daten-Import | Karte `daten-import-card` (für den BYD-Logger auch als Skript: `importer/byd_log_import.py`) | BYD-Logger-Tageslogs und Solar.web-Exporte → Langzeitstatistik und Tagesarchiv (Schritt 6) |
 | Tagesarchiv | Begleit-Integration ab 0.4.0 oder `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Zeitplan (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Zeitplan, Lastspitzen, Einspeisen (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau; neue Ansicht mit Umschalter Neu / Klassisch |
 
 ## 1. Voraussetzung: Integration byd_hvs
@@ -535,11 +535,21 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   „Nur beobachten“ testen.
 - **Zeitplan** (Blueprint `fronius_akku_zeitplan.yaml`, optional, braucht Laden & Halten): startet Laden & Halten zu festen
   Uhrzeiten, z. B. jede Nacht in den günstigen Stunden – laden und halten oder nur halten, je Wochentag. Die Zeiten stellst du
-  in der Akku-Steuerungs-Karte ein. In der Simulation getestet, noch an keiner echten Anlage. Erst mit „Nur beobachten“ testen.
+  in der Akku-Steuerungs-Karte ein. In der Simulation und einmal 45 Minuten an einem GEN24 getestet (laden, dann halten). Erst mit
+  „Nur beobachten“ testen.
 
   <img src="docs/bilder/de/29-zeitplan.png" width="420" alt="Zeitplan in der Akku-Steuerungs-Karte">
 - **Eigenverbrauch** (nur Karte, ab 0.16.0): statt 0 W am Einspeisezähler dauernd 0 bis 200 W Einspeisung halten – für Anlagen
   mit einem zweiten Speicher, der ebenfalls regelt. An einem GEN24 getestet, aber nicht mit einem zweiten Speicher.
+- **Lastspitzen** (Blueprints `fronius_akku_lastspitzen.yaml` und `fronius_akku_netzziel.yaml`, optional): zeigt die höchste
+  Viertelstunde Netzbezug je Monat, hält beim Laden aus dem Netz eine Obergrenze ein und kann Spitzen kappen – bei fast leerem
+  Akku kommt dann gleichmäßig wenig Strom aus dem Netz, damit der Akku große Verbraucher abfängt. Nur sinnvoll, wenn der
+  Netzbetreiber die höchste Viertelstunde verrechnet.
+
+  <img src="docs/bilder/de/31-lastspitzen.png" width="420" alt="Lastspitzen in der Akku-Steuerungs-Karte">
+- **Einspeisen** (Blueprint `fronius_akku_netzziel.yaml`, optional): speist zu festen Zeiten aus dem Akku ein, bis zu einem
+  eingestellten Ladestand. In der Simulation getestet, noch an keiner echten Anlage; der Netzbezug beim Kappen lief 15 Minuten an
+  einem GEN24. Erst mit „Nur beobachten“ testen.
 
 ## 8a. BMS-Ereignislog in eine Datenbank (optional)
 
@@ -623,8 +633,8 @@ Nur der Daten-Import kann bisher Deutsch und Englisch; in anderen Sprachen ersch
 ## Grenzen / getestet
 
 - Getestet an einer HVS 12,8 kWh (1 Turm, 5 Module) mit byd_hvs 0.5.x und Home Assistant 2026.11.
-- HVM und 2–3 Türme: mit nachgebauten Zuständen der Integration getestet (Testseite), noch nicht an einer
-  echten Anlage. Rückmeldungen willkommen.
+- HVM und 2–3 Türme: mit nachgebauten Zuständen der Integration getestet (Testseite). Ein Nutzer meldet, dass eine HVM 27,6 kWh
+  mit 2 Türmen richtig angezeigt wird; 3 Türme liefen noch an keiner echten Anlage. Rückmeldungen willkommen.
 - Daten-Import: mit echten Daten einer Anlage nachgerechnet (10 Monate BYD-Logger, 3 Jahre Solar.web); Schreiben, zweiter
   Lauf und Rückweg in einem Test-Home-Assistant mit künstlichen Daten. Mehrere Türme, mehrere Wechselrichter und englische
   Solar.web-Exporte nur mit künstlichen Daten – Rückmeldungen willkommen.
@@ -632,10 +642,11 @@ Nur der Daten-Import kann bisher Deutsch und Englisch; in anderen Sprachen ersch
   HA-Datenbank getestet, nicht mit echten.
 - Fronius-Teil: an einem Symo GEN24 10.0 Plus mit fronius_modbus entwickelt; Entladen ins Netz nimmt der
   Wechselrichter dort nicht an (Einstellung im Wechselrichter/Installateur). Die Blueprints Akku-Steuerung,
-  Laden & Halten, Kalibrierhilfe und Zeitplan lassen sich ohne Wechselrichter durchspielen:
-  `dev/akku-steuerung/test_blueprint.py`, `test_laden_halten.py`, `test_kalibrierhilfe.py` und `test_zeitplan.py` (Python 3 mit
+  Laden & Halten, Kalibrierhilfe, Zeitplan, Lastspitzen und Einspeisen lassen sich ohne Wechselrichter durchspielen:
+  `dev/akku-steuerung/test_blueprint.py`, `test_laden_halten.py`, `test_kalibrierhilfe.py`, `test_zeitplan.py` und
+  `test_lastspitzen.py` (Python 3 mit
   jinja2 und pyyaml), auch mit Modbus-Ausfällen.
-- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung, Laden & Halten und Zeitplan dazu in der Simulation;
+- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung, Laden & Halten, Zeitplan und Lastspitzen dazu in der Simulation;
   im laufenden Home Assistant noch nicht getestet.
 - Neue Ansicht: an einer Anlage (HVS, 1 Turm) im Einsatz; HVM mit 3 Türmen, andere Sprachen und 12-Stunden-Uhr mit der
   Simulation getestet.

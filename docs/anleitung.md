@@ -283,6 +283,9 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
      Startwert danach in der Karte einstellen, nach dem Anlegen steht er auf 5 %)
    - `fronius_akku_zeitplan.yaml` – Zeitplan: Laden & Halten zu festen Uhrzeiten (braucht Laden & Halten; Notstromreserve wie
      dort eintragen, die Zeiten danach in der Karte einstellen)
+   - `fronius_akku_lastspitzen.yaml` – Lastspitzen: höchste Viertelstunde im Monat anzeigen und Netzladen begrenzen (Zähler
+     für den Netzbezug, Netzleistung und Leistungs-Helfer der Akku-Steuerung eintragen)
+   - `fronius_akku_netzziel.yaml` – Spitzen kappen und Einspeisen (braucht fronius_modbus mit Web-Zugang)
 3. Aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von fronius_modbus
    (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“** und – empfohlen –
    denselben Speicher-Steuermodus). Der Rest passt zu den Helfern.
@@ -298,7 +301,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen und Zeitplan zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
+5. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
    tun würden. Erst dann „Aktiv“.
 6. **Laden & Halten vor dem Ernstfall testen** – die drei Tests stehen in der Fronius-Anleitung (Halten ohne Laden,
    Laden und Halten, Stromausfall). Voraussetzung ist eingerichteter **Notstrom** am Wechselrichter und
@@ -706,6 +709,30 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 - Braucht fronius_modbus mit Web-Zugang, aber keine Automation. Nach dem ersten Umstellen am Zähler prüfen, dass wirklich
   eingespeist wird, und nicht umstellen, während aus dem Netz geladen wird ([Einzelheiten](../fronius-gen24/README.md#eigenverbrauch-eigener-zielwert-am-einspeisezähler)).
 
+**Lastspitzen** – wenn der Netzbetreiber die höchste Viertelstunde im Monat verrechnet
+
+<img src="bilder/de/31-lastspitzen.png" width="420" alt="Lastspitzen">
+
+1. Oben steht die **höchste Viertelstunde** dieses Monats, darunter je Monat ein Balken. Gezählt wird immer, auch bei „Aus“.
+2. **Netzladen begrenzen:** Lädt der Akku aus dem Netz, bleiben Haus und Akku zusammen unter der **Obergrenze**. Das Laden dauert
+   dann länger.
+3. **Spitzen kappen:** Wird der Akku leer, kommt vorher wenig Strom gleichmäßig aus dem Netz. So behält der Akku Vorrat für große
+   Verbraucher. Je leerer der Akku, desto mehr Netzbezug; die Stufen und Monate stellst du darunter ein.
+4. Zuerst Stufe **Beobachten**, nach ein paar Tagen im Logbuch nachsehen, dann **Aktiv**. Ohne Leistungspreis bringt das Kappen
+   nichts, es kostet etwas mehr Strom.
+
+**Einspeisen** – zu festen Zeiten aus dem Akku ins Netz
+
+<img src="bilder/de/32-einspeisen.png" width="420" alt="Einspeisen">
+
+1. **Beginn** und **Ende** wählen, dazu die **Leistung** und den **Ladestand**, bei dem Schluss ist.
+2. Die **Monate** antippen, in denen eingespeist werden soll (Standard Mai bis August).
+3. Zuerst **Beobachten**, dann **Aktiv**. Bei einem festen Einspeisetarif bringt das kein Geld.
+
+> Beide Teile setzen aus, solange Laden & Halten oder eine andere Automatik läuft. Fällt Home Assistant aus, bleibt der eingestellte
+> Wert im Wechselrichter stehen; zurück geht es unter „Eigenverbrauch“ mit „Automatisch“. Das Einspeisen und das Abfangen einer
+> Spitze liefen noch an keiner echten Anlage ([Einzelheiten](../fronius-gen24/README.md#was-die-blueprints-tun)).
+
 **Vollladen**
 
 - Stufen **Aus / Erinnern / Aktiv**. Die Zeile darunter: „zuletzt voll vor 5 Tagen (24.11.) · fällig ab 08.12.“.
@@ -785,6 +812,8 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
 | Zeitplan: „wartet – läuft die Automation …?“ | Gibt es die Automation aus `fronius_akku_zeitplan.yaml` und ist sie eingeschaltet? Ist dort die „Notstromreserve“ eingetragen und gerade lesbar (fronius_modbus mit Web-Zugang)? |
+| Teil „Lastspitzen“ oder „Einspeisen“ fehlt | Er erscheint, sobald `input_select.akku_lastspitzen` bzw. `input_select.akku_einspeisen` existiert. Die Helfer-Datei neu kopieren und Home Assistant neu starten. |
+| Lastspitzen: keine Balken | Gibt es die Automation aus `fronius_akku_lastspitzen.yaml` und ist sie eingeschaltet? Der erste Wert kommt nach der ersten vollen Viertelstunde. |
 | Teil „Eigenverbrauch“ fehlt | Er erscheint mit `compact: true` oder `self_consumption: true`, wenn fronius_modbus mit Web-Zugang die Auswahl „Eigenverbrauchs-Optimierung“ hat. |
 | Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben. |
 | Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
