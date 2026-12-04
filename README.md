@@ -16,8 +16,9 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   with a different size) – from the HA energy statistics, also for other batteries
 - **Companion integration** (separate repository, recommended): polling interval, daily archive and BMS log – data
   only with authentication
-- **Key-figure sensors, alert blueprint, daily archive** and an **importer** for the day logs of the
-  "BYD-Logger mit Ladeleistungsbegrenzung"
+- **Key-figure sensors, alert blueprint, daily archive**
+- **Data import:** bring old values from the "BYD-Logger mit Ladeleistungsbegrenzung" and from Fronius Solar.web Premium into
+  Home Assistant – in the browser, with a preview and undo
 - optional for **Fronius GEN24**: battery control (charge from the grid with target and end time), charge & hold (e.g.
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
   module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid) and follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid)
@@ -81,18 +82,18 @@ other modules get balanced down to it.
 | Part | File | Purpose |
 |---|---|---|
 | Companion integration | separate repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | polling interval, daily archive and BMS log with authentication, reading the BMS log, sensors for the early warning (step 2) |
-| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`; new view: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card` |
+| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`, `daten-import-card`; new view: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card` |
 | Sensors | `helfer/byd_akku_zellen.yaml` or `helfer/UI-Helfer.md` | spread, weakest cell, lowest and highest cell voltage |
 | Alert | `blueprints/automation/byd_akku_zellwarnung_en.yaml` | notification for a too low cell, too large spread or a BMS error |
 | Early warning | `blueprints/automation/byd_akku_fruehwarnung_en.yaml` | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
-| Log import | `importer/byd_log_import.py` | BYD-Logger day logs → long-term statistics and daily archive |
+| Data import | card `daten-import-card` (for the BYD-Logger also as a script: `importer/byd_log_import.py`) | BYD-Logger day logs and Solar.web exports → long-term statistics and daily archive (step 6) |
 | Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*_en.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren_en.yaml`, any inverter with its minimum state of charge as a number) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook; the new view is described in the [guide](docs/guide.md#everything-in-one-view-new--classic) |
 
 Guides and blueprints are in English and German: the English blueprints end in `_en.yaml` and work exactly like the German
-ones. Importer, archive script, BMS log script and the PV card docs are German only for now.
+ones. The importer script, archive script, BMS log script and the PV card docs are German only for now.
 
 ## 1. Requirement: the byd_hvs integration
 
@@ -367,12 +368,41 @@ Only values from the last 45 days are reported. Every threshold can be set and t
 `{{ message }}`, `{{ url }}`). The default sensors match HA in English – in other languages pick the three sensors of the
 integration.
 
-## 6. Take over the past from the BYD-Logger (optional)
+## 6. Import old data: BYD-Logger and Solar.web (optional)
 
-If you use the **BYD-Logger mit Ladeleistungsbegrenzung**, you have day logs like `20260125_BYD_BMS1.log` (with
-several towers also `_BMS2.log`, `_BMS3.log`). `importer/byd_log_import.py` computes hourly values (mean/min/max) for
-the three sensors from step 4 and writes them into the long-term statistics – so the trend in the card has months of
-data right away.
+The **data import** card fills Home Assistant's long-term statistics with the time before. It needs no Python and no
+token: choose the files, look at the preview, import.
+
+```yaml
+type: custom:daten-import-card
+```
+
+| Source | Files | What is imported |
+|---|---|---|
+| **BYD-Logger** mit Ladeleistungsbegrenzung | day logs like `20260125_BYD_BMS1.log`, ideally the whole folder | the sensors from step 4, the byd_hvs sensors (state of charge, power, voltages, temperatures) and the daily archive for "play back a day" (companion integration 0.6.0 or later) |
+| **Fronius Solar.web** Premium | reports as Excel files with 5-minute values and all channels, ideally all years at once | the meters of the energy settings (PV per MPPT or total, grid import and export, battery charged and discharged) and the state of charge |
+
+![Data import](docs/bilder/en/28-data-import.png)
+
+- **Preview first:** nothing is written until you press "Import". The card compares the files with the hours Home Assistant
+  recorded itself and only ticks what matches.
+- **Your own values stay:** only missing hours are written; for meters only the time before the first value. A second run
+  changes nothing.
+- **Backup and undo:** before writing, the browser downloads a backup. "Undo" on the card takes an import back, even an
+  interrupted one.
+- **Requirements:** an administrator account, a browser on a PC (the Home Assistant app cannot save the backup), Home Assistant
+  **2026.11** or later (the preview also works before that), and every sensor must have been running for at least one full
+  hour. Everything is calculated in the browser; the files do not leave your device.
+- **Order:** if you have both, import the BYD-Logger first (more precise state of charge), then Solar.web.
+- **Limits:** costs in euros are not filled in. The column names of a German Solar.web export are recognised reliably; for
+  other languages you can pick the columns by hand.
+
+Settings (all optional): `language: de` or `en`, `time_zone:` (time zone of the files, otherwise that of Home Assistant),
+`entities:` with `spread`, `weak`, `lowest`, `highest` if the sensors from step 4 have other names.
+
+<details><summary>For older Home Assistant versions or without a browser: the Python script <code>importer/byd_log_import.py</code></summary>
+
+It computes hourly values for the sensors from step 4 from the day logs and writes them into the long-term statistics.
 
 Requirements: Python 3.9+ (standard library only; on Windows possibly `pip install tzdata`), the three sensors have
 been running for at least one full hour, a **long-lived access token** (Profile → Security) in a file or in the
@@ -400,6 +430,8 @@ zone of HA), `--spread/--weak/--lowest` (other sensor IDs, empty = leave out), `
 default 30), `--offline --export file.json` (only compute, without HA), `--archiv FOLDER` (also write the daily archive
 for "play back a day" – then copy it to `/config/byd_hvs_logger/archiv/`; days that already have HA data stay
 unchanged).
+
+</details>
 
 ## 7. Daily archive for "play back a day" (optional)
 
@@ -433,7 +465,7 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
 
 If you have an older archive under `/config/www/akku-archiv/`: move it to `/config/byd_hvs_logger/archiv/`.
 
-For the time before HA: `byd_log_import.py --archiv` (step 6) does the same from the logger's day logs.
+For the time before HA: the data import (step 6) does the same from the logger's day logs.
 
 From version 1.1.0 the script also writes a small figure per module into `index.json` for every day (at the lowest
 SOC of the day: average and lowest cell of each module vs the tower median) – that is what "History & report" shows.
@@ -564,7 +596,7 @@ dashboards do not change. Settings: [guide](docs/guide.md#everything-in-one-view
 All cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
 Croatian, Slovak and Dutch**. They take the language of Home Assistant (Profile → Language); in Belgium that means
 Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`,
-`nl`). Unknown languages → German.
+`nl`). Unknown languages → German. Only the data import speaks just German and English so far; other languages see English.
 
 - Numbers, date and time follow the Home Assistant settings.
 - Helper values that automations check ("Automatik", "Nur beobachten" …) stay German in HA; only their display in the
@@ -578,6 +610,9 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
 - Tested on an HVS 12.8 kWh (1 tower, 5 modules) with byd_hvs 0.5.x and Home Assistant 2026.11.
 - HVM and 2–3 towers: tested with re-created states of the integration (test page), not yet on a real system. Feedback
   welcome.
+- Data import: recalculated with real data of one system (10 months of BYD-Logger, 3 years of Solar.web); writing, second run
+  and undo in a test Home Assistant with artificial data. Several towers, several inverters and English Solar.web exports only
+  with artificial data – feedback welcome.
 - Log importer and daily archive with several towers: tested with artificially generated logs and an artificial HA
   database, not with real ones.
 - Fronius part: developed on a Symo GEN24 10.0 Plus with fronius_modbus; that inverter does not accept discharging to

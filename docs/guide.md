@@ -46,7 +46,8 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   announced grid shutdown), a **charge brake** to protect the cells, and a **calibration aid** for the BMS SOC
   calibration.
 - Three **PV cards**: statistics, MPPT heatmap, solar outlook.
-- All cards in 12 languages.
+- **Data import:** bring in old values from the BYD-Logger and from Fronius Solar.web (step 7).
+- All cards in 12 languages (the data import in German and English).
 
 | HVM with 3 towers | Battery control with charge & hold, charge brake and calibration aid |
 |---|---|
@@ -206,9 +207,30 @@ the three sensors of the "BYD HVS/HVM Logger" integration.
     `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy`. When saving, the integration checks the
     counters; then it recalculates all archive days once (seconds). "History & report" → Capacity then says "Energy
     from the inverter's battery counters" and how much lower the BMS was.
-- **Import data from the BYD-Logger:** if you used the "BYD-Logger mit Ladeleistungsbegrenzung", bring its day logs
-  into the long-term statistics with `importer/byd_log_import.py` (trend with months at once) and, if you like, into the
-  daily archive. First as a dry run without `--apply`, then with `--apply` (README, section 6).
+
+### Import old data (BYD-Logger, Solar.web)
+
+With the **data import** card, the trend, the statistics and the Energy dashboard also cover the time before Home Assistant.
+It reads day logs of the "BYD-Logger mit Ladeleistungsbegrenzung" and Excel exports from **Fronius Solar.web Premium**.
+
+![Data import](bilder/en/28-data-import.png)
+
+1. **Add the card:** dashboard → add card → *Manual* → `type: custom:daten-import-card`. You can remove it after the import.
+   To undo an import later, simply add it again.
+2. **Get the files:**
+   - BYD-Logger: the folder with files like `20260125_BYD_BMS1.log`.
+   - Solar.web: export a report with **all channels** and **5-minute values** as Excel, one file per year.
+3. **Choose them:** tap "BYD-Logger" or "Solar.web" at the top, then choose the folder or the files. The files stay on your
+   device.
+4. **Check the preview:** for each sensor you see how many hours are new. "Matches Home Assistant" means that the values agree
+   in the hours found both in the file and in Home Assistant. For Solar.web you can compare the totals per year with the portal
+   and change the column for each meter.
+5. **Import:** the browser first downloads a backup, then the missing hours are written. Values Home Assistant recorded itself
+   stay unchanged.
+6. **Undo:** under "Earlier imports" on the card.
+
+Importing needs an administrator account, a browser on a PC (not the app) and Home Assistant 2026.11 or later. If you have both sources, import the BYD-Logger
+first. The daily archive needs the companion integration 0.6.0 or later. Costs in euros are not filled in.
 
 ## 8. BMS event log (optional)
 
@@ -748,7 +770,10 @@ forecast it calculates as before with the current power.
 | New feature missing after an update | As above: reload the page or reset the frontend cache (the Marketplace appends the new version to the address). |
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
-| Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the importer (step 7). |
+| Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the data import (step 7). |
+| Data import: "This sensor has no long-term statistics yet" | The sensor must run for one full hour. Then read the files again. |
+| Data import: the check does not match | Are the sensor, the column and the time zone of the files right? If the sensor shows something else than the file (e.g. only part of the PV), do not import it. |
+| Data import was interrupted | Open the card again, press "Undo" under "Earlier imports" and start again. |
 | "Play back a day" only 10 days | Set up the daily archive (step 7) and the companion integration (step 3). |
 | Notification "Battery daily archive failed" | Read the text. "No module sensors" (Keine Modul-Sensoren): turn on the byd_hvs option "aggregate modules" (step 2). "nur mit der Standard-Datenbank SQLite möglich": MariaDB/PostgreSQL are not supported. Then press "Write daily archive now" (companion integration); on success the notification disappears. |
 | Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |

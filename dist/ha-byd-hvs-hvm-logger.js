@@ -8,3 +8,4 @@ import "./mppt-heatmap-card.js?v=0.7.0";
 import "./sonnen-vorschau-card.js?v=0.4.0";
 import "./reiter-card.js?v=0.2.1";
 import "./pv-auswertung-neo-card.js?v=0.7.0";
+import "./daten-import-card.js?v=0.1.0";

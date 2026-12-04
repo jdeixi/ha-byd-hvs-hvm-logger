@@ -1,5 +1,16 @@
 # Änderungen
 
+## Alte Daten übernehmen: BYD-Logger und Solar.web · Daten-Import 0.1.0 · Paket 1.19.0
+- **Neu:** Karte `daten-import-card`. Sie übernimmt Tageslogs des BYD-Loggers (Zell-Kennzahlen, Sensoren von byd_hvs,
+  Tagesarchiv) und Excel-Exporte aus Fronius Solar.web Premium (PV, Netz, Akku, Ladestand) in die Langzeitstatistik.
+  Ohne Python und ohne Token, gerechnet wird im Browser.
+- Erst Vorschau mit Gegenprobe gegen die eigenen Werte von Home Assistant, dann Sicherung, dann schreiben. Vorhandene Werte
+  bleiben, ein zweiter Lauf ändert nichts, jeder Import lässt sich rückgängig machen.
+- Zum Übernehmen braucht es Home Assistant 2026.11, für das Tagesarchiv die Begleit-Integration 0.6.0.
+- Das Skript `importer/byd_log_import.py` bleibt für ältere Versionen dabei.
+- Geprüft: mit echten Daten einer Anlage nachgerechnet; Schreiben, zweiter Lauf, Unterbrechung und Rückweg in einem
+  Test-Home-Assistant mit künstlichen Daten.
+
 ## Anleitungen: Marketplace statt HACS (03.12.2026, keine neue Version)
 - Seit Home Assistant 2026.11 ist HACS eingebaut und heißt **Marketplace**. README und Anleitungen (Deutsch, Englisch)
   beschreiben die Installation jetzt so; der Weg für ältere Versionen mit HACS steht daneben.

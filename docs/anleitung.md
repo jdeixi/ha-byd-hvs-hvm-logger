@@ -45,7 +45,8 @@ Assistant im Dunkelmodus.</sub>
 - Optional für **Fronius GEN24**: Laden aus dem Netz mit Ziel und Endzeit, **Laden & Halten** (z. B. vor einer
   angekündigten Abschaltung), **Lade-Bremse** als Zellschutz und **Kalibrierhilfe** für die SOC-Kalibrierung des BMS.
 - Drei **PV-Karten**: Statistik, MPPT-Heatmap, Sonnen-Vorschau.
-- Alle Karten in 12 Sprachen.
+- **Daten-Import:** alte Werte aus dem BYD-Logger und aus Fronius Solar.web übernehmen (Schritt 7).
+- Alle Karten in 12 Sprachen (der Daten-Import in Deutsch und Englisch).
 
 | HVM mit 3 Türmen | Akku-Steuerung mit Laden & Halten, Lade-Bremse und Kalibrierhilfe |
 |---|---|
@@ -212,9 +213,31 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
     `…_mppt_module_3_lifetime_energy`. Beim Speichern prüft die Integration die Zähler; danach rechnet sie alle
     Archivtage einmal neu (Sekunden). In „Verlauf & Bericht“ → Kapazität steht dann „Energie aus den Akku-Zählern des
     Wechselrichters“ und um wie viel das BMS darunter lag.
-- **Daten aus dem BYD-Logger übernehmen:** Wer den „BYD-Logger mit Ladeleistungsbegrenzung“ genutzt hat, holt mit
-  `importer/byd_log_import.py` dessen Tageslogs in die Langzeitstatistik (Trend sofort mit Monaten) und auf Wunsch
-  ins Tagesarchiv. Erst ohne `--apply` als Probelauf, dann mit `--apply` (README, Abschnitt 6).
+
+### Alte Daten übernehmen (BYD-Logger, Solar.web)
+
+Mit der Karte **Daten-Import** reichen Trend, Statistik und Energie-Dashboard auch in die Zeit vor Home Assistant zurück.
+Sie übernimmt Tageslogs des „BYD-Logger mit Ladeleistungsbegrenzung“ und Excel-Exporte aus **Fronius Solar.web Premium**.
+
+![Daten-Import](bilder/de/28-daten-import.png)
+
+1. **Karte einbauen:** Dashboard → Karte hinzufügen → *Manuell* → `type: custom:daten-import-card`. Nach dem Import kannst
+   du sie wieder entfernen. Zum Rückgängigmachen baust du sie einfach wieder ein.
+2. **Dateien holen:**
+   - BYD-Logger: der Ordner mit Dateien wie `20260125_BYD_BMS1.log`.
+   - Solar.web: einen Bericht mit **allen Kanälen** und **5-Minuten-Werten** als Excel exportieren, je Jahr eine Datei.
+3. **Auswählen:** oben „BYD-Logger“ oder „Solar.web“ antippen, dann den Ordner oder die Dateien wählen. Die Dateien bleiben
+   auf deinem Gerät.
+4. **Vorschau prüfen:** Je Sensor steht da, wie viele Stunden neu sind. „Gegenprobe passt“ heißt: In den Stunden, die es in der
+   Datei und in Home Assistant gibt, stimmen die Werte überein. Bei Solar.web kannst du die Jahressummen mit dem Portal
+   vergleichen und die Spalte je Zähler ändern.
+5. **Übernehmen:** Der Browser lädt zuerst eine Sicherung herunter, dann werden die fehlenden Stunden geschrieben. Werte, die
+   Home Assistant selbst aufgezeichnet hat, bleiben unverändert.
+6. **Rückgängig machen:** unter „Frühere Importe“ auf der Karte.
+
+Zum Übernehmen braucht es ein Administrator-Konto, einen Browser am PC (nicht die App) und Home Assistant 2026.11 oder neuer. Wer beide Quellen hat, übernimmt
+zuerst den BYD-Logger. Für das Tagesarchiv braucht es die Begleit-Integration ab 0.6.0. Kosten in Euro werden nicht
+nachgetragen.
 
 ## 8. BMS-Ereignislog (optional)
 
@@ -719,7 +742,10 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 | Neue Funktion fehlt nach Update | Wie oben: Seite neu laden bzw. Frontend-Cache zurücksetzen (der Marketplace hängt eine neue Version an die Adresse an). |
 | Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
-| Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Importer (Schritt 7). |
+| Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). |
+| Daten-Import: „Dieser Sensor hat noch keine Langzeitstatistik“ | Der Sensor muss eine volle Stunde laufen. Danach die Dateien neu einlesen. |
+| Daten-Import: „Gegenprobe passt nicht“ | Stimmt der Sensor, die Spalte und die Zeitzone der Dateien? Zeigt der Sensor etwas anderes als die Datei (z. B. nur einen Teil der PV), nicht übernehmen. |
+| Daten-Import wurde unterbrochen | Karte wieder öffnen, unter „Frühere Importe“ auf „Rückgängig machen“ tippen und neu starten. |
 | „Tag abspielen“ nur 10 Tage | Tagesarchiv (Schritt 7) und Begleit-Integration (Schritt 3) einrichten. |
 | Meldung „Akku-Tagesarchiv fehlgeschlagen“ | Text der Meldung lesen. „Keine Modul-Sensoren“: byd_hvs-Option **Module zusammenfassen** einschalten (Schritt 2). „nur mit der Standard-Datenbank SQLite möglich“: MariaDB/PostgreSQL werden nicht unterstützt. Danach „Tagesarchiv jetzt schreiben“ drücken (Begleit-Integration); bei Erfolg verschwindet die Meldung. |
 | Min/Max-Farben fehlen | „⇕ Skala“ → *Min/Max je Zelle* → Heute oder 24 h. Die Wahl gilt je Gerät. |

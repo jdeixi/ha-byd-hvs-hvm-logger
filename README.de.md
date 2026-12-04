@@ -16,8 +16,9 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   anderer Größe) – aus der Energie-Statistik von HA, auch für andere Akkus
 - **Begleit-Integration** (eigenes Repository, empfohlen): Abfrageintervall, Tagesarchiv und BMS-Log – Daten nur mit
   Anmeldung
-- **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv** und ein **Importer** für die Tageslogs des
-  „BYD-Logger mit Ladeleistungsbegrenzung“
+- **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv**
+- **Daten-Import:** alte Werte aus dem „BYD-Logger mit Ladeleistungsbegrenzung“ und aus Fronius Solar.web Premium
+  übernehmen – im Browser, mit Vorschau und Rückweg
 - optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
   einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Ladesperre für den Modul-Einbau,
   Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung) und Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt)
@@ -83,11 +84,11 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Teil | Datei | wofür |
 |---|---|---|
 | Begleit-Integration | eigenes Repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | Abfrageintervall, Tagesarchiv und BMS-Log mit Anmeldung, BMS-Log lesen, Sensoren für die Frühwarnung (Schritt 2) |
-| Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`; neue Ansicht: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card` |
+| Karten | `dist/ha-byd-hvs-hvm-logger.js` (lädt alle) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`, `daten-import-card`; neue Ansicht: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card` |
 | Sensoren | `helfer/byd_akku_zellen.yaml` oder `helfer/UI-Helfer.md` | Spreizung, schwächste Zelle, tiefste und höchste Zellspannung |
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Frühwarnung | `blueprints/automation/byd_akku_fruehwarnung.yaml` | Meldung, wenn ein Modul schwächer wird, der Ladestand unten springt oder die nutzbare Kapazität sinkt (Begleit-Integration ab 0.3.0) |
-| Log-Import | `importer/byd_log_import.py` | BYD-Logger-Tageslogs → Langzeitstatistik und Tagesarchiv |
+| Daten-Import | Karte `daten-import-card` (für den BYD-Logger auch als Skript: `importer/byd_log_import.py`) | BYD-Logger-Tageslogs und Solar.web-Exporte → Langzeitstatistik und Tagesarchiv (Schritt 6) |
 | Tagesarchiv | Begleit-Integration ab 0.4.0 oder `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl) |
@@ -367,12 +368,41 @@ Tagesarchiv ab 1.2.0): prüft einmal am Tag (Standard 09:00) und meldet höchste
 Gemeldet werden nur Werte der letzten 45 Tage. Jede Schwelle ist einstellbar und mit 0 abschaltbar. Meldung und Push wie bei der Zellwarnung (`{{ title }}`,
 `{{ message }}`, `{{ url }}`).
 
-## 6. Vergangenheit aus dem BYD-Logger übernehmen (optional)
+## 6. Alte Daten übernehmen: BYD-Logger und Solar.web (optional)
 
-Wer den **BYD-Logger mit Ladeleistungsbegrenzung** nutzt, hat Tageslogs wie `20260125_BYD_BMS1.log`
-(bei mehreren Türmen zusätzlich `_BMS2.log`, `_BMS3.log`). `importer/byd_log_import.py` rechnet daraus
-Stundenwerte (Mittel/Min/Max) für die drei Sensoren aus Schritt 4 und schreibt sie in die Langzeitstatistik –
-damit hat der Trend in der Karte sofort Monate an Daten.
+Die Karte **Daten-Import** füllt die Langzeitstatistik von Home Assistant mit der Zeit davor. Sie braucht kein Python und
+kein Token: Dateien auswählen, Vorschau ansehen, übernehmen.
+
+```yaml
+type: custom:daten-import-card
+```
+
+| Quelle | Dateien | was übernommen wird |
+|---|---|---|
+| **BYD-Logger** mit Ladeleistungsbegrenzung | Tageslogs wie `20260125_BYD_BMS1.log`, am besten gleich der ganze Ordner | die Sensoren aus Schritt 4, die Sensoren von byd_hvs (Ladestand, Leistung, Spannungen, Temperaturen) und das Tagesarchiv für „Tag abspielen“ (Begleit-Integration ab 0.6.0) |
+| **Fronius Solar.web** Premium | Berichte als Excel mit 5-Minuten-Werten und allen Kanälen, am besten alle Jahre auf einmal | die Zähler der Energie-Einstellungen (PV je MPPT oder gesamt, Netzbezug, Einspeisung, Akku geladen und entladen) und der Ladestand |
+
+![Daten-Import](docs/bilder/de/28-daten-import.png)
+
+- **Erst die Vorschau:** Ohne „Übernehmen“ wird nichts geschrieben. Die Karte vergleicht die Dateien mit den Stunden, die
+  Home Assistant selbst aufgezeichnet hat, und hakt nur an, was passt.
+- **Eigene Werte bleiben:** Geschrieben werden nur Stunden, die fehlen; bei Zählern nur die Zeit vor dem ersten Wert. Ein
+  zweiter Lauf ändert nichts.
+- **Sicherung und Rückweg:** Vor dem Schreiben lädt der Browser eine Sicherung herunter. „Rückgängig machen“ auf der Karte
+  nimmt einen Import wieder zurück, auch einen unterbrochenen.
+- **Voraussetzungen:** Administrator-Konto, ein Browser am PC (die Home-Assistant-App kann die Sicherung nicht speichern), Home
+  Assistant **2026.11** oder neuer (die Vorschau geht auch vorher), und jeder Sensor muss schon eine volle Stunde laufen.
+  Gerechnet wird im Browser; die Dateien verlassen dein Gerät nicht.
+- **Reihenfolge:** Wer beides hat, übernimmt zuerst den BYD-Logger (genauerer Ladestand), dann Solar.web.
+- **Grenzen:** Kosten in Euro werden nicht nachgetragen. Die Excel-Spalten erkennt die Karte auf Deutsch sicher; bei anderen
+  Sprachen kann man sie von Hand auswählen.
+
+Einstellungen (alle freiwillig): `language: de` oder `en`, `time_zone:` (Zeitzone der Dateien, sonst die von Home
+Assistant), `entities:` mit `spread`, `weak`, `lowest`, `highest`, falls die Sensoren aus Schritt 4 anders heißen.
+
+<details><summary>Für ältere Home-Assistant-Versionen oder ohne Browser: das Python-Skript <code>importer/byd_log_import.py</code></summary>
+
+Es rechnet aus den Tageslogs Stundenwerte für die Sensoren aus Schritt 4 und schreibt sie in die Langzeitstatistik.
 
 Voraussetzungen: Python 3.9+ (nur Standardbibliothek; unter Windows evtl. `pip install tzdata`), die drei
 Sensoren laufen seit mindestens einer vollen Stunde, ein **langlebiges Zugriffstoken** (Profil → Sicherheit)
@@ -400,6 +430,8 @@ Vorgabe = Zeitzone von HA), `--spread/--weak/--lowest` (andere Sensor-IDs, leer 
 `--min-samples` (Messungen je Stunde, Vorgabe 30), `--offline --export datei.json` (nur rechnen, ohne HA),
 `--archiv ORDNER` (zusätzlich das Tagesarchiv für „Tag abspielen“ schreiben – danach nach
 `/config/byd_hvs_logger/archiv/` kopieren; Tage, die schon HA-Daten haben, bleiben unverändert).
+
+</details>
 
 ## 7. Tagesarchiv für „Tag abspielen“ (optional)
 
@@ -434,7 +466,7 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
 
 Wer ein älteres Archiv unter `/config/www/akku-archiv/` hat: nach `/config/byd_hvs_logger/archiv/` verschieben.
 
-Für die Zeit vor HA: `byd_log_import.py --archiv` (Schritt 6) macht dasselbe aus den Logger-Tageslogs.
+Für die Zeit vor HA: Der Daten-Import (Schritt 6) macht dasselbe aus den Logger-Tageslogs.
 
 Ab Version 1.1.0 schreibt das Skript je Tag zusätzlich eine kleine Kennzahl je Modul in `index.json` (beim tiefsten
 Ladestand des Tages: Ø und tiefste Zelle jedes Moduls zum Turm-Median) – die zeigt „Verlauf & Bericht“. Ab 1.2.0
@@ -569,6 +601,7 @@ Alle Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französis
 Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch und Niederländisch**. Sie nehmen die Sprache von Home
 Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französisch. Festlegen je Karte mit
 `language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Unbekannte Sprachen → Deutsch.
+Nur der Daten-Import kann bisher Deutsch und Englisch; in anderen Sprachen erscheint er auf Englisch.
 
 - Zahlen, Datum und Uhrzeit folgen den Einstellungen von Home Assistant.
 - Werte von Helfern, auf die Automationen prüfen („Automatik“, „Nur beobachten“ …), bleiben in HA deutsch;
@@ -585,6 +618,9 @@ Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französ
 - Getestet an einer HVS 12,8 kWh (1 Turm, 5 Module) mit byd_hvs 0.5.x und Home Assistant 2026.11.
 - HVM und 2–3 Türme: mit nachgebauten Zuständen der Integration getestet (Testseite), noch nicht an einer
   echten Anlage. Rückmeldungen willkommen.
+- Daten-Import: mit echten Daten einer Anlage nachgerechnet (10 Monate BYD-Logger, 3 Jahre Solar.web); Schreiben, zweiter
+  Lauf und Rückweg in einem Test-Home-Assistant mit künstlichen Daten. Mehrere Türme, mehrere Wechselrichter und englische
+  Solar.web-Exporte nur mit künstlichen Daten – Rückmeldungen willkommen.
 - Log-Importer und Tagesarchiv mit mehreren Türmen: mit künstlich erzeugten Logs bzw. einer künstlichen
   HA-Datenbank getestet, nicht mit echten.
 - Fronius-Teil: an einem Symo GEN24 10.0 Plus mit fronius_modbus entwickelt; Entladen ins Netz nimmt der
