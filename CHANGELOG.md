@@ -1,5 +1,10 @@
 # Änderungen
 
+## Seite hinter den Akku-Fenstern bleibt stehen · Akku-Zellen 0.24.2 · Paket 1.21.1
+- **Fenster der Akku-Karte** (Modul, Verlauf, Akku-Info, BMS-Log, „Modul nachrüsten“, Bilanz): Am Ende eines Fensters scrollt die Seite
+  dahinter nicht mehr mit. Für das Fenster „Automatiken“ gilt das schon seit 1.21.0.
+- Geprüft mit Safari-Technik (WebKit) und Chrome. In Chrome scrollt die Seite noch mit, wenn der Mauszeiger neben dem Fenster steht.
+
 ## Lastspitzen und Einspeisen in der Akku-Steuerung · Akku-Steuerung 0.17.3 · Paket 1.21.0
 - **Neu: Lastspitzen** (Blueprint `fronius_akku_lastspitzen.yaml`): Die Karte zeigt die höchste Viertelstunde Netzbezug der letzten
   zwölf Monate. Auf Wunsch bleibt das Laden aus dem Netz unter einer Obergrenze für Haus und Akku zusammen.

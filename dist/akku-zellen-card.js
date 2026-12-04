@@ -75,7 +75,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.24.1";
+const AZ_VERSION = "0.24.2";
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
 const AZ_BMS = { sensor: "sensor.akku_letzte_kalibrierung_bms" };
@@ -124,6 +124,19 @@ function azT(lang, key, vars) {
 }
 
 const azEsc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// Fenster: Am Ende (contain in .dbody) und wenn es nichts zu scrollen gibt, darf die Seite dahinter nicht mitscrollen
+function azDialog() {
+  const d = document.createElement("dialog");
+  d.addEventListener("wheel", (ev) => {
+    if (ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return; // Zoomen, seitlich scrollen
+    for (const e of ev.composedPath()) {
+      if (e === d) break;
+      if (e.nodeType === 1 && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return;
+    }
+    ev.preventDefault();
+  }, { passive: false });
+  return d;
+}
 function azMorph(from, to) {
   for (const a of [...from.attributes]) if (!to.hasAttribute(a.name)) from.removeAttribute(a.name);
   for (const a of [...to.attributes]) if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
@@ -863,7 +876,7 @@ Object.assign(AkkuZellenCard.prototype, {
     // Sprache seit dem Aufbau gewechselt: Gerüst neu bauen
     if (this._dlg && this._dlg.isConnected && this._dlgLng !== (this._lng || "de")) { this._dlg.remove(); this._dlg = null; }
     if (!this._dlg || !this._dlg.isConnected) {
-      const d = document.createElement("dialog");
+      const d = azDialog();
       d.className = "azd";
       d.innerHTML = azDlgHtml((k) => this._e(k));
       this._dlgLng = this._lng || "de";
@@ -1581,7 +1594,7 @@ dialog.azd::backdrop { background: rgba(0,0,0,.5); }
 .dn, .dx { font: inherit; font-size: 20px; line-height: 1; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: none; color: var(--primary-text-color); cursor: pointer; }
 .dn:hover, .dx:hover { background: rgba(127,127,127,.1); }
 .dst { margin-left: auto; font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dbody { box-sizing: border-box; padding: 12px 14px 16px; overflow: auto; max-height: calc(92vh - 62px); }
+.dbody { box-sizing: border-box; padding: 12px 14px 16px; overflow: auto; overscroll-behavior: contain; max-height: calc(92vh - 62px); }
 .dk { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
 .dk .msg { grid-column: 1 / -1; }
 .dsec { margin-top: 14px; }
@@ -1859,7 +1872,7 @@ Object.assign(AkkuZellenCard.prototype, {
     if (!b) return;
     if (this._bdlg && this._bdlg.isConnected && this._bdlgLng !== (this._lng || "de")) { this._bdlg.remove(); this._bdlg = null; }
     if (!this._bdlg || !this._bdlg.isConnected) {
-      const d = document.createElement("dialog");
+      const d = azDialog();
       d.className = "azd bmsd";
       d.innerHTML = `<div class="dh"><div class="dtl">${this._e("bms.title")}</div><span class="dst"></span><button class="dx" aria-label="${this._e("dlg.close")}">✕</button></div><div class="dbody"></div>`;
       this._bdlgLng = this._lng || "de";
@@ -1993,7 +2006,7 @@ Object.assign(AkkuZellenCard.prototype, {
   _openInfo() {
     if (this._idlg && this._idlg.isConnected && this._idlgLng !== (this._lng || "de")) { this._idlg.remove(); this._idlg = null; }
     if (!this._idlg || !this._idlg.isConnected) {
-      const d = document.createElement("dialog");
+      const d = azDialog();
       d.className = "azd bmsd infod";
       d.innerHTML = `<div class="dh"><div class="dtl">${this._e("info.title")}</div><span class="dst"></span><button class="dx" aria-label="${this._e("dlg.close")}">✕</button></div><div class="dbody"></div>`;
       this._idlgLng = this._lng || "de";
@@ -2165,7 +2178,7 @@ Object.assign(AkkuZellenCard.prototype, {
   _openRetro() {
     if (this._rdlg && this._rdlg.isConnected && this._rdlgLng !== (this._lng || "de")) { this._rdlg.remove(); this._rdlg = null; }
     if (!this._rdlg || !this._rdlg.isConnected) {
-      const d = document.createElement("dialog");
+      const d = azDialog();
       d.className = "azd bmsd rfd";
       d.innerHTML = `<div class="dh"><div class="dtl">${this._e("rf.title")}</div><span class="dst"></span><button class="dx" aria-label="${this._e("dlg.close")}">✕</button></div>
         <div class="dbody"><div class="rrule">${this._e("rf.rule")}<small>${this._e("rf.src")}</small></div><div class="rin"></div><div class="rstat"></div><div class="rctlw"></div><div class="rmods"></div>
@@ -2412,7 +2425,7 @@ Object.assign(AkkuZellenCard.prototype, {
   _openHist() {
     if (this._hdlg && this._hdlg.isConnected && this._hdlgLng !== (this._lng || "de")) { this._hdlg.remove(); this._hdlg = null; }
     if (!this._hdlg || !this._hdlg.isConnected) {
-      const d = document.createElement("dialog");
+      const d = azDialog();
       d.className = "azd bmsd histd";
       d.innerHTML = `<div class="dh"><div class="dtl">${this._e("hist.title")}</div><span class="dst"></span><button class="dx" aria-label="${this._e("dlg.close")}">✕</button></div><div class="dbody"></div>`;
       this._hdlgLng = this._lng || "de";
@@ -3030,7 +3043,7 @@ Object.assign(AkkuZellenCard.prototype, {
     let X = this._pops[kind];
     if (X && (!X.d.isConnected || X.lng !== (this._lng || "de"))) { X.d.remove(); X = null; }
     if (!X) {
-      const d = document.createElement("dialog");
+      const d = azDialog();
       d.className = "azd popd";
       d.style.width = P.w;
       d.innerHTML = `<div class="dh"><div class="dtl">${this._e(P.title)}</div><span class="dst"></span><button class="dx" aria-label="${this._e("dlg.close")}">✕</button></div><div class="dbody"></div>`;
