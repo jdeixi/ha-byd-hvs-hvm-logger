@@ -1,5 +1,38 @@
 # Änderungen
 
+## Bezugspreis je Stunde in der Akku-Bilanz · Akku-Bilanz 0.3.0 · Paket 1.24.0
+- **Neu: Bezugspreis je Stunde.** Bei mehreren Netz-Zählern in den Energie-Einstellungen (z. B. Hoch-/Niedertarif oder
+  EDF Tempo mit sechs Zählern) oder einem Preis-Sensor ohne Attribut `tarife` (z. B. Tibber, Nordpool) rechnet die
+  Akku-Bilanz den Bezugspreis jetzt je Stunde. Bisher galt bei mehreren Zählern der Preis eines einzigen Zählers für
+  den ganzen Bezug, und ein Preis-Sensor ohne `tarife` galt mit seinem heutigen Wert für alle vergangenen Stunden.
+- **So funktioniert es:** Grundlage ist die Kosten-Statistik, die Home Assistant im Energie-Dashboard je Netz-Zähler
+  führt (`stat_cost` oder der Kosten-Sensor, den HA selbst anlegt). Kosten ÷ kWh ist der Preis, der in dieser Stunde
+  wirklich galt, auch wenn er sich später geändert hat; Cent- oder MWh-Preise hat HA dabei schon umgerechnet. Die
+  Kosten kommen mit den Abfragen, die die Karte ohnehin macht. Für die Zeit, bevor es diese Kosten gab, gewichtet die
+  Karte jeden Zähler mit seinem Preis: dem Stundenmittel des Preis-Sensors, wenn er Langzeitstatistik hat (Einheit
+  wird umgerechnet, z. B. ct/kWh), sonst dem Preis, der heute beim Zähler eingetragen ist. Stunden ganz ohne
+  Netzbezug nehmen den Preis derselben Uhrzeit am nächsten ähnlichen Tag (Mo–Fr, Sa oder So), ohne feste Tarifzeiten.
+  Ein Kosten-Wert aus einer Stunde mit sehr wenig Bezug zählt nur, wenn er grob zu den Preisen des Zählers passt
+  (ein Neustart von HA oder die Stundengrenze kann Kosten in die falsche Stunde schieben). Der Reiter „Passt der Akku?“
+  rechnet mit denselben Stundenpreisen. Unter der Tabelle steht, woher die Preise kommen und ab wann die Kosten zählen.
+- **Unverändert:** Mit festem Preis in der Karte (`price_import`), einem Netz-Zähler mit festem Preis oder einem
+  Preis-Sensor mit `tarife` rechnet die Karte genau wie bisher je Tag. Der Einspeisetarif gilt weiter je Tag.
+- **Danke** an [tsrz](https://github.com/tsrz) für die Anfrage und den ersten Code
+  ([Issue #1](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues/1)): Die Gewichtung je Zähler stammt von dort.
+- **Geprüft:** An einer echten Anlage (GEN24 10.0 mit HVS, ein Netz-Zähler, Preis-Sensor mit `tarife`) rechnet 0.3.0
+  auf den Cent wie 0.2.0. Ohne `tarife` rechnet sie dort über die Kosten-Statistik dasselbe Ergebnis wie mit `tarife`
+  (die Kosten dieser Anlage wurden allerdings selbst aus der Tariftabelle nachgetragen). Nachgestellt mit erfundenen
+  Werten (`dev/akku-bilanz-stundenpreise.mjs`): EDF Tempo mit sechs Zählern und Preisänderungen, Hoch-/Niedertarif,
+  Stundenpreise mit negativen Stunden, Preis-Sensor mit Stundenmitteln in ct/kWh, `price_import_entity`, das alte
+  Format der Energie-Einstellungen (`flow_from`), mit und ohne Restbezug in Akku-Stunden, mit verschobenen Kosten und
+  Neustarts. Ab Beginn der Kosten-Statistik trifft der gesparte Netzbezug den wahren Wert auf 0,01 % genau, wenn der
+  Zähler in Akku-Stunden noch ein paar Wh Bezug zählt (wie beim GEN24); Hoch-/Niedertarif und Stundenmittel treffen
+  ihn genau. Mit absichtlich übertrieben vielen Störungen weicht die Summe um 1,3 % ab. Schwach ist der Fall, dass der
+  Zähler in Akku-Stunden genau 0 zählt: Dann fehlt bei Tempo die Farbe des Tages (Summe −2,9 %, einzelne Monate bis
+  27 %), bei Stundenpreisen ohne Statistik des Preis-Sensors der Preis der Stunde (−1,7 %, Monate bis 17 %). Mit
+  festem Preis, `tarife` oder ohne Kosten und Stundenmittel rechnet sie gleich wie 0.2.0. Die Texte gibt es in allen
+  12 Sprachen. Bei einer echten Anlage mit mehreren Zählern oder Stundenpreisen ist die Karte noch nicht gelaufen.
+
 ## Feineinstellungen in der Akku-Steuerung · Akku-Steuerung 0.19.0 · Paket 1.23.0
 - **Neu: Feineinstellungen.** Werte, die bisher nur in der Automation standen, lassen sich jetzt in der Karte ändern:
   aufklappbar unter „Feineinstellungen“ am Ende von Laden & Halten, Vollladen, Reserve nachführen, Sanftes Netzladen,

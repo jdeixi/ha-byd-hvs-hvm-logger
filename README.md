@@ -13,7 +13,8 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   or BYD) and a helper for adding or replacing a module (with a Fronius GEN24 also "bring to target and hold")
 - **Battery balance card:** what the battery earns in euros (per month and year), its lifetime (cycles, efficiency,
   usable capacity, SoH, forced recharges from the grid) and whether it fits the system (days empty/full, calculation
-  with a different size) – from the HA energy statistics, also for other batteries
+  with a different size) – from the HA energy statistics, also for other batteries; with time-of-use or hourly
+  tariffs the import price of each hour
 - **Companion integration** (separate repository, recommended): polling interval, daily archive and BMS log – data
   only with authentication
 - **Key-figure sensors, alert blueprint, daily archive**
@@ -288,7 +289,11 @@ type: custom:akku-bilanz-card
 - **Balance:** per month (12, 24 or all) or year – grid import saved (discharge × import price), lost feed-in (charging
   from PV × feed-in tariff), charging from the grid (× import price) and the result. Prices per day as in the PV
   statistics card (price sensors of the energy settings with the attribute `tarife`, otherwise the current price or
-  fixed prices). Charging counts as grid charging when PV could not cover it in that hour.
+  fixed prices). With several grid meters (e.g. peak/off-peak, EDF Tempo) or a price sensor without `tarife` (e.g.
+  Tibber, Nordpool) the import price applies per hour: from the cost statistics Home Assistant keeps for each grid
+  meter (cost ÷ kWh, i.e. the price valid at that time), otherwise from the hourly mean of the price sensor (if it has
+  long-term statistics) or the price currently set for the meter; hours without any grid import take the same hour of
+  the nearest similar day. Charging counts as grid charging when PV could not cover it in that hour.
 - **Lifetime:** at the top charged, discharged, full cycles (discharge ÷ nominal capacity) and efficiency over the whole
   statistics ("since …", from the battery meters of the energy settings; the BMU values follow as a note, `totals: bmu`
   shows the BMU at the top as before); per month cycles, energy, efficiency (the same meters, corrected for the change
@@ -307,7 +312,7 @@ type: custom:akku-bilanz-card
 | `reserve` | `5` | minimum state of charge of the inverter (%), for forced recharges; "empty" = daily minimum ≤ `reserve` + 0.5 |
 | `empty_soc` / `full_soc` | `5.5` / `99.5` | from when a day counts as empty or full (%) |
 | `discharge_factor` | `1` | share of the battery discharge that reaches the house – for meters on the DC side (e.g. Fronius via SunSpec) ~`0.95` |
-| `price_import` / `price_export` | energy settings | fixed prices per kWh; `price_import_entity` / `price_export_entity` = other price sensors |
+| `price_import` / `price_export` | energy settings | fixed prices per kWh (then no hourly import price); `price_import_entity` / `price_export_entity` = other price sensors (an import price sensor with long-term statistics and without `tarife` applies per hour) |
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | state of charge (with long-term statistics) and health |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU counters (note in Lifetime, with `totals: bmu` the lifetime values) |
 | `totals` | `energy` | lifetime values at the top of Lifetime: `energy` = battery meters of the energy settings (or `battery`) over the whole statistics, `bmu` = BMU counters as up to 0.1.1; without battery meters the BMU |

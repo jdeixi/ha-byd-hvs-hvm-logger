@@ -13,7 +13,8 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   BYD) und eine Hilfe zum Modul-Nachrüsten (mit Fronius GEN24 auch „Anfahren und halten“)
 - **Akku-Bilanz-Karte:** was der Akku in Euro bringt (je Monat und Jahr), sein Lebenslauf (Zyklen, Wirkungsgrad,
   nutzbare Kapazität, SoH, Zwangsnachladungen aus dem Netz) und ob er zur Anlage passt (Tage leer/voll, Rechnung mit
-  anderer Größe) – aus der Energie-Statistik von HA, auch für andere Akkus
+  anderer Größe) – aus der Energie-Statistik von HA, auch für andere Akkus; bei Hoch-/Niedertarif oder Stundenpreisen
+  mit dem Bezugspreis jeder Stunde
 - **Begleit-Integration** (eigenes Repository, empfohlen): Abfrageintervall, Tagesarchiv und BMS-Log – Daten nur mit
   Anmeldung
 - **Kennzahl-Sensoren, Warn-Blueprint, Tagesarchiv**
@@ -287,7 +288,11 @@ type: custom:akku-bilanz-card
 - **Bilanz:** je Monat (12, 24 oder alle) oder Jahr – gesparter Netzbezug (Entladung × Bezugspreis), entgangene
   Einspeisung (Ladung aus PV × Einspeisetarif), Ladung aus dem Netz (× Bezugspreis) und das Ergebnis. Preise je Tag
   wie bei der PV-Statistik (Preis-Sensoren der Energie-Einstellungen mit Attribut `tarife`, sonst der aktuelle Preis
-  oder Festpreise). Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.
+  oder Festpreise). Bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Preis-Sensor ohne
+  `tarife` (z. B. Tibber, Nordpool) gilt der Bezugspreis je Stunde: aus der Kosten-Statistik, die Home Assistant je
+  Netz-Zähler führt (Kosten ÷ kWh, also der damals gültige Preis), sonst aus dem Stundenmittel des Preis-Sensors (wenn
+  er Langzeitstatistik hat) oder dem Preis, der heute beim Zähler eingetragen ist; Stunden ganz ohne Netzbezug nehmen
+  dieselbe Uhrzeit am nächsten ähnlichen Tag. Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.
 - **Lebenslauf:** oben geladen, entladen, Vollzyklen (Entladung ÷ Nennkapazität) und Wirkungsgrad über die ganze
   Statistik („seit …“, aus den Akku-Zählern der Energie-Einstellungen; die BMU-Werte stehen als Hinweis darunter,
   `totals: bmu` zeigt oben wie bisher die BMU); je Monat Zyklen, Energie, Wirkungsgrad (dieselben Zähler, um die
@@ -306,7 +311,7 @@ type: custom:akku-bilanz-card
 | `reserve` | `5` | Mindest-Ladestand des Wechselrichters (%), für Zwangsnachladungen; „leer“ = Tagesminimum ≤ `reserve` + 0,5 |
 | `empty_soc` / `full_soc` | `5.5` / `99.5` | ab wann ein Tag als leer bzw. voll zählt (%) |
 | `discharge_factor` | `1` | Anteil der Akku-Entladung, der im Haus ankommt – bei Zählern auf der Gleichstromseite (z. B. Fronius über SunSpec) ~`0.95` |
-| `price_import` / `price_export` | Energie-Einstellungen | Festpreise je kWh; `price_import_entity` / `price_export_entity` = andere Preis-Sensoren |
+| `price_import` / `price_export` | Energie-Einstellungen | Festpreise je kWh (dann kein Bezugspreis je Stunde); `price_import_entity` / `price_export_entity` = andere Preis-Sensoren (ein Bezugspreis-Sensor mit Langzeitstatistik und ohne `tarife` gilt je Stunde) |
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | Ladestand (mit Langzeitstatistik) und Gesundheit |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU-Zähler (Hinweis im Lebenslauf, mit `totals: bmu` die Lebensdauerwerte) |
 | `totals` | `energy` | Lebensdauerwerte oben im Lebenslauf: `energy` = Akku-Zähler der Energie-Einstellungen (bzw. `battery`) über die ganze Statistik, `bmu` = BMU-Zähler wie bis 0.1.1; ohne Akku-Zähler die BMU |

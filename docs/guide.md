@@ -547,7 +547,14 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   from the grid** (× import price). The dot is the result.
 - At the top the result of this year and since the start of the statistics, below the table per month or year.
 - Prices per day from the price sensors of the energy settings (as in the PV statistics card), otherwise fixed prices
-  (`price_import`, `price_export`). If the battery meters measure on the DC side (e.g. Fronius via SunSpec), only ~95 %
+  (`price_import`, `price_export`).
+- **Several grid meters or hourly prices** (e.g. peak/off-peak, EDF Tempo, Tibber, Nordpool): then the card uses the
+  import price of each hour. It takes the costs Home Assistant records for each grid meter in the energy dashboard:
+  cost ÷ kWh is the price that really applied in that hour, even if the price changed later. These costs only exist
+  from the day the prices were entered in the energy settings. Before that, the hourly mean of the price sensor applies
+  (if it has long-term statistics) or the price currently set for the meter. Hours without any grid import take the
+  price of the same hour on the nearest similar day (Mon–Fri, Sat or Sun). The note below the table says from when the
+  costs count. With a fixed price or a price sensor with `tarife` the card calculates per day as before. If the battery meters measure on the DC side (e.g. Fronius via SunSpec), only ~95 %
   reaches the house – `discharge_factor: 0.95` takes that into account.
 
 **Lifetime**
