@@ -484,6 +484,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    „Eigenverbrauchs-Optimierung“, „Ziel-Einspeisung“ und „Speicher-Steuermodus“. Alles Weitere stellst du in der Karte ein.
 4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen
    zuerst auf „Nur beobachten“** stellen (siehe Sicherheit).
+   **Feineinstellungen** (ab Paket 1.23.0, optional): Mit den sechs Text-Helfern „Akku … Werte“ aus dem Helfer-Paket
+   (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`) lassen sich Werte, die sonst nur in der Automation
+   stehen, in der Karte ändern. Wer die Helfer in der Oberfläche anlegt: Typ Text, Höchstlänge 120, Entitäts-IDs wie
+   oben – oder den eigenen Helfer in der Automation unter „Feineinstellungen (Text, optional)“ auswählen.
 5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein). Über Dashboard → Karte hinzufügen →
    „Akku-Steuerung“ trägt die Karte ab 0.18.1 die Helfer dieses Pakets selbst ein (die Lade-Bremse nur, wenn ihr Helfer
    existiert). Bis 0.18.0 stand dort nur `mode_entity`, dann fehlten Regler, Ladestand und Lade-Bremse. Von Hand:
@@ -519,7 +523,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    - **Laden & Halten** erscheint, sobald der Helfer `input_boolean.akku_laden_halten` existiert: Knopf „Starten …“,
      Feld „Halten bis“ mit Schnellwahl +6/+12/+24 h, Status („lädt auf 90 % · hält danach bis …“, „hält 90 % bis …“).
      Die Notstromreserve wird gesucht (`number.…notstromreserve`); andere Entitäten mit
-     `hold: { reserve, backup, switch, until, before, block, block_marker }`, `hold: false` blendet den Teil aus.
+     `hold: { reserve, backup, switch, until, before, values, block, block_marker }`, `hold: false` blendet den Teil aus.
      Läuft die Ladesperre („Modul nachrüsten“), steht im Status „Laden gesperrt (Modul nachrüsten)“.
    - **Vollladen** erscheint, sobald `input_select.akku_vollladen` existiert; `full: false` blendet den Teil aus,
      `full: { mode, last, days, active }` setzt andere Helfer.
@@ -531,6 +535,11 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    - **Lastspitzen** und **Einspeisen** (ab 0.17.0) erscheinen, sobald `input_select.akku_lastspitzen` bzw.
      `input_select.akku_einspeisen` existiert; `peaks: false` und `feed_in: false` blenden sie aus,
      `peaks: { mode, values, months, memo }` und `feed_in: { mode, values, memo }` setzen andere Helfer.
+   - **Feineinstellungen** (ab 0.19.0, nur für Admins): aufklappbar am Ende von Laden & Halten, Vollladen, Reserve
+     nachführen, Sanftes Netzladen, Entlade-Bremse, Kalibrierhilfe und Einspeisen – Werte, die sonst nur in der Automation
+     stehen (Prüfzeit, Leistungen, Spannungen, Tage …). Die Karte findet die Automation über ihren Stufen-Helfer, liest
+     deren Eingaben und schreibt nur geänderte Werte in den JSON-Helfer der Automation; ohne Eintrag gilt die Eingabe.
+     Braucht die Blueprints ab Paket 1.23.0 und die Text-Helfer (siehe Einbau, Schritt 4); sonst steht dort ein Hinweis.
    - **Kompaktansicht** (`compact: true`, ab 0.14.0): oben Ladestand, Status und Modus-Knöpfe, darunter je Automatik
      (Laden & Halten, Zeitplan, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Lastspitzen, Einspeisen) ein
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen

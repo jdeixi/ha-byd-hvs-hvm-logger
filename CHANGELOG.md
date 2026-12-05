@@ -1,5 +1,43 @@
 # Änderungen
 
+## Feineinstellungen in der Akku-Steuerung · Akku-Steuerung 0.19.0 · Paket 1.23.0
+- **Neu: Feineinstellungen.** Werte, die bisher nur in der Automation standen, lassen sich jetzt in der Karte ändern:
+  aufklappbar unter „Feineinstellungen“ am Ende von Laden & Halten, Vollladen, Reserve nachführen, Sanftes Netzladen,
+  Entlade-Bremse, Kalibrierhilfe und Einspeisen, auf der Seite „Steuerung“ wie im Fenster „Automatiken“. Zum Beispiel
+  Prüfzeit, Lade- und Endleistung und Abbruch des Vollladens, die Stufen des Sanften Netzladens, die Schwelle der
+  Entlade-Bremse, Zeitfenster und Strom der Kalibrierhilfe, die Mindest-Vorhersage beim Einspeisen. Nur für Admins.
+- **So funktioniert es:** Die Karte schreibt geänderte Werte als JSON in einen Text-Helfer je Automation
+  (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`; Einspeisen in seinen
+  bisherigen Helfer `input_text.akku_einspeisen_werte`). Steht dort ein Wert, gilt er statt der Eingabe in der
+  Automation; einen Wert außerhalb des Bereichs der Eingabe setzt die Automation auf die Grenze. Ohne Helfer oder ohne
+  Eintrag gilt wie bisher die Eingabe. „Werte der Automation verwenden“ löscht die Einträge einer Funktion wieder.
+  Die Karte liest dazu die Eingaben der Automation; ist der Helfer zu kurz oder fehlt er, sagt sie, welcher.
+- **Blueprints:** Laden & Halten, Vollladen, Reserve nachführen, Sanftes Netzladen, Entlade-Bremse, Kalibrierhilfe,
+  Zeitplan und „Spitzen kappen und Einspeisen“ lesen die Feineinstellungen (neue Eingabe „Feineinstellungen (Text,
+  optional)“ mit passender Vorgabe). Der Zeitplan nimmt die Prüfzeit des Vollladens aus demselben Helfer. Prüfzeit und
+  Schwellen wirken auch in den Auslösern von Vollladen, Entlade-Bremse und Sanftem Netzladen; diese sind dafür jetzt
+  Vorlagen-Auslöser, die ohne Helfer auslösen wie bisher. Der Vollladen merkt sich Leistung und Höchstdauer beim Start;
+  eine Änderung mitten in einer Ladung hält er nicht für einen Eingriff von außen.
+- **Laden & Halten:** Die Rückfrage der Karte richtet sich nach der Feineinstellung „Vorher aus dem Netz bis zum Ziel laden“.
+- **Geprüft:** Ohne Helfer rechnen alle Blueprints wie vorher, auch mit leerem, kaputtem oder fremdem Inhalt im Helfer.
+  Was die Karte schreibt, lesen die Automationen so, wie die Karte es anzeigt (je Funktion kleinster, größter und ein
+  Wert dazwischen), die Bereiche der Karte sind die der Eingaben. Testseite auch mit altem Blueprint, ohne Helfer, mit zu
+  kurzem Helfer, ohne Vorhersage und als Nicht-Admin. Kompaktansicht, Fenster „Automatiken“ und Seite „Steuerung“ in
+  108 Zuständen mit 1.22.1 verglichen: außer dem neuen Block gleich. Die übrigen Blueprint-Tests laufen unverändert durch.
+  Die Texte gibt es in allen 12 Sprachen; sie passen am Handy und am PC. An einer echten Anlage (GEN24 10.0 mit HVS)
+  eingebaut: Die Automationen laufen, die neuen Auslöser werten ohne Fehler aus und folgen den richtigen Sensoren, alle
+  sieben Blöcke zeigen die Werte der Automationen. Ausgelöst haben die neuen Auslöser dort noch nicht, und über die Karte
+  wurde dort noch kein Wert geändert.
+- **Beim Aktualisieren:**
+  1. In HACS aktualisieren und die Seite einmal neu laden.
+  2. Die neuen Blueprints nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` kopieren und unter Entwicklerwerkzeuge →
+     YAML „Automationen“ neu laden. Bestehende Automationen behalten ihre Eingaben, die neue Eingabe hat eine Vorgabe.
+  3. Die sechs Text-Helfer anlegen: mit dem Helfer-Paket die Datei `fronius-gen24/akku_steuerung_helfer.yaml` neu
+     kopieren und neu starten; wer die Helfer in der Oberfläche angelegt hat, legt sie dort an (Einstellungen → Geräte &
+     Dienste → Helfer → Text, **Höchstlänge 120**, Entitäts-IDs wie oben; oder den eigenen Helfer in der Automation unter
+     „Feineinstellungen (Text, optional)“ auswählen). Ohne die Helfer bleibt alles wie bisher.
+  4. Ohne die neuen Blueprints zeigt die Karte unter „Feineinstellungen“ nur einen Hinweis; sonst ändert sich nichts.
+
 ## Kartenauswahl trägt die Helfer ein · Akku-Steuerung 0.18.1 · Paket 1.22.1
 - **Korrektur:** Über Dashboard → Karte hinzufügen → „Akku-Steuerung“ legte die Karte nur `mode_entity` an. Dann fehlten
   die Regler für Leistung, Ziel und Höchstdauer, der Ladestand und die Lade-Bremse mit Sanftem Netzladen, Kalibrierhilfe

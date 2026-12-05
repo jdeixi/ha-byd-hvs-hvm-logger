@@ -129,6 +129,14 @@ blueprint:
           selector:
             entity:
               domain: input_number
+        full_values_entity:
+          name: Fine settings of the full-charge guard (text, optional)
+          description: >-
+            If a check time is set there (written by the battery control card), it applies instead of the input below.
+          default: input_text.akku_vollladen_werte
+          selector:
+            entity:
+              domain: input_text
         full_check_time:
           name: Check time of the full-charge guard
           default: "01:00:00"
@@ -153,7 +161,10 @@ variables:
   full_stage_entity: !input full_stage_entity
   full_last_entity: !input full_last_entity
   full_days_entity: !input full_days_entity
-  full_check_time: !input full_check_time
+  full_values_entity: !input full_values_entity
+  full_check_time_in: !input full_check_time
+  full_check_time: >-
+    {% set t = states(full_values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
 
 triggers:
   - trigger: time_pattern

@@ -110,6 +110,16 @@ blueprint:
           selector:
             entity:
               domain: input_text
+        values_entity:
+          name: Fine settings (text, optional)
+          description: >-
+            Written by the battery control card (JSON). A value set there applies instead of the input under
+            “Settings”; if the helper or the value is missing, the input applies. Values outside the range of the
+            input count as the limit.
+          default: input_text.akku_reserve_werte
+          selector:
+            entity:
+              domain: input_text
     zusammenspiel:
       name: Working with other automations (optional)
       icon: mdi:puzzle-outline
@@ -218,8 +228,15 @@ variables:
   cal_active_entity: !input cal_active_entity
   backup_entities: !input backup_entities
   grid_status_entities: !input grid_status_entities
-  margin: !input margin
-  confirm_minutes: !input confirm_minutes
+  values_entity: !input values_entity
+  margin_in: !input margin
+  confirm_minutes_in: !input confirm_minutes
+  werte: >-
+    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+  margin: >-
+    {% set v = werte.get('a') %}{{ ([[v | float, 1] | max, 1.5] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else margin_in }}
+  confirm_minutes: >-
+    {% set v = werte.get('m') %}{{ ([[v | float, 0] | max, 60] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else confirm_minutes_in }}
 
 triggers:
   - trigger: state

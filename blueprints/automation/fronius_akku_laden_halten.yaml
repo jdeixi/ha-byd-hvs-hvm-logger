@@ -74,6 +74,15 @@ blueprint:
           selector:
             entity:
               domain: input_number
+        values_entity:
+          name: Feineinstellungen (Text, optional)
+          description: >-
+            Schreibt die Akku-Steuerungs-Karte (JSON). Steht dort ein Wert, gilt er statt der Eingabe unter „Einstellungen“;
+            fehlt der Helfer oder der Wert, gilt die Eingabe. Werte außerhalb des Bereichs der Eingabe gelten als Grenzwert.
+          default: input_text.akku_halten_werte
+          selector:
+            entity:
+              domain: input_text
     sensoren:
       name: Sensoren
       icon: mdi:battery-heart-variant
@@ -188,8 +197,16 @@ variables:
   soc_entity: !input soc_entity
   reserve_entity: !input reserve_entity
   storage_mode_entity: !input storage_mode_entity
-  grid_charge: !input grid_charge
-  max_days: !input max_days
+  # Eingaben; die Feineinstellungen der Karte (values_entity) gehen vor, auf den Bereich der Eingabe begrenzt
+  values_entity: !input values_entity
+  grid_charge_in: !input grid_charge
+  max_days_in: !input max_days
+  werte: >-
+    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+  grid_charge: >-
+    {% set v = werte.get('n') %}{{ (v in [1, '1', 'true', 'on']) if v is not none and v in [0, 1, '0', '1', 'true', 'false', 'on', 'off'] else grid_charge_in }}
+  max_days: >-
+    {% set v = werte.get('t') %}{{ ([[v | float, 1] | max, 14] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else max_days_in }}
   an: "{{ is_state(hold_entity, 'on') }}"
   vorher: "{{ states(before_entity) | float(0) }}"
   bis_ts: "{{ state_attr(until_entity, 'timestamp') | float(0) }}"

@@ -95,6 +95,21 @@ env.filters["float"] = flt
 env.filters["int"] = lambda v, d=0: int(flt(v, d))
 env.filters["round"] = rnd
 env.tests["search"] = lambda v, pat: re.search(pat, str(v)) is not None
+env.filters["is_number"] = lambda v: not isinstance(v, bool) and str(v).replace(".", "", 1).lstrip("-").isdigit()
+
+def from_json(v, default="__x"):
+    """wie in HA: from_json(default) liefert bei ungültigem JSON den Ersatzwert"""
+    import json
+    try:
+        return json.loads(v)
+    except (TypeError, ValueError):
+        if default == "__x":
+            raise
+        return default
+
+
+env.filters["from_json"] = from_json
+env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None
 vorlage = functools.lru_cache(None)(env.from_string)
 
 
@@ -182,7 +197,9 @@ class Sim:
         return native(vorlage(t).render(**ctx)) if isinstance(t, str) and ("{{" in t or "{%" in t) else t
 
     def run(self, trig):
-        ctx = {**self.g(), **self.blue["variables"], "trigger": trig}
+        ctx = {**self.g(), "trigger": trig}
+        for k, v in self.blue["variables"].items():  # wie HA: der Reihe nach, spätere sehen die früheren
+            ctx[k] = self.render(v, ctx)
         yield from self.seq(self.blue["actions"], ctx)
 
     def seq(self, seq, ctx):

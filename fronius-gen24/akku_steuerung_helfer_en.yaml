@@ -331,6 +331,33 @@ input_text:
     icon: mdi:tune-variant
     max: 160
 
+  # Fine settings (written by the card, JSON): a value set there applies instead of the input in the automation.
+  # Without these helpers the inputs apply – they are optional.
+  akku_halten_werte:
+    name: Battery charge & hold settings
+    icon: mdi:tune-vertical
+    max: 120
+  akku_vollladen_werte:
+    name: Battery full charge settings
+    icon: mdi:tune-vertical
+    max: 120
+  akku_reserve_werte:
+    name: Battery reserve settings
+    icon: mdi:tune-vertical
+    max: 120
+  akku_netzladen_sanft_werte:
+    name: Battery gentle grid charging settings
+    icon: mdi:tune-vertical
+    max: 120
+  akku_entlade_bremse_werte:
+    name: Battery discharge brake settings
+    icon: mdi:tune-vertical
+    max: 120
+  akku_kalibrierhilfe_werte:
+    name: Battery calibration aid settings
+    icon: mdi:tune-vertical
+    max: 120
+
   # Cap peaks and feed-in: target value set, step (JSON, written by the automation)
   akku_netzziel_merker:
     name: Battery grid target memory

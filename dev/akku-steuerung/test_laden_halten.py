@@ -15,6 +15,7 @@ Alter Blueprint zum Vergleich: BP=<datei> <venv>/python dev/akku-steuerung/test_
 """
 import ast
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -32,6 +33,7 @@ class L(yaml.SafeLoader):
 
 L.add_constructor("!input", lambda l, n: {"__input__": l.construct_scalar(n)})
 D = yaml.load(open(BP, encoding="utf-8"), Loader=L)
+VORG = {}  # Vorgaben aller geladenen Blueprints (Laden & Halten, im Zeitplan-Test dazu der Zeitplan)
 NEU = "storage_mode_entity" in D["blueprint"]["input"]["wechselrichter"]["input"]
 env = jinja2.Environment(extensions=["jinja2.ext.loopcontrols"])
 SIM = None
@@ -72,6 +74,20 @@ env.tests["is_number"] = is_number
 env.filters["timestamp_custom"] = lambda ts, fmt="%Y-%m-%d %H:%M:%S", local=True: datetime.fromtimestamp(float(ts), timezone.utc).strftime(fmt)
 env.filters["states"] = lambda e: SIM.st.get(e, "unknown")
 
+def from_json(v, default="__x"):
+    """wie in HA: from_json(default) liefert bei ungültigem JSON den Ersatzwert"""
+    import json
+    try:
+        return json.loads(v)
+    except (TypeError, ValueError):
+        if default == "__x":
+            raise
+        return default
+
+
+env.filters["from_json"] = from_json
+env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None
+
 HOLD, BIS, VORHER, MODUS, ZIEL, SOC, RES, STM = ("input_boolean.halten", "input_datetime.bis", "input_number.vorher",
                                                   "input_select.akku_modus", "input_number.ziel", "sensor.soc", "number.reserve",
                                                   "select.steuermodus")
@@ -83,14 +99,29 @@ def make_inputs(storage):
                 notify_actions=[{"action": "notify.handy", "data": {"title": "{{ title }}", "message": "{{ message }}", "anlass": "{{ anlass }}"}}])
 
 
+def vorgaben(node):
+    """Vorgaben aller Eingaben (nested) – fehlt eine Eingabe, nimmt HA die Vorgabe"""
+    out = {}
+    for k, v in (node or {}).items():
+        if isinstance(v, dict) and "input" in v:
+            out.update(vorgaben(v["input"]))
+        elif isinstance(v, dict) and "default" in v:
+            out[k] = v["default"]
+    return out
+
+
 def resolve(x, inputs):
     if isinstance(x, dict) and "__input__" in x:
-        return inputs[x["__input__"]]
+        n = x["__input__"]
+        return inputs[n] if n in inputs else VORG[n]
     if isinstance(x, dict):
         return {k: resolve(v, inputs) for k, v in x.items()}
     if isinstance(x, list):
         return [resolve(v, inputs) for v in x]
     return x
+
+
+VORG.update(vorgaben(D["blueprint"]["input"]))
 
 
 def native(r):

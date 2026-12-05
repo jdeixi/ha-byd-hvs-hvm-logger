@@ -486,7 +486,9 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   window; at its top the **recap**: per automation from the logbook, on how many days it intervened or would have
   intervened in "Observe" mode, and warnings – helps decide what to switch to "Active". From 1.22.0 also as a page of
   its own: the **Control** tab in the new view (or `layout: page`) lists all functions by group, with their settings,
-  what they need and what they give way to ([guide](docs/guide.md#own-page-control)).
+  what they need and what they give way to ([guide](docs/guide.md#own-page-control)). From 1.23.0 the **fine settings**
+  of the automations (check time, powers, voltages, time windows …), which used to exist only in the automation, can be
+  changed there as well.
 
   <img src="docs/bilder/en/33-control-page.png" width="620" alt="The Control page with all battery functions">
 - **Charge & hold** (blueprint `fronius_akku_laden_halten_en.yaml`, optional): charge the battery to the target and hold it

@@ -694,8 +694,14 @@ you see what the battery is doing right now and which function is in control.
 
 - **Switches:** if a function is "Off" or "Observe", a tap first opens the confirmation for "Active". If it is "Active",
   a tap switches it off at once. All three stages are also available in the function's settings.
-- **Latest actions** per function and the **recap** come from the logbook. Values that exist only in the automation can
-  be reached by admins through a link to the automation.
+- **Latest actions** per function and the **recap** come from the logbook. Admins get a link to the automation for each
+  function.
+- **Fine settings** (from 1.23.0, for admins): below a function's settings, "Fine settings" expands the values that
+  otherwise exist only in the automation, such as the check time and stop voltage of the full charge, the stages of
+  gentle grid charging or the time window of the calibration aid. A changed value applies instead of the input in the
+  automation; "Use the automation's values" undoes the changes. This needs the blueprints from 1.23.0 and one text helper
+  "Battery … settings" per automation (maximum length 120, see the
+  [Fronius guide](../fronius-gen24/README.en.md#installation), step 4). If something is missing, the card says what.
 - The battery tab then only shows what is happening at the bottom. Its buttons and the "Control" button at the top lead
   to the new page.
 

@@ -488,6 +488,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   „Nur beobachten“ eingegriffen hätte, und Warnungen – hilft bei der Entscheidung, was auf „Aktiv“ soll. Ab 1.22.0
   auch als eigene Seite: Reiter **Steuerung** in der neuen Ansicht (oder `layout: page`) mit allen Funktionen nach
   Gruppen, ihren Einstellungen, was sie brauchen und wofür sie Platz machen ([Anleitung](docs/anleitung.md#eigene-seite-steuerung)).
+  Ab 1.23.0 lassen sich dort auch die **Feineinstellungen** der Automationen ändern (Prüfzeit, Leistungen, Spannungen,
+  Zeitfenster …), die vorher nur in der Automation standen.
 
   <img src="docs/bilder/de/33-steuerung-seite.png" width="620" alt="Die Seite „Steuerung“ mit allen Akku-Funktionen">
 - **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, optional): Akku auf das Ziel laden und bis zu einer

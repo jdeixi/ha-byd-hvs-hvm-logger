@@ -489,6 +489,11 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
 4. Set **charge brake, gentle grid charging, calibration aid, discharge brake, follow-down reserve, schedule, peak loads and feed-in to
    "Observe" first**
    (see Safety).
+   **Fine settings** (from package 1.23.0, optional): with the six text helpers "Battery … settings" from the helper
+   package (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`) values that
+   otherwise exist only in the automation can be changed in the card. If you create the helpers in the UI: type text,
+   maximum length 120, entity IDs as above (a name like "Battery full charge settings" gives a different ID: rename the
+   entity ID afterwards) – or select your own helper in the automation under "Fine settings (text, optional)".
 5. **Card** (the resource `akku-steuerung-card.js` must be included). Via dashboard → add card → "Akku-Steuerung" the
    card fills in the helpers of this package itself from 0.18.1 on (the charge brake only if its helper exists). Up to
    0.18.0 it only added `mode_entity`, and the sliders, state of charge and charge brake were missing. By hand:
@@ -524,7 +529,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - **Charge & hold** appears as soon as the helper `input_boolean.akku_laden_halten` exists: button "Start …", field "Hold
      until" with quick choice +6/+12/+24 h, status ("charging to 90 % · then holding until …", "holding 90 % until …"). The
      backup reserve is searched for (`number.…backup_reserve` or `number.…notstromreserve`); other entities with
-     `hold: { reserve, backup, switch, until, before, block, block_marker }`, `hold: false` hides the part. While the charge
+     `hold: { reserve, backup, switch, until, before, values, block, block_marker }`, `hold: false` hides the part. While the charge
      block ("Add a module") is active, the status says "charging blocked (adding a module)".
    - **Full charge** appears as soon as `input_select.akku_vollladen` exists; `full: false` hides the part,
      `full: { mode, last, days, active }` sets other helpers.
@@ -537,6 +542,11 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - **Peak loads** and **feed-in** (from 0.17.0) appear as soon as `input_select.akku_lastspitzen` or
      `input_select.akku_einspeisen` exists; `peaks: false` and `feed_in: false` hide them,
      `peaks: { mode, values, months, memo }` and `feed_in: { mode, values, memo }` set other helpers.
+   - **Fine settings** (from 0.19.0, admins only): expandable at the end of charge & hold, full charge, follow-down reserve,
+     gentle grid charging, discharge brake, calibration aid and feed-in – values that otherwise exist only in the
+     automation (check time, powers, voltages, days …). The card finds the automation through its stage helper, reads its
+     inputs and writes only changed values to the automation's JSON helper; without an entry the input applies. Needs the
+     blueprints from package 1.23.0 and the text helpers (see installation, step 4); otherwise it shows a hint.
    - **Compact view** (`compact: true`): at the top state of charge, status and mode buttons, below one chip per automation
      (charge & hold, schedule, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake,
      peak loads, feed-in)

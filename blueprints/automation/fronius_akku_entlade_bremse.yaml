@@ -144,6 +144,15 @@ blueprint:
           selector:
             entity:
               domain: input_text
+        values_entity:
+          name: Feineinstellungen (Text, optional)
+          description: >-
+            Schreibt die Akku-Steuerungs-Karte (JSON). Steht dort ein Wert, gilt er statt der Eingabe unter „Einstellungen“;
+            fehlt der Helfer oder der Wert, gilt die Eingabe. Werte außerhalb des Bereichs der Eingabe gelten als Grenzwert.
+          default: input_text.akku_entlade_bremse_werte
+          selector:
+            entity:
+              domain: input_text
         mode_entity:
           name: Akku-Modus
           description: Die Bremse greift nur bei „Automatik“.
@@ -223,6 +232,9 @@ trigger_variables:
   t_memo: !input memo_entity
   t_soc: !input soc_entity
   t_active: !input active_entity
+  t_values: !input values_entity
+  t_cell_min: !input cell_min_entity
+  t_stop: !input stop_voltage
 
 variables:
   cell_min_entity: !input cell_min_entity
@@ -238,9 +250,19 @@ variables:
   hold_entity: !input hold_entity
   cal_active_entity: !input cal_active_entity
   reserve_entity: !input reserve_entity
-  stop_voltage: !input stop_voltage
-  max_soc: !input max_soc
-  exception_days: !input exception_days
+  # Eingaben; die Feineinstellungen der Karte (values_entity) gehen vor, auf den Bereich der Eingabe begrenzt
+  values_entity: !input values_entity
+  stop_voltage_in: !input stop_voltage
+  max_soc_in: !input max_soc
+  exception_days_in: !input exception_days
+  werte: >-
+    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+  stop_voltage: >-
+    {% set v = werte.get('u') %}{{ ([[v | float, 2.9] | max, 3.2] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stop_voltage_in }}
+  max_soc: >-
+    {% set v = werte.get('s') %}{{ ([[v | float, 5] | max, 50] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else max_soc_in }}
+  exception_days: >-
+    {% set v = werte.get('l') %}{{ ([[v | float, 0] | max, 90] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else exception_days_in }}
   stufe: "{{ states(stage_entity) }}"
   # ungültige Werte NIE als 0 V lesen (sonst würde ein ausgefallener Sensor die Bremse auslösen)
   umin: "{{ states(cell_min_entity) | float(none) }}"
@@ -270,9 +292,11 @@ variables:
   ausnahme: "{{ exception_days | int(0) > 0 and leer_tage is number and leer_tage >= exception_days | int(0) }}"
 
 triggers:
-  - trigger: numeric_state
-    entity_id: !input cell_min_entity
-    below: !input stop_voltage
+  # tiefste Zelle unter der Schwelle – als Vorlage, damit die Feineinstellung gilt (ungültig ≠ 0 V)
+  - trigger: template
+    value_template: >-
+      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}{% set g = ([[v | float, 2.9] | max, 3.2] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_stop | float %}
+      {{ states(t_cell_min) | is_number and states(t_cell_min) | float < g }}
     for:
       minutes: 1
     id: tief

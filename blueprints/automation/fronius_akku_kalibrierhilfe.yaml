@@ -99,6 +99,15 @@ blueprint:
           selector:
             entity:
               domain: input_datetime
+        values_entity:
+          name: Feineinstellungen (Text, optional)
+          description: >-
+            Schreibt die Akku-Steuerungs-Karte (JSON). Steht dort ein Wert, gilt er statt der Eingabe unter „Einstellungen“;
+            fehlt der Helfer oder der Wert, gilt die Eingabe. Werte außerhalb des Bereichs der Eingabe gelten als Grenzwert.
+          default: input_text.akku_kalibrierhilfe_werte
+          selector:
+            entity:
+              domain: input_text
         mode_entity:
           name: Akku-Modus der Akku-Steuerung
           description: Die Kalibrierhilfe greift nur bei „Automatik“ ein.
@@ -256,12 +265,28 @@ variables:
   option_auto: !input option_auto
   option_limit: !input option_limit
   release_power: !input release_power
-  start_time: !input start_time
-  end_time: !input end_time
-  start_soc: !input start_soc
-  current_per_tower: !input current_per_tower
-  stop_voltage: !input stop_voltage
-  min_days: !input min_days
+  # Eingaben; die Feineinstellungen der Karte (values_entity) gehen vor, auf den Bereich der Eingabe begrenzt
+  values_entity: !input values_entity
+  start_time_in: !input start_time
+  end_time_in: !input end_time
+  start_soc_in: !input start_soc
+  current_per_tower_in: !input current_per_tower
+  stop_voltage_in: !input stop_voltage
+  min_days_in: !input min_days
+  werte: >-
+    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+  start_time: >-
+    {% set v = werte.get('a') %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else start_time_in }}
+  end_time: >-
+    {% set v = werte.get('e') %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else end_time_in }}
+  start_soc: >-
+    {% set v = werte.get('s') %}{{ ([[v | float, 5] | max, 60] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else start_soc_in }}
+  current_per_tower: >-
+    {% set v = werte.get('i') %}{{ ([[v | float, 0.5] | max, 1.9] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else current_per_tower_in }}
+  stop_voltage: >-
+    {% set v = werte.get('f') %}{{ ([[v | float, 3.0] | max, 3.25] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stop_voltage_in }}
+  min_days: >-
+    {% set v = werte.get('t') %}{{ ([[v | float, 0] | max, 30] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else min_days_in }}
 
 triggers:
   - trigger: time_pattern

@@ -96,6 +96,16 @@ blueprint:
           selector:
             entity:
               domain: input_text
+        values_entity:
+          name: Fine settings (text, optional)
+          description: >-
+            Written by the battery control card (JSON). A value set there applies instead of the input under
+            “Settings”; if the helper or the value is missing, the input applies. Values outside the range of the
+            input count as the limit.
+          default: input_text.akku_netzladen_sanft_werte
+          selector:
+            entity:
+              domain: input_text
         mode_entity:
           name: Battery mode of the battery control
           description: Only acts during “Laden aus Netz” (charge from grid).
@@ -217,6 +227,7 @@ trigger_variables:
   t_option: !input option_charge
   t_u1: !input stage1_voltage
   t_u2: !input stage2_voltage
+  t_values: !input values_entity
 
 variables:
   cell_max_entity: !input cell_max_entity
@@ -230,25 +241,40 @@ variables:
   storage_mode_entity: !input storage_mode_entity
   grid_charge_entity: !input grid_charge_entity
   option_charge: !input option_charge
-  stage1_voltage: !input stage1_voltage
-  stage1_power: !input stage1_power
-  stage2_voltage: !input stage2_voltage
-  stage2_power: !input stage2_power
-  hint_minutes: !input hint_minutes
+  values_entity: !input values_entity
+  stage1_voltage_in: !input stage1_voltage
+  stage1_power_in: !input stage1_power
+  stage2_voltage_in: !input stage2_voltage
+  stage2_power_in: !input stage2_power
+  hint_minutes_in: !input hint_minutes
+  werte: >-
+    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+  stage1_voltage: >-
+    {% set v = werte.get('u') %}{{ ([[v | float, 3.35] | max, 3.5] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage1_voltage_in }}
+  stage1_power: >-
+    {% set v = werte.get('p') %}{{ ([[v | float, 100] | max, 12800] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage1_power_in }}
+  stage2_voltage: >-
+    {% set v = werte.get('v') %}{{ ([[v | float, 3.35] | max, 3.55] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage2_voltage_in }}
+  stage2_power: >-
+    {% set v = werte.get('q') %}{{ ([[v | float, 100] | max, 12800] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage2_power_in }}
+  hint_minutes: >-
+    {% set v = werte.get('m') %}{{ ([[v | float, 0] | max, 180] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else hint_minutes_in }}
 
 triggers:
   - trigger: template
     id: stufe
     value_template: >-
+      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}{% set g = ([[v | float, 3.35] | max, 3.5] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_u1 | float %}
       {{ is_state(t_mode, 'Laden aus Netz') and is_state(t_storage, t_option)
-         and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= t_u1 | float }}
+         and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= g }}
     for:
       seconds: 30
   - trigger: template
     id: stufe
     value_template: >-
+      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('v') %}{% set g = ([[v | float, 3.35] | max, 3.55] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_u2 | float %}
       {{ is_state(t_mode, 'Laden aus Netz') and is_state(t_storage, t_option)
-         and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= t_u2 | float }}
+         and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= g }}
     for:
       seconds: 30
   - trigger: state

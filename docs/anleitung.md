@@ -664,8 +664,14 @@ steht, was der Akku gerade tut und welche Funktion ihn steuert.
 
 - **Schalter:** Steht eine Funktion auf „Aus“ oder „Beobachten“, öffnet ein Tipp erst die Rückfrage für „Aktiv“. Steht sie
   auf „Aktiv“, schaltet ein Tipp sofort aus. Alle drei Stufen gibt es auch in den Einstellungen der Funktion.
-- **Letzte Eingriffe** je Funktion und der **Rückblick** kommen aus dem Logbuch. Werte, die nur in der Automation stehen,
-  erreichen Admins über einen Link zur Automation.
+- **Letzte Eingriffe** je Funktion und der **Rückblick** kommen aus dem Logbuch. Admins finden je Funktion einen Link zur
+  Automation.
+- **Feineinstellungen** (ab 1.23.0, für Admins): Unter den Einstellungen einer Funktion klappt „Feineinstellungen“ die
+  Werte auf, die sonst nur in der Automation stehen, etwa Prüfzeit und Abbruch des Vollladens, die Stufen des Sanften
+  Netzladens oder das Zeitfenster der Kalibrierhilfe. Ein geänderter Wert gilt statt der Eingabe in der Automation;
+  „Werte der Automation verwenden“ nimmt die Änderungen zurück. Dafür braucht es die Blueprints ab 1.23.0 und je
+  Automation einen Text-Helfer „Akku … Werte“ (Höchstlänge 120, siehe
+  [Fronius-Anleitung](../fronius-gen24/README.md#einbau), Schritt 4). Fehlt etwas, steht dort, was.
 - Der Reiter „Akku“ zeigt dann unten nur noch, was gerade passiert. Seine Knöpfe und der Knopf „Steuerung“ oben führen
   auf die neue Seite.
 

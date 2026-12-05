@@ -78,6 +78,8 @@ blueprint:
               domain: sensor
         forecast_min:
           name: Only feed in if at least this much is forecast
+          description: >-
+            Can also be changed in the battery control card (settings of “Feed-in”); the value there takes precedence.
           default: 25
           selector:
             number:
@@ -165,7 +167,7 @@ variables:
   feed_target_entity: !input feed_target_entity
   storage_mode_entity: !input storage_mode_entity
   forecast_entity: !input forecast_entity
-  forecast_min: !input forecast_min
+  forecast_min_in: !input forecast_min
   soc_entity: !input soc_entity
   peak_stage_entity: !input peak_stage_entity
   peak_values_entity: !input peak_values_entity
@@ -196,6 +198,8 @@ actions:
         {% set t = states(peak_values_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
       wf: >-
         {% set t = states(feed_values_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      f_prog_min: >-
+        {% set v = wf.get('v') %}{{ ([[v | float, 0] | max, 200] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else forecast_min_in }}
       merker: >-
         {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
       m_w: "{{ merker.get('w', 0) | int(0) }}"
@@ -241,7 +245,7 @@ actions:
         {%- endfor -%}
         {{ ns.l }}
       sonne: >-
-        {{ forecast_entity is not string or forecast_entity == '' or states(forecast_entity) | float(0) >= forecast_min | float(0)
+        {{ forecast_entity is not string or forecast_entity == '' or states(forecast_entity) | float(0) >= f_prog_min | float(0)
            or m_w > 0 }}
       f_w: >-
         {{ wf.get('p', 1500) | int(0) if s_f != 'Aus' and fenster[0] > 0 and fenster[0] != m_f and soc is number

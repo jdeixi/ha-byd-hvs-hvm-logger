@@ -334,11 +334,38 @@ input_text:
     icon: mdi:note-text-outline
     max: 100
 
-  # Einspeisen: Einstellungen (schreibt die Karte, JSON) – Zeitfenster, Leistung, Ladestand, Monate
+  # Einspeisen: Einstellungen (schreibt die Karte, JSON) – Zeitfenster, Leistung, Ladestand, Monate, Mindest-Vorhersage
   akku_einspeisen_werte:
     name: Akku Einspeisen Werte
     icon: mdi:tune-variant
     max: 160
+
+  # Feineinstellungen (schreibt die Karte, JSON): Steht dort ein Wert, gilt er statt der Eingabe in der Automation.
+  # Ohne diese Helfer gelten die Eingaben – sie sind optional.
+  akku_halten_werte:
+    name: Akku Halten Werte
+    icon: mdi:tune-vertical
+    max: 120
+  akku_vollladen_werte:
+    name: Akku Vollladen Werte
+    icon: mdi:tune-vertical
+    max: 120
+  akku_reserve_werte:
+    name: Akku Reserve Werte
+    icon: mdi:tune-vertical
+    max: 120
+  akku_netzladen_sanft_werte:
+    name: Akku Netzladen sanft Werte
+    icon: mdi:tune-vertical
+    max: 120
+  akku_entlade_bremse_werte:
+    name: Akku Entlade-Bremse Werte
+    icon: mdi:tune-vertical
+    max: 120
+  akku_kalibrierhilfe_werte:
+    name: Akku Kalibrierhilfe Werte
+    icon: mdi:tune-vertical
+    max: 120
 
   # Spitzen kappen und Einspeisen: gesetzter Zielwert, Stufe (JSON, schreibt die Automation)
   akku_netzziel_merker:

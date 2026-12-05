@@ -23,6 +23,10 @@ blueprint:
     earliest (default 3), so that it does not charge from the grid every night when it just falls short.
 
 
+    Fine settings: check time, powers, voltages, maximum duration and new attempt can also be changed in the battery
+    control card (helper input_text.akku_vollladen_werte). What is set there applies instead of the inputs below.
+
+
     It does not start if the battery mode is not “Automatik” (automatic) or charge & hold is running. The calibration
     aid wants a low state of charge at night – in nights with a full charge it does not get its turn.
 
@@ -112,6 +116,16 @@ blueprint:
           selector:
             entity:
               domain: input_boolean
+        values_entity:
+          name: Fine settings (text, optional)
+          description: >-
+            Written by the battery control card (JSON). A value set there applies instead of the input under
+            “Settings”; if the helper or the value is missing, the input applies. Values outside the range of the
+            input count as the limit.
+          default: input_text.akku_vollladen_werte
+          selector:
+            entity:
+              domain: input_text
     sensoren:
       name: Sensors
       icon: mdi:battery-heart-variant
@@ -252,16 +266,44 @@ variables:
   soc_entity: !input soc_entity
   cell_max_entity: !input cell_max_entity
   capacity_kwh: !input capacity_kwh
-  charge_power: !input charge_power
-  taper_power: !input taper_power
-  cutoff_voltage: !input cutoff_voltage
-  max_hours: !input max_hours
-  retry_days: !input retry_days
   full_soc: !input full_soc
+  values_entity: !input values_entity
+  check_time_in: !input check_time
+  charge_power_in: !input charge_power
+  taper_voltage_in: !input taper_voltage
+  taper_power_in: !input taper_power
+  cutoff_voltage_in: !input cutoff_voltage
+  max_hours_in: !input max_hours
+  retry_days_in: !input retry_days
+  werte: >-
+    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+  check_time: >-
+    {% set v = werte.get('u') %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else check_time_in }}
+  charge_power: >-
+    {% set v = werte.get('p') %}{{ ([[v | float, 300] | max, 12800] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else charge_power_in }}
+  taper_voltage: >-
+    {% set v = werte.get('w') %}{{ ([[v | float, 3.35] | max, 3.6] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else taper_voltage_in }}
+  taper_power: >-
+    {% set v = werte.get('q') %}{{ ([[v | float, 100] | max, 5000] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else taper_power_in }}
+  cutoff_voltage: >-
+    {% set v = werte.get('v') %}{{ ([[v | float, 3.5] | max, 3.75] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else cutoff_voltage_in }}
+  max_hours: >-
+    {% set v = werte.get('h') %}{{ ([[v | float, 1] | max, 12] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else max_hours_in }}
+  retry_days: >-
+    {% set v = werte.get('n') %}{{ ([[v | float, 1] | max, 14] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else retry_days_in }}
+
+trigger_variables:
+  t_values: !input values_entity
+  t_cell: !input cell_max_entity
+  t_check: !input check_time
+  t_taper: !input taper_voltage
+  t_cutoff: !input cutoff_voltage
 
 triggers:
-  - trigger: time
-    at: !input check_time
+  - trigger: template
+    value_template: >-
+      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}
+      {{ now().strftime('%H:%M') == (v if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else t_check[:5]) }}
     id: pruefen
   - trigger: numeric_state
     entity_id: !input soc_entity
@@ -269,15 +311,17 @@ triggers:
     for:
       minutes: 2
     id: voll
-  - trigger: numeric_state
-    entity_id: !input cell_max_entity
-    above: !input taper_voltage
+  - trigger: template
+    value_template: >-
+      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('w') %}{% set g = ([[v | float, 3.35] | max, 3.6] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_taper | float %}
+      {{ states(t_cell) | is_number and states(t_cell) | float > g }}
     for:
       minutes: 1
     id: zelle
-  - trigger: numeric_state
-    entity_id: !input cell_max_entity
-    above: !input cutoff_voltage
+  - trigger: template
+    value_template: >-
+      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('v') %}{% set g = ([[v | float, 3.5] | max, 3.75] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_cutoff | float %}
+      {{ states(t_cell) | is_number and states(t_cell) | float > g }}
     for:
       minutes: 1
     id: grenze
@@ -389,7 +433,7 @@ actions:
                 continue_on_error: true
           - if:
               - condition: template
-                value_template: "{{ memo.p is defined and states(power_entity) | float(-1) in [charge_power | float, taper_power | float, [taper_power, state_attr(power_entity, 'min') | float(0)] | max | float] }}"
+                value_template: "{{ memo.p is defined and states(power_entity) | float(-1) in [memo.ps | default(charge_power) | float, charge_power | float, taper_power | float, [taper_power, state_attr(power_entity, 'min') | float(0)] | max | float] }}"
             then:
               - action: input_number.set_value
                 target:
@@ -399,7 +443,7 @@ actions:
                 continue_on_error: true
           - if:
               - condition: template
-                value_template: "{{ memo.d is defined and states(duration_entity) | float(-1) == max_hours | float }}"
+                value_template: "{{ memo.d is defined and states(duration_entity) | float(-1) in [memo.ds | default(max_hours) | float, max_hours | float] }}"
             then:
               - action: input_number.set_value
                 target:
@@ -481,7 +525,7 @@ actions:
                 data:
                   value: >-
                     {{ {'z': states(target_entity) | float(80), 'p': states(power_entity) | float(2000),
-                        'd': states(duration_entity) | float(2), 't': now().timestamp() | int} | to_json }}
+                        'd': states(duration_entity) | float(2), 't': now().timestamp() | int, 'ps': p_soll | float, 'ds': d_soll | float} | to_json }}
               - action: input_number.set_value
                 target:
                   entity_id: !input target_entity

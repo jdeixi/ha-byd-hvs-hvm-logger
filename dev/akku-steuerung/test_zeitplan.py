@@ -25,9 +25,9 @@ FULL, FLAST, FDAYS = "input_select.akku_vollladen", "input_datetime.akku_zuletzt
 EIN = dict(reserve_entity=RES, soc_entity=SOC, stage_entity=STUFE, plan_entity=PLAN, memo_entity=MEMO, hold_entity=HOLD, until_entity=BIS,
            before_entity=VORHER, target_entity=ZIEL, mode_entity=MODUS, full_stage_entity=FULL, full_last_entity=FLAST,
            full_days_entity=FDAYS, full_check_time="01:00:00")
+VORG.update(vorgaben(ZP["blueprint"]["input"]))
 BLUE2 = resolve({k: v for k, v in ZP.items() if k != "blueprint"}, EIN)
 
-env.filters["from_json"] = json.loads
 env.filters["to_json"] = json.dumps
 env.filters["regex_search"] = lambda v, pat: re.search(pat, str(v)) is not None
 env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None
@@ -80,7 +80,8 @@ class S(Sim):
         offline = any(a <= self.now < b for a, b in self.aus)
         if self.now.second == 0 and not offline:
             ctx = self.g({"trigger": {"id": "takt"}})
-            ctx.update({k: self.render(v, ctx) for k, v in BLUE2["variables"].items()})
+            for k, v in BLUE2["variables"].items():  # wie HA: der Reihe nach, spätere sehen die früheren
+                ctx[k] = self.render(v, ctx)
             self.q2.append(ctx)
         while self.cur2 is not None or self.q2:
             if self.cur2 is None:
