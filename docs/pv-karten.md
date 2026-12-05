@@ -57,19 +57,26 @@ tabs:
         soc_entity: sensor.byd_state_of_charge
         brake: true
         modes: [Automatik, Laden aus Netz]
+  - card:                              # optional: eigene Seite „Steuerung“ neben dem Akku (ab 1.22.0)
+      type: custom:akku-steuerung-neo-card
 ```
 
 | neue Karte | dieselben Einstellungen wie | zusätzlich |
 |---|---|---|
 | `akku-neo-card` | `akku-zellen-card` | `control`: Einstellungen der `akku-steuerung-card`, dann steht die Steuerung unter den Zellen |
+| `akku-steuerung-neo-card` | `akku-steuerung-card` | übernimmt `control` vom Reiter „Akku“; dieser zeigt dann nur noch, was gerade passiert, und bekommt den Knopf „Steuerung“ |
 | `pv-statistik-neo-card` | `pv-statistik-card` | `vorschau`: Einstellungen der Sonnen-Vorschau für die Linie „erwartet“ (ohne Angabe: die des Reiters Sonnen-Vorschau) |
 | `mppt-heatmap-neo-card` | `mppt-heatmap-card` | – |
 | `sonnen-vorschau-neo-card` | `sonnen-vorschau-card` | – |
-| `reiter-neo-card` | – | `tabs`, `key` (Name, unter dem die Auswahl gemerkt wird), `default` (Reiter beim ersten Öffnen: `statistik`, `heatmap`, `vorschau`, `akku`), `language` |
+| `reiter-neo-card` | – | `tabs`, `key` (Name, unter dem die Auswahl gemerkt wird), `default` (Reiter beim ersten Öffnen: `statistik`, `heatmap`, `vorschau`, `akku`, `steuerung`), `language` |
 
 - **Nur eine Karte mit Umschalter:** bei `tabs` nur einen Reiter angeben – dann fällt die Reiterleiste weg.
 - **Nur die neue Fassung, ohne Umschalter:** die neue Karte direkt ins Dashboard setzen, z. B. `type: custom:akku-neo-card`.
 - **Direkt-Link:** `…/meine-ansicht#akku` öffnet den Reiter „Akku“.
+- **Reiter „Steuerung“** (ab 1.22.0): Alle Funktionen der Akku-Steuerung auf einer eigenen Seite, nach Laden, Reserve,
+  Zellschutz und Netz geordnet; daneben (am Handy auf einer eigenen Seite) die Einstellungen der gewählten Funktion,
+  was sie braucht, wofür sie Platz macht und was sie bremst. Oben steht, was der Akku gerade tut und welche Funktion
+  steuert. Voraussetzung: Der Reiter „Akku“ hat `control`. Ohne diesen Reiter bleibt alles wie bisher.
 - Zusätzliche Reiter dürfen jede andere Karte enthalten (`name` und `card` angeben).
 
 ## PV-Statistik (`custom:pv-statistik-card`)

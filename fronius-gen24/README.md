@@ -505,6 +505,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    modes: [Automatik, Laden aus Netz]   # „Entladen“ ausblenden, falls der Wechselrichter es nicht annimmt
    compact: true               # kurz: Kopf + je Automatik ein Chip; ein Chip öffnet das Fenster „Automatiken“ (ab 0.14.0)
    # review: { days: 10 }      # Rückblick oben im Fenster (ab 0.15.0, mit compact Standard); review: false = aus
+   # layout: page              # eigene Seite „Steuerung“ mit allen Funktionen (ab 0.18.0, statt compact)
    reset_script: script.akku_raten_zuruecksetzen   # siehe unten
    ```
    - `admin_only` (Standard `true`) blendet die Bedienung nur in der Karte für Nicht-Admins aus. Die eigentliche
@@ -542,6 +543,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      (die Kalibrierhilfe meldet beim Beobachten stündlich); beim Vollladen zählen auch Tage, an denen sein
      Eingriffs-Merker an war. Hilft bei der Entscheidung, ob eine Automatik auf „Aktiv“
      soll. `review: { days: 14 }` nur, wenn der Recorder das Logbuch so lange aufhebt (Standard 10 Tage).
+   - **Seite „Steuerung“** (`layout: page`, ab 0.18.0, Paket 1.22.0): alle Funktionen nach Laden, Reserve, Zellschutz
+     und Netz, je mit Zustand und Schalter; ein Tipp auf den Namen zeigt die Einstellungen, was die Funktion braucht und
+     wofür sie Platz macht. Bequemer als eigener Reiter neben „Akku“ in der neuen Ansicht
+     ([Anleitung](../docs/anleitung.md#eigene-seite-steuerung)).
    - Hinter dieser Zeile steht beim Laden die geschätzte Uhrzeit wie im Energiefluss („voll ~18:40“, bei „Laden aus
      Netz“ bis zum Ziel „80 % ~18:10“), beim Entladen „reicht bis ~06:30“ bis zur Reserve (`reserve: 5` oder
      `reserve_entity`). `eta: false` blendet sie aus.

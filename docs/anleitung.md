@@ -615,6 +615,8 @@ wie sie sind** – die neue Ansicht kommt nur dazu, wenn du sie einbaust.
 - **Balken antippen** (Statistik, Heatmap) öffnet den Monat, die Woche oder den Tag.
 - **Akku:** „Verlauf“ öffnet Verlauf & Bericht, „Trend“ klappt die Kurve der schwächsten Zelle aus; Module, „Tag abspielen“,
   Akku-Info und BMS-Log funktionieren wie in der Akku-Zellen-Karte.
+- **Steuerung** (ab 1.22.0, nur mit der Akku-Steuerung): ein eigener Reiter neben „Akku“ mit allen Funktionen der
+  Akku-Steuerung – siehe [Eigene Seite „Steuerung“](#eigene-seite-steuerung).
 - Eigene Einstellungen je Reiter: [pv-karten.md](pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
 
 ## Am Handy
@@ -647,6 +649,37 @@ Warnungen, zeigt der Chip „Rückblick“ sie in Rot. Der Zeitraum folgt dem Re
 `compact` erscheint er nur mit `review: true`.
 
 <img src="bilder/de/22-rueckblick.png" width="420" alt="Rückblick im Fenster Automatiken">
+
+### Eigene Seite „Steuerung“
+
+![Seite Steuerung](bilder/de/33-steuerung-seite.png)
+
+Wer viele Automatiken nutzt, bekommt mit einem eigenen Reiter mehr Übersicht (ab 1.22.0). Links stehen alle Funktionen,
+nach Laden, Reserve, Zellschutz und Netz geordnet, jede mit ihrem Zustand und einem Schalter. Ein Tipp auf den Namen
+öffnet rechts die Einstellungen, am Handy auf einer eigenen Seite. Dort steht auch, was die Funktion braucht, wofür sie
+Platz macht und was sie bremst. Kommen sich zwei Einstellungen in die Quere, steht der Hinweis gelb in der Liste. Ganz oben
+steht, was der Akku gerade tut und welche Funktion ihn steuert.
+
+- **Schalter:** Steht eine Funktion auf „Aus“ oder „Beobachten“, öffnet ein Tipp erst die Rückfrage für „Aktiv“. Steht sie
+  auf „Aktiv“, schaltet ein Tipp sofort aus. Alle drei Stufen gibt es auch in den Einstellungen der Funktion.
+- **Letzte Eingriffe** je Funktion und der **Rückblick** kommen aus dem Logbuch. Werte, die nur in der Automation stehen,
+  erreichen Admins über einen Link zur Automation.
+- Der Reiter „Akku“ zeigt dann unten nur noch, was gerade passiert. Seine Knöpfe und der Knopf „Steuerung“ oben führen
+  auf die neue Seite.
+
+Einbauen in der [neuen Ansicht](#alles-in-einer-ansicht-neu--klassisch) mit eigenen Reitern (alle Einstellungen in
+[pv-karten.md](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)): Der Reiter „Akku“ behält seine Einstellungen unter
+`control`, dahinter kommt eine Zeile für die neue Seite.
+
+```yaml
+  - card:
+      type: custom:akku-neo-card
+      control: { … }               # wie bisher
+  - card:
+      type: custom:akku-steuerung-neo-card
+```
+
+Ohne die neue Ansicht zeigt `layout: page` in der `akku-steuerung-card` dieselbe Seite als eigene Karte.
 
 **Laden aus dem Netz**
 

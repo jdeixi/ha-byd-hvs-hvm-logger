@@ -1,5 +1,31 @@
 # Änderungen
 
+## Seite „Steuerung“ für die Akku-Steuerung · Akku-Steuerung 0.18.0 · PV-Auswertung 0.8.0 · Paket 1.22.0
+- **Neu: Reiter „Steuerung“** in der neuen Ansicht (`type: custom:akku-steuerung-neo-card`, eine Zeile nach dem Reiter
+  „Akku“). Alle Funktionen der Akku-Steuerung stehen nach Laden, Reserve, Zellschutz und Netz geordnet auf einer Seite,
+  jede mit Zustand und Schalter. Ein Tipp auf den Namen öffnet daneben (am Handy auf einer eigenen Seite) ihre
+  Einstellungen und zeigt, was sie braucht, wofür sie Platz macht und was sie bremst. Kommen sich Einstellungen in die
+  Quere, steht ein Hinweis in der Liste. Oben steht, was der Akku gerade tut und welche Funktion steuert. Je Funktion
+  gibt es die letzten Eingriffe aus dem Logbuch und für Admins einen Link zur Automation.
+- **Schalter in der Liste:** Aus „Aus“ oder „Beobachten“ öffnet ein Tipp die gewohnte Rückfrage für „Aktiv“; aus „Aktiv“
+  schaltet ein Tipp sofort aus.
+- **Reiter „Akku“:** Mit dem neuen Reiter zeigt er unten nur noch, was gerade passiert, mit „Aus dem Netz laden“ und
+  „Laden & Halten“. Dazu kommt oben der Knopf „Steuerung“.
+- Ohne die neue Ansicht zeigt `layout: page` in der `akku-steuerung-card` dieselbe Seite als eigene Karte.
+- **Korrektur Rückblick:** Lastspitzen und Einspeisen zeigten nie Einträge aus dem Logbuch, weil die Karte sie nicht
+  abfragte.
+- **Ohne den neuen Reiter bleibt alles wie bisher:** Kompaktansicht, Fenster „Automatiken“ und die neue Ansicht in 64
+  bzw. 73 Zuständen mit 1.21.1 verglichen, ohne Unterschied.
+- Geprüft auf der Testseite in Safari-Technik (WebKit) und Chrome, am Handy und am PC; die Seite springt beim Aktualisieren
+  nicht. Auch mit kleiner Einrichtung (nur „Laden aus Netz“, ohne Bremsen) und als Nicht-Admin. Die Seite läuft an einer echten Anlage (GEN24 10.0 mit HVS); geschaltet wurde dort über die neue Seite noch nichts.
+  Die Texte gibt es in allen 12 Sprachen.
+- **Beim Aktualisieren:** Nur die Karten, keine neuen Helfer, kein Neustart. Für die neue Seite im Dashboard nach dem
+  Reiter „Akku“ ergänzen:
+  ```yaml
+  - card:
+      type: custom:akku-steuerung-neo-card
+  ```
+
 ## Seite hinter den Akku-Fenstern bleibt stehen · Akku-Zellen 0.24.2 · Paket 1.21.1
 - **Fenster der Akku-Karte** (Modul, Verlauf, Akku-Info, BMS-Log, „Modul nachrüsten“, Bilanz): Am Ende eines Fensters scrollt die Seite
   dahinter nicht mehr mit. Für das Fenster „Automatiken“ gilt das schon seit 1.21.0.

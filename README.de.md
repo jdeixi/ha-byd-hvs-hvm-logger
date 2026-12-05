@@ -23,7 +23,8 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Ladesperre für den Modul-Einbau,
   Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung), Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt), Zeitplan (Laden & Halten zu festen Uhrzeiten), Lastspitzen (höchste Viertelstunde im Monat anzeigen und senken) und Einspeisen (zu festen Zeiten aus dem Akku)
 - dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
-- **neue Ansicht** mit allem in einer Karte (Statistik, Heatmap, Sonnen-Vorschau, Akku) und Umschalter **Neu | Klassisch**
+- **neue Ansicht** mit allem in einer Karte (Statistik, Heatmap, Sonnen-Vorschau, Akku) und Umschalter **Neu | Klassisch**;
+  mit der Akku-Steuerung auch ein Reiter **Steuerung**, der jede Funktion, ihre Einstellungen und Abhängigkeiten zeigt
 
 Damit sieht man früh, wenn eine Zelle schwächer wird: Sie fällt bei leerem Akku unter die anderen,
 die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
@@ -484,7 +485,11 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   Wiederholung und einer Prüfung alle 5 Minuten, ob der Wechselrichter wirklich folgt. Leistungen auch in C
   („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität). Kompakt (`compact: true`) mit Chips und Fenster „Automatiken“;
   oben darin der **Rückblick**: je Automatik aus dem Logbuch, an wie vielen Tagen sie eingegriffen hat bzw. mit
-  „Nur beobachten“ eingegriffen hätte, und Warnungen – hilft bei der Entscheidung, was auf „Aktiv“ soll.
+  „Nur beobachten“ eingegriffen hätte, und Warnungen – hilft bei der Entscheidung, was auf „Aktiv“ soll. Ab 1.22.0
+  auch als eigene Seite: Reiter **Steuerung** in der neuen Ansicht (oder `layout: page`) mit allen Funktionen nach
+  Gruppen, ihren Einstellungen, was sie brauchen und wofür sie Platz machen ([Anleitung](docs/anleitung.md#eigene-seite-steuerung)).
+
+  <img src="docs/bilder/de/33-steuerung-seite.png" width="620" alt="Die Seite „Steuerung“ mit allen Akku-Funktionen">
 - **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, optional): Akku auf das Ziel laden und bis zu einer
   Uhrzeit halten – z. B. wenn der Netzbetreiber eine Abschaltung ankündigt. Gehalten wird über die Notstromreserve
   des Wechselrichters: Am Netz entlädt sich der Akku nicht darunter, bei einem Stromausfall gibt der Wechselrichter
@@ -610,7 +615,8 @@ Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md).
 **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt Statistik, Heatmap, Sonnen-Vorschau und Akku in einer Karte mit
 Reitern. Rechts oben schaltet jeder für sein Gerät zwischen **Neu** und **Klassisch** (den bisherigen Karten) um.
 Bestehende Dashboards ändern sich dadurch nicht. Einstellungen:
-[`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
+[`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch). Mit der Akku-Steuerung bringt ein
+weiterer Reiter **Steuerung** alle ihre Funktionen auf eine Seite ([Anleitung](docs/anleitung.md#eigene-seite-steuerung)).
 
 ## Sprachen
 

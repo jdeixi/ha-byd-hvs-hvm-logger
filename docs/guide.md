@@ -602,6 +602,8 @@ new view only appears if you add it.
 - **Tap a bar** (statistics, heatmap) to open that month, week or day.
 - **Battery:** "History" opens history & report, "Trend" unfolds the curve of the weakest cell; modules, "Play back a day",
   battery info and the BMS log work as in the battery cells card.
+- **Control** (from 1.22.0, only with battery control): a tab of its own next to "Battery" with all functions of battery
+  control – see [Own page "Control"](#own-page-control).
 
 **With your own settings:** each tab holds one card; it takes the same keys as the existing card (only `type` differs).
 Tabs without a `name` are named after their card, in the language of Home Assistant.
@@ -630,15 +632,18 @@ tabs:
         soc_entity: sensor.byd_state_of_charge
         brake: true
         modes: [Automatik, Laden aus Netz]
+  - card:                              # optional: own page "Control" next to the battery (from 1.22.0)
+      type: custom:akku-steuerung-neo-card
 ```
 
 | New card | Same settings as | In addition |
 |---|---|---|
 | `akku-neo-card` | `akku-zellen-card` | `control`: settings of the `akku-steuerung-card`, which puts battery control below the cells |
+| `akku-steuerung-neo-card` | `akku-steuerung-card` | takes `control` from the battery tab, which then only shows what is happening and gets a "Control" button |
 | `pv-statistik-neo-card` | `pv-statistik-card` | `vorschau`: settings of the solar forecast for the "expected" line (default: those of the solar forecast tab) |
 | `mppt-heatmap-neo-card` | `mppt-heatmap-card` | – |
 | `sonnen-vorschau-neo-card` | `sonnen-vorschau-card` | – |
-| `reiter-neo-card` | – | `tabs`, `key` (name under which the selection is remembered), `default` (first tab: `statistik`, `heatmap`, `vorschau`, `akku`), `language` |
+| `reiter-neo-card` | – | `tabs`, `key` (name under which the selection is remembered), `default` (first tab: `statistik`, `heatmap`, `vorschau`, `akku`, `steuerung`), `language` |
 
 - **A single card with the switch:** list only one tab – the tab bar then disappears.
 - **Only the new version, without the switch:** put the new card directly on the dashboard, e.g. `type: custom:akku-neo-card`.
@@ -674,6 +679,36 @@ are warnings, the "Recap" chip shows them in red. The period follows the recorde
 appears only with `review: true`.
 
 <img src="bilder/en/22-recap.png" width="420" alt="Recap in the Automations window">
+
+### Own page "Control"
+
+![Control page](bilder/en/33-control-page.png)
+
+If you use many automations, a tab of its own gives a better overview (from 1.22.0). On the left are all functions,
+grouped into charging, reserve, cell protection and grid, each with its state and a switch. Tapping a name opens its
+settings on the right, on the phone on a page of its own. They also show what the function needs, what it gives way to
+and what it slows down. If two settings get in each other's way, the hint appears in amber in the list. At the very top
+you see what the battery is doing right now and which function is in control.
+
+- **Switches:** if a function is "Off" or "Observe", a tap first opens the confirmation for "Active". If it is "Active",
+  a tap switches it off at once. All three stages are also available in the function's settings.
+- **Latest actions** per function and the **recap** come from the logbook. Values that exist only in the automation can
+  be reached by admins through a link to the automation.
+- The battery tab then only shows what is happening at the bottom. Its buttons and the "Control" button at the top lead
+  to the new page.
+
+Add it in the [new view](#everything-in-one-view-new--classic) with your own tabs: the battery tab keeps its settings
+under `control`, followed by one line for the new page.
+
+```yaml
+  - card:
+      type: custom:akku-neo-card
+      control: { … }               # as before
+  - card:
+      type: custom:akku-steuerung-neo-card
+```
+
+Without the new view, `layout: page` in the `akku-steuerung-card` shows the same page as a card of its own.
 
 **Charge from the grid**
 

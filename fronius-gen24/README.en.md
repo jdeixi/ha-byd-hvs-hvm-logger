@@ -510,6 +510,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    modes: [Automatik, Laden aus Netz]   # hides "Discharge" if the inverter does not accept it
    compact: true               # short: header + one chip per automation; a chip opens the "Automations" window
    # review: { days: 10 }      # recap at the top of the window (default with compact); review: false = off
+   # layout: page              # own "Control" page with every function (from 0.18.0, instead of compact)
    reset_script: script.akku_raten_zuruecksetzen   # see below
    ```
    - `admin_only` (default `true`) only hides the controls in the card for non-admins. The actual lock in the background is
@@ -549,6 +550,10 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      observing); for the full charge, days on which its flag was on count as well. Helps decide whether to switch an automation
      to "Active". `review: { days: 14 }` only if the recorder keeps the logbook that long (default 10 days).
      Messages of the English blueprints are recognised from package 1.18.0.
+   - **"Control" page** (`layout: page`, from 0.18.0, package 1.22.0): every function grouped into charging, reserve,
+     cell protection and grid, each with its state and a switch; tapping a name shows its settings, what it needs and
+     what it gives way to. Easiest as a tab of its own next to "Battery" in the new view
+     ([guide](../docs/guide.md#own-page-control)).
    - Behind this line, while charging, is the estimated time ("full ~18:40", with "Charge from grid" until the target "80 %
      ~18:10"), while discharging "lasts until ~06:30" until the reserve (`reserve: 5` or `reserve_entity`). `eta: false` hides
      it.

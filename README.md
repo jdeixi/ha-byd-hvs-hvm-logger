@@ -23,7 +23,8 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
   module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid), follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid), schedule (charge & hold at fixed times), peak loads (show and lower the highest quarter-hour of the month) and feed-in (from the battery at fixed times)
 - plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
-- a **new view** with everything in one card (statistics, heatmap, solar forecast, battery) and a **New | Classic** switch
+- a **new view** with everything in one card (statistics, heatmap, solar forecast, battery) and a **New | Classic** switch;
+  with battery control also a **Control** tab that shows every function, its settings and how they depend on each other
 
 This shows early when a cell gets weaker: with an empty battery it drops below the others, the spread grows, and the
 other modules get balanced down to it.
@@ -483,7 +484,11 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   and a test every 5 minutes that the inverter really follows. Powers also in C
   ("2.2 kW (0.17 C)", relative to the nominal capacity). Compact (`compact: true`) with chips and an "Automations"
   window; at its top the **recap**: per automation from the logbook, on how many days it intervened or would have
-  intervened in "Observe" mode, and warnings – helps decide what to switch to "Active".
+  intervened in "Observe" mode, and warnings – helps decide what to switch to "Active". From 1.22.0 also as a page of
+  its own: the **Control** tab in the new view (or `layout: page`) lists all functions by group, with their settings,
+  what they need and what they give way to ([guide](docs/guide.md#own-page-control)).
+
+  <img src="docs/bilder/en/33-control-page.png" width="620" alt="The Control page with all battery functions">
 - **Charge & hold** (blueprint `fronius_akku_laden_halten_en.yaml`, optional): charge the battery to the target and hold it
   until a given time – e.g. when the grid operator announces a shutdown. It is held via the inverter's backup reserve:
   on the grid the battery does not discharge below it, in a power outage the inverter releases it by itself – even
@@ -605,7 +610,8 @@ Statistics, MPPT heatmap and solar outlook need no BYD battery, only the HA ener
 
 **New view:** `type: custom:reiter-neo-card` shows statistics, heatmap, solar forecast and battery in one card with tabs.
 The switch at the top right toggles between **New** and **Classic** (the existing cards), remembered per device. Existing
-dashboards do not change. Settings: [guide](docs/guide.md#everything-in-one-view-new--classic).
+dashboards do not change. Settings: [guide](docs/guide.md#everything-in-one-view-new--classic). With battery control, an
+extra **Control** tab puts all its functions on one page ([guide](docs/guide.md#own-page-control)).
 
 ## Languages
 
