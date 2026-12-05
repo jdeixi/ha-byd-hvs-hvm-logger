@@ -484,7 +484,9 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    „Eigenverbrauchs-Optimierung“, „Ziel-Einspeisung“ und „Speicher-Steuermodus“. Alles Weitere stellst du in der Karte ein.
 4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen
    zuerst auf „Nur beobachten“** stellen (siehe Sicherheit).
-5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein):
+5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein). Über Dashboard → Karte hinzufügen →
+   „Akku-Steuerung“ trägt die Karte ab 0.18.1 die Helfer dieses Pakets selbst ein (die Lade-Bremse nur, wenn ihr Helfer
+   existiert). Bis 0.18.0 stand dort nur `mode_entity`, dann fehlten Regler, Ladestand und Lade-Bremse. Von Hand:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -493,8 +495,8 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    duration_entity: input_number.akku_hochstdauer
    end_entity: input_datetime.akku_steuerung_ende
    soc_entity: sensor.byd_state_of_charge
-   capacity_kwh: 12.8          # Nennkapazität für die C-Angabe
-   max_power_w: 12800
+   capacity_kwh: 12.8          # Nennkapazität für die C-Angabe; ohne die Zeile aus byd_hvs (Typ × Module × Türme)
+   max_power_w: 12800          # Standard
    brake: true                 # Teil „Lade-Bremse“ mit den Helfern aus diesem Paket (Sanftes Netzladen, Kalibrierhilfe
                                # und Entlade-Bremse erscheinen, sobald ihr Helfer existiert; brake: { grid: false },
                                # { calibration: false } bzw. { discharge: false } blendet sie aus)
@@ -506,7 +508,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    compact: true               # kurz: Kopf + je Automatik ein Chip; ein Chip öffnet das Fenster „Automatiken“ (ab 0.14.0)
    # review: { days: 10 }      # Rückblick oben im Fenster (ab 0.15.0, mit compact Standard); review: false = aus
    # layout: page              # eigene Seite „Steuerung“ mit allen Funktionen (ab 0.18.0, statt compact)
-   reset_script: script.akku_raten_zuruecksetzen   # siehe unten
+   reset_script: script.akku_raten_zuruecksetzen   # nur wenn selbst angelegt, siehe „Raten zurücksetzen“
    ```
    - `admin_only` (Standard `true`) blendet die Bedienung nur in der Karte für Nicht-Admins aus. Die eigentliche
      Sperre im Hintergrund ist die Liste der Benutzer-IDs im Steuerungs-Blueprint.

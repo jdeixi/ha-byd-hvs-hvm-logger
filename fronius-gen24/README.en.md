@@ -489,7 +489,9 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
 4. Set **charge brake, gentle grid charging, calibration aid, discharge brake, follow-down reserve, schedule, peak loads and feed-in to
    "Observe" first**
    (see Safety).
-5. **Card** (the resource `akku-steuerung-card.js` must be included):
+5. **Card** (the resource `akku-steuerung-card.js` must be included). Via dashboard → add card → "Akku-Steuerung" the
+   card fills in the helpers of this package itself from 0.18.1 on (the charge brake only if its helper exists). Up to
+   0.18.0 it only added `mode_entity`, and the sliders, state of charge and charge brake were missing. By hand:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -498,8 +500,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    duration_entity: input_number.akku_hochstdauer
    end_entity: input_datetime.akku_steuerung_ende
    soc_entity: sensor.byd_state_of_charge
-   capacity_kwh: 12.8          # nominal capacity for the C value
-   max_power_w: 12800
+   capacity_kwh: 12.8          # nominal capacity for the C value; without the line from byd_hvs (type × modules × towers)
+   max_power_w: 12800          # default
    brake: true                 # "Charge brake" part with the helpers of this package (gentle grid charging, calibration
                                # aid and discharge brake appear as soon as their helper exists; brake: { grid: false },
                                # { calibration: false } or { discharge: false } hides them)
@@ -511,7 +513,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    compact: true               # short: header + one chip per automation; a chip opens the "Automations" window
    # review: { days: 10 }      # recap at the top of the window (default with compact); review: false = off
    # layout: page              # own "Control" page with every function (from 0.18.0, instead of compact)
-   reset_script: script.akku_raten_zuruecksetzen   # see below
+   reset_script: script.akku_raten_zuruecksetzen   # only if you created it, see "Reset the rates"
    ```
    - `admin_only` (default `true`) only hides the controls in the card for non-admins. The actual lock in the background is
      the list of user IDs in the battery control blueprint.

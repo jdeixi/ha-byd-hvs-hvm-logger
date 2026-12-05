@@ -102,7 +102,7 @@ const AKS_YIELD = { zp: ["full"], full: ["hold"], res: ["charge", "hold", "dis",
 const AKS_USES = { zp: ["hold"], hold: ["charge"], full: ["charge"] }, AKS_SLOW = { gr: ["charge"], peaks: ["charge"] };
 const AKS_STG = ":is(.zseg, .fseg, .rseg, .bseg, .cseg)"; // Stufen-Knöpfe einer Funktion
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.18.0";
+const AKS_VERSION = "0.18.1";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -156,7 +156,15 @@ function aksT(lang, key, vars) {
 }
 
 class AkkuSteuerungCard extends HTMLElement {
-  static getStubConfig() { return { mode_entity: "input_select.akku_modus" }; }
+  // „Karte hinzufügen“: gleich mit den Helfern aus fronius-gen24/akku_steuerung_helfer.yaml (deutsche und englische Datei
+  // haben dieselben IDs) – mit mode_entity allein fehlten Regler, Ladestand und Lade-Bremse. Die Lade-Bremse nur, wenn ihr
+  // Helfer existiert (ohne hass: immer). Nicht eingetragen: capacity_kwh (kommt aus byd_hvs), reset_script (nur selbst angelegt)
+  static getStubConfig(hass) {
+    const c = { mode_entity: "input_select.akku_modus", power_entity: "input_number.akku_ladeleistung", target_entity: "input_number.akku_ziel_ladestand",
+      duration_entity: "input_number.akku_hochstdauer", end_entity: "input_datetime.akku_steuerung_ende", soc_entity: "sensor.byd_state_of_charge" };
+    if (!(hass && hass.states) || hass.states["input_select.akku_lade_bremse"]) c.brake = true;
+    return { ...c, modes: ["Automatik", "Laden aus Netz"], compact: true };
+  }
 
   constructor() {
     super();

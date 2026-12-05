@@ -289,7 +289,9 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 3. Aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von fronius_modbus
    (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“** und – empfohlen –
    denselben Speicher-Steuermodus). Der Rest passt zu den Helfern.
-4. **Karte:**
+4. **Karte:** Dashboard → Karte hinzufügen → „Akku-Steuerung“ suchen. Ab Karte 0.18.1 stehen die Zeilen unten schon drin
+   (die Lade-Bremse nur, wenn ihr Helfer existiert), dazu `compact: true`: Die Regler erscheinen dann nach „Laden aus Netz“.
+   Sonst „Manuell“ und einfügen:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus

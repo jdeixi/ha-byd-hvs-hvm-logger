@@ -283,7 +283,9 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    charge power …; for charge & hold the number **"Backup reserve"** and – recommended – the same
    storage control mode). The rest matches the helpers.
 4. **Card** (the helper values such as `Automatik` / `Laden aus Netz` stay German – the automations check them;
-   the card shows them translated):
+   the card shows them translated): dashboard → add card → search for "Akku-Steuerung". From card 0.18.1 on the lines
+   below are already filled in (the charge brake only if its helper exists), plus `compact: true`: the sliders then appear
+   after "Laden aus Netz". Otherwise *Manual* and paste:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus

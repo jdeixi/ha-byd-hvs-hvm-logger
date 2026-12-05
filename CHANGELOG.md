@@ -1,5 +1,16 @@
 # Änderungen
 
+## Kartenauswahl trägt die Helfer ein · Akku-Steuerung 0.18.1 · Paket 1.22.1
+- **Korrektur:** Über Dashboard → Karte hinzufügen → „Akku-Steuerung“ legte die Karte nur `mode_entity` an. Dann fehlten
+  die Regler für Leistung, Ziel und Höchstdauer, der Ladestand und die Lade-Bremse mit Sanftem Netzladen, Kalibrierhilfe
+  und Entlade-Bremse. Jetzt trägt sie die Helfer dieses Pakets ein (`power_entity`, `target_entity`, `duration_entity`,
+  `end_entity`, `soc_entity`, dazu `modes` und `compact`), `brake: true` nur, wenn `input_select.akku_lade_bremse` existiert.
+  `capacity_kwh` (kommt aus byd_hvs) und `reset_script` (gibt es nur, wenn man es selbst anlegt) trägt sie nicht ein.
+- Bestehende Karten ändern sich nicht. Wer die Karte über die Auswahl angelegt hat, ergänzt die Zeilen von Hand
+  ([Fronius-Anleitung](fronius-gen24/README.md#einbau), Schritt 5) oder legt die Karte neu an.
+- Geprüft auf der Testseite mit und ohne Helfer der Lade-Bremse. Sonst ist die Karte unverändert.
+- **Beim Aktualisieren:** Nur die Karte, keine neuen Helfer, kein Neustart.
+
 ## Seite „Steuerung“ für die Akku-Steuerung · Akku-Steuerung 0.18.0 · PV-Auswertung 0.8.0 · Paket 1.22.0
 - **Neu: Reiter „Steuerung“** in der neuen Ansicht (`type: custom:akku-steuerung-neo-card`, eine Zeile nach dem Reiter
   „Akku“). Alle Funktionen der Akku-Steuerung stehen nach Laden, Reserve, Zellschutz und Netz geordnet auf einer Seite,
