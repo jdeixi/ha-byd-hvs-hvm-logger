@@ -143,7 +143,11 @@ can drift over weeks (BYD: "The calculation of the state of charge is generally 
 full cycles" – Service Guideline V1.5, section 2.5). In summer PV does this by itself; in winter often not for weeks. The
 guard from `fronius_akku_vollladen_en.yaml`:
 
-- remembers when the state of charge of the BMS was last full (`input_datetime.akku_zuletzt_voll`; the cards show it),
+- remembers when the state of charge of the BMS was last full (`input_datetime.akku_zuletzt_voll`; the cards show it).
+  If the helper is still empty (newly created: exactly 00:00:00, the card shows "not known yet – counting from now"), the
+  guard enters the current time at most 10 minutes after the automation is created and counts from then. No restart of
+  Home Assistant is needed for this (up to package 1.25.0 it was: until then the helper stayed empty and the full charge
+  never became due),
 - checks every night at the check time (default 01:00) whether that is longer ago than set
   (`input_number.akku_vollladen_tage`, default 14 days – an empirical value, BYD gives no interval),
 - stage **"Remind"**: notification, **"Active"**: charges from the grid to 100 % via the battery control ("Charge from
@@ -806,7 +810,8 @@ default.
   current one: the meter must show the feed-in, and at the end self-consumption must be back on "Automatic". For capping, watch the
   grid import at the meter once the battery drops below the first stage.
 - **Test the full-charge guard:** first a few weeks on "Remind". For a trial run of "Active": set the helper "Battery last full"
-  to a date more than 14 days ago and the check time of the automation to 5 minutes from now; then check that "Charge from grid"
+  to a date more than 14 days ago with a time other than 00:00 (exactly 00:00:00 means "not known yet", which the guard
+  replaces with "now" within 10 minutes) and the check time of the automation to 5 minutes from now; then check that "Charge from grid"
   starts with target 100 %, and cancel with "Automatic" – target, power and duration must be back at the old values. Then set the
   check time back.
 - **Test the charge block** (before you need it for installing a module), on a day with surplus PV:

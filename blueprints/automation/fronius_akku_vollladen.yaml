@@ -474,10 +474,14 @@ actions:
           - choose: []
             default: !input notify_actions
 
-      # ---------- Neustart: „zuletzt voll“ noch unbekannt → ab jetzt zählen ----------
+      # ---------- „zuletzt voll“ noch unbekannt → ab jetzt zählen ----------
+      # beim Neustart und alle 10 min (takt) – sonst bliebe ein neuer Helfer ohne Neustart leer, und es wäre nie fällig.
+      # Beim Takt nur, wenn der Helfer wirklich leer ist (genau 00:00:00), nicht wenn er fehlt oder gerade nicht lesbar ist.
       - conditions:
           - condition: template
-            value_template: "{{ trigger.id == 'start' and last_ts == 0 }}"
+            value_template: >-
+              {{ last_ts == 0 and (trigger.id == 'start'
+                 or (trigger.id == 'takt' and states(last_entity) | regex_search('00:00:00$'))) }}
         sequence:
           - action: input_datetime.set_datetime
             target:

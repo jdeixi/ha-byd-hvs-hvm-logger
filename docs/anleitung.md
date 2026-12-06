@@ -790,6 +790,8 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 **Vollladen**
 
 - Stufen **Aus / Erinnern / Aktiv**. Die Zeile darunter: „zuletzt voll vor 5 Tagen (24.11.) · fällig ab 08.12.“.
+  Gleich nach dem Anlegen steht dort „noch nicht bekannt – zählt ab jetzt“; spätestens 10 Minuten später trägt der
+  Wächter die aktuelle Zeit ein und zählt ab dann. Ein Neustart ist dafür nicht nötig.
 - Ist der Akku länger als eingestellt nicht voll gewesen (Standard 14 Tage), kommt bei „Erinnern“ eine Meldung; bei
   „Aktiv“ lädt Home Assistant ihn nachts aus dem Netz auf 100 % – mit kleiner Leistung, ab hoher Zellspannung mit
   Endleistung (oder über „Sanftes Netzladen“) – und stellt danach Ziel, Leistung und Dauer der Akku-Steuerung zurück.

@@ -649,9 +649,9 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
   the grid (setting in the inverter/installer). The blueprints for battery control, charge & hold, the
   calibration aid, the schedule, peak loads and feed-in can be run without an inverter: `dev/akku-steuerung/test_blueprint.py`,
   `test_laden_halten.py`, `test_kalibrierhilfe.py`, `test_zeitplan.py` and `test_lastspitzen.py` (Python 3 with jinja2 and pyyaml) play through their
-  sequences, including Modbus outages.
-- English blueprints: checked automatically against the German ones and, for battery control, charge & hold, the schedule and peak loads, in
-  the simulation; not yet tested in a running Home Assistant. Feedback welcome.
+  sequences, including Modbus outages. `test_vollladen.py` checks when the full-charge guard starts counting ("last full").
+- English blueprints: checked automatically against the German ones and, for battery control, charge & hold, the schedule, peak loads and
+  "last full" of the full-charge guard, in the simulation; not yet tested in a running Home Assistant. Feedback welcome.
 - New view: in use on one system (HVS, 1 tower); HVM with 3 towers, other languages and the 12-hour clock tested with the
   simulation.
 - LVS: should work, untested.

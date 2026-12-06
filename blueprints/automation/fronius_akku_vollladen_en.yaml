@@ -473,7 +473,9 @@ actions:
 
       - conditions:
           - condition: template
-            value_template: "{{ trigger.id == 'start' and last_ts == 0 }}"
+            value_template: >-
+              {{ last_ts == 0 and (trigger.id == 'start'
+                 or (trigger.id == 'takt' and states(last_entity) | regex_search('00:00:00$'))) }}
         sequence:
           - action: input_datetime.set_datetime
             target:

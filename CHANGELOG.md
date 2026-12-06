@@ -1,5 +1,23 @@
 # Änderungen
 
+## Vollladen-Wächter zählt ohne Neustart · Paket 1.25.1
+- **Blueprint Vollladen-Wächter:** Ein leerer Helfer „Akku zuletzt voll“ (neu angelegt, genau 00:00:00) wurde nur beim
+  Start von Home Assistant auf „jetzt“ gesetzt. Wer die Automation anlegte und HA danach nicht neu startete, bekam keine
+  Erinnerung und kein Vollladen, solange der Akku nicht von selbst voll wurde. Die Karte zeigte dabei dauerhaft „zuletzt
+  voll: noch nicht bekannt – zählt ab jetzt“.
+- Jetzt setzt der Wächter einen leeren Helfer auch bei seiner Prüfung alle 10 Minuten, also spätestens 10 Minuten nach
+  dem Anlegen. Das gilt nur, wenn der Helfer wirklich leer ist: Fehlt er oder ist er gerade nicht lesbar, schreibt der
+  Wächter nichts. Sonst würde er alle 10 Minuten ins Leere schreiben oder einen echten Zeitpunkt durch „jetzt“ ersetzen.
+  Alles andere bleibt wie bisher.
+- Nicht betroffen ist, wer HA nach dem Anlegen einmal neu gestartet hat oder wessen Akku seitdem von selbst voll war. Ob
+  der Helfer noch leer ist, zeigt die Akku-Steuerungs-Karte im Abschnitt „Vollladen“.
+- Fronius-Anleitung, „Vollladen-Wächter testen“: Für den Probelauf den Helfer auf eine Uhrzeit ungleich 00:00 stellen.
+  Genau 00:00:00 heißt „noch nicht bekannt“ und wird jetzt nach spätestens 10 Minuten durch „jetzt“ ersetzt.
+- Neu: `dev/akku-steuerung/test_vollladen.py` – 9 Abläufe in der Simulation, deutsch und englisch (der Blueprint aus
+  1.25.0 besteht 4). Die geänderte Automation lief so noch nicht in Home Assistant.
+- **Beim Aktualisieren:** den Blueprint `fronius_akku_vollladen.yaml` (englisch `fronius_akku_vollladen_en.yaml`) neu
+  importieren. Karten und Helfer unverändert, kein Neustart nötig.
+
 ## Ladestand mit Kommastelle · Akku-Steuerung 0.20.0 · PV-Auswertung 0.9.1 · Paket 1.25.0
 - **Neu: `soc_decimals`** in der Akku-Steuerung und in der Akku-Karte der neuen Ansicht (`akku-neo-card`): zeigt den
   großen Ladestand mit 0 bis 2 Kommastellen, z. B. „57,4 %“. Volle 100 % stehen immer ohne Komma da. Die Akku-Karte

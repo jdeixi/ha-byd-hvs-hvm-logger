@@ -816,6 +816,8 @@ forecast it calculates as before with the current power.
 **Full charge**
 
 - Stages **Off / Remind / Active**. The line below: "last full 5 days ago (11/24) · due from 12/08".
+  Right after setting it up it says "not known yet – counting from now"; within 10 minutes the guard enters the current
+  time and counts from then. No restart is needed for this.
 - If the battery has not been full for longer than set (default 14 days), "Remind" sends a notification; "Active"
   charges it from the grid to 100 % at night – at low power, with a final power from high cell voltage (or via "gentle
   grid charging") – and then restores target, power and duration of the battery control.

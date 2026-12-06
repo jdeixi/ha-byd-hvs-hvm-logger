@@ -137,7 +137,11 @@ kann über Wochen abweichen (BYD: „The calculation of the state of charge is g
 regularly sees full cycles“ – Service Guideline V1.5, Abschnitt 2.5). Im Sommer schafft das PV von selbst; im Winter
 oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
 
-- merkt sich, wann der Ladestand des BMS zuletzt voll war (`input_datetime.akku_zuletzt_voll`; die Karten zeigen es an),
+- merkt sich, wann der Ladestand des BMS zuletzt voll war (`input_datetime.akku_zuletzt_voll`; die Karten zeigen es an).
+  Ist der Helfer noch leer (neu angelegt: genau 00:00:00, die Karte zeigt „noch nicht bekannt – zählt ab jetzt“), trägt
+  der Wächter spätestens 10 Minuten nach dem Anlegen der Automation die aktuelle Zeit ein und zählt ab dann. Einen
+  Neustart von Home Assistant braucht es dafür nicht (bis Paket 1.25.0 schon: vorher blieb der Helfer leer, und das
+  Vollladen wurde nie fällig),
 - prüft jede Nacht zur Prüfzeit (Standard 01:00), ob das länger her ist als eingestellt
   (`input_number.akku_vollladen_tage`, Standard 14 Tage – ein Erfahrungswert, BYD nennt keinen Abstand),
 - Stufe **„Nur erinnern“**: Meldung, **„Aktiv“**: lädt über die Akku-Steuerung aus dem Netz auf 100 % („Laden aus Netz“,
@@ -805,7 +809,9 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   Leistung und einem Ladestand knapp unter dem aktuellen: Am Zähler muss die Einspeisung stehen, am Ende der Eigenverbrauch
   wieder auf „Automatisch“. Beim Kappen den Netzbezug am Zähler ansehen, sobald der Akku unter die erste Stufe fällt.
 - **Vollladen-Wächter testen:** zuerst ein paar Wochen „Nur erinnern“. Für einen Probelauf von „Aktiv“: den Helfer
-  „Akku zuletzt voll“ auf ein Datum vor mehr als 14 Tagen stellen und die Prüfzeit der Automation auf in 5 Minuten;
+  „Akku zuletzt voll“ auf ein Datum vor mehr als 14 Tagen mit einer Uhrzeit ungleich 00:00 stellen (genau 00:00:00 heißt
+  „noch nicht bekannt“, das ersetzt der Wächter nach spätestens 10 Minuten durch „jetzt“) und die Prüfzeit der
+  Automation auf in 5 Minuten;
   dann prüfen, dass „Laden aus Netz“ mit Ziel 100 % startet, und mit „Automatik“ abbrechen – Ziel, Leistung und Dauer
   müssen wieder auf den alten Werten stehen. Danach Prüfzeit zurückstellen.
 - **Ladesperre testen** (bevor man sie für einen Modul-Einbau braucht), an einem Tag mit PV-Überschuss:

@@ -659,9 +659,10 @@ Nur der Daten-Import kann bisher Deutsch und Englisch; in anderen Sprachen ersch
   Laden & Halten, Kalibrierhilfe, Zeitplan, Lastspitzen und Einspeisen lassen sich ohne Wechselrichter durchspielen:
   `dev/akku-steuerung/test_blueprint.py`, `test_laden_halten.py`, `test_kalibrierhilfe.py`, `test_zeitplan.py` und
   `test_lastspitzen.py` (Python 3 mit
-  jinja2 und pyyaml), auch mit Modbus-Ausfällen.
-- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung, Laden & Halten, Zeitplan und Lastspitzen dazu in der Simulation;
-  im laufenden Home Assistant noch nicht getestet.
+  jinja2 und pyyaml), auch mit Modbus-Ausfällen. `test_vollladen.py` prüft, ab wann der Vollladen-Wächter zählt
+  („zuletzt voll“).
+- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung, Laden & Halten, Zeitplan, Lastspitzen und
+  „zuletzt voll“ des Vollladen-Wächters dazu in der Simulation; im laufenden Home Assistant noch nicht getestet.
 - Neue Ansicht: an einer Anlage (HVS, 1 Turm) im Einsatz; HVM mit 3 Türmen, andere Sprachen und 12-Stunden-Uhr mit der
   Simulation getestet.
 - LVS: sollte funktionieren, ungetestet.
