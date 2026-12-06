@@ -207,6 +207,16 @@ the three sensors of the "BYD HVS/HVM Logger" integration.
     `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy`. When saving, the integration checks the
     counters; then it recalculates all archive days once (seconds). "History & report" → Capacity then says "Energy
     from the inverter's battery counters" and how much lower the BMS was.
+  - **Daily logs in the BYD-Logger format (optional, companion integration 0.7.0 or later):** the daily archive has
+    one value every 2 minutes, without current, counters and individual temperatures. To keep every poll (about every
+    20 s), enter a folder that already exists under "Daily logs – folder" in the same options. Best is a mounted
+    network share (Settings → System → Storage → add a network storage, usage "Share" → `/share/<name>`). The nightly
+    run then writes four files per day: `YYYYMMDD_BATT.log`, `…_BYD_BMS1.log` and `…_BYD_BMS1_SEC.log`, built like the
+    day logs of the BYD-Logger (it loads them via "Logdatei laden" → `YYYYMMDD_BATT.log`), plus `…_BYD_BMS1_HA.log`
+    with every temperature probe, SOH and state. About 6 MB per
+    day. Right after saving, the last 9 days are written. The button "Write today's daily logs" writes the current day
+    up to now. Files that do not come from the integration are never overwritten. HVS with one tower only so far.
+    Details are in the README, step 7.
 
 ### Import old data (BYD-Logger, Solar.web)
 

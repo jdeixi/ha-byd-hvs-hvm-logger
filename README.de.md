@@ -91,7 +91,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Warnung | `blueprints/automation/byd_akku_zellwarnung.yaml` | Meldung bei zu tiefer Zelle, zu großer Spreizung oder BMS-Fehler |
 | Frühwarnung | `blueprints/automation/byd_akku_fruehwarnung.yaml` | Meldung, wenn ein Modul schwächer wird, der Ladestand unten springt oder die nutzbare Kapazität sinkt (Begleit-Integration ab 0.3.0) |
 | Daten-Import | Karte `daten-import-card` (für den BYD-Logger auch als Skript: `importer/byd_log_import.py`) | BYD-Logger-Tageslogs und Solar.web-Exporte → Langzeitstatistik und Tagesarchiv (Schritt 6) |
-| Tagesarchiv | Begleit-Integration ab 0.4.0 oder `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
+| Tagesarchiv | Begleit-Integration ab 0.4.0 oder `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung; auf Wunsch zusätzlich jede Abfrage als Tageslogs im Format des BYD-Loggers (Begleit-Integration ab 0.7.0, Schritt 7) |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Zeitplan, Lastspitzen, Einspeisen, Winter-Schonung (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl); Wochenbericht und Knöpfe in Meldungen (`akku_wochenbericht.yaml`, `akku_knoepfe.yaml`) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau; neue Ansicht mit Umschalter Neu / Klassisch |
@@ -141,6 +141,8 @@ Eine kleine Integration in einem eigenen Repository: **[ha-byd-hvs-hvm-logger-in
   alles ohne Anmeldung abrufbar.
 - **BMS-Log lesen** (ab 0.2.0) direkt aus dem Akku, ohne Skript (Schritt 8a).
 - **Tagesarchiv schreiben** (ab 0.4.0) jede Nacht selbst aus der HA-Datenbank, ohne Skript (Schritt 7).
+- **Tageslogs im Format des BYD-Loggers** (ab 0.7.0, optional): jede Abfrage des Tages als Dateien in einem Ordner
+  deiner Wahl, damit der feine Verlauf nicht nach 10 Tagen verloren geht (Schritt 7).
 - **Sensoren für die Frühwarnung** (ab 0.3.0): „Schwächstes Modul“ (mV), „Nutzbare Kapazität“ (kWh) aus dem
   Tagesarchiv und „SOC-Sprung unten“ aus dem BMS-Log – mit Langzeitstatistik in HA und für den Blueprint
   `byd_akku_fruehwarnung.yaml` (Schritt 5).
@@ -470,6 +472,41 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
   - Beim Speichern prüft die Integration die Zähler gegen das BMS (30 Tage). Erwartet: Verhältnis etwa 1,0–1,1 und kaum
     Energie in der Gegenrichtung; vertauschte oder falsche Sensoren lehnt sie ab.
   - Als Skript: `--energy-in <Sensor> --energy-out <Sensor>` in `args` bzw. im `shell_command`; `--energy-check` prüft nur.
+- **Tageslogs im Format des BYD-Loggers (ab Begleit-Integration 0.7.0, optional):** Das Tagesarchiv merkt sich die
+  Zellen alle 2 Minuten. Strom, Zählerstände und die einzelnen Temperaturen fehlen darin, und der feine Verlauf in HA
+  ist nach etwa 10 Tagen weg. Trägt man in der Integration einen Ordner ein („Tageslogs – Ordner“), schreibt derselbe
+  Nachtlauf den Vortag zusätzlich mit **jeder Abfrage** (etwa alle 20 s). Die Dateien sind aufgebaut wie die Tageslogs
+  des „BYD-Logger mit Ladeleistungsbegrenzung“ (verglichen mit 301 Tagen echter Logs einer HVS 12,8). Der BYD-Logger
+  lädt sie über „Logdatei laden“ → `JJJJMMTT_BATT.log` (getestet mit einem Tag einer HVS 12,8):
+  - `JJJJMMTT_BATT.log` (nennt die beiden Datendateien), `JJJJMMTT_BYD_BMS1.log` (Ladestand, Leistung, Spannung,
+    Strom, Temperatur min/max, Zell-Kennzahlen, Modul-Mittel, jede Zelle) und `JJJJMMTT_BYD_BMS1_SEC.log`
+    (Ausgangsspannung, Zählerstände geladen/entladen, Ausgleich je Zelle).
+  - Zusätzlich `JJJJMMTT_BYD_BMS1_HA.log` mit dem, was HA mehr weiß: jeder Temperaturfühler, SOH, Zustand und
+    Fehlernummer des BMS, Nummer der tiefsten und höchsten Zelle. Gleiche Zeilen und Zeitstempel wie
+    `…_BYD_BMS1.log`.
+  - **Ordner:** Es muss ihn geben. Am besten eine in HA eingebundene Freigabe (Einstellungen → System → Speicher →
+    Netzwerkspeicher hinzufügen, Verwendung „Freigabe“ → `/share/<Name>`). `/config/byd_hvs_logger/tage` legt die
+    Integration selbst an; das landet aber in jeder HA-Sicherung (rund 6 MB je Tag, 2,2 GB im Jahr). Unter
+    `/config/www` schreibt sie nicht.
+  - **Ablauf:** Gleich nach dem Speichern kommen die letzten 9 Tage, danach jede Nacht ab 00:20 der Vortag. Der Knopf
+    „Tageslogs von heute schreiben“ schreibt den laufenden Tag bis jetzt; der Nachtlauf ersetzt ihn durch den ganzen
+    Tag. Ist der Ordner nicht erreichbar, erscheint die Meldung „Akku-Tagesarchiv fehlgeschlagen“ mit dem Grund. Die
+    Integration versucht es dann stündlich neu und holt die Tage nach. Lag der Ordner zuletzt auf einem eingebundenen
+    Netzwerkspeicher und ist der gerade nicht eingehängt, wird nichts geschrieben. Sonst landeten die Dateien auf der
+    Platte von HA, und HA könnte die Freigabe erst wieder einhängen, wenn der Ordner leer ist.
+  - **Vorhandene Dateien** anderer Herkunft (z. B. vom BYD-Logger selbst) werden nie überschrieben. Der Tag wird dann
+    ausgelassen und im Ergebnis genannt. Was sie selbst geschrieben hat, merkt sich die Integration in
+    `/config/byd_hvs_logger/archiv/tageslogs.json`.
+  - **Unterschiede zum BYD-Logger:** HA fragt etwa alle 20 s ab, der Logger alle ~11 s; es sind also halb so viele
+    Zeilen. Die Ausgleichs-Worte 11 und 12 stehen auf 0, FWA und FWB sind gleich (HA kennt nur den aktiven
+    Firmware-Stand). Die Zeit ist Ortszeit ohne Zone, wie beim Logger. In der Kopfzeile steht die Seriennummer des
+    Akkus, wie beim Logger: die Dateien nicht öffentlich teilen.
+  - **Grenzen:** bisher nur HVS mit einem Turm (für HVM/HVL und mehrere Türme fehlt eine Vorlage aus dem Logger), nur
+    SQLite, nur wenn die Integration das Archiv schreibt. Nötig sind von byd_hvs die Sensoren Leistung, Strom, Akku-
+    und Ausgangsspannung, Temperatur min/max und vom Turm `soc_diagnosis`, `min_cell_voltage_mv`,
+    `max_cell_voltage_mv`, `charge_total`, `discharge_total`. Fehlt einer, nennt ihn die Meldung.
+  - Als Skript: `--logs ORDNER` in `args` bzw. im `shell_command` (je Lauf höchstens ~35 s, der Rest beim nächsten
+    Lauf); `--logs-today` schreibt nur den laufenden Tag.
 
 Wer ein älteres Archiv unter `/config/www/akku-archiv/` hat: nach `/config/byd_hvs_logger/archiv/` verschieben.
 

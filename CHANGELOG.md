@@ -1,5 +1,41 @@
 # Änderungen
 
+## Tageslogs im Format des BYD-Loggers · Archiv-Skript 1.6.0 · Begleit-Integration 0.7.0 · Paket 1.28.0
+- **Neu (optional, Standard aus):** Der Nachtlauf des Tagesarchivs schreibt den Vortag auf Wunsch zusätzlich mit
+  **jeder Abfrage** (etwa alle 20 s statt alle 2 Minuten) als Dateien in einen Ordner deiner Wahl. Sie sind aufgebaut
+  wie die Tageslogs des „BYD-Logger mit Ladeleistungsbegrenzung“: `JJJJMMTT_BATT.log`, `JJJJMMTT_BYD_BMS1.log`
+  (Ladestand mit Kommastelle, Leistung, Spannung, Strom, Temperatur min/max, Modul-Mittel, jede Zelle) und
+  `JJJJMMTT_BYD_BMS1_SEC.log` (Ausgangsspannung, Zählerstände, Ausgleich je Zelle). So bleibt der feine Verlauf, den
+  HA nach etwa 10 Tagen löscht.
+- **Zusatzdatei** `JJJJMMTT_BYD_BMS1_HA.log`: was HA mehr weiß als das Logger-Format, mit denselben Zeilen und
+  Zeitstempeln (jeder Temperaturfühler, SOH, Zustand und Fehlernummer des BMS, Nummer der tiefsten/höchsten Zelle).
+- **Einschalten:** Begleit-Integration 0.7.0 → Konfigurieren → „Tageslogs – Ordner“. Den Ordner muss es geben, z. B.
+  eine in HA eingebundene Freigabe (`/share/<Name>`); `/config/byd_hvs_logger/tage` wird von selbst angelegt. Gleich
+  nach dem Speichern kommen die letzten 9 Tage, danach jede Nacht der Vortag. Neuer Knopf „Tageslogs von heute
+  schreiben“ für den laufenden Tag bis jetzt. Als Skript: `--logs ORDNER` und `--logs-today`.
+- **Sicher gebaut:** Dateien, die nicht von hier stammen (z. B. vom BYD-Logger selbst), werden nie überschrieben. Ein
+  Zielordner außerhalb von `/config/byd_hvs_logger/` wird nie von selbst angelegt, damit eine nicht verbundene
+  Freigabe auffällt; dann gibt es eine Meldung, stündlich einen neuen Versuch, und die Tage werden nachgeholt. Lag der
+  Ordner zuletzt auf einem eingebundenen Netzwerkspeicher und ist der gerade nicht eingehängt, wird nichts in den
+  leeren Ordner geschrieben, den HA dann zurücklassen kann. Unter `/config/www` wird nichts geschrieben. Das
+  Tagesarchiv selbst hängt nicht an den Tageslogs und ist ohne die Option Byte für Byte wie bisher.
+- **Lange unveränderte Werte:** HA löscht nach der Aufbewahrungszeit auch den letzten Stand eines Sensors, der sich
+  seither nicht geändert hat (Akku im Winter in Ruhe: Leistung 0, gleiche Temperatur). Die Integration nimmt dann den
+  Zustand, den HA gerade zeigt, wenn er schon vor dem Zeitpunkt so war, sonst den Stand vom Ende des Vortags.
+- **Unterschiede zum BYD-Logger:** etwa 20 s statt ~11 s Takt, Ausgleichs-Worte 11 und 12 auf 0, FWA = FWB, Zeit als
+  Ortszeit ohne Zone wie beim Logger. Rund 6 MB je Tag. In der Kopfzeile steht die Seriennummer des Akkus, wie beim
+  Logger: die Dateien nicht öffentlich teilen.
+- **Grenzen:** bisher nur HVS mit einem Turm (für HVM/HVL und mehrere Türme fehlt eine Vorlage aus dem Logger), nur
+  SQLite, in der Integration nur, wenn sie das Archiv selbst schreibt.
+- **Geprüft:** Aus den Rohwerten eines echten Tages (02.12.2026, 4.309 Abfragen) entstehen Skript und Integration
+  Byte für Byte dieselben Dateien; der Aufbau wurde mit 301 Tagen echter Logger-Dateien verglichen. Der BYD-Logger
+  lädt einen so geschriebenen Tag über „Logdatei laden“ (getestet mit dem 02.12.2026 einer HVS 12,8; die Zusatzdatei
+  lag im selben Ordner). Im laufenden Home Assistant: 8 Tage in 22 Sekunden auf eine eingebundene NAS-Freigabe.
+- **Noch nicht im laufenden Home Assistant gesehen** (nur in den Tests): der Nachtlauf, der die Dateien „bis jetzt“
+  durch den ganzen Tag ersetzt, und eine Freigabe, die nicht verbunden ist. Der Byte-Vergleich lief unter Python 3.9;
+  unter dem Python von Home Assistant ist er nach einer letzten Korrektur an der Rundung von `Uc_av` (genau halbe
+  Millivolt) noch nicht wiederholt.
+
 ## Laufende Stunde und Netzladen · PV-Statistik 0.7.1 · PV-Auswertung 0.9.3 · Paket 1.27.1
 - **Behoben – laufende Stunde (mehrere Netz-Zähler):** In der Tagesansicht der neuen Ansicht nahm die laufende Stunde
   (und die eben fertige, bis die Karte nach höchstens 10 Minuten neu lädt) den Preis-Sensor des letzten Netz-Zählers,

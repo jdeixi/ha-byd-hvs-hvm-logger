@@ -213,6 +213,16 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
     `…_mppt_module_3_lifetime_energy`. Beim Speichern prüft die Integration die Zähler; danach rechnet sie alle
     Archivtage einmal neu (Sekunden). In „Verlauf & Bericht“ → Kapazität steht dann „Energie aus den Akku-Zählern des
     Wechselrichters“ und um wie viel das BMS darunter lag.
+  - **Tageslogs im Format des BYD-Loggers (optional, ab Begleit-Integration 0.7.0):** Das Tagesarchiv hat alle
+    2 Minuten einen Wert, ohne Strom, Zählerstände und einzelne Temperaturen. Wer jede Abfrage (etwa alle 20 s)
+    aufheben will, trägt in derselben Einstellung unter „Tageslogs – Ordner“ einen Ordner ein, den es schon gibt. Am
+    besten ist eine eingebundene Freigabe (Einstellungen → System → Speicher → Netzwerkspeicher hinzufügen, Verwendung
+    „Freigabe“ → `/share/<Name>`). Dann schreibt der Nachtlauf je Tag vier Dateien: `JJJJMMTT_BATT.log`,
+    `…_BYD_BMS1.log` und `…_BYD_BMS1_SEC.log`, aufgebaut wie die Tageslogs des BYD-Loggers (er lädt sie über
+    „Logdatei laden“ → `JJJJMMTT_BATT.log`), dazu `…_BYD_BMS1_HA.log`
+    mit jedem Temperaturfühler, SOH und Zustand. Rund 6 MB je Tag. Gleich nach dem Speichern kommen die letzten
+    9 Tage. Der Knopf „Tageslogs von heute schreiben“ schreibt den laufenden Tag bis jetzt. Dateien, die nicht von der
+    Integration stammen, überschreibt sie nie. Bisher nur HVS mit einem Turm. Einzelheiten stehen im README, Schritt 7.
 
 ### Alte Daten übernehmen (BYD-Logger, Solar.web)
 

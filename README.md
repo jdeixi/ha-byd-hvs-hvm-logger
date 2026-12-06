@@ -89,7 +89,7 @@ other modules get balanced down to it.
 | Alert | `blueprints/automation/byd_akku_zellwarnung_en.yaml` | notification for a too low cell, too large spread or a BMS error |
 | Early warning | `blueprints/automation/byd_akku_fruehwarnung_en.yaml` | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
 | Data import | card `daten-import-card` (for the BYD-Logger also as a script: `importer/byd_log_import.py`) | BYD-Logger day logs and Solar.web exports → long-term statistics and daily archive (step 6) |
-| Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning |
+| Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning; optionally also every poll as daily logs in the BYD-Logger format (companion integration 0.7.0 or later, step 7) |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*_en.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging, schedule, peak loads, feed-in, winter care (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren_en.yaml`, any inverter with its minimum state of charge as a number); weekly report and buttons in notifications (`akku_wochenbericht_en.yaml`, `akku_knoepfe_en.yaml`) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook; the new view is described in the [guide](docs/guide.md#everything-in-one-view-new--classic) |
@@ -143,6 +143,8 @@ A small integration in a separate repository:
   everything there could be fetched without authentication.
 - **Reading the BMS log** (from 0.2.0) directly from the battery, without a script (step 8a).
 - **Writing the daily archive** (from 0.4.0) itself every night from the HA database, without a script (step 7).
+- **Daily logs in the BYD-Logger format** (from 0.7.0, optional): every poll of the day as files in a folder of your
+  choice, so the fine history is not lost after 10 days (step 7).
 - **Sensors for the early warning** (from 0.3.0): "Weakest module" (mV), "Usable capacity" (kWh) from the daily archive
   and "SOC jump at empty" from the BMS log – with long-term statistics in HA and for the blueprint
   `byd_akku_fruehwarnung.yaml` (step 5).
@@ -469,6 +471,40 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
   - When saving, the integration checks the counters against the BMS (30 days). Expected: ratio about 1.0–1.1 and
     hardly any energy in the opposite direction; swapped or wrong sensors are rejected.
   - As a script: `--energy-in <sensor> --energy-out <sensor>` in `args` or in the `shell_command`; `--energy-check` only checks.
+- **Daily logs in the BYD-Logger format (companion integration 0.7.0 or later, optional):** the daily archive keeps
+  the cells every 2 minutes. Current, the energy counters and the individual temperatures are not in it, and the fine
+  history in HA is gone after about 10 days. If you enter a folder in the integration ("Daily logs – folder"), the same
+  nightly run also writes the previous day with **every poll** (about every 20 s). The files are built like the day
+  logs of the "BYD-Logger mit Ladeleistungsbegrenzung" tool (compared with 301 days of real logs of an HVS 12.8). The
+  BYD-Logger loads them via "Logdatei laden" (load log file) → `YYYYMMDD_BATT.log` (tested with one day of an
+  HVS 12.8):
+  - `YYYYMMDD_BATT.log` (names the two data files), `YYYYMMDD_BYD_BMS1.log` (SOC, power, voltage, current,
+    temperature min/max, cell key figures, module averages, every cell) and `YYYYMMDD_BYD_BMS1_SEC.log` (output
+    voltage, counters charged/discharged, balancing per cell).
+  - In addition `YYYYMMDD_BYD_BMS1_HA.log` with what HA knows beyond that: every temperature probe, SOH, state and
+    error number of the BMS, number of the lowest and highest cell. Same rows and time stamps as `…_BYD_BMS1.log`.
+  - **Folder:** it must exist. Best a network share mounted in HA (Settings → System → Storage → add a network storage,
+    usage "Share" → `/share/<name>`). The integration creates `/config/byd_hvs_logger/tage` itself, but that ends up in
+    every HA backup (about 6 MB per day, 2.2 GB per year). It does not write below `/config/www`.
+  - **How it runs:** right after saving, the last 9 days are written, then the previous day every night from 00:20.
+    The button "Write today's daily logs" writes the current day up to now; the nightly run replaces it with the whole
+    day. If the folder cannot be reached, the notification "Battery daily archive failed" shows the reason. The
+    integration then retries hourly and catches up the days. If the folder was on a mounted network storage last time
+    and that storage is not mounted right now, nothing is written. Otherwise the files would end up on HA's own disk,
+    and HA could only mount the share again once the folder is empty.
+  - **Existing files** from somewhere else (e.g. from the BYD-Logger itself) are never overwritten. The day is then
+    skipped and named in the result. The integration remembers what it wrote itself in
+    `/config/byd_hvs_logger/archiv/tageslogs.json`.
+  - **Differences to the BYD-Logger:** HA polls about every 20 s, the logger every ~11 s, so there are half as many
+    rows. The balancing words 11 and 12 are 0, FWA and FWB are equal (HA only knows the active firmware). Time is local
+    time without a zone, as in the logger. The header line contains the battery's serial number, as in the logger: do
+    not share the files publicly.
+  - **Limits:** HVS with one tower only so far (there is no sample from the logger for HVM/HVL or several towers),
+    SQLite only, only when the integration writes the archive. It needs these byd_hvs sensors: power, current, battery
+    and output voltage, temperature min/max, and from the tower `soc_diagnosis`, `min_cell_voltage_mv`,
+    `max_cell_voltage_mv`, `charge_total`, `discharge_total`. If one is missing, the notification names it.
+  - As a script: `--logs FOLDER` in `args` or in the `shell_command` (at most ~35 s per run, the rest on the next
+    run); `--logs-today` writes only the current day.
 
 If you have an older archive under `/config/www/akku-archiv/`: move it to `/config/byd_hvs_logger/archiv/`.
 

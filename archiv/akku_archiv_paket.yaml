@@ -19,6 +19,9 @@
 # Akku-Energie aus den Zählern des Wechselrichters (genauer als das BMS, ab Skript 1.5.0): unten im default
 # „--catchup 9 --energy-in sensor.<geladen> --energy-out sensor.<entladen>“ eintragen (Fronius: …_mppt_module_2/3_lifetime_energy);
 # vorher prüfen mit args: "--energy-check --energy-in sensor.<geladen> --energy-out sensor.<entladen>"
+# Tageslogs im Format des BYD-Loggers (jede Abfrage statt alle 2 Minuten, ab Skript 1.6.0, bisher nur HVS mit einem Turm):
+# unten im default „--catchup 9 --logs /share/<Ordner>“ eintragen. Den Ordner muss es geben; Dateien anderer Herkunft werden
+# nie überschrieben. Je Lauf höchstens ~35 s, der Rest beim nächsten Lauf. Nur den laufenden Tag: args: "--logs-today --logs /share/<Ordner>"
 
 shell_command:
   akku_archiv: "python3 /config/scripts/akku_archiv.py {{ args | default('--catchup 9') }}"
