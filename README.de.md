@@ -638,7 +638,9 @@ python3 byd_bmslog.py export                     # Ereignisliste für den Knopf 
 Statistik, MPPT-Heatmap und Sonnen-Vorschau brauchen keinen BYD-Akku, nur das Energie-Dashboard von HA.
 Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md). Ersparnis und Kosten rechnen mit den Preisen der
 Energie-Einstellungen; bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Bezugspreis-Sensor
-ohne `tarife` (z. B. Tibber, Nordpool) mit dem Bezugspreis jeder Stunde, genauso wie die Akku-Bilanz.
+ohne `tarife` (z. B. Tibber, Nordpool) mit dem Bezugspreis jeder Stunde, genauso wie die Akku-Bilanz. Ersparnis = was
+der Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet; Strom, der aus dem Netz in den Akku geht,
+zählt also nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht).
 
 **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt Statistik, Heatmap, Sonnen-Vorschau und Akku in einer Karte mit
 Reitern. Rechts oben schaltet jeder für sein Gerät zwischen **Neu** und **Klassisch** (den bisherigen Karten) um.

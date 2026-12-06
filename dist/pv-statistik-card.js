@@ -6,12 +6,14 @@
  * Geld je Tag mit dem Tarif dieses Tages (Preis-Sensor mit Attribut „tarife“ oder Festpreis). Ab 0.7.0 bei mehreren
  * Netz-Zählern (Hoch-/Niedertarif, EDF Tempo …) oder einem Preis-Sensor ohne „tarife“ mit dem Bezugspreis je Stunde
  * (Kosten ÷ kWh aus der Kosten-Statistik je Zähler, wie die Akku-Bilanz; gemeinsamer Baustein cards/stundenpreis).
+ * Ab 0.7.1 zählt dabei Netzladen des Akkus mit dem Preis seiner Stunde (vorher mit dem Preis der Eigenverbrauchs-Stunden),
+ * und die laufende Stunde der Neo-Tagesansicht nimmt den Preis der Zähler, die gerade zählen (vorher den des letzten Zählers).
  * Keine Abhängigkeiten, eine Datei.
  *
  *   language: auto           # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
  *                            # (Monatsnamen anderer Sprachen über Intl; Zahlen und Datum weiter in der Sprache von HA)
  */
-const PVS_VERSION = "0.7.0";
+const PVS_VERSION = "0.7.1";
 
 const PVS_DEFAULT_COLORS = { pv: "#E8A21A", battery: "#14A38B", grid: "#5B5FD6", compare: "#7D8BA6" };
 // Ansichten: Wert (Konfiguration default_view, data-v – nicht übersetzen) und Schlüssel der Beschriftung
@@ -423,15 +425,15 @@ class PvStatistikCard extends HTMLElement {
       for (const t of T) {
         const k = PVS_HP.key(t, tz), useFb = ids.fb && (!fp || k <= fp);
         const pv = (useFb ? FB : PV).get(t) || 0, imp = I.get(t) || 0, exp = E.get(t) || 0, bin = useFb ? 0 : BI.get(t) || 0, bout = useFb ? 0 : BO.get(t) || 0;
-        const self = Math.max(0, Math.max(0, pv + imp + bout - exp - bin) - imp);
+        const cons = Math.max(0, pv + imp + bout - exp - bin), self = Math.max(0, cons - imp), gc = Math.max(0, imp - cons); // gc: Netzbezug in den Akku
         const p = R.map.has(t) ? R.map.get(t) : this._price("imp", k);
         if (p == null) continue;
-        const x = days.get(k) || { s: 0, vs: 0, i: 0, vi: 0 };
-        x.s += self; x.vs += self * p; x.i += imp; x.vi += imp * p; days.set(k, x);
+        const x = days.get(k) || { s: 0, vs: 0, i: 0, vi: 0, c: 0, vc: 0 };
+        x.s += self; x.vs += self * p; x.i += imp; x.vi += imp * p; x.c += gc; x.vc += gc * p; days.set(k, x);
       }
       const keep = again ? pvsMidnight(PVS_HP.key(now - 2 * 864e5, tz), tz) : -Infinity, keepK = PVS_HP.key(keep === -Infinity ? 0 : keep, tz);
       const hm = again ? new Map(this._hm) : new Map(), hp = again ? new Map(this._hp) : new Map();
-      for (const [k, x] of days) if (!again || k >= keepK) hm.set(k, { pS: x.s > 0.001 ? x.vs / x.s : null, pI: x.i > 0.001 ? x.vi / x.i : null });
+      for (const [k, x] of days) if (!again || k >= keepK) hm.set(k, { pS: x.s > 0.001 ? x.vs / x.s : null, pI: x.i > 0.001 ? x.vi / x.i : null, gc: x.c > 0.001 ? x.c : 0, pC: x.c > 0.001 ? x.vc / x.c : null });
       for (const [t, p] of R.map) if (t >= keep) hp.set(t, p);
       const o = this._hmInfo || {};
       this._hmInfo = { cost: !!o.cost || R.costFrom != null, mean: !!o.mean || R.mean, now: !!o.now || R.now > 0 };
@@ -445,12 +447,43 @@ class PvStatistikCard extends HTMLElement {
     }
   }
   // Bezugspreis der Stunde, in der t liegt (Tagesansicht der Neo-Karte); ohne Stundenpreise der Preis des Tages;
-  // null, solange die Stundenpreise noch laden
-  _pImpAt(t, key) {
-    const ids = this._idsCache;
-    if (ids && ids.plan && !this._hm) return null;
-    const p = this._hp && this._hp.get(Math.floor(t / 3600e3) * 3600e3);
-    return p != null ? p : this._price("imp", key);
+  // null, solange die Stundenpreise noch laden. D = Tagesverlauf (_loadDay), für Stunden ohne Stundenpreis
+  _pImpAt(t, key, D) {
+    const ids = this._idsCache, P = ids && ids.plan;
+    if (P && !this._hm) return null;
+    const h = Math.floor(t / 3600e3) * 3600e3, p = this._hp && this._hp.get(h);
+    if (p != null) return p;
+    const q = P && !P.manual && P.srcs.length > 1 ? this._openPrice(h, key, D) : null;
+    return q != null ? q : this._price("imp", key);
+  }
+  // Mehrere Netz-Zähler, Stunde ohne Stundenpreis (die laufende und die eben fertige, bis zum nächsten Laden): heutiger Preis
+  // der Zähler, die in dieser Stunde gezählt haben (5-min-Werte je Zähler, nach kWh gewichtet); hat keiner gezählt, der
+  // Zähler, der zuletzt gezählt hat; ohne Tagesverlauf der Preis der letzten bekannten Stunde (bis zwei Tage zurück)
+  _openPrice(h, key, D) {
+    const H = 3600e3, now = (g) => {
+      const tab = g.ent ? this._tarife(g.ent) : null;
+      if (tab) { const r = tab.find((x) => x.von <= key && key <= x.bis); return r ? Number(r.preis) : null; }
+      const st = g.ent && this._hass && this._hass.states[g.ent];
+      return st && isFinite(parseFloat(st.state)) ? parseFloat(st.state) : g.num;
+    };
+    if (D && D.impBy) {
+      let w = 0, s = 0, last = -Infinity, lastP = null;
+      for (const g of this._idsCache.plan.srcs) {
+        const a = D.impBy[g.stat], pr = a ? now(g) : null;
+        if (pr == null) continue;
+        for (let i = 0; i < D.n; i++) {
+          const t0 = D.start + i * D.slotMs;
+          if (t0 >= h + H) break;
+          if (!(a[i] > 0)) continue;
+          if (t0 >= h) { w += a[i]; s += a[i] * pr; }
+          if (t0 > last) { last = t0; lastP = pr; }
+        }
+      }
+      if (w > 0) return s / w;
+      if (lastP != null) return lastP;
+    }
+    for (let x = h - H; x >= h - 48 * H; x -= H) { const q = this._hp && this._hp.get(x); if (q != null) return q; }
+    return null;
   }
   _hourly() { return !!(this._idsCache && this._idsCache.plan && this._hp && this._hp.size); }
   _priceNote() {
@@ -621,6 +654,11 @@ class PvStatistikCard extends HTMLElement {
     const add = (list, key2) => { for (const id of list) for (const r of res[id] || []) { const i = Math.round((r.start - start) / slotMs); if (i >= 0 && i < n) { D[key2][i] += Math.max(0, r.change || 0); D.has[i] = true; } } };
     add(pvIds, "pv"); add(ids.imp, "imp"); add(ids.exp, "exp");
     if (!useFb) { add(ids.bin, "bin"); add(ids.bout, "bout"); }
+    const P = ids.plan;
+    if (P && !P.manual && P.srcs.length > 1) { // Bezug je Zähler: Preis der Stunden ohne Stundenpreis (_openPrice)
+      D.impBy = {};
+      for (const g of P.srcs) { const a = arr(); for (const r of res[g.stat] || []) { const i = Math.round((r.start - start) / slotMs); if (i >= 0 && i < n) a[i] += Math.max(0, r.change || 0); } D.impBy[g.stat] = a; }
+    }
     for (const r of (socRes && socRes[soc]) || []) { const i = Math.round((r.start - start) / slotMs); if (i >= 0 && i < n && r.mean != null) D.soc[i] = r.mean; }
     if (key !== pvsKey(Date.now(), tz)) this._dayCache.set(key, D);
     return D;
@@ -645,11 +683,18 @@ class PvStatistikCard extends HTMLElement {
       const d = this._daily.get(k); if (!d) continue;
       t.pv += d.pv; t.imp += d.imp; t.exp += d.exp; t.bin += d.bin; t.bout += d.bout; t.days++; t.fb = t.fb || d.fb;
       // Bezugspreis je Stunde (falls nötig): Preis des selbst genutzten Stroms und des Netzbezugs an diesem Tag
-      const h = this._hm && this._hm.get(k), wait = !this._hm && this._idsCache && this._idsCache.plan;
-      const p0 = this._price("imp", k), pE = this._price("exp", k) || 0, pS = h ? h.pS ?? h.pI ?? p0 : p0, pI = h ? h.pI ?? h.pS ?? p0 : p0;
+      const h = this._hm && this._hm.get(k), P = this._idsCache && this._idsCache.plan, wait = !this._hm && P;
+      let p0 = this._price("imp", k);
+      // mehrere Zähler, Tag noch ohne Stundenpreis (heute in der ersten Stunde): Preis der letzten bekannten Stunde statt
+      // des Preis-Sensors des letzten Zählers
+      if (!h && this._hp && this._hp.size && P && !P.manual && P.srcs.length > 1) { const q = this._openPrice(Math.floor(Math.min(Date.now(), pvsMidnight(pvsAddDays(k, 1), this._tz) - 1) / 3600e3) * 3600e3, k, null); if (q != null) p0 = q; }
+      const pE = this._price("exp", k) || 0, pS = h ? h.pS ?? h.pI ?? p0 : p0, pI = h ? h.pI ?? h.pS ?? p0 : p0;
       if (pS != null && pI != null && !wait) {
         const selfC = Math.max(0, Math.max(0, d.pv + d.imp + d.bout - d.exp - d.bin) - d.imp);
-        t.save += selfC * pS + d.exp * pE; t.cost += d.imp * pI; t.rev += d.exp * pE; t.selfVal += selfC * pS; t.money = true;
+        // Netzladen des Akkus (Stundenpreis): selfC ist schon um die Netzladung gekürzt, abgezogen zum Preis ihrer Stunden
+        // statt zum Preis der Eigenverbrauchs-Stunden (EDF Tempo: nachts billig laden, tagsüber teuer entladen)
+        const sv = h && h.gc > 0 && h.pC != null ? Math.max(0, (Math.max(0, d.pv + d.imp + d.bout - d.exp - d.bin) - d.imp + h.gc) * pS - h.gc * h.pC) : selfC * pS;
+        t.save += sv + d.exp * pE; t.cost += d.imp * pI; t.rev += d.exp * pE; t.selfVal += sv; t.money = true;
       }
     }
     return this._derive(t);

@@ -310,7 +310,9 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
 - **Prices** in statistics and heatmap: with several grid meters (e.g. peak/off-peak, EDF Tempo) or an import price
   sensor without `tarife` (e.g. Tibber, Nordpool) the import price of each hour, as in the battery balance (see
   below); otherwise the tariff of the day. The hourly prices load in the background (until then the euro values are
-  hidden); in the classic cards a note below the chart says where the price comes from.
+  hidden); in the classic cards a note below the chart says where the price comes from. Savings = what the house's
+  power would have cost without the system − what the grid import costs: energy charged into the battery from the grid
+  counts as grid import, not as savings (since 1.27.1 also in the day view of the new view, like the bars).
 - **New view:** `type: custom:reiter-neo-card` shows everything in one card – see
   [Everything in one view](#everything-in-one-view-new--classic).
 - **Language:** the cards follow the Home Assistant language (Profile → Language). To fix it per card use

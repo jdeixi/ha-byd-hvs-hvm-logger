@@ -111,16 +111,26 @@ Stundenwerte. Ohne Netzbezug im Energie-Dashboard werden die Tage aus den Solar-
 EDF Tempo) oder einem Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) gilt ab 1.27.0 der **Bezugspreis je
 Stunde**, genau wie in der Akku-Bilanz: Kosten ÷ kWh aus der Kosten-Statistik, die HA je Netz-Zähler führt (der Preis,
 der damals galt), sonst der Stundenmittelwert des Preis-Sensors oder der Preis, der heute beim Zähler eingetragen ist.
-Netzkosten = Netzbezug jeder Stunde × Preis dieser Stunde; Ersparnis = selbst genutzter Strom × nach Stunden
-gewichteter Bezugspreis des Tages + Einspeisung × Einspeisetarif (weiter je Tag). Die Karte lädt die Stundenwerte im
+Netzkosten = Netzbezug jeder Stunde × Preis dieser Stunde; Ersparnis = (Verbrauch − Netzbezug) jeder Stunde × Preis
+dieser Stunde + Einspeisung × Einspeisetarif (weiter je Tag). Lädt der Akku aus dem Netz, zählt diese Ladung also mit
+dem Preis ihrer Stunde gegen die Ersparnis (ab 1.27.1; vorher mit dem Preis der Stunden mit eigenem Strom). Die Karte lädt die Stundenwerte im
 Hintergrund nach (bis dahin steht „Bezugspreise je Stunde werden geladen …“ statt der Euro-Werte, in der neuen Ansicht
 fehlen die Euro-Kacheln so lange); ein Hinweis unter der Grafik sagt, woher der Preis kommt (nur in den klassischen
 Karten). Mit einem Zähler und `tarife` oder Festpreis rechnet die Karte wie bisher.
 
+**Netzladen:** Ersparnis = was der Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet, + Einspeisung.
+Strom, der aus dem Netz in den Akku geht, zählt deshalb als Netzbezug und nicht als Ersparnis, wenn er später aus dem
+Akku kommt – wie in der Akku-Bilanz. Die Tagesansicht der neuen Ansicht rechnet ab 1.27.1 genauso wie die Balken und
+die klassische Karte (vorher zeigte sie die Akku-Entladung voll als Ersparnis und nur den Netzbezug fürs Haus als
+Netzkosten). Die laufende Stunde nimmt bei mehreren Netz-Zählern den Preis der Zähler, die gerade zählen. Die
+MPPT-Heatmap rechnet dagegen jede Stunde für sich (keine Stunde spart weniger als 0 €): dort zählt Netzladen nur bei
+den Kosten, an Netzladetagen liegt ihre Ersparnis deshalb über den Balken.
+
 ## MPPT-Heatmap (`custom:mppt-heatmap-card`)
 
 Eine Zeile je Uhrzeit, eine Spalte je Tag, Farbe = Energie je Stunde und String (oder je kWp). Zeigt Ausrichtung,
-Verschattung, Schnee und Ausfälle auf einen Blick. Umschaltbar auf Ersparnis/Kosten je Stunde (ganzes Haus).
+Verschattung, Schnee und Ausfälle auf einen Blick. Umschaltbar auf Ersparnis/Kosten je Stunde (ganzes Haus;
+Netzladen des Akkus zählt hier nur bei den Kosten, siehe **Netzladen** oben).
 
 **Automatisch (Standard):** alle Solarquellen aus dem Energie-Dashboard, durchgezählt als MPPT 1, 2, 3 … über alle
 Wechselrichter (bis 10 und mehr). Mehrere Wechselrichter werden erkannt (Gerät des Sensors) und als Gruppen gezeigt,

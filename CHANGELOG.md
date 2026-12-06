@@ -1,5 +1,28 @@
 # Änderungen
 
+## Laufende Stunde und Netzladen · PV-Statistik 0.7.1 · PV-Auswertung 0.9.3 · Paket 1.27.1
+- **Behoben – laufende Stunde (mehrere Netz-Zähler):** In der Tagesansicht der neuen Ansicht nahm die laufende Stunde
+  (und die eben fertige, bis die Karte nach höchstens 10 Minuten neu lädt) den Preis-Sensor des letzten Netz-Zählers,
+  bei EDF Tempo z. B. den roten Spitzenpreis an einem blauen Tag. Jetzt gilt der heutige Preis der Zähler, die in dieser
+  Stunde gezählt haben (aus den 5-Minuten-Werten); hat keiner gezählt, der Zähler, der zuletzt gezählt hat. Nach einem
+  Tarifwechsel (Tempo 06:00 und 22:00) stimmt der Preis, sobald ein Zähler seit dem Wechsel gezählt hat (die vorige
+  Stunde wäre hier falsch). Ebenso der Balken „heute“ vor der ersten fertigen Stunde des Tages. Gemeldet von tsrz
+  (GitHub-Issue #1).
+- **Behoben – Netzladen bei Stundenpreisen:** Lädt der Akku aus dem Netz, rechneten Balken und klassische Karte diese
+  Ladung mit dem Preis der Stunden mit eigenem Strom gegen die Ersparnis, also bei Tempo nachts billig geladen, aber mit
+  dem Tagpreis abgezogen. Jetzt mit dem Preis ihrer Stunde. Im nachgestellten Tempo-Fall lag ein Ladetag bisher bis
+  5,27 € zu niedrig.
+- **Geändert – Tagesansicht der neuen Ansicht rechnet wie die Balken:** Ersparnis = (Verbrauch − Netzbezug) × Preis +
+  Einspeisung, Netzkosten = ganzer Netzbezug × Preis. Bisher zählte die Tagesansicht die Entladung des Akkus voll als
+  Ersparnis, auch wenn er nachts aus dem Netz geladen hatte, und als Netzkosten nur den Netzbezug fürs Haus. Balken,
+  klassische Karte und Akku-Bilanz haben das Netzladen immer abgezogen. An Tagen mit Netzladen zeigt die Tagesansicht
+  deshalb jetzt weniger Ersparnis und mehr Netzkosten, sonst ändern sich nur Cent-Beträge; danach stimmt sie mit dem
+  Balken desselben Tages überein.
+- **Unverändert:** Balken, klassische Karte, Heatmap und Akku-Bilanz mit einem Netz-Zähler und Festpreis oder `tarife`
+  rechnen genau wie in 1.27.0 (geprüft mit echten Daten über 1.470 Tage). Heatmap und Akku-Bilanz hatten die Lücke der
+  laufenden Stunde nicht (sie rechnen nur mit fertigen Stunden). Die Heatmap rechnet weiter jede Stunde für sich: dort
+  zählt Netzladen nur bei den Kosten, ihre Ersparnis liegt an Netzladetagen über den Balken.
+
 ## Bezugspreis je Stunde auch in PV-Statistik und Heatmap · PV-Statistik 0.7.0 · MPPT-Heatmap 0.8.0 · PV-Auswertung 0.9.2 · Akku-Bilanz 0.3.1 · Paket 1.27.0
 - **Neu:** PV-Statistik, MPPT-Heatmap (Ersparnis/Kosten) und die Tagesansicht der neuen Statistik rechnen bei mehreren
   Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Bezugspreis-Sensor ohne `tarife` (z. B. Tibber,

@@ -317,7 +317,9 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 - **Preise** in Statistik und Heatmap: bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem
   Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) der Bezugspreis jeder Stunde, wie in der Akku-Bilanz
   (siehe unten); sonst der Tarif des Tages. Die Stundenpreise lädt die Karte im Hintergrund nach (bis dahin fehlen die
-  Euro-Werte); in den klassischen Karten sagt ein Hinweis unter der Grafik, woher der Preis kommt.
+  Euro-Werte); in den klassischen Karten sagt ein Hinweis unter der Grafik, woher der Preis kommt. Ersparnis = was der
+  Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet: Strom, der aus dem Netz in den Akku geht,
+  zählt als Netzbezug, nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht, wie bei den Balken).
 - **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt alles in einer Karte – siehe
   [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch).
 - **Sprache:** Die Karten nehmen die Sprache von Home Assistant (Profil → Sprache). Fest einstellen je Karte mit

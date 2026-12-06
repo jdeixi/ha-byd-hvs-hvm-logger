@@ -635,7 +635,9 @@ python3 byd_bmslog.py export                     # event list for the "BMS log" 
 Statistics, MPPT heatmap and solar outlook need no BYD battery, only the HA energy dashboard. Configuration (German) in
 [`docs/pv-karten.md`](docs/pv-karten.md). Savings and costs use the prices of the energy settings; with several grid
 meters (e.g. peak/off-peak, EDF Tempo) or an import price sensor without `tarife` (e.g. Tibber, Nordpool) the import
-price of each hour, the same way as the battery balance card.
+price of each hour, the same way as the battery balance card. Savings = what the house's power would have cost
+without the system − what the grid import costs, so energy charged into the battery from the grid is not counted as
+savings (in the day view of the new view as well since 1.27.1).
 
 **New view:** `type: custom:reiter-neo-card` shows statistics, heatmap, solar forecast and battery in one card with tabs.
 The switch at the top right toggles between **New** and **Classic** (the existing cards), remembered per device. Existing
