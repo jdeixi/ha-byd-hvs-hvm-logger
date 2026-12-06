@@ -149,7 +149,8 @@ Eine kleine Integration in einem eigenen Repository: **[ha-byd-hvs-hvm-logger-in
 
 Einbau: Einstellungen → Marketplace → **Über Link hinzufügen** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` →
 **Hinzufügen** → in der Liste öffnen → **Installieren** (der Marketplace verlangt dafür einmal die Verbindung mit einem
-GitHub-Konto). Danach einrichten: Einstellungen → Geräte & Dienste → Integration hinzufügen → „BYD HVS/HVM Logger“. Vor
+GitHub-Konto). Danach einrichten: Einstellungen → Geräte & Dienste → Integration hinzufügen → „BYD HVS/HVM Logger“ (erscheint sie
+dort nicht: Home Assistant einmal neu starten). Vor
 2026.11: HACS → ⋮ → Benutzerdefinierte Repositories → dieselbe Adresse, Typ **Integration** → herunterladen → HA neu
 starten.
 
@@ -238,9 +239,10 @@ trend:
   kommen aus dem Tagesarchiv (Schritt 7, braucht die Begleit-Integration).
 - **Akku-Info** (Knopf oben rechts): eine Tabelle wie die BMS-Ansicht des BYD-Loggers – Seriennummer, Typ, SOC, SOH,
   Spannungen, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen, Energie und Wirkungsgrad (aus den
-  Energie-Einstellungen, darunter laut BMU), Ausgleich, Firmware, Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
+  Energie-Einstellungen, darunter laut BMU), Ausgleich, Firmware, Parameter-Tabelle (PT), Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
   Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
-  per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum.
+  per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum. Fehlt die
+  Begleit-Integration, steht unten für Admins ein gelber Hinweis mit Link auf die Anleitung (ab 1.29.0).
 - **Modul nachrüsten oder tauschen** (im Fenster „Akku-Info“): zeigt, ob der Akku im Fenster steht, das BYD für ein
   neues Modul verlangt (25–35 %, Module ±5 %), wie weit noch zu entladen/laden ist, ob in Ruhe, wann zuletzt voll
   geladen, und die Modulspannungen – auf Wunsch mit der gemessenen Spannung des neuen Moduls als Vergleich. Mit Fronius
@@ -268,7 +270,7 @@ trend:
 - **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a und der Begleit-Integration): Ereignislog des Akkus in einem Fenster – oben letzte
   SOC-Feinkalibrierung, letzter Fehler, Abweichung der Akku-Uhr, letzter Lesevorgang; darunter die Ereignisse nach
   Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/30/90 Tage, alles).
-  Eintrag antippen zeigt die Rohbytes. Umschalter **„Monate“**: je Monat Feinkalibrierungen, Sprünge des Ladestands
+  Eintrag antippen zeigt die Rohbytes. Umschalter **„Monate“**: je Monat Feinkalibrierungen (Grobkalibrierungen in eigener Spalte, wenn es welche gab), Sprünge des Ladestands
   unten/oben (Anzahl · Ø Punkte), Ausgleich (Ø Minuten je Zelle und Tag aus dem Tagesarchiv), Fehler,
   Firmware-Updates und Einschalten – über das ganze Log.
 - Admins sehen unten „⏱ Abfrage“: Abfrageintervall über die Begleit-Integration (Aus, 10–60 s); die Einstellungen von
@@ -650,7 +652,7 @@ python3 byd_bmslog.py export                     # Ereignisliste für den Knopf 
   Ergebnis des letzten Laufs. Einbau steht in der Datei.
 - **Ansehen:** Knopf „BMS-Log“ in der Akku-Zellen-Karte (braucht die **Begleit-Integration**, Schritt 2). Dafür schreibt
   das Skript (Option `--json-out`, im Paket schon gesetzt) stündlich und nach jedem Lesen
-  `/config/byd_hvs_logger/bmslog/ereignisse.json`: alle Ereignisse der letzten 90 Tage, dazu Feinkalibrierungen, Fehler,
+  `/config/byd_hvs_logger/bmslog/ereignisse.json`: alle Ereignisse der letzten 90 Tage, dazu Fein- und Grobkalibrierungen, Fehler,
   Ein/Aus und Firmware aus dem ganzen Log (~0,5 MB). Die Integration gibt sie nur mit Anmeldung an die Karte. Von Hand:
   `byd_bmslog.py export --days 90`. Eine ältere Liste unter `/config/www/byd-bmslog/` kann weg.
 - **Nur so sieht man, ob das BMS kalibriert hat** (Ereignis „SOC calibration fine“) – der gemeldete SOC ändert sich
@@ -667,6 +669,8 @@ python3 byd_bmslog.py export                     # Ereignisliste für den Knopf 
   Einträgen der letzten 7 Tage herausgerechnet; gespeichert werden Original- und korrigierte Zeit.
 - Entschlüsselt werden nur geprüfte Felder: bei Laden/Entladen, Timing, Kalibrierungen, Vorladung und Fehlern SOC,
   SoH bzw. Ziel-SOC, Spannungen, Strom, höchste/tiefste Zelle und Temperaturen. Die Rohbytes bleiben immer erhalten.
+  Die seltene Grobkalibrierung („SOC calibration rough“) erst ab 1.29.0 (Integration 0.7.1), geprüft an zwei HVM-Logs
+  mit Be Connect; schon gespeicherte Einträge werden beim nächsten Start nachträglich entschlüsselt.
 - Ablauf des Lesens nach [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) und
   [redpomodoro/byd_battery_box](https://github.com/redpomodoro/byd_battery_box).
 
@@ -677,13 +681,19 @@ Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md). Ersparnis und Kosten 
 Energie-Einstellungen; bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Bezugspreis-Sensor
 ohne `tarife` (z. B. Tibber, Nordpool) mit dem Bezugspreis jeder Stunde, genauso wie die Akku-Bilanz. Ersparnis = was
 der Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet; Strom, der aus dem Netz in den Akku geht,
-zählt also nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht).
+zählt also nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht, ab 1.29.0 auch in Summe und
+Tagessumme der Heatmap).
 
 **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt Statistik, Heatmap, Sonnen-Vorschau und Akku in einer Karte mit
 Reitern. Rechts oben schaltet jeder für sein Gerät zwischen **Neu** und **Klassisch** (den bisherigen Karten) um.
 Bestehende Dashboards ändern sich dadurch nicht. Einstellungen:
 [`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch). Mit der Akku-Steuerung bringt ein
 weiterer Reiter **Steuerung** alle ihre Funktionen auf eine Seite ([Anleitung](docs/anleitung.md#eigene-seite-steuerung)).
+Die eine Zeile zeigt nur, was ohne weitere Einrichtung da ist: Knopf „BMS-Log“ und „Verlauf“ kommen erst mit der
+Begleit-Integration (Schritt 2), Akku-Steuerung und Reiter „Steuerung“ erst mit dem Fronius-Teil (Schritt 8) und eigenen
+Einstellungen der Karte. Updates ändern daran nichts. Ab 1.29.0 trägt „Reiter Neo“ über „Karte hinzufügen“ die
+Steuerung und ihren Reiter selbst ein, wenn die Helfer schon da sind. Übersicht: „Was erscheint wann“ in
+[`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
 
 ## Sprachen
 

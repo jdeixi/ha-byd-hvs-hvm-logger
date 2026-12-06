@@ -1,5 +1,65 @@
 # Änderungen
 
+## Grobkalibrierung im BMS-Log, Heatmap-Ersparnis wie die Statistik, Hinweise bei fehlenden Helfern und fehlender Begleit-Integration · Akku-Zellen 0.25.0 · Akku-Steuerung 0.25.0 · MPPT-Heatmap 0.8.2 · PV-Auswertung 0.9.4 · Begleit-Integration 0.7.1 · Paket 1.29.0
+- **Neu – BMS-Log, Grobkalibrierung:** „SOC calibration rough“ (Code 8) wird jetzt entschlüsselt wie die
+  Feinkalibrierung: Ladestand vorher → Ziel („SOC 50 → 21 %“), Spannungen, Strom, höchste/tiefste Zelle, Temperaturen.
+  Bisher standen dort nur die Rohbytes. Sie bleibt über 90 Tage hinaus in der Liste, und „Monate“ zeigt eine eigene
+  Spalte „Grobkalibrierung“, wenn es welche gab. Schon gespeicherte Einträge entschlüsselt Skript bzw. Integration
+  beim nächsten Start nachträglich. „Letzte Kalibrierung“ und „in 30 Tagen“ zählen weiter nur Feinkalibrierungen.
+  Geprüft an den Logs von zwei HVM-Türmen aus dem Forum (je zwei Grobkalibrierungen): alle Werte gleich wie in Be
+  Connect. Eine eigene Datenbank ohne Grobkalibrierung bleibt unverändert.
+- **Neu – Akku-Info:** eigene Zeile „Parameter-Tabelle (PT)“ unter der Firmware von BMU und BMS (von byd_hvs,
+  `sensor.byd_param_t`, dort „Param T“), auch in „Als Text kopieren“. Wunsch aus dem Forum.
+- **Neu – Akku-Steuerung:** Fehlt einer der eingetragenen Helfer (`input_select.akku_modus`,
+  `input_number.akku_ladeleistung`, `…_ziel_ladestand`, `…_hochstdauer`, `input_datetime.akku_steuerung_ende`), zeigt
+  die Karte oben einen gelben Kasten: welche Helfer fehlen, dass sie ohne das Helfer-Paket und eine Automation aus
+  `fronius_akku_steuerung.yaml` nichts steuert, und ein Link auf die
+  [Fronius-Anleitung](fronius-gen24/README.md#einbau) (englisch: Installation). „Jetzt beenden“ bleibt dann weg.
+  Bisher sah die Karte ohne Helfer nur leer aus (kein Modus gewählt, Regler ohne Werte), etwa nach „Karte hinzufügen“
+  ohne den Fronius-Teil. Gilt auch in der neuen Ansicht (Reiter „Akku“ mit `control`, Reiter „Steuerung“). 12
+  Sprachen.
+- Geprüft auf der Testseite: klassische Karte (Deutsch, Englisch, schmal), neue Ansicht, dunkles Design; mit Helfern
+  erscheint kein Kasten.
+- **Neu – Akku-Info, Hinweis auf die Begleit-Integration:** Ist sie nicht geladen (nicht installiert oder nicht unter
+  Geräte & Dienste hinzugefügt), steht unten in der Akku-Info ein gelber Hinweis: ohne sie kein Knopf „BMS-Log“ und
+  kein Verlauf, die zwei Schritte und ein Link auf die Anleitung. Nur für Admins, 12 Sprachen. Bisher fehlte der Knopf
+  einfach, ohne Grund.
+- **Neu – Kartenauswahl (PV-Auswertung Neo 0.9.4):** Gibt es die Helfer der Akku-Steuerung schon
+  (`input_select.akku_modus`), trägt „Reiter Neo“ beim Hinzufügen über „Karte hinzufügen“ die Steuerung im Reiter
+  „Akku“ (`control:`, dieselben Einträge wie bei der Akku-Steuerung seit 0.18.1) und den Reiter „Steuerung“ gleich
+  ein, „Akku Neo“ `control:`. Ohne Helfer bleibt es bei der einen Zeile. Bestehende Karten ändern sich nicht.
+- **Geändert – Heatmap „Ersparnis“ (MPPT-Heatmap 0.8.2, PV-Auswertung 0.9.4):** Summe im Zeitraum und Tagessumme (beim
+  Darüberfahren) ziehen jetzt die Netzladung des Akkus ab, zum Preis der Stunde, in der geladen wurde; ein Tag zählt
+  nie unter 0 €. Damit zeigen Heatmap und Statistik (Balken, klassische Karte, Tagesansicht) dieselbe Ersparnis.
+  Bisher zählte die Heatmap jede Stunde für sich ab 0 €, an Netzladetagen lag ihre Summe deshalb höher. Die Felder und
+  ihre Farben bleiben, wie sie sind (jede Stunde für sich), Kosten und Ertrag ändern sich nicht. Klassische Karte und
+  neue Ansicht rechnen dafür mit derselben Funktion. Vorschlag von tsrz (GitHub-Issue #1).
+- **Heatmap, neu dazu:** An Netzladetagen steht beim Darüberfahren, wie viel abgezogen wurde, z. B. „Tag 1,45 €
+  (Netzladung −1,34 €)“ (neue Ansicht: „· Netzladung −1,34 €“). Der Hinweis unter der klassischen Karte erklärt es. 12
+  Sprachen.
+- **Heatmap, Stunden mit negativem Bezugspreis** (dynamische Tarife) zählen in der Summe jetzt mit, wie in der
+  Statistik; bisher fielen sie als Fehlwert heraus. Ihre Felder erscheinen weiter grau.
+- **Behoben – Heatmap, Zeitumstellung im Herbst (MPPT-Heatmap 0.8.2):** Die Stunde 02–03 Uhr gibt es an diesem Tag
+  zweimal. Bisher zählte nur die zweite; die erste fehlte in Feld und Summe (Ertrag, Ersparnis und Kosten, klassisch
+  und neue Ansicht). Jetzt zeigt das Feld beide Stunden zusammen. In € rechnet die Karte jede der zwei Stunden für
+  sich, mit ihrem eigenen Preis und ihrer eigenen Netzladung, wie die Statistik. Alle anderen Felder bleiben gleich.
+  Im Frühjahr gibt es die Stunde 02–03 Uhr nicht; daran ändert sich nichts.
+- **Heatmap, geprüft:** nachgestellt mit einem Zähler und `tarife`, HT/NT, EDF Tempo mit 6 Zählern und dynamischem
+  Preis an je 527 Tagen: Tagessumme der Heatmap = Statistik auf 1 Cent, angezeigte Summe und Tagessummen (klassisch
+  und neue Ansicht) ebenso; jede Stunde der Felder sowie Kosten und Ertrag gleich wie 1.28.0 (bis auf das Feld der
+  doppelten Stunde). Zeitumstellung nachgestellt mit Netzladung in der ersten und Entladen in der zweiten Stunde, beim
+  dynamischen Preis zu 0,08 und 0,34 €: Ersparnis, Kosten und Bezug des Tages = Statistik. Mit echten Daten (ein
+  Zähler, `tarife`): 2026 bis gestern 1.835,78 € → 1.815,57 € (Statistik 1.815,56 €), November 51,85 € → 47,13 € (=
+  Statistik), 41 Tage mit Netzladung, an 10 davon jetzt 0,00 €; am 25.10.2026 Ersparnis 1,50 € → 1,61 € (= Statistik),
+  Bezug im Feld 02–03 Uhr 0,50 → 0,58 kWh.
+- **Doku (Fragen aus dem Forum):** „Was erscheint wann“ zur neuen Ansicht (Anleitung, guide, PV-Karten, Hinweis in der
+  README), beim Einbau der Begleit-Integration steht jetzt, wann ein Neustart nötig ist (über den Marketplace beim
+  ersten Installieren nicht, über HACS und nach jedem Update schon), Fehlerbehebung: „Knopf BMS-Log fehlt“ neu, dazu
+  „Neue Ansicht: keine Akku-Steuerung, kein Reiter Steuerung“.
+- **Beim Aktualisieren:** Karten wie immer, keine neuen Helfer, für die Karten kein Neustart. Die Grobkalibrierung
+  braucht die Begleit-Integration 0.7.1 (Marketplace → aktualisieren → Home Assistant neu starten) bzw. das neue
+  `bmslog/byd_bmslog.py`.
+
 ## Tageslogs im Format des BYD-Loggers · Archiv-Skript 1.6.0 · Begleit-Integration 0.7.0 · Paket 1.28.0
 - **Neu (optional, Standard aus):** Der Nachtlauf des Tagesarchivs schreibt den Vortag auf Wunsch zusätzlich mit
   **jeder Abfrage** (etwa alle 20 s statt alle 2 Minuten) als Dateien in einen Ordner deiner Wahl. Sie sind aufgebaut

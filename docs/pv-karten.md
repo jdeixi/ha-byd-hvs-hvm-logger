@@ -30,6 +30,21 @@ Am besten in einer eigenen Ansicht mit einem breiten Abschnitt (Abschnitt bearbe
 gibt: Zähler und Prognose aus dem Energie-Dashboard, den Akku aus byd_hvs. **Bestehende Karten und Dashboards bleiben,
 wie sie sind** – die neue Ansicht kommt nur dazu, wenn du sie einbaust.
 
+**Was erscheint wann:** Mit der einen Zeile zeigt die Karte, was ohne weitere Einrichtung da ist. Der Rest kommt erst mit
+den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten aus, deine Einstellungen bleiben.
+
+| Teil | erscheint |
+|---|---|
+| Statistik, Heatmap, Sonnen-Vorschau | sofort, mit dem Energie-Dashboard |
+| Reiter „Akku“ mit Modulen, Akku-Info, Bilanz, „Tag abspielen“ (so weit der HA-Verlauf reicht, meist 10 Tage) | sofort, mit byd_hvs |
+| Knopf „BMS-Log“, „Verlauf“, ältere Tage abspielen | mit der Begleit-Integration ([Anleitung, Schritt 3](anleitung.md#3-karten-installieren)): installieren, unter Geräte & Dienste hinzufügen, Seite neu laden (erscheint sie dort nicht: Home Assistant einmal neu starten). „Verlauf“ füllt sich ab der ersten Nacht. |
+| Akku-Steuerung unter den Zellen | nur mit Fronius GEN24 Plus: erst den [Fronius-Teil](../fronius-gen24/README.md#einbau) einrichten, dann im Reiter „Akku“ `control:` eintragen (Beispiel unten) |
+| Reiter „Steuerung“ | zusätzlich eine Zeile `custom:akku-steuerung-neo-card` in `tabs` (Beispiel unten) |
+
+**Über „Karte hinzufügen“** (ab 1.29.0): Gibt es die Helfer der Akku-Steuerung schon (`input_select.akku_modus`),
+trägt „Reiter Neo“ `control:` und den Reiter „Steuerung“ gleich mit ein, „Akku Neo“ `control:`. Ohne Helfer bleibt es
+bei der einen Zeile. Fehlt die Begleit-Integration, zeigt die Akku-Info Admins unten einen gelben Hinweis mit Link auf die Anleitung.
+
 **Mit eigenen Einstellungen:** Jeder Reiter trägt eine Karte; sie nimmt dieselben Schlüssel wie die bisherige Karte
 (nur `type` heißt anders). Reiter ohne `name` heißen nach ihrer Karte, in der Sprache von Home Assistant.
 
@@ -123,14 +138,16 @@ Strom, der aus dem Netz in den Akku geht, zählt deshalb als Netzbezug und nicht
 Akku kommt – wie in der Akku-Bilanz. Die Tagesansicht der neuen Ansicht rechnet ab 1.27.1 genauso wie die Balken und
 die klassische Karte (vorher zeigte sie die Akku-Entladung voll als Ersparnis und nur den Netzbezug fürs Haus als
 Netzkosten). Die laufende Stunde nimmt bei mehreren Netz-Zählern den Preis der Zähler, die gerade zählen. Die
-MPPT-Heatmap rechnet dagegen jede Stunde für sich (keine Stunde spart weniger als 0 €): dort zählt Netzladen nur bei
-den Kosten, an Netzladetagen liegt ihre Ersparnis deshalb über den Balken.
+MPPT-Heatmap zeigt jede Stunde für sich (kein Feld unter 0 €, sonst wäre die Farbskala nachts voller Minuswerte); ihre
+Summe im Zeitraum und die Tagessumme ziehen die Netzladung aber ab 1.29.0 genauso ab (zum Preis ihrer Stunde, ein Tag
+nie unter 0 €) und stimmen damit mit den Balken überein. Vorher lag ihre Ersparnis an Netzladetagen darüber.
 
 ## MPPT-Heatmap (`custom:mppt-heatmap-card`)
 
 Eine Zeile je Uhrzeit, eine Spalte je Tag, Farbe = Energie je Stunde und String (oder je kWp). Zeigt Ausrichtung,
-Verschattung, Schnee und Ausfälle auf einen Blick. Umschaltbar auf Ersparnis/Kosten je Stunde (ganzes Haus;
-Netzladen des Akkus zählt hier nur bei den Kosten, siehe **Netzladen** oben).
+Verschattung, Schnee und Ausfälle auf einen Blick. Umschaltbar auf Ersparnis/Kosten je Stunde (ganzes Haus).
+Bei der Ersparnis ziehen Summe und Tagessumme die Netzladung des Akkus ab (siehe **Netzladen** oben); beim
+Darüberfahren steht dann z. B. „Tag 1,45 € (Netzladung −1,34 €)“. Die Felder zeigen weiter jede Stunde für sich.
 
 **Automatisch (Standard):** alle Solarquellen aus dem Energie-Dashboard, durchgezählt als MPPT 1, 2, 3 … über alle
 Wechselrichter (bis 10 und mehr). Mehrere Wechselrichter werden erkannt (Gerät des Sensors) und als Gruppen gezeigt,

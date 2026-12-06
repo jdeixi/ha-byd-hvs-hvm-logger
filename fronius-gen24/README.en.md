@@ -593,7 +593,9 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    entity ID afterwards) – or select your own helper in the automation under "Fine settings (text, optional)".
 5. **Card** (the resource `akku-steuerung-card.js` must be included). Via dashboard → add card → "Akku-Steuerung" the
    card fills in the helpers of this package itself from 0.18.1 on (the charge brake only if its helper exists). Up to
-   0.18.0 it only added `mode_entity`, and the sliders, state of charge and charge brake were missing. By hand:
+   0.18.0 it only added `mode_entity`, and the sliders, state of charge and charge brake were missing. If the helpers
+   from step 1 are missing, the card shows a yellow box at the top from 0.25.0 on, with the missing helpers and a link to
+   this section. By hand:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus

@@ -588,7 +588,9 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    oben – oder den eigenen Helfer in der Automation unter „Feineinstellungen (Text, optional)“ auswählen.
 5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein). Über Dashboard → Karte hinzufügen →
    „Akku-Steuerung“ trägt die Karte ab 0.18.1 die Helfer dieses Pakets selbst ein (die Lade-Bremse nur, wenn ihr Helfer
-   existiert). Bis 0.18.0 stand dort nur `mode_entity`, dann fehlten Regler, Ladestand und Lade-Bremse. Von Hand:
+   existiert). Bis 0.18.0 stand dort nur `mode_entity`, dann fehlten Regler, Ladestand und Lade-Bremse. Fehlen die
+   Helfer aus Schritt 1, zeigt die Karte ab 0.25.0 oben einen gelben Kasten mit den fehlenden Helfern und einem Link auf
+   diesen Abschnitt. Von Hand:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus

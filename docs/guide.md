@@ -107,7 +107,10 @@ the card, the daily archive (step 7) and the BMS log window (step 8).
 
 5. Settings → Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Add** → open
    "BYD HVS/HVM Logger" in the list → **Install**. The Marketplace asks you to connect a GitHub account once. (HACS: ⋮ →
-   **Custom repositories** → same address, type **Integration**.)
+   **Custom repositories** → same address, type **Integration**.) The Marketplace search does not find the integration,
+   it is not in the catalogue. With the Marketplace a first install needs no
+   restart. With HACS (before 2026.11) **restart Home Assistant** afterwards, and also if the integration is not offered in
+   the next step.
 6. Settings → Devices & services → **Add integration** → "BYD HVS/HVM Logger" → choose a polling interval (e.g. 30 s;
    0 = off, the byd_hvs interval applies).
 
@@ -295,7 +298,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
 4. **Card** (the helper values such as `Automatik` / `Laden aus Netz` stay German – the automations check them;
    the card shows them translated): dashboard → add card → search for "Akku-Steuerung". From card 0.18.1 on the lines
    below are already filled in (the charge brake only if its helper exists), plus `compact: true`: the sliders then appear
-   after "Laden aus Netz". Otherwise *Manual* and paste:
+   after "Laden aus Netz". If the helpers are missing (step 1), the card says so from 0.25.0 on in a yellow box at the
+   top, names them and links to the Fronius guide (Installation). Otherwise *Manual* and paste:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -322,7 +326,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
   below); otherwise the tariff of the day. The hourly prices load in the background (until then the euro values are
   hidden); in the classic cards a note below the chart says where the price comes from. Savings = what the house's
   power would have cost without the system − what the grid import costs: energy charged into the battery from the grid
-  counts as grid import, not as savings (since 1.27.1 also in the day view of the new view, like the bars).
+  counts as grid import, not as savings (since 1.27.1 also in the day view of the new view, like the bars; since 1.29.0
+  also in the heatmap's period total and day total – its cells still show each hour on its own).
 - **New view:** `type: custom:reiter-neo-card` shows everything in one card – see
   [Everything in one view](#everything-in-one-view-new--classic).
 - **Language:** the cards follow the Home Assistant language (Profile → Language). To fix it per card use
@@ -409,7 +414,7 @@ Min/max also applies in the detail view:
 The **"Battery info"** button at the top right shows all battery values in a table like the BMS view of the
 BYD-Logger – serial number, type, SOC, SOH, internal/link voltage, current, power, Umin/Umax with cell, Uav/Udiff,
 temperatures, energy charged/discharged and efficiency (from the energy settings, below them the same values per BMU,
-per tower), cells balancing, firmware and status. With several towers there is
+per tower), cells balancing, firmware, parameter table (PT) and status. With several towers there is
 one column per tower plus "Total". Below it the **modules** (up to 8 per tower; with several towers via tabs
 BMS 1 | 2 | 3) with module voltage, Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC – the weakest module
 is highlighted. **"Copy as text"** puts the table on the clipboard, e.g. for a forum post.
@@ -541,12 +546,14 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
   a few minutes later. More often than every 2 h rarely helps, because the battery starts again at the newest entries
   only after ~1.5 h of rest.
 - **Months:** the switch at the top shows a table per month over the whole log instead of the list: fine
-  calibrations, how often and how far the state of charge jumped at the bottom or top, balancing (avg. minutes per
+  calibrations (rough calibrations in a column of their own, if there were any), how often and how far the state of charge jumped at the bottom or top, balancing (avg. minutes per
   cell and day from the daily archive), faults, firmware updates and power-ons.
 
   ![BMS log per month](bilder/en/20-bms-months.png)
 - "SOC calibration fine" is the BMS fine calibration. The SOC shown in HA does not visibly change when it happens – so
   the log is the only proof.
+- "SOC calibration rough" is rare. The BMS then considers the state of charge clearly too high and sets a target, e.g.
+  "SOC 50 → 21 %" (decoded from 1.29.0 on).
 
 ## Battery balance
 
@@ -623,6 +630,22 @@ type: custom:reiter-neo-card
 It works best in a view of its own with a wide section (edit section → width). The card takes what is there: meters and
 forecast from the Energy dashboard, the battery from byd_hvs. **Existing cards and dashboards stay as they are** – the
 new view only appears if you add it.
+
+**What appears when:** with the one line the card shows what is there without further setup. The rest only comes with
+the matching parts. Updates don't change that: they only replace the cards, your settings stay as they are.
+
+| Part | appears |
+|---|---|
+| Statistics, heatmap, solar forecast | right away, with the Energy dashboard |
+| "Battery" tab with modules, battery info, balance, "Play back a day" (as far as the HA history goes, usually 10 days) | right away, with byd_hvs |
+| "BMS log" button, "History", playing back older days | with the companion integration (step 3): install, add it under Devices & services, reload the page (if it is not offered there, restart Home Assistant once). "History" fills from the first night on. |
+| Battery control below the cells | only with a Fronius GEN24 Plus: set up the Fronius part first (step 9), then add `control:` to the battery tab (example below) |
+| "Control" tab | in addition one line `custom:akku-steuerung-neo-card` in `tabs` ([Own page "Control"](#own-page-control)) |
+
+**Via "Add card"** (from 1.29.0): if the battery control helpers already exist (`input_select.akku_modus`),
+"Reiter Neo" fills in `control:` and the "Control" tab right away, "Akku Neo" fills in `control:`. Without the helpers
+it stays the one line. If the companion integration is missing, the battery info shows admins a yellow note at the
+bottom with a link to this guide.
 
 - **Reading values:** move a finger or the mouse over a chart; the large number shows the value at that point.
 - **Tap a bar** (statistics, heatmap) to open that month, week or day.
@@ -942,7 +965,8 @@ forecast it calculates as before with the current power.
 | "Play back a day" only 10 days | Set up the daily archive (step 7) and the companion integration (step 3). |
 | Notification "Battery daily archive failed" | Read the text. "No module sensors" (Keine Modul-Sensoren): turn on the byd_hvs option "aggregate modules" (step 2). "nur mit der Standard-Datenbank SQLite möglich": MariaDB/PostgreSQL are not supported. Then press "Write daily archive now" (companion integration); on success the notification disappears. |
 | Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |
-| "BMS log" button missing | It appears with the companion integration (step 3) once `sensor.akku_letzte_kalibrierung_bms` exists (step 8). |
+| "BMS log" button missing | It comes with the companion integration (step 3). Both steps are needed: install it and add it under Devices & services; then reload the page. If it is not offered under "Add integration", restart Home Assistant once. From integration 0.2.0 it reads the log itself, the `bmslog` package (step 8) is then not needed. From 1.29.0 the battery info says so itself: yellow note at the bottom, admins only. |
+| New view: no battery control, no "Control" tab | The line `type: custom:reiter-neo-card` alone does not show them, not even after updates. Set up the Fronius part (step 9), then add `control:` and the `akku-steuerung-neo-card` tab – see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic). If `control:` is already there and helpers are missing, battery control from 0.25.0 shows a yellow box at the top listing them. Added anew via "Add card", "Reiter Neo" fills in both itself from 1.29.0 if the helpers exist. |
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |

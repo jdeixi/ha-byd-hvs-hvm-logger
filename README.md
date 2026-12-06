@@ -151,7 +151,7 @@ A small integration in a separate repository:
 
 Installation: Settings → Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` →
 **Add** → open it in the list → **Install** (the Marketplace asks you to connect a GitHub account once). Then set it up:
-Settings → Devices & services → Add integration → "BYD HVS/HVM Logger". Before 2026.11: HACS → ⋮ → Custom repositories →
+Settings → Devices & services → Add integration → "BYD HVS/HVM Logger" (if it is not offered there, restart Home Assistant once). Before 2026.11: HACS → ⋮ → Custom repositories →
 same address, type **Integration** → download → restart HA.
 
 The Marketplace and HACS only install the cards. Sensors, blueprints, daily archive, importer, the Fronius part and the BMS log come from
@@ -238,9 +238,10 @@ trend:
   data (usually 10 days); older days come from the daily archive (step 7, needs the companion integration).
 - **Battery info** (button at the top right): a table like the BMS view of the BYD-Logger – serial number, type, SOC,
   SOH, voltages, current, power, Umin/Umax with cell, Uav/Udiff, temperatures, energy and efficiency (from the energy
-  settings, below them per BMU), balancing, firmware, status; with several towers one column per tower plus "Total". Below it the modules (up to 8 per tower) with U,
+  settings, below them per BMU), balancing, firmware, parameter table (PT), status; with several towers one column per tower plus "Total". Below it the modules (up to 8 per tower) with U,
   Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC (only where the voltage is meaningful); with several
-  towers via tabs. "Copy as text" puts everything on the clipboard, e.g. for a forum.
+  towers via tabs. "Copy as text" puts everything on the clipboard, e.g. for a forum. If the companion integration is
+  missing, admins see a yellow note at the bottom with a link to the guide (from 1.29.0).
 - **Add or replace a module** (in the "Battery info" window): shows whether the battery is in the window BYD requires
   for a new module (25–35 %, modules within 5 %), how far there is still to discharge/charge, whether it is at rest,
   when it was last fully charged, and the module voltages – optionally with the measured voltage of the new module for
@@ -268,7 +269,7 @@ trend:
 - **BMS log** (button at the top right, only with step 8a and the companion integration): the battery's event log in a
   window – at the top the last SOC fine calibration, last error, deviation of the battery clock, last read; below it the
   events by day, filterable (calibration, charge/discharge, balancing, errors, system) and by period (7/30/90 days, all).
-  Tap an entry to see the raw bytes. Switch **"Months"**: per month fine calibrations, state-of-charge jumps at the
+  Tap an entry to see the raw bytes. Switch **"Months"**: per month fine calibrations (rough calibrations in a column of their own, if there were any), state-of-charge jumps at the
   bottom/top (count · avg. points), balancing (avg. minutes per cell and day from the daily archive), faults, firmware
   updates and power-ons – over the whole log.
 - Admins see "⏱ Polling" at the bottom: polling interval via the companion integration (off, 10–60 s); the byd_hvs
@@ -646,7 +647,7 @@ python3 byd_bmslog.py export                     # event list for the "BMS log" 
   the last run. Installation is described in the file.
 - **Viewing:** "BMS log" button in the battery cells card (needs the **companion integration**, step 2). For it the
   script (option `--json-out`, already set in the package) writes `/config/byd_hvs_logger/bmslog/ereignisse.json`
-  hourly and after every read: all events of the last 90 days, plus fine calibrations, errors, on/off and firmware from
+  hourly and after every read: all events of the last 90 days, plus fine and rough calibrations, errors, on/off and firmware from
   the whole log (~0.5 MB). The integration passes it to the card only with authentication. By hand:
   `byd_bmslog.py export --days 90`. An older list under `/config/www/byd-bmslog/` can go.
 - **This is the only way to see whether the BMS calibrated** (event "SOC calibration fine") – the reported SOC does not
@@ -662,7 +663,9 @@ python3 byd_bmslog.py export                     # event list for the "BMS log" 
   development: 26 minutes ahead, ~14 s per day). When reading directly, the offset is measured and taken out for
   entries of the last 7 days; original and corrected time are both stored.
 - Only verified fields are decoded: for charge/discharge, timing, calibrations, pre-charge and errors SOC, SoH or target
-  SOC, voltages, current, highest/lowest cell and temperatures. The raw bytes are always kept.
+  SOC, voltages, current, highest/lowest cell and temperatures. The raw bytes are always kept. The rare rough
+  calibration ("SOC calibration rough") only from 1.29.0 (integration 0.7.1), checked against two HVM logs with Be
+  Connect; entries already stored are decoded on the next start.
 - Reading procedure after [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) and
   [redpomodoro/byd_battery_box](https://github.com/redpomodoro/byd_battery_box).
 
@@ -673,12 +676,17 @@ Statistics, MPPT heatmap and solar outlook need no BYD battery, only the HA ener
 meters (e.g. peak/off-peak, EDF Tempo) or an import price sensor without `tarife` (e.g. Tibber, Nordpool) the import
 price of each hour, the same way as the battery balance card. Savings = what the house's power would have cost
 without the system − what the grid import costs, so energy charged into the battery from the grid is not counted as
-savings (in the day view of the new view as well since 1.27.1).
+savings (in the day view of the new view as well since 1.27.1, in the heatmap's period and day totals since 1.29.0).
 
 **New view:** `type: custom:reiter-neo-card` shows statistics, heatmap, solar forecast and battery in one card with tabs.
 The switch at the top right toggles between **New** and **Classic** (the existing cards), remembered per device. Existing
 dashboards do not change. Settings: [guide](docs/guide.md#everything-in-one-view-new--classic). With battery control, an
 extra **Control** tab puts all its functions on one page ([guide](docs/guide.md#own-page-control)).
+The one line only shows what is there without further setup: the "BMS log" button and "History" need the companion
+integration (step 2), battery control and the "Control" tab need the Fronius part (step 8) and settings of their own in
+the card. Updates don't change that. From 1.29.0 "Reiter Neo" fills in battery control and its tab itself when added
+via "Add card", if the helpers already exist. Overview: "What appears when" in the
+[guide](docs/guide.md#everything-in-one-view-new--classic).
 
 ## Languages
 

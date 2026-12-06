@@ -111,7 +111,9 @@ BMS-Log-Fenster (Schritt 8) gibt es eine kleine Integration in einem eigenen Rep
 5. Einstellungen → Marketplace → **Über Link hinzufügen** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` →
    **Hinzufügen** → „BYD HVS/HVM Logger“ in der Liste öffnen → **Installieren**. Der Marketplace verlangt dafür einmal die
    Verbindung mit einem GitHub-Konto. (HACS: ⋮ → **Benutzerdefinierte Repositories** → dieselbe Adresse, Typ
-   **Integration**.)
+   **Integration**.) Die Suche im Marketplace findet die Integration nicht, sie steht nicht im Katalog.
+   Über den Marketplace braucht das erste Installieren keinen Neustart. Über HACS (vor 2026.11) danach
+   **Home Assistant neu starten**, ebenso, wenn sie im nächsten Schritt nicht in der Liste erscheint.
 6. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → „BYD HVS/HVM Logger“ → Abfrageintervall wählen
    (z. B. 30 s; 0 = aus, dann gilt das Intervall von byd_hvs).
 
@@ -301,7 +303,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    denselben Speicher-Steuermodus). Der Rest passt zu den Helfern.
 4. **Karte:** Dashboard → Karte hinzufügen → „Akku-Steuerung“ suchen. Ab Karte 0.18.1 stehen die Zeilen unten schon drin
    (die Lade-Bremse nur, wenn ihr Helfer existiert), dazu `compact: true`: Die Regler erscheinen dann nach „Laden aus Netz“.
-   Sonst „Manuell“ und einfügen:
+   Fehlen die Helfer (Schritt 1), sagt die Karte das ab 0.25.0 oben in einem gelben Kasten, nennt sie und verlinkt die
+   Fronius-Anleitung (Einbau). Sonst „Manuell“ und einfügen:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -329,7 +332,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
   (siehe unten); sonst der Tarif des Tages. Die Stundenpreise lädt die Karte im Hintergrund nach (bis dahin fehlen die
   Euro-Werte); in den klassischen Karten sagt ein Hinweis unter der Grafik, woher der Preis kommt. Ersparnis = was der
   Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet: Strom, der aus dem Netz in den Akku geht,
-  zählt als Netzbezug, nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht, wie bei den Balken).
+  zählt als Netzbezug, nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht, wie bei den Balken;
+  ab 1.29.0 auch in Summe und Tagessumme der Heatmap – ihre Felder zeigen weiter jede Stunde für sich).
 - **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt alles in einer Karte – siehe
   [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch).
 - **Sprache:** Die Karten nehmen die Sprache von Home Assistant (Profil → Sprache). Fest einstellen je Karte mit
@@ -419,7 +423,7 @@ Min/Max gilt auch in der Detailansicht:
 Knopf **„Akku-Info“** oben rechts: alle Werte des Akkus in einer Tabelle wie die BMS-Ansicht des BYD-Loggers –
 Seriennummer, Typ, SOC, SOH, Spannung intern/Link, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen,
 Energie geladen/entladen und Wirkungsgrad (aus den Energie-Einstellungen, darunter dieselben Werte laut BMU, je Turm),
-Zellen im Ausgleich, Firmware und Status. Bei mehreren Türmen gibt es je Turm
+Zellen im Ausgleich, Firmware, Parameter-Tabelle (PT) und Status. Bei mehreren Türmen gibt es je Turm
 eine Spalte und „Gesamt“. Darunter die **Module** (bis 8 je Turm, bei mehreren Türmen per Reiter BMS 1 | 2 | 3) mit
 Modulspannung, Umin/Umax, Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC – das schwächste Modul ist gelb bzw. rot
 markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z. B. für einen Forumsbeitrag.
@@ -553,13 +557,16 @@ Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
   „BMS-Log lesen“ bei der Integration). Oben stehen der **nächste Lesevorgang** und für Admins **„Jetzt lesen“**; die
   neuen Einträge erscheinen ein paar Minuten danach. Öfter als alle 2 h bringt meist nichts, weil der Akku erst nach
   ~1,5 h Ruhe wieder bei den neuesten Einträgen beginnt.
-- **Monate:** Der Umschalter oben zeigt statt der Liste eine Tabelle je Monat über das ganze Log: Feinkalibrierungen,
+- **Monate:** Der Umschalter oben zeigt statt der Liste eine Tabelle je Monat über das ganze Log: Feinkalibrierungen
+  (Grobkalibrierungen in eigener Spalte, wenn es welche gab),
   wie oft und wie weit der Ladestand unten bzw. oben sprang, Ausgleich (Ø Minuten je Zelle und Tag aus dem
   Tagesarchiv), Fehler, Firmware-Updates und Einschalten.
 
   ![BMS-Log je Monat](bilder/de/20-bms-monate.png)
 - Die „SOC calibration fine“ ist die Feinkalibrierung des BMS. Der in HA angezeigte Ladestand ändert sich dabei
   nicht sichtbar – darum ist das Log der einzige Nachweis.
+- Die „SOC calibration rough“ (Grobkalibrierung) ist selten. Das BMS hält dabei den Ladestand für deutlich zu hoch und
+  setzt ein Ziel, z. B. „SOC 50 → 21 %“ (ab 1.29.0 entschlüsselt).
 
 ## Akku-Bilanz
 
@@ -637,6 +644,21 @@ type: custom:reiter-neo-card
 Am besten in einer eigenen Ansicht mit einem breiten Abschnitt (Abschnitt bearbeiten → Breite). Die Karte nimmt, was es
 gibt: Zähler und Prognose aus dem Energie-Dashboard, den Akku aus byd_hvs. **Bestehende Karten und Dashboards bleiben,
 wie sie sind** – die neue Ansicht kommt nur dazu, wenn du sie einbaust.
+
+**Was erscheint wann:** Mit der einen Zeile zeigt die Karte, was ohne weitere Einrichtung da ist. Der Rest kommt erst mit
+den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten aus, deine Einstellungen bleiben.
+
+| Teil | erscheint |
+|---|---|
+| Statistik, Heatmap, Sonnen-Vorschau | sofort, mit dem Energie-Dashboard |
+| Reiter „Akku“ mit Modulen, Akku-Info, Bilanz, „Tag abspielen“ (so weit der HA-Verlauf reicht, meist 10 Tage) | sofort, mit byd_hvs |
+| Knopf „BMS-Log“, „Verlauf“, ältere Tage abspielen | mit der Begleit-Integration (Schritt 3): installieren, unter Geräte & Dienste hinzufügen, Seite neu laden (erscheint sie dort nicht: Home Assistant einmal neu starten). „Verlauf“ füllt sich ab der ersten Nacht. |
+| Akku-Steuerung unter den Zellen | nur mit Fronius GEN24 Plus: erst den Fronius-Teil einrichten (Schritt 9), dann im Reiter „Akku“ `control:` eintragen ([Beispiel](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)) |
+| Reiter „Steuerung“ | zusätzlich eine Zeile `custom:akku-steuerung-neo-card` in `tabs` ([Eigene Seite „Steuerung“](#eigene-seite-steuerung)) |
+
+**Über „Karte hinzufügen“** (ab 1.29.0): Gibt es die Helfer der Akku-Steuerung schon (`input_select.akku_modus`),
+trägt „Reiter Neo“ `control:` und den Reiter „Steuerung“ gleich mit ein, „Akku Neo“ `control:`. Ohne Helfer bleibt es
+bei der einen Zeile. Fehlt die Begleit-Integration, zeigt die Akku-Info Admins unten einen gelben Hinweis mit Link auf diese Anleitung.
 
 - **Ablesen:** mit dem Finger oder der Maus über ein Diagramm fahren, die große Zahl zeigt dann den Wert an dieser Stelle.
 - **Balken antippen** (Statistik, Heatmap) öffnet den Monat, die Woche oder den Tag.
@@ -916,7 +938,8 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 | „Tag abspielen“ nur 10 Tage | Tagesarchiv (Schritt 7) und Begleit-Integration (Schritt 3) einrichten. |
 | Meldung „Akku-Tagesarchiv fehlgeschlagen“ | Text der Meldung lesen. „Keine Modul-Sensoren“: byd_hvs-Option **Module zusammenfassen** einschalten (Schritt 2). „nur mit der Standard-Datenbank SQLite möglich“: MariaDB/PostgreSQL werden nicht unterstützt. Danach „Tagesarchiv jetzt schreiben“ drücken (Begleit-Integration); bei Erfolg verschwindet die Meldung. |
 | Min/Max-Farben fehlen | „⇕ Skala“ → *Min/Max je Zelle* → Heute oder 24 h. Die Wahl gilt je Gerät. |
-| Knopf „BMS-Log“ fehlt | Er erscheint mit der Begleit-Integration (Schritt 3), sobald `sensor.akku_letzte_kalibrierung_bms` existiert (Schritt 8). |
+| Knopf „BMS-Log“ fehlt | Er kommt mit der Begleit-Integration (Schritt 3). Nötig sind beide Schritte: installieren und unter Geräte & Dienste hinzufügen; danach die Seite neu laden. Erscheint sie unter „Integration hinzufügen“ nicht, Home Assistant einmal neu starten. Ab Integration 0.2.0 liest sie das Log selbst, das Paket `bmslog` (Schritt 8) braucht es dann nicht. Ab 1.29.0 sagt es die Akku-Info selbst: gelber Hinweis unten, nur für Admins. |
+| Neue Ansicht: keine Akku-Steuerung, kein Reiter „Steuerung“ | Die Zeile `type: custom:reiter-neo-card` allein zeigt sie nicht, auch nicht nach Updates. Fronius-Teil einrichten (Schritt 9), dann `control:` und den Reiter `akku-steuerung-neo-card` eintragen – siehe „Was erscheint wann“ unter [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch). Steht `control:` schon drin und fehlen Helfer, zeigt die Akku-Steuerung ab 0.25.0 oben einen gelben Kasten mit den fehlenden Helfern. Neu über „Karte hinzufügen“ eingefügt, trägt „Reiter Neo“ ab 1.29.0 beides selbst ein, wenn die Helfer da sind. |
 | BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
