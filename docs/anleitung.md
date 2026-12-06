@@ -649,16 +649,25 @@ Fenster den Bildschirm, das ✕ bleibt beim Scrollen oben und liegt unter der St
 
 <img src="bilder/de/21-akku-steuerung-kompakt.png" width="420" alt="Akku-Steuerung kompakt">
 
-**Rückblick:** Oben im Fenster „Automatiken“ steht je Automatik, was sie in den letzten 10 Tagen getan hat – aus dem
-Logbuch von Home Assistant: an wie vielen Tagen sie eingegriffen hat (grün), an wie vielen sie mit „Nur beobachten“
-eingegriffen hätte (orange) und an wie vielen es Warnungen gab (rot, z. B. „Notstromreserve ließ sich nicht setzen“). Dazu die Stufe
-(„Aktiv seit 01.12.“) und die letzte Meldung im Wortlaut der Automation; antippen zeigt sie ganz. So sieht man vor dem
-Umstellen auf „Aktiv“, wie oft eine Automatik eingegriffen hätte. Eine Zeile antippen springt zu ihrem Teil. Gibt es
-Warnungen, zeigt der Chip „Rückblick“ sie in Rot. Der Zeitraum folgt dem Recorder (Standard 10 Tage):
-`review: { days: 14 }` nur, wenn das Logbuch so lange aufgehoben wird; `review: false` blendet den Rückblick aus. Ohne
-`compact` erscheint er nur mit `review: true`.
+**Prüfstand** (ab 1.26.0, vorher „Rückblick“): Oben im Fenster „Automatiken“ steht je Automatik, was sie in den letzten
+Tagen getan hat – aus dem Logbuch von Home Assistant. Eine Leiste zeigt die letzten 7 Tage: eingegriffen (grün),
+mit „Nur beobachten“ eingegriffen hätte (orange), Warnung (rot, z. B. „Notstromreserve ließ sich nicht setzen“) oder aus.
+Daneben ein Urteil in einem Wort:
 
-<img src="bilder/de/22-rueckblick.png" width="420" alt="Rückblick im Fenster Automatiken">
+- **greift ein** – aktiv und hat eingegriffen; **bereit** – aktiv, es war nichts zu tun,
+- **entscheiden** – hätte mit „Nur beobachten“ eingegriffen, und das seit mindestens 3 Tagen: Jetzt lässt sich sagen, ob
+  „Aktiv“ oder „Aus“ besser passt; **sammelt noch** – hätte eingegriffen, beobachtet aber erst kurz; **wartet** – beobachtet,
+  bisher kein passender Fall,
+- **prüfen** – es gab Warnungen; **aus**.
+
+Oben steht die Zusammenfassung („3 aktiv · 2 beobachten · 1 zum Entscheiden“). Eine Zeile antippen öffnet die Funktion mit
+einer Kurve: Ladestand und Notstromreserve der letzten 7 Tage, dazu Punkte, wann sie eingegriffen hat oder hätte; bei
+Reserve nachführen auch die Reserve, die sie auf „Aktiv“ gesetzt hätte. Gibt es Warnungen, zeigt der Chip „Prüfstand“ sie
+in Rot. Der Zeitraum folgt dem Recorder (Standard 10 Tage): `review: { days: 14 }` nur, wenn das Logbuch so lange
+aufgehoben wird; `review: false` blendet den Prüfstand aus. Ohne `compact` erscheint er nur mit `review: true` oder auf
+der Seite „Steuerung“.
+
+<img src="bilder/de/22-pruefstand.png" width="420" alt="Prüfstand im Fenster Automatiken">
 
 **Ladestand mit Kommastelle** (ab 1.25.0): `soc_decimals: 1` zeigt den großen Ladestand oben mit einer Kommastelle
 (0–2, Standard 0; volle 100 % immer ohne Komma). Das lohnt sich nur, wenn `soc_entity` Nachkommastellen liefert: Der
@@ -675,10 +684,37 @@ nach Laden, Reserve, Zellschutz und Netz geordnet, jede mit ihrem Zustand und ei
 Platz macht und was sie bremst. Kommen sich zwei Einstellungen in die Quere, steht der Hinweis gelb in der Liste. Ganz oben
 steht, was der Akku gerade tut und welche Funktion ihn steuert.
 
+**Stellschrauben** (ab 1.26.0): Darunter stehen als Kacheln Steuermodus, Notstromreserve, Netz-Ladeleistung und Ziel am
+Zähler, jeweils mit der Funktion, die sie gerade hält („Laden & Halten“, „Wechselrichter selbst“ …). Gelb heißt: von
+außen umgestellt, nicht von dieser Karte.
+
+**Fahrplan** (ab 1.26.0): Die Kurve zeigt den Ladestand der letzten 12 Stunden und die Prognose für die nächsten 24 aus
+Verbrauch je Uhrzeit und Solarprognose, dazu Reserve, Sonne und die Eingriffe aus dem Prüfstand. Darunter „Demnächst“:
+wann Halten oder Laden endet, der Zeitplan startet, das Vollladen fällig ist oder der Akku die Reserve erreicht. Ohne
+Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fahrplan aus.
+
+- **Laden & Halten planen:** Den Punkt ziehen oder in die Kurve tippen – höher heißt mehr laden, weiter rechts länger
+  halten. Mit der Tastatur gehen auch die Pfeiltasten. Daneben steht, wie lange es dauert, wie viel aus dem Netz kommt
+  und, mit Strompreis in den Energie-Einstellungen, was es etwa kostet.
+- **„Plan starten“** trägt Ziel, Leistung, Höchstdauer und „Halten bis“ ein und öffnet die Rückfrage von Laden & Halten –
+  gestartet wird erst dort. Planen geht nur, solange nichts lädt oder hält.
+
+<img src="bilder/de/34-fahrplan.png" width="420" alt="Fahrplan mit geplantem Laden & Halten">
+
 - **Schalter:** Steht eine Funktion auf „Aus“ oder „Beobachten“, öffnet ein Tipp erst die Rückfrage für „Aktiv“. Steht sie
   auf „Aktiv“, schaltet ein Tipp sofort aus. Alle drei Stufen gibt es auch in den Einstellungen der Funktion.
-- **Letzte Eingriffe** je Funktion und der **Rückblick** kommen aus dem Logbuch. Admins finden je Funktion einen Link zur
+- **Letzte Eingriffe** je Funktion und der **Prüfstand** kommen aus dem Logbuch. Admins finden je Funktion einen Link zur
   Automation.
+- **Am Handy** (ab 1.26.0): In der Ansicht einer Funktion wechselt Wischen nach links oder rechts zur nächsten Funktion.
+  Die Feineinstellungen öffnen sich als Blatt von unten. Wichtige Knöpfe vibrieren kurz (in der Home-Assistant-App).
+- **Aus Meldungen springen:** Meldungen mit Link öffnen die Seite gleich bei der richtigen Funktion (Adresse mit
+  `?aks=full`, `?aks=hold`, `?aks=rev` …).
+- **Vollladen aussetzen** (ab 1.26.0): Im Abschnitt „Vollladen“ setzt „Diese Nacht aussetzen“ die nächste Prüfzeit aus,
+  „Doch nicht aussetzen“ nimmt das zurück. Auf „Aktiv“ kündigt der Wächter das Laden vorher an; mit den Knöpfen in
+  Meldungen geht „Heute nicht“ direkt aus der Meldung ([Fronius-Anleitung](../fronius-gen24/README.md#was-die-blueprints-tun)).
+- **Winter-Schonung** (ab 1.26.0) steht unter „Zellschutz“: Liegt der Akku fast leer und die tiefste Zelle viele Stunden
+  unter der Schwelle, lädt sie kurz auf 10 % und hält. Der Status sagt, seit wann die Zelle tief liegt und wann sie laden
+  würde. Steht nach dem Anlegen auf „Aus“; erst „Nur beobachten“, „Aktiv“ nach Rücksprache mit dem Hersteller.
 - **Feineinstellungen** (ab 1.23.0, für Admins): Unter den Einstellungen einer Funktion klappt „Feineinstellungen“ die
   Werte auf, die sonst nur in der Automation stehen, etwa Prüfzeit und Abbruch des Vollladens, die Stufen des Sanften
   Netzladens oder das Zeitfenster der Kalibrierhilfe. Ein geänderter Wert gilt statt der Eingabe in der Automation;

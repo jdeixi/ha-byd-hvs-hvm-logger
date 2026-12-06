@@ -10,7 +10,7 @@ blueprint:
 
 
     Winter care never writes to the inverter itself. Charging and holding are done by battery control and charge &
-    hold with their power and maximum duration. Charge & hold needs “Charge from the grid to the target first” for
+    hold with their power and maximum duration. Charge & hold needs “Charge from the grid up to the target first” for
     this (default), otherwise it only holds. It skips if charge & hold is already running, the battery mode is not
     “Automatik”, a power outage is detected, the calibration aid is intervening or the full-charge guard wants to
     charge to 100 % during this time anyway. If you end charge & hold earlier (in the card or with the button in the

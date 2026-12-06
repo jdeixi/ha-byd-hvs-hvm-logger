@@ -678,16 +678,24 @@ phone the window fills the screen; the ✕ stays at the top while scrolling, bel
 
 <img src="bilder/en/21-battery-control-compact.png" width="420" alt="Battery control compact">
 
-**Recap:** at the top of the "Automations" window, each automation shows what it did in the last 10 days, taken from
-the Home Assistant logbook: on how many days it intervened (green), on how many it would have intervened in "Observe"
-mode (orange) and on how many there were warnings (red, e.g. "backup reserve could not be set"). It also shows the stage ("Active since
-12/01") and the latest message in the automation's own wording; tap it to see it in full. This tells you how
-often an automation would have acted before you switch it to "Active". Tapping a row jumps to its section. If there
-are warnings, the "Recap" chip shows them in red. The period follows the recorder (default 10 days): use
-`review: { days: 14 }` only if the logbook is kept that long; `review: false` hides the recap. Without `compact` it
-appears only with `review: true`.
+**Check-up** (from 1.26.0, formerly "Recap"): at the top of the "Automations" window, each automation shows what it did
+in the last few days, taken from the Home Assistant logbook. A bar shows the last 7 days: stepped in (green), would have
+stepped in on "Observe" (orange), warning (red, e.g. "backup reserve could not be set") or off. Next to it a one-word
+verdict:
 
-<img src="bilder/en/22-recap.png" width="420" alt="Recap in the Automations window">
+- **acting** – active and stepped in; **ready** – active, nothing was needed,
+- **decide** – would have stepped in on "Observe", for at least 3 days now: you can now tell whether "Active" or "Off"
+  suits better; **collecting** – would have stepped in, but has only been observing briefly; **waiting** – observing,
+  no matching case so far,
+- **check** – there were warnings; **off**.
+
+A summary sits at the top ("3 active · 2 observing · 1 to decide"). Tapping a row opens the function with a chart: state
+of charge and backup reserve of the last 7 days, with dots where it stepped in or would have; for the follow-down reserve
+also the reserve it would have set on "Active". If there are warnings, the "Check-up" chip shows them in red. The period
+follows the recorder (default 10 days): use `review: { days: 14 }` only if the logbook is kept that long;
+`review: false` hides the check-up. Without `compact` it appears only with `review: true` or on the "Control" page.
+
+<img src="bilder/en/22-check-up.png" width="420" alt="Check-up in the Automations window">
 
 **State of charge with a decimal** (from 1.25.0): `soc_decimals: 1` shows the large state of charge at the top with one
 decimal (0–2, default 0; a full 100 % always without). This only helps if `soc_entity` delivers decimals: byd_hvs reports
@@ -704,10 +712,37 @@ settings on the right, on the phone on a page of its own. They also show what th
 and what it slows down. If two settings get in each other's way, the hint appears in amber in the list. At the very top
 you see what the battery is doing right now and which function is in control.
 
+**Settings at a glance** (from 1.26.0): below that, tiles show the control mode, backup reserve, grid charge power and
+grid target, each with the function currently holding it ("Charge & hold", "Inverter itself" …). Yellow means: changed
+from outside, not by this card.
+
+**Timeline** (from 1.26.0): the chart shows the state of charge of the last 12 hours and the forecast for the next 24
+from consumption by time of day and the solar forecast, plus reserve, sun and the interventions from the check-up. Below
+it "Coming up": when holding or charging ends, the schedule starts, the full charge is due or the battery reaches the
+reserve. Without a solar forecast the chart shows only the history; `timeline: false` hides the timeline.
+
+- **Plan charge & hold:** drag the point or tap the chart – higher means charge more, further right means hold longer.
+  The arrow keys work too. Next to it you see how long it takes, how much comes from the grid and, with an electricity
+  price in the energy settings, roughly what it costs.
+- **"Start plan"** enters target, power, maximum duration and "hold until" and opens the confirmation of charge & hold –
+  nothing starts before that. Planning is only possible while nothing charges or holds.
+
+<img src="bilder/en/34-timeline.png" width="420" alt="Timeline with a planned charge & hold">
+
 - **Switches:** if a function is "Off" or "Observe", a tap first opens the confirmation for "Active". If it is "Active",
   a tap switches it off at once. All three stages are also available in the function's settings.
-- **Latest actions** per function and the **recap** come from the logbook. Admins get a link to the automation for each
+- **Latest actions** per function and the **check-up** come from the logbook. Admins get a link to the automation for each
   function.
+- **On the phone** (from 1.26.0): in the view of a function, swiping left or right moves to the next function. The fine
+  settings open as a sheet from the bottom. Important buttons give a short vibration (in the Home Assistant app).
+- **Jump from messages:** messages with a link open the page at the right function (address with `?aks=full`,
+  `?aks=hold`, `?aks=rev` …).
+- **Skip the full charge** (from 1.26.0): in the "Full charge" section, "Skip tonight" skips the next check time,
+  "Don't skip" takes that back. On "Active" the guard announces the charge beforehand; with the buttons in notifications,
+  "Not tonight" works right from the message ([Fronius guide](../fronius-gen24/README.en.md#what-the-blueprints-do)).
+- **Winter care** (from 1.26.0) is under "Cell protection": if the battery is almost empty and the lowest cell stays
+  below the threshold for many hours, it briefly charges to 10 % and holds. The status tells since when the cell has been
+  low and when it would charge. It is "Off" after creation; first "Observe", "Active" after asking the manufacturer.
 - **Fine settings** (from 1.23.0, for admins): below a function's settings, "Fine settings" expands the values that
   otherwise exist only in the automation, such as the check time and stop voltage of the full charge, the stages of
   gentle grid charging or the time window of the calibration aid. A changed value applies instead of the input in the

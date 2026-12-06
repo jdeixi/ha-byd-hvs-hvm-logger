@@ -1,5 +1,69 @@
 # Änderungen
 
+## Prüfstand, Fahrplan, Winter-Schonung und Wochenbericht · Akku-Steuerung 0.24.0 · Paket 1.26.0
+- **Prüfstand** (vorher „Rückblick“, im Fenster „Automatiken“ und auf der Seite „Steuerung“): je Automatik eine Leiste der
+  letzten 7 Tage (eingegriffen, hätte eingegriffen, Warnung, aus) und ein Urteil in einem Wort – „greift ein“, „bereit“,
+  „entscheiden“ (hätte eingegriffen, beobachtet seit mindestens 3 Tagen), „sammelt noch“, „wartet“, „prüfen“ (Warnungen)
+  oder „aus“; oben eine Zusammenfassung. Ein Tipp öffnet die Funktion mit einer Kurve: Ladestand und Notstromreserve der
+  letzten 7 Tage mit einem Punkt je Eingriff, bei Reserve nachführen auch die Reserve, die es auf „Aktiv“ gesetzt hätte.
+  Die Kurve kommt aus der Statistik und dem Verlauf von Home Assistant.
+- **Stellschrauben** (Seite „Steuerung“): Steuermodus, Notstromreserve, Netz-Ladeleistung und Ziel am Zähler als Kacheln,
+  jeweils mit der Funktion, die sie gerade hält. Gelb, wenn sie von außen umgestellt wurden.
+- **Fahrplan** (Seite „Steuerung“, `timeline: false` blendet ihn aus): Ladestand der letzten 12 Stunden und Prognose für
+  die nächsten 24 aus Verbrauch je Uhrzeit und Solarprognose, mit Reserve, Sonne und den Eingriffen aus dem Prüfstand;
+  darunter „Demnächst“. „Laden & Halten planen“: Ziel und „Halten bis“ mit dem Finger ziehen (oder Pfeiltasten), die
+  Karte zeigt Dauer, Netzstrom und – mit einem Strompreis in €/kWh oder €/MWh in den Energie-Einstellungen – die Kosten.
+  „Plan starten“ trägt die Werte ein und öffnet die Rückfrage von Laden & Halten; gestartet wird erst dort. Planen geht
+  nur, solange nichts lädt oder hält.
+- **Am Handy:** In der Ansicht einer Funktion wechselt Wischen zur nächsten; die Feineinstellungen öffnen sich als Blatt
+  von unten; wichtige Knöpfe vibrieren kurz (Ereignis `haptic` der HA-App). Adressen mit `?aks=<Funktion>` (z. B.
+  `?aks=full`, `?aks=rev`) öffnen gleich diese Funktion – so nutzen es die Links in den Meldungen.
+- **Vollladen aussetzen:** „Diese Nacht aussetzen“ in der Karte setzt den neuen Helfer
+  `input_datetime.akku_vollladen_aussetzen` auf 24 Stunden später, „Doch nicht aussetzen“ nimmt es zurück. Bis dahin startet
+  und erinnert der Vollladen-Wächter nicht, er schreibt nur „fällig …, ausgesetzt bis …“ ins Logbuch. Eine ausgesetzte
+  Nacht zählt nicht als Versuch. Der Zeitplan setzt wegen eines ausgesetzten Vollladens nicht mehr aus (neue Eingabe).
+- **Vorankündigung des Vollladens** (nur „Aktiv“): Standard 3 Stunden vor der Prüfzeit kommt eine Meldung, wenn in dieser
+  Nacht wirklich geladen würde (`{{ anlass }}` = `vorschau`). Eingabe „Vorankündigung“, 0 = aus.
+- **Neu: Blueprint „Winter-Schonung“** (`fronius_akku_winter_schonung.yaml`, braucht Laden & Halten): Liegt der Akku fast
+  leer (höchstens 5 %) und die tiefste Zelle 6 Stunden unter 3,00 V, startet sie Laden & Halten – kurz auf 10 % laden und
+  24 Stunden halten. Schreibt nie selbst in den Wechselrichter, setzt aus bei laufendem Laden & Halten, Akku-Modus nicht
+  „Automatik“, Stromausfall, Eingriff der Kalibrierhilfe oder fälligem Vollladen. In der Karte unter „Zellschutz“ mit
+  Status („unter 3,00 V seit … · lädt um …“) und Feineinstellungen. Steht nach dem Anlegen auf „Aus“. Nachgerechnet an
+  einer HVS mit schwachem Modul: 2 solche Fälle in gut 10 Monaten; ob langes Liegen fast leer der Zelle schadet und ob
+  10 % genügen, ist nicht belegt – vor „Aktiv“ den Hersteller fragen.
+- **Neu: Blueprint „Akku – Wochenbericht“** (`akku_wochenbericht.yaml`, nicht nur für Fronius): einmal pro Woche (Standard
+  Montag 09:00), nur wenn etwas passiert ist – Eingriffe und Warnungen der Automatiken je Tag, Kalibrierungen des BMS,
+  Nachladen durch den Wechselrichter und Netzladen (aus dem Ladestand geschätzt, mit Preis-Sensor auch in Geld). Zählt
+  laufend im neuen Helfer `input_text.akku_wochenbericht_merker`.
+- **Neu: Blueprint „Akku – Knöpfe in Meldungen“** (`akku_knoepfe.yaml`): „Heute nicht“ in der Vorankündigung des
+  Vollladens und „Jetzt beenden“ in den Meldungen von Laden & Halten direkt aus der Push-Meldung der App. Nur für
+  eingetragene Personen, startet nie etwas, „Jetzt beenden“ gilt höchstens 12 Stunden. Vollladen-Wächter und Laden &
+  Halten bieten dafür in der Meldung `{{ knoepfe }}` und `{{ url }}` (neue Eingabe „Link in der Meldung“); ein Beispiel
+  steht in der Fronius-Anleitung. Ohne Änderung der Meldung bleibt alles wie bisher.
+- **Alle Blueprints:** Kalibrierhilfe, Zeitplan, Lastspitzen und „Spitzen kappen und Einspeisen“ laufen jede Minute; sie
+  prüfen jetzt vorab mit einer Bedingung, ob es etwas zu tun gibt. Ein Lauf ohne Arbeit schreibt keinen Eintrag
+  „ausgelöst durch Zeitmuster“ mehr ins Logbuch. Alle Blueprints heben 20 Spuren auf (bisher 5). Auch ein Lauf ohne Arbeit
+  legt eine Spur an, bei den Minuten-Blueprints reichen die Spuren also nur etwa 20 Minuten zurück; die Blueprints im
+  5-Minuten-Takt sind unverändert.
+- **Geprüft:** in der Simulation, deutsch und englisch – `test_winter_schonung.py` 25 Abläufe, `test_wochenbericht.py` 9,
+  `test_knoepfe.py` 14 Prüfungen, `test_vollladen.py` 15, `test_zeitplan.py` 33; die übrigen Blueprint-Tests, die
+  Feineinstellungen (`test_feinwerte.py`) und die Prognose des Fahrplans (`test_fahrplan.mjs`) laufen durch. Die Karte auf
+  der Testseite in allen Zuständen der Winter-Schonung, mit Prüfstand, Fahrplan und Feineinstellungen, am Handy und am
+  PC. Die Texte gibt es in allen 12 Sprachen. **An einer echten Anlage lief noch keiner der neuen Teile.**
+- **Beim Aktualisieren:**
+  1. In HACS aktualisieren und die Seite einmal neu laden.
+  2. Die Blueprints neu nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` kopieren und unter
+     Entwicklerwerkzeuge → YAML „Automationen“ neu laden. Bestehende Automationen behalten ihre Eingaben, die neuen
+     Eingaben haben Vorgaben.
+  3. Neue Helfer: mit dem Helfer-Paket `fronius-gen24/akku_steuerung_helfer.yaml` neu kopieren und neu starten. Wer die
+     Helfer in der Oberfläche anlegt: `input_datetime.akku_vollladen_aussetzen` (Datum und Uhrzeit),
+     `input_select.akku_winter_schonung` (Aus / Nur beobachten / Aktiv), `input_text.akku_winter_schonung_merker` und
+     `…_winter_schonung_werte` (Höchstlänge 120), `input_text.akku_wochenbericht_merker` (Höchstlänge 255). Ohne sie fehlen
+     nur „Diese Nacht aussetzen“, die Winter-Schonung bzw. der Wochenbericht.
+  4. Optional: Automationen aus den neuen Blueprints anlegen; die Winter-Schonung bleibt auf „Aus“, bis sie umgestellt
+     wird. Für Knöpfe in Push-Meldungen die „Meldung“ von Vollladen-Wächter und Laden & Halten ändern (Fronius-Anleitung,
+     „Knöpfe in Meldungen“).
+
 ## Vollladen-Wächter zählt ohne Neustart · Paket 1.25.1
 - **Blueprint Vollladen-Wächter:** Ein leerer Helfer „Akku zuletzt voll“ (neu angelegt, genau 00:00:00) wurde nur beim
   Start von Home Assistant auf „jetzt“ gesetzt. Wer die Automation anlegte und HA danach nicht neu startete, bekam keine

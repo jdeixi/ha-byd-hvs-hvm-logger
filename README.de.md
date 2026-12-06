@@ -22,7 +22,7 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   übernehmen – im Browser, mit Vorschau und Rückweg
 - optional für **Fronius GEN24**: Akku-Steuerung (Laden aus dem Netz mit Ziel und Endzeit), Laden & Halten (z. B. vor
   einer angekündigten Abschaltung; bei Stromausfall gibt der Wechselrichter frei), Ladesperre für den Modul-Einbau,
-  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung), Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt), Zeitplan (Laden & Halten zu festen Uhrzeiten), Lastspitzen (höchste Viertelstunde im Monat anzeigen und senken) und Einspeisen (zu festen Zeiten aus dem Akku)
+  Vollladen-Wächter (regelmäßig einmal auf 100 %), Lade-Bremse (Zellschutz), Kalibrierhilfe (SOC-Feinkalibrierung des BMS begünstigen), Entlade-Bremse (schützt eine schwache Zelle am Entladeende), Sanftes Netzladen (senkt beim Laden aus dem Netz gegen Ende die Leistung), Reserve nachführen (hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt), Zeitplan (Laden & Halten zu festen Uhrzeiten), Lastspitzen (höchste Viertelstunde im Monat anzeigen und senken), Einspeisen (zu festen Zeiten aus dem Akku) und Winter-Schonung (lässt eine schwache Zelle nicht lange fast leer liegen); dazu ein Wochenbericht und Knöpfe in Push-Meldungen
 - dazu drei **PV-Karten**: Statistik (Tag/Monat/Jahr/Gesamt), MPPT-Heatmap, Sonnen-Vorschau
 - **neue Ansicht** mit allem in einer Karte (Statistik, Heatmap, Sonnen-Vorschau, Akku) und Umschalter **Neu | Klassisch**;
   mit der Akku-Steuerung auch ein Reiter **Steuerung**, der jede Funktion, ihre Einstellungen und Abhängigkeiten zeigt
@@ -93,7 +93,7 @@ die Spreizung wächst, und die übrigen Module werden auf sie heruntergeglichen.
 | Daten-Import | Karte `daten-import-card` (für den BYD-Logger auch als Skript: `importer/byd_log_import.py`) | BYD-Logger-Tageslogs und Solar.web-Exporte → Langzeitstatistik und Tagesarchiv (Schritt 6) |
 | Tagesarchiv | Begleit-Integration ab 0.4.0 oder `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | jede Nacht den Vortag für „Tag abspielen“ sichern; Kennzahlen für „Verlauf & Bericht“ und die Frühwarnung |
 | BMS-Log (optional) | Begleit-Integration ab 0.2.0 – oder `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | Ereignislog des BMS direkt aus dem Akku in eine SQLite-Datenbank (von der Begleit-Integration selbst alle 3 h, sonst vom Skript täglich); Sensor „letzte SOC-Kalibrierung“, Fenster „BMS-Log“ in der Akku-Zellen-Karte |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Zeitplan, Lastspitzen, Einspeisen (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*.yaml` | Akku-Steuerung, Laden & Halten, Ladesperre (Modul nachrüsten), Vollladen-Wächter, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Zeitplan, Lastspitzen, Einspeisen, Winter-Schonung (nur GEN24 mit fronius_modbus); Reserve nachführen (`blueprints/automation/akku_reserve_nachfuehren.yaml`, jeder Wechselrichter mit Mindest-Ladestand als Zahl); Wochenbericht und Knöpfe in Meldungen (`akku_wochenbericht.yaml`, `akku_knoepfe.yaml`) |
 | PV-Karten | `docs/pv-karten.md` | Statistik, MPPT-Heatmap, Sonnen-Vorschau; neue Ansicht mit Umschalter Neu / Klassisch |
 
 ## 1. Voraussetzung: Integration byd_hvs
@@ -489,13 +489,17 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   mit Leistung, Ziel-Ladestand und Höchstdauer; endet selbst und stellt auf Automatik zurück – mit Kontrolle,
   Wiederholung und einer Prüfung alle 5 Minuten, ob der Wechselrichter wirklich folgt. Leistungen auch in C
   („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität). Kompakt (`compact: true`) mit Chips und Fenster „Automatiken“;
-  oben darin der **Rückblick**: je Automatik aus dem Logbuch, an wie vielen Tagen sie eingegriffen hat bzw. mit
-  „Nur beobachten“ eingegriffen hätte, und Warnungen – hilft bei der Entscheidung, was auf „Aktiv“ soll. Ab 1.22.0
+  oben darin der **Prüfstand** (bis 1.25 „Rückblick“): je Automatik aus dem Logbuch eine Leiste der letzten 7 Tage, wann sie
+  eingegriffen hat bzw. mit „Nur beobachten“ eingegriffen hätte, Warnungen und ein Urteil („greift ein“, „entscheiden“,
+  „prüfen“ …) – hilft bei der Entscheidung, was auf „Aktiv“ soll; ein Tipp zeigt die Kurve mit jedem Eingriff. Ab 1.22.0
   auch als eigene Seite: Reiter **Steuerung** in der neuen Ansicht (oder `layout: page`) mit allen Funktionen nach
   Gruppen, ihren Einstellungen, was sie brauchen und wofür sie Platz machen ([Anleitung](docs/anleitung.md#eigene-seite-steuerung)).
   Ab 1.23.0 lassen sich dort auch die **Feineinstellungen** der Automationen ändern (Prüfzeit, Leistungen, Spannungen,
   Zeitfenster …), die vorher nur in der Automation standen. Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
-  (`soc_decimals: 1`, sinnvoll mit dem Ladestand des Wechselrichters in 0,1-%-Schritten).
+  (`soc_decimals: 1`, sinnvoll mit dem Ladestand des Wechselrichters in 0,1-%-Schritten). Ab 1.26.0 steht oben auf der
+  Seite der **Fahrplan**: Ladestand der letzten 12 und Prognose der nächsten 24 Stunden mit Reserve, Sonne und „Demnächst“;
+  Laden & Halten lässt sich darin planen, indem man Ziel und „Halten bis“ mit dem Finger zieht. Daneben die
+  Stellschrauben (Steuermodus, Notstromreserve, Netz-Ladeleistung, Ziel am Zähler), jeweils mit der Funktion, die sie hält.
 
   <img src="docs/bilder/de/33-steuerung-seite.png" width="620" alt="Die Seite „Steuerung“ mit allen Akku-Funktionen">
 - **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, optional): Akku auf das Ziel laden und bis zu einer
@@ -563,6 +567,19 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
 - **Einspeisen** (Blueprint `fronius_akku_netzziel.yaml`, optional): speist zu festen Zeiten aus dem Akku ein, bis zu einem
   eingestellten Ladestand. In der Simulation getestet, noch an keiner echten Anlage; der Netzbezug beim Kappen lief 15 Minuten an
   einem GEN24. Erst mit „Nur beobachten“ testen.
+- **Winter-Schonung** (Blueprint `fronius_akku_winter_schonung.yaml`, optional, braucht Laden & Halten, ab 1.26.0): für den
+  Winter mit einem schwachen Modul. Liegt der Akku fast leer (höchstens 5 %) und die tiefste Zelle 6 Stunden unter 3,00 V,
+  startet sie Laden & Halten: kurz auf 10 % laden und 24 Stunden halten. Die Entlade-Bremse schützt nur beim Entladen; liegt
+  der Akku danach still, sinkt eine Zelle mit hoher Selbstentladung weiter. Ob das schadet und ob 10 % genügen, ist nicht
+  belegt. Steht nach dem Anlegen auf „Aus“; erst „Nur beobachten“, „Aktiv“ nach Rücksprache mit dem Hersteller. Lief noch an
+  keiner echten Anlage.
+- **Vollladen aussetzen** (ab 1.26.0): „Diese Nacht aussetzen“ in der Karte (Helfer `input_datetime.akku_vollladen_aussetzen`);
+  auf „Aktiv“ kündigt der Vollladen-Wächter das Laden standardmäßig 3 Stunden vorher an.
+- **Wochenbericht** (Blueprint `akku_wochenbericht.yaml`, optional, nicht nur für Fronius): einmal pro Woche, nur wenn etwas
+  passiert ist: Eingriffe und Warnungen der Automatiken, Kalibrierungen des BMS, Nachladen und Netzladen (geschätzt in kWh,
+  mit Preis-Sensor auch in Geld).
+- **Knöpfe in Meldungen** (Blueprint `akku_knoepfe.yaml`, optional): „Heute nicht“ in der Vorankündigung des Vollladens und
+  „Jetzt beenden“ bei Laden & Halten direkt in der Push-Meldung der App – nur für eingetragene Personen, startet nie etwas.
 
 ## 8a. BMS-Ereignislog in eine Datenbank (optional)
 
@@ -660,9 +677,10 @@ Nur der Daten-Import kann bisher Deutsch und Englisch; in anderen Sprachen ersch
   `dev/akku-steuerung/test_blueprint.py`, `test_laden_halten.py`, `test_kalibrierhilfe.py`, `test_zeitplan.py` und
   `test_lastspitzen.py` (Python 3 mit
   jinja2 und pyyaml), auch mit Modbus-Ausfällen. `test_vollladen.py` prüft, ab wann der Vollladen-Wächter zählt
-  („zuletzt voll“).
-- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung, Laden & Halten, Zeitplan, Lastspitzen und
-  „zuletzt voll“ des Vollladen-Wächters dazu in der Simulation; im laufenden Home Assistant noch nicht getestet.
+  („zuletzt voll“), Aussetzen und Vorankündigung; `test_winter_schonung.py`, `test_wochenbericht.py` und
+  `test_knoepfe.py` spielen die Blueprints von 1.26.0 durch.
+- Englische Blueprints: automatisch mit den deutschen verglichen, Akku-Steuerung, Laden & Halten, Zeitplan, Lastspitzen,
+  Vollladen-Wächter, Winter-Schonung, Wochenbericht und Knöpfe dazu in der Simulation; im laufenden Home Assistant noch nicht getestet.
 - Neue Ansicht: an einer Anlage (HVS, 1 Turm) im Einsatz; HVM mit 3 Türmen, andere Sprachen und 12-Stunden-Uhr mit der
   Simulation getestet.
 - LVS: sollte funktionieren, ungetestet.
