@@ -465,7 +465,14 @@
   "fp.l_pv": "Sonne (Prognose)",
   "fp.setting": "Die Werte des Fahrplans werden übernommen …",
   "fp.not_set": "Die Werte des Fahrplans kamen nicht an. Bitte Ziel, Leistung, Höchstdauer und „Halten bis“ prüfen.",
-  "btn.close": "Schließen"
+  "btn.close": "Schließen",
+  "full.skip": "Diese Nacht aussetzen",
+  "full.unskip": "Doch nicht aussetzen",
+  "full.skip_until": "ausgesetzt bis {t}",
+  "full.skip_hint": "Die nächste Prüfzeit entfällt, danach wie eingestellt.",
+  "full.st_due_skip": "zuletzt voll {ago} ({date}) · fällig – ausgesetzt bis {t}",
+  "fp.n_full_skip": "Vollladen nicht mehr ausgesetzt",
+  "full.skip_after": "Danach wieder wie eingestellt."
  },
  "en": {
   "title": "Battery control",
@@ -933,7 +940,14 @@
   "fp.l_pv": "Sun (forecast)",
   "fp.setting": "Applying the timeline values …",
   "fp.not_set": "The timeline values did not arrive. Please check target, power, maximum duration and “hold until”.",
-  "btn.close": "Close"
+  "btn.close": "Close",
+  "full.skip": "Skip tonight",
+  "full.unskip": "Don't skip",
+  "full.skip_until": "skipped until {t}",
+  "full.skip_hint": "The next check time is skipped, then as set.",
+  "full.st_due_skip": "last full {ago} ({date}) · due – skipped until {t}",
+  "fp.n_full_skip": "Full charge no longer skipped",
+  "full.skip_after": "Then as set again."
  },
  "it": {
   "title": "Controllo batteria",

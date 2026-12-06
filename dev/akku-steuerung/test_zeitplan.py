@@ -22,9 +22,10 @@ exec(compile(kern, __file__, "exec"))
 ZP = yaml.load(open(os.environ.get("ZP") or os.path.join(HIER, "../../blueprints/automation/fronius_akku_zeitplan.yaml"), encoding="utf-8"), Loader=L)
 STUFE, PLAN, MEMO = "input_select.akku_zeitplan", "input_text.akku_zeitplan_zeiten", "input_text.akku_zeitplan_merker"
 FULL, FLAST, FDAYS = "input_select.akku_vollladen", "input_datetime.akku_zuletzt_voll", "input_number.akku_vollladen_tage"
+FSKIP = "input_datetime.akku_vollladen_aussetzen"
 EIN = dict(reserve_entity=RES, soc_entity=SOC, stage_entity=STUFE, plan_entity=PLAN, memo_entity=MEMO, hold_entity=HOLD, until_entity=BIS,
            before_entity=VORHER, target_entity=ZIEL, mode_entity=MODUS, full_stage_entity=FULL, full_last_entity=FLAST,
-           full_days_entity=FDAYS, full_check_time="01:00:00")
+           full_days_entity=FDAYS, full_check_time="01:00:00", full_skip_entity=FSKIP)
 VORG.update(vorgaben(ZP["blueprint"]["input"]))
 BLUE2 = resolve({k: v for k, v in ZP.items() if k != "blueprint"}, EIN)
 
@@ -35,13 +36,15 @@ env.from_string = functools.lru_cache(None)(env.from_string)
 
 
 class S(Sim):
-    def __init__(self, t0, plan, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), **kw):
+    def __init__(self, t0, plan, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), skip=None, **kw):
         self.log, self.q2, self.cur2, self.aus, self.prev, self.spur = [], [], None, aus, None, {}
         self.zahl = self.gesperrt = 0
         super().__init__(t0, **kw)
         for e, v in {STUFE: stufe, PLAN: plan, MEMO: "", FULL: full, FDAYS: "14.0"}.items():
             self.set(e, v, None, init=True)
         self.set_dt(FLAST, t0 - timedelta(seconds=voll_vor), init=True)
+        if skip is not None:  # „Vollladen aussetzen bis“, Sekunden ab t0
+            self.set_dt(FSKIP, t0 + timedelta(seconds=skip), init=True)
 
     def g(self, extra=None):
         def heute(s):
@@ -192,6 +195,8 @@ lauf("Laden & Halten von Hand endet am Beginn", lambda s: len(starts(s)) == 1 an
 lauf("Vorrang: Vollladen fällig", lambda s: aus(s) and not starts(s) and ruhe(s), soc=35, voll_vor=15 * 86400)
 lauf("Vollladen wird erst um 00:30 fällig", lambda s: aus(s) and not starts(s), soc=35, voll_vor=14 * 86400 - 6000)
 lauf("Vollladen fällig, Zeitfenster nach der Prüfung", lambda s: len(starts(s)) == 1 and ruhe(s), plan="02:00-05:00 60 1234567", soc=35, voll_vor=15 * 86400)
+lauf("Vollladen fällig, diese Nacht ausgesetzt", lambda s: len(starts(s)) == 1 and ruhe(s), soc=35, voll_vor=15 * 86400, skip=86400)
+lauf("Vollladen ausgesetzt, aber nur bis vor der Prüfzeit", lambda s: aus(s) and not starts(s), soc=35, voll_vor=15 * 86400, skip=600)
 lauf("Vollladen nur erinnern", lambda s: len(starts(s)) == 1 and ruhe(s), soc=35, voll_vor=15 * 86400, full="Nur erinnern")
 lauf("von Hand beendet: kein zweiter Start", lambda s: len(starts(s)) == 1 and s.spur["04:58"][0] == "off" and ruhe(s), soc=35, merken=E, user_events=[(um(1), HOLD, "off", U)])
 lauf("von Hand beendet beim Laden", lambda s: len(starts(s)) == 1 and s.peak < 50 and ruhe(s), soc=35, user_events=[(um(23, 20), HOLD, "off", U)])

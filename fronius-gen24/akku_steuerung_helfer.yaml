@@ -270,6 +270,14 @@ input_datetime:
     has_date: true
     has_time: true
 
+  # Vollladen-Wächter: „Diese Nacht aussetzen“ – bis zu diesem Zeitpunkt startet er nicht (schreibt die Karte;
+  # neu angelegt steht er auf heute 00:00:00, also in der Vergangenheit = nicht ausgesetzt)
+  akku_vollladen_aussetzen:
+    name: Akku Vollladen aussetzen bis
+    icon: mdi:calendar-remove
+    has_date: true
+    has_time: true
+
   # Kalibrierhilfe: Zeitpunkt des letzten vollständigen Durchgangs (≥ 2 h begrenzt, tiefste Zelle durch alle Fenster).
   # Neu angelegt steht er auf „heute 00:00:00“ – genau 00:00:00 gilt als „noch keiner“.
   akku_kalibrierhilfe_zuletzt:

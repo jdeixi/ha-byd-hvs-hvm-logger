@@ -139,6 +139,13 @@ blueprint:
           default: "01:00:00"
           selector:
             time: {}
+        full_skip_entity:
+          name: Vollladen aussetzen bis (optional)
+          description: Ist der Vollladen für diese Nacht ausgesetzt, setzt der Zeitplan seinetwegen nicht aus.
+          default: input_datetime.akku_vollladen_aussetzen
+          selector:
+            entity:
+              domain: input_datetime
 
 mode: queued
 max: 10
@@ -163,6 +170,7 @@ variables:
   full_days_entity: !input full_days_entity
   full_values_entity: !input full_values_entity
   full_check_time_in: !input full_check_time
+  full_skip_entity: !input full_skip_entity
   # Prüfzeit wie im Vollladen-Wächter: Feineinstellung der Karte vor der Eingabe
   full_check_time: >-
     {% set t = states(full_values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
@@ -310,10 +318,11 @@ actions:
               voll: >-
                 {%- set last = 0 if states(full_last_entity) | regex_search('00:00:00$') else state_attr(full_last_entity, 'timestamp') | float(0) -%}
                 {%- set tage = states(full_days_entity) | float(14) -%}
+                {%- set skip = state_attr(full_skip_entity, 'timestamp') | float(0) -%}
                 {%- set ns = namespace(x=false) -%}
                 {%- for d in [0, 1] -%}
                   {%- set c = as_timestamp(today_at(full_check_time) + timedelta(days=d)) -%}
-                  {%- if jetzt <= c and c < bis_ts and c - last >= tage * 86400 -%}{%- set ns.x = true -%}{%- endif -%}
+                  {%- if jetzt <= c and c < bis_ts and c - last >= tage * 86400 and skip <= c -%}{%- set ns.x = true -%}{%- endif -%}
                 {%- endfor -%}
                 {{ ns.x and last > 0 and is_state(full_stage_entity, 'Aktiv') }}
               grund: >-

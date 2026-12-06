@@ -27,6 +27,12 @@ blueprint:
     control card (helper input_text.akku_vollladen_werte). What is set there applies instead of the inputs below.
 
 
+    Advance notice and “not tonight”: a few hours before the check time (default 3 h) a notification says that the
+    battery will be charged tonight. If you don't want that (for example because a lot of sun is forecast for
+    tomorrow), tap “Skip tonight” in the battery control card. This writes the helper “full charge skipped until”;
+    until then the guard neither starts nor reminds, and the gap to the next attempt stays untouched.
+
+
     It does not start if the battery mode is not “Automatik” (automatic) or charge & hold is running. The calibration
     aid wants a low state of charge at night – in nights with a full charge it does not get its turn.
 
@@ -126,6 +132,15 @@ blueprint:
           selector:
             entity:
               domain: input_text
+        skip_entity:
+          name: Full charge skipped until (date and time, optional)
+          description: >-
+            Written by the battery control card (“Skip tonight”). Until this time the guard neither starts nor
+            reminds. If the helper is missing or the time is in the past, none of this applies.
+          default: input_datetime.akku_vollladen_aussetzen
+          selector:
+            entity:
+              domain: input_datetime
     sensoren:
       name: Sensors
       icon: mdi:battery-heart-variant
@@ -233,12 +248,24 @@ blueprint:
               max: 14
               step: 1
               unit_of_measurement: d
+        announce_hours:
+          name: Advance notice (hours before the check time)
+          description: >-
+            This long before the check time a notification comes if the battery will be charged tonight (stage “Aktiv”
+            only). That leaves time to skip it in the card. 0 = no advance notice.
+          default: 3
+          selector:
+            number:
+              min: 0
+              max: 12
+              step: 0.5
+              unit_of_measurement: h
         notify_actions:
           name: Notification
           description: >-
-            Runs on reminder, start, end and errors. Available: {{ title }}, {{ message }} and {{ anlass }}
-            (“erinnerung” = reminder, “start”, “ende” = end, “fehler” = error). If unchanged, a notification appears
-            in the sidebar.
+            Runs on advance notice, reminder, start, end and errors. Available: {{ title }}, {{ message }} and {{
+            anlass }} (“vorschau” = advance notice, “erinnerung” = reminder, “start”, “ende” = end, “fehler” = error).
+            If unchanged, a notification appears in the sidebar.
           default:
             - action: persistent_notification.create
               data:
@@ -277,6 +304,8 @@ variables:
   cutoff_voltage_in: !input cutoff_voltage
   max_hours_in: !input max_hours
   retry_days_in: !input retry_days
+  skip_entity: !input skip_entity
+  announce_hours: !input announce_hours
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
   check_time: >-
@@ -296,6 +325,7 @@ variables:
 
 trigger_variables:
   t_values: !input values_entity
+  t_announce: !input announce_hours
   t_cell: !input cell_max_entity
   t_check: !input check_time
   t_taper: !input taper_voltage
@@ -307,6 +337,11 @@ triggers:
       {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}
       {{ now().strftime('%H:%M') == (v if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else t_check[:5]) }}
     id: pruefen
+  - trigger: template
+    value_template: >-
+      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}{% set c = v if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else t_check[:5] %}{% set m = (c[:2] | int * 60 + c[3:5] | int - (t_announce | float(0) * 60) | round(0) | int) % 1440 %}
+      {{ t_announce | float(0) > 0 and now().strftime('%H:%M') == '%02d:%02d' | format(m // 60, m % 60) }}
+    id: ankuendigen
   - trigger: numeric_state
     entity_id: !input soc_entity
     above: !input full_soc
@@ -356,6 +391,9 @@ actions:
       memo: >-
         {% set raw = states(memo_entity) %}{{ raw | from_json if raw.startswith('{') else {} }}
       versuch_ts: "{{ memo.t | default(0) | float(0) }}"
+      skip_ts: "{{ state_attr(skip_entity, 'timestamp') | float(0) }}"
+      pruef_ts: >-
+        {% set c = as_timestamp(today_at(check_time)) %}{{ c if c > now().timestamp() else as_timestamp(today_at(check_time) + timedelta(days=1)) }}
   - choose:
       - conditions:
           - condition: trigger
@@ -487,9 +525,38 @@ actions:
 
       - conditions:
           - condition: template
+            value_template: >-
+              {{ trigger.id == 'ankuendigen' and stufe == 'Aktiv' and not eingriff and modus == 'Automatik'
+                 and not is_state(hold_entity, 'on') and last_ts > 0 and pruef_ts - last_ts >= tage * 86400
+                 and not (versuch_ts > 0 and pruef_ts - versuch_ts < retry_days * 86400) and skip_ts <= pruef_ts }}
+        sequence:
+          - variables:
+              anlass: vorschau
+              title: Battery – full charge at {{ pruef_ts | timestamp_custom('%H:%M') }}
+              message: >-
+                The battery has not been full for {{ ((pruef_ts - last_ts) / 86400) | round(0) | int }} days. At {{
+                pruef_ts | timestamp_custom('%H:%M') }} it charges from the grid to 100 %{%- if soc >= 0 %} – about {{
+                ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh{% endif %}. If enough sun is coming tomorrow:
+                “Skip tonight” in the battery control card.
+          - choose: []
+            default: !input notify_actions
+
+      - conditions:
+          - condition: template
             value_template: "{{ trigger.id == 'pruefen' and faellig and stufe in ['Nur erinnern', 'Aktiv'] }}"
         sequence:
           - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ skip_ts > now().timestamp() }}"
+                sequence:
+                  - action: logbook.log
+                    data:
+                      name: Battery full charge
+                      entity_id: !input stage_entity
+                      message: >-
+                        due (not full for {{ seit_tagen }} days), skipped until {{ skip_ts | timestamp_custom('%d %b
+                        %H:%M') }}
               - conditions:
                   - condition: template
                     value_template: "{{ stufe == 'Nur erinnern' }}"

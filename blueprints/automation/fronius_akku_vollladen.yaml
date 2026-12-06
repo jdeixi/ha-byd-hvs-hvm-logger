@@ -26,6 +26,12 @@ blueprint:
     Akku-Steuerungs-Karte ändern (Helfer „Akku Vollladen Werte“). Was dort steht, gilt statt der Eingaben unten.
 
 
+    Vorankündigung und „Heute nicht“: Einige Stunden vor der Prüfzeit (Standard 3 h) kommt eine Meldung, dass in dieser
+    Nacht geladen wird. Wer das nicht will (z. B. weil morgen viel Sonne angesagt ist), tippt in der Akku-Steuerungs-Karte
+    „Diese Nacht aussetzen“. Das schreibt den Helfer „Vollladen aussetzen bis“; bis dahin startet und erinnert der Wächter
+    nicht, und der Abstand zum nächsten Versuch bleibt unberührt.
+
+
     Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Die Kalibrierhilfe
     wünscht sich nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug.
 
@@ -124,6 +130,15 @@ blueprint:
           selector:
             entity:
               domain: input_text
+        skip_entity:
+          name: Vollladen aussetzen bis (Datum und Uhrzeit, optional)
+          description: >-
+            Schreibt die Akku-Steuerungs-Karte („Diese Nacht aussetzen“). Bis zu diesem Zeitpunkt startet und erinnert der
+            Wächter nicht. Fehlt der Helfer oder liegt der Zeitpunkt in der Vergangenheit, gilt nichts davon.
+          default: input_datetime.akku_vollladen_aussetzen
+          selector:
+            entity:
+              domain: input_datetime
     sensoren:
       name: Sensoren
       icon: mdi:battery-heart-variant
@@ -231,11 +246,24 @@ blueprint:
               max: 14
               step: 1
               unit_of_measurement: d
+        announce_hours:
+          name: Vorankündigung (Stunden vor der Prüfzeit)
+          description: >-
+            So lange vor der Prüfzeit kommt eine Meldung, wenn in dieser Nacht geladen wird (nur Stufe „Aktiv“). Dann bleibt
+            Zeit, es in der Karte auszusetzen. 0 = keine Vorankündigung.
+          default: 3
+          selector:
+            number:
+              min: 0
+              max: 12
+              step: 0.5
+              unit_of_measurement: h
         notify_actions:
           name: Meldung
           description: >-
-            Läuft bei Erinnerung, Start, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }} und {{ anlass }}
-            („erinnerung“, „start“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der Seitenleiste.
+            Läuft bei Vorankündigung, Erinnerung, Start, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }} und
+            {{ anlass }} („vorschau“, „erinnerung“, „start“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der
+            Seitenleiste.
           default:
             - action: persistent_notification.create
               data:
@@ -276,6 +304,8 @@ variables:
   cutoff_voltage_in: !input cutoff_voltage
   max_hours_in: !input max_hours
   retry_days_in: !input retry_days
+  skip_entity: !input skip_entity
+  announce_hours: !input announce_hours
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
   check_time: >-
@@ -295,6 +325,7 @@ variables:
 
 trigger_variables:
   t_values: !input values_entity
+  t_announce: !input announce_hours
   t_cell: !input cell_max_entity
   t_check: !input check_time
   t_taper: !input taper_voltage
@@ -307,6 +338,12 @@ triggers:
       {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}
       {{ now().strftime('%H:%M') == (v if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else t_check[:5]) }}
     id: pruefen
+  # Vorankündigung: die eingestellten Stunden vor der Prüfzeit (über Mitternacht zurück)
+  - trigger: template
+    value_template: >-
+      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}{% set c = v if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else t_check[:5] %}{% set m = (c[:2] | int * 60 + c[3:5] | int - (t_announce | float(0) * 60) | round(0) | int) % 1440 %}
+      {{ t_announce | float(0) > 0 and now().strftime('%H:%M') == '%02d:%02d' | format(m // 60, m % 60) }}
+    id: ankuendigen
   - trigger: numeric_state
     entity_id: !input soc_entity
     above: !input full_soc
@@ -356,6 +393,11 @@ actions:
       memo: >-
         {% set raw = states(memo_entity) %}{{ raw | from_json if raw.startswith('{') else {} }}
       versuch_ts: "{{ memo.t | default(0) | float(0) }}"
+      # „Diese Nacht aussetzen“: bis dahin weder starten noch erinnern (fehlt der Helfer: 0)
+      skip_ts: "{{ state_attr(skip_entity, 'timestamp') | float(0) }}"
+      # nächste Prüfzeit (heute oder morgen)
+      pruef_ts: >-
+        {% set c = as_timestamp(today_at(check_time)) %}{{ c if c > now().timestamp() else as_timestamp(today_at(check_time) + timedelta(days=1)) }}
   - choose:
       # ---------- voll: merken; läuft das Vollladen, beenden ----------
       - conditions:
@@ -492,12 +534,43 @@ actions:
             data:
               timestamp: "{{ now().timestamp() | int }}"
 
+      # ---------- Vorankündigung: startet der Wächter zur nächsten Prüfzeit? ----------
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'ankuendigen' and stufe == 'Aktiv' and not eingriff and modus == 'Automatik'
+                 and not is_state(hold_entity, 'on') and last_ts > 0 and pruef_ts - last_ts >= tage * 86400
+                 and not (versuch_ts > 0 and pruef_ts - versuch_ts < retry_days * 86400) and skip_ts <= pruef_ts }}
+        sequence:
+          - variables:
+              anlass: vorschau
+              title: "Akku – Vollladen um {{ pruef_ts | timestamp_custom('%H:%M') }}"
+              message: >-
+                Der Akku war seit {{ ((pruef_ts - last_ts) / 86400) | round(0) | int }} Tagen nicht voll. Um
+                {{ pruef_ts | timestamp_custom('%H:%M') }} lädt er aus dem Netz auf 100 %
+                {%- if soc >= 0 %} – etwa {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh{% endif %}. Wenn morgen
+                genug Sonne kommt: in der Akku-Steuerung „Diese Nacht aussetzen“.
+          - choose: []
+            default: !input notify_actions
+
       # ---------- Prüfzeit ----------
       - conditions:
           - condition: template
             value_template: "{{ trigger.id == 'pruefen' and faellig and stufe in ['Nur erinnern', 'Aktiv'] }}"
         sequence:
           - choose:
+              # ausgesetzt („Diese Nacht aussetzen“): nur ins Logbuch, der Abstand zum nächsten Versuch bleibt unberührt
+              - conditions:
+                  - condition: template
+                    value_template: "{{ skip_ts > now().timestamp() }}"
+                sequence:
+                  - action: logbook.log
+                    data:
+                      name: Akku Vollladen
+                      entity_id: !input stage_entity
+                      message: >-
+                        fällig (seit {{ seit_tagen }} Tagen nicht voll), ausgesetzt bis
+                        {{ skip_ts | timestamp_custom('%d.%m. %H:%M') }}
               # nur erinnern
               - conditions:
                   - condition: template

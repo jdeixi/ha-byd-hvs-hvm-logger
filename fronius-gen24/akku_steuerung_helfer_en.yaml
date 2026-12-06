@@ -262,6 +262,14 @@ input_datetime:
     has_date: true
     has_time: true
 
+  # Full charge guard: “skip tonight” – it does not start before this time (written by the card;
+  # newly created it is today 00:00:00, i.e. in the past = not skipped)
+  akku_vollladen_aussetzen:
+    name: Battery full charge skipped until
+    icon: mdi:calendar-remove
+    has_date: true
+    has_time: true
+
   # Calibration aid: time of the last complete run (newly created it is “today 00:00:00” – exactly 00:00:00 = none yet)
   akku_kalibrierhilfe_zuletzt:
     name: Battery calibration aid last run

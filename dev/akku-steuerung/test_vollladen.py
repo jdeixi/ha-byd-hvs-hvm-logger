@@ -33,6 +33,9 @@ EIN["notify_actions"] = [{"action": "notify.handy", "data": {"title": "{{ title 
 BLUE = resolve({k: v for k, v in VL.items() if k != "blueprint"}, EIN)
 LAST, STUFE, MODUS, MERKER = EIN["last_entity"], EIN["stage_entity"], EIN["mode_entity"], EIN["marker_entity"]
 PRUEF = EIN["check_time"][:5]
+SKIP, MEMO, WERTE = EIN["skip_entity"], EIN["memo_entity"], EIN["values_entity"]
+TV = BLUE["trigger_variables"]
+ANK = next(t for t in BLUE["triggers"] if t.get("id") == "ankuendigen")
 
 T0 = datetime(2026, 12, 6, 14, 3, tzinfo=timezone.utc)  # Automation angelegt um 14:03, kein Neustart
 LEER = "2026-12-06 00:00:00"                              # neuer Helfer: heute 00:00:00 = „noch nicht bekannt“
@@ -43,7 +46,7 @@ def dt_text(ts):
 
 
 class Sim:
-    def __init__(self, t0, last=LEER, stufe="Nur erinnern", soc=40, marker="off", modus="Automatik", memo=""):
+    def __init__(self, t0, last=LEER, stufe="Nur erinnern", soc=40, marker="off", modus="Automatik", memo="", skip=None):
         self.now = t0
         self.st, self.attrs = {}, {}
         self.notes, self.logs, self.writes, self.missing = [], [], [], []
@@ -54,15 +57,28 @@ class Sim:
             self.st[e] = v
         self.attrs[EIN["power_entity"]] = {"min": 0, "max": 12800}
         self.attrs[EIN["duration_entity"]] = {"min": 0.5, "max": 12}
+        if skip is not None:  # None: Helfer „aussetzen bis“ fehlt (wie vor 1.26.0)
+            self.set_dt(SKIP, skip)
         if last is not None:  # None: Helfer fehlt
             self.st[LAST] = last
             if re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$", last):
                 self.attrs[LAST] = {"timestamp": datetime.strptime(last, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).timestamp()}
 
+    def set_dt(self, e, text):
+        self.st[e] = text
+        self.attrs[e] = {"timestamp": datetime.strptime(text, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).timestamp()}
+
     # ---- Vorlagen ----
     def g(self, trig):
+        def heute(x):
+            x = [int(i) for i in str(x).split(":")] + [0]
+            return self.now.replace(hour=x[0], minute=x[1], second=x[2], microsecond=0)
         return dict(states=lambda e: self.st.get(e, "unknown"), is_state=lambda e, v: self.st.get(e) == v,
-                    state_attr=lambda e, a: self.attrs.get(e, {}).get(a), now=lambda: self.now, trigger=trig)
+                    state_attr=lambda e, a: self.attrs.get(e, {}).get(a), now=lambda: self.now, trigger=trig,
+                    today_at=heute, as_timestamp=lambda d: d.timestamp(), timedelta=timedelta)
+
+    def ankuendigen_jetzt(self):  # Auslöser-Vorlage der Vorankündigung, wie HA sie jede Minute prüft
+        return self.render(ANK["value_template"], {**self.g(None), **TV}) is True
 
     def render(self, t, ctx):
         if isinstance(t, str) and ("{{" in t or "{%" in t):
@@ -149,6 +165,8 @@ class Sim:
             self.run("takt")
             if t.strftime("%H:%M") == PRUEF:
                 self.run("pruefen")
+            if self.ankuendigen_jetzt():
+                self.run("ankuendigen")
             t += timedelta(minutes=10)
         self.now = ende
 
@@ -172,7 +190,7 @@ def fall(name, fn):
         print("   zuletzt voll:", sim.last(), " geschrieben:", [f"{t:%d.%m. %H:%M}" for t, e in sim.writes])
         print("   Meldungen:", [(f"{t:%d.%m. %H:%M}", a, m[:90]) for t, a, m in sim.notes])
         print("   Logbuch:", [(f"{t:%d.%m. %H:%M}", m[:90]) for t, m in sim.logs], " fehlende Ziele:", sim.missing[:3])
-    ERG.append(ok)
+    ERG.append(bool(ok))
 
 
 # 1) Leer, kein Neustart: der erste Takt (14:10) setzt „zuletzt voll“, der nächste ändert nichts mehr
@@ -275,6 +293,116 @@ def f8():
 
 
 fall("angelegt vor Mitternacht – ab 00:10 gezählt", f8)
+
+# ---------- „Diese Nacht aussetzen“ und Vorankündigung (1.26.0) ----------
+FAELLIG = "2026-11-22 13:00:00"  # 14 Tage vor 06.12. 13:00 → zur Prüfzeit 07.12. 01:00 fällig
+
+
+def meld(s):
+    return [(f"{t:%d.%m. %H:%M}", a) for t, a, m in s.notes]
+
+
+# 9) Aktiv, fällig: Vorankündigung 22:00, Start 01:00 – je einmal
+def f9():
+    s = Sim(T0, last=FAELLIG, stufe="Aktiv")
+    s.bis(T0 + timedelta(hours=12))
+    ok = meld(s) == [("06.12. 22:00", "vorschau"), ("07.12. 01:00", "start")] and s.st[MODUS] == "Laden aus Netz"
+    v = next((m for t, a, m in s.notes if a == "vorschau"), "")
+    return ok and "01:00" in v and bool(re.search("aussetzen|Skip tonight", v)), f"Meldungen {meld(s)}; „{v[:80]}…“", s
+
+
+fall("Vorankündigung 22:00, dann Start 01:00", f9)
+
+
+# 10) Karte 22:30 „Diese Nacht aussetzen“ (jetzt + 24 h): 01:00 nur Logbuch, Merker unberührt; nächste Nacht Start
+def f10():
+    s = Sim(T0, last=FAELLIG, stufe="Aktiv")
+    s.bis(datetime(2026, 12, 6, 22, 30, tzinfo=timezone.utc))
+    s.set_dt(SKIP, "2026-12-07 22:30:00")
+    memo0 = s.st[MEMO]
+    s.bis(datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc))
+    nacht1 = (s.st[MODUS], s.st[MEMO] == memo0, [m for t, m in s.logs])
+    s.bis(datetime(2026, 12, 8, 2, 0, tzinfo=timezone.utc))
+    ok = (nacht1[0] == "Automatik" and nacht1[1] and len(nacht1[2]) == 1 and re.search("ausgesetzt bis 07.12. 22:30|skipped until 07 Dec 22:30", nacht1[2][0])
+          and meld(s) == [("06.12. 22:00", "vorschau"), ("07.12. 22:00", "vorschau"), ("08.12. 01:00", "start")]
+          and s.st[MODUS] == "Laden aus Netz")
+    return ok, f"1. Nacht: Modus {nacht1[0]}, Merker gleich {nacht1[1]}, Logbuch {nacht1[2]}; Meldungen {meld(s)}", s
+
+
+fall("ausgesetzt – eine Nacht übersprungen, Merker unberührt", f10)
+
+
+# 11) „aussetzen bis“ in der Vergangenheit (neuer Helfer: heute 00:00:00) zählt nicht
+def f11():
+    s = Sim(T0, last=FAELLIG, stufe="Aktiv", skip="2026-12-06 00:00:00")
+    s.bis(T0 + timedelta(hours=12))
+    return meld(s) == [("06.12. 22:00", "vorschau"), ("07.12. 01:00", "start")], f"Meldungen {meld(s)}", s
+
+
+fall("aussetzen bis in der Vergangenheit – wie ohne", f11)
+
+
+# 12) Nur erinnern + ausgesetzt: in dieser Nacht keine Erinnerung (nur Logbuch), in der nächsten schon; nie Vorankündigung
+def f12():
+    s = Sim(T0, last=FAELLIG, stufe="Nur erinnern", skip="2026-12-07 22:30:00")
+    s.bis(datetime(2026, 12, 8, 2, 0, tzinfo=timezone.utc))
+    ok = meld(s) == [("08.12. 01:00", "erinnerung")] and len(s.logs) == 1 and re.search("ausgesetzt|skipped", s.logs[0][1])
+    return ok, f"Meldungen {meld(s)}, Logbuch {[m for t, m in s.logs]}", s
+
+
+fall("Nur erinnern + ausgesetzt – eine Nacht ohne Erinnerung", f12)
+
+
+# 13) Vorankündigung schweigt, wenn zur Prüfzeit nicht gestartet würde
+def f13():
+    aus = []
+    faelle = {
+        "noch nicht fällig": dict(last="2026-11-23 02:00:00"),
+        "Abstand zum letzten Versuch": dict(memo=json.dumps({"t": int(T0.timestamp()) - 86400})),
+        "ausgesetzt": dict(skip="2026-12-07 22:00:00"),
+        "Akku-Modus": dict(modus="Entladen"),
+        "läuft schon": dict(marker="on", modus="Laden aus Netz"),
+    }
+    for name, kw in faelle.items():
+        s = Sim(T0, **{"last": FAELLIG, "stufe": "Aktiv", **kw})
+        s.bis(datetime(2026, 12, 6, 23, 0, tzinfo=timezone.utc))
+        if any(a == "vorschau" for t, a, m in s.notes):
+            aus.append(name)
+    # erst zwischen Vorankündigung und Prüfzeit fällig: trotzdem angekündigt
+    s = Sim(T0, last="2026-11-23 00:30:00", stufe="Aktiv")
+    s.bis(datetime(2026, 12, 7, 1, 5, tzinfo=timezone.utc))
+    ok = not aus and meld(s) == [("06.12. 22:00", "vorschau"), ("07.12. 01:00", "start")]
+    return ok, f"fälschlich angekündigt: {aus or 'nie'}; fällig um 00:30: {meld(s)}", s
+
+
+fall("Vorankündigung nur, wenn wirklich gestartet würde", f13)
+
+
+# 14) Auslöser-Vorlage: genau eine Minute am Tag, Feineinstellung der Prüfzeit gilt, über Mitternacht zurück, 0 = aus
+def f14():
+    def minuten(werte="", stunden=None):
+        s = Sim(T0)
+        s.st[WERTE] = werte
+        alt = TV["t_announce"]
+        if stunden is not None:
+            TV["t_announce"] = stunden
+        try:
+            out = []
+            for i in range(1440):
+                s.now = datetime(2026, 12, 6, 0, 0, tzinfo=timezone.utc) + timedelta(minutes=i)
+                if s.ankuendigen_jetzt():
+                    out.append(f"{s.now:%H:%M}")
+            return out
+        finally:
+            TV["t_announce"] = alt
+    erg = {"Standard": minuten(), "Prüfzeit 02:30": minuten('{"u": "02:30"}'),
+           "0,5 h vor 00:10": minuten('{"u": "00:10"}', 0.5), "aus": minuten(stunden=0)}
+    soll = {"Standard": ["22:00"], "Prüfzeit 02:30": ["23:30"], "0,5 h vor 00:10": ["23:40"], "aus": []}
+    return erg == soll, str(erg), None
+
+
+fall("Vorankündigung – Auslöser-Vorlage", f14)
+
 
 print(f"\n{sum(ERG)}/{len(ERG)} Abläufe ok")
 sys.exit(0 if all(ERG) else 1)
