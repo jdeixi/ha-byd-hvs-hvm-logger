@@ -1,0 +1,514 @@
+# English version of fronius_akku_winter_schonung.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – Winter care (don't let a weak cell sit almost empty for long)
+  description: >-
+    For winter with little PV and a weak module: if the battery is almost empty (state of charge at most 5 %) and the
+    lowest cell stays below the threshold for many hours (default 3.00 V, 6 hours), the automation starts “charge &
+    hold”: charge from the grid to the target (default 10 %) and hold it there (default 24 hours). Afterwards the
+    target is back as before, and the count starts again. So it charges at most once until the cell has been low for
+    that long again.
+
+
+    Winter care never writes to the inverter itself. Charging and holding are done by battery control and charge &
+    hold with their power and maximum duration. Charge & hold needs “Charge from the grid to the target first” for
+    this (default), otherwise it only holds. It skips if charge & hold is already running, the battery mode is not
+    “Automatik”, a power outage is detected, the calibration aid is intervening or the full-charge guard wants to
+    charge to 100 % during this time anyway. If you end charge & hold earlier (in the card or with the button in the
+    notification), it only starts again after a new count.
+
+
+    Why: the discharge brake protects the weak cell only while discharging. If the battery then sits idle, a cell with
+    high self-discharge keeps dropping anyway. Recalculated on an HVS with a weak module (hourly statistics, a good 10
+    months): at a state of charge of at most 5 %, the lowest cell stayed below 3.00 V for at least 6 hours 2 times (in
+    November and December, once for 18 hours down to 2.87 V), below 3.05 V 8 times, below 3.10 V 25 times. At rest it
+    averaged 3.11 V at 3 % state of charge and 3.20 V at 6 %. Each charge from 3 to 10 % takes about 7 % of the
+    capacity from the grid (just under 1 kWh at 12.8 kWh).
+
+
+    Not proven: whether sitting almost empty for long harms the weak cell and whether 10 % is enough against it – only
+    the manufacturer can say. So run it with “Nur beobachten” (observe only) first and look at the logbook.
+
+
+    Stages (helper “Battery winter care”): “Aus” (off), “Nur beobachten” (observe only – writes to the logbook only)
+    and “Aktiv” (active).
+
+
+    Needs: the automations “battery control” (fronius_akku_steuerung_en.yaml) and “charge & hold”
+    (fronius_akku_laden_halten_en.yaml), the sensor sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml
+    and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        cell_min_entity:
+          name: Lowest cell voltage (V)
+          description: From helfer/byd_akku_zellen.yaml of this package.
+          default: sensor.akku_tiefste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        soc_entity:
+          name: State of charge (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        backup_entities:
+          name: Backup power active (binary sensors)
+          description: If one of them is “on”, winter care does not start.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Grid status (sensors)
+          description: If one of them is off_grid or off_grid_operating, winter care does not start.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stage (Aus = off / Nur beobachten = observe only / Aktiv = active)
+          description: The logbook entries are listed under this entity.
+          default: input_select.akku_winter_schonung
+          selector:
+            entity:
+              domain: input_select
+        memo_entity:
+          name: Memory “winter care” (text)
+          description: >-
+            Written by this automation: since when the cell has been low, last decision, target before. At least 100
+            characters.
+          default: input_text.akku_winter_schonung_merker
+          selector:
+            entity:
+              domain: input_text
+        values_entity:
+          name: Fine settings (text, optional)
+          description: >-
+            Written by the battery control card (JSON). A value set there applies instead of the input under
+            “Thresholds”; if the helper or the value is missing, the input applies. Values outside the range of the
+            input count as the limit.
+          default: input_text.akku_winter_schonung_werte
+          selector:
+            entity:
+              domain: input_text
+        hold_entity:
+          name: Switch “charge & hold”
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        until_entity:
+          name: Hold until
+          default: input_datetime.akku_halten_bis
+          selector:
+            entity:
+              domain: input_datetime
+        before_entity:
+          name: Backup reserve remembered by “charge & hold”
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        target_entity:
+          name: Target state of charge
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        mode_entity:
+          name: Battery mode
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        cal_active_entity:
+          name: Flag “calibration aid active”
+          description: While the calibration aid is intervening, winter care does not start.
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+    wechselrichter:
+      name: Inverter
+      icon: mdi:solar-power-variant
+      input:
+        reserve_entity:
+          name: Backup reserve
+          description: >-
+            The same number as in “charge & hold” (fronius_modbus with web access). Winter care does not write it; it
+            only starts while it is readable.
+          selector:
+            entity:
+              domain: number
+    vollladen:
+      name: Full-charge guard (optional)
+      icon: mdi:battery-charging-100
+      collapsed: true
+      input:
+        full_stage_entity:
+          name: Stage “full charge”
+          default: input_select.akku_vollladen
+          selector:
+            entity:
+              domain: input_select
+        full_last_entity:
+          name: Last full
+          default: input_datetime.akku_zuletzt_voll
+          selector:
+            entity:
+              domain: input_datetime
+        full_days_entity:
+          name: Full at least every … days
+          default: input_number.akku_vollladen_tage
+          selector:
+            entity:
+              domain: input_number
+        full_values_entity:
+          name: Fine settings of the full-charge guard (text, optional)
+          description: >-
+            If a check time is set there (written by the battery control card), it applies instead of the input below.
+          default: input_text.akku_vollladen_werte
+          selector:
+            entity:
+              domain: input_text
+        full_check_time:
+          name: Check time of the full-charge guard
+          default: "01:00:00"
+          selector:
+            time: {}
+        full_skip_entity:
+          name: Full charge skipped until (optional)
+          description: If the full charge is skipped for this night, winter care does not skip because of it.
+          default: input_datetime.akku_vollladen_aussetzen
+          selector:
+            entity:
+              domain: input_datetime
+    schwellen:
+      name: Thresholds
+      icon: mdi:tune-variant
+      input:
+        cell_voltage:
+          name: Lowest cell below
+          description: Resting voltage of the lowest cell below which the time is counted (invalid values never count).
+          default: 3.0
+          selector:
+            number:
+              min: 2.9
+              max: 3.2
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        max_soc:
+          name: Only up to this state of charge
+          description: Above it nothing is counted – the battery is then not “almost empty”.
+          default: 5
+          selector:
+            number:
+              min: 3
+              max: 15
+              unit_of_measurement: "%"
+              mode: box
+        low_hours:
+          name: Low for this long before charging
+          default: 6
+          selector:
+            number:
+              min: 1
+              max: 48
+              unit_of_measurement: h
+              mode: box
+        target:
+          name: Charge to
+          description: In 5 % steps like the helper “target state of charge”.
+          default: 10
+          selector:
+            number:
+              min: 10
+              max: 30
+              step: 5
+              unit_of_measurement: "%"
+              mode: box
+        hold_hours:
+          name: Then hold for
+          description: Charge & hold keeps the target this long; PV may still charge above it.
+          default: 24
+          selector:
+            number:
+              min: 2
+              max: 72
+              unit_of_measurement: h
+              mode: box
+
+mode: queued
+max: 5
+max_exceeded: silent
+trace:
+  stored_traces: 20
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/5"
+    id: takt
+
+variables:
+  cell_min_entity: !input cell_min_entity
+  soc_entity: !input soc_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  stage_entity: !input stage_entity
+  memo_entity: !input memo_entity
+  hold_entity: !input hold_entity
+  until_entity: !input until_entity
+  before_entity: !input before_entity
+  target_entity: !input target_entity
+  mode_entity: !input mode_entity
+  cal_active_entity: !input cal_active_entity
+  reserve_entity: !input reserve_entity
+  full_stage_entity: !input full_stage_entity
+  full_last_entity: !input full_last_entity
+  full_days_entity: !input full_days_entity
+  full_values_entity: !input full_values_entity
+  full_check_time_in: !input full_check_time
+  full_skip_entity: !input full_skip_entity
+  values_entity: !input values_entity
+  cell_voltage_in: !input cell_voltage
+  max_soc_in: !input max_soc
+  low_hours_in: !input low_hours
+  target_in: !input target
+  hold_hours_in: !input hold_hours
+  werte: >-
+    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+  cell_voltage: >-
+    {% set v = werte.get('u') %}{{ ([[v | float, 2.9] | max, 3.2] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else cell_voltage_in }}
+  max_soc: >-
+    {% set v = werte.get('s') %}{{ ([[v | float, 3] | max, 15] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else max_soc_in }}
+  low_hours: >-
+    {% set v = werte.get('h') %}{{ ([[v | float, 1] | max, 48] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else low_hours_in }}
+  target: >-
+    {% set v = werte.get('z') %}{{ ([[v | float, 10] | max, 30] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else target_in }}
+  hold_hours: >-
+    {% set v = werte.get('d') %}{{ ([[v | float, 2] | max, 72] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else hold_hours_in }}
+  full_check_time: >-
+    {% set t = states(full_values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
+  jetzt: "{{ now().timestamp() | int }}"
+  stufe: "{{ states(stage_entity) }}"
+  halten: "{{ states(hold_entity) }}"
+  merker: >-
+    {% set t = states(memo_entity) %}{% set m = (t | from_json({})) if t.startswith('{') else {} %}{{ m if m is mapping else {} }}
+  m_s: "{{ merker.get('s', '') }}"
+  m_a: "{{ merker.get('a', 0) | int(0) }}"
+  m_t: "{{ merker.get('t', 0) | int(0) }}"
+  m_e: "{{ merker.get('e', 0) | int(0) }}"
+  m_z: "{{ merker.get('z', 0) | float(0) }}"
+  m_g: "{{ merker.get('g', 0) | float(0) }}"
+  m_w: "{{ merker.get('w', '') }}"
+  soc: "{{ states(soc_entity) | float(none) }}"
+  umin: "{{ states(cell_min_entity) | float(none) }}"
+  umin_ok: "{{ umin is number and 2.5 < umin < 3.6 }}"
+  tief: "{{ soc is number and soc <= max_soc | float(5) and umin_ok and umin < cell_voltage | float(3.0) }}"
+  hoch: "{{ (soc is number and soc > max_soc | float(5) + 1) or (umin_ok and umin >= cell_voltage | float(3.0) + 0.02) }}"
+  lange: "{{ m_a > 0 and jetzt - m_a >= low_hours | float(6) * 3600 }}"
+  bereit: >-
+    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and states(memo_entity) not in ['unavailable', 'unknown'] }}
+  frei: >-
+    {{ (halten == 'on' or states(before_entity) | float(0) < 5) and states(reserve_entity) | is_number
+       and states(mode_entity) not in ['unavailable', 'unknown'] }}
+  bis_ts: "{{ jetzt + (hold_hours | float(24) * 3600) | int }}"
+  ziel: "{{ [[(target | float(10) / 5) | round(0) * 5, 10] | max, 100] | min | int }}"
+  notstrom: >-
+    {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+       or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+  voll: >-
+    {%- set last = 0 if states(full_last_entity) | regex_search('00:00:00$') else state_attr(full_last_entity, 'timestamp') | float(0) -%}
+    {%- set tage = states(full_days_entity) | float(14) -%}
+    {%- set skip = state_attr(full_skip_entity, 'timestamp') | float(0) -%}
+    {%- set ns = namespace(x=false) -%}
+    {%- for d in [0, 1, 2, 3] -%}
+      {%- set c = as_timestamp(today_at(full_check_time) + timedelta(days=d)) -%}
+      {%- if jetzt <= c and c < bis_ts and c - last >= tage * 86400 and skip <= c -%}{%- set ns.x = true -%}{%- endif -%}
+    {%- endfor -%}
+    {{ ns.x and last > 0 and is_state(full_stage_entity, 'Aktiv') }}
+  grund: >-
+    {{ 'halten' if halten == 'on' else 'modus' if not is_state(mode_entity, 'Automatik') else 'notstrom' if notstrom
+       else 'kalib' if is_state(cal_active_entity, 'on') else 'voll' if voll else '' }}
+  aufgabe: >-
+    {%- set aus_seit = (now() - (expand(hold_entity) | first).last_changed).total_seconds() if halten == 'off' and expand(hold_entity) | count > 0 else 0 -%}
+    {%- if not bereit -%}
+    {%- elif m_s == 'an' -%}
+      {%- if halten == 'off' and aus_seit >= 30 -%}ende
+      {%- elif halten == 'on' and stufe != 'Aktiv' and jetzt < m_e - 60 and state_attr(until_entity, 'timestamp') | int(0) == m_e -%}abbruch
+      {%- elif halten == 'on' and m_e + 600 <= jetzt and jetzt < m_e + 900 and state_attr(until_entity, 'timestamp') | float(0) <= jetzt -%}haengt
+      {%- endif -%}
+    {%- elif stufe == 'Aus' -%}
+      {%- if states(memo_entity) != '' -%}leeren{%- endif -%}
+    {%- elif hoch and (m_a > 0 or m_s in ['beob', 'aus', 'fertig']) -%}vorbei
+    {%- elif tief and m_a == 0 -%}zaehlen
+    {%- elif tief and lange and frei -%}
+      {%- if stufe == 'Nur beobachten' -%}{{ 'beobachten' if m_s != 'beob' else '' }}
+      {%- elif grund != '' -%}{{ 'aussetzen' if m_s != 'aus' or m_w != grund else '' }}
+      {%- else -%}starten{%- endif -%}
+    {%- endif -%}
+
+conditions:
+  - condition: template
+    value_template: "{{ aufgabe != '' }}"
+
+actions:
+  - variables:
+      seit_txt: "{{ m_a | timestamp_custom('%d %b %H:%M') if m_a > 0 else '–' }}"
+      lage: >-
+        lowest cell since {{ seit_txt }} below {{ '%.2f' | format(cell_voltage | float(3.0)) }} V (now {{ '%.3f' |
+        format(umin) if umin_ok else '–' }} V) · state of charge {{ soc | round(0) if soc is number else '–' }} %
+      vorhaben: charges to {{ ziel }} % and holds until {{ bis_ts | timestamp_custom('%d %b %H:%M') }}
+      grund_txt: |-
+        {{ {'halten': 'charge & hold is already running', 'modus': 'battery mode is “' ~ states(mode_entity) ~ '”',
+            'notstrom': 'power outage detected', 'kalib': 'the calibration aid is intervening',
+            'voll': 'full charge is due'}.get(grund, '') }}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'ende' }}"
+        sequence:
+          - variables:
+              zurueck: "{{ m_z >= 10 and states(target_entity) | float(0) == m_g }}"
+          - if:
+              - condition: template
+                value_template: "{{ zurueck }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: "{{ m_z }}"
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'fertig', 't': m_t} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery winter care
+              entity_id: !input stage_entity
+              message: ended{% if zurueck %} · target back to {{ m_z | int }} %{% endif %}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'abbruch' }}"
+        sequence:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input until_entity
+            data:
+              timestamp: "{{ jetzt }}"
+          - action: logbook.log
+            data:
+              name: Battery winter care
+              entity_id: !input stage_entity
+              message: ends charge & hold early (stage {{ stufe }})
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'haengt' }}"
+        sequence:
+          - action: logbook.log
+            data:
+              name: Battery winter care
+              entity_id: !input stage_entity
+              message: "Warning: charge & hold did not end in time – is the automation running?"
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'leeren' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'vorbei' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'zaehlen' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'a': jetzt} | to_json }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'beobachten' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'a': m_a, 's': 'beob', 'w': grund} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery winter care
+              entity_id: !input stage_entity
+              message: >-
+                {% if grund %}would skip: {{ grund_txt }}{% else %}would charge (observed only): {{ vorhaben }}{%
+                endif %} · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'aussetzen' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'a': m_a, 's': 'aus', 'w': grund} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery winter care
+              entity_id: !input stage_entity
+              message: "skips: {{ grund_txt }} · {{ lage }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'starten' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'an', 't': jetzt, 'e': bis_ts, 'z': states(target_entity) | float(80), 'g': ziel} | to_json }}"
+          - action: input_number.set_value
+            target:
+              entity_id: !input target_entity
+            data:
+              value: "{{ ziel }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input until_entity
+            data:
+              timestamp: "{{ bis_ts }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input hold_entity
+          - action: logbook.log
+            data:
+              name: Battery winter care
+              entity_id: !input stage_entity
+              message: "starts: {{ vorhaben }} · {{ lage }}"

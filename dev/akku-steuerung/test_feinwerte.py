@@ -20,7 +20,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import jinja2
 import yaml
@@ -138,7 +138,8 @@ def render(t, ctx):
 def glob(st, now):
     return {"states": lambda e: st.get(e, "unknown"), "is_state": lambda e, v: st.get(e) == v, "now": lambda: now,
             "state_attr": lambda e, a: None, "none": None, "expand": lambda *e: [], "as_timestamp": lambda t: t.timestamp() if hasattr(t, "timestamp") else None,
-            "strptime": datetime.strptime}
+            "strptime": datetime.strptime, "timedelta": timedelta,
+            "today_at": lambda s="00:00": now.replace(hour=int(str(s)[:2]), minute=int(str(s)[3:5]), second=0, microsecond=0)}
 
 
 def variablen(bp, inputs, st, now):
@@ -176,6 +177,8 @@ FW = {
                                     "current_per_tower": ("i", "n", 0.5, 1.9), "stop_voltage": ("f", "n", 3.0, 3.25),
                                     "min_days": ("t", "n", 0, 30)}),
     "fronius_akku_zeitplan": ("full_values_entity", {"full_check_time": ("u", "t")}),
+    "fronius_akku_winter_schonung": ("values_entity", {"cell_voltage": ("u", "n", 2.9, 3.2), "max_soc": ("s", "n", 3, 15),
+                                     "low_hours": ("h", "n", 1, 48), "target": ("z", "n", 10, 30), "hold_hours": ("d", "n", 2, 72)}),
 }
 OHNE = {"fehlt": None, "unknown": "unknown", "unavailable": "unavailable", "leer": "", "{}": "{}", "kaputt": '{"p": 1',
         "Liste": "[1, 2]", "null": "null", "fremde Schlüssel": '{"zz": 5, "x": "a"}'}
@@ -189,7 +192,11 @@ def gleich(a, b):
 
 # ---- 1. und 2.: Variablen ----
 for name, (eing, felder) in FW.items():
-    alt, neu = laden(name, alt=True), laden(name)
+    try:
+        alt = laden(name, alt=True)
+    except subprocess.CalledProcessError:  # neu seit der Vergleichsversion (Winter-Schonung): ohne Helfer gelten die Eingaben
+        alt = laden(name)
+    neu = laden(name)
     vorg_alt, vorg_neu = vorgaben(alt["blueprint"]["input"]), vorgaben(neu["blueprint"]["input"])
     helfer = vorg_neu[eing]
     pruefe(helfer.startswith("input_text.akku_"), f"{name}: Vorgabe des Helfers {helfer}")
@@ -197,7 +204,7 @@ for name, (eing, felder) in FW.items():
     for fall, wert in OHNE.items():
         st = {} if wert is None else {helfer: wert}
         _, ctx = variablen(neu, vorg_neu, st, NOW)
-        diff = [k for k in alt.get("variables", {}) if not gleich(ref.get(k), ctx.get(k))]
+        diff = [k for k in alt.get("variables", {}) if k != "werte" and not gleich(ref.get(k), ctx.get(k))]  # werte = der Helfer selbst
         pruefe(not diff, f"{name}: ohne Helfer ({fall}) wie vorher" + (f" – anders: {[(k, ref.get(k), ctx.get(k)) for k in diff]}" if diff else ""))
     # Vorrang, Grenzen, Unsinn
     for var, (k, art, *rng) in felder.items():
@@ -292,7 +299,8 @@ for i, k in [(0, "u"), (1, "v")]:
 #      ?fine=1 über die Bedienung erzeugt: je Funktion alle Felder auf min, max und einen Wert dazwischen), liest die Automation
 #      so, wie die Karte ihn anzeigt; Eingaben der Automation = Vorgaben des Blueprints (wie auf der Testseite) ----
 KARTE = {"hold": "fronius_akku_laden_halten", "full": "fronius_akku_vollladen", "res": "akku_reserve_nachfuehren",
-         "gr": "fronius_akku_netzladen_sanft", "dis": "fronius_akku_entlade_bremse", "cal": "fronius_akku_kalibrierhilfe"}
+         "gr": "fronius_akku_netzladen_sanft", "dis": "fronius_akku_entlade_bremse", "cal": "fronius_akku_kalibrierhilfe",
+         "winter": "fronius_akku_winter_schonung"}
 for zeile in open(os.path.join(HIER, "feinwerte_karte.jsonl"), encoding="utf-8"):
     x = json.loads(zeile)
     if x["k"] == "feed_in":

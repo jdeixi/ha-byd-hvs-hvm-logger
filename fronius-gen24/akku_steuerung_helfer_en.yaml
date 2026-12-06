@@ -76,6 +76,16 @@ input_select:
       - Nur beobachten
       - Aktiv
 
+  # Winter care (fronius_akku_winter_schonung_en.yaml): off / observe only / active – starts Charge & hold when the lowest
+  # cell stays below the threshold for many hours while the battery is almost empty
+  akku_winter_schonung:
+    name: Battery winter care
+    icon: mdi:snowflake-thermometer
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
   # Peak loads (fronius_akku_lastspitzen_en.yaml, fronius_akku_netzziel_en.yaml): off / observe only / active – the monthly
   # peak is counted even when off
   akku_lastspitzen:
@@ -320,6 +330,12 @@ input_text:
     icon: mdi:note-text-outline
     max: 120
 
+  # Winter care: since when the cell has been low, last decision, target before (JSON, written by the automation)
+  akku_winter_schonung_merker:
+    name: Battery winter care memory
+    icon: mdi:note-text-outline
+    max: 120
+
   # Peak loads: settings (written by the card, JSON)
   akku_lastspitzen_werte:
     name: Battery peak loads settings
@@ -368,6 +384,10 @@ input_text:
     max: 120
   akku_kalibrierhilfe_werte:
     name: Battery calibration aid settings
+    icon: mdi:tune-vertical
+    max: 120
+  akku_winter_schonung_werte:
+    name: Battery winter care settings
     icon: mdi:tune-vertical
     max: 120
 

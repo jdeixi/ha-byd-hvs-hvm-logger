@@ -52,6 +52,7 @@ blueprint:
             - input_select.akku_zeitplan
             - input_select.akku_lastspitzen
             - input_select.akku_einspeisen
+            - input_select.akku_winter_schonung
           selector:
             entity:
               domain: input_select

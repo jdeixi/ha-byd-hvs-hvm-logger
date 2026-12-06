@@ -4,7 +4,8 @@
 # fronius_akku_ladesperre.yaml (Ladesperre beim Halten, für „Modul nachrüsten“),
 # fronius_akku_vollladen.yaml (Vollladen-Wächter), fronius_akku_entlade_bremse.yaml (Entlade-Bremse) und
 # fronius_akku_netzladen_sanft.yaml (Sanftes Netzladen), akku_reserve_nachfuehren.yaml (Reserve nachführen) sowie
-# fronius_akku_zeitplan.yaml (Zeitplan), fronius_akku_lastspitzen.yaml (Lastspitzen) und fronius_akku_netzziel.yaml
+# fronius_akku_zeitplan.yaml (Zeitplan), fronius_akku_winter_schonung.yaml (Winter-Schonung), fronius_akku_lastspitzen.yaml
+# (Lastspitzen) und fronius_akku_netzziel.yaml
 # (Spitzen kappen und Einspeisen)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
@@ -78,6 +79,16 @@ input_select:
   akku_zeitplan:
     name: Akku Zeitplan
     icon: mdi:calendar-clock
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Winter-Schonung (fronius_akku_winter_schonung.yaml): Aus / Nur beobachten / Aktiv – startet Laden & Halten, wenn die
+  # tiefste Zelle bei fast leerem Akku viele Stunden unter der Schwelle liegt
+  akku_winter_schonung:
+    name: Akku Winter-Schonung
+    icon: mdi:snowflake-thermometer
     options:
       - Aus
       - Nur beobachten
@@ -329,6 +340,12 @@ input_text:
     icon: mdi:note-text-outline
     max: 120
 
+  # Winter-Schonung: seit wann die Zelle tief liegt, letzte Entscheidung, Ziel vorher (JSON, schreibt die Automation)
+  akku_winter_schonung_merker:
+    name: Akku Winter-Schonung Merker
+    icon: mdi:note-text-outline
+    max: 120
+
   # Lastspitzen: Einstellungen (schreibt die Karte, JSON) – Obergrenze, Stufen, Monate
   akku_lastspitzen_werte:
     name: Akku Lastspitzen Werte
@@ -377,6 +394,10 @@ input_text:
     max: 120
   akku_kalibrierhilfe_werte:
     name: Akku Kalibrierhilfe Werte
+    icon: mdi:tune-vertical
+    max: 120
+  akku_winter_schonung_werte:
+    name: Akku Winter-Schonung Werte
     icon: mdi:tune-vertical
     max: 120
 
