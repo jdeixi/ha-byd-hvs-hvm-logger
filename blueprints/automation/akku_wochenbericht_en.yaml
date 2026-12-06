@@ -147,8 +147,10 @@ blueprint:
         notify_actions:
           name: Notification
           description: >-
-            Runs once a week if something happened. Available: {{ title }}, {{ message }}, {{ url }} and {{ anlass }}
-            (“woche” = week). If unchanged, a notification appears in the sidebar.
+            Runs once a week if something happened. Available: {{ title }}, {{ message }}, {{ url }}, {{ knoepfe }}
+            and {{ anlass }} (“woche” = week). If unchanged, a notification appears in the sidebar. For a push
+            notification that opens the check-up when tapped: enter url: "{{ url }}" (iOS) or clickAction: "{{ url }}"
+            (Android) or actions: "{{ knoepfe }}" in the notification's data.
           default:
             - action: persistent_notification.create
               data:
@@ -195,6 +197,7 @@ variables:
   dashboard_url: !input dashboard_url
   url: >-
     {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=rev') if dashboard_url else '' }}
+  knoepfe: "{{ [{'action': 'URI', 'title': 'Open check-up', 'uri': url}] if url else [] }}"
   warn_re: 'ließ sich nicht|^Achtung|could not be set|^Warning'
   would_re: 'nur beobachtet|observed only'
   did_re: '^(senkt|hält ab jetzt|Reserve (wieder )?auf den Startwert|bremst|begrenzt|startet:|holt|speist|beendet:|lowers|holding from now on|Reserve (back )?to the start value|brakes|limits|starts:|draws|feeds|ended:)|Ladeleistung auf \d+ W gesenkt|charging power lowered to \d+ W'

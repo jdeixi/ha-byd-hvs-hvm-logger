@@ -146,8 +146,10 @@ blueprint:
         notify_actions:
           name: Meldung
           description: >-
-            Läuft einmal pro Woche, wenn etwas passiert ist. Verfügbar: {{ title }}, {{ message }}, {{ url }} und
-            {{ anlass }} („woche“). Ohne Änderung erscheint eine Meldung in der Seitenleiste.
+            Läuft einmal pro Woche, wenn etwas passiert ist. Verfügbar: {{ title }}, {{ message }}, {{ url }}, {{ knoepfe }}
+            und {{ anlass }} („woche“). Ohne Änderung erscheint eine Meldung in der Seitenleiste. Für eine Push-Meldung, die
+            beim Antippen den Prüfstand öffnet: in den Daten der Meldung url: "{{ url }}" (iOS) bzw. clickAction: "{{ url }}"
+            (Android) oder actions: "{{ knoepfe }}" eintragen.
           default:
             - action: persistent_notification.create
               data:
@@ -194,6 +196,8 @@ variables:
   dashboard_url: !input dashboard_url
   url: >-
     {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=rev') if dashboard_url else '' }}
+  knoepfe: >-
+    {{ [{'action': 'URI', 'title': 'Prüfstand öffnen', 'uri': url}] if url else [] }}
   # wie der Prüfstand der Karte: Warnung, „würde“ (Nur beobachten) oder Eingriff; sonst zählt der Eintrag nicht
   warn_re: 'ließ sich nicht|^Achtung|could not be set|^Warning'
   would_re: 'nur beobachtet|observed only'

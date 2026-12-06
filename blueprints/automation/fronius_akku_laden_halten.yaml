@@ -166,11 +166,21 @@ blueprint:
               max: 14
               step: 1
               unit_of_measurement: d
+        dashboard_url:
+          name: Link in der Meldung (optional)
+          description: >-
+            Pfad der Seite mit der Akku-Steuerungs-Karte, z. B. /lovelace/steuerung. Steht als {{ url }} zur Verfügung
+            und öffnet dort Laden & Halten.
+          default: ""
+          selector:
+            text:
         notify_actions:
           name: Meldung
           description: >-
-            Läuft bei Start, Halten, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }} und {{ anlass }}
-            („start“, „halten“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der Seitenleiste.
+            Läuft bei Start, Halten, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }}, {{ url }}, {{ knoepfe }} und
+            {{ anlass }} („start“, „halten“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der Seitenleiste.
+            Für eine Push-Meldung mit Knöpfen: in den Daten der Meldung actions: "{{ knoepfe }}" und url: "{{ url }}"
+            eintragen und die Automation „Akku – Knöpfe in Meldungen“ (akku_knoepfe.yaml) anlegen.
           default:
             - action: persistent_notification.create
               data:
@@ -204,6 +214,14 @@ variables:
   values_entity: !input values_entity
   grid_charge_in: !input grid_charge
   max_days_in: !input max_days
+  dashboard_url: !input dashboard_url
+  url: >-
+    {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=hold') if dashboard_url else '' }}
+  # Knöpfe für Push-Meldungen (Companion-App): „Jetzt beenden“ trägt die Zeit der Meldung (gilt 12 h), dazu die Seite;
+  # Meldungen zum Ende ohne Knöpfe
+  knoepfe: >-
+    {{ [{'action': 'AKKU_HALTEN_BEENDEN_' ~ (now().timestamp() | int), 'title': 'Jetzt beenden'}]
+       + ([{'action': 'URI', 'title': 'In der Steuerung ansehen', 'uri': url}] if url else []) }}
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
   grid_charge: >-
@@ -346,6 +364,7 @@ actions:
             then:
               - variables:
                   anlass: "{{ 'ende' if ok else 'fehler' }}"
+                  knoepfe: []
                   title: Akku – Laden & Halten beendet
                   message: >-
                     {% if trigger.id == 'nachholen' or (trigger.id == 'start' and not an) %}Notstromreserve nachträglich wieder auf {{ vorher | int }} % gestellt.
@@ -374,6 +393,7 @@ actions:
             then:
               - variables:
                   anlass: fehler
+                  knoepfe: []
                   title: Akku – Laden & Halten nicht gestartet
                   message: "„Halten bis“ ({{ bis_ts | timestamp_custom('%d.%m. %H:%M') }}) liegt nicht in der Zukunft."
               - choose: []
@@ -389,6 +409,7 @@ actions:
             then:
               - variables:
                   anlass: fehler
+                  knoepfe: []
                   title: Akku – Laden & Halten nicht gestartet
                   message: "Die Notstromreserve ist nicht lesbar ({{ states(reserve_entity) }}). Ist fronius_modbus mit Web-Zugang eingerichtet?"
               - choose: []

@@ -166,11 +166,22 @@ blueprint:
               max: 14
               step: 1
               unit_of_measurement: d
+        dashboard_url:
+          name: Link in the notification (optional)
+          description: >-
+            Path of the page with the battery control card, e.g. /lovelace/steuerung. Available as {{ url }} and opens
+            charge & hold there.
+          default: ""
+          selector:
+            text:
         notify_actions:
           name: Notification
           description: >-
-            Runs at start, hold, end and errors. Available: {{ title }}, {{ message }} and {{ anlass }} (“start”,
-            “halten” = hold, “ende” = end, “fehler” = error). If unchanged, a notification appears in the sidebar.
+            Runs at start, hold, end and errors. Available: {{ title }}, {{ message }}, {{ url }}, {{ knoepfe }} and
+            {{ anlass }} (“start”, “halten” = hold, “ende” = end, “fehler” = error). If unchanged, a notification
+            appears in the sidebar. For a push notification with buttons: enter actions: "{{ knoepfe }}" and url: "{{
+            url }}" in the notification's data and create the automation “Battery – buttons in notifications”
+            (akku_knoepfe_en.yaml).
           default:
             - action: persistent_notification.create
               data:
@@ -202,6 +213,12 @@ variables:
   values_entity: !input values_entity
   grid_charge_in: !input grid_charge
   max_days_in: !input max_days
+  dashboard_url: !input dashboard_url
+  url: >-
+    {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=hold') if dashboard_url else '' }}
+  knoepfe: |-
+    {{ [{'action': 'AKKU_HALTEN_BEENDEN_' ~ (now().timestamp() | int), 'title': 'Stop now'}]
+       + ([{'action': 'URI', 'title': 'Show in battery control', 'uri': url}] if url else []) }}
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
   grid_charge: >-
@@ -338,6 +355,7 @@ actions:
             then:
               - variables:
                   anlass: "{{ 'ende' if ok else 'fehler' }}"
+                  knoepfe: []
                   title: Battery – charge & hold ended
                   message: >-
                     {% if trigger.id == 'nachholen' or (trigger.id == 'start' and not an) %}Backup reserve set back to
@@ -366,6 +384,7 @@ actions:
             then:
               - variables:
                   anlass: fehler
+                  knoepfe: []
                   title: Battery – charge & hold not started
                   message: “Hold until” ({{ bis_ts | timestamp_custom('%d %b %H:%M') }}) is not in the future.
               - choose: []
@@ -380,6 +399,7 @@ actions:
             then:
               - variables:
                   anlass: fehler
+                  knoepfe: []
                   title: Battery – charge & hold not started
                   message: >-
                     The backup reserve cannot be read ({{ states(reserve_entity) }}). Is fronius_modbus set up with

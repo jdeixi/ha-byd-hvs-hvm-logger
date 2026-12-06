@@ -1,0 +1,112 @@
+blueprint:
+  name: "Akku – Knöpfe in Meldungen"
+  description: >-
+    Führt die Knöpfe in den Push-Meldungen der Home-Assistant-App aus: „Heute nicht“ in der Vorankündigung des
+    Vollladens setzt genau diese Prüfzeit aus, „Jetzt beenden“ in den Meldungen von Laden & Halten schaltet Laden &
+    Halten aus (die Reserve geht wie beim Knopf in der Karte zurück).
+
+
+    Feste Regeln: Vom Sperrbildschirm lässt sich nur beenden oder aussetzen, nie etwas starten. Die Knöpfe wirken nur für
+    die Personen, die unten eingetragen sind – ohne Eintrag für niemanden. „Jetzt beenden“ gilt höchstens 12 Stunden nach
+    der Meldung, „Heute nicht“ nur bis zur angekündigten Prüfzeit.
+
+
+    Die Knöpfe erscheinen, wenn in den Meldungen von Vollladen-Wächter und Laden & Halten unter „Meldung“ eine
+    Benachrichtigung der App mit actions: "{{ knoepfe }}" eingetragen ist, z. B.:
+    action: notify.mobile_app_mein_handy, data: {title: "{{ title }}", message: "{{ message }}",
+    data: {actions: "{{ knoepfe }}", url: "{{ url }}"}}.
+
+
+    Braucht: die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    people:
+      name: Wer die Knöpfe benutzen darf
+      description: Personen mit Home-Assistant-Benutzer. Ohne Eintrag wirkt kein Knopf.
+      default: []
+      selector:
+        entity:
+          domain: person
+          multiple: true
+    hold_entity:
+      name: Schalter „Laden & Halten“
+      default: input_boolean.akku_laden_halten
+      selector:
+        entity:
+          domain: input_boolean
+    skip_entity:
+      name: Vollladen aussetzen bis
+      default: input_datetime.akku_vollladen_aussetzen
+      selector:
+        entity:
+          domain: input_datetime
+
+mode: queued
+max: 5
+trace:
+  stored_traces: 20
+
+triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+
+variables:
+  people: !input people
+  hold_entity: !input hold_entity
+  skip_entity: !input skip_entity
+  aktion: "{{ trigger.event.data.get('action', '') | string }}"
+  art: >-
+    {{ 'voll' if aktion is match('^AKKU_VOLL_AUSSETZEN_[0-9]+$') else 'halten' if aktion is match('^AKKU_HALTEN_BEENDEN_[0-9]+$') else '' }}
+  # Zeitpunkt im Knopf: angekündigte Prüfzeit (voll) bzw. Zeit der Meldung (halten)
+  knopf_ts: "{{ aktion.split('_')[-1] | int(0) if art else 0 }}"
+  benutzer: >-
+    {%- set ns = namespace(u=[]) -%}{%- for p in people -%}{%- set u = state_attr(p, 'user_id') -%}{%- if u -%}{%- set ns.u = ns.u + [u] -%}{%- endif -%}{%- endfor -%}
+    {{ ns.u }}
+  # nur die eingetragenen Personen; ohne Benutzer in der Meldung (z. B. von außen ausgelöst) nie
+  erlaubt: "{{ trigger.event.context.user_id is not none and trigger.event.context.user_id in benutzer }}"
+
+# nur Knöpfe dieses Pakets, von erlaubten Personen und noch gültig – sonst kein Lauf (und kein Eintrag im Logbuch)
+conditions:
+  - condition: template
+    value_template: >-
+      {{ art != '' and erlaubt and (
+           (art == 'voll' and now().timestamp() < knopf_ts <= now().timestamp() + 12 * 3600)
+           or (art == 'halten' and knopf_ts - 60 <= now().timestamp() <= knopf_ts + 12 * 3600 and is_state(hold_entity, 'on'))) }}
+
+actions:
+  - choose:
+      # „Heute nicht“: genau die angekündigte Prüfzeit aussetzen (eine Minute danach wieder frei)
+      - conditions:
+          - condition: template
+            value_template: "{{ art == 'voll' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ state_attr(skip_entity, 'timestamp') | float(0) < knopf_ts + 60 }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input skip_entity
+                data:
+                  timestamp: "{{ knopf_ts + 60 }}"
+          - action: logbook.log
+            data:
+              name: Akku Knöpfe
+              entity_id: !input skip_entity
+              message: "Vollladen um {{ knopf_ts | timestamp_custom('%H:%M') }} ausgesetzt (Knopf „Heute nicht“ in der Meldung)"
+      # „Jetzt beenden“: Laden & Halten aus, den Rest erledigt dessen Automation
+      - conditions:
+          - condition: template
+            value_template: "{{ art == 'halten' }}"
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input hold_entity
+          - action: logbook.log
+            data:
+              name: Akku Knöpfe
+              entity_id: !input hold_entity
+              message: "ausgeschaltet (Knopf „Jetzt beenden“ in der Meldung)"

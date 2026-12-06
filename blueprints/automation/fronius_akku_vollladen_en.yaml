@@ -260,12 +260,22 @@ blueprint:
               max: 12
               step: 0.5
               unit_of_measurement: h
+        dashboard_url:
+          name: Link in the notification (optional)
+          description: >-
+            Path of the page with the battery control card, e.g. /lovelace/steuerung. Available as {{ url }} and opens
+            the full charge there.
+          default: ""
+          selector:
+            text:
         notify_actions:
           name: Notification
           description: >-
-            Runs on advance notice, reminder, start, end and errors. Available: {{ title }}, {{ message }} and {{
-            anlass }} (“vorschau” = advance notice, “erinnerung” = reminder, “start”, “ende” = end, “fehler” = error).
-            If unchanged, a notification appears in the sidebar.
+            Runs on advance notice, reminder, start, end and errors. Available: {{ title }}, {{ message }}, {{ url }},
+            {{ knoepfe }} and {{ anlass }} (“vorschau” = advance notice, “erinnerung” = reminder, “start”, “ende” =
+            end, “fehler” = error). If unchanged, a notification appears in the sidebar. For a push notification with
+            buttons: enter actions: "{{ knoepfe }}" and url: "{{ url }}" in the notification's data and create the
+            automation “Battery – buttons in notifications” (akku_knoepfe_en.yaml).
           default:
             - action: persistent_notification.create
               data:
@@ -306,6 +316,10 @@ variables:
   retry_days_in: !input retry_days
   skip_entity: !input skip_entity
   announce_hours: !input announce_hours
+  dashboard_url: !input dashboard_url
+  url: >-
+    {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=full') if dashboard_url else '' }}
+  knoepfe: "{{ [{'action': 'URI', 'title': 'Show in battery control', 'uri': url}] if url else [] }}"
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
   check_time: >-
@@ -532,6 +546,7 @@ actions:
         sequence:
           - variables:
               anlass: vorschau
+              knoepfe: "{{ [{'action': 'AKKU_VOLL_AUSSETZEN_' ~ (pruef_ts | int), 'title': 'Not tonight'}] + knoepfe }}"
               title: Battery – full charge at {{ pruef_ts | timestamp_custom('%H:%M') }}
               message: >-
                 The battery has not been full for {{ ((pruef_ts - last_ts) / 86400) | round(0) | int }} days. At {{

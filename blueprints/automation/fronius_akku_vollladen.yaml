@@ -258,12 +258,22 @@ blueprint:
               max: 12
               step: 0.5
               unit_of_measurement: h
+        dashboard_url:
+          name: Link in der Meldung (optional)
+          description: >-
+            Pfad der Seite mit der Akku-Steuerungs-Karte, z. B. /lovelace/steuerung. Steht als {{ url }} zur Verfügung
+            und öffnet dort den Vollladen.
+          default: ""
+          selector:
+            text:
         notify_actions:
           name: Meldung
           description: >-
-            Läuft bei Vorankündigung, Erinnerung, Start, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }} und
-            {{ anlass }} („vorschau“, „erinnerung“, „start“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der
-            Seitenleiste.
+            Läuft bei Vorankündigung, Erinnerung, Start, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }}, {{ url }},
+            {{ knoepfe }} und {{ anlass }} („vorschau“, „erinnerung“, „start“, „ende“, „fehler“). Ohne Änderung erscheint eine
+            Meldung in der Seitenleiste.
+            Für eine Push-Meldung mit Knöpfen: in den Daten der Meldung actions: "{{ knoepfe }}" und url: "{{ url }}"
+            eintragen und die Automation „Akku – Knöpfe in Meldungen“ (akku_knoepfe.yaml) anlegen.
           default:
             - action: persistent_notification.create
               data:
@@ -306,6 +316,12 @@ variables:
   retry_days_in: !input retry_days
   skip_entity: !input skip_entity
   announce_hours: !input announce_hours
+  dashboard_url: !input dashboard_url
+  url: >-
+    {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=full') if dashboard_url else '' }}
+  # Knöpfe für Push-Meldungen (Companion-App): öffnen die Seite; die Vorankündigung bekommt dazu „Heute nicht“
+  knoepfe: >-
+    {{ [{'action': 'URI', 'title': 'In der Steuerung ansehen', 'uri': url}] if url else [] }}
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
   check_time: >-
@@ -544,6 +560,9 @@ actions:
         sequence:
           - variables:
               anlass: vorschau
+              # „Heute nicht“ trägt die Prüfzeit: Die Automation „Akku – Knöpfe in Meldungen“ setzt genau diese aus
+              knoepfe: >-
+                {{ [{'action': 'AKKU_VOLL_AUSSETZEN_' ~ (pruef_ts | int), 'title': 'Heute nicht'}] + knoepfe }}
               title: "Akku – Vollladen um {{ pruef_ts | timestamp_custom('%H:%M') }}"
               message: >-
                 Der Akku war seit {{ ((pruef_ts - last_ts) / 86400) | round(0) | int }} Tagen nicht voll. Um

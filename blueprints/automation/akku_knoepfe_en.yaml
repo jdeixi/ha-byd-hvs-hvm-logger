@@ -1,0 +1,109 @@
+# English version of akku_knoepfe.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Battery – buttons in notifications
+  description: >-
+    Carries out the buttons in the push notifications of the Home Assistant app: “Not tonight” in the advance notice
+    of the full charge skips exactly this check time, “Stop now” in the notifications of charge & hold switches charge
+    & hold off (the reserve goes back as with the button in the card).
+
+
+    Fixed rules: from the lock screen you can only stop or skip, never start anything. The buttons only work for the
+    persons entered below – without an entry for nobody. “Stop now” is valid for at most 12 hours after the
+    notification, “Not tonight” only until the announced check time.
+
+
+    The buttons appear if under “Notification” of the full charge guard and of charge & hold an app notification with
+    actions: "{{ knoepfe }}" is entered, e.g.: action: notify.mobile_app_my_phone, data: {title: "{{ title }}",
+    message: "{{ message }}", data: {actions: "{{ knoepfe }}", url: "{{ url }}"}}.
+
+
+    Needs: the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    people:
+      name: Who may use the buttons
+      description: Persons with a Home Assistant user. Without an entry no button works.
+      default: []
+      selector:
+        entity:
+          domain: person
+          multiple: true
+    hold_entity:
+      name: Switch “charge & hold”
+      default: input_boolean.akku_laden_halten
+      selector:
+        entity:
+          domain: input_boolean
+    skip_entity:
+      name: Full charge skipped until
+      default: input_datetime.akku_vollladen_aussetzen
+      selector:
+        entity:
+          domain: input_datetime
+
+mode: queued
+max: 5
+trace:
+  stored_traces: 20
+
+triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+
+variables:
+  people: !input people
+  hold_entity: !input hold_entity
+  skip_entity: !input skip_entity
+  aktion: "{{ trigger.event.data.get('action', '') | string }}"
+  art: >-
+    {{ 'voll' if aktion is match('^AKKU_VOLL_AUSSETZEN_[0-9]+$') else 'halten' if aktion is match('^AKKU_HALTEN_BEENDEN_[0-9]+$') else '' }}
+  knopf_ts: "{{ aktion.split('_')[-1] | int(0) if art else 0 }}"
+  benutzer: >-
+    {%- set ns = namespace(u=[]) -%}{%- for p in people -%}{%- set u = state_attr(p, 'user_id') -%}{%- if u -%}{%- set ns.u = ns.u + [u] -%}{%- endif -%}{%- endfor -%}
+    {{ ns.u }}
+  erlaubt: "{{ trigger.event.context.user_id is not none and trigger.event.context.user_id in benutzer }}"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ art != '' and erlaubt and (
+           (art == 'voll' and now().timestamp() < knopf_ts <= now().timestamp() + 12 * 3600)
+           or (art == 'halten' and knopf_ts - 60 <= now().timestamp() <= knopf_ts + 12 * 3600 and is_state(hold_entity, 'on'))) }}
+
+actions:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ art == 'voll' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ state_attr(skip_entity, 'timestamp') | float(0) < knopf_ts + 60 }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input skip_entity
+                data:
+                  timestamp: "{{ knopf_ts + 60 }}"
+          - action: logbook.log
+            data:
+              name: Battery buttons
+              entity_id: !input skip_entity
+              message: >-
+                Full charge at {{ knopf_ts | timestamp_custom('%H:%M') }} skipped (button “Not tonight” in the
+                notification)
+      - conditions:
+          - condition: template
+            value_template: "{{ art == 'halten' }}"
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input hold_entity
+          - action: logbook.log
+            data:
+              name: Battery buttons
+              entity_id: !input hold_entity
+              message: switched off (button “Stop now” in the notification)
