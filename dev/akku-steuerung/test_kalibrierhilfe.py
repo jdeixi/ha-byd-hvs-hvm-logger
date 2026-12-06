@@ -136,6 +136,7 @@ class Sim:
         if hold_da:
             self.st[HOLD], self.changed[HOLD] = hold, alt
         self.zuletzt = self.soc_fertig = None
+        self.laeufe = self.gesperrt = 0
         self.ereignisse = {self.um(t): f for t, f in ereignisse}
         self.stoer_bis = self.entlaedt_ab = alt
         self.queue, self.cur = [], None
@@ -200,7 +201,29 @@ class Sim:
         ctx = {**self.g(), "trigger": trig}
         for k, v in self.blue["variables"].items():  # wie HA: der Reihe nach, spätere sehen die früheren
             ctx[k] = self.render(v, ctx)
+        # Bedingungen der Automation (1.26.0: Takt nur, wenn es etwas zu tun gibt). Ein gesperrter Lauf wird
+        # trotzdem einmal ohne Wirkung durchgespielt: Hätte er etwas geändert, ist das ein Fehler.
+        if not all(self.render(c["value_template"], ctx) is True for c in self.blue.get("conditions") or []):
+            self.gesperrt += 1
+            self.leerlauf(ctx)
+            return
+        self.laeufe += 1
         yield from self.seq(self.blue["actions"], ctx)
+
+    def leerlauf(self, ctx):
+        import copy
+        cur, self.cur = self.cur, None
+        vorher = copy.deepcopy({k: v for k, v in self.__dict__.items() if k != "cur"})
+        try:
+            for _ in self.seq(self.blue["actions"], dict(ctx)):
+                pass
+            geaendert = [k for k in ("st", "log", "notes", "merker", "zuletzt", "reserve") if getattr(self, k) != vorher[k]]
+        except Exception as e:
+            geaendert = [f"{type(e).__name__}: {e}"]
+        self.__dict__.update(vorher)
+        self.cur = cur
+        if geaendert:
+            self.fehler.append((self.now, f"Bedingung hat einen Lauf mit Wirkung gesperrt ({', '.join(geaendert)})"))
 
     def seq(self, seq, ctx):
         for s in seq:
@@ -285,9 +308,10 @@ def frei(s):
 
 def pruefe(name, sim, ende, check):
     s = sim.bis(ende)
-    ok = bool(check(s))
+    ok = bool(check(s)) and not any("Bedingung hat" in m for _, m in s.fehler)
     print(f"{'ok ' if ok else 'FEHLER'} {name}: begrenzt {s.erste('on')}, gelöst {s.erste('off')}, "
-          f"vollständig {f'{s.zuletzt:%H:%M}' if s.zuletzt else '–'}, Ladestand {s.soc:.0f} %, hängende Modbus-Befehle {len(s.hing)}")
+          f"vollständig {f'{s.zuletzt:%H:%M}' if s.zuletzt else '–'}, Ladestand {s.soc:.0f} %, hängende Modbus-Befehle {len(s.hing)}, "
+          f"Läufe {s.laeufe} (gesperrt {s.gesperrt})")
     if not ok or "-v" in sys.argv:
         for t, m in s.log:
             print(f"     {t:%H:%M:%S} {m}")

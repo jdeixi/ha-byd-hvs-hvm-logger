@@ -233,6 +233,8 @@ blueprint:
 
 mode: queued
 max: 5
+trace:
+  stored_traces: 20
 
 trigger_variables:
   backup_entities: !input backup_entities

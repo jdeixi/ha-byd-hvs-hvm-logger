@@ -160,6 +160,9 @@ blueprint:
             action: {}
 
 mode: single
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
 
 triggers:
   - trigger: time

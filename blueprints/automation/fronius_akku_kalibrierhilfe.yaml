@@ -247,6 +247,9 @@ blueprint:
 mode: queued
 max: 10
 max_exceeded: silent
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
 
 variables:
   soc_entity: !input soc_entity
@@ -298,6 +301,17 @@ triggers:
   - trigger: homeassistant
     event: start
     id: start
+
+# Takt nur, wenn es etwas zu tun gibt – sonst schreibt Home Assistant jede Minute „ausgelöst“ ins Logbuch (1.26.0).
+# Durch: Einstellung, Start, laufender Eingriff, „Aktiv“ im Zeitfenster, „Nur beobachten“ zur vollen Stunde im Zeitfenster.
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set n = now().strftime('%H:%M:%S') -%}
+      {%- set fenster = (start_time <= n < end_time) if start_time <= end_time else (n >= start_time or n < end_time) -%}
+      {%- set stufe = states(cal_mode_entity) -%}
+      {{ trigger.id != 'takt' or is_state(cal_active_entity, 'on')
+         or (fenster and (stufe == 'Aktiv' or (stufe == 'Nur beobachten' and now().minute == 0))) }}
 
 actions:
   - variables:

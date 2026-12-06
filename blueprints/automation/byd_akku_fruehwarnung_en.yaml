@@ -164,6 +164,8 @@ blueprint:
             action: {}
 
 mode: single
+trace:
+  stored_traces: 20
 
 triggers:
   - trigger: time

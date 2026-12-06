@@ -131,6 +131,9 @@ blueprint:
 mode: queued
 max: 5
 max_exceeded: silent
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
 
 variables:
   import_entity: !input import_entity
@@ -152,7 +155,19 @@ triggers:
     minutes: "/1"
     id: takt
 
-conditions: []
+# Takt nur, wenn es etwas zu tun gibt – sonst schreibt Home Assistant jede Minute „ausgelöst“ ins Logbuch (1.26.0).
+# Durch: die ersten 3 Minuten jeder Viertelstunde (Monatsspitze zählen), Netzladen läuft, eine Begrenzung ist noch
+# zurückzunehmen oder der Merker stammt aus einer älteren Viertelstunde (nach einem Ausfall).
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set t = states(memo_entity) -%}
+      {%- set m = (t | from_json) if t.startswith('{') else {} -%}
+      {%- set m = m if m is mapping else {} -%}
+      {%- set q = now().timestamp() | int // 900 * 900 -%}
+      {{ now().timestamp() | int - q < 180 or (m.get('g', 0) | int(0)) != 0
+         or (m.get('t', 0) | int(0) > 0 and m.get('t', 0) | int(0) < q)
+         or (is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, option_charge)) }}
 
 actions:
   - variables:

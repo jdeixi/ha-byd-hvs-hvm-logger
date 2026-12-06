@@ -143,6 +143,9 @@ blueprint:
 mode: queued
 max: 10
 max_exceeded: silent
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
 
 variables:
   reserve_entity: !input reserve_entity
@@ -169,7 +172,14 @@ triggers:
     minutes: "/1"
     id: takt
 
-conditions: []
+# Takt nur, wenn es etwas zu tun gibt – sonst schreibt Home Assistant jede Minute „ausgelöst“ ins Logbuch (1.26.0).
+# Durch: Stufe nicht „Aus“ (oder noch nicht lesbar) oder der Zeitplan hat Laden & Halten gestartet und muss es beenden.
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set t = states(memo_entity) -%}
+      {%- set m = (t | from_json) if t.startswith('{') else {} -%}
+      {{ states(stage_entity) != 'Aus' or (m is mapping and m.get('s', '') == 'an') }}
 
 actions:
   - variables:

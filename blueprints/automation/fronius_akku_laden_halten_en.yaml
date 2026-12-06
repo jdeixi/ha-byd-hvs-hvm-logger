@@ -182,6 +182,8 @@ blueprint:
 
 mode: queued
 max: 10
+trace:
+  stored_traces: 20
 
 trigger_variables:
   hold_entity: !input hold_entity

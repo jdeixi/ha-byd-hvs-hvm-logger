@@ -213,6 +213,8 @@ blueprint:
 
 mode: queued
 max: 3
+trace:
+  stored_traces: 20
 
 variables:
   soc_entity: !input soc_entity

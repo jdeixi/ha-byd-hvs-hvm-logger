@@ -145,6 +145,8 @@ blueprint:
 
 mode: queued
 max: 10
+trace:
+  stored_traces: 20
 
 trigger_variables:
   t_marker: !input marker_entity

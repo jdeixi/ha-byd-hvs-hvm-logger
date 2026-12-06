@@ -152,6 +152,8 @@ blueprint:
 
 mode: single
 max_exceeded: silent
+trace:
+  stored_traces: 20
 
 variables:
   cooldown_hours: !input cooldown_hours

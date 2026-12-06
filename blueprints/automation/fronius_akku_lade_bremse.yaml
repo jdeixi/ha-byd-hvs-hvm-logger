@@ -175,6 +175,9 @@ blueprint:
 
 mode: single
 max_exceeded: silent
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
 
 variables:
   cell_max_entity: !input cell_max_entity

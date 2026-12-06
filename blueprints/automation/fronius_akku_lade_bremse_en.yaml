@@ -179,6 +179,8 @@ blueprint:
 
 mode: single
 max_exceeded: silent
+trace:
+  stored_traces: 20
 
 variables:
   cell_max_entity: !input cell_max_entity

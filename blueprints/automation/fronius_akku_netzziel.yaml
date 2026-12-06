@@ -158,6 +158,9 @@ blueprint:
 
 mode: single
 max_exceeded: silent
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
 
 variables:
   optimisation_entity: !input optimisation_entity
@@ -186,6 +189,16 @@ conditions:
       {{ states(optimisation_entity) in ['auto', 'manual'] and states(memo_entity) != 'unavailable'
          and states(peak_stage_entity) in ['Aus', 'Nur beobachten', 'Aktiv']
          and states(feed_stage_entity) in ['Aus', 'Nur beobachten', 'Aktiv'] }}
+  # Takt nur, wenn es etwas zu tun gibt – sonst schreibt Home Assistant jede Minute „ausgelöst“ ins Logbuch (1.26.0).
+  # Beide Stufen „Aus“ und nichts mehr zurückzustellen: nichts zu tun.
+  - condition: template
+    value_template: >-
+      {%- set t = states(memo_entity) -%}
+      {%- set m = (t | from_json) if t.startswith('{') else {} -%}
+      {%- set m = m if m is mapping else {} -%}
+      {{ states(peak_stage_entity) != 'Aus' or states(feed_stage_entity) != 'Aus' or m | count < 7
+         or (m.get('w', 0) | int(0)) != 0 or (m.get('p', 0) | int(0)) != 0 or (m.get('k', 0) | int(0)) != 0
+         or (m.get('r', 0) | int(0)) != 0 }}
 
 actions:
   - variables:

@@ -206,6 +206,9 @@ blueprint:
 
 mode: queued
 max: 3
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
 
 variables:
   soc_entity: !input soc_entity

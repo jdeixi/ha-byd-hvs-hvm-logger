@@ -136,6 +136,8 @@ blueprint:
 mode: queued
 max: 5
 max_exceeded: silent
+trace:
+  stored_traces: 20
 
 variables:
   import_entity: !input import_entity
@@ -157,7 +159,16 @@ triggers:
     minutes: "/1"
     id: takt
 
-conditions: []
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set t = states(memo_entity) -%}
+      {%- set m = (t | from_json) if t.startswith('{') else {} -%}
+      {%- set m = m if m is mapping else {} -%}
+      {%- set q = now().timestamp() | int // 900 * 900 -%}
+      {{ now().timestamp() | int - q < 180 or (m.get('g', 0) | int(0)) != 0
+         or (m.get('t', 0) | int(0) > 0 and m.get('t', 0) | int(0) < q)
+         or (is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, option_charge)) }}
 
 actions:
   - variables:

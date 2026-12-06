@@ -182,6 +182,9 @@ blueprint:
 
 mode: queued
 max: 10
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
 
 trigger_variables:
   hold_entity: !input hold_entity

@@ -250,6 +250,8 @@ blueprint:
 mode: queued
 max: 10
 max_exceeded: silent
+trace:
+  stored_traces: 20
 
 variables:
   soc_entity: !input soc_entity
@@ -300,6 +302,15 @@ triggers:
   - trigger: homeassistant
     event: start
     id: start
+
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set n = now().strftime('%H:%M:%S') -%}
+      {%- set fenster = (start_time <= n < end_time) if start_time <= end_time else (n >= start_time or n < end_time) -%}
+      {%- set stufe = states(cal_mode_entity) -%}
+      {{ trigger.id != 'takt' or is_state(cal_active_entity, 'on')
+         or (fenster and (stufe == 'Aktiv' or (stufe == 'Nur beobachten' and now().minute == 0))) }}
 
 actions:
   - variables:

@@ -250,6 +250,8 @@ blueprint:
 
 mode: queued
 max: 10
+trace:
+  stored_traces: 20
 
 variables:
   stage_entity: !input stage_entity

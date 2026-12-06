@@ -37,6 +37,7 @@ env.from_string = functools.lru_cache(None)(env.from_string)
 class S(Sim):
     def __init__(self, t0, plan, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), **kw):
         self.log, self.q2, self.cur2, self.aus, self.prev, self.spur = [], [], None, aus, None, {}
+        self.zahl = self.gesperrt = 0
         super().__init__(t0, **kw)
         for e, v in {STUFE: stufe, PLAN: plan, MEMO: "", FULL: full, FDAYS: "14.0"}.items():
             self.set(e, v, None, init=True)
@@ -82,7 +83,14 @@ class S(Sim):
             ctx = self.g({"trigger": {"id": "takt"}})
             for k, v in BLUE2["variables"].items():  # wie HA: der Reihe nach, spätere sehen die früheren
                 ctx[k] = self.render(v, ctx)
-            self.q2.append(ctx)
+            # Bedingungen der Automation (1.26.0: Takt nur, wenn es etwas zu tun gibt); gesperrte Läufe ohne Wirkung
+            # durchspielen – hätten sie etwas geändert, ist das ein Fehler
+            if all(self.cond(c, ctx) for c in BLUE2.get("conditions") or []):
+                self.q2.append(ctx)
+                self.zahl += 1
+            else:
+                self.gesperrt += 1
+                self.leerlauf(ctx)
         while self.cur2 is not None or self.q2:
             if self.cur2 is None:
                 self.cur2 = self.seq2(BLUE2["actions"], self.q2.pop(0))
@@ -94,6 +102,29 @@ class S(Sim):
             except Exception as e:
                 self.errors.append((self.now, f"Zeitplan: {type(e).__name__}: {e}"))
                 self.cur2 = None
+
+    def leerlauf(self, ctx):
+        import copy, types
+        weg = {k: v for k, v in self.__dict__.items() if isinstance(v, types.GeneratorType)}
+        for k in weg:
+            setattr(self, k, None)
+        vorher = copy.deepcopy(self.__dict__)
+        try:
+            n = 0
+            for _ in self.seq2(BLUE2["actions"], dict(ctx)):
+                n += 1
+                if n > 50:
+                    raise AssertionError("wartet")
+            geaendert = []
+        except Stop:
+            geaendert = []
+        except Exception as e:
+            geaendert = [f"{type(e).__name__}: {e}"]
+        geaendert += [k for k in ("st", "log") if getattr(self, k) != vorher[k]]
+        self.__dict__.update(vorher)
+        self.__dict__.update(weg)
+        if geaendert:
+            self.errors.append((self.now, f"Bedingung hat einen Lauf mit Wirkung gesperrt ({', '.join(geaendert)})"))
 
     def seq2(self, seq, ctx):  # wie seq(), dazu einzelne Bedingungen als Schritt
         for step in seq:
@@ -131,6 +162,8 @@ def lauf(name, check, plan=NACHT, stunden=7, t0=T0, merken=(), **kw):
     ok = bool(check(s)) and not s.errors
     R.append(ok)
     print(f"{'ok ' if ok else 'FEHLER'} {name}: " + (" | ".join(f"{t:%H:%M} {m}" for t, m in s.log) or "kein Eintrag"))
+    if os.environ.get("ZAEHL"):
+        print(f"   Läufe {s.zahl}, gesperrt {s.gesperrt}")
     if not ok or "-v" in sys.argv:
         print("   Spur:", s.spur, "Merker:", s.st[MEMO], "Abbrüche:", s.errors[:2])
         print("   Ende:", {k: s.st[k] for k in (HOLD, MODUS, STM, RES, VORHER, ZIEL)}, f"SOC {s.soc:.1f}, Spitze {s.peak:.1f}")

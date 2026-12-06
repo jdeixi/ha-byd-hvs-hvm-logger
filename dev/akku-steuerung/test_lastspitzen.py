@@ -59,6 +59,7 @@ class Welt:
                    "input_text.ein_werte": "", "input_text.nz": "unknown", "input_boolean.halten": "off", **st}
         self.log, self.fehler, self.notiz, self.schreib, self.spur = [], [], [], [], []
         self.laeufe = {}
+        self.zahl, self.gesperrt = {}, {}
         self.ablesen()
 
     # ---- Vorlagen ----
@@ -175,6 +176,12 @@ class Welt:
                 ctx.update({k: self.r(v, ctx) for k, v in b["variables"].items()})
                 if all(self.r(c["value_template"], ctx) is True for c in b["conditions"]):
                     self.laeufe[name] = self.seq(b["actions"], ctx)
+                    self.zahl[name] = self.zahl.get(name, 0) + 1
+                elif all(self.r(c["value_template"], ctx) is True for c in b["conditions"][:-1]):
+                    # nur die letzte Bedingung (1.26.0: Takt nur, wenn es etwas zu tun gibt) sperrt: ohne Wirkung
+                    # durchspielen – hätte der Lauf etwas geändert, ist das ein Fehler
+                    self.gesperrt[name] = self.gesperrt.get(name, 0) + 1
+                    self.leerlauf(name, b, ctx)
         for name in list(self.laeufe):
             try:
                 next(self.laeufe[name])
@@ -183,6 +190,27 @@ class Welt:
             except Exception as e:
                 self.fehler.append((self.now, name, f"{type(e).__name__}: {e}"))
                 del self.laeufe[name]
+
+    def leerlauf(self, name, b, ctx):
+        import copy
+        laeufe, self.laeufe = self.laeufe, {}
+        vorher = copy.deepcopy(self.__dict__)
+        try:
+            n = 0
+            for _ in self.seq(b["actions"], dict(ctx)):
+                n += 1
+                if n > 50:
+                    raise AssertionError("wartet")
+            geaendert = []
+        except Stop:
+            geaendert = []
+        except Exception as e:
+            geaendert = [f"{type(e).__name__}: {e}"]
+        geaendert += [k for k in ("st", "log", "notiz", "schreib", "ziel") if getattr(self, k) != vorher[k]]
+        self.__dict__.update(vorher)
+        self.laeufe = laeufe
+        if geaendert:
+            self.fehler.append((self.now, name, f"Bedingung hat einen Lauf mit Wirkung gesperrt ({', '.join(geaendert)})"))
 
     def viertel(self, ab=None):
         q = {}
@@ -210,6 +238,8 @@ def lauf(name, check, stunden=4, t0=T0, **kw):
     ok = bool(check(w)) and not w.fehler
     R.append(ok)
     print(f"{'ok ' if ok else 'FEHLER'} {name}: " + (" | ".join(f"{t:%H:%M} {m}" for t, m in w.log[:8]) or "kein Eintrag"))
+    if os.environ.get("ZAEHL"):
+        print("   Läufe:", w.zahl, "gesperrt:", w.gesperrt)
     if not ok or "-v" in sys.argv:
         print("   Monate:", w.st["input_text.ls_monate"], "| Merker:", w.st["input_text.ls_merker"], w.st["input_text.nz"])
         print("   geschrieben:", [(f"{t:%H:%M:%S}", z.split(".")[1], v) for t, z, v in w.schreib[:14]], f"SOC {w.soc:.1f}", w.st["select.sco"])

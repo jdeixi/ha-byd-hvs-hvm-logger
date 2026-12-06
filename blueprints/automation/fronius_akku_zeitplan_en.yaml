@@ -146,6 +146,8 @@ blueprint:
 mode: queued
 max: 10
 max_exceeded: silent
+trace:
+  stored_traces: 20
 
 variables:
   reserve_entity: !input reserve_entity
@@ -171,7 +173,12 @@ triggers:
     minutes: "/1"
     id: takt
 
-conditions: []
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set t = states(memo_entity) -%}
+      {%- set m = (t | from_json) if t.startswith('{') else {} -%}
+      {{ states(stage_entity) != 'Aus' or (m is mapping and m.get('s', '') == 'an') }}
 
 actions:
   - variables:
