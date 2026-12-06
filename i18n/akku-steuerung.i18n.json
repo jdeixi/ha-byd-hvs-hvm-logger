@@ -146,7 +146,7 @@
   "auto.close": "Schließen",
   "chip.on": "an",
   "chip.off": "aus",
-  "rev.title": "Rückblick",
+  "rev.title": "Prüfstand",
   "rev.sub": {
    "one": "letzter Tag · aus dem Logbuch",
    "other": "letzte {n} Tage · aus dem Logbuch"
@@ -293,9 +293,9 @@
   "now.by": "Gesteuert von „{name}“.",
   "own.charge": "Laden höchstens",
   "own.discharge": "Entladen höchstens",
-  "own.floor": "Entladen bis",
-  "own.grid": "Laden aus dem Netz höchstens",
-  "own.meter": "Am Netzanschluss",
+  "own.floor": "Notstromreserve",
+  "own.grid": "Netz-Ladeleistung",
+  "own.meter": "Ziel am Zähler",
   "own.in": "{p} Einspeisung",
   "own.out": "{p} Bezug",
   "hint.peaks": "an, aber „Netzladen begrenzen“ und „Spitzen kappen“ sind beide aus",
@@ -346,7 +346,80 @@
   "fine.cal.f": "Durchgang fertig unter (tiefste Zelle)",
   "fine.cal.f_hint": "HVS 3,14 V, HVM 3,17 V.",
   "fine.cal.t": "Pause nach vollständigem Durchgang",
-  "fine.feed_in.v": "Mindest-Vorhersage für morgen"
+  "fine.feed_in.v": "Mindest-Vorhersage für morgen",
+  "d.rev": "Was die Automatiken in den letzten Tagen getan haben oder mit „Aktiv“ getan hätten. Tippe auf eine Zeile, um die Funktion zu öffnen.",
+  "chk.off_w": "aus",
+  "chk.off": "Steht auf „Aus“ und schreibt nichts mit. Mit „Beobachten“ siehst du, was sie täte, ohne dass sie eingreift.",
+  "chk.bad_w": "prüfen",
+  "chk.bad": {
+   "one": "Warnung an {n} Tag. Die Meldungen unten zeigen, was nicht geklappt hat.",
+   "other": "Warnungen an {n} Tagen. Die Meldungen unten zeigen, was nicht geklappt hat."
+  },
+  "chk.acts_w": "greift ein",
+  "chk.acts": {
+   "one": "Hat an {n} Tag eingegriffen. Die Punkte in der Kurve zeigen, wann.",
+   "other": "Hat an {n} Tagen eingegriffen. Die Punkte in der Kurve zeigen, wann."
+  },
+  "chk.ready_w": "bereit",
+  "chk.ready": "Ist aktiv. Im Zeitraum war kein Eingriff nötig.",
+  "chk.decide_w": "entscheiden",
+  "chk.decide": {
+   "one": "Hätte an {n} Tag eingegriffen. Die Kurve zeigt, wann. Ob „Aktiv“ oder „Aus“, entscheidest du.",
+   "other": "Hätte an {n} Tagen eingegriffen. Die Kurve zeigt, wann. Ob „Aktiv“ oder „Aus“, entscheidest du."
+  },
+  "chk.collect_w": "sammelt noch",
+  "chk.collect": {
+   "one": "Hätte an {n} Tag eingegriffen, beobachtet aber erst seit {since}. Ein paar Tage mehr zeigen, ob das öfter vorkommt.",
+   "other": "Hätte an {n} Tagen eingegriffen, beobachtet aber erst seit {since}. Ein paar Tage mehr zeigen, ob das öfter vorkommt."
+  },
+  "chk.wait_w": "wartet",
+  "chk.wait": "Beobachtet. Bisher gab es keinen passenden Fall.",
+  "chk.c_e": "Warnung",
+  "chk.c_g": "eingegriffen",
+  "chk.c_w": "hätte eingegriffen",
+  "chk.c_o": "aus",
+  "chk.c_n": "keine Daten",
+  "chk.c_none": "nichts",
+  "chk.k_w": "hätte (Beobachten)",
+  "chk.k_g": "eingegriffen",
+  "chk.k_e": "Warnung",
+  "chk.k_o": "aus",
+  "chk.sum_on": {
+   "one": "{n} aktiv",
+   "other": "{n} aktiv"
+  },
+  "chk.sum_obs": {
+   "one": "{n} beobachtet",
+   "other": "{n} beobachten"
+  },
+  "chk.sum_off": {
+   "one": "{n} aus",
+   "other": "{n} aus"
+  },
+  "chk.sum_dec": {
+   "one": "{n} zum Entscheiden",
+   "other": "{n} zum Entscheiden"
+  },
+  "chk.sum_bad": {
+   "one": "{n} prüfen",
+   "other": "{n} prüfen"
+  },
+  "chk.graph": "Ladestand und Reserve der letzten 7 Tage mit den Einträgen der Automatik",
+  "chk.loading": "Verlauf wird geladen …",
+  "chk.nohist": "Kein Verlauf des Ladestands gefunden.",
+  "chk.l_soc": "Ladestand",
+  "chk.l_res": "Notstromreserve",
+  "chk.l_would": "Reserve mit „Aktiv“",
+  "own.mode": "Steuermodus",
+  "own.free": "Wechselrichter selbst",
+  "own.base": "Grundwert",
+  "own.hand": "von Hand",
+  "own.idle": "lädt nicht aus dem Netz",
+  "own.ext": "von außen, nicht die Karte",
+  "own.ext_v": "umgestellt",
+  "own.lock": "Ladesperre",
+  "own.lock_v": "Laden gesperrt",
+  "own.backup_v": "Notstrom"
  },
  "en": {
   "title": "Battery control",
@@ -495,7 +568,7 @@
   "auto.close": "Close",
   "chip.on": "on",
   "chip.off": "off",
-  "rev.title": "Recap",
+  "rev.title": "Check-up",
   "rev.sub": {
    "one": "last day · from the logbook",
    "other": "last {n} days · from the logbook"
@@ -642,9 +715,9 @@
   "now.by": "Controlled by “{name}”.",
   "own.charge": "Charging at most",
   "own.discharge": "Discharging at most",
-  "own.floor": "Discharging down to",
-  "own.grid": "Grid charging at most",
-  "own.meter": "At the grid connection",
+  "own.floor": "Backup reserve",
+  "own.grid": "Grid charging power",
+  "own.meter": "Grid target",
   "own.in": "{p} feed-in",
   "own.out": "{p} draw",
   "hint.peaks": "on, but “Limit grid charging” and “Cap peaks” are both off",
@@ -695,7 +768,80 @@
   "fine.cal.f": "Pass done below (lowest cell)",
   "fine.cal.f_hint": "HVS 3.14 V, HVM 3.17 V.",
   "fine.cal.t": "Pause after a complete pass",
-  "fine.feed_in.v": "Minimum forecast for tomorrow"
+  "fine.feed_in.v": "Minimum forecast for tomorrow",
+  "d.rev": "What the automations did in the last few days, or would have done on “Active”. Tap a row to open the function.",
+  "chk.off_w": "off",
+  "chk.off": "Set to “Off” and records nothing. On “Observe” you see what it would do, without it stepping in.",
+  "chk.bad_w": "check",
+  "chk.bad": {
+   "one": "Warning on {n} day. The messages below show what did not work.",
+   "other": "Warnings on {n} days. The messages below show what did not work."
+  },
+  "chk.acts_w": "acting",
+  "chk.acts": {
+   "one": "Stepped in on {n} day. The dots on the curve show when.",
+   "other": "Stepped in on {n} days. The dots on the curve show when."
+  },
+  "chk.ready_w": "ready",
+  "chk.ready": "Active. No action was needed in this period.",
+  "chk.decide_w": "decide",
+  "chk.decide": {
+   "one": "Would have stepped in on {n} day. The curve shows when. Whether “Active” or “Off” is up to you.",
+   "other": "Would have stepped in on {n} days. The curve shows when. Whether “Active” or “Off” is up to you."
+  },
+  "chk.collect_w": "collecting",
+  "chk.collect": {
+   "one": "Would have stepped in on {n} day, but has only been observing since {since}. A few more days show whether it happens more often.",
+   "other": "Would have stepped in on {n} days, but has only been observing since {since}. A few more days show whether it happens more often."
+  },
+  "chk.wait_w": "waiting",
+  "chk.wait": "Observing. No matching case so far.",
+  "chk.c_e": "warning",
+  "chk.c_g": "stepped in",
+  "chk.c_w": "would have stepped in",
+  "chk.c_o": "off",
+  "chk.c_n": "no data",
+  "chk.c_none": "nothing",
+  "chk.k_w": "would have (Observe)",
+  "chk.k_g": "stepped in",
+  "chk.k_e": "warning",
+  "chk.k_o": "off",
+  "chk.sum_on": {
+   "one": "{n} active",
+   "other": "{n} active"
+  },
+  "chk.sum_obs": {
+   "one": "{n} observing",
+   "other": "{n} observing"
+  },
+  "chk.sum_off": {
+   "one": "{n} off",
+   "other": "{n} off"
+  },
+  "chk.sum_dec": {
+   "one": "{n} to decide",
+   "other": "{n} to decide"
+  },
+  "chk.sum_bad": {
+   "one": "{n} to check",
+   "other": "{n} to check"
+  },
+  "chk.graph": "State of charge and reserve over the last 7 days with the automation's entries",
+  "chk.loading": "Loading history …",
+  "chk.nohist": "No state of charge history found.",
+  "chk.l_soc": "State of charge",
+  "chk.l_res": "Backup reserve",
+  "chk.l_would": "Reserve on “Active”",
+  "own.mode": "Control mode",
+  "own.free": "Inverter itself",
+  "own.base": "Base value",
+  "own.hand": "by hand",
+  "own.idle": "not charging from the grid",
+  "own.ext": "from outside, not this card",
+  "own.ext_v": "changed",
+  "own.lock": "Charge lock",
+  "own.lock_v": "Charging blocked",
+  "own.backup_v": "Backup power"
  },
  "it": {
   "title": "Controllo batteria",
