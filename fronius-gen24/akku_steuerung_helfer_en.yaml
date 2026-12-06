@@ -284,6 +284,11 @@ input_text:
     icon: mdi:note-text-outline
     max: 100
 
+  # Weekly report: counters of the current week (JSON, written by the automation akku_wochenbericht_en.yaml); empty = new
+  akku_wochenbericht_merker:
+    name: Battery weekly report memory
+    icon: mdi:note-text-outline
+    max: 255
   # Discharge brake: remembered backup reserve {"v": before, "g": set}; empty = nothing to restore
   akku_entlade_bremse_merker:
     name: Battery discharge brake memory

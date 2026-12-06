@@ -1,0 +1,298 @@
+blueprint:
+  name: "Akku – Wochenbericht"
+  description: >-
+    Schickt einmal pro Woche eine Meldung, was bei Akku und Steuerung passiert ist – nur, wenn etwas passiert ist: an wie
+    vielen Tagen eine Automatik eingegriffen hat (oder auf „Nur beobachten“ eingegriffen hätte), Warnungen, wie oft das
+    BMS selbst kalibriert hat, wie oft der Wechselrichter den leeren Akku aus dem Netz nachgeladen hat und was aus dem
+    Netz geladen wurde – mit einem Preis-Sensor auch etwa, was es gekostet hat.
+
+
+    Gezählt wird laufend: die Einträge der Automatiken im Logbuch (dieselben, die der Prüfstand der
+    Akku-Steuerungs-Karte zeigt), Änderungen des Sensors „letzte Kalibrierung“ und jeder Anstieg des Ladestands, solange
+    der Akku-Modus „Laden aus Netz“ ist (Netzladen) oder die Sonne nicht scheint (Nachladen durch den Wechselrichter).
+    Die Mengen sind aus dem Ladestand geschätzt (Prozentpunkte × Nennkapazität, ohne Ladeverluste). Lädt „Laden aus
+    Netz“ tagsüber, zählt auch der Anteil der Sonne mit.
+
+
+    Die Zählerstände der laufenden Woche stehen im Helfer „Akku Wochenbericht Merker“. Gezählt wird ab dem Anlegen der
+    Automation; der erste Bericht kann also weniger als eine Woche umfassen.
+
+
+    Braucht: den Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: akku-zellen-card
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        memo_entity:
+          name: Merker „Wochenbericht“ (Text, 255 Zeichen)
+          description: Wird von dieser Automation geschrieben (die Zählerstände der laufenden Woche).
+          default: input_text.akku_wochenbericht_merker
+          selector:
+            entity:
+              domain: input_text
+        stage_entities:
+          name: Stufen der Automatiken
+          description: >-
+            Gezählt werden die Logbuch-Einträge zu diesen Stufen. Standard: alle Stufen des Pakets – fehlende stören
+            nicht. Die Namen in der Meldung kommen von den Helfern.
+          default:
+            - input_select.akku_lade_bremse
+            - input_select.akku_kalibrierhilfe
+            - input_select.akku_entlade_bremse
+            - input_select.akku_netzladen_sanft
+            - input_select.akku_vollladen
+            - input_select.akku_reserve_nachfuhren
+            - input_select.akku_zeitplan
+            - input_select.akku_lastspitzen
+            - input_select.akku_einspeisen
+          selector:
+            entity:
+              domain: input_select
+              multiple: true
+        mode_entity:
+          name: Akku-Modus der Akku-Steuerung
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: Ladestand des BMS (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        calibration_entity:
+          name: Letzte Kalibrierung des BMS (optional)
+          description: Sensor der Integration „BYD HVS/HVM Logger“; jede Änderung zählt als eine Kalibrierung.
+          default: sensor.byd_hvs_hvm_logger_bms_letzte_kalibrierung
+          selector:
+            entity:
+              domain: sensor
+        pv_entities:
+          name: PV-Leistung (W, optional)
+          description: >-
+            Unter 50 W gilt wie „Sonne untergegangen“: Steigt der Ladestand dann, lädt der Wechselrichter aus dem Netz
+            nach. Ohne Sensor zählt nur die Nacht (sun.sun).
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+        price_entities:
+          name: Strompreis Bezug (optional)
+          description: Sensor mit Einheit …/kWh oder …/MWh. Ohne Sensor steht in der Meldung keine Summe.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+        capacity_kwh:
+          name: Nennkapazität (kWh)
+          default: 12.8
+          selector:
+            number:
+              min: 2
+              max: 100
+              step: 0.1
+              unit_of_measurement: kWh
+    einstellungen:
+      name: Zeitpunkt und Meldung
+      icon: mdi:cog-outline
+      input:
+        report_day:
+          name: Wochentag
+          default: "0"
+          selector:
+            select:
+              options:
+                - label: Montag
+                  value: "0"
+                - label: Dienstag
+                  value: "1"
+                - label: Mittwoch
+                  value: "2"
+                - label: Donnerstag
+                  value: "3"
+                - label: Freitag
+                  value: "4"
+                - label: Samstag
+                  value: "5"
+                - label: Sonntag
+                  value: "6"
+        report_time:
+          name: Uhrzeit
+          default: "09:00:00"
+          selector:
+            time: {}
+        dashboard_url:
+          name: Link in der Meldung (optional)
+          description: >-
+            Pfad der Seite mit der Akku-Steuerungs-Karte, z. B. /lovelace/steuerung. Steht als {{ url }} zur Verfügung
+            und öffnet dort den Prüfstand.
+          default: ""
+          selector:
+            text:
+        notify_actions:
+          name: Meldung
+          description: >-
+            Läuft einmal pro Woche, wenn etwas passiert ist. Verfügbar: {{ title }}, {{ message }}, {{ url }} und
+            {{ anlass }} („woche“). Ohne Änderung erscheint eine Meldung in der Seitenleiste.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_wochenbericht
+          selector:
+            action: {}
+
+mode: queued
+max: 20
+trace:
+  stored_traces: 20
+
+triggers:
+  - trigger: event
+    event_type: logbook_entry
+    id: log
+  - trigger: state
+    entity_id: !input soc_entity
+    to: ~
+    id: soc
+  - trigger: state
+    entity_id: !input calibration_entity
+    to: ~
+    id: kal
+  - trigger: state
+    entity_id: !input mode_entity
+    to: Laden aus Netz
+    id: netz
+  - trigger: time
+    at: !input report_time
+    id: bericht
+
+variables:
+  memo_entity: !input memo_entity
+  stage_entities: !input stage_entities
+  mode_entity: !input mode_entity
+  soc_entity: !input soc_entity
+  pv_entities: !input pv_entities
+  price_entities: !input price_entities
+  capacity_kwh: !input capacity_kwh
+  report_day: !input report_day
+  dashboard_url: !input dashboard_url
+  url: >-
+    {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=rev') if dashboard_url else '' }}
+  # wie der Prüfstand der Karte: Warnung, „würde“ (Nur beobachten) oder Eingriff; sonst zählt der Eintrag nicht
+  warn_re: 'ließ sich nicht|^Achtung|could not be set|^Warning'
+  would_re: 'nur beobachtet|observed only'
+  did_re: '^(senkt|hält ab jetzt|Reserve (wieder )?auf den Startwert|bremst|begrenzt|startet:|holt|speist|beendet:|lowers|holding from now on|Reserve (back )?to the start value|brakes|limits|starts:|draws|feeds|ended:)|Ladeleistung auf \d+ W gesenkt|charging power lowered to \d+ W'
+  klasse: >-
+    {%- set d = trigger.event.data if trigger.id == 'log' else {} -%}{%- set msg = d.get('message', '') | string -%}
+    {%- if trigger.id != 'log' or d.get('entity_id') not in stage_entities -%}-1
+    {%- elif msg is search(warn_re, ignorecase=True) -%}2{%- elif msg is search(would_re, ignorecase=True) -%}1
+    {%- elif msg is search(did_re) -%}0{%- else -%}-1{%- endif -%}
+  # Ladestand gestiegen: Prozentpunkte (0 = nicht gestiegen oder nicht lesbar; Sprünge ab 10 Punkten zählen nicht)
+  anstieg: >-
+    {%- set a = trigger.from_state.state if trigger.id == 'soc' and trigger.from_state else '' -%}
+    {%- set b = trigger.to_state.state if trigger.id == 'soc' and trigger.to_state else '' -%}
+    {{ (b | float - a | float) if a | is_number and b | is_number and 0 < b | float - a | float < 10 else 0 }}
+  netzmodus: "{{ is_state(mode_entity, 'Laden aus Netz') }}"
+  nacht: >-
+    {{ is_state('sun.sun', 'below_horizon') or (pv_entities | count > 0 and states(pv_entities[0]) | is_number
+       and states(pv_entities[0]) | float < 50) }}
+
+# nur Läufe, die etwas zählen – sonst stünde jeder Logbuch-Eintrag und jede Ladestand-Änderung als „ausgelöst“ im Logbuch
+conditions:
+  - condition: template
+    value_template: >-
+      {{ (trigger.id == 'bericht' and now().weekday() | string == report_day | string) or klasse | int >= 0 or (anstieg | float > 0 and (netzmodus or nacht))
+         or (trigger.id == 'kal' and trigger.from_state is not none and trigger.to_state is not none
+             and trigger.from_state.state not in ['unavailable', 'unknown'] and trigger.to_state.state not in ['unavailable', 'unknown'])
+         or (trigger.id == 'netz' and trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown']) }}
+
+actions:
+  - variables:
+      memo: >-
+        {% set raw = states(memo_entity) %}{% set x = raw | from_json({}) if raw.startswith('{') else {} %}{{ x if x is mapping else {} }}
+      jetzt: "{{ now().timestamp() | int }}"
+      # je Automatik eine Zahl: Bit 0–6 Eingriff, 7–13 „würde“, 14–20 Warnung, je Wochentag (Mo = 0)
+      bit: "{{ 2 ** now().weekday() }}"
+      # Preis je kWh in der Währung des Sensors (…/MWh umgerechnet); 0 = ohne Preis
+      preis: >-
+        {%- set e = price_entities[0] if price_entities | count > 0 else '' -%}
+        {%- set u = (state_attr(e, 'unit_of_measurement') or '') if e else '' -%}
+        {{ (states(e) | float(0) / (1000 if u.endswith('MWh') else 1)) if e and states(e) | is_number else 0 }}
+  - choose:
+      # ---------- Bericht: einmal pro Woche, nur wenn etwas passiert ist; danach neu zählen ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.id == 'bericht' }}"
+        sequence:
+          - variables:
+              anlass: woche
+              title: Akku – deine Woche
+              message: >-
+                {%- macro tage(x) -%}{%- set ns = namespace(c=0) -%}{%- for i in range(7) -%}{%- if (x | int // 2 ** i) % 2 == 1 -%}{%- set ns.c = ns.c + 1 -%}{%- endif -%}{%- endfor -%}{{ ns.c }}{%- endmacro -%}
+                {%- macro zahl(x) -%}{{ (x | round(1) | string).replace('.', ',').replace(',0', '') }}{%- endmacro -%}
+                {%- set ns = namespace(z=[]) -%}
+                {%- for k, v in (memo.get('f', {}) if memo.get('f', {}) is mapping else {}).items() | sort -%}
+                  {%- set e = stage_entities[k | int] if k | int < stage_entities | count else '' -%}
+                  {%- set name = (state_attr(e, 'friendly_name') or e or '?') | regex_replace('^(Akku|Battery) ', '') -%}
+                  {%- set g, w, f = tage(v | int % 128) | int, tage(v | int // 128 % 128) | int, tage(v | int // 16384) | int -%}
+                  {%- if g > 0 -%}{%- set ns.z = ns.z + [name ~ ': an ' ~ g ~ (' Tag' if g == 1 else ' Tagen') ~ ' eingegriffen'] -%}{%- endif -%}
+                  {%- if w > 0 -%}{%- set ns.z = ns.z + [name ~ ': hätte an ' ~ w ~ (' Tag' if w == 1 else ' Tagen') ~ ' eingegriffen (nur beobachtet)'] -%}{%- endif -%}
+                  {%- if f > 0 -%}{%- set ns.z = ns.z + [name ~ ': Warnung an ' ~ f ~ (' Tag' if f == 1 else ' Tagen')] -%}{%- endif -%}
+                {%- endfor -%}
+                {%- if memo.get('k', 0) > 0 -%}{%- set ns.z = ns.z + ['BMS hat ' ~ memo.k ~ '× selbst kalibriert'] -%}{%- endif -%}
+                {%- if memo.get('n', 0) > 0 -%}{%- set ns.z = ns.z + ['Wechselrichter hat ' ~ memo.n ~ '× aus dem Netz nachgeladen, etwa ' ~ zahl(memo.get('nk', 0) / 1000) ~ ' kWh'] -%}{%- endif -%}
+                {%- if memo.get('lk', 0) > 0 or memo.get('l', 0) > 0 -%}{%- set ns.z = ns.z + ['Laden aus Netz: ' ~ memo.get('l', 0) ~ '×, etwa ' ~ zahl(memo.get('lk', 0) / 1000) ~ ' kWh'] -%}{%- endif -%}
+                {%- if memo.get('c', 0) >= 50 and price_entities | count > 0 -%}{%- set ns.z = ns.z + ['Kosten fürs Laden aus dem Netz: etwa ' ~ zahl(memo.c / 1000) ~ ' ' ~ ((state_attr(price_entities[0], 'unit_of_measurement') or '') | regex_replace('/.*$', ''))] -%}{%- endif -%}
+                {{ ns.z | join('\n') }}
+          - if:
+              - condition: template
+                value_template: "{{ message | length > 0 }}"
+            then:
+              - choose: []
+                default: !input notify_actions
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': jetzt} | to_json }}"
+    # ---------- zählen ----------
+    default:
+      - variables:
+          neu: >-
+            {%- set s = memo.get('s', jetzt) -%}
+            {%- if klasse | int >= 0 -%}
+              {%- set ns = namespace(i=-1) -%}{%- for e in stage_entities -%}{%- if e == trigger.event.data.entity_id -%}{%- set ns.i = loop.index0 -%}{%- endif -%}{%- endfor -%}
+              {%- set f = memo.get('f', {}) if memo.get('f', {}) is mapping else {} -%}{%- set k = ns.i | string -%}{%- set v = f.get(k, 0) | int -%}
+              {%- set b = bit | int * 128 ** (klasse | int) -%}
+              {{ dict(memo, s=s, f=dict(f, **{k: v if (v // b) % 2 == 1 else v + b})) | to_json }}
+            {%- elif trigger.id == 'kal' -%}{{ dict(memo, s=s, k=memo.get('k', 0) + 1) | to_json }}
+            {%- elif trigger.id == 'netz' -%}{{ dict(memo, s=s, l=memo.get('l', 0) + 1) | to_json }}
+            {%- else -%}
+              {%- set kwh = anstieg | float * capacity_kwh | float / 100 -%}{%- set kosten = (kwh * preis | float * 1000) | round(0) | int -%}
+              {%- if netzmodus -%}{{ dict(memo, s=s, lk=memo.get('lk', 0) + (kwh * 1000) | round(0) | int, c=memo.get('c', 0) + kosten) | to_json }}
+              {%- else -%}{{ dict(memo, s=s, n=memo.get('n', 0) + (1 if jetzt - memo.get('t', 0) > 3600 else 0), nk=memo.get('nk', 0) + (kwh * 1000) | round(0) | int, c=memo.get('c', 0) + kosten, t=jetzt) | to_json }}{%- endif -%}
+            {%- endif -%}
+      # passt nicht mehr in den Helfer (255 Zeichen): diesen Eintrag nicht zählen statt einen Fehler zu werfen
+      - condition: template
+        value_template: "{{ neu | string | length <= 255 }}"
+      - action: input_text.set_value
+        target:
+          entity_id: !input memo_entity
+        data:
+          value: "{{ neu | string }}"

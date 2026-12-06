@@ -293,6 +293,11 @@ input_text:
     name: Akku Vollladen Merker
     icon: mdi:note-text-outline
     max: 100
+  # Wochenbericht: Zählerstände der laufenden Woche (JSON, schreibt die Automation akku_wochenbericht.yaml); leer = neu
+  akku_wochenbericht_merker:
+    name: Akku Wochenbericht Merker
+    icon: mdi:note-text-outline
+    max: 255
   # Entlade-Bremse: gemerkte Notstromreserve {"v": vorher, "g": gesetzt}; leer = nichts zurückzustellen
   akku_entlade_bremse_merker:
     name: Akku Entlade-Bremse Merker
