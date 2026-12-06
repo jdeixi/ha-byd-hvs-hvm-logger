@@ -292,8 +292,9 @@ type: custom:akku-bilanz-card
   fixed prices). With several grid meters (e.g. peak/off-peak, EDF Tempo) or a price sensor without `tarife` (e.g.
   Tibber, Nordpool) the import price applies per hour: from the cost statistics Home Assistant keeps for each grid
   meter (cost ÷ kWh, i.e. the price valid at that time), otherwise from the hourly mean of the price sensor (if it has
-  long-term statistics) or the price currently set for the meter; hours without any grid import take the same hour of
-  the nearest similar day. Charging counts as grid charging when PV could not cover it in that hour.
+  long-term statistics) or the price currently set for the meter; hours without any grid import take, with several
+  meters, the meter that usually counts at that time and also counted on that day (e.g. the Tempo colour), otherwise
+  the same hour of the nearest similar day. Charging counts as grid charging when PV could not cover it in that hour.
 - **Lifetime:** at the top charged, discharged, full cycles (discharge ÷ nominal capacity) and efficiency over the whole
   statistics ("since …", from the battery meters of the energy settings; the BMU values follow as a note, `totals: bmu`
   shows the BMU at the top as before); per month cycles, energy, efficiency (the same meters, corrected for the change
@@ -632,7 +633,9 @@ python3 byd_bmslog.py export                     # event list for the "BMS log" 
 ## 9. PV cards and the new view
 
 Statistics, MPPT heatmap and solar outlook need no BYD battery, only the HA energy dashboard. Configuration (German) in
-[`docs/pv-karten.md`](docs/pv-karten.md).
+[`docs/pv-karten.md`](docs/pv-karten.md). Savings and costs use the prices of the energy settings; with several grid
+meters (e.g. peak/off-peak, EDF Tempo) or an import price sensor without `tarife` (e.g. Tibber, Nordpool) the import
+price of each hour, the same way as the battery balance card.
 
 **New view:** `type: custom:reiter-neo-card` shows statistics, heatmap, solar forecast and battery in one card with tabs.
 The switch at the top right toggles between **New** and **Classic** (the existing cards), remembered per device. Existing

@@ -106,6 +106,17 @@ type: custom:pv-statistik-card
 Hinweise: 5-Minuten-Werte gibt es nur für die letzten Tage (so lange, wie HA den Verlauf aufhebt), davor
 Stundenwerte. Ohne Netzbezug im Energie-Dashboard werden die Tage aus den Solar-Zählern gebildet.
 
+**Preise:** aus den Energie-Einstellungen (Preis-Sensor mit Attribut `tarife` oder Festpreis, je Tag) oder
+`price_import` / `price_export`. Bei **mehreren Netz-Zählern** mit verschiedenen Preisen (z. B. Hoch-/Niedertarif,
+EDF Tempo) oder einem Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) gilt ab 1.27.0 der **Bezugspreis je
+Stunde**, genau wie in der Akku-Bilanz: Kosten ÷ kWh aus der Kosten-Statistik, die HA je Netz-Zähler führt (der Preis,
+der damals galt), sonst der Stundenmittelwert des Preis-Sensors oder der Preis, der heute beim Zähler eingetragen ist.
+Netzkosten = Netzbezug jeder Stunde × Preis dieser Stunde; Ersparnis = selbst genutzter Strom × nach Stunden
+gewichteter Bezugspreis des Tages + Einspeisung × Einspeisetarif (weiter je Tag). Die Karte lädt die Stundenwerte im
+Hintergrund nach (bis dahin steht „Bezugspreise je Stunde werden geladen …“ statt der Euro-Werte, in der neuen Ansicht
+fehlen die Euro-Kacheln so lange); ein Hinweis unter der Grafik sagt, woher der Preis kommt (nur in den klassischen
+Karten). Mit einem Zähler und `tarife` oder Festpreis rechnet die Karte wie bisher.
+
 ## MPPT-Heatmap (`custom:mppt-heatmap-card`)
 
 Eine Zeile je Uhrzeit, eine Spalte je Tag, Farbe = Energie je Stunde und String (oder je kWp). Zeigt Ausrichtung,
@@ -163,6 +174,9 @@ strings:
 
 Werte über 125 % der kWp je Stunde gelten als Messfehler und werden nicht gezeichnet (mit `kwp_until`: der kWp
 dieses Tages).
+
+Ersparnis/Kosten rechnen mit den Preisen wie die PV-Statistik: bei mehreren Netz-Zählern oder einem Bezugspreis-Sensor
+ohne `tarife` mit dem Bezugspreis jeder Stunde (ab 1.27.0), sonst mit dem Tarif des Tages.
 
 ## Sonnen-Vorschau (`custom:sonnen-vorschau-card`)
 

@@ -307,6 +307,10 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
 
 - The **PV cards** need no BYD battery, only the Energy dashboard: `type: custom:pv-statistik-card`,
   `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – details in [pv-karten.md](pv-karten.md) (German).
+- **Prices** in statistics and heatmap: with several grid meters (e.g. peak/off-peak, EDF Tempo) or an import price
+  sensor without `tarife` (e.g. Tibber, Nordpool) the import price of each hour, as in the battery balance (see
+  below); otherwise the tariff of the day. The hourly prices load in the background (until then the euro values are
+  hidden); in the classic cards a note below the chart says where the price comes from.
 - **New view:** `type: custom:reiter-neo-card` shows everything in one card – see
   [Everything in one view](#everything-in-one-view-new--classic).
 - **Language:** the cards follow the Home Assistant language (Profile → Language). To fix it per card use
@@ -552,8 +556,9 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   import price of each hour. It takes the costs Home Assistant records for each grid meter in the energy dashboard:
   cost ÷ kWh is the price that really applied in that hour, even if the price changed later. These costs only exist
   from the day the prices were entered in the energy settings. Before that, the hourly mean of the price sensor applies
-  (if it has long-term statistics) or the price currently set for the meter. Hours without any grid import take the
-  price of the same hour on the nearest similar day (Mon–Fri, Sat or Sun). The note below the table says from when the
+  (if it has long-term statistics) or the price currently set for the meter. Hours without any grid import take, with
+  several meters, the meter that usually counts at that time and also counted on that day (e.g. that day's Tempo
+  colour), otherwise the price of the same hour on the nearest similar day (Mon–Fri, Sat or Sun). The note below the table says from when the
   costs count. With a fixed price or a price sensor with `tarife` the card calculates per day as before. If the battery meters measure on the DC side (e.g. Fronius via SunSpec), only ~95 %
   reaches the house – `discharge_factor: 0.95` takes that into account.
 

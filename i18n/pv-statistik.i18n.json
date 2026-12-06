@@ -65,7 +65,11 @@
   "note.res_hour": "Stundenwerte (5-Minuten-Werte gibt es nur für die letzten Tage)",
   "note.meter_total": "Zählerstand der Solar-Zähler insgesamt: {v}.",
   "note.fallback_until": "Bis {date} Produktion aus dem Ersatzzähler (ein Wechselrichter-AC-Zähler enthält auch die Akku-Entladung und ist dann etwas zu hoch).",
-  "note.partial_year": "* Jahr nicht vollständig erfasst."
+  "note.partial_year": "* Jahr nicht vollständig erfasst.",
+  "note.price_cost": "Bezugspreis je Stunde aus den Kosten, die Home Assistant je Netz-Zähler aufzeichnet: Kosten ÷ kWh, also der damals gültige Preis.",
+  "note.price_mean": "Wo Kosten fehlen, gilt der Stundenmittelwert des Preis-Sensors.",
+  "note.price_now": "Wo Kosten fehlen, gilt der Preis, der heute beim jeweiligen Netz-Zähler eingetragen ist.",
+  "note.price_loading": "Bezugspreise je Stunde werden geladen …"
  },
  "en": {
   "view.day": "Day",
@@ -133,7 +137,11 @@
   "note.res_hour": "Hourly values (5-minute values are only available for the last few days)",
   "note.meter_total": "Total reading of the solar meters: {v}.",
   "note.fallback_until": "Until {date}, production from the fallback meter (an inverter AC meter also includes battery discharge and is therefore slightly too high).",
-  "note.partial_year": "* Year not fully recorded."
+  "note.partial_year": "* Year not fully recorded.",
+  "note.price_cost": "Import price of each hour from the costs Home Assistant records for each grid meter: cost ÷ kWh, i.e. the price valid at that time.",
+  "note.price_mean": "Where costs are missing, the hourly mean of the price sensor is used.",
+  "note.price_now": "Where costs are missing, the price currently set for that grid meter is used.",
+  "note.price_loading": "Loading hourly import prices…"
  },
  "it": {
   "view.day": "Giorno",
@@ -201,7 +209,11 @@
   "note.res_hour": "Valori orari (i valori a 5 minuti sono disponibili solo per gli ultimi giorni)",
   "note.meter_total": "Lettura complessiva dei contatori solari: {v}.",
   "note.fallback_until": "Fino al {date} produzione dal contatore di riserva (un contatore AC dell'inverter include anche la scarica della batteria ed è quindi leggermente troppo alto).",
-  "note.partial_year": "* Anno non rilevato per intero."
+  "note.partial_year": "* Anno non rilevato per intero.",
+  "note.price_cost": "Prezzo di prelievo di ogni ora dai costi che Home Assistant registra per ogni contatore di rete: costo ÷ kWh, cioè il prezzo valido allora.",
+  "note.price_mean": "Dove mancano i costi, vale la media oraria del sensore di prezzo.",
+  "note.price_now": "Dove mancano i costi, vale il prezzo impostato oggi per quel contatore di rete.",
+  "note.price_loading": "Caricamento dei prezzi di prelievo orari…"
  },
  "fr": {
   "view.day": "Jour",
@@ -269,7 +281,11 @@
   "note.res_hour": "Valeurs horaires (les valeurs toutes les 5 minutes ne sont disponibles que pour les derniers jours)",
   "note.meter_total": "Index total des compteurs solaires : {v}.",
   "note.fallback_until": "Jusqu'au {date}, production issue du compteur de secours (un compteur AC d'onduleur inclut aussi la décharge de la batterie et est donc légèrement trop élevé).",
-  "note.partial_year": "* Année pas entièrement enregistrée."
+  "note.partial_year": "* Année pas entièrement enregistrée.",
+  "note.price_cost": "Prix de soutirage de chaque heure d'après les coûts que Home Assistant enregistre pour chaque compteur réseau : coût ÷ kWh, donc le prix en vigueur à ce moment-là.",
+  "note.price_mean": "Là où les coûts manquent, la moyenne horaire du capteur de prix est utilisée.",
+  "note.price_now": "Là où les coûts manquent, le prix actuellement saisi pour ce compteur réseau est utilisé.",
+  "note.price_loading": "Chargement des prix de soutirage horaires…"
  },
  "es": {
   "view.day": "Día",
@@ -337,7 +353,11 @@
   "note.res_hour": "Valores horarios (los valores cada 5 minutos solo están disponibles para los últimos días)",
   "note.meter_total": "Lectura total de los contadores solares: {v}.",
   "note.fallback_until": "Hasta el {date}, producción del contador de respaldo (un contador AC del inversor incluye también la descarga de la batería y por eso marca algo de más).",
-  "note.partial_year": "* Año no registrado por completo."
+  "note.partial_year": "* Año no registrado por completo.",
+  "note.price_cost": "Precio de consumo de cada hora a partir de los costes que Home Assistant registra para cada contador de red: coste ÷ kWh, es decir, el precio vigente entonces.",
+  "note.price_mean": "Donde faltan costes, se usa la media horaria del sensor de precio.",
+  "note.price_now": "Donde faltan costes, se usa el precio configurado hoy para ese contador de red.",
+  "note.price_loading": "Cargando los precios de consumo por hora…"
  },
  "pt": {
   "view.day": "Dia",
@@ -405,7 +425,11 @@
   "note.res_hour": "Valores horários (os valores de 5 em 5 minutos só existem para os últimos dias)",
   "note.meter_total": "Leitura total dos contadores solares: {v}.",
   "note.fallback_until": "Até {date}, produção do contador de reserva (um contador AC do inversor inclui também a descarga da bateria e fica, por isso, um pouco alto demais).",
-  "note.partial_year": "* Ano não registado na totalidade."
+  "note.partial_year": "* Ano não registado na totalidade.",
+  "note.price_cost": "Preço de consumo de cada hora a partir dos custos que o Home Assistant regista para cada contador de rede: custo ÷ kWh, ou seja, o preço em vigor na altura.",
+  "note.price_mean": "Onde faltam custos, usa-se a média horária do sensor de preço.",
+  "note.price_now": "Onde faltam custos, usa-se o preço definido hoje para esse contador de rede.",
+  "note.price_loading": "A carregar os preços de consumo por hora…"
  },
  "cs": {
   "view.day": "Den",
@@ -473,7 +497,11 @@
   "note.res_hour": "Hodinové hodnoty (5minutové hodnoty jsou k dispozici jen za posledních několik dní)",
   "note.meter_total": "Celkový stav solárních elektroměrů: {v}.",
   "note.fallback_until": "Do {date} výroba z náhradního elektroměru (AC elektroměr střídače zahrnuje i vybíjení baterie, a proto ukazuje o něco více).",
-  "note.partial_year": "* Rok není zaznamenán celý."
+  "note.partial_year": "* Rok není zaznamenán celý.",
+  "note.price_cost": "Cena odběru v každé hodině z nákladů, které Home Assistant zaznamenává pro každý síťový měřič: náklady ÷ kWh, tedy tehdy platná cena.",
+  "note.price_mean": "Kde náklady chybí, platí hodinový průměr cenového senzoru.",
+  "note.price_now": "Kde náklady chybí, platí cena, která je dnes zadaná u daného síťového měřiče.",
+  "note.price_loading": "Načítání hodinových cen odběru…"
  },
  "pl": {
   "view.day": "Dzień",
@@ -541,7 +569,11 @@
   "note.res_hour": "Wartości godzinowe (wartości 5-minutowe są dostępne tylko dla ostatnich dni)",
   "note.meter_total": "Łączny stan liczników PV: {v}.",
   "note.fallback_until": "Do {date} produkcja z licznika zastępczego (licznik AC falownika obejmuje też rozładowanie baterii i dlatego wskazuje nieco za dużo).",
-  "note.partial_year": "* Rok nie został zarejestrowany w całości."
+  "note.partial_year": "* Rok nie został zarejestrowany w całości.",
+  "note.price_cost": "Cena poboru w każdej godzinie z kosztów, które Home Assistant zapisuje dla każdego licznika sieci: koszt ÷ kWh, czyli cena obowiązująca wtedy.",
+  "note.price_mean": "Gdzie brakuje kosztów, obowiązuje średnia godzinowa czujnika ceny.",
+  "note.price_now": "Gdzie brakuje kosztów, obowiązuje cena wpisana dziś dla danego licznika sieci.",
+  "note.price_loading": "Ładowanie godzinowych cen poboru…"
  },
  "sl": {
   "view.day": "Dan",
@@ -609,7 +641,11 @@
   "note.res_hour": "Urne vrednosti (5-minutne vrednosti so na voljo le za zadnje dni)",
   "note.meter_total": "Skupno stanje števcev sončne elektrarne: {v}.",
   "note.fallback_until": "Do {date} proizvodnja iz nadomestnega števca (števec AC razsmernika vključuje tudi praznjenje baterije in je zato nekoliko previsok).",
-  "note.partial_year": "* Leto ni v celoti zajeto."
+  "note.partial_year": "* Leto ni v celoti zajeto.",
+  "note.price_cost": "Cena odjema v vsaki uri iz stroškov, ki jih Home Assistant beleži za vsak omrežni števec: stroški ÷ kWh, torej takrat veljavna cena.",
+  "note.price_mean": "Kjer stroški manjkajo, velja urno povprečje senzorja cene.",
+  "note.price_now": "Kjer stroški manjkajo, velja cena, ki je danes vpisana pri tem omrežnem števcu.",
+  "note.price_loading": "Nalaganje urnih cen odjema…"
  },
  "hr": {
   "view.day": "Dan",
@@ -677,7 +713,11 @@
   "note.res_hour": "Satne vrijednosti (5-minutne vrijednosti dostupne su samo za posljednjih nekoliko dana)",
   "note.meter_total": "Ukupno stanje brojila sunčane elektrane: {v}.",
   "note.fallback_until": "Do {date} proizvodnja iz zamjenskog brojila (AC brojilo izmjenjivača uključuje i pražnjenje baterije pa je tada nešto previsoko).",
-  "note.partial_year": "* Godina nije u potpunosti zabilježena."
+  "note.partial_year": "* Godina nije u potpunosti zabilježena.",
+  "note.price_cost": "Cijena preuzimanja u svakom satu iz troškova koje Home Assistant bilježi za svako mrežno brojilo: trošak ÷ kWh, dakle tada važeća cijena.",
+  "note.price_mean": "Gdje troškovi nedostaju, vrijedi satni prosjek senzora cijene.",
+  "note.price_now": "Gdje troškovi nedostaju, vrijedi cijena koja je danas upisana za to mrežno brojilo.",
+  "note.price_loading": "Učitavanje satnih cijena preuzimanja…"
  },
  "sk": {
   "view.day": "Deň",
@@ -745,7 +785,11 @@
   "note.res_hour": "Hodinové hodnoty (5-minútové hodnoty sú k dispozícii len za posledné dni)",
   "note.meter_total": "Celkový stav solárnych elektromerov: {v}.",
   "note.fallback_until": "Do {date} výroba z náhradného elektromera (AC elektromer meniča zahŕňa aj vybíjanie batérie, a preto ukazuje o niečo viac).",
-  "note.partial_year": "* Rok nie je zaznamenaný celý."
+  "note.partial_year": "* Rok nie je zaznamenaný celý.",
+  "note.price_cost": "Cena odberu v každej hodine z nákladov, ktoré Home Assistant zaznamenáva pre každý sieťový merač: náklady ÷ kWh, teda vtedy platná cena.",
+  "note.price_mean": "Kde náklady chýbajú, platí hodinový priemer cenového senzora.",
+  "note.price_now": "Kde náklady chýbajú, platí cena, ktorá je dnes zadaná pri danom sieťovom merači.",
+  "note.price_loading": "Načítavajú sa hodinové ceny odberu…"
  },
  "nl": {
   "view.day": "Dag",
@@ -813,6 +857,10 @@
   "note.res_hour": "Uurwaarden (5-minutenwaarden zijn er alleen voor de laatste dagen)",
   "note.meter_total": "Totale meterstand van de zonnemeters: {v}.",
   "note.fallback_until": "Tot {date} productie uit de reservemeter (een AC-meter van de omvormer bevat ook de batterijontlading en is dan iets te hoog).",
-  "note.partial_year": "* Jaar niet volledig geregistreerd."
+  "note.partial_year": "* Jaar niet volledig geregistreerd.",
+  "note.price_cost": "Afnameprijs van elk uur uit de kosten die Home Assistant per netmeter vastlegt: kosten ÷ kWh, dus de prijs die toen gold.",
+  "note.price_mean": "Waar kosten ontbreken, geldt het uurgemiddelde van de prijssensor.",
+  "note.price_now": "Waar kosten ontbreken, geldt de prijs die vandaag bij die netmeter is ingevuld.",
+  "note.price_loading": "Uurprijzen voor afname worden geladen…"
  }
 }

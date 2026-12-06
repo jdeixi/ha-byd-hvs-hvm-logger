@@ -1,5 +1,42 @@
 # Änderungen
 
+## Bezugspreis je Stunde auch in PV-Statistik und Heatmap · PV-Statistik 0.7.0 · MPPT-Heatmap 0.8.0 · PV-Auswertung 0.9.2 · Akku-Bilanz 0.3.1 · Paket 1.27.0
+- **Neu:** PV-Statistik, MPPT-Heatmap (Ersparnis/Kosten) und die Tagesansicht der neuen Statistik rechnen bei mehreren
+  Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Bezugspreis-Sensor ohne `tarife` (z. B. Tibber,
+  Nordpool) mit dem Bezugspreis jeder Stunde, genau wie die Akku-Bilanz seit 1.24.0. Bisher galt bei mehreren Zählern
+  der Preis-Sensor des letzten Zählers für den ganzen Bezug, mit seinem heutigen Wert an allen Tagen (bei Tempo z. B.
+  der rote Spitzenpreis an einem blauen Sonntag).
+- **So rechnen die Karten:** Netzkosten = Bezug jeder Stunde × Preis dieser Stunde. Ersparnis in der PV-Statistik =
+  selbst genutzter Strom des Tages × Bezugspreis des Tages, gewichtet nach den Stunden mit eigenem Strom, + Einspeisung
+  × Einspeisetarif (weiter je Tag). Heatmap: jede Stunde mit ihrem Preis. Neue Tagesansicht: je 5 Minuten mit dem
+  Preis der Stunde. In den klassischen Karten steht unter der Grafik, woher der Preis kommt (Kosten-Statistik je
+  Netz-Zähler, Stundenmittel des Preis-Sensors oder heutiger Preis je Zähler).
+- **Laden:** Die PV-Statistik holt die Stundenwerte im Hintergrund in Stücken von drei Monaten; bis sie da sind, steht
+  „Bezugspreise je Stunde werden geladen …“ statt der Euro-Werte (in der neuen Ansicht fehlen die Euro-Kacheln so
+  lange). Beim Aktualisieren lädt sie nur die letzten 35 Tage neu.
+- **Ein Preis-Code für alle:** Akku-Bilanz, PV-Statistik und Heatmap nutzen jetzt denselben Code für den Preis je
+  Stunde (beim Bauen in jede Karte eingesetzt, jede Karte bleibt eine Datei ohne Abhängigkeiten). So können sie nicht
+  mehr auseinanderlaufen.
+- **Akku-Bilanz 0.3.1:** Bei mehreren Zählern nimmt eine Stunde ganz ohne Netzbezug jetzt den Zähler, der um diese
+  Uhrzeit meist zählt und an diesem Tag auch gezählt hat (bei Tempo die Farbe des Tages). Bisher galt dieselbe Uhrzeit
+  am nächsten ähnlichen Tag, und der konnte eine andere Farbe haben. In allen anderen Fällen rechnet sie auf den Cent
+  wie 0.3.0.
+- **Unverändert:** Mit einem Netz-Zähler und Festpreis oder Preis-Sensor mit `tarife`, mit `price_import` in der
+  Karte oder mit mehreren Zählern mit demselben Preis rechnen alle Karten genau wie bisher.
+- **Grenzen:** Stunden ganz ohne Netzbezug kennen ihren Preis nicht. Bei mehreren Zählern hilft der Zähler des Tages
+  (siehe oben); ohne jeden Restbezug in Akku-Stunden lag die Ersparnis im nachgestellten Tempo-Fall übers Jahr 0,7 % zu
+  hoch, in einzelnen Monaten bis 6 %. Bei einem Stundenpreis-Sensor ohne Langzeitstatistik schätzt die Karte diese
+  Stunden aus derselben Uhrzeit an einem ähnlichen Tag; die Netzkosten stimmen, die Ersparnis ist eine Schätzung (im
+  Test übers Jahr 3 % zu hoch, in einzelnen Monaten bis 15 %; vorher 21 % zu niedrig).
+- **Danke** an [tsrz](https://github.com/tsrz) für den Hinweis
+  ([Issue #1](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues/1)).
+- **Geprüft:** Nachgestellte Anlage mit 6 Tempo-Zählern und Kosten-Statistik (20 Wh Restbezug in Akku-Stunden):
+  Netzkosten und Ersparnis in PV-Statistik, Heatmap und Tagesansicht jede Stunde mit dem wahren Preis (vorher etwa
+  dreimal zu hoch: 5.326 € statt 1.797 € Ersparnis in 18 Monaten; ein blauer Sonntag in der Tagesansicht 1,15 € statt
+  5,49 € Netzkosten). Hoch-/Niedertarif ohne Kosten-Statistik: genau
+  (vorher 21 % zu niedrig). Stundenpreis-Sensor mit Stundenmitteln: genau. An einer echten Anlage mit einem Zähler und
+  `tarife`: PV-Statistik an 1.470 Tagen und Heatmap in jeder Stunde 2025/2026 gleich wie vorher.
+
 ## Prüfstand, Fahrplan, Winter-Schonung und Wochenbericht · Akku-Steuerung 0.24.0 · Paket 1.26.0
 - **Prüfstand** (vorher „Rückblick“, im Fenster „Automatiken“ und auf der Seite „Steuerung“): je Automatik eine Leiste der
   letzten 7 Tage (eingegriffen, hätte eingegriffen, Warnung, aus) und ein Urteil in einem Wort – „greift ein“, „bereit“,

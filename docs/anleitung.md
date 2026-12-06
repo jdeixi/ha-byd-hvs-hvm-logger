@@ -314,6 +314,10 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 - **PV-Karten** brauchen keinen BYD-Akku, nur das Energie-Dashboard:
   `type: custom:pv-statistik-card`, `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – Einzelheiten in
   [pv-karten.md](pv-karten.md).
+- **Preise** in Statistik und Heatmap: bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem
+  Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) der Bezugspreis jeder Stunde, wie in der Akku-Bilanz
+  (siehe unten); sonst der Tarif des Tages. Die Stundenpreise lädt die Karte im Hintergrund nach (bis dahin fehlen die
+  Euro-Werte); in den klassischen Karten sagt ein Hinweis unter der Grafik, woher der Preis kommt.
 - **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt alles in einer Karte – siehe
   [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch).
 - **Sprache:** Die Karten nehmen die Sprache von Home Assistant (Profil → Sprache). Fest einstellen je Karte mit
@@ -566,8 +570,9 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   aufzeichnet: Kosten ÷ kWh ergibt den Preis, der in dieser Stunde wirklich galt, auch wenn sich der Preis später
   geändert hat. Diese Kosten gibt es erst ab dem Tag, an dem die Preise in den Energie-Einstellungen eingetragen
   wurden. Davor gilt der Stundenmittelwert des Preis-Sensors (wenn er Langzeitstatistik hat) oder der Preis, der heute
-  beim Zähler eingetragen ist. Stunden ganz ohne Netzbezug nehmen den Preis derselben Uhrzeit am nächsten ähnlichen Tag
-  (Mo–Fr, Sa oder So). Unter der Tabelle steht, ab wann die Kosten zählen. Mit einem festen Preis oder einem
+  beim Zähler eingetragen ist. Stunden ganz ohne Netzbezug nehmen bei mehreren Zählern den Zähler, der um diese Uhrzeit
+  meist zählt und an diesem Tag auch gezählt hat (z. B. die Tempo-Farbe des Tages), sonst den Preis derselben Uhrzeit
+  am nächsten ähnlichen Tag (Mo–Fr, Sa oder So). Unter der Tabelle steht, ab wann die Kosten zählen. Mit einem festen Preis oder einem
   Preis-Sensor mit `tarife` rechnet die Karte wie bisher je Tag. Messen die Akku-Zähler auf der Gleichstromseite (z. B. Fronius über SunSpec),
   kommen im Haus nur ~95 % an – `discharge_factor: 0.95` rechnet das heraus.
 

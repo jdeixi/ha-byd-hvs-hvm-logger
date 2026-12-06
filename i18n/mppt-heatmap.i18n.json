@@ -47,7 +47,12 @@
   "money.meta_save": "{eur} im Zeitraum · meiste Ersparnis {from}–{to} Uhr",
   "money.meta_cost": "{eur} im Zeitraum · teuerste Stunde {from}–{to} Uhr",
   "money.note_save": "Ersparnis je Stunde = selbst genutzter Strom (auch aus dem Akku) × Bezugspreis + Einspeisung × Einspeisetarif, jeweils mit dem Tarif dieses Tages.",
-  "money.note_cost": "Kosten je Stunde = Netzbezug × Bezugspreis dieses Tages (ohne Grundgebühr)."
+  "money.note_cost": "Kosten je Stunde = Netzbezug × Bezugspreis dieses Tages (ohne Grundgebühr).",
+  "money.note_save_hourly": "Ersparnis je Stunde = selbst genutzter Strom (auch aus dem Akku) × Bezugspreis dieser Stunde + Einspeisung × Einspeisetarif dieses Tages.",
+  "money.note_cost_hourly": "Kosten je Stunde = Netzbezug × Bezugspreis dieser Stunde (ohne Grundgebühr).",
+  "money.note_src_cost": "Bezugspreis je Stunde aus den Kosten, die Home Assistant je Netz-Zähler aufzeichnet: Kosten ÷ kWh, also der damals gültige Preis.",
+  "money.note_src_mean": "Wo Kosten fehlen, gilt der Stundenmittelwert des Preis-Sensors.",
+  "money.note_src_now": "Wo Kosten fehlen, gilt der Preis, der heute beim jeweiligen Netz-Zähler eingetragen ist."
  },
  "en": {
   "view.year": "Year",
@@ -100,7 +105,12 @@
   "money.meta_save": "{eur} in this period · biggest savings {from}:00–{to}:00",
   "money.meta_cost": "{eur} in this period · most expensive hour {from}:00–{to}:00",
   "money.note_save": "Savings per hour = self-consumed power (including from the battery) × import price + export × feed-in tariff, each at that day's tariff.",
-  "money.note_cost": "Cost per hour = grid import × that day's import price (excluding standing charges)."
+  "money.note_cost": "Cost per hour = grid import × that day's import price (excluding standing charges).",
+  "money.note_save_hourly": "Savings per hour = self-consumed power (including from the battery) × import price of that hour + export × that day's feed-in tariff.",
+  "money.note_cost_hourly": "Cost per hour = grid import × import price of that hour (excluding standing charges).",
+  "money.note_src_cost": "Import price of each hour from the costs Home Assistant records for each grid meter: cost ÷ kWh, i.e. the price valid at that time.",
+  "money.note_src_mean": "Where costs are missing, the hourly mean of the price sensor is used.",
+  "money.note_src_now": "Where costs are missing, the price currently set for that grid meter is used."
  },
  "it": {
   "view.year": "Anno",
@@ -153,7 +163,12 @@
   "money.meta_save": "{eur} nel periodo · risparmio maggiore {from}:00–{to}:00",
   "money.meta_cost": "{eur} nel periodo · ora più cara {from}:00–{to}:00",
   "money.note_save": "Risparmio orario = energia autoconsumata (anche dalla batteria) × prezzo di acquisto + immissione in rete × tariffa di immissione, sempre con la tariffa di quel giorno.",
-  "money.note_cost": "Costo orario = prelievo dalla rete × prezzo di acquisto di quel giorno (senza quota fissa)."
+  "money.note_cost": "Costo orario = prelievo dalla rete × prezzo di acquisto di quel giorno (senza quota fissa).",
+  "money.note_save_hourly": "Risparmio orario = energia autoconsumata (anche dalla batteria) × prezzo di acquisto di quell'ora + immissione in rete × tariffa di immissione di quel giorno.",
+  "money.note_cost_hourly": "Costo orario = prelievo dalla rete × prezzo di acquisto di quell'ora (senza quota fissa).",
+  "money.note_src_cost": "Prezzo di prelievo di ogni ora dai costi che Home Assistant registra per ogni contatore di rete: costo ÷ kWh, cioè il prezzo valido allora.",
+  "money.note_src_mean": "Dove mancano i costi, vale la media oraria del sensore di prezzo.",
+  "money.note_src_now": "Dove mancano i costi, vale il prezzo impostato oggi per quel contatore di rete."
  },
  "fr": {
   "view.year": "Année",
@@ -206,7 +221,12 @@
   "money.meta_save": "{eur} sur la période · plus forte économie {from}:00–{to}:00",
   "money.meta_cost": "{eur} sur la période · heure la plus chère {from}:00–{to}:00",
   "money.note_save": "Économie par heure = électricité autoconsommée (y compris depuis la batterie) × prix d'achat + injection × tarif de rachat, chaque fois au tarif du jour concerné.",
-  "money.note_cost": "Coût par heure = soutirage réseau × prix d'achat du jour concerné (hors abonnement)."
+  "money.note_cost": "Coût par heure = soutirage réseau × prix d'achat du jour concerné (hors abonnement).",
+  "money.note_save_hourly": "Économie par heure = électricité autoconsommée (y compris depuis la batterie) × prix d'achat de cette heure + injection × tarif de rachat du jour concerné.",
+  "money.note_cost_hourly": "Coût par heure = soutirage réseau × prix d'achat de cette heure (hors abonnement).",
+  "money.note_src_cost": "Prix de soutirage de chaque heure d'après les coûts que Home Assistant enregistre pour chaque compteur réseau : coût ÷ kWh, donc le prix en vigueur à ce moment-là.",
+  "money.note_src_mean": "Là où les coûts manquent, la moyenne horaire du capteur de prix est utilisée.",
+  "money.note_src_now": "Là où les coûts manquent, le prix actuellement saisi pour ce compteur réseau est utilisé."
  },
  "es": {
   "view.year": "Año",
@@ -259,7 +279,12 @@
   "money.meta_save": "{eur} en el periodo · mayor ahorro {from}:00–{to}:00",
   "money.meta_cost": "{eur} en el periodo · hora más cara {from}:00–{to}:00",
   "money.note_save": "Ahorro por hora = electricidad autoconsumida (también de la batería) × precio de compra + vertido a la red × tarifa de compensación, siempre con la tarifa de ese día.",
-  "money.note_cost": "Coste por hora = consumo de red × precio de compra de ese día (sin término fijo)."
+  "money.note_cost": "Coste por hora = consumo de red × precio de compra de ese día (sin término fijo).",
+  "money.note_save_hourly": "Ahorro por hora = electricidad autoconsumida (también de la batería) × precio de compra de esa hora + vertido a la red × tarifa de compensación de ese día.",
+  "money.note_cost_hourly": "Coste por hora = consumo de red × precio de compra de esa hora (sin término fijo).",
+  "money.note_src_cost": "Precio de consumo de cada hora a partir de los costes que Home Assistant registra para cada contador de red: coste ÷ kWh, es decir, el precio vigente entonces.",
+  "money.note_src_mean": "Donde faltan costes, se usa la media horaria del sensor de precio.",
+  "money.note_src_now": "Donde faltan costes, se usa el precio configurado hoy para ese contador de red."
  },
  "pt": {
   "view.year": "Ano",
@@ -312,7 +337,12 @@
   "money.meta_save": "{eur} no período · maior poupança {from}:00–{to}:00",
   "money.meta_cost": "{eur} no período · hora mais cara {from}:00–{to}:00",
   "money.note_save": "Poupança por hora = eletricidade autoconsumida (também da bateria) × preço de compra + injeção na rede × tarifa de injeção, sempre com a tarifa desse dia.",
-  "money.note_cost": "Custo por hora = consumo da rede × preço de compra desse dia (sem termo fixo)."
+  "money.note_cost": "Custo por hora = consumo da rede × preço de compra desse dia (sem termo fixo).",
+  "money.note_save_hourly": "Poupança por hora = eletricidade autoconsumida (também da bateria) × preço de compra dessa hora + injeção na rede × tarifa de injeção desse dia.",
+  "money.note_cost_hourly": "Custo por hora = consumo da rede × preço de compra dessa hora (sem termo fixo).",
+  "money.note_src_cost": "Preço de consumo de cada hora a partir dos custos que o Home Assistant regista para cada contador de rede: custo ÷ kWh, ou seja, o preço em vigor na altura.",
+  "money.note_src_mean": "Onde faltam custos, usa-se a média horária do sensor de preço.",
+  "money.note_src_now": "Onde faltam custos, usa-se o preço definido hoje para esse contador de rede."
  },
  "cs": {
   "view.year": "Rok",
@@ -369,7 +399,12 @@
   "money.meta_save": "{eur} za období · největší úspora {from}:00–{to}:00",
   "money.meta_cost": "{eur} za období · nejdražší hodina {from}:00–{to}:00",
   "money.note_save": "Úspora za hodinu = vlastní spotřeba elektřiny (i z baterie) × nákupní cena + dodávka do sítě × výkupní cena, vždy s tarifem daného dne.",
-  "money.note_cost": "Náklady za hodinu = odběr ze sítě × nákupní cena daného dne (bez stálé platby)."
+  "money.note_cost": "Náklady za hodinu = odběr ze sítě × nákupní cena daného dne (bez stálé platby).",
+  "money.note_save_hourly": "Úspora za hodinu = vlastní spotřeba elektřiny (i z baterie) × nákupní cena dané hodiny + dodávka do sítě × výkupní cena daného dne.",
+  "money.note_cost_hourly": "Náklady za hodinu = odběr ze sítě × nákupní cena dané hodiny (bez stálé platby).",
+  "money.note_src_cost": "Cena odběru v každé hodině z nákladů, které Home Assistant zaznamenává pro každý síťový měřič: náklady ÷ kWh, tedy tehdy platná cena.",
+  "money.note_src_mean": "Kde náklady chybí, platí hodinový průměr cenového senzoru.",
+  "money.note_src_now": "Kde náklady chybí, platí cena, která je dnes zadaná u daného síťového měřiče."
  },
  "pl": {
   "view.year": "Rok",
@@ -426,7 +461,12 @@
   "money.meta_save": "{eur} w okresie · największa oszczędność {from}:00–{to}:00",
   "money.meta_cost": "{eur} w okresie · najdroższa godzina {from}:00–{to}:00",
   "money.note_save": "Oszczędność na godzinę = energia zużyta na własne potrzeby (także z baterii) × cena zakupu + oddanie do sieci × stawka za oddaną energię, zawsze według taryfy z danego dnia.",
-  "money.note_cost": "Koszt na godzinę = pobór z sieci × cena zakupu z danego dnia (bez opłat stałych)."
+  "money.note_cost": "Koszt na godzinę = pobór z sieci × cena zakupu z danego dnia (bez opłat stałych).",
+  "money.note_save_hourly": "Oszczędność na godzinę = energia zużyta na własne potrzeby (także z baterii) × cena zakupu w danej godzinie + oddanie do sieci × stawka za oddaną energię z danego dnia.",
+  "money.note_cost_hourly": "Koszt na godzinę = pobór z sieci × cena zakupu w danej godzinie (bez opłat stałych).",
+  "money.note_src_cost": "Cena poboru w każdej godzinie z kosztów, które Home Assistant zapisuje dla każdego licznika sieci: koszt ÷ kWh, czyli cena obowiązująca wtedy.",
+  "money.note_src_mean": "Gdzie brakuje kosztów, obowiązuje średnia godzinowa czujnika ceny.",
+  "money.note_src_now": "Gdzie brakuje kosztów, obowiązuje cena wpisana dziś dla danego licznika sieci."
  },
  "sl": {
   "view.year": "Leto",
@@ -483,7 +523,12 @@
   "money.meta_save": "{eur} v obdobju · največji prihranek {from}:00–{to}:00",
   "money.meta_cost": "{eur} v obdobju · najdražja ura {from}:00–{to}:00",
   "money.note_save": "Prihranek na uro = lastna poraba elektrike (tudi iz baterije) × nakupna cena + oddaja v omrežje × odkupna cena, vedno po tarifi tistega dne.",
-  "money.note_cost": "Stroški na uro = odjem iz omrežja × nakupna cena tistega dne (brez fiksnega dela)."
+  "money.note_cost": "Stroški na uro = odjem iz omrežja × nakupna cena tistega dne (brez fiksnega dela).",
+  "money.note_save_hourly": "Prihranek na uro = lastna poraba elektrike (tudi iz baterije) × nakupna cena tiste ure + oddaja v omrežje × odkupna cena tistega dne.",
+  "money.note_cost_hourly": "Stroški na uro = odjem iz omrežja × nakupna cena tiste ure (brez fiksnega dela).",
+  "money.note_src_cost": "Cena odjema v vsaki uri iz stroškov, ki jih Home Assistant beleži za vsak omrežni števec: stroški ÷ kWh, torej takrat veljavna cena.",
+  "money.note_src_mean": "Kjer stroški manjkajo, velja urno povprečje senzorja cene.",
+  "money.note_src_now": "Kjer stroški manjkajo, velja cena, ki je danes vpisana pri tem omrežnem števcu."
  },
  "hr": {
   "view.year": "Godina",
@@ -538,7 +583,12 @@
   "money.meta_save": "{eur} u razdoblju · najveća ušteda {from}:00–{to}:00",
   "money.meta_cost": "{eur} u razdoblju · najskuplji sat {from}:00–{to}:00",
   "money.note_save": "Ušteda po satu = vlastita potrošnja struje (i iz baterije) × nabavna cijena + predaja u mrežu × otkupna cijena, uvijek po tarifi tog dana.",
-  "money.note_cost": "Troškovi po satu = preuzimanje iz mreže × nabavna cijena tog dana (bez fiksne naknade)."
+  "money.note_cost": "Troškovi po satu = preuzimanje iz mreže × nabavna cijena tog dana (bez fiksne naknade).",
+  "money.note_save_hourly": "Ušteda po satu = vlastita potrošnja struje (i iz baterije) × nabavna cijena tog sata + predaja u mrežu × otkupna cijena tog dana.",
+  "money.note_cost_hourly": "Troškovi po satu = preuzimanje iz mreže × nabavna cijena tog sata (bez fiksne naknade).",
+  "money.note_src_cost": "Cijena preuzimanja u svakom satu iz troškova koje Home Assistant bilježi za svako mrežno brojilo: trošak ÷ kWh, dakle tada važeća cijena.",
+  "money.note_src_mean": "Gdje troškovi nedostaju, vrijedi satni prosjek senzora cijene.",
+  "money.note_src_now": "Gdje troškovi nedostaju, vrijedi cijena koja je danas upisana za to mrežno brojilo."
  },
  "sk": {
   "view.year": "Rok",
@@ -595,7 +645,12 @@
   "money.meta_save": "{eur} za obdobie · najväčšia úspora {from}:00–{to}:00",
   "money.meta_cost": "{eur} za obdobie · najdrahšia hodina {from}:00–{to}:00",
   "money.note_save": "Úspora za hodinu = vlastná spotreba elektriny (aj z batérie) × nákupná cena + dodávka do siete × výkupná cena, vždy s tarifou daného dňa.",
-  "money.note_cost": "Náklady za hodinu = odber zo siete × nákupná cena daného dňa (bez paušálneho poplatku)."
+  "money.note_cost": "Náklady za hodinu = odber zo siete × nákupná cena daného dňa (bez paušálneho poplatku).",
+  "money.note_save_hourly": "Úspora za hodinu = vlastná spotreba elektriny (aj z batérie) × nákupná cena danej hodiny + dodávka do siete × výkupná cena daného dňa.",
+  "money.note_cost_hourly": "Náklady za hodinu = odber zo siete × nákupná cena danej hodiny (bez paušálneho poplatku).",
+  "money.note_src_cost": "Cena odberu v každej hodine z nákladov, ktoré Home Assistant zaznamenáva pre každý sieťový merač: náklady ÷ kWh, teda vtedy platná cena.",
+  "money.note_src_mean": "Kde náklady chýbajú, platí hodinový priemer cenového senzora.",
+  "money.note_src_now": "Kde náklady chýbajú, platí cena, ktorá je dnes zadaná pri danom sieťovom merači."
  },
  "nl": {
   "view.year": "Jaar",
@@ -648,6 +703,11 @@
   "money.meta_save": "{eur} in de periode · grootste besparing {from}:00–{to}:00",
   "money.meta_cost": "{eur} in de periode · duurste uur {from}:00–{to}:00",
   "money.note_save": "Besparing per uur = zelf verbruikte stroom (ook uit de batterij) × afnameprijs + teruglevering × terugleververgoeding, telkens met het tarief van die dag.",
-  "money.note_cost": "Kosten per uur = netafname × afnameprijs van die dag (zonder vaste kosten)."
+  "money.note_cost": "Kosten per uur = netafname × afnameprijs van die dag (zonder vaste kosten).",
+  "money.note_save_hourly": "Besparing per uur = zelf verbruikte stroom (ook uit de batterij) × afnameprijs van dat uur + teruglevering × terugleververgoeding van die dag.",
+  "money.note_cost_hourly": "Kosten per uur = netafname × afnameprijs van dat uur (zonder vaste kosten).",
+  "money.note_src_cost": "Afnameprijs van elk uur uit de kosten die Home Assistant per netmeter vastlegt: kosten ÷ kWh, dus de prijs die toen gold.",
+  "money.note_src_mean": "Waar kosten ontbreken, geldt het uurgemiddelde van de prijssensor.",
+  "money.note_src_now": "Waar kosten ontbreken, geldt de prijs die vandaag bij die netmeter is ingevuld."
  }
 }

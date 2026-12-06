@@ -292,7 +292,8 @@ type: custom:akku-bilanz-card
   `tarife` (z. B. Tibber, Nordpool) gilt der Bezugspreis je Stunde: aus der Kosten-Statistik, die Home Assistant je
   Netz-Zähler führt (Kosten ÷ kWh, also der damals gültige Preis), sonst aus dem Stundenmittel des Preis-Sensors (wenn
   er Langzeitstatistik hat) oder dem Preis, der heute beim Zähler eingetragen ist; Stunden ganz ohne Netzbezug nehmen
-  dieselbe Uhrzeit am nächsten ähnlichen Tag. Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.
+  bei mehreren Zählern den Zähler, der um diese Uhrzeit meist zählt und an diesem Tag auch gezählt hat (z. B. die
+  Tempo-Farbe), sonst dieselbe Uhrzeit am nächsten ähnlichen Tag. Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.
 - **Lebenslauf:** oben geladen, entladen, Vollzyklen (Entladung ÷ Nennkapazität) und Wirkungsgrad über die ganze
   Statistik („seit …“, aus den Akku-Zählern der Energie-Einstellungen; die BMU-Werte stehen als Hinweis darunter,
   `totals: bmu` zeigt oben wie bisher die BMU); je Monat Zyklen, Energie, Wirkungsgrad (dieselben Zähler, um die
@@ -635,7 +636,9 @@ python3 byd_bmslog.py export                     # Ereignisliste für den Knopf 
 ## 9. PV-Karten und neue Ansicht
 
 Statistik, MPPT-Heatmap und Sonnen-Vorschau brauchen keinen BYD-Akku, nur das Energie-Dashboard von HA.
-Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md).
+Konfiguration in [`docs/pv-karten.md`](docs/pv-karten.md). Ersparnis und Kosten rechnen mit den Preisen der
+Energie-Einstellungen; bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Bezugspreis-Sensor
+ohne `tarife` (z. B. Tibber, Nordpool) mit dem Bezugspreis jeder Stunde, genauso wie die Akku-Bilanz.
 
 **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt Statistik, Heatmap, Sonnen-Vorschau und Akku in einer Karte mit
 Reitern. Rechts oben schaltet jeder für sein Gerät zwischen **Neu** und **Klassisch** (den bisherigen Karten) um.

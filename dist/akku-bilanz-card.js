@@ -44,7 +44,7 @@
  *   default_tab: euro           # euro | life | fit
  *   language: auto              # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
  */
-const AB_VERSION = "0.3.0";
+const AB_VERSION = "0.3.1";
 const AB_LOGGER = "byd_hvs_logger";
 const AB_KWH = { HVS: 2.56, HVM: 2.76, LVS: 4.0 }; // Modulkapazität je BYD-Typ
 const AB_TABS = [["euro", "tab.euro"], ["life", "tab.life"], ["fit", "tab.fit"]]; // Werte nicht übersetzen
@@ -118,41 +118,197 @@ function abMidnight(key, tz) {
 const abNextMonth = (mk) => { let [y, m] = mk.split("-").map(Number); m++; if (m > 12) { m = 1; y++; } return `${y}-${String(m).padStart(2, "0")}`; };
 const abDaysIn = (mk) => { const [y, m] = mk.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
 const abNice = (v) => { if (v <= 0) return 1; const e = Math.pow(10, Math.floor(Math.log10(v))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
-// Uhrzeit (0–23) und Wochentag (0 = So) in der HA-Zeitzone; ein Format je Zeitzone (neu anlegen je Aufruf wäre ~50× langsamer)
-const abHFmt = new Map(), AB_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-function abHourDow(ms, tz) {
-  let f = abHFmt.get(tz);
-  if (!f) { f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", hour: "2-digit", weekday: "short" }); abHFmt.set(tz, f); }
-  let h = 0, w = 0;
-  for (const p of f.formatToParts(new Date(ms))) { if (p.type === "hour") h = Number(p.value) % 24; else if (p.type === "weekday") w = AB_DOW.indexOf(p.value); }
-  return [h, w];
-}
-// Einheit eines Preis-Sensors → Faktor auf Währung je kWh (ct/kWh → 0,01; EUR/MWh → 0,001); null = nicht umrechenbar
-function abPriceFactor(unit) {
-  const [cur, en] = String(unit || "").split("/").map((s) => s.trim());
-  const ef = { wh: 1000, kwh: 1, mwh: 0.001 }[String(en || "").toLowerCase()];
-  if (ef == null || !cur) return null;
-  return ef * (/^(c|ct|cts|cent|cents|c€|€c|¢|öre|øre|ore|p|pence|rp)$/i.test(cur) ? 0.01 : 1);
-}
-// Für Stunden ohne Netzbezug: Preis derselben Uhrzeit am nächsten ähnlichen Tag (Mo–Fr / Sa / So; gibt es keinen,
-// am nächsten Tag überhaupt). Index Uhrzeit|Tagesart → sortierte Stunden mit Preis.
-const abDayCls = (w) => (w === 0 || w === 6 ? w : 1);
-function abHourIndex(map, tz) {
-  const idx = new Map(), add = (k, t) => { let a = idx.get(k); if (!a) idx.set(k, (a = [])); a.push(t); };
-  for (const t of map.keys()) { const [h, w] = abHourDow(t, tz); add(`${h}|${abDayCls(w)}`, t); add(`${h}`, t); }
-  for (const a of idx.values()) a.sort((x, y) => x - y);
-  return idx;
-}
-function abLower(a, t) { let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < t) lo = mid + 1; else hi = mid; } return lo; } // erster Index ≥ t
-function abNearest(a, t) {
-  if (!a || !a.length) return null;
-  const i = abLower(a, t);
-  return i === 0 ? a[0] : i === a.length ? a[i - 1] : t - a[i - 1] <= a[i] - t ? a[i - 1] : a[i];
-}
-function abSameHour(map, idx, t, tz) {
-  const [h, w] = abHourDow(t, tz), u = abNearest(idx.get(`${h}|${abDayCls(w)}`), t) ?? abNearest(idx.get(`${h}`), t);
-  return u == null ? null : map.get(u);
-}
+// >>> stundenpreis (Bezugspreis je Stunde, Quelle cards/stundenpreis/stundenpreis.js, eingesetzt von tools/stundenpreis_sync.py – nicht hier ändern)
+const AB_HP = (() => {
+  const fmtD = new Map(), fmtH = new Map(), DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const key = (ms, tz) => {
+    let f = fmtD.get(tz);
+    if (!f) { f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }); fmtD.set(tz, f); }
+    return f.format(new Date(ms));
+  };
+  // Uhrzeit (0–23) und Wochentag (0 = So) in der HA-Zeitzone; ein Format je Zeitzone (neu anlegen je Aufruf wäre ~50× langsamer)
+  const hourDow = (ms, tz) => {
+    let f = fmtH.get(tz);
+    if (!f) { f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", hour: "2-digit", weekday: "short" }); fmtH.set(tz, f); }
+    let h = 0, w = 0;
+    for (const p of f.formatToParts(new Date(ms))) { if (p.type === "hour") h = Number(p.value) % 24; else if (p.type === "weekday") w = DOW.indexOf(p.value); }
+    return [h, w];
+  };
+  // Einheit eines Preis-Sensors → Faktor auf Währung je kWh (ct/kWh → 0,01; EUR/MWh → 0,001); null = nicht umrechenbar
+  const factor = (unit) => {
+    const [cur, en] = String(unit || "").split("/").map((s) => s.trim());
+    const ef = { wh: 1000, kwh: 1, mwh: 0.001 }[String(en || "").toLowerCase()];
+    if (ef == null || !cur) return null;
+    return ef * (/^(c|ct|cts|cent|cents|c€|€c|¢|öre|øre|ore|p|pence|rp)$/i.test(cur) ? 0.01 : 1);
+  };
+  // Für Stunden ohne Netzbezug: Preis derselben Uhrzeit am nächsten ähnlichen Tag (Mo–Fr / Sa / So; gibt es keinen,
+  // am nächsten Tag überhaupt). Index Uhrzeit|Tagesart → sortierte Stunden mit Preis.
+  const dayCls = (w) => (w === 0 || w === 6 ? w : 1);
+  const hourIndex = (map, tz) => {
+    const idx = new Map(), add = (k, t) => { let a = idx.get(k); if (!a) idx.set(k, (a = [])); a.push(t); };
+    for (const t of map.keys()) { const [h, w] = hourDow(t, tz); add(`${h}|${dayCls(w)}`, t); add(`${h}`, t); }
+    for (const a of idx.values()) a.sort((x, y) => x - y);
+    return idx;
+  };
+  const lower = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < t) lo = mid + 1; else hi = mid; } return lo; }; // erster Index ≥ t
+  const nearest = (a, t) => {
+    if (!a || !a.length) return null;
+    const i = lower(a, t);
+    return i === 0 ? a[0] : i === a.length ? a[i - 1] : t - a[i - 1] <= a[i] - t ? a[i - 1] : a[i];
+  };
+  const sameHour = (map, idx, t, tz) => {
+    const [h, w] = hourDow(t, tz), u = nearest(idx.get(`${h}|${dayCls(w)}`), t) ?? nearest(idx.get(`${h}`), t);
+    return u == null ? null : map.get(u);
+  };
+  // Von t aus nach außen die nächste Stunde der Liste a, deren Hauptzähler in ok liegt → dieser Zähler (oder null);
+  // höchstens 400 Schritte (ein gutes Jahr gleicher Uhrzeit)
+  const pickMeter = (a, t, dom, ok) => {
+    if (!a || !a.length) return null;
+    let r = lower(a, t), l = r - 1, n = 0;
+    while ((l >= 0 || r < a.length) && n++ < 400) {
+      const L = l >= 0 ? a[l] : null, R = r < a.length ? a[r] : null, x = R == null || (L != null && t - L <= R - t) ? L : R;
+      if (x === L) l--; else r++;
+      const j = dom.get(x);
+      if (ok.has(j)) return j;
+    }
+    return null;
+  };
+
+  // Bezugszähler mit ihrem eigenen Preis und ihrer Kosten-Statistik (neues und altes Format der Energie-Einstellungen)
+  const grids = (prefs) => {
+    const out = [];
+    const g = (stat, x) => ({ stat, cost: x.stat_cost || null, ent: x.entity_energy_price || null, num: x.number_energy_price != null && Number.isFinite(Number(x.number_energy_price)) ? Number(x.number_energy_price) : null });
+    for (const s of (prefs && prefs.energy_sources) || []) {
+      if (s.type !== "grid") continue;
+      if (s.stat_energy_from) out.push(g(s.stat_energy_from, s));
+      (s.flow_from || []).forEach((f) => { if (f.stat_energy_from) out.push(g(f.stat_energy_from, f)); });
+    }
+    return out;
+  };
+  const plan = (gs, o) => {
+    if (o.fixed) return null;
+    if (o.entity) return o.tarife(o.entity) ? null : { manual: true, srcs: [{ stat: null, cost: null, ent: o.entity, num: null }] };
+    const srcs = (gs || []).filter((g) => g.stat && (g.ent || g.num != null));
+    if (!srcs.length) return null;
+    if (srcs.length === 1 && (!srcs[0].ent || o.tarife(srcs[0].ent))) return null;
+    const keys = new Set(srcs.map((g) => (g.ent ? (o.tarife(g.ent) ? `t:${g.ent}` : null) : `n:${g.num}`)));
+    if (keys.size === 1 && !keys.has(null)) return null;
+    return { manual: false, srcs };
+  };
+  const prepare = async (ws, P, tarife) => {
+    const meanUnit = {};
+    if (!P.manual && P.srcs.some((g) => !g.cost && !(g.ent && tarife(g.ent)))) {
+      try { const cs = ((await ws({ type: "energy/info" })) || {}).cost_sensors || {}; for (const g of P.srcs) if (!g.cost && cs[g.stat]) g.cost = cs[g.stat]; } catch (e) { /* ohne Kosten-Sensoren */ }
+    }
+    const ents = [...new Set(P.srcs.map((g) => g.ent).filter((e) => e && !tarife(e)))];
+    if (ents.length) {
+      try {
+        for (const m of (await ws({ type: "recorder/get_statistics_metadata", statistic_ids: ents })) || []) {
+          const f = factor(m.statistics_unit_of_measurement), hasMean = m.mean_type != null ? m.mean_type === 1 : !!m.has_mean;
+          if (hasMean && f != null) meanUnit[m.statistic_id] = f;
+        }
+      } catch (e) { /* ohne Stundenmittel */ }
+    }
+    return { costIds: P.srcs.map((g) => g.cost).filter(Boolean), meanIds: Object.keys(meanUnit), meanUnit };
+  };
+  // Kosten ÷ kWh einer Stunde mit wenig Bezug (< 0,05 kWh) zählt nur, wenn er grob in den Preisbereich des Zählers passt
+  // (ein Neustart von HA oder die Stundengrenze verschiebt Kosten; bei festen Zählerpreisen fällt das auf).
+  const prices = (I) => {
+    const tz = I.tz, P = I.plan, out = new Map(), T = Array.isArray(I.hours) ? I.hours : [...I.hours];
+    const meanOf = (id) => {
+      const f = I.meanUnit && I.meanUnit[id];
+      if (f == null) return null;
+      const m = new Map();
+      for (const r of I.mean(id) || []) if (r.mean != null && Number.isFinite(r.mean)) m.set(r.start, r.mean * f);
+      return m.size ? m : null;
+    };
+    if (P.manual) {
+      const m = meanOf(P.srcs[0].ent);
+      if (m) for (const t of T) if (m.has(t)) out.set(t, m.get(t));
+      return { map: out, costFrom: null, now: 0, mean: !!m };
+    }
+    const dk = new Map();
+    for (const t of T) dk.set(t, key(t, tz));
+    const S = P.srcs.map((g) => {
+      const tab = g.ent ? I.tarife(g.ent) : null, st = g.ent ? I.state(g.ent) : null;
+      const nowP = g.ent ? (st && Number.isFinite(parseFloat(st.state)) ? parseFloat(st.state) : null) : g.num;
+      const kwh = I.kwh(g.stat), cost = new Map();
+      if (g.cost && !tab) for (const r of I.cost(g.cost) || []) if (r.change != null && Number.isFinite(r.change)) cost.set(r.start, r.change);
+      // je Tag: Summe Kosten und kWh; Bereich der Stundenpreise mit merklichem Bezug (für die Prüfung kleiner Stunden)
+      const day = new Map();
+      let lo = Infinity, hi = -Infinity;
+      for (const t of T) {
+        const k = kwh.get(t) || 0;
+        if (k <= 0 || !cost.has(t)) continue;
+        const d = dk.get(t), x = day.get(d) || { k: 0, c: 0 };
+        x.k += k; x.c += cost.get(t); day.set(d, x);
+        if (k >= 0.05) { const p = cost.get(t) / k; lo = Math.min(lo, p); hi = Math.max(hi, p); }
+      }
+      const pad = 0.5 * (hi - lo) + 0.25 * Math.max(Math.abs(lo), Math.abs(hi)) + 0.01;
+      return { tab, nowP, kwh, cost, day, lo: lo - pad, hi: hi + pad, mean: g.ent && !tab ? meanOf(g.ent) : null };
+    });
+    const price = (s, t, d, k) => {
+      if (s.tab) { const r = s.tab.find((x) => x.von <= d && d <= x.bis); return r ? [Number(r.preis), "tab"] : null; }
+      const x = s.day.get(d), avg = x && x.k >= 0.001 ? x.c / x.k : null;
+      if (s.cost.has(t)) {
+        const p = s.cost.get(t) / k;
+        if (k >= 0.05 || !(s.hi >= s.lo) || (p >= s.lo && p <= s.hi)) return [p, "cost"];
+      }
+      if (s.mean && s.mean.has(t)) return [s.mean.get(t), "mean"];
+      if (avg != null) return [avg, "cost"];
+      return s.nowP != null ? [s.nowP, "now"] : null;
+    };
+    let costFrom = null, now = 0, mean = false;
+    const dom = new Map(), used = new Map(); // Stunde → Zähler mit dem meisten Bezug; Tag → Zähler mit Bezug an diesem Tag
+    for (const t of T) {
+      const d = dk.get(t);
+      let w = 0, sum = 0, n = 0, one = null, bad = false, isNow = false, top = -1, topK = 0;
+      for (let j = 0; j < S.length; j++) {
+        const s = S[j], k = s.kwh.get(t) || 0;
+        if (k <= 0) continue;
+        let u = used.get(d);
+        if (!u) used.set(d, (u = new Set()));
+        u.add(j);
+        if (k > topK) { top = j; topK = k; }
+        const r = price(s, t, d, k);
+        if (!r) { bad = true; break; }
+        w += k; sum += k * r[0]; n++; one = r[0];
+        if (r[1] === "now") isNow = true;
+        else if (r[1] === "mean") mean = true;
+        else if (r[1] === "cost" && (costFrom == null || t < costFrom)) costFrom = t;
+      }
+      if (!bad && w > 0) { out.set(t, n === 1 ? one : sum / w); dom.set(t, top); if (isNow) now++; }
+    }
+    // Preis eines Zählers für den ganzen Tag (Stunde ohne eigenen Bezug): Tariftabelle → Kosten ÷ kWh des Tages → heute
+    const dayPrice = (s, d) => {
+      if (s.tab) { const r = s.tab.find((x) => x.von <= d && d <= x.bis); return r ? Number(r.preis) : null; }
+      const x = s.day.get(d);
+      return x && x.k >= 0.001 ? x.c / x.k : s.nowP;
+    };
+    const base = new Map(out);
+    let idx = null;
+    for (const t of T) {
+      if (out.has(t)) continue;
+      if (S.length === 1 && S[0].mean && S[0].mean.has(t)) { out.set(t, S[0].mean.get(t)); mean = true; continue; }
+      if (!base.size) continue;
+      idx = idx || hourIndex(base, tz);
+      // mehrere Zähler: welcher hätte gezählt? Derselbe wie zur gleichen Uhrzeit am nächsten ähnlichen Tag, an dem dieser
+      // Zähler zu den Zählern gehört, die heute Bezug hatten (EDF Tempo: Farbe des Tages, HP/HC der Uhrzeit). Preis dieses
+      // Zählers an diesem Tag; fehlt er, wie bisher der Preis der gleichen Uhrzeit am nächsten ähnlichen Tag.
+      const u = S.length > 1 && used.get(dk.get(t));
+      if (u && u.size) {
+        const [h, w] = hourDow(t, tz), j = pickMeter(idx.get(`${h}|${dayCls(w)}`), t, dom, u) ?? pickMeter(idx.get(`${h}`), t, dom, u);
+        const p = j != null ? dayPrice(S[j], dk.get(t)) : null;
+        if (p != null) { out.set(t, p); continue; }
+      }
+      const p = sameHour(base, idx, t, tz);
+      if (p != null) out.set(t, p);
+    }
+    return { map: out, costFrom, now, mean };
+  };
+  return { grids, plan, prepare, prices, key, factor };
+})();
+// <<< stundenpreis
 
 /* ---------- Rechnungen (ohne DOM; auch für Tests) ---------- */
 // Netzanteil einer Akku-Ladung in einer Stunde (kWh): nur wenn die PV die Ladung nicht decken konnte; dann der Teil,
@@ -281,111 +437,23 @@ class AkkuBilanzCard extends HTMLElement {
     return n != null ? Number(n) : null;
   }
   _tarife(ent) { const st = this._s(ent); return st && st.attributes && Array.isArray(st.attributes.tarife) ? st.attributes.tarife : null; }
-  // Braucht der Bezugspreis Stundenwerte? Nein bei Festpreis (Karte), Tariftabelle („tarife“), einem Zähler mit festem
-  // Preis oder mehreren Zählern mit demselben Festpreis bzw. derselben Tariftabelle – dann rechnet die Karte wie bisher.
-  // Sonst {srcs: [{stat, cost, ent, num}]}; mit price_import_entity nur dieser Sensor ({manual: true}, Stundenmittel).
+  // Bezugspreis je Stunde: gemeinsamer Baustein AB_HP (cards/stundenpreis/stundenpreis.js), siehe dort
   _hourlyPlan(ids) {
     const c = this._config;
-    if (c.price_import != null && Number.isFinite(Number(c.price_import))) return null;
-    if (c.price_import_entity) return this._tarife(c.price_import_entity) ? null : { manual: true, srcs: [{ stat: null, cost: null, ent: c.price_import_entity, num: null }] };
-    const srcs = (ids.grids || []).filter((g) => g.stat && (g.ent || g.num != null));
-    if (!srcs.length) return null;
-    if (srcs.length === 1 && (!srcs[0].ent || this._tarife(srcs[0].ent))) return null;
-    const keys = new Set(srcs.map((g) => (g.ent ? (this._tarife(g.ent) ? `t:${g.ent}` : null) : `n:${g.num}`)));
-    if (keys.size === 1 && !keys.has(null)) return null;
-    return { manual: false, srcs };
+    return AB_HP.plan(ids.grids, { fixed: c.price_import != null && Number.isFinite(Number(c.price_import)), entity: c.price_import_entity || null, tarife: (e) => this._tarife(e) });
   }
-  // Bezugspreis je Stunde → {map: Stunde → Preis, costFrom, now, mean}. Je Zähler und Stunde: Tariftabelle → Kosten ÷ kWh
-  // (Kosten-Statistik der Energie-Einstellungen = damals gültiger Preis) → Stundenmittel des Preis-Sensors → Kosten ÷ kWh
-  // des Tages → heutiger Preis; der Stundenpreis ist das nach kWh gewichtete Mittel der Zähler mit Bezug. Kosten ÷ kWh einer
-  // Stunde mit wenig Bezug (< 0,05 kWh) zählt nur, wenn er grob in den Preisbereich des Zählers passt (ein Neustart von HA
-  // oder die Stundengrenze verschiebt Kosten; bei festen Zählerpreisen fällt das auf). Stunden ohne Bezug: Stundenmittel (ein Zähler), sonst
-  // gleiche Uhrzeit am nächsten ähnlichen Tag. Fehlt alles, gilt wie bisher der Preis je Tag.
   _hourPrices(R, hours, val) {
-    const tz = this._tz, plan = R.plan, out = new Map();
-    const meanOf = (id) => {
-      const f = R.meanUnit && R.meanUnit[id];
-      if (f == null) return null;
-      const m = new Map();
-      for (const r of (R.hM && R.hM[id]) || []) if (r.mean != null && Number.isFinite(r.mean)) m.set(r.start, r.mean * f);
-      return m.size ? m : null;
-    };
-    if (plan.manual) {
-      const m = meanOf(plan.srcs[0].ent);
-      if (m) for (const t of hours.keys()) if (m.has(t)) out.set(t, m.get(t));
-      return { map: out, costFrom: null, now: 0, mean: !!m };
-    }
-    const dk = new Map();
-    for (const t of hours.keys()) dk.set(t, abKey(t, tz));
-    const S = plan.srcs.map((g) => {
-      const tab = g.ent ? this._tarife(g.ent) : null, st = this._s(g.ent);
-      const nowP = g.ent ? (st && Number.isFinite(parseFloat(st.state)) ? parseFloat(st.state) : null) : g.num;
-      const kwh = val(g.stat), cost = new Map();
-      if (g.cost && !tab) for (const r of (R.hE && R.hE[g.cost]) || []) if (r.change != null && Number.isFinite(r.change)) cost.set(r.start, r.change);
-      // je Tag: Summe Kosten und kWh; Bereich der Stundenpreise mit merklichem Bezug (für die Prüfung kleiner Stunden)
-      const day = new Map();
-      let lo = Infinity, hi = -Infinity;
-      for (const t of hours.keys()) {
-        const k = kwh.get(t) || 0;
-        if (k <= 0 || !cost.has(t)) continue;
-        const d = dk.get(t), x = day.get(d) || { k: 0, c: 0 };
-        x.k += k; x.c += cost.get(t); day.set(d, x);
-        if (k >= 0.05) { const p = cost.get(t) / k; lo = Math.min(lo, p); hi = Math.max(hi, p); }
-      }
-      const pad = 0.5 * (hi - lo) + 0.25 * Math.max(Math.abs(lo), Math.abs(hi)) + 0.01;
-      return { tab, nowP, kwh, cost, day, lo: lo - pad, hi: hi + pad, mean: g.ent && !tab ? meanOf(g.ent) : null };
-    });
-    const price = (s, t, d, k) => {
-      if (s.tab) { const r = s.tab.find((x) => x.von <= d && d <= x.bis); return r ? [Number(r.preis), "tab"] : null; }
-      const x = s.day.get(d), avg = x && x.k >= 0.001 ? x.c / x.k : null;
-      if (s.cost.has(t)) {
-        const p = s.cost.get(t) / k;
-        if (k >= 0.05 || !(s.hi >= s.lo) || (p >= s.lo && p <= s.hi)) return [p, "cost"];
-      }
-      if (s.mean && s.mean.has(t)) return [s.mean.get(t), "mean"];
-      if (avg != null) return [avg, "cost"];
-      return s.nowP != null ? [s.nowP, "now"] : null;
-    };
-    let costFrom = null, now = 0, mean = false;
-    for (const t of hours.keys()) {
-      const d = dk.get(t);
-      let w = 0, sum = 0, n = 0, one = null, bad = false, isNow = false;
-      for (const s of S) {
-        const k = s.kwh.get(t) || 0;
-        if (k <= 0) continue;
-        const r = price(s, t, d, k);
-        if (!r) { bad = true; break; }
-        w += k; sum += k * r[0]; n++; one = r[0];
-        if (r[1] === "now") isNow = true;
-        else if (r[1] === "mean") mean = true;
-        else if (r[1] === "cost" && (costFrom == null || t < costFrom)) costFrom = t;
-      }
-      if (!bad && w > 0) { out.set(t, n === 1 ? one : sum / w); if (isNow) now++; }
-    }
-    const base = new Map(out);
-    let idx = null;
-    for (const t of hours.keys()) {
-      if (out.has(t)) continue;
-      if (S.length === 1 && S[0].mean && S[0].mean.has(t)) { out.set(t, S[0].mean.get(t)); mean = true; continue; }
-      if (!base.size) continue;
-      const p = abSameHour(base, idx || (idx = abHourIndex(base, tz)), t, tz);
-      if (p != null) out.set(t, p);
-    }
-    return { map: out, costFrom, now, mean };
+    return AB_HP.prices({ plan: R.plan, hours: [...hours.keys()], kwh: val, cost: (id) => R.hE && R.hE[id], mean: (id) => R.hM && R.hM[id], meanUnit: R.meanUnit, tz: this._tz, tarife: (e) => this._tarife(e), state: (e) => this._s(e) });
   }
 
   /* ---------- Daten ---------- */
   async _prefs() {
     const prefs = await this._hass.callWS({ type: "energy/get_prefs" });
     const ids = { pv: [], imp: [], exp: [], bin: [], bout: [], priceImp: null, priceExp: null, priceImpEntity: null, priceExpEntity: null, grids: [] };
-    // Bezugszähler mit ihrem eigenen Preis und ihrer Kosten-Statistik (für den Preis je Stunde)
-    const grid = (stat, x) => ({ stat, cost: x.stat_cost || null, ent: x.entity_energy_price || null, num: x.number_energy_price != null && Number.isFinite(Number(x.number_energy_price)) ? Number(x.number_energy_price) : null });
     for (const s of prefs.energy_sources || []) {
       if (s.type === "solar" && s.stat_energy_from) ids.pv.push(s.stat_energy_from);
       if (s.type === "battery") { if (s.stat_energy_from) ids.bout.push(s.stat_energy_from); if (s.stat_energy_to) ids.bin.push(s.stat_energy_to); }
       if (s.type === "grid") {
-        if (s.stat_energy_from) ids.grids.push(grid(s.stat_energy_from, s));
-        (s.flow_from || []).forEach((f) => { if (f.stat_energy_from) ids.grids.push(grid(f.stat_energy_from, f)); });
         if (s.stat_energy_from) ids.imp.push(s.stat_energy_from);
         if (s.stat_energy_to) ids.exp.push(s.stat_energy_to);
         (s.flow_from || []).forEach((f) => { ids.imp.push(f.stat_energy_from); if (!ids.priceImpEntity && f.entity_energy_price) ids.priceImpEntity = f.entity_energy_price; if (ids.priceImp == null && f.number_energy_price != null) ids.priceImp = f.number_energy_price; });
@@ -396,6 +464,7 @@ class AkkuBilanzCard extends HTMLElement {
         if (s.number_energy_price_export != null) ids.priceExp = s.number_energy_price_export;
       }
     }
+    ids.grids = AB_HP.grids(prefs); // Bezugszähler mit eigenem Preis und Kosten-Statistik (für den Preis je Stunde)
     const b = this._config.battery;
     if (b && b.charge) ids.bin = [b.charge];
     if (b && b.discharge) ids.bout = [b.discharge];
@@ -438,24 +507,8 @@ class AkkuBilanzCard extends HTMLElement {
       const from = first != null ? first : Date.now() - 400 * 86400e3;
       // Bezugspreis je Stunde: Kosten-Statistik je Netz-Zähler (stat_cost oder die Kosten-Sensoren, die HA selbst anlegt)
       // kommt mit den Energie-Abfragen mit; Stundenmittel nur von Preis-Sensoren, die Langzeitstatistik haben
-      const plan = this._hourlyPlan(ids), meanUnit = {};
-      let meanIds = [];
-      if (plan) {
-        if (!plan.manual && plan.srcs.some((g) => !g.cost && !(g.ent && this._tarife(g.ent)))) {
-          try { const cs = ((await this._ws({ type: "energy/info" })) || {}).cost_sensors || {}; for (const g of plan.srcs) if (!g.cost && cs[g.stat]) g.cost = cs[g.stat]; } catch (e) { /* ohne Kosten-Sensoren */ }
-        }
-        const ents = [...new Set(plan.srcs.map((g) => g.ent).filter((e) => e && !this._tarife(e)))];
-        if (ents.length) {
-          try {
-            for (const m of (await this._ws({ type: "recorder/get_statistics_metadata", statistic_ids: ents })) || []) {
-              const f = abPriceFactor(m.statistics_unit_of_measurement), hasMean = m.mean_type != null ? m.mean_type === 1 : !!m.has_mean;
-              if (hasMean && f != null) meanUnit[m.statistic_id] = f;
-            }
-          } catch (e) { /* ohne Stundenmittel */ }
-          meanIds = Object.keys(meanUnit);
-        }
-      }
-      const costIds = plan ? plan.srcs.map((g) => g.cost).filter(Boolean) : [];
+      const plan = this._hourlyPlan(ids);
+      const { costIds, meanIds, meanUnit } = plan ? await AB_HP.prepare((cmd) => this._ws(cmd), plan, (e) => this._tarife(e)) : { costIds: [], meanIds: [], meanUnit: {} };
       const eIds = [...new Set([...ids.bin, ...ids.bout, ...ids.imp, ...ids.exp, ...ids.pv, ...costIds].filter(Boolean))];
       const hE = await this._statChunks(eIds, "hour", from, ["change"], E, "msg.what_energy");
       const hS = await this._statChunks([socId], "hour", from - 86400e3, ["min", "max", "mean"], null, "msg.what_soc");
