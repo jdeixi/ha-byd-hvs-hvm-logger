@@ -63,7 +63,7 @@ tabs:
 
 | neue Karte | dieselben Einstellungen wie | zusätzlich |
 |---|---|---|
-| `akku-neo-card` | `akku-zellen-card` | `control`: Einstellungen der `akku-steuerung-card`, dann steht die Steuerung unter den Zellen |
+| `akku-neo-card` | `akku-zellen-card` | `control`: Einstellungen der `akku-steuerung-card`, dann steht die Steuerung unter den Zellen. Ab 1.25.0: `soc_decimals` (Nachkommastellen des großen Ladestands, 0–2, Standard 0; gilt auch für die Akku-Steuerung in der klassischen Ansicht) und `soc_entity` (eigener Sensor für den großen Ladestand und seine 24-h-Kurve, z. B. der des Wechselrichters in 0,1-%-Schritten; Module, Schätzungen und „Tag abspielen“ bleiben bei `entities.soc`) |
 | `akku-steuerung-neo-card` | `akku-steuerung-card` | übernimmt `control` vom Reiter „Akku“; dieser zeigt dann nur noch, was gerade passiert, und bekommt den Knopf „Steuerung“ |
 | `pv-statistik-neo-card` | `pv-statistik-card` | `vorschau`: Einstellungen der Sonnen-Vorschau für die Linie „erwartet“ (ohne Angabe: die des Reiters Sonnen-Vorschau) |
 | `mppt-heatmap-neo-card` | `mppt-heatmap-card` | – |

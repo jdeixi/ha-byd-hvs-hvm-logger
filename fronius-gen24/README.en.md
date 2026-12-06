@@ -518,6 +518,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    compact: true               # short: header + one chip per automation; a chip opens the "Automations" window
    # review: { days: 10 }      # recap at the top of the window (default with compact); review: false = off
    # layout: page              # own "Control" page with every function (from 0.18.0, instead of compact)
+   # soc_decimals: 1           # state of charge at the top with a decimal (from 0.20.0, 0–2, default 0); only useful
+                               # with a soc_entity in 0.1 % steps (inverter), byd_hvs reports whole percent
    reset_script: script.akku_raten_zuruecksetzen   # only if you created it, see "Reset the rates"
    ```
    - `admin_only` (default `true`) only hides the controls in the card for non-admins. The actual lock in the background is

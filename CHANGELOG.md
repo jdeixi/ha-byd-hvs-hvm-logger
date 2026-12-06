@@ -1,5 +1,19 @@
 # Änderungen
 
+## Ladestand mit Kommastelle · Akku-Steuerung 0.20.0 · PV-Auswertung 0.9.1 · Paket 1.25.0
+- **Neu: `soc_decimals`** in der Akku-Steuerung und in der Akku-Karte der neuen Ansicht (`akku-neo-card`): zeigt den
+  großen Ladestand mit 0 bis 2 Kommastellen, z. B. „57,4 %“. Volle 100 % stehen immer ohne Komma da. Die Akku-Karte
+  gibt die Einstellung an die Akku-Steuerung weiter; zu sehen ist die Zahl dort in der klassischen Ansicht (der Reiter
+  „Steuerung“ zeigt keinen großen Ladestand).
+- **Neu: `soc_entity` in der `akku-neo-card`:** ein eigener Sensor nur für den großen Ladestand und seine 24-h-Kurve.
+  Der Ladestand von byd_hvs kommt in ganzen Prozent; mit dem Ladestand des Wechselrichters (Fronius, 0,1-%-Schritte)
+  bekommt die Kommastelle echte Werte. Module, Schätzungen und „Tag abspielen“ rechnen weiter mit `entities.soc`.
+- **Unverändert:** Ohne die neuen Einstellungen zeigen beide Karten den Ladestand wie bisher in ganzen Prozent.
+- **Geprüft** mit diesen Fassungen in Chrome und Safari (WebKit) mit erfundenen Werten (3,4 / 9,99 / 10 / 98,9 / 99,96 /
+  100 %, dazu 98,99 / 99,99 mit zwei Stellen) am Handy und am breiten Bildschirm: Die Seite springt beim Wechsel der
+  Zahl nicht, und die Zahl passt überall in voller Größe. Seit dem 05.12. läuft es an einer echten Anlage (GEN24 mit
+  HVS, `soc_decimals: 1`).
+
 ## Bezugspreis je Stunde in der Akku-Bilanz · Akku-Bilanz 0.3.0 · Paket 1.24.0
 - **Neu: Bezugspreis je Stunde.** Bei mehreren Netz-Zählern in den Energie-Einstellungen (z. B. Hoch-/Niedertarif oder
   EDF Tempo mit sechs Zählern) oder einem Preis-Sensor ohne Attribut `tarife` (z. B. Tibber, Nordpool) rechnet die

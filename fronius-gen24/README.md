@@ -512,6 +512,8 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    compact: true               # kurz: Kopf + je Automatik ein Chip; ein Chip öffnet das Fenster „Automatiken“ (ab 0.14.0)
    # review: { days: 10 }      # Rückblick oben im Fenster (ab 0.15.0, mit compact Standard); review: false = aus
    # layout: page              # eigene Seite „Steuerung“ mit allen Funktionen (ab 0.18.0, statt compact)
+   # soc_decimals: 1           # Ladestand oben mit Kommastelle (ab 0.20.0, 0–2, Standard 0); nur sinnvoll mit einem
+                               # soc_entity in 0,1-%-Schritten (Wechselrichter), byd_hvs liefert ganze Prozent
    reset_script: script.akku_raten_zuruecksetzen   # nur wenn selbst angelegt, siehe „Raten zurücksetzen“
    ```
    - `admin_only` (Standard `true`) blendet die Bedienung nur in der Karte für Nicht-Admins aus. Die eigentliche

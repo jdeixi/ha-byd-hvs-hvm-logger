@@ -122,7 +122,7 @@ const AKS_YIELD = { zp: ["full"], full: ["hold"], res: ["charge", "hold", "dis",
 const AKS_USES = { zp: ["hold"], hold: ["charge"], full: ["charge"] }, AKS_SLOW = { gr: ["charge"], peaks: ["charge"] };
 const AKS_STG = ":is(.zseg, .fseg, .rseg, .bseg, .cseg)"; // Stufen-Knöpfe einer Funktion
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.19.0";
+const AKS_VERSION = "0.20.0";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -284,6 +284,13 @@ class AkkuSteuerungCard extends HTMLElement {
   _s(id) { return id && this._hass ? this._hass.states[id] : undefined; }
   _v(id) { const s = this._s(id); const v = s ? parseFloat(s.state) : NaN; return isFinite(v) ? v : null; }
   _lang() { return (this._hass && ((this._hass.locale && this._hass.locale.language) || this._hass.language)) || "de"; }
+  // Ladestand oben groß: soc_decimals Nachkommastellen (0–2, Standard 0), volle 100 % ohne Kommastelle
+  _socTxt(v) {
+    const n = this._config.soc_decimals == null ? NaN : Number(this._config.soc_decimals);
+    let d = Number.isFinite(n) ? Math.max(0, Math.min(2, Math.round(n))) : 0;
+    if (Number(Number(v).toFixed(d)) >= 100) d = 0;
+    return Number(v).toLocaleString(this._lang(), { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
   _kw(w) { return Math.abs(w) < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toLocaleString(this._lang(), { minimumFractionDigits: 1, maximumFractionDigits: 2 })} kW`; }
   // Nennkapazität in kWh: aus der Konfiguration oder aus Typ × Module × Türme der Integration byd_hvs
   _capKwh() {
@@ -1477,7 +1484,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const holdOn = this._hold && (this._s(c.hold.switch) || {}).state === "on";
     chip.textContent = holdOn && mode === "Automatik" ? this._t("hold.chip") : this._tv("mode.", mode);
     chip.className = "chip " + (holdOn && mode === "Automatik" ? "bat" : mode === "Automatik" ? "auto" : mode === "Laden aus Netz" ? "grid" : "bat");
-    r.querySelector(".big").textContent = soc != null ? `${Math.round(soc)} %` : "–";
+    r.querySelector(".big").textContent = soc != null ? `${this._socTxt(soc)} %` : "–";
     r.querySelector("ha-card").classList.toggle("cr", this._capKwh() != null);
     const fl = r.querySelector(".flow");
     fl.textContent = chg > 30 ? this._t("flow.charge", { p: this._kwc(chg) }) : dis > 30 ? this._t("flow.discharge", { p: this._kwc(dis) }) : this._t("flow.idle");

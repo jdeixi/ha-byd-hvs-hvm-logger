@@ -494,7 +494,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   auch als eigene Seite: Reiter **Steuerung** in der neuen Ansicht (oder `layout: page`) mit allen Funktionen nach
   Gruppen, ihren Einstellungen, was sie brauchen und wofür sie Platz machen ([Anleitung](docs/anleitung.md#eigene-seite-steuerung)).
   Ab 1.23.0 lassen sich dort auch die **Feineinstellungen** der Automationen ändern (Prüfzeit, Leistungen, Spannungen,
-  Zeitfenster …), die vorher nur in der Automation standen.
+  Zeitfenster …), die vorher nur in der Automation standen. Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
+  (`soc_decimals: 1`, sinnvoll mit dem Ladestand des Wechselrichters in 0,1-%-Schritten).
 
   <img src="docs/bilder/de/33-steuerung-seite.png" width="620" alt="Die Seite „Steuerung“ mit allen Akku-Funktionen">
 - **Laden & Halten** (Blueprint `fronius_akku_laden_halten.yaml`, optional): Akku auf das Ziel laden und bis zu einer

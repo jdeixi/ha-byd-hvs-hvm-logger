@@ -493,7 +493,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   its own: the **Control** tab in the new view (or `layout: page`) lists all functions by group, with their settings,
   what they need and what they give way to ([guide](docs/guide.md#own-page-control)). From 1.23.0 the **fine settings**
   of the automations (check time, powers, voltages, time windows …), which used to exist only in the automation, can be
-  changed there as well.
+  changed there as well. From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
+  inverter's state of charge in 0.1 % steps).
 
   <img src="docs/bilder/en/33-control-page.png" width="620" alt="The Control page with all battery functions">
 - **Charge & hold** (blueprint `fronius_akku_laden_halten_en.yaml`, optional): charge the battery to the target and hold it

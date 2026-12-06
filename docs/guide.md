@@ -647,7 +647,7 @@ tabs:
 
 | New card | Same settings as | In addition |
 |---|---|---|
-| `akku-neo-card` | `akku-zellen-card` | `control`: settings of the `akku-steuerung-card`, which puts battery control below the cells |
+| `akku-neo-card` | `akku-zellen-card` | `control`: settings of the `akku-steuerung-card`, which puts battery control below the cells. From 1.25.0: `soc_decimals` (decimals of the large state of charge, 0–2, default 0; also passed on to battery control in the classic view) and `soc_entity` (own sensor for the large state of charge and its 24 h curve, e.g. the inverter's in 0.1 % steps; modules, estimates and "Play back a day" keep using `entities.soc`) |
 | `akku-steuerung-neo-card` | `akku-steuerung-card` | takes `control` from the battery tab, which then only shows what is happening and gets a "Control" button |
 | `pv-statistik-neo-card` | `pv-statistik-card` | `vorschau`: settings of the solar forecast for the "expected" line (default: those of the solar forecast tab) |
 | `mppt-heatmap-neo-card` | `mppt-heatmap-card` | – |
@@ -688,6 +688,11 @@ are warnings, the "Recap" chip shows them in red. The period follows the recorde
 appears only with `review: true`.
 
 <img src="bilder/en/22-recap.png" width="420" alt="Recap in the Automations window">
+
+**State of charge with a decimal** (from 1.25.0): `soc_decimals: 1` shows the large state of charge at the top with one
+decimal (0–2, default 0; a full 100 % always without). This only helps if `soc_entity` delivers decimals: byd_hvs reports
+the state of charge (`sensor.byd_state_of_charge`) in whole percent, the inverter (Fronius) in 0.1 % steps. Neither
+measures more than one decimal.
 
 ### Own page "Control"
 

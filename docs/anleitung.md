@@ -660,6 +660,11 @@ Warnungen, zeigt der Chip „Rückblick“ sie in Rot. Der Zeitraum folgt dem Re
 
 <img src="bilder/de/22-rueckblick.png" width="420" alt="Rückblick im Fenster Automatiken">
 
+**Ladestand mit Kommastelle** (ab 1.25.0): `soc_decimals: 1` zeigt den großen Ladestand oben mit einer Kommastelle
+(0–2, Standard 0; volle 100 % immer ohne Komma). Das lohnt sich nur, wenn `soc_entity` Nachkommastellen liefert: Der
+Ladestand von byd_hvs (`sensor.byd_state_of_charge`) kommt in ganzen Prozent, der des Wechselrichters (Fronius) in
+0,1-%-Schritten. Mehr als eine Stelle misst keiner der beiden.
+
 ### Eigene Seite „Steuerung“
 
 ![Seite Steuerung](bilder/de/33-steuerung-seite.png)
