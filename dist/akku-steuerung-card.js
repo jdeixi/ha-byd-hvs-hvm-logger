@@ -2330,6 +2330,7 @@ class AkkuSteuerungCard extends HTMLElement {
         const w = !run && S && S !== "Aus" && ["brk", "cal", "dis"].includes(k) ? (AKS_YIELD[k] || []).find((x) => this._running(x)) : null;
         if (w) t = this._t("pg.wait", { name: this._fnName(w) });
         else if (k === "brk" && S === "Nur beobachten" && !st.classList.contains("obs")) t = this._t("cal.st_observe").split(/ [·–] /)[0]; // sonst stünde hier nur „bereit“
+        else if (k === "winter" && S === "Nur beobachten" && !(Number(this._json(c.winter.memo).a) > 0) && this._json(c.winter.memo).s !== "aus") t = this._t("cal.st_observe").split(/ [·–] /)[0]; // ebenso
         const bad = st && st.classList.contains("obs") && ((S === "Aktiv" && k !== "full") || k === "hold"); // gelb heißt sonst nur „beobachtet“
         if (h) { t = h.t; cls = "warn"; } else if (bad) cls = "warn"; else if (st && st.classList.contains("on") && S !== "Aus") cls = "on";
       }

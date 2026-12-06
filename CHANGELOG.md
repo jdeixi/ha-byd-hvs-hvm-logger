@@ -54,7 +54,8 @@
   1. In HACS aktualisieren und die Seite einmal neu laden.
   2. Die Blueprints neu nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` kopieren und unter
      Entwicklerwerkzeuge → YAML „Automationen“ neu laden. Bestehende Automationen behalten ihre Eingaben, die neuen
-     Eingaben haben Vorgaben.
+     Eingaben haben Vorgaben. Steht der Vollladen-Wächter auf „Aktiv“, kommt danach 3 Stunden vor der Prüfzeit eine
+     Vorankündigung, wenn in dieser Nacht geladen wird; wer das nicht will, stellt in der Automation „Vorankündigung“ auf 0.
   3. Neue Helfer: mit dem Helfer-Paket `fronius-gen24/akku_steuerung_helfer.yaml` neu kopieren und neu starten. Wer die
      Helfer in der Oberfläche anlegt: `input_datetime.akku_vollladen_aussetzen` (Datum und Uhrzeit),
      `input_select.akku_winter_schonung` (Aus / Nur beobachten / Aktiv), `input_text.akku_winter_schonung_merker` und
