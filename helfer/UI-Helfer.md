@@ -1,9 +1,14 @@
 # Template-Sensoren über die Oberfläche anlegen
 
 Alternative zum YAML-Paket `byd_akku_zellen.yaml` (beides zusammen nicht nötig).
+
+**Nur noch ohne die Begleit-Integration nötig:** Ab Version 0.9.0 legt die Begleit-Integration „BYD HVS/HVM Logger“
+diese Sensoren selbst an – unter denselben Entitäts-IDs. Wer die Helfer schon hat, kann sie behalten (die
+Integration legt nichts doppelt an).
+
 Diese Datei wird aus dem YAML erzeugt – die Templates sind identisch.
 
-Für jeden der drei Sensoren: **Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Template → Template-Sensor**
+Für jeden der vier Sensoren: **Einstellungen → Geräte & Dienste → Helfer → Helfer erstellen → Template → Template-Sensor**
 
 ## Akku Zellen-Spreizung
 

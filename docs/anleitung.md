@@ -162,6 +162,10 @@ trend:
 Tipp: Die Karte braucht Platz. In einer Ansicht vom Typ *Abschnitte* auf volle Breite stellen
 (Karte → Layout → Breite), oder eine eigene Ansicht vom Typ *Panel* nehmen.
 
+**Lieber gleich alles in einer Ansicht, ohne YAML?** Ab 1.31.0 gibt es das Dashboard **„BYD Akku“** zum Auswählen:
+Einstellungen → Dashboards → Dashboard hinzufügen – siehe
+[Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch).
+
 Die **Akku-Bilanz** (siehe [Akku-Bilanz](#akku-bilanz)) braucht keine eigene Karte: Sie öffnet sich über den Knopf
 **„Bilanz“** oben rechts in der Akku-Zellen-Karte, sobald das Paket geladen ist, und braucht nur den Akku in den
 Energie-Einstellungen von HA. Wer sie lieber als eigene Karte im Dashboard hat:
@@ -175,6 +179,12 @@ type: custom:akku-bilanz-card
 Vier Sensoren über alle Zellen: Spreizung, Abweichung der schwächsten Zelle (für den **Trend**), tiefste und
 höchste Zellspannung (für Warnung und Lade-Bremse).
 
+**Mit der Begleit-Integration ab 0.9.0 ist hier nichts zu tun.** Sie legt die vier Sensoren selbst an
+(`sensor.akku_zellen_spreizung`, `sensor.akku_schwachste_zelle_abweichung`, `sensor.akku_tiefste_zellspannung`,
+`sensor.akku_hochste_zellspannung`) – ohne Datei und ohne Neustart. Weiter mit Schritt 6.
+
+**Ohne die Begleit-Integration** (oder mit einer älteren) gibt es zwei Wege:
+
 - **Als Paket:** `helfer/byd_akku_zellen.yaml` nach `/config/packages/` kopieren. In `configuration.yaml` einmalig
   ```yaml
   homeassistant:
@@ -183,6 +193,11 @@ höchste Zellspannung (für Warnung und Lade-Bremse).
   Dann Entwicklerwerkzeuge → YAML → *Konfiguration prüfen* → Home Assistant neu starten.
 - **Oder über die Oberfläche:** vier Template-Helfer nach `helfer/UI-Helfer.md` anlegen (Einstellungen → Geräte &
   Dienste → Helfer → Helfer erstellen → Template → Sensor; [↗ Helfer öffnen](https://my.home-assistant.io/redirect/helpers/)).
+
+**Du hast die Sensoren schon** (Paket oder Template-Helfer) und aktualisierst die Integration auf 0.9.0? Dann bleibt
+alles, wie es ist: Sie legt nichts doppelt an und fasst deine Sensoren nicht an. Umsteigen ist freiwillig – wie, steht
+im [README der Integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration#kennzahl-sensoren-ab-090). Nicht beides neu einbauen: Hat die Integration die Sensoren schon
+angelegt, bekämen die aus dem Paket ein `_2` am Namen.
 
 Der Trend füllt sich ab jetzt täglich. Wer Monate sofort sehen will: Schritt 7.
 
@@ -273,7 +288,7 @@ Das BMS führt ein eigenes Ereignislog (Laden/Entladen, Zellausgleich, SOC-Kalib
 Nur dort sieht man zum Beispiel, **ob das BMS seinen Ladestand kalibriert hat**.
 
 **Mit der Begleit-Integration ab Version 0.2.0** (Schritt 3) ist nichts weiter zu tun: Sie liest das Log selbst aus dem
-Akku (Adresse aus byd_hvs), standardmäßig alle 3 Stunden, und liefert den Sensor **„BMS letzte Kalibrierung“**. In der
+Akku (die Adresse schlägt sie aus byd_hvs vor; ab 0.9.0 steht sie in ihren eigenen Einstellungen), standardmäßig alle 3 Stunden, und liefert den Sensor **„BMS letzte Kalibrierung“**. In der
 Akku-Zellen-Karte erscheint oben rechts der Knopf **„BMS-Log“**. Wer bisher den Paketteil (Skript) benutzt hat: in den
 Optionen der Integration „BMS-Log lesen durch“ auf **„Integration“** stellen – die Datenbank wird weiterverwendet.
 Solange der Paketteil noch eingebaut ist, beim Aktualisieren auch `/config/scripts/byd_bmslog.py` ersetzen: Sein
@@ -585,6 +600,11 @@ Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
   nicht sichtbar – darum ist das Log der einzige Nachweis.
 - Die „SOC calibration rough“ (Grobkalibrierung) ist selten. Das BMS hält dabei den Ladestand für deutlich zu hoch und
   setzt ein Ziel, z. B. „SOC 50 → 21 %“ (ab 1.29.0 entschlüsselt).
+- **„Events additional info“** (ab 1.31.0): Zu jedem „Events record“ schreibt das BMS in derselben Sekunde einen
+  Zusatzeintrag. Er sagt, **welche Zelle** gerade die höchste und die tiefste Spannung hat und welcher Fühler am
+  wärmsten und am kältesten ist – z. B. „Warnung 1: Cells UnderVoltage · SOC 10 % · 507,1 V · höchste Zelle Nr. 55
+  (Modul 2) · tiefste Nr. 15 (Modul 1)“. Die Nummern sind die der Karte. Die Namen der Warnungen bleiben englisch wie
+  im Log; steht ein „?“ dahinter, ist die Zuordnung dieser Warnung noch nicht an einem echten Log belegt.
 
 ## Akku-Bilanz
 
@@ -662,6 +682,36 @@ type: custom:reiter-neo-card
 Am besten in einer eigenen Ansicht mit einem breiten Abschnitt (Abschnitt bearbeiten → Breite). Die Karte nimmt, was es
 gibt: Zähler und Prognose aus dem Energie-Dashboard, den Akku aus byd_hvs. **Bestehende Karten und Dashboards bleiben,
 wie sie sind** – die neue Ansicht kommt nur dazu, wenn du sie einbaust.
+
+**Oder als eigenes Dashboard – ohne YAML (ab 1.31.0):** Einstellungen → Dashboards → **Dashboard hinzufügen** → unter
+„Community-Dashboards“ **BYD Akku** wählen und einen Namen vergeben. Das Dashboard zeigt dieselbe Ansicht und öffnet
+auf dem Reiter „Akku“.
+
+![Dashboard hinzufügen: BYD Akku](bilder/de/35-dashboard-auswahl.png)
+
+- **Es richtet sich bei jedem Öffnen selbst ein.** Den Trend zeigt es, sobald es den Kennzahl-Sensor gibt (Schritt 5);
+  die Akku-Steuerung und den Reiter „Steuerung“, sobald es die Helfer der Akku-Steuerung gibt (Schritt 9). Anders als
+  bei „Karte hinzufügen“ muss man später nichts nachtragen.
+- **Es schreibt nichts** und ändert kein anderes Dashboard. Weg damit: Einstellungen → Dashboards → löschen.
+- **Anpassen:** im Dashboard ✏ – es öffnet sich „Dashboard bearbeiten“ mit der einen Zeile `type: custom:byd-akku`.
+  Darunter darf `card:` stehen, mit allem, was `reiter-neo-card` versteht
+  ([Einstellungen](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)) – zum Beispiel ein anderer Start-Reiter:
+
+  ```yaml
+  type: custom:byd-akku
+  card:
+    default: statistik
+  ```
+
+  Wer frei umbauen will: im selben Fenster ⋮ → **Kontrolle übernehmen**. Danach ist es ein gewöhnliches Dashboard und
+  richtet sich nicht mehr selbst ein.
+- **Ältere Home-Assistant-Versionen:** Den Bereich „Community-Dashboards“ gibt es nicht überall (in 2026.11 ist er da,
+  in 2024.11 nicht). Dort ein leeres Dashboard anlegen, ✏ → ⋮ → **Raw-Konfigurationseditor**, und nur das eintragen:
+
+  ```yaml
+  strategy:
+    type: custom:byd-akku
+  ```
 
 **Was erscheint wann:** Mit der einen Zeile zeigt die Karte, was ohne weitere Einrichtung da ist. Der Rest kommt erst mit
 den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten aus, deine Einstellungen bleiben.
@@ -987,7 +1037,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Neue Funktion fehlt nach Update | Wie oben: Seite neu laden bzw. Frontend-Cache zurücksetzen (der Marketplace hängt eine neue Version an die Adresse an). |
 | Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
-| Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). |
+| Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). Gibt es `sensor.akku_schwachste_zelle_abweichung` gar nicht: Begleit-Integration ab 0.9.0 einrichten oder Schritt 5. Ist er „nicht verfügbar“ und unter Einstellungen → Reparaturen steht „Kennzahl-Sensoren liefern nichts mehr“: den Sensor dort wie beschrieben löschen. |
 | Daten-Import: „Dieser Sensor hat noch keine Langzeitstatistik“ | Der Sensor muss eine volle Stunde laufen. Danach die Dateien neu einlesen. |
 | Daten-Import: „Gegenprobe passt nicht“ | Stimmt der Sensor, die Spalte und die Zeitzone der Dateien? Zeigt der Sensor etwas anderes als die Datei (z. B. nur einen Teil der PV), nicht übernehmen. |
 | Daten-Import wurde unterbrochen | Karte wieder öffnen, unter „Frühere Importe“ auf „Rückgängig machen“ tippen und neu starten. |

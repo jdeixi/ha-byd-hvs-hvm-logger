@@ -1,5 +1,44 @@
 # Änderungen
 
+## Dashboard „BYD Akku“ zum Auswählen · BMS-Log: „Events additional info“ · Kennzahl-Sensoren aus der Begleit-Integration · Akku-Zellen 0.27.0 · Paket 1.31.0
+- **Neu – Dashboard „BYD Akku“ zum Auswählen (0.1.0):** Einstellungen → Dashboards → Dashboard hinzufügen → unter
+  „Community-Dashboards“ steht **BYD Akku**. Es zeigt die neue Ansicht (Statistik, Heatmap, Sonnen-Vorschau, Akku, mit
+  der Akku-Steuerung auch „Steuerung“) und öffnet auf „Akku“ – ohne eine Zeile YAML. Es **richtet sich bei jedem Öffnen
+  selbst ein**: Trend, sobald es den Kennzahl-Sensor gibt; Steuerung, sobald es ihre Helfer gibt. Es schreibt nichts
+  und ändert kein bestehendes Dashboard. Anpassen über ✏ (`card:` mit den Einstellungen von `reiter-neo-card`) oder
+  „Kontrolle übernehmen“. Wo es den Bereich „Community-Dashboards“ noch nicht gibt (z. B. Home Assistant 2024.11):
+  leeres Dashboard → Raw-Konfigurationseditor → `strategy: { type: custom:byd-akku }`. Sind die Karten des Pakets nicht
+  geladen, steht ein Hinweis da statt eines Fehlers. In 12 Sprachen. Kommt mit der Lade-Datei des Pakets von selbst.
+- **Neu – BMS-Log: „Events additional info“ entschlüsselt (Code 21; BMS-Log-Skript, Akku-Zellen 0.27.0):** Zu jedem
+  „Events record“ schreibt das BMS in derselben Sekunde einen Zusatzeintrag. Er nennt SOC, SoH, Akku- und
+  Ausgangsspannung, die **Nummer der höchsten und der tiefsten Zelle**, den wärmsten und kältesten Fühler und die
+  anstehenden Warnungen. Die Karte zeigt das übersetzt und nennt das Modul dazu, z. B. „Warnung 1: Cells UnderVoltage ·
+  SOC 10 % · 507,1 V · höchste Zelle Nr. 55 (Modul 2) · tiefste Nr. 15 (Modul 1)“. Schon gespeicherte Einträge werden
+  beim nächsten Start nachträglich entschlüsselt. Mit der Begleit-Integration ab 0.9.0 genauso.
+- **Doku – Kennzahl-Sensoren kommen mit der Begleit-Integration ab 0.9.0 von selbst:** Schritt 5 der Anleitung entfällt
+  dann (keine Datei, kein Neustart). `helfer/byd_akku_zellen.yaml` und `helfer/UI-Helfer.md` bleiben als Weg ohne die
+  Integration. Wer die Sensoren schon hat, behält sie – die Integration legt nichts doppelt an.
+- **Doku – Adresse des Akkus:** Die Begleit-Integration hat sie ab 0.9.0 in ihren eigenen Einstellungen (byd_hvs
+  liefert nur noch den Vorschlag).
+- **Beim Aktualisieren:** Karten aktualisieren und den Browser neu laden – mehr nicht. Wer das BMS-Log-Skript nutzt,
+  kopiert `byd_bmslog.py` neu. Blueprints und Helfer ändern sich in dieser Version nicht.
+- **Geprüft:** Dashboard in einem Test-Home-Assistant 2026.11.3 (Auswahl, Anlegen, Trend und Steuerung, `card:`,
+  auch mit nur der Lade-Datei des Pakets) und 2024.11.3 (dort mit `strategy:` in der Dashboard-Konfiguration; die
+  Ansicht lädt ohne Fehler). Seit 07.12.2026 läuft es in einem echten Home Assistant 2026.12.0 mit einem HVS
+  (5 Module), in dem die Karten einzeln als Ressourcen eingetragen sind: „BYD Akku“ steht in der Auswahl, das
+  Dashboard öffnet auf „Akku“, zeigt alle fünf Reiter und findet Trend und Steuerung von selbst (dort mit
+  `strategy:` angelegt, nicht über den Klickweg). Code 21 gegen Be Connect an 633 Einträgen zweier HVM-Türme (jedes
+  Feld gleich) und an einem eigenen HVS-Log mit 12.931 Einträgen; die genannte tiefste Zelle lag im Tagesarchiv in 52
+  von 52 Fällen höchstens 3 mV über dem Tiefstwert. Im echten Home Assistant (Begleit-Integration 0.9.0) waren nach
+  dem Update 494 von 497 Einträgen der letzten 90 Tage entschlüsselt, die Karte zeigt sie übersetzt.
+  **Nicht geprüft:** das Dashboard am Handy; der Klickweg „Dashboard hinzufügen“ im echten Home Assistant und der über
+  den Raw-Konfigurationseditor in einem älteren (dort haben wir die Konfiguration direkt gesetzt); „Kontrolle
+  übernehmen“; Code 21 bei mehreren Türmen; die Warnungen außer Battery/Cells Over- und UnderVoltage (sie stehen mit
+  „?“) und das Fault-Wort gegen Be Connect; die Nummern der Temperaturfühler.
+- **Nachtrag zu 1.30.1 (Tageslogs):** Das Neu-Schreiben lief am 07.12.2026 in einem echten Home Assistant
+  (Begleit-Integration 0.9.0): neun Tage, in den `…_SEC.log` ist jedes Ausgleichs-Wort das alte mit umgedrehten
+  16 Bit, sonst ist dort nichts anders; ein Tag ist Byte für Byte gleich mit der am Prüfstand erzeugten Vorlage.
+
 ## Ausgleichs-Marken an der richtigen Zelle · Akku-Zellen 0.26.1 · Archiv-Skript 1.6.1 · Paket 1.30.1
 - **Behoben – Ausgleich (Balancing) je Zelle war gespiegelt (Akku-Zellen 0.26.1):** Die Karte las die Bitmaske von
   byd_hvs von links („erstes Bit = Zelle 1“). byd_hvs liefert aber die Register des Akkus, wie sie sind: 16-Bit-Worte,

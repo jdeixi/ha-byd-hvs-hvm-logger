@@ -94,12 +94,15 @@ from Home Assistant 2026.11). With pictures and every detail: [guide](docs/guide
 - [ ] install this package: **"HA BYD HVS/HVM Logger – Karten"** ([↗ open in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger)), then reload
       the browser – [section 2](#2-install-the-cards)
 - [ ] in the dashboard **Add card** → "Akku-Zellen (BYD HVS/HVM)" – [section 3](#3-set-up-the-card)
+- [ ] or everything in one view right away, without YAML (from 1.31.0): Settings → Dashboards → **Add dashboard** →
+      "BYD battery" – [guide](docs/guide.md#everything-in-one-view-new--classic)
 
 **Stage 2 · More data** – trend, alert on your phone, playing back older days, BMS log, history & report
 
 - [ ] install the **companion integration** "BYD HVS/HVM Logger" (Marketplace → Add from link) and set it up
       ([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger)) – [section 2](#companion-integration-byd-hvshvm-logger-recommended)
-- [ ] add the **key-figure sensors**, for trend and alert – [section 4](#4-key-figure-sensors)
+- [ ] **key-figure sensors** for trend and alert: they come with the companion integration from 0.9.0, otherwise add
+      them – [section 4](#4-key-figure-sensors)
 - [ ] [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fbyd_akku_zellwarnung_en.yaml) the **alert** blueprint and create an automation from it –
       [section 5](#5-alert-blueprint)
 - [ ] if you like: import old data – [section 6](#6-import-old-data-byd-logger-and-solarweb-optional)
@@ -117,8 +120,8 @@ stay on the old version until you renew them yourself –
 | Part | File | Purpose |
 |---|---|---|
 | Companion integration | separate repository [ha-byd-hvs-hvm-logger-integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration) | polling interval, daily archive and BMS log with authentication, reading the BMS log, sensors for the early warning (step 2) |
-| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`, `daten-import-card`; new view: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card` |
-| Sensors | `helfer/byd_akku_zellen.yaml` or `helfer/UI-Helfer.md` | spread, weakest cell, lowest and highest cell voltage |
+| Cards | `dist/ha-byd-hvs-hvm-logger.js` (loads all) | `akku-zellen-card`, `akku-steuerung-card`, `akku-bilanz-card`, `pv-statistik-card`, `mppt-heatmap-card`, `sonnen-vorschau-card`, `daten-import-card`; new view: `reiter-neo-card`, `akku-neo-card`, `pv-statistik-neo-card`, `mppt-heatmap-neo-card`, `sonnen-vorschau-neo-card`; dashboard to pick: "BYD battery" (`custom:byd-akku`, from 1.31.0) |
+| Sensors | companion integration from 0.9.0 – without it `helfer/byd_akku_zellen.yaml` or `helfer/UI-Helfer.md` | spread, weakest cell, lowest and highest cell voltage |
 | Alert | `blueprints/automation/byd_akku_zellwarnung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fbyd_akku_zellwarnung_en.yaml) | notification for a too low cell, too large spread or a BMS error |
 | Early warning | `blueprints/automation/byd_akku_fruehwarnung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fbyd_akku_fruehwarnung_en.yaml) | notification when a module gets weaker, the SOC jumps at empty or the usable capacity drops (companion integration 0.3.0 or later) |
 | Data import | card `daten-import-card` (for the BYD-Logger also as a script: `importer/byd_log_import.py`) | BYD-Logger day logs and Solar.web exports → long-term statistics and daily archive (step 6) |
@@ -368,7 +371,7 @@ few seconds) and reloads them every hour.
 
 ## 4. Key-figure sensors
 
-Four template sensors over **all cells of all towers**:
+Four sensors over **all cells of all towers**:
 
 | Sensor | Unit | Meaning |
 |---|---|---|
@@ -377,9 +380,15 @@ Four template sensors over **all cells of all towers**:
 | `sensor.akku_tiefste_zellspannung` | V | lowest cell voltage |
 | `sensor.akku_hochste_zellspannung` | V | highest cell voltage – for the charge brake (step 8) |
 
-Either **as a package** (`helfer/byd_akku_zellen.yaml` to `/config/packages/`, instructions in the file) or **via the
-UI** as template helpers (`helfer/UI-Helfer.md`). Towers and modules come from `sensor.byd_towers` /
-`sensor.byd_modules` – nothing to adapt.
+**With the companion integration from 0.9.0 they come by themselves** – under exactly these entity IDs, without a file
+and without a restart.
+
+Without the integration (or with an older one): either **as a package** (`helfer/byd_akku_zellen.yaml` to
+`/config/packages/`, instructions in the file) or **via the UI** as template helpers (`helfer/UI-Helfer.md`). Towers
+and modules come from `sensor.byd_towers` / `sensor.byd_modules` – nothing to adapt.
+
+If you already have the sensors that way, you keep them: the integration creates nothing twice and never touches
+them. Switching is optional, see the [integration's README](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration#english) ("Key-figure sensors").
 
 ## 5. Alert (blueprint)
 
@@ -657,7 +666,7 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
 
 ## 8a. BMS event log into a database (optional)
 
-**With the companion integration 0.2.0 or later, it reads the event log itself** (address from byd_hvs, same logic as the
+**With the companion integration 0.2.0 or later, it reads the event log itself** (it suggests the battery address from byd_hvs, from 0.9.0 the address lives in its own settings; same logic as the
 script below, option "Read BMS log by: Integration") and provides the sensor "BMS last calibration" – then nothing of
 this section needs to be set up. If the package part is still installed, also replace `/config/scripts/byd_bmslog.py`
 when updating – its hourly sensor rewrites the event list. The script remains for setups without the integration, for
@@ -705,6 +714,11 @@ python3 byd_bmslog.py export                     # event list for the "BMS log" 
   SOC, voltages, current, highest/lowest cell and temperatures. The raw bytes are always kept. The rare rough
   calibration ("SOC calibration rough") only from 1.29.0 (integration 0.7.1), checked against two HVM logs with Be
   Connect; entries already stored are decoded on the next start.
+- **"Events additional info"** (code 21, from 1.31.0 / integration 0.9.0): the extra entry the BMS writes for every
+  "Events record" – SOC, SoH, battery and output voltage, the number of the highest and lowest cell and of the warmest
+  and coldest probe (the card adds the module) and the pending BMS warnings. Checked with Be Connect against 633
+  entries of two HVM towers; confirmed are the warnings Battery Over/Under Voltage and Cells Over/UnderVoltage, the
+  others are shown with a "?". Entries already stored are decoded on the next start.
 - Reading procedure after [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos) and
   [redpomodoro/byd_battery_box](https://github.com/redpomodoro/byd_battery_box).
 
@@ -719,7 +733,9 @@ savings (in the day view of the new view as well since 1.27.1, in the heatmap's 
 
 **New view:** `type: custom:reiter-neo-card` shows statistics, heatmap, solar forecast and battery in one card with tabs.
 The switch at the top right toggles between **New** and **Classic** (the existing cards), remembered per device. Existing
-dashboards do not change. Settings: [guide](docs/guide.md#everything-in-one-view-new--classic). With battery control, an
+dashboards do not change. **Without YAML (from 1.31.0):** the same view as the **"BYD battery"** dashboard – Settings → Dashboards →
+Add dashboard → under "Community dashboards"; it sets itself up every time it is opened
+([guide](docs/guide.md#everything-in-one-view-new--classic)). Settings: [guide](docs/guide.md#everything-in-one-view-new--classic). With battery control, an
 extra **Control** tab puts all its functions on one page ([guide](docs/guide.md#own-page-control)).
 The one line only shows what is there without further setup: the "BMS log" button and "History" need the companion
 integration (step 2), battery control and the "Control" tab need the Fronius part (step 8) and settings of their own in

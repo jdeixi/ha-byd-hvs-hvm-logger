@@ -1,4 +1,9 @@
-# BYD Battery-Box (HVS/HVM, 1–3 Türme): drei Zell-Kennzahlen als Sensoren.
+# BYD Battery-Box (HVS/HVM, 1–3 Türme): vier Zell-Kennzahlen als Sensoren.
+#
+# NUR NOCH OHNE DIE BEGLEIT-INTEGRATION NÖTIG: Ab Version 0.9.0 legt die Begleit-Integration „BYD HVS/HVM Logger“ diese
+# vier Sensoren selbst an – unter denselben Entitäts-IDs, ohne Datei und ohne Neustart. Wer diese Datei schon nutzt,
+# kann sie behalten (die Integration legt nichts doppelt an). Nicht neu einbauen, wenn die Integration die Sensoren
+# schon angelegt hat: Die Sensoren aus dieser Datei bekämen dann ein „_2“ am Namen.
 # Für Verlauf und Langzeitstatistik, den Trend in der Akku-Zellen-Karte, das Warn-Blueprint und den Log-Importer.
 #
 # Voraussetzung: Integration byd_hvs mit der Option „Module zusammenfassen“ (aggregate_modules).

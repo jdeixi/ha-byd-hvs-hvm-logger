@@ -160,6 +160,9 @@ trend:
 Tip: the card needs room. In a *Sections* view set it to full width (card → Layout → width), or use a dedicated view
 of type *Panel*.
 
+**Rather have everything in one view, without YAML?** From 1.31.0 there is the **"BYD battery"** dashboard to pick:
+Settings → Dashboards → Add dashboard – see [Everything in one view](#everything-in-one-view-new--classic).
+
 The **battery balance** (see [Battery balance](#battery-balance)) needs no card of its own: it opens via the
 **"Balance"** button at the top right of the battery cells card once the package is loaded, and only needs the battery
 in the HA energy settings. If you prefer it as a card on the dashboard:
@@ -173,6 +176,13 @@ type: custom:akku-bilanz-card
 Four sensors across all cells: spread, deviation of the weakest cell (for the **trend**), lowest and highest cell
 voltage (for the alert and the charge brake).
 
+**With the companion integration from 0.9.0 there is nothing to do here.** It creates the four sensors itself
+(`sensor.akku_zellen_spreizung`, `sensor.akku_schwachste_zelle_abweichung`, `sensor.akku_tiefste_zellspannung`,
+`sensor.akku_hochste_zellspannung`) – no file, no restart. The entity IDs stay German on purpose: cards and blueprints
+expect exactly these. Continue with step 6.
+
+**Without the companion integration** (or with an older one) there are two ways:
+
 - **As a package:** copy `helfer/byd_akku_zellen.yaml` to `/config/packages/`. Once, in `configuration.yaml`:
   ```yaml
   homeassistant:
@@ -181,6 +191,11 @@ voltage (for the alert and the charge brake).
   Then Developer tools → YAML → *Check configuration* → restart Home Assistant.
 - **Or in the UI:** create four template helpers as described in `helfer/UI-Helfer.md` (Settings → Devices & services
   → Helpers → Create helper → Template → Sensor; [↗ open helpers](https://my.home-assistant.io/redirect/helpers/)).
+
+**You already have the sensors** (package or template helpers) and update the integration to 0.9.0? Then everything
+stays as it is: it creates nothing twice and never touches your sensors. Switching is optional – see the
+[integration's README](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration#english) ("Key-figure sensors"). Do not add both from scratch: once the integration has
+created the sensors, the ones from the package would get a `_2` suffix.
 
 The trend fills up day by day from now on. To see months right away: step 7.
 
@@ -268,7 +283,7 @@ The BMS keeps its own event log (charge/discharge, cell balancing, SOC calibrati
 there can you see, for example, **whether the BMS has calibrated its SOC**.
 
 **With the companion integration from version 0.2.0** (step 3) there is nothing else to do: it reads the log from the
-battery itself (address from byd_hvs), every 3 hours by default, and provides the sensor **"BMS last calibration"**. The
+battery itself (it suggests the address from byd_hvs; from 0.9.0 the address lives in its own settings), every 3 hours by default, and provides the sensor **"BMS last calibration"**. The
 **"BMS log"** button appears at the top right of the battery cells card. If you used the package part (script) so far:
 set "Read BMS log by" to **"Integration"** in the integration's options – the database is reused. As long as the
 package part is still installed, also replace `/config/scripts/byd_bmslog.py` when updating: its sensor rewrites the
@@ -573,6 +588,11 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
   the log is the only proof.
 - "SOC calibration rough" is rare. The BMS then considers the state of charge clearly too high and sets a target, e.g.
   "SOC 50 → 21 %" (decoded from 1.29.0 on).
+- **"Events additional info"** (from 1.31.0): for every "Events record" the BMS writes an extra entry in the same
+  second. It says **which cell** has the highest and the lowest voltage right now and which probe is warmest and
+  coldest – e.g. "Warning 1: Cells UnderVoltage · SOC 10 % · 507.1 V · highest cell no. 55 (module 2) · lowest no. 15
+  (module 1)". The numbers are the card's numbers. The warning names are shown as in the log; a "?" after a name means
+  that this warning's assignment has not been confirmed with a real log yet.
 
 ## Battery balance
 
@@ -649,6 +669,36 @@ type: custom:reiter-neo-card
 It works best in a view of its own with a wide section (edit section → width). The card takes what is there: meters and
 forecast from the Energy dashboard, the battery from byd_hvs. **Existing cards and dashboards stay as they are** – the
 new view only appears if you add it.
+
+**Or as a dashboard of its own – no YAML (from 1.31.0):** Settings → Dashboards → **Add dashboard** → under
+"Community dashboards" pick **BYD battery** and give it a name. The dashboard shows the same view and opens on the
+"Battery" tab.
+
+![Add dashboard: BYD battery](bilder/en/35-dashboard-picker.png)
+
+- **It sets itself up every time you open it.** It shows the trend as soon as the key-figure sensor exists (step 5),
+  and the battery control plus the "Control" tab as soon as the battery control helpers exist (step 9). Unlike
+  "Add card", nothing has to be added by hand later.
+- **It writes nothing** and changes no other dashboard. To get rid of it: Settings → Dashboards → delete.
+- **Adjusting it:** in the dashboard click ✏ – "Edit dashboard" opens with the single line `type: custom:byd-akku`.
+  Below it you may put `card:` with anything `reiter-neo-card` understands
+  ([settings, in German](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)) – for example a different start tab:
+
+  ```yaml
+  type: custom:byd-akku
+  card:
+    default: statistik
+  ```
+
+  To rebuild it freely: in the same window ⋮ → **Take control**. After that it is an ordinary dashboard and no longer
+  sets itself up.
+- **Older Home Assistant versions:** the "Community dashboards" section does not exist everywhere (it is there in
+  2026.11, not in 2024.11). There, create an empty dashboard, ✏ → ⋮ → **Raw configuration editor**, and enter only this:
+
+  ```yaml
+  strategy:
+    type: custom:byd-akku
+  ```
 
 **What appears when:** with the one line the card shows what is there without further setup. The rest only comes with
 the matching parts. Updates don't change that: they only replace the cards, your settings stay as they are.
@@ -1012,7 +1062,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | New feature missing after an update | As above: reload the page or reset the frontend cache (the Marketplace appends the new version to the address). |
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
-| Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the data import (step 7). |
+| Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the data import (step 7). If `sensor.akku_schwachste_zelle_abweichung` does not exist at all: set up the companion integration from 0.9.0, or do step 5. If it is "unavailable" and Settings → Repairs shows "Key-figure sensors no longer deliver values": delete the sensor as described there. |
 | Data import: "This sensor has no long-term statistics yet" | The sensor must run for one full hour. Then read the files again. |
 | Data import: the check does not match | Are the sensor, the column and the time zone of the files right? If the sensor shows something else than the file (e.g. only part of the PV), do not import it. |
 | Data import was interrupted | Open the card again, press "Undo" under "Earlier imports" and start again. |

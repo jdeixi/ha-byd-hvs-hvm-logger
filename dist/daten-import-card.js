@@ -221,7 +221,10 @@ class DiHours {
 /* ---------- Tagesarchiv („Tag abspielen“) – gleiches Format wie archiv/akku_archiv.py ---------- */
 const DI_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const diEnc = (cells) => cells.map((v) => { const x = Math.max(0, Math.min(4095, diRnd(v * 1000) - 2000)); return DI_B64[x >> 6] + DI_B64[x & 63]; }).join("");
-// Logger: Wort w, Bit b (LSB) = Zelle w·16+b+1 → Hex wie byd_hvs: Zeichen 0 = Zellen 1–4, höchstes Bit = niedrigste Zelle
+// Logger: Wort w, Bit b (LSB) = Zelle w·16+b+1 → Hex in der Schreibweise importierter Tage: Zeichen 0 = Zellen 1–4,
+// höchstes Bit = niedrigste Zelle. Das ist NICHT die Schreibweise von byd_hvs (dort stehen die 16-Bit-Worte roh).
+// Die Karte Akku-Zellen rechnet Tage mit src „logger“ beim Laden um (ab 0.26.1), das Archiv-Skript beim Zusammenführen
+// (ab 1.6.1) – hier also nichts ändern, sonst stimmen schon importierte Tage nicht mehr.
 function diBal(words, n) {
   const bits = new Array(n).fill(0);
   (words || []).forEach((w, i) => { for (let b = 0; b < 16; b++) if (i * 16 + b < n && (w >> b) & 1) bits[i * 16 + b] = 1; });
