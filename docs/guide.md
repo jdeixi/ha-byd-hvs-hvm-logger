@@ -690,6 +690,22 @@ new view only appears if you add it.
     default: statistik
   ```
 
+  To change only the **battery card** (from 1.31.1): `akku:` with anything `akku-neo-card` understands
+  ([settings, in German](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)). It is added to what the dashboard
+  finds by itself – the dashboard keeps setting itself up. For example the state of charge with one decimal place, or
+  a battery control helper that has a different name in your system (otherwise the card reports "helpers missing"
+  although nothing is missing):
+
+  ```yaml
+  type: custom:byd-akku
+  akku:
+    soc_decimals: 1
+    control:
+      power_entity: input_number.my_charging_power
+  ```
+
+  Under `control:` only list what differs – the rest stays as found.
+
   To rebuild it freely: in the same window ⋮ → **Take control**. After that it is an ordinary dashboard and no longer
   sets itself up.
 - **Older Home Assistant versions:** the "Community dashboards" section does not exist everywhere (it is there in

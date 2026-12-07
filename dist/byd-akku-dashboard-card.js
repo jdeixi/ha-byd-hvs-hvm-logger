@@ -13,11 +13,16 @@
  *
  * Optionen (alle freiwillig):
  *     title: Mein Akku            # Titel des Dashboards
+ *     akku:                       # (ab 0.2.0) eigene Einstellungen nur für die Akku-Karte – kommen zu den automatisch
+ *       soc_decimals: 1           #   gefundenen dazu, das Dashboard richtet sich weiter selbst ein. Alles, was
+ *       soc_entity: sensor.…      #   akku-neo-card kennt; `control:` wird Schlüssel für Schlüssel ergänzt, z. B.
+ *       control:                  #   wenn ein Helfer der Akku-Steuerung bei dir anders heißt:
+ *         power_entity: input_number.meine_ladeleistung
  *     card:                       # eigene Einstellungen für die Karte – ersetzen die automatisch gefundenen
  *       default: statistik        #   z. B. auf „Statistik“ öffnen statt auf „Akku“
  *       tabs: […]                 #   oder die Reiter selbst festlegen (wie bei reiter-neo-card)
  */
-const BYD_DASHBOARD_VERSION = "0.1.0";
+const BYD_DASHBOARD_VERSION = "0.2.0";
 const BYD_DASHBOARD_TYPE = "byd-akku";
 const BYD_DASHBOARD_CARD = "reiter-neo-card";
 
@@ -58,6 +63,29 @@ const bydDashCard = async (ms = 3000) => {
   return customElements.get(BYD_DASHBOARD_CARD) || null;
 };
 
+const BYD_DASHBOARD_AKKU = "custom:akku-neo-card", BYD_DASHBOARD_STEUERUNG = "custom:akku-steuerung-neo-card";
+// ohne eigene Reiter zeigt reiter-neo-card diese vier – für `akku:` müssen sie ausgeschrieben werden
+const BYD_DASHBOARD_REITER = ["custom:pv-statistik-neo-card", "custom:mppt-heatmap-neo-card", "custom:sonnen-vorschau-neo-card", BYD_DASHBOARD_AKKU];
+const bydDashObj = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : null);
+/* `akku:` (0.2.0): eigene Einstellungen nur für die Akku-Karte, zusätzlich zu den automatisch gefundenen. `control`
+ * wird Schlüssel für Schlüssel ergänzt (ein anders benannter Helfer genügt). Bringt erst `akku.control` die Steuerung
+ * mit (das Paket hat keine Helfer gefunden), kommt auch der Reiter „Steuerung“ dazu – aber nur, solange die Reiter
+ * nicht selbst festgelegt sind (`card.tabs`): wer sie festlegt, bestimmt sie allein. */
+const bydDashAkku = (card, akku, eigeneReiter) => {
+  if (!akku || !Object.keys(akku).length) return card;
+  let tabs = Array.isArray(card.tabs) && card.tabs.length ? card.tabs : BYD_DASHBOARD_REITER.map((type) => ({ card: { type } }));
+  let neueSteuerung = false;
+  tabs = tabs.map((t) => {
+    const k = t && t.card; if (!k || k.type !== BYD_DASHBOARD_AKKU) return t;
+    const neu = { ...k, ...akku, type: BYD_DASHBOARD_AKKU };
+    if (bydDashObj(akku.control) && bydDashObj(k.control)) neu.control = { ...k.control, ...akku.control };
+    neueSteuerung = neueSteuerung || (!bydDashObj(k.control) && !!bydDashObj(neu.control));
+    return { ...t, card: neu };
+  });
+  if (neueSteuerung && !eigeneReiter && !tabs.some((t) => t && t.card && t.card.type === BYD_DASHBOARD_STEUERUNG)) tabs = [...tabs, { card: { type: BYD_DASHBOARD_STEUERUNG } }];
+  return { ...card, tabs };
+};
+
 class BydAkkuDashboardStrategy extends HTMLElement {
   static async generate(config, hass) {
     const c = config || {}, K = await bydDashCard(), title = c.title || bydDashText(hass, "name");
@@ -67,7 +95,7 @@ class BydAkkuDashboardStrategy extends HTMLElement {
     try { stub = (K.getStubConfig && K.getStubConfig(hass)) || {}; } catch (e) { stub = {}; }
     const eigen = c.card && typeof c.card === "object" && !Array.isArray(c.card) ? c.card : {};
     // Das Dashboard heißt „BYD Akku“ – es öffnet auf dem Reiter „Akku“ (mit card: { default: statistik } änderbar)
-    return { title, views: [{ ...view, cards: [{ default: "akku", ...stub, ...eigen, type: "custom:" + BYD_DASHBOARD_CARD }] }] };
+    return { title, views: [{ ...view, cards: [{ ...bydDashAkku({ default: "akku", ...stub, ...eigen }, bydDashObj(c.akku), Array.isArray(eigen.tabs) && eigen.tabs.length > 0), type: "custom:" + BYD_DASHBOARD_CARD }] }] };
   }
 }
 if (!customElements.get("ll-strategy-dashboard-" + BYD_DASHBOARD_TYPE)) {

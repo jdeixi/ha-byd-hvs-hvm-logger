@@ -1,5 +1,35 @@
 # Änderungen
 
+## Dashboard „BYD Akku“: eigene Einstellungen für die Akku-Karte (`akku:`, 0.2.0) · Paket 1.31.1
+- **Neu – `akku:` im Dashboard „BYD Akku“ (0.2.0):** Das Dashboard nahm für die Akku-Karte bisher nur, was es selbst
+  fand – die Helfer mit den Namen aus dem Helfer-Paket und den Ladestand ohne Kommastelle. Wer einen Helfer der
+  Akku-Steuerung anders benannt hat, sah darum im Reiter „Steuerung“ den Hinweis „Helfer fehlen“, obwohl nichts fehlte;
+  und `soc_decimals` ließ sich nur setzen, indem man unter `card:` alle Reiter selbst festlegte – dann richtet sich das
+  Dashboard nicht mehr selbst ein. Jetzt: ✏ → unter `type: custom:byd-akku` ein Block **`akku:`** mit allem, was
+  `akku-neo-card` versteht. Er kommt zu dem Gefundenen dazu; `control:` wird Schlüssel für Schlüssel ergänzt, es genügt,
+  was abweicht:
+
+  ```yaml
+  type: custom:byd-akku
+  akku:
+    soc_decimals: 1
+    control:
+      power_entity: input_number.meine_ladeleistung
+  ```
+
+  Findet das Dashboard keine Helfer und bringt erst `akku.control` die Steuerung mit, kommt der Reiter „Steuerung“
+  dazu. Wer die Reiter unter `card.tabs` selbst festlegt, bestimmt sie weiter allein. **Ohne `akku:` ändert sich
+  nichts.**
+- **Beim Aktualisieren:** Karten aktualisieren und den Browser neu laden – mehr nicht. Blueprints, Helfer und Skripte
+  ändern sich in dieser Version nicht.
+- **Geprüft:** 20 Fälle ohne Browser (`generate()` mit Attrappen) und 11 Fälle mit den echten Karten des Pakets am
+  Prüfstand (Home Assistant ohne Helfer, nur mit Kennzahl-Sensor, mit den Helfern des Pakets): gleiche Reiter wie ohne
+  `akku:`, die Werte kommen an der Akku-Karte und im Reiter „Steuerung“ an. In einem echten Home Assistant 2026.12.0
+  (HVS, 5 Module; ein Helfer der Steuerung heißt dort anders, der Ladestand kommt vom Wechselrichter): Ladestand mit
+  einer Kommastelle, der Hinweis „Helfer fehlen“ ist weg, die Steuerung ist dieselbe wie in der dort selbst gebauten
+  Ansicht. **Nicht geprüft:** die Eingabe über ✏ im echten Home Assistant (dort haben wir die Konfiguration direkt
+  gesetzt); `akku:` in einem älteren Home Assistant (2024.11); am Handy.
+
 ## Dashboard „BYD Akku“ zum Auswählen · BMS-Log: „Events additional info“ · Kennzahl-Sensoren aus der Begleit-Integration · Akku-Zellen 0.27.0 · Paket 1.31.0
 - **Neu – Dashboard „BYD Akku“ zum Auswählen (0.1.0):** Einstellungen → Dashboards → Dashboard hinzufügen → unter
   „Community-Dashboards“ steht **BYD Akku**. Es zeigt die neue Ansicht (Statistik, Heatmap, Sonnen-Vorschau, Akku, mit

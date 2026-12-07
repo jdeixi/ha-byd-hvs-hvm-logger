@@ -32,7 +32,8 @@ wie sie sind** – die neue Ansicht kommt nur dazu, wenn du sie einbaust.
 
 **Ohne YAML (ab 1.31.0):** Dieselbe Ansicht gibt es als eigenes Dashboard **„BYD Akku“** zum Auswählen (Einstellungen →
 Dashboards → Dashboard hinzufügen). Es richtet sich bei jedem Öffnen selbst ein; die Einstellungen unten gibt man dort
-unter `card:` an – siehe [Anleitung](anleitung.md#alles-in-einer-ansicht-neu--klassisch).
+unter `card:` an, die der Akku-Karte allein unter `akku:` (ab 1.31.1; sie kommen zu den gefundenen dazu) – siehe
+[Anleitung](anleitung.md#alles-in-einer-ansicht-neu--klassisch).
 
 **Was erscheint wann:** Mit der einen Zeile zeigt die Karte, was ohne weitere Einrichtung da ist. Der Rest kommt erst mit
 den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten aus, deine Einstellungen bleiben.

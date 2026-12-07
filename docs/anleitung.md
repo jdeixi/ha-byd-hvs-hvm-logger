@@ -703,6 +703,21 @@ auf dem Reiter „Akku“.
     default: statistik
   ```
 
+  Soll nur die **Akku-Karte** anders eingestellt sein (ab 1.31.1): `akku:` mit allem, was `akku-neo-card` versteht
+  ([Einstellungen](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)). Das kommt zu dem dazu, was das Dashboard
+  selbst findet – es richtet sich weiter selbst ein. Zum Beispiel der Ladestand mit einer Kommastelle, oder ein
+  Helfer der Akku-Steuerung, der bei dir anders heißt (sonst meldet die Karte „Helfer fehlen“, obwohl nichts fehlt):
+
+  ```yaml
+  type: custom:byd-akku
+  akku:
+    soc_decimals: 1
+    control:
+      power_entity: input_number.meine_ladeleistung
+  ```
+
+  Unter `control:` genügt, was bei dir abweicht – der Rest bleibt, wie gefunden.
+
   Wer frei umbauen will: im selben Fenster ⋮ → **Kontrolle übernehmen**. Danach ist es ein gewöhnliches Dashboard und
   richtet sich nicht mehr selbst ein.
 - **Ältere Home-Assistant-Versionen:** Den Bereich „Community-Dashboards“ gibt es nicht überall (in 2026.11 ist er da,
