@@ -11,7 +11,7 @@
  *   title: Akku · BYD HVS 12,8 kWh   # ohne: „BYD <Typ> <kWh>“ aus sensor.byd_battery_type und Modulzahl
  *   prefix: byd                       # Anfang der Entitäts-IDs der Integration (Standard byd)
  *   modules: [sensor.byd_tower_1_module_1, …]      # nur 1 Turm: Modul-Sensoren von Hand (Attribut cell_voltages in mV)
- *   balancing: sensor.byd_tower_1_balancing_status  # dazu der Ausgleich (Hex-Bitmaske, links beginnend mit Zelle 1)
+ *   balancing: sensor.byd_tower_1_balancing_status  # dazu der Ausgleich (Hex von byd_hvs: 16-Bit-Worte, niedrigstes Bit = erste Zelle)
  *   towers:                           # mehrere Türme von Hand (statt modules/balancing)
  *     - { modules: [sensor.byd_tower_1_module_1, …], balancing: sensor.byd_tower_1_balancing_status }
  *     - { modules: [sensor.byd_tower_2_module_1, …], balancing: sensor.byd_tower_2_balancing_status }
@@ -75,7 +75,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.26.0";
+const AZ_VERSION = "0.26.1";
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
 const AZ_BMS = { sensor: "sensor.akku_letzte_kalibrierung_bms" };
@@ -151,16 +151,30 @@ function azMorph(from, to) {
   }
   for (let i = fc.length - 1; i >= tc.length; i--) from.removeChild(fc[i]);
 }
-// Ausgleich: Hex-String der byd_hvs-Bibliothek (bytes.hex() in Leitungsreihenfolge). Zeichen 0 = Zellen 1–4,
-// innerhalb einer Hexziffer höchstes Bit = niedrigste Zelle → Binärstring von links gelesen, Stelle n−1 = Zelle n.
+// Ausgleich: Hex-String der byd_hvs-Bibliothek (bytes.hex() in Leitungsreihenfolge) = 16-Bit-Worte, höchstes Byte zuerst.
+// Wort w sind die Hexziffern 4w…4w+3 als Zahl; Bit b (niedrigstes zuerst) = Zelle 16·w + b + 1 – Zelle 1 steht im Text
+// also rechts im ersten Wort. (Bis 0.26.0 las die Karte „links = Zelle 1“: je 16 Zellen gespiegelt.)
 function azBalSet(hex) {
   const s = new Set();
   if (!hex || !/^[0-9a-f]+$/i.test(hex)) return s;
-  for (let k = 0; k < hex.length; k++) {
-    const nib = parseInt(hex[k], 16);
-    for (let b = 0; b < 4; b++) if (nib & (8 >> b)) s.add(k * 4 + b + 1);
+  for (let w = 0; w * 4 < hex.length; w++) {
+    const v = parseInt(hex.slice(w * 4, w * 4 + 4).padEnd(4, "0"), 16);
+    for (let b = 0; b < 16; b++) if (v & (1 << b)) s.add(w * 16 + b + 1);
   }
   return s;
+}
+// Tage im Tagesarchiv, die aus Logger-Dateien importiert sind (index.json: src ohne „ha“), haben den Ausgleich in der
+// alten Schreibweise (Zeichen 0 = Zellen 1–4, höchstes Bit = niedrigste Zelle). Umrechnen: je 16 Bit die Reihenfolge umdrehen.
+function azBalFlip(hex) {
+  if (!hex || !/^[0-9a-f]+$/i.test(hex)) return hex || "";
+  let out = "";
+  for (let w = 0; w * 4 < hex.length; w++) {
+    const v = parseInt(hex.slice(w * 4, w * 4 + 4).padEnd(4, "0"), 16);
+    let r = 0;
+    for (let b = 0; b < 16; b++) if (v & (1 << b)) r |= 1 << (15 - b);
+    out += r.toString(16).padStart(4, "0");
+  }
+  return out;
 }
 const azMedian = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
 // Tiefst-/Höchstwert je Zelle sammeln (Min/Max-Anzeige)
@@ -1323,6 +1337,8 @@ Object.assign(AkkuZellenCard.prototype, {
     if (!base || !tw) return [];
     let o;
     try { o = await this._apiGet(`${base}/${day.replace(/-/g, "")}.json`); } catch (e) { return []; }
+    // Aus Logger-Dateien importierte Tage (src ohne „ha“) haben den Ausgleich in der alten Schreibweise → umrechnen
+    const ie = (await this._rpIndex()).get(day), flip = !!ie && !/ha/.test(String(ie.src || ""));
     const out = [];
     // v1: ein Turm; v2: towers = [{t, modules, per}], Zellen Turm für Turm hintereinander, Ausgleich je Turm mit „|“ getrennt
     const meta = Array.isArray(o.towers) && o.towers.length ? o.towers : [{ t: tw.t, modules: tw.modules.length, per: o.per || 32 }];
@@ -1334,7 +1350,7 @@ Object.assign(AkkuZellenCard.prototype, {
       meta.forEach((m, j) => {
         const T = L.towers.find((x) => x.t === m.t), per = m.per || o.per || 32;
         if (T) T.modules.forEach((id, k) => { if (k < m.modules) cv[id] = cells.slice(off + k * per, off + (k + 1) * per); });
-        bal[m.t] = bl[j] || "";
+        bal[m.t] = flip ? azBalFlip(bl[j] || "") : bl[j] || "";
         off += m.modules * per;
       });
       out.push({ t: (o.t0 + o.dt[i]) * 1000, cv, ct: {}, bal, soc: o.soc[i], p: o.p[i], u: o.u[i] != null ? o.u[i] / 10 : null, tmin: o.tmin[i], tmax: o.tmax[i] });

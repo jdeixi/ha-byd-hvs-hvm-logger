@@ -1,5 +1,31 @@
 # Änderungen
 
+## Ausgleichs-Marken an der richtigen Zelle · Akku-Zellen 0.26.1 · Archiv-Skript 1.6.1 · Paket 1.30.1
+- **Behoben – Ausgleich (Balancing) je Zelle war gespiegelt (Akku-Zellen 0.26.1):** Die Karte las die Bitmaske von
+  byd_hvs von links („erstes Bit = Zelle 1“). byd_hvs liefert aber die Register des Akkus, wie sie sind: 16-Bit-Worte,
+  in denen das niedrigste Bit die erste Zelle ist. Die Marke „wird ausgeglichen“ stand deshalb innerhalb jeder Gruppe
+  von 16 Zellen an der gespiegelten Stelle (Zelle 1 ↔ 16, 2 ↔ 15 …; bei HVS-Modulen mit 32 Zellen in beiden Hälften) –
+  in der Übersicht, im Modul-Fenster und beim Abspielen eines Tages, seit es die Anzeige gibt. **Nicht** betroffen: wie
+  viele Zellen ausgeglichen werden, „Ausgleich je Modul“ in „Verlauf & Bericht“ und alle Spannungen und Temperaturen.
+- **Importierte Tage bleiben richtig:** Tage aus Dateien des BYD-Loggers (Daten-Import) waren schon bisher richtig; die
+  Karte erkennt sie im Tagesarchiv und zeigt sie wie vorher. Ausnahme: ein Tag, der halb aus dem Logger und halb aus
+  Home Assistant stammt (der Tag des Umstiegs) und schon im Archiv liegt – dort bleibt der Logger-Teil gespiegelt. Neue
+  solche Tage rechnet das Archiv beim Zusammenführen um (Archiv-Skript 1.6.1, Begleit-Integration 0.8.1).
+- **Behoben – Tageslogs: Ausgleichs-Worte (Archiv-Skript 1.6.1, Begleit-Integration 0.8.1):** In
+  `…_BYD_BMS1_SEC.log` standen die Bits jedes Ausgleichs-Worts aus demselben Grund gespiegelt. Jetzt stehen dort die
+  Register, wie der BYD-Logger sie schreibt. Schon geschriebene Tage schreibt der nächste Nachtlauf einmal neu, soweit
+  Home Assistant ihren Verlauf noch ganz hat (meist 10 Tage); ältere Dateien bleiben, wie sie sind.
+- **Beim Aktualisieren:** Karten aktualisieren und den Browser neu laden. Wer das Archiv-Skript nutzt, kopiert
+  `akku_archiv.py` neu; wer die Begleit-Integration nutzt, aktualisiert sie auf 0.8.1 und startet Home Assistant neu.
+- **Geprüft:** An echten Werten eines HVS mit 5 Modulen: Schaltet das BMS den Ausgleich einer Zelle ein, sinkt ihre
+  gemessene Spannung um rund 0,4 mV und steigt beim Ausschalten wieder – mit der neuen Zuordnung sichtbar, mit der alten
+  nicht (0,0 mV); im Verlauf von Home Assistant, im Tagesarchiv und in einem Tageslog. Die zwei tiefsten Zellen des
+  Akkus, die nach der alten Anzeige ausgeglichen wurden, wurden es in der geprüften Nacht nicht. Seit 07.12.2026 läuft die Karte in einem echten
+  Home Assistant 2026.12.0; die Marken stimmen dort mit dem Rohwert des Akkus überein. **Nicht geprüft:** HVM (16 Zellen
+  je Modul) und mehrere Türme an einer echten Anlage – die Regel ist dieselbe, gesehen haben wir es dort nicht. Die neu
+  geschriebenen Tageslogs und das Zusammenführen liefen nur am Prüfstand (mit den echten Werten eines Tages), noch in
+  keinem echten Home Assistant.
+
 ## Karten sagen, was fehlt · Ein-Klick-Links · Schnellstart in drei Stufen · Laden & Halten: höchstens 95 % Notstromreserve · Akku-Zellen 0.26.0 · Akku-Steuerung 0.26.0 · PV-Auswertung 0.9.5 · Paket 1.30.0
 - **Neu – „Keine Zelldaten“ sagt, was fehlt (Akku-Zellen 0.26.0):** Statt der einen Frage steht jetzt da, woran es
   liegt: byd_hvs ist nicht eingerichtet; oder byd_hvs läuft, aber die Modul-Sensoren fehlen (Option „Module
