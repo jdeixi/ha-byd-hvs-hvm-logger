@@ -145,5 +145,15 @@ fall("Laden & Halten trägt „Jetzt beenden“ mit der Zeit der Meldung", k == 
 ende = [x for x in finde(LH["actions"], "anlass", "{{ 'ende' if ok else 'fehler' }}")] + [x for x in finde(LH["actions"], "anlass", "fehler")]
 fall("Meldungen zum Ende ohne Knöpfe", ende and all(x.get("knoepfe") == [] for x in ende), f"{len(ende)} Stellen")
 
+# ---- Link in den Meldungen: ?aks= steht vor einem „#“ der Adresse (ab 1.30.0) ----
+EN = "_en" if os.environ.get("KN") else ""
+WB = yaml.load(open(os.path.join(HIER, f"../../blueprints/automation/akku_wochenbericht{EN}.yaml"), encoding="utf-8"), Loader=L)
+for name, bp, a in (("Laden & Halten", LH, "hold"), ("Vollladen", VL, "full"), ("Wochenbericht", WB, "rev")):
+    t = bp["variables"]["url"]
+    got = {u: env.from_string(t).render(dashboard_url=u) for u in ("", "/akku/steuerung", "/akku/x?edit=1", "/akku/pv#steuerung", "/akku/pv?edit=1#steuerung")}
+    want = {"": "", "/akku/steuerung": f"/akku/steuerung?aks={a}", "/akku/x?edit=1": f"/akku/x?edit=1&aks={a}",
+            "/akku/pv#steuerung": f"/akku/pv?aks={a}#steuerung", "/akku/pv?edit=1#steuerung": f"/akku/pv?edit=1&aks={a}#steuerung"}
+    fall(f"Link {name}: ?aks={a} vor „#“", got == want, f"{got}")
+
 print(f"\n{sum(ERG)}/{len(ERG)} Prüfungen ok")
 sys.exit(0 if all(ERG) else 1)

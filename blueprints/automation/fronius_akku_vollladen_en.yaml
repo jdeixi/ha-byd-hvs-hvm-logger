@@ -318,7 +318,8 @@ variables:
   announce_hours: !input announce_hours
   dashboard_url: !input dashboard_url
   url: >-
-    {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=full') if dashboard_url else '' }}
+    {% set u = dashboard_url.split('#', 1) if dashboard_url else [''] %}{{ (u[0] ~ ('&' if '?' in u[0] else '?') ~ 'aks=full'
+    ~ ('#' ~ u[1] if u | length > 1 else '')) if dashboard_url else '' }}
   knoepfe: "{{ [{'action': 'URI', 'title': 'Show in battery control', 'uri': url}] if url else [] }}"
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}

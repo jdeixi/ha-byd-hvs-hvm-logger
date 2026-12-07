@@ -43,7 +43,11 @@ den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten 
 
 **Über „Karte hinzufügen“** (ab 1.29.0): Gibt es die Helfer der Akku-Steuerung schon (`input_select.akku_modus`),
 trägt „Reiter Neo“ `control:` und den Reiter „Steuerung“ gleich mit ein, „Akku Neo“ `control:`. Ohne Helfer bleibt es
-bei der einen Zeile. Fehlt die Begleit-Integration, zeigt die Akku-Info Admins unten einen gelben Hinweis mit Link auf die Anleitung.
+bei der einen Zeile. Ab 1.30.0 kommt auch der **Trend** gleich mit, wenn es den Kennzahl-Sensor
+`sensor.akku_schwachste_zelle_abweichung` gibt. Fehlt die Begleit-Integration, zeigt die Akku-Info Admins unten einen
+gelben Hinweis mit Link auf die Anleitung. Ebenso, wenn es die Helfer der Akku-Steuerung gibt, die Akku-Karte aber kein
+`control:` hat; mit `control: false` sagt man der Karte, dass die Steuerung hier nicht gewünscht ist, dann bleibt der
+Hinweis weg.
 
 **Mit eigenen Einstellungen:** Jeder Reiter trägt eine Karte; sie nimmt dieselben Schlüssel wie die bisherige Karte
 (nur `type` heißt anders). Reiter ohne `name` heißen nach ihrer Karte, in der Sprache von Home Assistant.

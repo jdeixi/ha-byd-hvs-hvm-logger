@@ -154,13 +154,15 @@ blueprint:
             Läuft, wenn ein Modus endet (Ziel oder Höchstdauer), wenn die Sperre eine Änderung zurücknimmt, wenn die
             Prüfung den Steuermodus richtigstellt und wenn er sich nicht setzen lässt.
             Verfügbar: {{ title }}, {{ message }} und {{ anlass }} („ende“, „sperre“, „korrektur“ oder „fehler“).
-            Ohne Änderung erscheint eine Meldung in der Seitenleiste von Home Assistant.
+            Ohne Änderung erscheint eine Meldung in der Seitenleiste von Home Assistant; Fehler stehen dort als eigene
+            Meldung und bleiben, bis man sie schließt.
           default:
             - action: persistent_notification.create
               data:
                 title: "{{ title }}"
                 message: "{{ message }}"
-                notification_id: akku_steuerung
+                # Fehler in eigener Meldung, damit „beendet“ oder „korrigiert“ sie nicht ersetzt (1.30.0)
+                notification_id: "akku_steuerung{{ '_fehler' if anlass | default('') == 'fehler' else '' }}"
           selector:
             action: {}
 

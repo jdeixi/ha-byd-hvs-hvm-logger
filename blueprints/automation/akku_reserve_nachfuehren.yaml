@@ -203,6 +203,20 @@ blueprint:
               step: 5
               unit_of_measurement: min
               mode: box
+        reserve_max:
+          name: Höchste Reserve (%)
+          description: >-
+            Höher stellt die Automation die Reserve nie (Startwert und Anheben auf den Ladestand). Ein Fronius GEN24 hat
+            im Dezember 2026 als Notstromreserve alles über 95 % abgelehnt. Nur anheben, wenn der eigene Wechselrichter
+            mehr annimmt. Das Zurückstellen der Reserve von vorher ist davon nicht berührt.
+          default: 95
+          selector:
+            number:
+              min: 50
+              max: 100
+              step: 1
+              unit_of_measurement: "%"
+              mode: box
 
 mode: queued
 max: 3
@@ -228,6 +242,8 @@ variables:
   values_entity: !input values_entity
   margin_in: !input margin
   confirm_minutes_in: !input confirm_minutes
+  # Obergrenze beim Anheben (1.30.0): Ein GEN24 nimmt als Notstromreserve höchstens 95 % an. Ohne Feineinstellung in der Karte.
+  reserve_max: !input reserve_max
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
   margin: >-
@@ -265,8 +281,10 @@ actions:
       res: "{{ (states(reserve_entity) | float(none) | round(0)) | int if states(reserve_entity) | float(none) is number else none }}"
       rmin: "{{ state_attr(reserve_entity, 'min') | float(0) | round(0, 'ceil') | int }}"
       rmax: "{{ state_attr(reserve_entity, 'max') | float(100) | round(0, 'floor') | int }}"
+      # roben: höchster Wert, den die Automation selbst wählt (Startwert, Anheben); rmax bleibt die Grenze der Entität
+      roben: "{{ [rmax, [[reserve_max | float(95) | int, 50] | max, 100] | min] | min }}"
       unter: "{{ [states(floor_entity) | float(5) | round(0, 'ceil') | int, rmin, 0] | max }}"
-      start: "{{ [[states(start_entity) | float(0) | round(0) | int, unter] | max, rmax] | min }}"
+      start: "{{ [[states(start_entity) | float(0) | round(0) | int, unter] | max, roben] | min }}"
       jetzt: "{{ now().timestamp() | int }}"
       confirm_s: "{{ (confirm_minutes | float(10) * 60) | int }}"
       halten: "{{ is_state(hold_entity, 'on') or states(hold_before_entity) | float(0) >= 5 }}"
@@ -303,7 +321,7 @@ actions:
       auf: "{{ (m_i == 1 or (m_n == 1 and not notstrom)) and soc_ok and cur is number and soc < start and fs > cur }}"
       neu: >-
         {%- if hoch %}{% set n = start %}{% elif tief %}{% set n = [unter, fs + 1, cur - (5 if notstrom else 1)] | max %}{% elif auf %}{% set n = fs %}{% else %}{% set n = cur %}{% endif -%}
-        {{- [[n, rmin] | max, rmax] | min if n is number else none -}}
+        {{- [[n, rmin] | max, roben] | min if n is number else none -}}
       lt_neu: "{{ (m_lt if m_lt > 0 else jetzt) if tief else 0 }}"
       ht_neu: "{{ (m_ht if m_ht > 0 else jetzt) if (hoch or auf) else 0 }}"
       reif: >-

@@ -478,5 +478,22 @@ results.append(simulate("Integration weg beim Ablauf der Höchstdauer", 50, c13,
                         user_events=[(at(0, 30), "input_number.akku_dauer", "0.5", ADMIN), (at(0, 40), "input_number.akku_ziel", "100", ADMIN)] + START,
                         gone=[(at(30, 30), at(34, 30))]))
 
+# 14) Vorgabe der Meldung (Seitenleiste, ab 1.30.0): Fehler in eigener Meldung, damit „beendet“/„korrigiert“ sie nicht ersetzt
+def vorgabe_meldung(node):
+    for k, v in (node or {}).items():
+        if k == "notify_actions":
+            return v["default"]
+        if isinstance(v, dict) and "input" in v:
+            r = vorgabe_meldung(v["input"])
+            if r:
+                return r
+    return None
+kennung = vorgabe_meldung(D["blueprint"]["input"])[0]["data"]["notification_id"]
+if "{{" in kennung:
+    ids = {a: env.from_string(kennung).render(**({"anlass": a} if a else {})) for a in ("ende", "sperre", "korrektur", "fehler", "")}
+    ok = ids == {"ende": "akku_steuerung", "sperre": "akku_steuerung", "korrektur": "akku_steuerung", "fehler": "akku_steuerung_fehler", "": "akku_steuerung"}
+    print(f"{'ok ' if ok else 'FEHLER'} Vorgabe: Fehler als eigene Meldung: {ids}")
+    results.append(ok)
+
 print(f"\n{sum(1 for r in results if r)}/{len(results)} Szenarien ok")
 sys.exit(0 if all(results) else 1)

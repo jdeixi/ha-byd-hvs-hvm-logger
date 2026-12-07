@@ -13,8 +13,9 @@ blueprint:
     Ablauf: Schalter „Akku Laden & Halten“ an → die bisherige Notstromreserve wird gemerkt. Liegt der Ladestand unter
     dem Ziel, stellt die Automation den Akku-Modus auf „Laden aus Netz“ (das Laden selbst übernimmt die Automation
     „Akku-Steuerung“ mit ihrer Leistung, ihrem Ziel und ihrer Höchstdauer). Ist das Laden beendet, wird die
-    Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel) – erst nachdem die Akku-Steuerung den
-    Wechselrichter zurückgestellt hat (siehe „Speicher-Steuermodus“). PV darf weiter darüber laden.
+    Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel und höchstens die „Höchste Notstromreserve“,
+    Vorgabe 95 %) – erst nachdem die Akku-Steuerung den Wechselrichter zurückgestellt hat (siehe
+    „Speicher-Steuermodus“). PV darf weiter darüber laden.
     Ende (Uhrzeit erreicht, Schalter aus, Stromausfall erkannt): laufendes „Laden aus Netz“ wird beendet und die
     gemerkte Notstromreserve zurückgeschrieben. Gelingt das nicht (Wechselrichter nicht erreichbar), versucht es die
     Automation alle 15 Minuten und nach jedem Neustart erneut.
@@ -166,6 +167,20 @@ blueprint:
               max: 14
               step: 1
               unit_of_measurement: d
+        reserve_max:
+          name: Höchste Notstromreserve (%)
+          description: >-
+            Mehr als diesen Wert schreibt die Automation nie als Notstromreserve. Ein GEN24 hat im Dezember 2026 alles
+            über 95 % abgelehnt – dann wird gar nicht gehalten. Liegt das Ziel darüber, wird bis zum Ziel geladen und bei
+            diesem Wert gehalten; der Akku entlädt sich danach bis dorthin. Nur anheben, wenn der eigene Wechselrichter
+            mehr annimmt.
+          default: 95
+          selector:
+            number:
+              min: 50
+              max: 100
+              step: 1
+              unit_of_measurement: "%"
         dashboard_url:
           name: Link in der Meldung (optional)
           description: >-
@@ -178,7 +193,8 @@ blueprint:
           name: Meldung
           description: >-
             Läuft bei Start, Halten, Ende und Fehlern. Verfügbar: {{ title }}, {{ message }}, {{ url }}, {{ knoepfe }} und
-            {{ anlass }} („start“, „halten“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der Seitenleiste.
+            {{ anlass }} („start“, „halten“, „ende“, „fehler“). Ohne Änderung erscheint eine Meldung in der Seitenleiste;
+            Fehler stehen dort als eigene Meldung und bleiben, bis man sie schließt.
             Für eine Push-Meldung mit Knöpfen: in den Daten der Meldung actions: "{{ knoepfe }}" und url: "{{ url }}"
             eintragen und die Automation „Akku – Knöpfe in Meldungen“ (akku_knoepfe.yaml) anlegen.
           default:
@@ -186,7 +202,8 @@ blueprint:
               data:
                 title: "{{ title }}"
                 message: "{{ message }}"
-                notification_id: akku_laden_halten
+                # Fehler in eigener Meldung, damit die nächste Meldung („Hält …“, „Beendet …“) sie nicht ersetzt (1.30.0)
+                notification_id: "akku_laden_halten{{ '_fehler' if anlass | default('') == 'fehler' else '' }}"
           selector:
             action: {}
 
@@ -214,9 +231,12 @@ variables:
   values_entity: !input values_entity
   grid_charge_in: !input grid_charge
   max_days_in: !input max_days
+  reserve_max_in: !input reserve_max
   dashboard_url: !input dashboard_url
+  # ?aks= vor ein „#…“ der Adresse setzen (Reiter-Ansicht: /seite#steuerung), sonst liest die Karte es nicht (1.30.0)
   url: >-
-    {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=hold') if dashboard_url else '' }}
+    {% set u = dashboard_url.split('#', 1) if dashboard_url else [''] %}{{ (u[0] ~ ('&' if '?' in u[0] else '?') ~ 'aks=hold'
+    ~ ('#' ~ u[1] if u | length > 1 else '')) if dashboard_url else '' }}
   # Knöpfe für Push-Meldungen (Companion-App): „Jetzt beenden“ trägt die Zeit der Meldung (gilt 12 h), dazu die Seite;
   # Meldungen zum Ende ohne Knöpfe
   knoepfe: >-
@@ -228,6 +248,9 @@ variables:
     {% set v = werte.get('n') %}{{ (v in [1, '1', 'true', 'on']) if v is not none and v in [0, 1, '0', '1', 'true', 'false', 'on', 'off'] else grid_charge_in }}
   max_days: >-
     {% set v = werte.get('t') %}{{ ([[v | float, 1] | max, 14] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else max_days_in }}
+  # Obergrenze für die Notstromreserve (1.30.0): Ein GEN24 nimmt höchstens 95 % an und lehnt mehr ganz ab
+  reserve_max: >-
+    {% set v = werte.get('o') %}{% set x = v if (v is number and v is not boolean) or (v is string and v | is_number) else reserve_max_in %}{{ [[x | float(95) | int, 50] | max, 100] | min }}
   an: "{{ is_state(hold_entity, 'on') }}"
   vorher: "{{ states(before_entity) | float(0) }}"
   bis_ts: "{{ state_attr(until_entity, 'timestamp') | float(0) }}"
@@ -236,7 +259,7 @@ variables:
   bis_txt: "{{ bis_eff | timestamp_custom('%d.%m. %H:%M') }}"
   soc: "{{ states(soc_entity) | float(-1) }}"
   ziel: "{{ states(target_entity) | float(0) }}"
-  halten_soll: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+  halten_soll: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}"
 
 triggers:
   - trigger: state
@@ -458,7 +481,7 @@ actions:
                       anlass: start
                       title: Akku – Laden & Halten
                       message: >-
-                        Lädt aus dem Netz bis {{ ziel | int }} % und hält den Akku dann bis {{ bis_txt }}.{% if bis_ts > grenze_ts %} („Halten bis“ auf {{ max_days | int }} Tage begrenzt.){% endif %}
+                        Lädt aus dem Netz bis {{ ziel | int }} % und hält den Akku dann bis {{ bis_txt }}{% if ziel | int > reserve_max %} bei {{ reserve_max }} % (höchste Notstromreserve){% endif %}.{% if bis_ts > grenze_ts %} („Halten bis“ auf {{ max_days | int }} Tage begrenzt.){% endif %}
                         Bei Stromausfall gibt der Wechselrichter den Akku selbst frei.
                   - choose: []
                     default: !input notify_actions
@@ -497,7 +520,7 @@ actions:
                     then:
                       - stop: Laden & Halten inzwischen ausgeschaltet
               - variables:
-                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}"
               - action: number.set_value
                 target:
                   entity_id: !input reserve_entity
@@ -507,15 +530,23 @@ actions:
               - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
                 timeout: "00:02:00"
                 continue_on_timeout: true
+              # hoch: Reserve lesbar, aber ein Wert über 95 % kam nicht an (das geht nur mit angehobener „Höchster
+              # Notstromreserve“) – ein GEN24 nimmt höchstens 95 % an (12/2026). Darum der Hinweis in der Meldung (1.30.0).
+              # gekappt: Ziel und Ladestand liegen über der „Höchsten Notstromreserve“ – der Akku entlädt sich noch bis dorthin.
               - variables:
                   ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                  hoch: "{{ not ok and halten | int > 95 and states(reserve_entity) | is_number }}"
+                  gekappt: "{{ halten | int < [ziel | int(0), (soc if soc >= 0 else ziel) | int(0)] | min }}"
                   anlass: "{{ 'halten' if ok else 'fehler' }}"
                   title: Akku – Laden & Halten
                   message: >-
-                    {% if ok %}Hält {{ halten }} % bis {{ bis_txt }} (Notstromreserve). Der Akku entlädt sich bis dahin nicht weiter,
-                    das Haus nimmt den Strom aus dem Netz. Bei Stromausfall gibt der Wechselrichter den Akku selbst frei.
+                    {% if ok %}Hält {{ halten }} % bis {{ bis_txt }} (Notstromreserve). {% if gekappt %}Der Akku hat {{ soc | round(0) }} % und entlädt sich
+                    noch bis {{ halten }} %: Mehr schreibt die Automation nicht als Notstromreserve (Einstellung „Höchste Notstromreserve“).
+                    {%- else %}Der Akku entlädt sich bis dahin nicht weiter, das Haus nimmt den Strom aus dem Netz.{% endif %}
+                    Bei Stromausfall gibt der Wechselrichter den Akku selbst frei.
                     {%- else %}Achtung: Die Notstromreserve wurde nicht auf {{ halten }} % gesetzt (steht auf {{ states(reserve_entity) }} %).
-                    Der Akku wird gerade NICHT gehalten – Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen.{% endif %}
+                    Der Akku wird gerade NICHT gehalten{% if hoch %}. Möglicherweise nimmt der Wechselrichter {{ halten }} % nicht an –
+                    dann die „Höchste Notstromreserve“ wieder auf 95 % stellen (Feineinstellungen von Laden & Halten). Sonst{% else %} –{% endif %} Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen.{% endif %}
               - choose: []
                 default: !input notify_actions
 
@@ -556,7 +587,7 @@ actions:
             default:
               # Ladestand beim Ende des Ladens (nicht nach der Wartezeit – sonst hielte ein kurzes Absinken auf 49,9 % nur 49 %)
               - variables:
-                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}"
               # Laden gerade beendet: erst die Akku-Steuerung den Steuermodus schreiben lassen (Modbus), dann die Reserve
               # (Web-Zugang). Beides zugleich stört den Wechselrichter – am 01.12.2026 schlug so das Zurückstellen auf
               # „auto“ fehl (Akku lud bis 100 %), am 02.12. hing es 70 s.
@@ -588,15 +619,23 @@ actions:
               - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
                 timeout: "00:02:00"
                 continue_on_timeout: true
+              # hoch: Reserve lesbar, aber ein Wert über 95 % kam nicht an (das geht nur mit angehobener „Höchster
+              # Notstromreserve“) – ein GEN24 nimmt höchstens 95 % an (12/2026). Darum der Hinweis in der Meldung (1.30.0).
+              # gekappt: Ziel und Ladestand liegen über der „Höchsten Notstromreserve“ – der Akku entlädt sich noch bis dorthin.
               - variables:
                   ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                  hoch: "{{ not ok and halten | int > 95 and states(reserve_entity) | is_number }}"
+                  gekappt: "{{ halten | int < [ziel | int(0), (soc if soc >= 0 else ziel) | int(0)] | min }}"
                   anlass: "{{ 'halten' if ok else 'fehler' }}"
                   title: Akku – Laden & Halten
                   message: >-
-                    {% if ok %}{% if trigger.id == 'geladen' and soc < ziel - 0.5 %}Laden vor dem Ziel beendet – {% endif %}{% if trigger.id in ['nachholen', 'start'] %}Nachgeholt: {% endif %}Hält {{ halten }} % bis {{ bis_txt }} (Notstromreserve).
+                    {% if ok %}{% if trigger.id == 'geladen' and soc < ziel - 0.5 %}Laden vor dem Ziel beendet – {% endif %}{% if trigger.id in ['nachholen', 'start'] %}Nachgeholt: {% endif %}Hält {{ halten }} % bis {{ bis_txt }} (Notstromreserve).{% if gekappt %}
+                    Der Akku hat {{ soc | round(0) }} % und entlädt sich noch bis {{ halten }} %: Mehr schreibt die Automation nicht als Notstromreserve
+                    (Einstellung „Höchste Notstromreserve“).{% endif %}
                     Bei Stromausfall gibt der Wechselrichter den Akku selbst frei.
                     {%- else %}Achtung: Die Notstromreserve wurde nicht auf {{ halten }} % gesetzt (steht auf {{ states(reserve_entity) }} %).
-                    Der Akku wird gerade NICHT gehalten – Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen. Neuer Versuch alle 15 Minuten.{% endif %}
+                    Der Akku wird gerade NICHT gehalten{% if hoch %}. Möglicherweise nimmt der Wechselrichter {{ halten }} % nicht an –
+                    dann die „Höchste Notstromreserve“ wieder auf 95 % stellen (Feineinstellungen von Laden & Halten). Sonst{% else %} –{% endif %} Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen. Neuer Versuch alle 15 Minuten.{% endif %}
               # nachgeholt: nur melden, wenn es geklappt hat (sonst alle 15 min dieselbe Meldung)
               - if:
                   - condition: template

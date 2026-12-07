@@ -8,21 +8,26 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Teil | Datei | wofür |
 |---|---|---|
 | Helfer | `fronius-gen24/akku_steuerung_helfer.yaml` | Modus, Leistung, Ziel, Höchstdauer, Ende, Laden & Halten, Ladesperre, Vollladen und die Einstellungen der Lade-Bremse |
-| Steuerung | `blueprints/automation/fronius_akku_steuerung.yaml` | Automatik / Laden aus Netz / Entladen mit Ziel-Ladestand und Höchstdauer, optional mit Sperre |
-| Laden & Halten | `blueprints/automation/fronius_akku_laden_halten.yaml` | auf das Ziel laden und bis zu einer Uhrzeit halten (z. B. vor einer angekündigten Abschaltung); bei Stromausfall gibt der Wechselrichter selbst frei |
-| Ladesperre (Modul nachrüsten) | `blueprints/automation/fronius_akku_ladesperre.yaml` | sperrt während Laden & Halten zusätzlich das Laden, damit der Ladestand beim Ziel bleibt – gestartet aus der Akku-Zellen-Karte („Akku-Info“ → „Modul nachrüsten …“); **ungetestet** |
-| Vollladen-Wächter | `blueprints/automation/fronius_akku_vollladen.yaml` | sorgt dafür, dass der Akku regelmäßig einmal voll wird (Standard spätestens alle 14 Tage): erinnert oder lädt nachts aus dem Netz auf 100 % |
-| Lade-Bremse | `blueprints/automation/fronius_akku_lade_bremse.yaml` | Zellschutz: senkt die PV-Ladeleistung, wenn die höchste Zelle zu hoch steigt |
-| Sanftes Netzladen | `blueprints/automation/fronius_akku_netzladen_sanft.yaml` | senkt beim Laden aus dem Netz die Leistung in zwei Stufen, bevor die höchste Zelle am Ende steil ansteigt; Nutzen noch nicht belegt |
-| Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
-| Entlade-Bremse | `blueprints/automation/fronius_akku_entlade_bremse.yaml` | Schutz einer schwachen Zelle: hebt am Entladeende die Notstromreserve an, wenn die tiefste Zelle unter die Schwelle fällt |
-| Reserve nachführen | `blueprints/automation/akku_reserve_nachfuehren.yaml` | Winter: hält unter einem Startwert eine Reserve und senkt sie mit der Selbstentladung, damit der Wechselrichter nicht aus dem Netz nachlädt; auch für andere Wechselrichter; **ungetestet** |
-| Zeitplan | `blueprints/automation/fronius_akku_zeitplan.yaml` | startet Laden & Halten zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden; Zeiten in der Karte einstellbar; einmal an einem GEN24 getestet |
-| Lastspitzen | `blueprints/automation/fronius_akku_lastspitzen.yaml` | zeigt die höchste Viertelstunde Netzbezug je Monat und begrenzt auf Wunsch das Laden aus dem Netz; **das Begrenzen lief noch an keiner echten Anlage** |
-| Spitzen kappen und Einspeisen | `blueprints/automation/fronius_akku_netzziel.yaml` | holt bei fast leerem Akku gleichmäßig Strom aus dem Netz, damit der Akku Vorrat für große Verbraucher behält; speist im Sommer zu festen Zeiten aus dem Akku ein; **nur der Netzbezug ist kurz an einem GEN24 getestet** |
-| Winter-Schonung | `blueprints/automation/fronius_akku_winter_schonung.yaml` | Winter mit schwachem Modul: liegt der Akku fast leer und die tiefste Zelle viele Stunden unter der Schwelle, startet sie Laden & Halten (kurz auf 10 % laden und halten); Standard „Aus“; **lief noch an keiner echten Anlage** |
-| Wochenbericht | `blueprints/automation/akku_wochenbericht.yaml` | einmal pro Woche eine Meldung, was die Automatiken getan haben, wie oft das BMS kalibriert und der Wechselrichter nachgeladen hat – nur, wenn etwas passiert ist; nicht nur für Fronius |
-| Knöpfe in Meldungen | `blueprints/automation/akku_knoepfe.yaml` | führt „Heute nicht“ (Vollladen) und „Jetzt beenden“ (Laden & Halten) in Push-Meldungen der App aus; startet nie etwas |
+| Steuerung | `blueprints/automation/fronius_akku_steuerung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung.yaml) | Automatik / Laden aus Netz / Entladen mit Ziel-Ladestand und Höchstdauer, optional mit Sperre |
+| Laden & Halten | `blueprints/automation/fronius_akku_laden_halten.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_laden_halten.yaml) | auf das Ziel laden und bis zu einer Uhrzeit halten (z. B. vor einer angekündigten Abschaltung); bei Stromausfall gibt der Wechselrichter selbst frei |
+| Ladesperre (Modul nachrüsten) | `blueprints/automation/fronius_akku_ladesperre.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre.yaml) | sperrt während Laden & Halten zusätzlich das Laden, damit der Ladestand beim Ziel bleibt – gestartet aus der Akku-Zellen-Karte („Akku-Info“ → „Modul nachrüsten …“); **ungetestet** |
+| Vollladen-Wächter | `blueprints/automation/fronius_akku_vollladen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen.yaml) | sorgt dafür, dass der Akku regelmäßig einmal voll wird (Standard spätestens alle 14 Tage): erinnert oder lädt nachts aus dem Netz auf 100 % |
+| Lade-Bremse | `blueprints/automation/fronius_akku_lade_bremse.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse.yaml) | Zellschutz: senkt die PV-Ladeleistung, wenn die höchste Zelle zu hoch steigt |
+| Sanftes Netzladen | `blueprints/automation/fronius_akku_netzladen_sanft.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft.yaml) | senkt beim Laden aus dem Netz die Leistung in zwei Stufen, bevor die höchste Zelle am Ende steil ansteigt; Nutzen noch nicht belegt |
+| Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe.yaml) | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
+| Entlade-Bremse | `blueprints/automation/fronius_akku_entlade_bremse.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_entlade_bremse.yaml) | Schutz einer schwachen Zelle: hebt am Entladeende die Notstromreserve an, wenn die tiefste Zelle unter die Schwelle fällt |
+| Reserve nachführen | `blueprints/automation/akku_reserve_nachfuehren.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren.yaml) | Winter: hält unter einem Startwert eine Reserve und senkt sie mit der Selbstentladung, damit der Wechselrichter nicht aus dem Netz nachlädt; auch für andere Wechselrichter; **ungetestet** |
+| Zeitplan | `blueprints/automation/fronius_akku_zeitplan.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_zeitplan.yaml) | startet Laden & Halten zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden; Zeiten in der Karte einstellbar; einmal an einem GEN24 getestet |
+| Lastspitzen | `blueprints/automation/fronius_akku_lastspitzen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen.yaml) | zeigt die höchste Viertelstunde Netzbezug je Monat und begrenzt auf Wunsch das Laden aus dem Netz; **das Begrenzen lief noch an keiner echten Anlage** |
+| Spitzen kappen und Einspeisen | `blueprints/automation/fronius_akku_netzziel.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel.yaml) | holt bei fast leerem Akku gleichmäßig Strom aus dem Netz, damit der Akku Vorrat für große Verbraucher behält; speist im Sommer zu festen Zeiten aus dem Akku ein; **nur der Netzbezug ist kurz an einem GEN24 getestet** |
+| Winter-Schonung | `blueprints/automation/fronius_akku_winter_schonung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung.yaml) | Winter mit schwachem Modul: liegt der Akku fast leer und die tiefste Zelle viele Stunden unter der Schwelle, startet sie Laden & Halten (kurz auf 10 % laden und halten); Standard „Aus“; **lief noch an keiner echten Anlage** |
+| Wochenbericht | `blueprints/automation/akku_wochenbericht.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht.yaml) | einmal pro Woche eine Meldung, was die Automatiken getan haben, wie oft das BMS kalibriert und der Wechselrichter nachgeladen hat – nur, wenn etwas passiert ist; nicht nur für Fronius |
+| Knöpfe in Meldungen | `blueprints/automation/akku_knoepfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe.yaml) | führt „Heute nicht“ (Vollladen) und „Jetzt beenden“ (Laden & Halten) in Push-Meldungen der App aus; startet nie etwas |
+
+**↗ importieren** öffnet den Import-Dialog im eigenen Home Assistant (über
+[my.home-assistant.io](https://my.home-assistant.io)). Importierte Blueprints lassen sich später über ⋮ →
+„Blueprint erneut importieren“ aktualisieren. Wer die Dateien schon von Hand kopiert hat, bleibt dabei – sonst gibt es
+jeden Blueprint zweimal ([Updates](../docs/anleitung.md#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht)).
 
 ## Was die Blueprints tun
 
@@ -49,8 +54,8 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
   Zurückstellen auf `auto` fehl, im Test am 02.12. hing es 70 s. Laden & Halten wartet deshalb ab Paket 1.16.2, bis
   der Steuermodus passt (siehe dort).
   Ohne Wechselrichter durchspielen lassen sich beide Blueprints mit `dev/akku-steuerung/test_blueprint.py`
-  (Akku-Steuerung, 13 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
-  nachgebildeten Akku-Steuerung, 10 Abläufe); Python 3 mit jinja2 und pyyaml.
+  (Akku-Steuerung, 14 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
+  nachgebildeten Akku-Steuerung, 28 Abläufe); Python 3 mit jinja2 und pyyaml.
 - **Sperre (optional):** Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen aller anderen Benutzer zurück –
   an den Helfern und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung – und meldet das.
   Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
@@ -76,7 +81,8 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
 - Liegt der Ladestand unter dem Ziel, stellt die Automation den Akku-Modus auf „Laden aus Netz“ – das Laden übernimmt
   wie gewohnt die Akku-Steuerung mit ihrer Leistung, ihrem Ziel und ihrer Höchstdauer. Ohne Netzladen (Einstellung im
   Blueprint) wird nur gehalten, was da ist.
-- Ist das Laden beendet, wird die Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel) – ab Paket
+- Ist das Laden beendet, wird die Notstromreserve auf den erreichten Stand gesetzt (höchstens das Ziel und höchstens
+  die „Höchste Notstromreserve“, Vorgabe 95 %) – ab Paket
   1.16.2 erst, wenn die Akku-Steuerung den Wechselrichter zurückgestellt hat (Eingabe „Speicher-Steuermodus“,
   höchstens 3 Minuten) und 20 s danach; ohne diese Eingabe nur nach 20 s. Grund: Reserve (Web-Zugang) und Steuermodus
   (Modbus) gleichzeitig stören den Wechselrichter – am 01.12.2026 blieb er so auf `charge_from_grid`. Dasselbe gilt
@@ -86,6 +92,26 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   die gewählte Leistung; für ein Ziel von 100 % eine kleine Leistung wählen.
   Wird das Ziel während des Haltens angehoben, lädt sie noch einmal nach. Ließ sich die Reserve nicht anheben, versucht
   sie es alle 15 Minuten erneut; die Karte zeigt so lange eine Warnung.
+- **Höchste Notstromreserve (ab Paket 1.30.0, Vorgabe 95 %):** Mehr schreibt Laden & Halten nie als Notstromreserve.
+  Grund: Ein GEN24 hat im Dezember 2026 als Notstromreserve 30, 50 und 95 % angenommen und alles darüber abgelehnt
+  (Fehler „default_range“); der Akku wurde dann nach dem Laden gar nicht gehalten.
+  - Liegt das Ziel über 95 %, wird trotzdem bis zum Ziel geladen. Gehalten wird bei 95 %; der Akku entlädt sich danach
+    bis dorthin. Die Meldungen sagen das („… bei 95 % (höchste Notstromreserve)“, „… entlädt sich noch bis 95 %“).
+    Dasselbe gilt für „Nur halten“ bei einem Ladestand über 95 %.
+  - Die Grenze steht in der Automation (Eingabe „Höchste Notstromreserve“, 50–100 %) und in der Karte unter
+    „Feineinstellungen“ von Laden & Halten. Der Wert der Karte geht vor.
+  - Ob 95 % bei jedem GEN24 gilt, ist nicht belegt (ein Gerät); an der Testanlage liefen bisher Werte bis 50 %. Nimmt
+    der eigene Wechselrichter mehr an, die Grenze anheben. Scheitert dann ein Wert über 95 %, nennt die Meldung
+    „Achtung: Die Notstromreserve wurde nicht auf … % gesetzt“ diese mögliche Ursache.
+  - Die Karte weist bei einem Ziel über der Grenze darauf hin (Rückfrage vor dem Start, Detailansicht, Zeitfenster im
+    Zeitplan), ohne den Start zu sperren.
+  - **Wer aktualisiert:** Die Karte kommt über den Marketplace von selbst, der Blueprint nicht. Eine Automation aus
+    dem Blueprint vor 1.30.0 kennt die Grenze nicht und hält bei einem abgelehnten Wert gar nicht. Darum den Blueprint
+    `fronius_akku_laden_halten.yaml` neu importieren.
+- **Meldungen:** Ohne eigene Aktion unter „Meldung“ stehen Fehler („Achtung …“, „nicht gestartet“) ab Paket 1.30.0
+  als eigene Meldung in der Seitenleiste (`akku_laden_halten_fehler`, bei der Akku-Steuerung `akku_steuerung_fehler`)
+  und bleiben, bis man sie schließt. Bisher ersetzte die nächste Meldung sie („Hält …“, „Beendet …“). Mit einer
+  eigenen Aktion (z. B. Push) ändert sich nichts.
 - Ende – Uhrzeit „Halten bis“ erreicht, Schalter aus, „Entladen“ gewählt oder Stromausfall erkannt (optional:
   Sensor „Backup-Modus“ an bzw. „Netzstatus“ von fronius_modbus `off_grid`/`off_grid_operating`, 30 s lang; **nicht**
   „Netzverbindung“ – die meldet `disconnected` auch bei vorhandenem Netz, wenn der Wechselrichter nachts nicht
@@ -275,7 +301,7 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
 - Während „Laden aus Netz“ greift die Lade-Bremse nicht – sie wirkt nur in „Automatik“. Ohne Eingriff läuft die
   eingestellte Leistung bis zum Ende: Die höchste Zelle steigt dann binnen ein, zwei Minuten von 3,45 auf über 3,6 V,
   und der Wechselrichter lädt in Stößen weiter (charging/holding), bis das BMS den Ladestand auf 100 % gezählt hat.
-- `fronius_akku_netzladen_sanft.yaml` senkt bei jeder Ladung über die Akku-Steuerung („Laden aus Netz“ mit Steuermodus
+- `fronius_akku_netzladen_sanft.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft.yaml) senkt bei jeder Ladung über die Akku-Steuerung („Laden aus Netz“ mit Steuermodus
   `charge_from_grid` – auch beim Vollladen-Wächter und bei Laden & Halten) die **Netz-Ladeleistung** des
   Wechselrichters in zwei Stufen: ab einer höchsten Zelle von 3,40 V auf 1.200 W, ab 3,41 V auf 600 W (jeweils
   30 Sekunden lang). Die erreichte Stufe gilt bis zum Ende der Ladung – nach dem Senken sackt die Zellspannung etwas ab.
@@ -320,12 +346,14 @@ unter den eingestellten Mindestwert sinkt.
   Modbus-Speicherreserve stehen hier alle auf 5 %) und ob die Schwelle bei höheren Werten auch gut 2 Punkte beträgt.
   Deshalb vor „Aktiv“ testen (siehe Sicherheit). Ist es die Modbus-Speicherreserve, setzt `script.reset_charging` sie
   auf 5 % zurück – dann passt die Notstromreserve als Hebel nicht.
-- `akku_reserve_nachfuehren.yaml` (alle 5 Minuten): Bis zum **Startwert** wird normal entladen. Liegt der Ladestand
+- `akku_reserve_nachfuehren.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren.yaml) (alle 5 Minuten): Bis zum **Startwert** wird normal entladen. Liegt der Ladestand
   einen ganzen Punkt unter der Reserve, senkt HA sie auf die nächste ganze Zahl über dem Ladestand (je Lauf 1 Punkt, nie
   unter die **Untergrenze**). Die Reserve bleibt so knapp über dem Ladestand: Der Akku gibt nichts ans Haus ab und der
   Wechselrichter hat keinen Grund nachzuladen. Erreicht der Ladestand wieder den Startwert (PV), geht die Reserve auf
   den Startwert zurück. Jede Änderung erst nach 10 Minuten Bestätigung – ein einzelner falscher Wert ändert nichts;
-  angehoben wird nie über den abgerundeten Ladestand.
+  angehoben wird nie über den abgerundeten Ladestand. Ab Paket 1.30.0 stellt die Automation die Reserve außerdem nie
+  über 95 % (Eingabe „Höchste Reserve“): Mehr hat ein GEN24 als Notstromreserve nicht angenommen. Das Zurückstellen
+  der Reserve von vorher ist davon nicht berührt.
 - **Nachgerechnet** (Modell mit Nachladen 1,9 Punkte unter der Reserve, 22 Fälle): 10 Tage Halten ohne Nachladen;
   ohne die Automation (Reserve fest 40 %) 14-mal Nachladen. Empfindlichkeit: Kein Nachladen, solange der
   Wechselrichter erst mehr als 1,2 Punkte unter der Reserve nachlädt – wenn die Automation seinen eigenen Ladestand
@@ -355,7 +383,9 @@ eingestellten Uhrzeit und beendet es am Ende des Zeitfensters. Sie schreibt nie 
 
 - **Zeiten einstellen** in der Karte, Abschnitt „Zeitplan“ → „Zeit hinzufügen“: Beginn, Ende, Wochentage (sie gelten für den
   Beginn) und entweder „Laden und halten“ bis zu einem Ziel oder „Nur halten“ (ohne Netzladen bleibt der Stand, der beim
-  Beginn da ist). Höchstens 8 Zeiten, je mindestens 30 Minuten, ohne Überschneidung.
+  Beginn da ist). Höchstens 8 Zeiten, je mindestens 30 Minuten, ohne Überschneidung. Liegt ein Ziel über 95 %, wird ab
+  1.30.0 bis zum Ziel geladen und bei 95 % gehalten (siehe „Höchste Notstromreserve“ bei Laden & Halten); die Karte
+  weist darauf hin. Das gilt auch für „Nur halten“ bei einem Ladestand über 95 %.
 - **Leistung und Höchstdauer** kommen aus der Akku-Steuerung. Reicht die Höchstdauer nicht bis zum Ziel, wird nur der
   erreichte Stand gehalten. Das Ziel der Akku-Steuerung steht danach wieder wie vorher.
 - **Entschieden wird am Beginn jedes Zeitfensters genau einmal.** Der Zeitplan setzt aus, wenn der Akku-Modus nicht
@@ -377,7 +407,7 @@ eingestellten Uhrzeit und beendet es am Ende des Zeitfensters. Sie schreibt nie 
 - Keinen Zeitplan im Wechselrichter (Zeitabhängige Batteriesteuerung) gleichzeitig benutzen; er stört laut Wiki von
   fronius_modbus die Steuerung über Modbus.
 
-Stand: 31 Abläufe in der Simulation (`dev/akku-steuerung/test_zeitplan.py`). Auf „Aktiv“ einmal an einem GEN24 10.0 getestet
+Stand: 33 Abläufe in der Simulation (`dev/akku-steuerung/test_zeitplan.py`). Auf „Aktiv“ einmal an einem GEN24 10.0 getestet
 (04.12.2026, 18:00–18:45): Der Akku lud mit 2.500 W von 24 auf 29 %, hielt diesen Stand bis zum Ende, danach standen
 Notstromreserve und Ziel wieder wie vorher. Eine ganze Nacht, „nur halten“ und mehrere Zeiten liefen dort noch nicht. Die erste
 Nacht bitte kontrollieren.
@@ -500,9 +530,11 @@ Aus `akku_knoepfe.yaml` (ab Paket 1.26.0): führt die Knöpfe in Push-Meldungen 
         clickAction: "{{ url }}"    # Android
   ```
   `{{ url }}` ist nur gefüllt, wenn in der Automation „Link in der Meldung“ steht (Pfad der Seite mit der Karte, z. B.
-  `/lovelace/steuerung`); die Karte öffnet dann gleich den passenden Abschnitt.
+  `/lovelace/steuerung`); die Karte öffnet dann gleich den passenden Abschnitt. Ab Paket 1.30.0 darf der Pfad auch auf
+  einen Reiter zeigen (z. B. `/lovelace/pv#steuerung`): `?aks=…` steht dann vor dem `#`, wo die Karte es liest. Bisher
+  hing es dahinter, und der Link öffnete nur die Seite.
 
-Stand: 14 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); in der App noch nicht ausprobiert.
+Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); in der App noch nicht ausprobiert.
 
 ## Voraussetzungen
 
@@ -543,8 +575,12 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    ```
    Konfiguration prüfen, Home Assistant neu starten. Zusätzlich `helfer/byd_akku_zellen.yaml` einbauen
    (liefert die höchste Zellspannung).
-2. **Blueprints:** die Dateien nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` kopieren, oder unter
-   Einstellungen → Automationen & Szenen → Blueprints → „Blueprint importieren“ die Rohdatei-URL angeben.
+2. **Blueprints:** am einfachsten mit den Links **↗ importieren** in der Tabelle oben (oder unter Einstellungen →
+   Automationen & Szenen → Blueprints → „Blueprint importieren“ die GitHub-Adresse der Datei angeben). Wer lieber
+   kopiert: die Dateien nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` legen. Bei **einem** Weg bleiben,
+   sonst gibt es den Blueprint zweimal. Updates holen importierte Blueprints über „Blueprint erneut importieren“,
+   kopierte durch neues Kopieren
+   ([Updates](../docs/anleitung.md#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht)).
 3. **Automationen anlegen:** aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von
    fronius_modbus (Speicher-Steuermodus, PV-Ladebegrenzung, Netz-Ladeleistung, Netz-Entladeleistung); der Rest hat
    Vorgaben, die zu den Helfern passen. Ältere Automationen, die dasselbe schalten, vorher abschalten.
@@ -647,6 +683,8 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      stehen (Prüfzeit, Leistungen, Spannungen, Tage …). Die Karte findet die Automation über ihren Stufen-Helfer, liest
      deren Eingaben und schreibt nur geänderte Werte in den JSON-Helfer der Automation; ohne Eintrag gilt die Eingabe.
      Braucht die Blueprints ab Paket 1.23.0 und die Text-Helfer (siehe Einbau, Schritt 4); sonst steht dort ein Hinweis.
+     Ab 0.26.0 gibt es bei Laden & Halten zusätzlich „Höchste Notstromreserve“; die Zeile erscheint nur mit dem Blueprint
+     ab Paket 1.30.0.
    - **Kompaktansicht** (`compact: true`, ab 0.14.0): oben Ladestand, Status und Modus-Knöpfe, darunter je Automatik
      (Laden & Halten, Zeitplan, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Lastspitzen, Einspeisen) ein
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen
@@ -672,8 +710,9 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      aus dem Netz und, mit Strompreis in den Energie-Einstellungen, die Kosten. „Plan starten“ trägt die Werte ein und
      öffnet die Rückfrage von Laden & Halten – gestartet wird erst dort. Planen geht nur, wenn nichts lädt oder hält.
      `timeline: false` blendet den Fahrplan aus.
-   - **Sprung aus Meldungen:** Endet die Adresse der Seite auf `?aks=<Funktion>` (z. B. `?aks=full`, `?aks=hold`,
-     `?aks=rev`), öffnet die Karte gleich diese Funktion bzw. den Prüfstand – so nutzen es die Links der Meldungen.
+   - **Sprung aus Meldungen:** Steht in der Adresse der Seite `?aks=<Funktion>` (z. B. `?aks=full`, `?aks=hold`,
+     `?aks=rev`; vor einem `#reiter`), öffnet die Karte gleich diese Funktion bzw. den Prüfstand – so nutzen es die
+     Links der Meldungen.
    - **Seite „Steuerung“** (`layout: page`, ab 0.18.0, Paket 1.22.0): alle Funktionen nach Laden, Reserve, Zellschutz
      und Netz, je mit Zustand und Schalter; ein Tipp auf den Namen zeigt die Einstellungen, was die Funktion braucht und
      wofür sie Platz macht. Bequemer als eigener Reiter neben „Akku“ in der neuen Ansicht
@@ -869,6 +908,10 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   von Spitzen kappen und Einspeisen bleibt stehen.
 - Er greift nur, wenn Home Assistant oder die Fronius-Integration ausfällt. Hängt nur fronius_modbus oder die Automation, hält
   die Integration die Grenze weiter aufrecht.
+- Die Fronius-Integration **nicht deaktivieren**, solange diese Option an ist. Die Stunde bleibt dann im Wechselrichter
+  stehen, aber niemand erneuert sie mehr: Der Steuermodus springt 60 Minuten nach dem Schreiben auf „auto“ zurück, auch
+  mitten im „Laden aus Netz“ (beobachtet im Dezember 2026 an einem GEN24 mit deaktivierter Fronius-Integration). Die
+  Akku-Steuerung stellt ihn bei ihrer Prüfung alle 5 Minuten wieder her.
 - Läuft Home Assistant wieder, setzt die Akku-Steuerung ein nicht beendetes „Laden aus Netz“ fort, bis Ziel oder Höchstdauer
   erreicht ist.
 

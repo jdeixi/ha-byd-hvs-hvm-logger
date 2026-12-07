@@ -1,5 +1,101 @@
 # Änderungen
 
+## Karten sagen, was fehlt · Ein-Klick-Links · Schnellstart in drei Stufen · Laden & Halten: höchstens 95 % Notstromreserve · Akku-Zellen 0.26.0 · Akku-Steuerung 0.26.0 · PV-Auswertung 0.9.5 · Paket 1.30.0
+- **Neu – „Keine Zelldaten“ sagt, was fehlt (Akku-Zellen 0.26.0):** Statt der einen Frage steht jetzt da, woran es
+  liegt: byd_hvs ist nicht eingerichtet; oder byd_hvs läuft, aber die Modul-Sensoren fehlen (Option „Module
+  zusammenfassen“ einschalten); oder die Sensoren sind da und liefern gerade nichts (Akku erreichbar? Nach einem
+  Neustart ein paar Minuten warten). Admins bekommen einen Link direkt zu byd_hvs, alle einen Link auf die Anleitung.
+  Wer `modules` oder `towers` selbst angibt, sieht den bisherigen Text. 12 Sprachen.
+- **Neu – Akku-Info nennt den fehlenden Balancing-Sensor:** Fehlt „Tower … Balancing Status“ (bei byd_hvs ab Werk
+  deaktiviert), steht das für Admins unten in der Akku-Info, mit dem Namen des Sensors und Link zu byd_hvs. Die Zeile
+  „Zellen im Ausgleich“ zeigt dann „–“ statt „0“.
+- **Neu – Akku-Info der neuen Ansicht: „Steuerung nicht eingeschaltet“ (PV-Auswertung 0.9.5):** Gibt es die Helfer
+  der Akku-Steuerung, die Akku-Karte hat aber kein `control:`, steht das für Admins in der Akku-Info. Mit
+  `control: false` sagt man der Karte, dass die Steuerung hier nicht gewünscht ist – dann bleibt der Hinweis weg. Hat
+  die Reiter-Karte einen eigenen Reiter „Steuerung“, kommt er nicht.
+- **Neu – „Karte hinzufügen“ trägt den Trend ein:** Gibt es den Kennzahl-Sensor
+  `sensor.akku_schwachste_zelle_abweichung`, steht der Trend (90 Tage) gleich in der Vorgabe – bei „Akku-Zellen“,
+  „Akku Neo“ und „Reiter Neo“.
+- **Neu – Ein-Klick-Links in der Doku:** Links mit ↗ springen direkt an die richtige Stelle im eigenen Home Assistant
+  (My Home Assistant): Marketplace-Eintrag der Karten und von byd_hvs, Einrichtung von byd_hvs und der
+  Begleit-Integration, Optionen von byd_hvs, Ressourcen, Helfer – und hinter jedem der 34 Blueprints „↗ importieren“.
+  Der Weg von Hand steht weiter daneben. Für die Begleit-Integration gibt es keinen Marketplace-Link: Sie steht nicht
+  im Katalog, und was der Link dann tut, ist nicht belegt.
+- **Neu – Schnellstart „In drei Stufen“** (README und Anleitung, deutsch und englisch): Anzeigen · Mehr Daten ·
+  Steuern, je mit Häkchenliste. Dazu der Abschnitt **„Updates: Karten kommen von selbst, Blueprints und Helfer
+  nicht“** – was der Marketplace aktualisiert und wie man Blueprints und Helfer erneuert.
+- **Geändert – Anzeige-Name:** Das Paket heißt im Marketplace bzw. in HACS jetzt **„HA BYD HVS/HVM Logger – Karten“**
+  (bisher ohne „– Karten“), damit man es von der Begleit-Integration unterscheidet. Die Suche nach „BYD HVS/HVM
+  Logger“ findet es wie bisher. Ab wann der Marketplace den neuen Namen zeigt, ist nicht geprüft.
+- **Geändert – „Ressource prüfen“ ist kein Einbau-Schritt mehr:** Der Marketplace trägt die Ressource selbst ein. Der
+  Handgriff steht jetzt unter „Wenn etwas nicht klappt“ („custom element doesn't exist“).
+- **Neu – Laden & Halten hält bei höchstens 95 % („Höchste Notstromreserve“):** Ein GEN24 hat als Notstromreserve 30,
+  50 und 95 % angenommen und alles darüber abgelehnt; mit Ziel 100 % wurde der Akku nach dem Laden gar nicht gehalten.
+  Ob 95 % bei jedem Gerät gilt, ist nicht belegt.
+  - Der Blueprint schreibt nie mehr als die „Höchste Notstromreserve“ (neue Eingabe, Vorgabe 95 %, 50–100 %). Liegt
+    das Ziel darüber, wird bis zum Ziel geladen und bei 95 % gehalten; der Akku entlädt sich danach bis dorthin. Die
+    Meldungen sagen das. Gilt auch für „Nur halten“ bei einem Ladestand über 95 % und für den Zeitplan.
+  - Karte: neue Feineinstellung „Höchste Notstromreserve“ bei Laden & Halten. Mit einer Automation aus einem älteren
+    Blueprint fehlt nur diese Zeile, die übrigen Feineinstellungen bleiben.
+  - Karte: Hinweis bei einem Ziel über der Grenze – in der Rückfrage vor dem Start, in der Detailansicht von Laden &
+    Halten und Zeitplan (neue Ansicht) und beim Ändern eines Zeitfensters. Starten und Übernehmen bleiben möglich.
+    12 Sprachen.
+  - Wer die Grenze anhebt und einen Wert über 95 % nicht durchbekommt, liest die mögliche Ursache in der Meldung
+    „Achtung: Die Notstromreserve wurde nicht auf … % gesetzt“. Bis 95 % bleibt der Text wie bisher.
+  - **Zu tun:** Blueprint `fronius_akku_laden_halten.yaml` neu importieren. Die Karte kommt von selbst, der Blueprint
+    nicht – mit dem alten wird bei Ziel 100 % weiter unter Umständen nicht gehalten.
+- **Neu – Reserve nachführen stellt nie über 95 %:** Neue Eingabe „Höchste Reserve“ (Vorgabe 95 %) für Startwert und
+  Anheben. Das Zurückstellen der Reserve von vorher bleibt, wie es war. Die Entlade-Bremse braucht keine Grenze: Sie
+  hebt die Reserve nur bei einem Ladestand bis höchstens 50 %.
+- **Doku – Fronius-Integration nicht deaktivieren, solange ihr Schutz an ist** (Fronius-Anleitung, „Wenn Home
+  Assistant ausfällt“): Sonst springt der Steuermodus 60 Minuten nach dem Schreiben auf „auto“ zurück.
+- **Geändert – Meldungen von Laden & Halten und Akku-Steuerung:** Ohne eigene Aktion unter „Meldung“ stehen Fehler
+  („Achtung …“, „nicht gestartet“) als eigene Meldung in der Seitenleiste (`akku_laden_halten_fehler`,
+  `akku_steuerung_fehler`) und bleiben, bis man sie schließt. Bisher ersetzte die nächste Meldung sie („Hält …“,
+  „beendet“, „korrigiert“), sodass eine Warnung leicht unterging.
+- **Behoben – Link in Meldungen bei Adressen mit `#`:** Steht unter „Link in der Meldung“ eine Adresse mit Reiter
+  (z. B. `/lovelace/pv#steuerung`), hing `?aks=…` bisher hinter dem `#`; der Link öffnete dann nur die Seite, nicht die
+  Funktion. Jetzt steht es davor (`/lovelace/pv?aks=full#steuerung`). Betrifft Vollladen-Wächter, Laden & Halten und
+  Wochenbericht, deutsch und englisch. Adressen ohne `#` bleiben gleich.
+- **Beim Aktualisieren:**
+  1. Karten im Marketplace aktualisieren und die Seite einmal neu laden.
+  2. Die Blueprints `fronius_akku_laden_halten.yaml`, `fronius_akku_steuerung.yaml`, `fronius_akku_vollladen.yaml`,
+     `akku_wochenbericht.yaml` und – wer sie nutzt – `akku_reserve_nachfuehren.yaml` (bzw. `…_en.yaml`) erneuern: von Hand kopierte Dateien neu kopieren und unter
+     Entwicklerwerkzeuge → YAML „Automationen“ neu laden; über einen Link importierte Blueprints mit ⋮ → „Blueprint
+     erneut importieren“. Wer unter „Meldung“ eine eigene Aktion eingetragen hat (z. B. Push), bekommt weiter jede
+     Meldung dorthin; daran ändert sich nichts.
+  3. Neue Helfer gibt es nicht.
+  4. Wer die Blueprints bisher von Hand kopiert hat, bleibt dabei: Ein Import über die neuen Links legt den Blueprint
+     ein zweites Mal an (Ordner `jdeixi/`), und die bestehenden Automationen hängen weiter am alten.
+- **Doku:** Fronius-Anleitung (Laden & Halten, Zeitplan, Import-Links) und Anleitung (Hinweise, drei Stufen, Updates,
+  neue Zeilen unter „Wenn etwas nicht klappt“), README, deutsch und englisch. Neu: `tools/doku_links.py` schreibt die
+  Import-Links aus der Dateiliste und prüft beim Bauen jeden My-Link und jeden Sprung auf eine Überschrift – auch die
+  Sprünge aus den Karten.
+- Geprüft: Simulation `dev/akku-steuerung/test_laden_halten.py` 28 Abläufe, deutsch und englisch (neu: Ziel 100 % an
+  einem Wechselrichter, der mehr als 95 % ablehnt – geladen bis 100 %, gehalten bei 95 %, keine Fehlermeldung; voller
+  Akku und „Nur halten“ bei 97 %; Grenze auf 100 % angehoben und abgelehnt – Hinweis in der Meldung; Feineinstellung
+  vor Eingabe, Unsinn im Helfer; Nachholen nach Neustart und im Takt; Schreiben scheitert bei 50 % ohne den Hinweis;
+  Fehler als eigene Meldung); `test_feinwerte.py` deutsch und englisch (Karte und Blueprint rechnen die neue
+  Feineinstellung gleich); Reserve nachführen: 6 Abläufe zur neuen Grenze (Startwert 100 % → 95 %, Einschalten bei
+  98 %, Grenze 100 % und 30 %, Zurückstellen auf 98 % bleibt, üblicher Fall unverändert) und die 22 bisherigen; `test_blueprint.py` 14 Abläufe; `test_knoepfe.py` 17 Prüfungen (neu: Link mit und ohne `#`,
+  mit und ohne `?`, je Blueprint). Karte auf der Testseite: klassisch und neue Ansicht, Deutsch,
+  Englisch, schmal, dunkles Design; bei Ziel 95 % und bei „nur halten“ mit 60 % erscheint kein Hinweis; mit einer
+  Automation aus einem älteren Blueprint fehlt nur die Zeile „Höchste Notstromreserve“.
+  Hinweise „was fehlt“ auf der Testseite: ohne byd_hvs, ohne Modul-Sensoren, Sensoren ohne Werte, ohne
+  Balancing-Sensor (ein und drei Türme), Deutsch und Englisch, schmal und dunkel; neue Ansicht mit, ohne und mit
+  `control: false`. Vorgabe für „Karte hinzufügen“ mit und ohne Kennzahl-Sensor und Helfer durchgerechnet.
+  Doku-Links: 34 von 34 Blueprints mit Import-Link, alle 140 Sprünge auf Überschriften treffen; Gegenproben mit
+  umbenannter Überschrift, falscher Domain und Link ins Leere schlagen an.
+- In einem echten Home Assistant 2026.12.0 (seit 07.12.2026; Fronius GEN24, BYD HVS): Karten und die fünf Blueprints
+  eingespielt, alle Automationen laden ohne Fehlermeldung, „Höchste Notstromreserve“ (95 %) steht in der aufgelösten
+  Automation und in den Feineinstellungen der Karte; der Link „byd_hvs öffnen“ landet auf der Seite von byd_hvs. Der
+  Dialog „Karte hinzufügen“ ist in einem Test-Home-Assistant 2026.11.3 geklickt: Bei „Reiter Neo“ stehen Trend,
+  Steuerung und der Reiter „Steuerung“ in der Vorgabe.
+- Noch nicht geprüft: ein Lauf von Laden & Halten mit dem neuen Blueprint an einem echten Wechselrichter – auch nicht
+  an einem, der 100 % ablehnt. Ebenso nicht in einem echten Home Assistant angeklickt: die Links mit ↗ (belegt sind
+  Kennung und Parameter aus der Liste von My Home Assistant und der Ablageort importierter Blueprints aus dem
+  Quelltext von Home Assistant). Ob der Marketplace den neuen Namen schon zeigt, ebenfalls nicht.
+
 ## Grobkalibrierung im BMS-Log, Heatmap-Ersparnis wie die Statistik, Hinweise bei fehlenden Helfern und fehlender Begleit-Integration · Akku-Zellen 0.25.0 · Akku-Steuerung 0.25.0 · MPPT-Heatmap 0.8.2 · PV-Auswertung 0.9.4 · Begleit-Integration 0.7.1 · Paket 1.29.0
 - **Neu – BMS-Log, Grobkalibrierung:** „SOC calibration rough“ (Code 8) wird jetzt entschlüsselt wie die
   Feinkalibrierung: Ladestand vorher → Ziel („SOC 50 → 21 %“), Spannungen, Strom, höchste/tiefste Zelle, Temperaturen.

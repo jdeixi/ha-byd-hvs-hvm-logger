@@ -93,10 +93,16 @@ HOLD, BIS, VORHER, MODUS, ZIEL, SOC, RES, STM = ("input_boolean.halten", "input_
                                                   "select.steuermodus")
 
 
-def make_inputs(storage):
-    return dict(hold_entity=HOLD, until_entity=BIS, before_entity=VORHER, mode_entity=MODUS, target_entity=ZIEL, soc_entity=SOC,
-                backup_entities=[], grid_status_entities=[], reserve_entity=RES, storage_mode_entity=storage, grid_charge=True, max_days=3,
-                notify_actions=[{"action": "notify.handy", "data": {"title": "{{ title }}", "message": "{{ message }}", "anlass": "{{ anlass }}"}}])
+def make_inputs(storage, standard_meldung=False, eingaben=None):
+    """standard_meldung: Eingabe „Meldung“ weglassen – dann gilt die Vorgabe des Blueprints (Meldung in der Seitenleiste).
+    eingaben: einzelne Eingaben anders setzen (z. B. reserve_max)."""
+    d = dict(hold_entity=HOLD, until_entity=BIS, before_entity=VORHER, mode_entity=MODUS, target_entity=ZIEL, soc_entity=SOC,
+             backup_entities=[], grid_status_entities=[], reserve_entity=RES, storage_mode_entity=storage, grid_charge=True, max_days=3,
+             notify_actions=[{"action": "notify.handy", "data": {"title": "{{ title }}", "message": "{{ message }}", "anlass": "{{ anlass }}"}}])
+    if standard_meldung:
+        del d["notify_actions"]
+    d.update(eingaben or {})
+    return d
 
 
 def vorgaben(node):
@@ -145,10 +151,17 @@ SOLL = {"Automatik": "auto", "Laden aus Netz": "charge_from_grid", "Entladen": "
 
 
 class Sim:
-    def __init__(self, t0, soc, reserve=5, ziel=50, storage=STM, modus="Automatik", user_events=(), modbus_tot=()):
+    def __init__(self, t0, soc, reserve=5, ziel=50, storage=STM, modus="Automatik", user_events=(), modbus_tot=(), lehnt_ab=None,
+                 standard_meldung=False, eingaben=None, werte=None, web_tot=(), neustart=()):
+        """lehnt_ab: Wechselrichter nimmt eine Notstromreserve ab diesem Wert nicht an (Wert bleibt, wie er war).
+        eingaben: Eingaben der Automation anders setzen; werte: Inhalt des Text-Helfers der Feineinstellungen;
+        web_tot: Zeiträume, in denen das Schreiben der Reserve nicht ankommt (Web-Zugang weg);
+        neustart: Zeitpunkte, zu denen Home Assistant neu startet (Auslöser „start“)."""
         global SIM
         SIM = self
-        self.BLUE = resolve({k: v for k, v in D.items() if k != "blueprint"}, make_inputs(storage))
+        self.BLUE = resolve({k: v for k, v in D.items() if k != "blueprint"}, make_inputs(storage, standard_meldung, eingaben))
+        self.web_tot, self.neustart = list(web_tot), list(neustart)
+        self.lehnt_ab, self.abgelehnt, self.seite = lehnt_ab, [], []  # seite: Meldungen in der Seitenleiste (zeit, kennung, text)
         self.now, self.soc = t0, soc
         self.user_events, self.modbus_tot = list(user_events), list(modbus_tot)
         self.st, self.attrs, self.changed, self.ctx = {}, {}, {}, {}
@@ -156,6 +169,8 @@ class Sim:
                      "number.netz_laden": "2500"}.items():
             self.set(e, v, None, init=True)
         self.set_dt(BIS, t0 - timedelta(hours=8), init=True)
+        if werte is not None:
+            self.st[VORG.get("values_entity", "input_text.akku_halten_werte")] = werte
         self.update_soc()
         self.queue, self.cur = [], None
         self.notes, self.errors, self.web, self.modbus = [], [], [], []  # web: (zeit, wert); modbus: (soll_zeit, ist_zeit, was)
@@ -234,6 +249,8 @@ class Sim:
                 m = int(str(t["minutes"]).strip("/"))
                 if self.now.second == 0 and self.now.minute % m == 0:
                     self.queue.append({"id": t["id"]})
+            elif t["trigger"] == "homeassistant" and self.now in self.neustart:
+                self.queue.append({"id": t["id"]})
 
     def base_ctx(self, trig):
         ctx = self.g({"trigger": trig})
@@ -296,7 +313,10 @@ class Sim:
         a = step["action"]
         data = {k: self.render(v, ctx) for k, v in (step.get("data") or {}).items()}
         ent = self.render((step.get("target") or {}).get("entity_id"), ctx)
-        if a == "number.set_value" and ent == RES:  # Web-Zugang: stört Modbus
+        if a == "number.set_value" and ent == RES and (
+                (self.lehnt_ab is not None and float(data["value"]) >= self.lehnt_ab) or any(x <= self.now < y for x, y in self.web_tot)):
+            self.abgelehnt.append((self.now, int(float(data["value"]))))  # Wechselrichter lehnt ab bzw. Web-Zugang weg: nichts ändert sich
+        elif a == "number.set_value" and ent == RES:  # Web-Zugang: stört Modbus
             self.web.append((self.now, int(float(data["value"]))))
             self.stoer_bis = self.now + timedelta(seconds=STOER)
             self.set(ent, int(float(data["value"])), None, parent="lh")
@@ -308,6 +328,8 @@ class Sim:
             self.set_dt(ent, datetime.fromtimestamp(float(data["timestamp"]), timezone.utc), parent="lh")
         elif a.startswith("notify.") or a == "persistent_notification.create":
             self.notes.append((self.now, data.get("anlass"), data.get("message")))
+            if a == "persistent_notification.create":
+                self.seite.append((self.now, data.get("notification_id"), data.get("message")))
         else:
             raise AssertionError("unbekannte Aktion " + a)
 
@@ -386,6 +408,7 @@ def simulate(name, minutes, check, erwartet_alt=True, **kw):
         print("   Reserve (Web):", [(f"{t:%H:%M:%S}", v) for t, v in sim.web])
         print("   Modbus:", [(f"{a:%H:%M:%S}", f"{b:%H:%M:%S}", w) for a, b, w in sim.modbus])
         print("   Meldungen:", [(f"{t:%H:%M:%S}", a, (m or "")[:90]) for t, a, m in sim.notes])
+        print("   Abgelehnt:", [(f"{t:%H:%M:%S}", v) for t, v in sim.abgelehnt], " Seitenleiste:", [(f"{t:%H:%M:%S}", k) for t, k, m in sim.seite])
         print("   Abbrüche:", sim.errors, " Ende:", {k: sim.st[k] for k in (HOLD, MODUS, STM, RES, VORHER)}, f"SOC {sim.soc:.2f}")
     return ok
 
@@ -473,6 +496,112 @@ def c10(s):
     t = [t for t, v in s.web if v == 5]
     return (not s.errors and s.st[RES] == "5" and t and t[0] <= at(3, 2)), f"Reserve zurück um {t[0]:%H:%M:%S}" if t else "nie"
 R.append(simulate("im Halten aus", 5, c10, soc=60, user_events=start_halten() + [(at(3), HOLD, "off", U)]))
+
+# ---- ab 1.30.0: Obergrenze für die Notstromreserve („Höchste Notstromreserve“, Vorgabe 95 %) ----
+# Ein GEN24 nimmt höchstens 95 % an und lehnt mehr ganz ab (12/2026): lehnt_ab=96.
+HINWEIS = ("Möglicherweise nimmt der Wechselrichter", "The inverter may not accept")
+OBEN = ("„Höchste Notstromreserve“ wieder auf 95 % stellen", "“Highest backup reserve” back to 95 %")
+NOCH = ("entlädt sich noch bis", "will still discharge to")
+hat = lambda m, teile: any(h in (m or "") for h in teile)
+hat_hinweis = lambda m: hat(m, HINWEIS)
+NEU_130 = "reserve_max" in open(BP, encoding="utf-8").read()
+fehler = lambda s: [m for t, a, m in s.notes if a == "fehler"]
+gehalten = lambda s: [m for t, a, m in s.notes if a == "halten"]
+
+# 11) Laden bis 100 %, dann halten: geschrieben werden 95 %, nichts wird abgelehnt, keine Fehlermeldung. Die Meldungen
+#     sagen es (Start: „bei 95 %“, Halten: „entlädt sich noch bis 95 %“). Danach sinkt der Akku (bis 95 %).
+def c11(s):
+    st = [m for t, a, m in s.notes if a == "start"]
+    h = gehalten(s)
+    ok = (not s.errors and not s.abgelehnt and not fehler(s) and s.st[RES] == "95" and s.peak >= 99.9 and 95 <= s.soc < 99.5
+          and len(st) == 1 and re.match(r"(Lädt aus dem Netz bis 100 %|Charging from the grid to 100 %)", st[0]) and "95 %" in st[0]
+          and len(h) == 1 and re.match(r"(Hält 95 %|Holding 95 %)", h[0]) and hat(h[0], NOCH))
+    return ok, f"Reserve {s.st[RES]} %, abgelehnt {[v for _, v in s.abgelehnt]}, Spitze {s.peak:.1f} %, Ende {s.soc:.1f} %, Meldung „{(h[0] if h else '')[:110]}…“"
+if NEU_130:
+    R.append(simulate("Ziel 100 %: lädt bis 100 %, hält 95 %", 30, c11, soc=97, ziel=100, lehnt_ab=96, user_events=start_halten(minuten_bis=240)))
+
+# 12) Akku schon voll, sofort halten bei Ziel 100 % → 95 % (Zweig Start), ohne Fehler
+def c12(s):
+    h = gehalten(s)
+    ok = (not s.errors and not s.abgelehnt and not fehler(s) and s.st[RES] == "95" and s.st[HOLD] == "on" and len(h) == 1
+          and re.match(r"(Hält 95 %|Holding 95 %)", h[0]) and hat(h[0], NOCH) and "100 %" in h[0])
+    return ok, f"Reserve {s.st[RES]} %, Meldung „{(h[0] if h else '')[:150]}…“"
+if NEU_130:
+    R.append(simulate("Akku voll, sofort halten: 95 %", 5, c12, soc=100, ziel=100, lehnt_ab=96, user_events=start_halten(t=at(0, 5))))
+
+# 12b) „nur halten“ (ohne Netzladen) bei 97 % und Ziel 100 % → 95 %; bei 93 % → 93 % und kein Wort von der Obergrenze
+def c12b(s):
+    h = gehalten(s)
+    return (not s.errors and not s.abgelehnt and not fehler(s) and s.st[RES] == "95" and len(h) == 1 and hat(h[0], NOCH)), \
+        f"Reserve {s.st[RES]} %, Meldung „{(h[0] if h else '')[:110]}…“"
+def c12c(s):
+    h = gehalten(s)
+    return (not s.errors and not fehler(s) and s.st[RES] == "93" and len(h) == 1 and not hat(h[0], NOCH)
+            and ("entlädt sich bis dahin nicht weiter" in h[0] or "is not discharged any further" in h[0])), \
+        f"Reserve {s.st[RES]} %, Meldung „{(h[0] if h else '')[:110]}…“"
+if NEU_130:
+    R.append(simulate("nur halten bei 97 %: 95 %", 5, c12b, soc=97.4, ziel=100, lehnt_ab=96, eingaben={"grid_charge": False}, user_events=start_halten()))
+    R.append(simulate("nur halten bei 93 %: 93 %, ohne Hinweis", 5, c12c, soc=93.4, ziel=100, lehnt_ab=96, eingaben={"grid_charge": False}, user_events=start_halten()))
+
+# 13) Schreiben scheitert bei 50 % (Web-Zugang) → Meldung wie bisher, ohne den Hinweis
+def c13(s):
+    f = fehler(s)
+    alt = "Der Akku wird gerade NICHT gehalten – Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen."
+    en = "The battery is NOT being held right now – check the inverter or the web access of fronius_modbus."
+    return (not s.errors and len(f) == 1 and not hat_hinweis(f[0]) and (alt in f[0] or en in f[0])), f"Meldung „{(f[0] if f else '')[:150]}…“"
+R.append(simulate("Schreiben scheitert bei 50 % (kein Hinweis)", 5, c13, soc=60, lehnt_ab=0, user_events=start_halten()))
+
+# 14) Obergrenze in der Automation auf 100 % angehoben, der Wechselrichter lehnt 100 % ab → „Achtung“ mit dem Hinweis,
+#     die „Höchste Notstromreserve“ niedriger zu stellen; Reserve bleibt 5 %. Sobald der Ladestand unter 100 % fällt,
+#     holt der Takt das Halten mit 99 % nach.
+def c14(s):
+    f = fehler(s)
+    ok = (not s.errors and f and s.abgelehnt and s.abgelehnt[0][1] == 100 and hat_hinweis(f[0]) and hat(f[0], OBEN) and "100 %" in f[0]
+          and re.match(r"(Achtung|Warning)", f[0]) and gehalten(s) and s.st[RES] == "99")
+    return ok, f"abgelehnt {[v for _, v in s.abgelehnt]}, Meldung „{(f[0] if f else '')[:190]}…“, danach Reserve {s.st[RES]} %"
+if NEU_130:
+    R.append(simulate("Obergrenze 100 %, Wechselrichter lehnt 100 % ab", 60, c14, soc=97, ziel=100, lehnt_ab=100, eingaben={"reserve_max": 100},
+                      user_events=start_halten(minuten_bis=120)))
+
+# 15) Vorgabe der Meldung (Seitenleiste): Fehler in eigener Meldung, damit „Hält …“/„Beendet …“ sie nicht ersetzt
+def c15(s):
+    ids = [k for t, k, m in s.seite]
+    f = [m for t, k, m in s.seite if k == "akku_laden_halten_fehler"]
+    ok = (not s.errors and ids[:1] == ["akku_laden_halten"] and "akku_laden_halten_fehler" in ids and set(ids) == {"akku_laden_halten", "akku_laden_halten_fehler"}
+          and all(re.match(r"(Achtung|Warning)", m) for m in f) and ids[-1] == "akku_laden_halten")
+    return ok, f"Kennungen {ids}"
+if NEU_130:
+    R.append(simulate("Vorgabe: Fehler als eigene Meldung", 60, c15, soc=97, ziel=100, lehnt_ab=100, standard_meldung=True, eingaben={"reserve_max": 100},
+                      user_events=start_halten(minuten_bis=120)))
+
+# 16) Feineinstellung der Karte geht vor der Eingabe: o=90 → hält 90 %; außerhalb des Bereichs gilt der Grenzwert (30 → 50)
+def c16(n):
+    def c(s):
+        return (not s.errors and not fehler(s) and s.st[RES] == str(n) and len(gehalten(s)) == 1), f"Reserve {s.st[RES]} % (erwartet {n})"
+    return c
+if NEU_130:
+    R.append(simulate("Feineinstellung 90 %: hält 90 %", 5, c16(90), soc=100, ziel=100, werte='{"o": 90}', user_events=start_halten(t=at(0, 5))))
+    R.append(simulate("Feineinstellung 30 % gilt als 50 %", 5, c16(50), soc=70, ziel=60, werte='{"o": 30}', user_events=start_halten()))
+    R.append(simulate("Feineinstellung 100 % vor Eingabe 95 %", 5, c16(100), soc=100, ziel=100, werte='{"n": 1, "o": "100"}', user_events=start_halten(t=at(0, 5))))
+
+# 17) Unsinn im Text-Helfer → es gilt die Eingabe (95 %)
+if NEU_130:
+    for w in ('{"o": "abc"}', '{"o": true}', '{"o": null}', "kaputt", '[1, 2]', ""):
+        R.append(simulate(f"Feineinstellung unbrauchbar ({w or 'leer'}): Eingabe gilt", 5, c16(95), soc=100, ziel=100, werte=w, user_events=start_halten(t=at(0, 5))))
+
+# 18) Schreiben kommt erst nicht an (Web-Zugang weg) → „Achtung“; nach einem Neustart von Home Assistant wird das Halten
+#     nachgeholt – mit 95 %, obwohl der Ladestand noch darüber liegt. Bei 95 % kein Hinweis auf die Obergrenze
+#     (95 % nimmt der GEN24 an; gescheitert ist der Web-Zugang).
+def c18(s):
+    f, h = fehler(s), gehalten(s)
+    ok = (not s.errors and len(f) == 1 and re.match(r"(Achtung|Warning)", f[0]) and not hat_hinweis(f[0]) and s.st[RES] == "95" and len(h) == 1
+          and re.match(r"(Nachgeholt: Hält 95 %|Caught up: Holding 95 %)", h[0]) and hat(h[0], NOCH) and [v for _, v in s.abgelehnt] == [95])
+    return ok, f"abgelehnt {[v for _, v in s.abgelehnt]}, Reserve {s.st[RES]} %, Meldung „{(h[0] if h else '')[:110]}…“"
+if NEU_130:
+    R.append(simulate("Neustart: Halten mit 95 % nachgeholt", 12, c18, soc=100, ziel=100, web_tot=[(at(0), at(4))], neustart=[at(7, 30)],
+                      user_events=start_halten(minuten_bis=240, t=at(0, 5))))
+    R.append(simulate("Takt: Halten mit 95 % nachgeholt", 20, c18, soc=100, ziel=100, web_tot=[(at(0), at(4))],
+                      user_events=start_halten(minuten_bis=240, t=at(0, 5))))
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)

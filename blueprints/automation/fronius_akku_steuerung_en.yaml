@@ -158,13 +158,14 @@ blueprint:
             Runs when a mode ends (target or maximum duration), when the lock takes back a change, when the check
             corrects the control mode and when it cannot be set. Available: {{ title }}, {{ message }} and {{ anlass
             }} (“ende” = end, “sperre” = lock, “korrektur” = correction or “fehler” = error). If unchanged, a
-            notification appears in the Home Assistant sidebar.
+            notification appears in the Home Assistant sidebar; errors appear there as a separate notification and
+            stay until you dismiss them.
           default:
             - action: persistent_notification.create
               data:
                 title: "{{ title }}"
                 message: "{{ message }}"
-                notification_id: akku_steuerung
+                notification_id: "akku_steuerung{{ '_fehler' if anlass | default('') == 'fehler' else '' }}"
           selector:
             action: {}
 

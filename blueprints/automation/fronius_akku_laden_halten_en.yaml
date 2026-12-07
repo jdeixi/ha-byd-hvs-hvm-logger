@@ -14,11 +14,11 @@ blueprint:
     Sequence: switch “Battery charge & hold” on → the previous backup reserve is remembered. If the state of charge is
     below the target, the automation sets the battery mode to “Laden aus Netz” (charge from grid); the charging itself
     is done by the “battery control” automation with its power, its target and its maximum duration. When charging has
-    finished, the backup reserve is set to the state of charge reached (at most the target) – only after the battery
-    control has set the inverter back (see “Storage control mode”). PV may still charge above it. End (time reached,
-    switch off, power outage detected): a running “Laden aus Netz” is ended and the remembered backup reserve is
-    written back. If that fails (inverter not reachable), the automation retries every 15 minutes and after every
-    restart.
+    finished, the backup reserve is set to the state of charge reached (at most the target and at most the “Highest
+    backup reserve”, default 95 %) – only after the battery control has set the inverter back (see “Storage control
+    mode”). PV may still charge above it. End (time reached, switch off, power outage detected): a running “Laden aus
+    Netz” is ended and the remembered backup reserve is written back. If that fails (inverter not reachable), the
+    automation retries every 15 minutes and after every restart.
 
 
     Deliberately NOT via the Modbus block “block discharging” (block_discharging): the Fronius manual does not say how
@@ -166,6 +166,20 @@ blueprint:
               max: 14
               step: 1
               unit_of_measurement: d
+        reserve_max:
+          name: Highest backup reserve (%)
+          description: >-
+            The automation never writes more than this value as backup reserve. In December 2026 a GEN24 rejected
+            everything above 95 % – then the battery is not held at all. If the target is higher, the battery is
+            charged to the target and held at this value; afterwards it discharges down to it. Only raise it if your
+            own inverter accepts more.
+          default: 95
+          selector:
+            number:
+              min: 50
+              max: 100
+              step: 1
+              unit_of_measurement: "%"
         dashboard_url:
           name: Link in the notification (optional)
           description: >-
@@ -179,15 +193,15 @@ blueprint:
           description: >-
             Runs at start, hold, end and errors. Available: {{ title }}, {{ message }}, {{ url }}, {{ knoepfe }} and
             {{ anlass }} (“start”, “halten” = hold, “ende” = end, “fehler” = error). If unchanged, a notification
-            appears in the sidebar. For a push notification with buttons: enter actions: "{{ knoepfe }}" and url: "{{
-            url }}" in the notification's data and create the automation “Battery – buttons in notifications”
-            (akku_knoepfe_en.yaml).
+            appears in the sidebar; errors appear there as a separate notification and stay until you dismiss them.
+            For a push notification with buttons: enter actions: "{{ knoepfe }}" and url: "{{ url }}" in the
+            notification's data and create the automation “Battery – buttons in notifications” (akku_knoepfe_en.yaml).
           default:
             - action: persistent_notification.create
               data:
                 title: "{{ title }}"
                 message: "{{ message }}"
-                notification_id: akku_laden_halten
+                notification_id: "akku_laden_halten{{ '_fehler' if anlass | default('') == 'fehler' else '' }}"
           selector:
             action: {}
 
@@ -213,9 +227,11 @@ variables:
   values_entity: !input values_entity
   grid_charge_in: !input grid_charge
   max_days_in: !input max_days
+  reserve_max_in: !input reserve_max
   dashboard_url: !input dashboard_url
   url: >-
-    {{ (dashboard_url ~ ('&' if '?' in dashboard_url else '?') ~ 'aks=hold') if dashboard_url else '' }}
+    {% set u = dashboard_url.split('#', 1) if dashboard_url else [''] %}{{ (u[0] ~ ('&' if '?' in u[0] else '?') ~ 'aks=hold'
+    ~ ('#' ~ u[1] if u | length > 1 else '')) if dashboard_url else '' }}
   knoepfe: |-
     {{ [{'action': 'AKKU_HALTEN_BEENDEN_' ~ (now().timestamp() | int), 'title': 'Stop now'}]
        + ([{'action': 'URI', 'title': 'Show in battery control', 'uri': url}] if url else []) }}
@@ -225,6 +241,8 @@ variables:
     {% set v = werte.get('n') %}{{ (v in [1, '1', 'true', 'on']) if v is not none and v in [0, 1, '0', '1', 'true', 'false', 'on', 'off'] else grid_charge_in }}
   max_days: >-
     {% set v = werte.get('t') %}{{ ([[v | float, 1] | max, 14] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else max_days_in }}
+  reserve_max: >-
+    {% set v = werte.get('o') %}{% set x = v if (v is number and v is not boolean) or (v is string and v | is_number) else reserve_max_in %}{{ [[x | float(95) | int, 50] | max, 100] | min }}
   an: "{{ is_state(hold_entity, 'on') }}"
   vorher: "{{ states(before_entity) | float(0) }}"
   bis_ts: "{{ state_attr(until_entity, 'timestamp') | float(0) }}"
@@ -233,7 +251,7 @@ variables:
   bis_txt: "{{ bis_eff | timestamp_custom('%d %b %H:%M') }}"
   soc: "{{ states(soc_entity) | float(-1) }}"
   ziel: "{{ states(target_entity) | float(0) }}"
-  halten_soll: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+  halten_soll: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}"
 
 triggers:
   - trigger: state
@@ -446,7 +464,8 @@ actions:
                       anlass: start
                       title: Battery – charge & hold
                       message: >-
-                        Charging from the grid to {{ ziel | int }} %, then holding the battery until {{ bis_txt }}.{%
+                        Charging from the grid to {{ ziel | int }} %, then holding the battery until {{ bis_txt }}{%
+                        if ziel | int > reserve_max %} at {{ reserve_max }} % (highest backup reserve){% endif %}.{%
                         if bis_ts > grenze_ts %} (“Hold until” limited to {{ max_days | int }} days.){% endif %} In a
                         power outage the inverter releases the battery by itself.
                   - choose: []
@@ -483,7 +502,7 @@ actions:
                     then:
                       - stop: Charge & hold switched off in the meantime
               - variables:
-                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}"
               - action: number.set_value
                 target:
                   entity_id: !input reserve_entity
@@ -495,14 +514,20 @@ actions:
                 continue_on_timeout: true
               - variables:
                   ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                  hoch: "{{ not ok and halten | int > 95 and states(reserve_entity) | is_number }}"
+                  gekappt: "{{ halten | int < [ziel | int(0), (soc if soc >= 0 else ziel) | int(0)] | min }}"
                   anlass: "{{ 'halten' if ok else 'fehler' }}"
                   title: Battery – charge & hold
                   message: >-
-                    {% if ok %}Holding {{ halten }} % until {{ bis_txt }} (backup reserve). The battery is not
-                    discharged any further until then, the house takes its power from the grid. In a power outage the
-                    inverter releases the battery by itself. {%- else %}Warning: the backup reserve was not set to {{
-                    halten }} % (it is {{ states(reserve_entity) }} %). The battery is NOT being held right now –
-                    check the inverter or the web access of fronius_modbus.{% endif %}
+                    {% if ok %}Holding {{ halten }} % until {{ bis_txt }} (backup reserve). {% if gekappt %}The
+                    battery is at {{ soc | round(0) }} % and will still discharge to {{ halten }} %: the automation
+                    does not write more than that as backup reserve (setting “Highest backup reserve”). {%- else %}The
+                    battery is not discharged any further until then, the house takes its power from the grid.{% endif
+                    %} In a power outage the inverter releases the battery by itself. {%- else %}Warning: the backup
+                    reserve was not set to {{ halten }} % (it is {{ states(reserve_entity) }} %). The battery is NOT
+                    being held right now{% if hoch %}. The inverter may not accept {{ halten }} % – in that case set
+                    the “Highest backup reserve” back to 95 % (fine settings of Charge & hold). Otherwise{% else %}
+                    –{% endif %} check the inverter or the web access of fronius_modbus.{% endif %}
               - choose: []
                 default: !input notify_actions
 
@@ -539,7 +564,7 @@ actions:
                       option: Laden aus Netz
             default:
               - variables:
-                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), 100] | min] | max }}"
+                  halten: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}"
               - if:
                   - condition: template
                     value_template: "{{ trigger.id == 'geladen' }}"
@@ -569,15 +594,21 @@ actions:
                 continue_on_timeout: true
               - variables:
                   ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
+                  hoch: "{{ not ok and halten | int > 95 and states(reserve_entity) | is_number }}"
+                  gekappt: "{{ halten | int < [ziel | int(0), (soc if soc >= 0 else ziel) | int(0)] | min }}"
                   anlass: "{{ 'halten' if ok else 'fehler' }}"
                   title: Battery – charge & hold
                   message: >-
                     {% if ok %}{% if trigger.id == 'geladen' and soc < ziel - 0.5 %}Charging ended before the target –
                     {% endif %}{% if trigger.id in ['nachholen', 'start'] %}Caught up: {% endif %}Holding {{ halten }}
-                    % until {{ bis_txt }} (backup reserve). In a power outage the inverter releases the battery by
-                    itself. {%- else %}Warning: the backup reserve was not set to {{ halten }} % (it is {{
-                    states(reserve_entity) }} %). The battery is NOT being held right now – check the inverter or the
-                    web access of fronius_modbus. Retrying every 15 minutes.{% endif %}
+                    % until {{ bis_txt }} (backup reserve).{% if gekappt %} The battery is at {{ soc | round(0) }} %
+                    and will still discharge to {{ halten }} %: the automation does not write more than that as backup
+                    reserve (setting “Highest backup reserve”).{% endif %} In a power outage the inverter releases the
+                    battery by itself. {%- else %}Warning: the backup reserve was not set to {{ halten }} % (it is {{
+                    states(reserve_entity) }} %). The battery is NOT being held right now{% if hoch %}. The inverter
+                    may not accept {{ halten }} % – in that case set the “Highest backup reserve” back to 95 % (fine
+                    settings of Charge & hold). Otherwise{% else %} –{% endif %} check the inverter or the web access
+                    of fronius_modbus. Retrying every 15 minutes.{% endif %}
               - if:
                   - condition: template
                     value_template: "{{ ok or trigger.id not in ['nachholen', 'start'] }}"

@@ -19,7 +19,7 @@ in dark mode. The cards are fully translated, the blueprints come in English and
 - **Part 2 – Everyday use:** [Reading the card](#reading-the-card) · [Detail view](#module-detail-view) ·
   [Play back a day](#play-back-a-day) · [Scale and min/max](#scale-and-minmax-per-cell) ·
   [Battery info](#battery-info) · [Add a module](#add-or-replace-a-module) · [History & report](#history--report) · [BMS log](#viewing-the-bms-log) · [Battery balance](#battery-balance) · [Everything in one view](#everything-in-one-view-new--classic) · [Phone](#on-the-phone) · [Battery control](#battery-control-fronius)
-- **Part 3:** [Troubleshooting](#troubleshooting)
+- **Part 3:** [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not) · [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -59,6 +59,18 @@ in dark mode. The cards are fully translated, the blueprints come in English and
 
 Only steps 1–4 are required. Everything after that is a building block you can add.
 
+**In three stages** – you can stop after each one, everything up to there works on its own:
+
+| Stage | What you get | Steps |
+|---|---|---|
+| **1 · Display** | battery cells card with every cell, detail view, battery info and battery balance | 1–4 |
+| **2 · More data** | trend, alert on your phone, playing back older days, BMS log, history & report | 5–8 |
+| **3 · Control** | battery control for Fronius GEN24 Plus (charging from the grid, charge & hold, protective automations) | 9 |
+
+> **↗ One-click links:** a link with ↗ jumps straight to the right place in your own Home Assistant (via
+> [my.home-assistant.io](https://my.home-assistant.io); the first time, the page asks once for the address of your
+> Home Assistant). The manual path is always next to it. Links to the Marketplace work from Home Assistant 2026.11.
+
 ## 1. Requirements
 
 - [ ] Home Assistant **2024.10 or newer**
@@ -76,10 +88,11 @@ The cards read the values of the community integration **byd_hvs** ("BYD HVS/HVM
 > new name. On older versions open HACS instead, choose "Download" instead of "Install" and restart Home Assistant after
 > installing an integration. If you already use HACS, the update to 2026.11 moves everything by itself.
 
-1. Settings → Marketplace → search "BYD" → open the entry by **bbr111** (`bbr111/byd_hvs`) → **Install**.
-2. The setup usually opens right away. If not: Settings → Devices & services → **Add integration** → "BYD". Enter the
-   address of the BMU.
-3. In the integration's **options** (gear icon):
+1. Settings → Marketplace → search "BYD" → open the entry by **bbr111** (`bbr111/byd_hvs`) → **Install**
+   ([↗ open in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bbr111&repository=byd_hvs)).
+2. The setup usually opens right away. If not: Settings → Devices & services → **Add integration** → "BYD"
+   ([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs)). Enter the address of the BMU.
+3. In the integration's **options** (gear icon; [↗ open byd_hvs](https://my.home-assistant.io/redirect/integration/?domain=byd_hvs)):
    - Turn on **Aggregate modules** (`aggregate_modules`). Without it there are no sensors
      `sensor.byd_tower_1_module_1` … with the cell voltages – the card stays empty.
    - **Polling interval** 30–60 s (default 600 s; the integration refuses less than 10 s).
@@ -95,30 +108,34 @@ The cards read the values of the community integration **byd_hvs** ("BYD HVS/HVM
 
 A single file loads all six cards.
 
-1. Settings → Marketplace → search for **"BYD HVS/HVM Logger"** (type Dashboard).
-2. Open "HA BYD HVS/HVM Logger" → **Install**.
-3. Check: Settings → Dashboards → ⋮ → **Resources**. It must list
-   `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module; with HACS the address starts
-   with `/hacsfiles/` instead of `/local/community/`). If it is missing: "Add resource" with exactly this address.
-4. Reload the browser (Companion app: Settings → Companion app → Troubleshooting → *Reset frontend cache*).
+1. Settings → Marketplace → search for **"BYD HVS/HVM Logger"** (type Dashboard)
+   ([↗ open in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger)).
+2. Open **"HA BYD HVS/HVM Logger – Karten"** ("Karten" = cards) → **Install**. (Up to package 1.29.0 the entry had no
+   "– Karten"; the Marketplace shows the new name once it has re-read the package.)
+3. Reload the browser (Companion app: Settings → Companion app → Troubleshooting → *Reset frontend cache*).
+
+The Marketplace adds the resource itself. You only need to look if the card then reports "custom element doesn't
+exist" – see [Troubleshooting](#troubleshooting).
 
 **Companion integration (recommended):** a small integration in its own repository provides the polling interval in
 the card, the daily archive (step 7) and the BMS log window (step 8).
 
-5. Settings → Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Add** → open
-   "BYD HVS/HVM Logger" in the list → **Install**. The Marketplace asks you to connect a GitHub account once. (HACS: ⋮ →
+4. Settings → Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Add** → open
+   "BYD HVS/HVM Logger" (the companion integration, "Begleit-Integration") in the list → **Install**. The Marketplace asks you to connect a GitHub account once. (HACS: ⋮ →
    **Custom repositories** → same address, type **Integration**.) The Marketplace search does not find the integration,
    it is not in the catalogue. With the Marketplace a first install needs no
    restart. With HACS (before 2026.11) **restart Home Assistant** afterwards, and also if the integration is not offered in
    the next step.
-6. Settings → Devices & services → **Add integration** → "BYD HVS/HVM Logger" → choose a polling interval (e.g. 30 s;
-   0 = off, the byd_hvs interval applies).
+5. After installing, the Marketplace offers to set the integration up right away. Or by hand: Settings → Devices & services → **Add integration**
+   → "BYD HVS/HVM Logger" ([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger)). Then choose a polling interval (e.g. 30 s; 0 = off, the
+   byd_hvs interval applies).
 
 It triggers byd_hvs at the chosen interval without changing its settings, and serves the archive and the BMS log only to
 logged-in users.
 
 The Marketplace installs only the **cards**. Sensors, blueprints, scripts and the Fronius part are in the repository and are
-added by hand in the following steps.
+added by hand in the following steps. What an update brings along by itself and what it does not:
+[Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not).
 
 ## 4. Add the card to a dashboard
 
@@ -163,20 +180,20 @@ voltage (for the alert and the charge brake).
   ```
   Then Developer tools → YAML → *Check configuration* → restart Home Assistant.
 - **Or in the UI:** create four template helpers as described in `helfer/UI-Helfer.md` (Settings → Devices & services
-  → Helpers → Create helper → Template → Sensor).
+  → Helpers → Create helper → Template → Sensor; [↗ open helpers](https://my.home-assistant.io/redirect/helpers/)).
 
 The trend fills up day by day from now on. To see months right away: step 7.
 
 ## 6. Alert on your phone
 
 1. Settings → Automations & scenes → **Blueprints** → *Import blueprint* →
-   `https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_zellwarnung_en.yaml`
+   `https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_zellwarnung_en.yaml` ([↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fbyd_akku_zellwarnung_en.yaml))
 2. Create an automation from it. Defaults: cell < 2.80 V (1 min), spread > 350 mV (10 min), BMS error.
 3. For a push message add e.g. `notify.mobile_app_<phone>` with `{{ title }}` and `{{ message }}` under "Actions"
    (example in the README, section 5). Without an action the message appears in the HA sidebar.
 
 **Early warning** (needs the companion integration 0.3.0 or later and the daily archive, step 7): import the blueprint
-`https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_fruehwarnung_en.yaml` and create
+`https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/blueprints/automation/byd_akku_fruehwarnung_en.yaml` ([↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fbyd_akku_fruehwarnung_en.yaml)) and create
 an automation from it. It checks once a day (default 09:00) and notifies at most every 7 days:
 
 - **Weakest module** (sensor of the integration): lowest cell of the module vs the tower median at the lowest SOC,
@@ -275,23 +292,25 @@ Only for **Symo/Primo GEN24 Plus** with fronius_modbus (Modbus TCP on the invert
 in the [Fronius guide](../fronius-gen24/README.en.md).
 
 1. **Helpers:** copy `fronius-gen24/akku_steuerung_helfer_en.yaml` to `/config/packages/` → check → restart.
-2. **Import the blueprints** (as in step 6), as needed:
-   - `fronius_akku_steuerung_en.yaml` – charge from the grid with power, target and end time (**the basis for the rest**)
-   - `fronius_akku_laden_halten_en.yaml` – charge & hold
-   - `fronius_akku_lade_bremse_en.yaml` – charge brake (needs the "highest cell voltage" sensor from step 5)
-   - `fronius_akku_kalibrierhilfe_en.yaml` – calibration aid
-   - `fronius_akku_ladesperre_en.yaml` – charge block for "Add a module" (needs charge & hold)
-   - `fronius_akku_vollladen_en.yaml` – full-charge guard (enter the power helper of the battery control)
-   - `fronius_akku_entlade_bremse_en.yaml` – discharge brake (enter the backup reserve as for charge & hold)
-   - `fronius_akku_netzladen_sanft_en.yaml` – gentle grid charging (enter storage control mode, grid charge power and the
+2. **Import the blueprints** (as in step 6, or directly with **↗ import**), as needed. If you already copied the
+   files by hand, stay with that – otherwise you get the blueprint twice (see
+   [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not)):
+   - `fronius_akku_steuerung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung_en.yaml) – charge from the grid with power, target and end time (**the basis for the rest**)
+   - `fronius_akku_laden_halten_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_laden_halten_en.yaml) – charge & hold
+   - `fronius_akku_lade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse_en.yaml) – charge brake (needs the "highest cell voltage" sensor from step 5)
+   - `fronius_akku_kalibrierhilfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe_en.yaml) – calibration aid
+   - `fronius_akku_ladesperre_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre_en.yaml) – charge block for "Add a module" (needs charge & hold)
+   - `fronius_akku_vollladen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen_en.yaml) – full-charge guard (enter the power helper of the battery control)
+   - `fronius_akku_entlade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_entlade_bremse_en.yaml) – discharge brake (enter the backup reserve as for charge & hold)
+   - `fronius_akku_netzladen_sanft_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft_en.yaml) – gentle grid charging (enter storage control mode, grid charge power and the
      power helper as for the battery control)
-   - `akku_reserve_nachfuehren_en.yaml` – follow-down reserve (enter the backup reserve and the inverter's own state of charge as for charge & hold; then set the
+   - `akku_reserve_nachfuehren_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren_en.yaml) – follow-down reserve (enter the backup reserve and the inverter's own state of charge as for charge & hold; then set the
      start value in the card – right after creating the helper it is 5 %)
-   - `fronius_akku_zeitplan_en.yaml` – schedule: charge & hold at fixed times (needs charge & hold; enter the backup reserve as
+   - `fronius_akku_zeitplan_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_zeitplan_en.yaml) – schedule: charge & hold at fixed times (needs charge & hold; enter the backup reserve as
      there, then set the times in the card)
-   - `fronius_akku_lastspitzen_en.yaml` – peak loads: shows the highest quarter-hour of the month and limits grid charging (enter the
+   - `fronius_akku_lastspitzen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen_en.yaml) – peak loads: shows the highest quarter-hour of the month and limits grid charging (enter the
      grid import meter, the grid power and the power helper of the battery control)
-   - `fronius_akku_netzziel_en.yaml` – cap peaks and feed-in (needs fronius_modbus with web access)
+   - `fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) – cap peaks and feed-in (needs fronius_modbus with web access)
 3. Create an automation from each blueprint. Only the fronius_modbus entities are required (storage control mode, grid
    charge power …; for charge & hold the number **"Backup reserve"** and – recommended – the same
    storage control mode). The rest matches the helpers.
@@ -644,8 +663,10 @@ the matching parts. Updates don't change that: they only replace the cards, your
 
 **Via "Add card"** (from 1.29.0): if the battery control helpers already exist (`input_select.akku_modus`),
 "Reiter Neo" fills in `control:` and the "Control" tab right away, "Akku Neo" fills in `control:`. Without the helpers
-it stays the one line. If the companion integration is missing, the battery info shows admins a yellow note at the
-bottom with a link to this guide.
+it stays the one line. From 1.30.0 the **trend** comes along as well if the key-figure sensor from step 5 exists (also
+for the battery cells card). If the companion integration is missing, the battery info shows admins a yellow note at the
+bottom with a link to this guide. The same happens if the battery control helpers exist but the battery card has no
+`control:`; with `control: false` you tell the card that you do not want the control here, and the note stays away.
 
 - **Reading values:** move a finger or the mouse over a chart; the large number shows the value at that point.
 - **Tap a bar** (statistics, heatmap) to open that month, week or day.
@@ -840,6 +861,11 @@ forecast it calculates as before with the current power.
 > The charge brake does not act while charging from the grid – for a target of 100 % rather choose a low power, or set
 > up "gentle grid charging".
 
+> **Target above 95 %:** from package 1.30.0 the battery is charged to the target but held at 95 % at most. A GEN24
+> did not accept more as backup reserve, and then the battery was not held at all. The limit is called "Highest backup
+> reserve" and is in the fine settings of charge & hold. The card points this out, also for a time slot in the
+> schedule. For this, import the "charge & hold" blueprint again – the card arrives by itself, the blueprint does not.
+
 **Schedule** – charge & hold at fixed times
 
 <img src="bilder/en/29-schedule.png" width="420" alt="Schedule">
@@ -948,13 +974,41 @@ forecast it calculates as before with the current power.
 
 # Part 3
 
+## Updates: cards arrive by themselves, blueprints and helpers do not
+
+The Marketplace (formerly HACS) only updates what it installed itself. Everything you added by hand stays on the old
+version until you renew it yourself.
+
+| Part | comes with the update? | how to bring it up to date |
+|---|---|---|
+| **Cards** (this package) | yes | Install the update in the Marketplace, then reload the page (app: reset the frontend cache). Your card settings stay. |
+| **Companion integration** | yes, as its own update | Install the update in the Marketplace, then restart Home Assistant. |
+| **Blueprints** | **no** | Imported via a link: Settings → Automations & scenes → Blueprints ([↗ open](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ next to the blueprint → **Re-import blueprint**. Copied by hand: copy the file again (overwrite), then Developer tools → YAML → reload "Automations". The automations keep their inputs. |
+| **Helpers** (`helfer/byd_akku_zellen.yaml`, `fronius-gen24/akku_steuerung_helfer_en.yaml`) | **no** | Copy the file to `/config/packages/` again → check the configuration → restart Home Assistant. Existing values stay. |
+| **Scripts** (importer; archive and BMS log only without the companion integration) | **no** | Copy the file again. |
+
+Whether a version needs new blueprints or helpers is listed in the [CHANGELOG](../CHANGELOG.md) (German) under
+**"Beim Aktualisieren"** ("when updating"). If it says nothing about them, updating the cards is enough.
+
+**Imported or copied?** A blueprint imported via the link is stored under `blueprints/automation/jdeixi/` and can be
+re-imported. One copied by hand lies where you put it (in this guide `blueprints/automation/ha-byd-hvs-hvm-logger/`)
+and has no source – "Re-import blueprint" does not work for it. Stick to **one** way: if you copied the files and later
+use an import link, you have the blueprint twice, and your existing automations stay on the old one.
+
 ## Troubleshooting
+
+With the companion integration from 0.8.0, Home Assistant shows under **Settings → Repairs** by itself when byd_hvs
+is not set up, the module sensors are missing or the balancing sensor is disabled – each with the way to fix it.
+For a question in a forum or on GitHub: Settings → Devices & services → BYD HVS/HVM Logger → ⋮ → **Download
+diagnostics**. The file contains no serial number, no address and no folders.
 
 | Problem | Solution |
 |---|---|
-| Card says "No cell data" | Turn on the byd_hvs option **Aggregate modules** (step 2). |
-| "Balancing unknown" | Enable the sensor "Tower 1 Balancing Status" (step 2). |
-| "Configuration error: custom element doesn't exist" | Resource missing or the browser has an old copy: check step 3, reload, or reset the app's frontend cache. |
+| Card says "No cell data" | From package 1.30.0 the card says what is missing: byd_hvs is not set up; or the module sensors are missing – then turn on the byd_hvs option **Aggregate modules** (step 2); or the sensors exist and deliver nothing right now (battery reachable? After a restart wait a few minutes). |
+| "Balancing unknown" | Enable the sensor "Tower 1 Balancing Status", one per tower (step 2). The battery info names the missing sensor for admins and links to byd_hvs. |
+| "Configuration error: custom element doesn't exist" | First reload the page or reset the app's frontend cache. If that does not help, check the resource: Settings → Dashboards → ⋮ → **Resources** ([↗ open](https://my.home-assistant.io/redirect/lovelace_resources/)). It must list `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module); with HACS the address starts with `/hacsfiles/` instead of `/local/community/`. If it is missing: "Add resource" with exactly this address. If you keep your resources in YAML, add it there yourself. |
+| A blueprint is listed twice | Copied by hand once and imported via a link once (folder `jdeixi/`). Stick to one way and delete the other blueprint as soon as no automation uses it – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |
+| A blueprint or helper is still the old one after an update | The Marketplace only updates the cards – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |
 | New feature missing after an update | As above: reload the page or reset the frontend cache (the Marketplace appends the new version to the address). |
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
@@ -966,8 +1020,10 @@ forecast it calculates as before with the current power.
 | Notification "Battery daily archive failed" | Read the text. "No module sensors" (Keine Modul-Sensoren): turn on the byd_hvs option "aggregate modules" (step 2). "nur mit der Standard-Datenbank SQLite möglich": MariaDB/PostgreSQL are not supported. Then press "Write daily archive now" (companion integration); on success the notification disappears. |
 | Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |
 | "BMS log" button missing | It comes with the companion integration (step 3). Both steps are needed: install it and add it under Devices & services; then reload the page. If it is not offered under "Add integration", restart Home Assistant once. From integration 0.2.0 it reads the log itself, the `bmslog` package (step 8) is then not needed. From 1.29.0 the battery info says so itself: yellow note at the bottom, admins only. |
+| Battery info: note "Battery control … not switched on" | New view: the battery control helpers exist, but the battery card has no `control:`. Either add `control:` (see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic)) or tell the card with `control: false` that you do not want the control here – then the note disappears. |
 | New view: no battery control, no "Control" tab | The line `type: custom:reiter-neo-card` alone does not show them, not even after updates. Set up the Fronius part (step 9), then add `control:` and the `akku-steuerung-neo-card` tab – see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic). If `control:` is already there and helpers are missing, battery control from 0.25.0 shows a yellow box at the top listing them. Added anew via "Add card", "Reiter Neo" fills in both itself from 1.29.0 if the helpers exist. |
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
+| Charge & hold: notification "Warning: the backup reserve was not set to … %" | The battery is then not held. With a value above 95 % the inverter may not accept it: with the blueprint from package 1.30.0 this only happens if the "Highest backup reserve" was raised – set it back to 95 %. With an older blueprint: import it again. Otherwise check the web access of fronius_modbus (user/password) and whether the inverter can be reached. The automation retries every 15 minutes. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |
 | Schedule: "waiting – is the … automation running …?" | Does the automation from `fronius_akku_zeitplan_en.yaml` exist and is it switched on? Is the backup reserve entered there and readable right now (fronius_modbus with web access)? |

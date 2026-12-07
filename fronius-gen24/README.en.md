@@ -8,21 +8,26 @@ They go with the card `custom:akku-steuerung-card`.
 | Part | File | What for |
 |---|---|---|
 | Helpers | `fronius-gen24/akku_steuerung_helfer_en.yaml` | mode, power, target, maximum duration, end, charge & hold, charge block, full charge and the settings of the charge brake |
-| Battery control | `blueprints/automation/fronius_akku_steuerung_en.yaml` | automatic / charge from grid / discharge with target state of charge and maximum duration, optionally with a lock |
-| Charge & hold | `blueprints/automation/fronius_akku_laden_halten_en.yaml` | charge to the target and hold until a given time (e.g. before an announced shutdown); in a power outage the inverter releases the battery by itself |
-| Charge block (adding a module) | `blueprints/automation/fronius_akku_ladesperre_en.yaml` | additionally blocks charging during charge & hold so the state of charge stays at the target – started from the battery cells card ("Battery info" → "Add a module …"); **untested** |
-| Full-charge guard | `blueprints/automation/fronius_akku_vollladen_en.yaml` | makes sure the battery gets full regularly (default at least every 14 days): reminds you or charges from the grid to 100 % at night |
-| Charge brake | `blueprints/automation/fronius_akku_lade_bremse_en.yaml` | cell protection: lowers the PV charging power when the highest cell gets too high |
-| Gentle grid charging | `blueprints/automation/fronius_akku_netzladen_sanft_en.yaml` | lowers the power in two steps when charging from the grid, before the highest cell rises steeply at the end; benefit not proven yet |
-| Charge brake · calibration aid | `blueprints/automation/fronius_akku_kalibrierhilfe_en.yaml` | favours the SOC fine calibration of the BMS: limits discharging at night when the state of charge is low |
-| Discharge brake | `blueprints/automation/fronius_akku_entlade_bremse_en.yaml` | protects a weak cell: raises the backup reserve at the end of discharging when the lowest cell drops below the threshold |
-| Follow-down reserve | `blueprints/automation/akku_reserve_nachfuehren_en.yaml` | winter: holds a reserve below a start value and lowers it with the self-discharge so the inverter does not recharge from the grid; also for other inverters; **untested** |
-| Schedule | `blueprints/automation/fronius_akku_zeitplan_en.yaml` | starts charge & hold at fixed times, e.g. every night in the cheap hours; the times are set in the card; tested once on a GEN24 |
-| Peak loads | `blueprints/automation/fronius_akku_lastspitzen_en.yaml` | shows the highest quarter-hour of grid import per month and, if you want, limits charging from the grid; **the limiting has not run on a real system yet** |
-| Cap peaks and feed-in | `blueprints/automation/fronius_akku_netzziel_en.yaml` | draws power steadily from the grid when the battery is almost empty, so that the battery keeps some charge for large loads; feeds in from the battery at fixed times in summer; **only the grid draw was tested briefly on a GEN24** |
-| Winter care | `blueprints/automation/fronius_akku_winter_schonung_en.yaml` | winter with a weak module: if the battery is almost empty and the lowest cell stays below the threshold for many hours, it starts charge & hold (briefly charge to 10 % and hold); default "Off"; **not yet run on a real system** |
-| Weekly report | `blueprints/automation/akku_wochenbericht_en.yaml` | once a week a message on what the automations did, how often the BMS calibrated and the inverter recharged – only if something happened; not only for Fronius |
-| Buttons in notifications | `blueprints/automation/akku_knoepfe_en.yaml` | carries out "Not tonight" (full charge) and "Stop now" (charge & hold) in push notifications of the app; never starts anything |
+| Battery control | `blueprints/automation/fronius_akku_steuerung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung_en.yaml) | automatic / charge from grid / discharge with target state of charge and maximum duration, optionally with a lock |
+| Charge & hold | `blueprints/automation/fronius_akku_laden_halten_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_laden_halten_en.yaml) | charge to the target and hold until a given time (e.g. before an announced shutdown); in a power outage the inverter releases the battery by itself |
+| Charge block (adding a module) | `blueprints/automation/fronius_akku_ladesperre_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre_en.yaml) | additionally blocks charging during charge & hold so the state of charge stays at the target – started from the battery cells card ("Battery info" → "Add a module …"); **untested** |
+| Full-charge guard | `blueprints/automation/fronius_akku_vollladen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen_en.yaml) | makes sure the battery gets full regularly (default at least every 14 days): reminds you or charges from the grid to 100 % at night |
+| Charge brake | `blueprints/automation/fronius_akku_lade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse_en.yaml) | cell protection: lowers the PV charging power when the highest cell gets too high |
+| Gentle grid charging | `blueprints/automation/fronius_akku_netzladen_sanft_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft_en.yaml) | lowers the power in two steps when charging from the grid, before the highest cell rises steeply at the end; benefit not proven yet |
+| Charge brake · calibration aid | `blueprints/automation/fronius_akku_kalibrierhilfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe_en.yaml) | favours the SOC fine calibration of the BMS: limits discharging at night when the state of charge is low |
+| Discharge brake | `blueprints/automation/fronius_akku_entlade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_entlade_bremse_en.yaml) | protects a weak cell: raises the backup reserve at the end of discharging when the lowest cell drops below the threshold |
+| Follow-down reserve | `blueprints/automation/akku_reserve_nachfuehren_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren_en.yaml) | winter: holds a reserve below a start value and lowers it with the self-discharge so the inverter does not recharge from the grid; also for other inverters; **untested** |
+| Schedule | `blueprints/automation/fronius_akku_zeitplan_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_zeitplan_en.yaml) | starts charge & hold at fixed times, e.g. every night in the cheap hours; the times are set in the card; tested once on a GEN24 |
+| Peak loads | `blueprints/automation/fronius_akku_lastspitzen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen_en.yaml) | shows the highest quarter-hour of grid import per month and, if you want, limits charging from the grid; **the limiting has not run on a real system yet** |
+| Cap peaks and feed-in | `blueprints/automation/fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) | draws power steadily from the grid when the battery is almost empty, so that the battery keeps some charge for large loads; feeds in from the battery at fixed times in summer; **only the grid draw was tested briefly on a GEN24** |
+| Winter care | `blueprints/automation/fronius_akku_winter_schonung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung_en.yaml) | winter with a weak module: if the battery is almost empty and the lowest cell stays below the threshold for many hours, it starts charge & hold (briefly charge to 10 % and hold); default "Off"; **not yet run on a real system** |
+| Weekly report | `blueprints/automation/akku_wochenbericht_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht_en.yaml) | once a week a message on what the automations did, how often the BMS calibrated and the inverter recharged – only if something happened; not only for Fronius |
+| Buttons in notifications | `blueprints/automation/akku_knoepfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe_en.yaml) | carries out "Not tonight" (full charge) and "Stop now" (charge & hold) in push notifications of the app; never starts anything |
+
+**↗ import** opens the import dialog in your own Home Assistant (via
+[my.home-assistant.io](https://my.home-assistant.io)). Imported blueprints can later be updated via ⋮ →
+"Re-import blueprint". If you already copied the files by hand, stay with that – otherwise you get every blueprint
+twice ([Updates](../docs/guide.md#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not)).
 
 **German option values.** The automations and the card check for fixed values, so these stay German in Home Assistant.
 The card shows them in your language:
@@ -60,8 +65,8 @@ the German ones. You can swap them at any time: create a new automation from the
   the return to `auto` fail, in the test on 2 December it got stuck for 70 s. From package 1.16.2, charge & hold
   therefore waits until the control mode is right (see there).
   Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
-  13 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
-  10 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+  14 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
+  28 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
 - **Lock (optional):** if user IDs are entered, the automation takes back changes by all other users – to the helpers and
   directly to the control mode or the grid charge/discharge power – and reports it. Anyone may switch to "Automatic".
   Changes by automations and integrations are always allowed.
@@ -86,7 +91,8 @@ rely on it (Safety, "Test charge & hold", step 3).
 - If the state of charge is below the target, the automation sets the battery mode to "Charge from grid" – the charging is
   done by the battery control as usual, with its power, its target and its maximum duration. Without grid charging
   (setting in the blueprint) it only holds what is there.
-- When charging has finished, the backup reserve is set to the state of charge reached (at most the target) – from package
+- When charging has finished, the backup reserve is set to the state of charge reached (at most the target and at most the
+  "Highest backup reserve", default 95 %) – from package
   1.16.2 only when the battery control has set the inverter back (input "Storage control mode", at most 3 minutes) and
   20 s after that; without this input only after 20 s. Reason: reserve (web access) and control mode (Modbus) at the same
   time disturb the inverter – on 1 December 2026 it stayed on `charge_from_grid` that way. The same applies when it ends
@@ -96,6 +102,26 @@ rely on it (Safety, "Test charge & hold", step 3).
   you chose protects the cells; choose a small power for a target of 100 %.
   If the target is raised while holding, it charges again. If the reserve could not be raised, it retries every 15 minutes;
   the card shows a warning until then.
+- **Highest backup reserve (from package 1.30.0, default 95 %):** charge & hold never writes more than this as backup
+  reserve. Reason: in December 2026 one GEN24 accepted 30, 50 and 95 % as backup reserve and rejected everything above
+  (error "default_range"); the battery was then not held at all after charging.
+  - If the target is above 95 %, the battery is still charged to the target. It is held at 95 %; afterwards it discharges
+    down to that level. The notifications say so ("… at 95 % (highest backup reserve)", "… will still discharge to 95 %").
+    The same applies to "Hold only" with a state of charge above 95 %.
+  - The limit is set in the automation (input "Highest backup reserve", 50–100 %) and in the card under "Fine settings"
+    of charge & hold. The card's value takes precedence.
+  - Whether 95 % applies to every GEN24 is not proven (one device); on the test system only values up to 50 % have run so
+    far. If your inverter accepts more, raise the limit. If a value above 95 % then fails, the notification "Warning: the
+    backup reserve was not set to … %" names this possible cause.
+  - The card points it out when a target is above the limit (confirmation before the start, detail view, time slot in the
+    schedule) without blocking the start.
+  - **What updates:** the card arrives by itself through the Marketplace, the blueprint does not. An automation from the
+    blueprint before 1.30.0 does not know the limit and does not hold at all if the value is rejected. So import the
+    blueprint `fronius_akku_laden_halten_en.yaml` again.
+- **Notifications:** without an action of your own under "Notification", errors ("Warning …", "not started") appear as a
+  separate notification in the sidebar from package 1.30.0 (`akku_laden_halten_fehler`, for the battery control
+  `akku_steuerung_fehler`) and stay until you dismiss them. Before, the next notification replaced them ("Holding …",
+  "ended …"). With an action of your own (e.g. push) nothing changes.
 - End – time "Hold until" reached, switch off, "Discharge" selected or power outage detected (optional: sensor "Backup
   mode" on, or "Grid status" of fronius_modbus `off_grid`/`off_grid_operating` for 30 s; **not** the grid connection
   sensor – it also reports `disconnected` with the grid present when the inverter does not feed in at night): a running
@@ -283,7 +309,7 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
 - During "Charge from grid" the charge brake does not act – it only works in "Automatic". Without intervention the power you
   set runs until the end: the highest cell then rises from 3.45 to above 3.6 V within a minute or two, and the inverter keeps
   charging in bursts (charging/holding) until the BMS has counted the state of charge to 100 %.
-- `fronius_akku_netzladen_sanft_en.yaml` lowers the **grid charge power** of the inverter in two steps at every charge via
+- `fronius_akku_netzladen_sanft_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft_en.yaml) lowers the **grid charge power** of the inverter in two steps at every charge via
   the battery control ("Charge from grid" with control mode `charge_from_grid` – also with the full-charge guard and charge
   & hold): from a highest cell of 3.40 V to 1,200 W, from 3.41 V to 600 W (each lasting for 30 seconds). The step reached
   applies until the end of the charge – after lowering, the cell voltage sags a little.
@@ -327,12 +353,14 @@ because of the BMS's own consumption.
   storage reserve are all at 5 % here) and whether the threshold is also a good 2 points at higher values. So test before
   choosing "Active" (see Safety). If it is the Modbus storage reserve, `script.reset_charging` resets it to 5 % – then the
   backup reserve is not the right lever.
-- `akku_reserve_nachfuehren_en.yaml` (every 5 minutes): down to the **start value** the battery discharges normally. If the
+- `akku_reserve_nachfuehren_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren_en.yaml) (every 5 minutes): down to the **start value** the battery discharges normally. If the
   state of charge is one full point below the reserve, HA lowers it to the next whole number above the state of charge (1
   point per run, never below the **lower limit**). The reserve thus stays just above the state of charge: the battery gives
   nothing to the house and the inverter has no reason to recharge. When the state of charge reaches the start value again
   (PV), the reserve returns to the start value. Every change only after 10 minutes of confirmation – a single wrong value
-  changes nothing; the reserve is never raised above the rounded-down state of charge.
+  changes nothing; the reserve is never raised above the rounded-down state of charge. From package 1.30.0 the automation
+  also never sets the reserve above 95 % (input "Highest reserve"): a GEN24 did not accept more as backup reserve.
+  Restoring the previous reserve is not affected.
 - **Recalculated** (model with recharging 1.9 points below the reserve, 22 cases): 10 days of holding without recharging;
   without the automation (reserve fixed at 40 %) 14 recharges. Sensitivity: no recharging as long as the inverter only
   recharges from more than 1.2 points below the reserve – if the automation reads the inverter's own state of charge. If the
@@ -361,7 +389,9 @@ and ends it at the end of the time slot. It never writes to the inverter itself.
 
 - **Set the times** in the card, "Schedule" section → "Add time": start, end, weekdays (they apply to the start) and either
   "Charge and hold" up to a target or "Hold only" (no charging from the grid; the level at the start is kept). At most 8 times,
-  each at least 30 minutes long, without overlaps.
+  each at least 30 minutes long, without overlaps. If a target is above 95 %, from 1.30.0 the battery is charged to the
+  target and held at 95 % (see "Highest backup reserve" under charge & hold); the card points this out. The same applies to
+  "Hold only" with a state of charge above 95 %.
 - **Power and maximum duration** come from the battery control. If the maximum duration is too short for the target, only the
   level reached is held. Afterwards the target of the battery control is back at its old value.
 - **It decides exactly once, at the start of each time slot.** The schedule skips the slot if the battery mode is not
@@ -382,7 +412,7 @@ and ends it at the end of the time slot. It never writes to the inverter itself.
 - Do not use a schedule in the inverter (time-dependent battery control) at the same time; according to the fronius_modbus wiki it
   interferes with the control via Modbus.
 
-Status: 31 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`). Tested once as "Active" on a GEN24 10.0
+Status: 33 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`). Tested once as "Active" on a GEN24 10.0
 (4 December 2026, 18:00–18:45): the battery charged from 24 to 29 % with 2,500 W and held that level until the end; afterwards the
 backup reserve and the target were back to their previous values. A whole night, "hold only" and several times have not run there
 yet. Please check the first night.
@@ -505,9 +535,11 @@ From `akku_knoepfe_en.yaml` (from package 1.26.0): carries out the buttons in pu
         clickAction: "{{ url }}"    # Android
   ```
   `{{ url }}` is only filled if "Link in the notification" is set in the automation (path of the page with the card, e.g.
-  `/lovelace/control`); the card then opens the matching section right away.
+  `/lovelace/control`); the card then opens the matching section right away. From package 1.30.0 the path may also point
+  to a tab (e.g. `/lovelace/pv#steuerung`): `?aks=…` is then placed before the `#`, where the card reads it. Before, it
+  was appended after it and the link only opened the page.
 
-Status: 14 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not yet tried in the app.
+Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not yet tried in the app.
 
 ## Requirements
 
@@ -548,9 +580,11 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    ```
    Check the configuration, restart Home Assistant. Use either this file or the German one, not both. Also install
    `helfer/byd_akku_zellen.yaml` (provides the highest cell voltage).
-2. **Blueprints:** copy the `…_en.yaml` files to `/config/blueprints/automation/ha-byd-hvs-hvm-logger/`, or under Settings →
-   Automations & scenes → Blueprints → "Import blueprint" enter the raw file URL:
-   `https://raw.githubusercontent.com/jdeixi/ha-byd-hvs-hvm-logger/main/blueprints/automation/<file>`
+2. **Blueprints:** the easiest way is the **↗ import** links in the table above (or under Settings → Automations &
+   scenes → Blueprints → "Import blueprint" enter the file's GitHub address). If you prefer copying: put the `…_en.yaml`
+   files into `/config/blueprints/automation/ha-byd-hvs-hvm-logger/`. Stick to **one** way, otherwise you get the
+   blueprint twice. Imported blueprints are updated with "Re-import blueprint", copied ones by copying again
+   ([Updates](../docs/guide.md#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not)).
 3. **Create the automations:** create one automation from each blueprint. Only the entities of fronius_modbus are required
    (storage control mode, PV charge limit, grid charge power, grid discharge power); the rest has defaults that match the
    helpers. Switch off older automations that control the same things first.
@@ -653,6 +687,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      automation (check time, powers, voltages, days …). The card finds the automation through its stage helper, reads its
      inputs and writes only changed values to the automation's JSON helper; without an entry the input applies. Needs the
      blueprints from package 1.23.0 and the text helpers (see installation, step 4); otherwise it shows a hint.
+     From 0.26.0 charge & hold also has "Highest backup reserve"; the row only appears with the blueprint from package
+     1.30.0.
    - **Compact view** (`compact: true`): at the top state of charge, status and mode buttons, below one chip per automation
      (charge & hold, schedule, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake,
      peak loads, feed-in)
@@ -679,8 +715,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      and, with an electricity price in the energy settings, the cost. "Start plan" enters the values and opens the
      confirmation of charge & hold – nothing starts before that. Planning is only possible when nothing charges or holds.
      `timeline: false` hides the timeline.
-   - **Jump from messages:** if the page address ends in `?aks=<function>` (e.g. `?aks=full`, `?aks=hold`, `?aks=rev`),
-     the card opens that function or the check-up right away – the links in the messages use this.
+   - **Jump from messages:** if the page address contains `?aks=<function>` (e.g. `?aks=full`, `?aks=hold`, `?aks=rev`;
+     before a `#tab`), the card opens that function or the check-up right away – the links in the messages use this.
    - **"Control" page** (`layout: page`, from 0.18.0, package 1.22.0): every function grouped into charging, reserve,
      cell protection and grid, each with its state and a switch; tapping a name shows its settings, what it needs and
      what it gives way to. Easiest as a tab of its own next to "Battery" in the new view
@@ -872,6 +908,10 @@ default.
   peaks and feed-in stays as well.
 - It only acts if Home Assistant or the Fronius integration fails. If only fronius_modbus or the automation hangs, the
   integration keeps the limit alive.
+- **Do not disable** the Fronius integration while this option is on. The hour then stays in the inverter, but nobody
+  renews it any more: the control mode jumps back to "auto" 60 minutes after it was written, even in the middle of
+  "Charge from grid" (observed in December 2026 on a GEN24 with the Fronius integration disabled). The battery control
+  restores it at its check every 5 minutes.
 - Once Home Assistant is back, the battery control resumes an unfinished "Charge from grid" until the target or the maximum
   duration is reached.
 
