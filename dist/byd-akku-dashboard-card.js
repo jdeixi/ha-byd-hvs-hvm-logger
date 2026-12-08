@@ -10,6 +10,8 @@
  *
  * Inhalt: eine Ansicht mit „Alles in einer Ansicht“ (reiter-neo-card) – genau mit dem, was „Karte hinzufügen“ dort
  * einträgt: Akku-Steuerung und Reiter „Steuerung“, wenn es die Helfer gibt; der Trend, wenn es den Kennzahl-Sensor gibt.
+ * Ab 0.3.0 gibt es den Reiter „Steuerung“ auch ohne die Helfer, sobald es den Speicher-Steuermodus des Wechselrichters
+ * gibt: Er zeigt dann, welche Helfer fehlen, und Admins legen sie dort an.
  *
  * Optionen (alle freiwillig):
  *     title: Mein Akku            # Titel des Dashboards
@@ -21,8 +23,9 @@
  *     card:                       # eigene Einstellungen für die Karte – ersetzen die automatisch gefundenen
  *       default: statistik        #   z. B. auf „Statistik“ öffnen statt auf „Akku“
  *       tabs: […]                 #   oder die Reiter selbst festlegen (wie bei reiter-neo-card)
+ *     steuerung: false            # (ab 0.3.0) ohne Reiter „Steuerung“ und ohne Bedienung in der Akku-Karte
  */
-const BYD_DASHBOARD_VERSION = "0.2.0";
+const BYD_DASHBOARD_VERSION = "0.3.0";
 const BYD_DASHBOARD_TYPE = "byd-akku";
 const BYD_DASHBOARD_CARD = "reiter-neo-card";
 
@@ -71,19 +74,38 @@ const bydDashObj = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o :
  * wird Schlüssel für Schlüssel ergänzt (ein anders benannter Helfer genügt). Bringt erst `akku.control` die Steuerung
  * mit (das Paket hat keine Helfer gefunden), kommt auch der Reiter „Steuerung“ dazu – aber nur, solange die Reiter
  * nicht selbst festgelegt sind (`card.tabs`): wer sie festlegt, bestimmt sie allein. */
-const bydDashAkku = (card, akku, eigeneReiter) => {
+const bydDashAkku = (card, akku, eigeneReiter, vorgabe = {}) => {
   if (!akku || !Object.keys(akku).length) return card;
   let tabs = Array.isArray(card.tabs) && card.tabs.length ? card.tabs : BYD_DASHBOARD_REITER.map((type) => ({ card: { type } }));
+  // (0.3.0) Ohne Helfer bringt das Paket den Reiter „Steuerung“ mit eigenen Einträgen, wenn es den Speicher-Steuermodus
+  // gibt. Kommt die Steuerung über `akku.control`, sind diese Einträge die Grundlage, `akku.control` geht vor – und der
+  // Reiter nimmt sie dann vom Akku (wie mit Helfern). Sonst stünden im Reiter weiter die Namen des Pakets. Ohne diesen
+  // Reiter ist die Grundlage „Karte hinzufügen“ der Akku-Steuerung (`vorgabe`) – ein einzelner Helfer in `akku.control`
+  // ergab vorher einen Konfigurationsfehler („mode_entity fehlt“).
+  const st = !eigeneReiter && tabs.find((t) => t && t.card && t.card.type === BYD_DASHBOARD_STEUERUNG && t.card.mode_entity);
+  const { type: _t, layout: _l, ...basis } = (st && st.card) || vorgabe;
   let neueSteuerung = false;
   tabs = tabs.map((t) => {
     const k = t && t.card; if (!k || k.type !== BYD_DASHBOARD_AKKU) return t;
     const neu = { ...k, ...akku, type: BYD_DASHBOARD_AKKU };
     if (bydDashObj(akku.control) && bydDashObj(k.control)) neu.control = { ...k.control, ...akku.control };
+    else if (bydDashObj(akku.control)) neu.control = { ...basis, ...akku.control };
     neueSteuerung = neueSteuerung || (!bydDashObj(k.control) && !!bydDashObj(neu.control));
     return { ...t, card: neu };
   });
-  if (neueSteuerung && !eigeneReiter && !tabs.some((t) => t && t.card && t.card.type === BYD_DASHBOARD_STEUERUNG)) tabs = [...tabs, { card: { type: BYD_DASHBOARD_STEUERUNG } }];
+  if (neueSteuerung && !eigeneReiter) {
+    tabs = st ? tabs.map((t) => (t === st ? { ...t, card: { type: BYD_DASHBOARD_STEUERUNG } } : t))
+      : tabs.some((t) => t && t.card && t.card.type === BYD_DASHBOARD_STEUERUNG) ? tabs : [...tabs, { card: { type: BYD_DASHBOARD_STEUERUNG } }];
+  }
   return { ...card, tabs };
+};
+/* `steuerung: false` (0.3.0): ohne Akku-Steuerung – kein Reiter „Steuerung“, der Akku ohne `control` und ohne Hinweis
+ * darauf. Gilt nicht, wenn die Reiter selbst festgelegt sind (`card.tabs`). */
+const bydDashOhneSteuerung = (card) => {
+  const tabs = Array.isArray(card.tabs) && card.tabs.length ? card.tabs : BYD_DASHBOARD_REITER.map((type) => ({ card: { type } }));
+  return { ...card, tabs: tabs.filter((t) => !(t && t.card && t.card.type === BYD_DASHBOARD_STEUERUNG)).map((t) => {
+    const k = t && t.card; return k && k.type === BYD_DASHBOARD_AKKU ? { ...t, card: { ...k, control: false } } : t;
+  }) };
 };
 
 class BydAkkuDashboardStrategy extends HTMLElement {
@@ -93,9 +115,13 @@ class BydAkkuDashboardStrategy extends HTMLElement {
     if (!K) return { title, views: [{ ...view, cards: [{ type: "markdown", title: bydDashText(hass, "missing_title"), content: bydDashText(hass, "missing_text") }] }] };
     let stub = {};
     try { stub = (K.getStubConfig && K.getStubConfig(hass)) || {}; } catch (e) { stub = {}; }
-    const eigen = c.card && typeof c.card === "object" && !Array.isArray(c.card) ? c.card : {};
+    const eigen = c.card && typeof c.card === "object" && !Array.isArray(c.card) ? c.card : {}, eigeneReiter = Array.isArray(eigen.tabs) && eigen.tabs.length > 0;
     // Das Dashboard heißt „BYD Akku“ – es öffnet auf dem Reiter „Akku“ (mit card: { default: statistik } änderbar)
-    return { title, views: [{ ...view, cards: [{ ...bydDashAkku({ default: "akku", ...stub, ...eigen }, bydDashObj(c.akku), Array.isArray(eigen.tabs) && eigen.tabs.length > 0), type: "custom:" + BYD_DASHBOARD_CARD }] }] };
+    let vorgabe = {}; // was „Karte hinzufügen“ der Akku-Steuerung einträgt, ohne compact (setzt der Akku selbst)
+    try { const S = customElements.get("akku-steuerung-card"), { compact, type, ...v } = (S && S.getStubConfig && S.getStubConfig(hass)) || {}; vorgabe = v; } catch (e) { vorgabe = {}; }
+    let karte = bydDashAkku({ default: "akku", ...stub, ...eigen }, bydDashObj(c.akku), eigeneReiter, vorgabe);
+    if (c.steuerung === false && !eigeneReiter) karte = bydDashOhneSteuerung(karte);
+    return { title, views: [{ ...view, cards: [{ ...karte, type: "custom:" + BYD_DASHBOARD_CARD }] }] };
   }
 }
 if (!customElements.get("ll-strategy-dashboard-" + BYD_DASHBOARD_TYPE)) {

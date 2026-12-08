@@ -109,7 +109,9 @@
   "col.hub": "Ø Tageshub",
   "col.unused": "ungenutzt",
   "fit.tab_h": "Je Monat",
-  "fit.note": "Leer/voll aus dem Tagesminimum bzw. -maximum des Ladestands (Statistik ab {d}). Tageshub = Maximum − Minimum eines Tages; ungenutzt = der Rest bis 100 %."
+  "fit.note": "Leer/voll aus dem Tagesminimum bzw. -maximum des Ladestands (Statistik ab {d}). Tageshub = Maximum − Minimum eines Tages; ungenutzt = der Rest bis 100 %.",
+  "card.name": "Akku-Bilanz",
+  "card.desc": "Was der Akku bringt (€), sein Lebenslauf und ob er zur Anlage passt – aus der Energie-Statistik"
  },
  "en": {
   "title": "Battery balance",
@@ -221,7 +223,9 @@
   "col.hub": "avg. daily swing",
   "col.unused": "unused",
   "fit.tab_h": "Per month",
-  "fit.note": "Empty/full from the daily minimum or maximum of the state of charge (statistics from {d}). Daily swing = maximum − minimum of a day; unused = the rest up to 100 %."
+  "fit.note": "Empty/full from the daily minimum or maximum of the state of charge (statistics from {d}). Daily swing = maximum − minimum of a day; unused = the rest up to 100 %.",
+  "card.name": "Battery balance",
+  "card.desc": "What the battery earns (€), its life story and whether it suits the system – from the energy statistics"
  },
  "it": {
   "title": "Bilancio batteria",
@@ -333,7 +337,9 @@
   "col.hub": "escursione media",
   "col.unused": "inutilizzata",
   "fit.tab_h": "Per mese",
-  "fit.note": "Vuota/piena dal minimo o massimo giornaliero dello stato di carica (statistiche dal {d}). Escursione = massimo − minimo di un giorno; inutilizzata = il resto fino al 100 %."
+  "fit.note": "Vuota/piena dal minimo o massimo giornaliero dello stato di carica (statistiche dal {d}). Escursione = massimo − minimo di un giorno; inutilizzata = il resto fino al 100 %.",
+  "card.name": "Bilancio batteria",
+  "card.desc": "Quanto rende la batteria (€), la sua storia e se è adatta all'impianto – dalle statistiche energetiche"
  },
  "fr": {
   "title": "Bilan batterie",
@@ -445,7 +451,9 @@
   "col.hub": "amplitude moy.",
   "col.unused": "inutilisé",
   "fit.tab_h": "Par mois",
-  "fit.note": "Vide/pleine d'après le minimum ou maximum journalier de l'état de charge (statistiques depuis {d}). Amplitude = maximum − minimum d'un jour ; inutilisé = le reste jusqu'à 100 %."
+  "fit.note": "Vide/pleine d'après le minimum ou maximum journalier de l'état de charge (statistiques depuis {d}). Amplitude = maximum − minimum d'un jour ; inutilisé = le reste jusqu'à 100 %.",
+  "card.name": "Bilan batterie",
+  "card.desc": "Ce que rapporte la batterie (€), son historique et si elle convient à l'installation – depuis les statistiques d'énergie"
  },
  "es": {
   "title": "Balance de la batería",
@@ -557,7 +565,9 @@
   "col.hub": "recorrido medio",
   "col.unused": "sin usar",
   "fit.tab_h": "Por mes",
-  "fit.note": "Vacía/llena según el mínimo o máximo diario del estado de carga (estadísticas desde {d}). Recorrido = máximo − mínimo de un día; sin usar = el resto hasta el 100 %."
+  "fit.note": "Vacía/llena según el mínimo o máximo diario del estado de carga (estadísticas desde {d}). Recorrido = máximo − mínimo de un día; sin usar = el resto hasta el 100 %.",
+  "card.name": "Balance de la batería",
+  "card.desc": "Lo que aporta la batería (€), su historial y si encaja con la instalación – a partir de las estadísticas de energía"
  },
  "pt": {
   "title": "Balanço da bateria",
@@ -669,7 +679,9 @@
   "col.hub": "amplitude média",
   "col.unused": "não usado",
   "fit.tab_h": "Por mês",
-  "fit.note": "Vazia/cheia a partir do mínimo ou máximo diário do estado de carga (estatísticas desde {d}). Amplitude = máximo − mínimo de um dia; não usado = o resto até 100 %."
+  "fit.note": "Vazia/cheia a partir do mínimo ou máximo diário do estado de carga (estatísticas desde {d}). Amplitude = máximo − mínimo de um dia; não usado = o resto até 100 %.",
+  "card.name": "Balanço da bateria",
+  "card.desc": "O que a bateria rende (€), o seu historial e se se adequa à instalação – a partir das estatísticas de energia"
  },
  "cs": {
   "title": "Bilance baterie",
@@ -785,7 +797,9 @@
   "col.hub": "prům. denní zdvih",
   "col.unused": "nevyužito",
   "fit.tab_h": "Po měsících",
-  "fit.note": "Prázdná/plná podle denního minima či maxima stavu nabití (statistiky od {d}). Denní zdvih = maximum − minimum dne; nevyužito = zbytek do 100 %."
+  "fit.note": "Prázdná/plná podle denního minima či maxima stavu nabití (statistiky od {d}). Denní zdvih = maximum − minimum dne; nevyužito = zbytek do 100 %.",
+  "card.name": "Bilance baterie",
+  "card.desc": "Co baterie přináší (€), její životopis a zda se hodí k elektrárně – ze statistiky energie"
  },
  "pl": {
   "title": "Bilans baterii",
@@ -901,7 +915,9 @@
   "col.hub": "śr. dzienny zakres",
   "col.unused": "niewykorzystane",
   "fit.tab_h": "Według miesięcy",
-  "fit.note": "Pusta/pełna wg dziennego minimum lub maksimum stanu naładowania (statystyki od {d}). Dzienny zakres = maksimum − minimum dnia; niewykorzystane = reszta do 100 %."
+  "fit.note": "Pusta/pełna wg dziennego minimum lub maksimum stanu naładowania (statystyki od {d}). Dzienny zakres = maksimum − minimum dnia; niewykorzystane = reszta do 100 %.",
+  "card.name": "Bilans baterii",
+  "card.desc": "Ile daje bateria (€), jej historia i czy pasuje do instalacji – ze statystyk energii"
  },
  "sl": {
   "title": "Bilanca baterije",
@@ -1017,7 +1033,9 @@
   "col.hub": "povpr. dnevni hod",
   "col.unused": "neizkoriščeno",
   "fit.tab_h": "Po mesecih",
-  "fit.note": "Prazna/polna po dnevnem minimumu oz. maksimumu stanja napolnjenosti (statistika od {d}). Dnevni hod = maksimum − minimum dneva; neizkoriščeno = ostanek do 100 %."
+  "fit.note": "Prazna/polna po dnevnem minimumu oz. maksimumu stanja napolnjenosti (statistika od {d}). Dnevni hod = maksimum − minimum dneva; neizkoriščeno = ostanek do 100 %.",
+  "card.name": "Bilanca baterije",
+  "card.desc": "Kaj prinaša baterija (€), njen življenjepis in ali ustreza sistemu – iz energijske statistike"
  },
  "hr": {
   "title": "Bilanca baterije",
@@ -1131,7 +1149,9 @@
   "col.hub": "prosj. dnevni hod",
   "col.unused": "neiskorišteno",
   "fit.tab_h": "Po mjesecima",
-  "fit.note": "Prazna/puna prema dnevnom minimumu odnosno maksimumu stanja napunjenosti (statistika od {d}). Dnevni hod = maksimum − minimum dana; neiskorišteno = ostatak do 100 %."
+  "fit.note": "Prazna/puna prema dnevnom minimumu odnosno maksimumu stanja napunjenosti (statistika od {d}). Dnevni hod = maksimum − minimum dana; neiskorišteno = ostatak do 100 %.",
+  "card.name": "Bilanca baterije",
+  "card.desc": "Što baterija donosi (€), njezin životopis i odgovara li sustavu – iz statistike energije"
  },
  "sk": {
   "title": "Bilancia batérie",
@@ -1247,7 +1267,9 @@
   "col.hub": "priem. denný zdvih",
   "col.unused": "nevyužité",
   "fit.tab_h": "Po mesiacoch",
-  "fit.note": "Prázdna/plná podľa denného minima či maxima stavu nabitia (štatistiky od {d}). Denný zdvih = maximum − minimum dňa; nevyužité = zvyšok do 100 %."
+  "fit.note": "Prázdna/plná podľa denného minima či maxima stavu nabitia (štatistiky od {d}). Denný zdvih = maximum − minimum dňa; nevyužité = zvyšok do 100 %.",
+  "card.name": "Bilancia batérie",
+  "card.desc": "Čo batéria prináša (€), jej životopis a či sa hodí k elektrárni – zo štatistiky energie"
  },
  "nl": {
   "title": "Batterijbalans",
@@ -1359,6 +1381,8 @@
   "col.hub": "gem. dagslag",
   "col.unused": "ongebruikt",
   "fit.tab_h": "Per maand",
-  "fit.note": "Leeg/vol uit het dagminimum of -maximum van de laadtoestand (statistieken vanaf {d}). Dagslag = maximum − minimum van een dag; ongebruikt = de rest tot 100 %."
+  "fit.note": "Leeg/vol uit het dagminimum of -maximum van de laadtoestand (statistieken vanaf {d}). Dagslag = maximum − minimum van een dag; ongebruikt = de rest tot 100 %.",
+  "card.name": "Batterijbalans",
+  "card.desc": "Wat de batterij oplevert (€), haar levensloop en of ze bij de installatie past – uit de energiestatistieken"
  }
 }

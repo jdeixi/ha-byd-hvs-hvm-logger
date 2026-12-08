@@ -54,7 +54,9 @@
   "money.note_src_cost": "Bezugspreis je Stunde aus den Kosten, die Home Assistant je Netz-Zähler aufzeichnet: Kosten ÷ kWh, also der damals gültige Preis.",
   "money.note_src_mean": "Wo Kosten fehlen, gilt der Stundenmittelwert des Preis-Sensors.",
   "money.note_src_now": "Wo Kosten fehlen, gilt der Preis, der heute beim jeweiligen Netz-Zähler eingetragen ist.",
-  "money.note_net": "Summe im Zeitraum und Tag: abzüglich der Netzladung des Akkus (zum Preis ihrer Stunde), wie in der Statistik; ein Tag zählt nie unter 0. Die Felder zeigen jede Stunde für sich."
+  "money.note_net": "Summe im Zeitraum und Tag: abzüglich der Netzladung des Akkus (zum Preis ihrer Stunde), wie in der Statistik; ein Tag zählt nie unter 0. Die Felder zeigen jede Stunde für sich.",
+  "card.name": "MPPT-Heatmap",
+  "card.desc": "Stündlicher Ertrag je String als Heatmap"
  },
  "en": {
   "view.year": "Year",
@@ -114,7 +116,9 @@
   "money.note_src_cost": "Import price of each hour from the costs Home Assistant records for each grid meter: cost ÷ kWh, i.e. the price valid at that time.",
   "money.note_src_mean": "Where costs are missing, the hourly mean of the price sensor is used.",
   "money.note_src_now": "Where costs are missing, the price currently set for that grid meter is used.",
-  "money.note_net": "Period total and day: minus battery grid charging (at the price of its hour), as in the statistics; a day never counts below 0. The cells show each hour on its own."
+  "money.note_net": "Period total and day: minus battery grid charging (at the price of its hour), as in the statistics; a day never counts below 0. The cells show each hour on its own.",
+  "card.name": "MPPT heatmap",
+  "card.desc": "Hourly yield per string as a heatmap"
  },
  "it": {
   "view.year": "Anno",
@@ -174,7 +178,9 @@
   "money.note_src_cost": "Prezzo di prelievo di ogni ora dai costi che Home Assistant registra per ogni contatore di rete: costo ÷ kWh, cioè il prezzo valido allora.",
   "money.note_src_mean": "Dove mancano i costi, vale la media oraria del sensore di prezzo.",
   "money.note_src_now": "Dove mancano i costi, vale il prezzo impostato oggi per quel contatore di rete.",
-  "money.note_net": "Totale del periodo e del giorno: meno la carica della batteria da rete (al prezzo della sua ora), come nella statistica; un giorno non conta mai sotto 0. Le celle mostrano ogni ora per sé."
+  "money.note_net": "Totale del periodo e del giorno: meno la carica della batteria da rete (al prezzo della sua ora), come nella statistica; un giorno non conta mai sotto 0. Le celle mostrano ogni ora per sé.",
+  "card.name": "Mappa di calore MPPT",
+  "card.desc": "Resa oraria per stringa come mappa di calore"
  },
  "fr": {
   "view.year": "Année",
@@ -234,7 +240,9 @@
   "money.note_src_cost": "Prix de soutirage de chaque heure d'après les coûts que Home Assistant enregistre pour chaque compteur réseau : coût ÷ kWh, donc le prix en vigueur à ce moment-là.",
   "money.note_src_mean": "Là où les coûts manquent, la moyenne horaire du capteur de prix est utilisée.",
   "money.note_src_now": "Là où les coûts manquent, le prix actuellement saisi pour ce compteur réseau est utilisé.",
-  "money.note_net": "Total de la période et du jour : moins la charge de la batterie depuis le réseau (au prix de son heure), comme dans la statistique ; un jour ne compte jamais sous 0. Les cases montrent chaque heure séparément."
+  "money.note_net": "Total de la période et du jour : moins la charge de la batterie depuis le réseau (au prix de son heure), comme dans la statistique ; un jour ne compte jamais sous 0. Les cases montrent chaque heure séparément.",
+  "card.name": "Carte de chaleur MPPT",
+  "card.desc": "Rendement horaire par chaîne sous forme de carte de chaleur"
  },
  "es": {
   "view.year": "Año",
@@ -294,7 +302,9 @@
   "money.note_src_cost": "Precio de consumo de cada hora a partir de los costes que Home Assistant registra para cada contador de red: coste ÷ kWh, es decir, el precio vigente entonces.",
   "money.note_src_mean": "Donde faltan costes, se usa la media horaria del sensor de precio.",
   "money.note_src_now": "Donde faltan costes, se usa el precio configurado hoy para ese contador de red.",
-  "money.note_net": "Total del periodo y del día: menos la carga de la batería desde la red (al precio de su hora), como en la estadística; un día nunca cuenta por debajo de 0. Las celdas muestran cada hora por separado."
+  "money.note_net": "Total del periodo y del día: menos la carga de la batería desde la red (al precio de su hora), como en la estadística; un día nunca cuenta por debajo de 0. Las celdas muestran cada hora por separado.",
+  "card.name": "Mapa de calor MPPT",
+  "card.desc": "Rendimiento por hora de cada string como mapa de calor"
  },
  "pt": {
   "view.year": "Ano",
@@ -354,7 +364,9 @@
   "money.note_src_cost": "Preço de consumo de cada hora a partir dos custos que o Home Assistant regista para cada contador de rede: custo ÷ kWh, ou seja, o preço em vigor na altura.",
   "money.note_src_mean": "Onde faltam custos, usa-se a média horária do sensor de preço.",
   "money.note_src_now": "Onde faltam custos, usa-se o preço definido hoje para esse contador de rede.",
-  "money.note_net": "Total do período e do dia: menos a carga da bateria a partir da rede (ao preço da sua hora), como na estatística; um dia nunca conta abaixo de 0. As células mostram cada hora por si."
+  "money.note_net": "Total do período e do dia: menos a carga da bateria a partir da rede (ao preço da sua hora), como na estatística; um dia nunca conta abaixo de 0. As células mostram cada hora por si.",
+  "card.name": "Mapa de calor MPPT",
+  "card.desc": "Rendimento horário por string como mapa de calor"
  },
  "cs": {
   "view.year": "Rok",
@@ -418,7 +430,9 @@
   "money.note_src_cost": "Cena odběru v každé hodině z nákladů, které Home Assistant zaznamenává pro každý síťový měřič: náklady ÷ kWh, tedy tehdy platná cena.",
   "money.note_src_mean": "Kde náklady chybí, platí hodinový průměr cenového senzoru.",
   "money.note_src_now": "Kde náklady chybí, platí cena, která je dnes zadaná u daného síťového měřiče.",
-  "money.note_net": "Součet za období a den: minus nabíjení baterie ze sítě (za cenu dané hodiny), jako ve statistice; den se nikdy nepočítá pod 0. Políčka ukazují každou hodinu zvlášť."
+  "money.note_net": "Součet za období a den: minus nabíjení baterie ze sítě (za cenu dané hodiny), jako ve statistice; den se nikdy nepočítá pod 0. Políčka ukazují každou hodinu zvlášť.",
+  "card.name": "Teplotní mapa MPPT",
+  "card.desc": "Hodinový výnos každého stringu jako teplotní mapa"
  },
  "pl": {
   "view.year": "Rok",
@@ -482,7 +496,9 @@
   "money.note_src_cost": "Cena poboru w każdej godzinie z kosztów, które Home Assistant zapisuje dla każdego licznika sieci: koszt ÷ kWh, czyli cena obowiązująca wtedy.",
   "money.note_src_mean": "Gdzie brakuje kosztów, obowiązuje średnia godzinowa czujnika ceny.",
   "money.note_src_now": "Gdzie brakuje kosztów, obowiązuje cena wpisana dziś dla danego licznika sieci.",
-  "money.note_net": "Suma okresu i dnia: minus ładowanie baterii z sieci (po cenie danej godziny), jak w statystyce; dzień nigdy nie liczy się poniżej 0. Pola pokazują każdą godzinę osobno."
+  "money.note_net": "Suma okresu i dnia: minus ładowanie baterii z sieci (po cenie danej godziny), jak w statystyce; dzień nigdy nie liczy się poniżej 0. Pola pokazują każdą godzinę osobno.",
+  "card.name": "Mapa ciepła MPPT",
+  "card.desc": "Godzinowy uzysk każdego stringu jako mapa ciepła"
  },
  "sl": {
   "view.year": "Leto",
@@ -546,7 +562,9 @@
   "money.note_src_cost": "Cena odjema v vsaki uri iz stroškov, ki jih Home Assistant beleži za vsak omrežni števec: stroški ÷ kWh, torej takrat veljavna cena.",
   "money.note_src_mean": "Kjer stroški manjkajo, velja urno povprečje senzorja cene.",
   "money.note_src_now": "Kjer stroški manjkajo, velja cena, ki je danes vpisana pri tem omrežnem števcu.",
-  "money.note_net": "Vsota obdobja in dneva: brez polnjenja baterije iz omrežja (po ceni njegove ure), kot v statistiki; dan se nikoli ne šteje pod 0. Polja kažejo vsako uro posebej."
+  "money.note_net": "Vsota obdobja in dneva: brez polnjenja baterije iz omrežja (po ceni njegove ure), kot v statistiki; dan se nikoli ne šteje pod 0. Polja kažejo vsako uro posebej.",
+  "card.name": "Toplotni zemljevid MPPT",
+  "card.desc": "Urni izkoristek posameznega niza kot toplotni zemljevid"
  },
  "hr": {
   "view.year": "Godina",
@@ -608,7 +626,9 @@
   "money.note_src_cost": "Cijena preuzimanja u svakom satu iz troškova koje Home Assistant bilježi za svako mrežno brojilo: trošak ÷ kWh, dakle tada važeća cijena.",
   "money.note_src_mean": "Gdje troškovi nedostaju, vrijedi satni prosjek senzora cijene.",
   "money.note_src_now": "Gdje troškovi nedostaju, vrijedi cijena koja je danas upisana za to mrežno brojilo.",
-  "money.note_net": "Zbroj razdoblja i dana: umanjen za punjenje baterije iz mreže (po cijeni njegova sata), kao u statistici; dan se nikad ne računa ispod 0. Polja prikazuju svaki sat zasebno."
+  "money.note_net": "Zbroj razdoblja i dana: umanjen za punjenje baterije iz mreže (po cijeni njegova sata), kao u statistici; dan se nikad ne računa ispod 0. Polja prikazuju svaki sat zasebno.",
+  "card.name": "Toplinska karta MPPT",
+  "card.desc": "Satni prinos po stringu kao toplinska karta"
  },
  "sk": {
   "view.year": "Rok",
@@ -672,7 +692,9 @@
   "money.note_src_cost": "Cena odberu v každej hodine z nákladov, ktoré Home Assistant zaznamenáva pre každý sieťový merač: náklady ÷ kWh, teda vtedy platná cena.",
   "money.note_src_mean": "Kde náklady chýbajú, platí hodinový priemer cenového senzora.",
   "money.note_src_now": "Kde náklady chýbajú, platí cena, ktorá je dnes zadaná pri danom sieťovom merači.",
-  "money.note_net": "Súčet za obdobie a deň: mínus nabíjanie batérie zo siete (za cenu danej hodiny), ako v štatistike; deň sa nikdy nepočíta pod 0. Políčka ukazujú každú hodinu zvlášť."
+  "money.note_net": "Súčet za obdobie a deň: mínus nabíjanie batérie zo siete (za cenu danej hodiny), ako v štatistike; deň sa nikdy nepočíta pod 0. Políčka ukazujú každú hodinu zvlášť.",
+  "card.name": "Teplotná mapa MPPT",
+  "card.desc": "Hodinový výnos každého stringu ako teplotná mapa"
  },
  "nl": {
   "view.year": "Jaar",
@@ -732,6 +754,8 @@
   "money.note_src_cost": "Afnameprijs van elk uur uit de kosten die Home Assistant per netmeter vastlegt: kosten ÷ kWh, dus de prijs die toen gold.",
   "money.note_src_mean": "Waar kosten ontbreken, geldt het uurgemiddelde van de prijssensor.",
   "money.note_src_now": "Waar kosten ontbreken, geldt de prijs die vandaag bij die netmeter is ingevuld.",
-  "money.note_net": "Totaal van de periode en de dag: min het laden van de batterij uit het net (tegen de prijs van dat uur), zoals in de statistiek; een dag telt nooit onder 0. De vakjes tonen elk uur apart."
+  "money.note_net": "Totaal van de periode en de dag: min het laden van de batterij uit het net (tegen de prijs van dat uur), zoals in de statistiek; een dag telt nooit onder 0. De vakjes tonen elk uur apart.",
+  "card.name": "MPPT-heatmap",
+  "card.desc": "Opbrengst per uur per string als heatmap"
  }
 }

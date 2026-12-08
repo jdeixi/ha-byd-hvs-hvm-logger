@@ -190,7 +190,7 @@
   "bms.btn": "BMS-Log",
   "bms.title": "BMS-Ereignislog",
   "bms.loading": "lädt …",
-  "bms.missing": "Keine Ereignisliste gefunden ({url}). Sie entsteht mit dem Paketteil „bmslog“ (Option --json-out, siehe README).",
+  "bms.missing": "Noch keine Ereignisliste ({url}). Sie entsteht, sobald die Begleit-Integration das BMS-Log zum ersten Mal gelesen hat.",
   "bms.count": "{n} Ereignisse · Stand {t}",
   "bms.cal_last": "Letzte SOC-Feinkalibrierung: {t} ({soc}) · {n} in 30 Tagen",
   "bms.fault_last": "Letzter Fehler: {t}",
@@ -487,7 +487,9 @@
   "pop.bilanz": "Bilanz",
   "pop.bilanz_t": "Akku-Bilanz",
   "pop.steuerung": "Steuerung",
-  "pop.steuerung_t": "Akku-Steuerung"
+  "pop.steuerung_t": "Akku-Steuerung",
+  "card.name": "Akku-Zellen (BYD HVS/HVM)",
+  "card.desc": "Alle Zellen eines BYD-Akkus (1–3 Türme) je Modul mit Abweichung, Ausgleich und 24-h-Verlauf"
  },
  "en": {
   "title": "Battery cells",
@@ -680,7 +682,7 @@
   "bms.btn": "BMS log",
   "bms.title": "BMS event log",
   "bms.loading": "loading …",
-  "bms.missing": "No event list found ({url}). It is created by the package part “bmslog” (option --json-out, see README).",
+  "bms.missing": "No event list yet ({url}). It is created once the companion integration has read the BMS log for the first time.",
   "bms.count": "{n} events · as of {t}",
   "bms.cal_last": "Last SOC fine calibration: {t} ({soc}) · {n} in 30 days",
   "bms.fault_last": "Last fault: {t}",
@@ -977,7 +979,9 @@
   "pop.bilanz": "Balance",
   "pop.bilanz_t": "Battery balance",
   "pop.steuerung": "Control",
-  "pop.steuerung_t": "Battery control"
+  "pop.steuerung_t": "Battery control",
+  "card.name": "Battery cells (BYD HVS/HVM)",
+  "card.desc": "All cells of a BYD battery (1–3 towers) per module with deviation, balancing and 24-h history"
  },
  "it": {
   "title": "Celle batteria",
@@ -1170,7 +1174,7 @@
   "bms.btn": "Log BMS",
   "bms.title": "Registro eventi BMS",
   "bms.loading": "caricamento …",
-  "bms.missing": "Nessun elenco eventi trovato ({url}). Viene creato dalla parte «bmslog» del pacchetto (opzione --json-out, vedi README).",
+  "bms.missing": "Ancora nessun elenco eventi ({url}). Viene creato non appena l'integrazione complementare ha letto il log BMS per la prima volta.",
   "bms.count": "{n} eventi · aggiornato {t}",
   "bms.cal_last": "Ultima calibrazione fine del SOC: {t} ({soc}) · {n} in 30 giorni",
   "bms.fault_last": "Ultimo errore: {t}",
@@ -1467,7 +1471,9 @@
   "pop.bilanz": "Bilancio",
   "pop.bilanz_t": "Bilancio batteria",
   "pop.steuerung": "Controllo",
-  "pop.steuerung_t": "Controllo batteria"
+  "pop.steuerung_t": "Controllo batteria",
+  "card.name": "Celle batteria (BYD HVS/HVM)",
+  "card.desc": "Tutte le celle di una batteria BYD (1–3 torri) per modulo, con scostamento, bilanciamento e andamento 24 h"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -1660,7 +1666,7 @@
   "bms.btn": "Journal BMS",
   "bms.title": "Journal d'événements BMS",
   "bms.loading": "chargement …",
-  "bms.missing": "Aucune liste d'événements trouvée ({url}). Elle est créée par la partie « bmslog » du paquet (option --json-out, voir README).",
+  "bms.missing": "Pas encore de liste d'événements ({url}). Elle est créée dès que l'intégration complémentaire a lu le journal BMS pour la première fois.",
   "bms.count": "{n} événements · état {t}",
   "bms.cal_last": "Dernier étalonnage fin du SOC : {t} ({soc}) · {n} en 30 jours",
   "bms.fault_last": "Dernier défaut : {t}",
@@ -1957,7 +1963,9 @@
   "pop.bilanz": "Bilan",
   "pop.bilanz_t": "Bilan batterie",
   "pop.steuerung": "Pilotage",
-  "pop.steuerung_t": "Pilotage batterie"
+  "pop.steuerung_t": "Pilotage batterie",
+  "card.name": "Cellules de batterie (BYD HVS/HVM)",
+  "card.desc": "Toutes les cellules d'une batterie BYD (1 à 3 tours) par module, avec écart, équilibrage et historique sur 24 h"
  },
  "es": {
   "title": "Celdas de batería",
@@ -2150,7 +2158,7 @@
   "bms.btn": "Registro BMS",
   "bms.title": "Registro de eventos del BMS",
   "bms.loading": "cargando …",
-  "bms.missing": "No se encontró la lista de eventos ({url}). La crea la parte «bmslog» del paquete (opción --json-out, ver README).",
+  "bms.missing": "Todavía no hay lista de eventos ({url}). Se crea en cuanto la integración complementaria haya leído el registro BMS por primera vez.",
   "bms.count": "{n} eventos · estado {t}",
   "bms.cal_last": "Última calibración fina del SOC: {t} ({soc}) · {n} en 30 días",
   "bms.fault_last": "Último fallo: {t}",
@@ -2447,7 +2455,9 @@
   "pop.bilanz": "Balance",
   "pop.bilanz_t": "Balance de la batería",
   "pop.steuerung": "Control",
-  "pop.steuerung_t": "Control de batería"
+  "pop.steuerung_t": "Control de batería",
+  "card.name": "Celdas de batería (BYD HVS/HVM)",
+  "card.desc": "Todas las celdas de una batería BYD (1–3 torres) por módulo, con desviación, equilibrado e historial de 24 h"
  },
  "pt": {
   "title": "Células da bateria",
@@ -2640,7 +2650,7 @@
   "bms.btn": "Registo BMS",
   "bms.title": "Registo de eventos do BMS",
   "bms.loading": "a carregar …",
-  "bms.missing": "Nenhuma lista de eventos encontrada ({url}). É criada pela parte «bmslog» do pacote (opção --json-out, ver README).",
+  "bms.missing": "Ainda não há lista de eventos ({url}). É criada assim que a integração complementar tiver lido o registo BMS pela primeira vez.",
   "bms.count": "{n} eventos · estado {t}",
   "bms.cal_last": "Última calibração fina do SOC: {t} ({soc}) · {n} em 30 dias",
   "bms.fault_last": "Última falha: {t}",
@@ -2937,7 +2947,9 @@
   "pop.bilanz": "Balanço",
   "pop.bilanz_t": "Balanço da bateria",
   "pop.steuerung": "Gestão",
-  "pop.steuerung_t": "Gestão da bateria"
+  "pop.steuerung_t": "Gestão da bateria",
+  "card.name": "Células da bateria (BYD HVS/HVM)",
+  "card.desc": "Todas as células de uma bateria BYD (1–3 torres) por módulo, com desvio, equilíbrio e histórico de 24 h"
  },
  "cs": {
   "title": "Články baterie",
@@ -3140,7 +3152,7 @@
   "bms.btn": "Log BMS",
   "bms.title": "Deník událostí BMS",
   "bms.loading": "načítá se …",
-  "bms.missing": "Seznam událostí nenalezen ({url}). Vytváří ho část balíčku „bmslog“ (volba --json-out, viz README).",
+  "bms.missing": "Seznam událostí zatím není ({url}). Vznikne, jakmile doplňková integrace poprvé přečte BMS log.",
   "bms.count": "{n} událostí · stav {t}",
   "bms.cal_last": "Poslední jemná kalibrace SOC: {t} ({soc}) · {n} za 30 dní",
   "bms.fault_last": "Poslední chyba: {t}",
@@ -3449,7 +3461,9 @@
   "pop.bilanz": "Bilance",
   "pop.bilanz_t": "Bilance baterie",
   "pop.steuerung": "Řízení",
-  "pop.steuerung_t": "Řízení baterie"
+  "pop.steuerung_t": "Řízení baterie",
+  "card.name": "Články baterie (BYD HVS/HVM)",
+  "card.desc": "Všechny články baterie BYD (1–3 věže) po modulech s odchylkou, vyrovnáváním a průběhem za 24 h"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -3652,7 +3666,7 @@
   "bms.btn": "Log BMS",
   "bms.title": "Dziennik zdarzeń BMS",
   "bms.loading": "ładowanie …",
-  "bms.missing": "Nie znaleziono listy zdarzeń ({url}). Tworzy ją część pakietu „bmslog” (opcja --json-out, zob. README).",
+  "bms.missing": "Nie ma jeszcze listy zdarzeń ({url}). Powstanie, gdy integracja towarzysząca po raz pierwszy odczyta dziennik BMS.",
   "bms.count": "{n} zdarzeń · stan {t}",
   "bms.cal_last": "Ostatnia dokładna kalibracja SOC: {t} ({soc}) · {n} w 30 dni",
   "bms.fault_last": "Ostatni błąd: {t}",
@@ -3961,7 +3975,9 @@
   "pop.bilanz": "Bilans",
   "pop.bilanz_t": "Bilans baterii",
   "pop.steuerung": "Sterowanie",
-  "pop.steuerung_t": "Sterowanie baterią"
+  "pop.steuerung_t": "Sterowanie baterią",
+  "card.name": "Ogniwa baterii (BYD HVS/HVM)",
+  "card.desc": "Wszystkie ogniwa baterii BYD (1–3 wieże) według modułów, z odchyleniem, wyrównywaniem i przebiegiem 24 h"
  },
  "sl": {
   "title": "Celice baterije",
@@ -4164,7 +4180,7 @@
   "bms.btn": "Dnevnik BMS",
   "bms.title": "Dnevnik dogodkov BMS",
   "bms.loading": "nalaganje …",
-  "bms.missing": "Seznama dogodkov ni mogoče najti ({url}). Ustvari ga del paketa „bmslog“ (možnost --json-out, glej README).",
+  "bms.missing": "Seznama dogodkov še ni ({url}). Nastane, ko spremljevalna integracija prvič prebere dnevnik BMS.",
   "bms.count": "{n} dogodkov · stanje {t}",
   "bms.cal_last": "Zadnja fina kalibracija SOC: {t} ({soc}) · {n} v 30 dneh",
   "bms.fault_last": "Zadnja napaka: {t}",
@@ -4473,7 +4489,9 @@
   "pop.bilanz": "Bilanca",
   "pop.bilanz_t": "Bilanca baterije",
   "pop.steuerung": "Upravljanje",
-  "pop.steuerung_t": "Upravljanje baterije"
+  "pop.steuerung_t": "Upravljanje baterije",
+  "card.name": "Celice baterije (BYD HVS/HVM)",
+  "card.desc": "Vse celice baterije BYD (1–3 stolpi) po modulih z odstopanjem, uravnoteženjem in potekom 24 ur"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -4671,7 +4689,7 @@
   "bms.btn": "BMS zapis",
   "bms.title": "Zapis događaja BMS-a",
   "bms.loading": "učitavanje …",
-  "bms.missing": "Popis događaja nije pronađen ({url}). Stvara ga dio paketa „bmslog” (opcija --json-out, vidi README).",
+  "bms.missing": "Popisa događaja još nema ({url}). Nastaje čim prateća integracija prvi put pročita BMS zapisnik.",
   "bms.count": "{n} događaja · stanje {t}",
   "bms.cal_last": "Zadnja fina kalibracija SOC-a: {t} ({soc}) · {n} u 30 dana",
   "bms.fault_last": "Zadnja greška: {t}",
@@ -4974,7 +4992,9 @@
   "pop.bilanz": "Bilanca",
   "pop.bilanz_t": "Bilanca baterije",
   "pop.steuerung": "Upravljanje",
-  "pop.steuerung_t": "Upravljanje baterijom"
+  "pop.steuerung_t": "Upravljanje baterijom",
+  "card.name": "Ćelije baterije (BYD HVS/HVM)",
+  "card.desc": "Sve ćelije BYD baterije (1–3 tornja) po modulima, s odstupanjem, balansiranjem i tijekom 24 h"
  },
  "sk": {
   "title": "Články batérie",
@@ -5177,7 +5197,7 @@
   "bms.btn": "Log BMS",
   "bms.title": "Denník udalostí BMS",
   "bms.loading": "načítava sa …",
-  "bms.missing": "Zoznam udalostí sa nenašiel ({url}). Vytvára ho časť balíka „bmslog“ (voľba --json-out, pozri README).",
+  "bms.missing": "Zoznam udalostí zatiaľ nie je ({url}). Vznikne, keď doplnková integrácia prvýkrát prečíta BMS log.",
   "bms.count": "{n} udalostí · stav {t}",
   "bms.cal_last": "Posledná jemná kalibrácia SOC: {t} ({soc}) · {n} za 30 dní",
   "bms.fault_last": "Posledná chyba: {t}",
@@ -5486,7 +5506,9 @@
   "pop.bilanz": "Bilancia",
   "pop.bilanz_t": "Bilancia batérie",
   "pop.steuerung": "Riadenie",
-  "pop.steuerung_t": "Riadenie batérie"
+  "pop.steuerung_t": "Riadenie batérie",
+  "card.name": "Články batérie (BYD HVS/HVM)",
+  "card.desc": "Všetky články batérie BYD (1–3 veže) po moduloch s odchýlkou, vyrovnávaním a priebehom za 24 h"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -5679,7 +5701,7 @@
   "bms.btn": "BMS-log",
   "bms.title": "BMS-gebeurtenislog",
   "bms.loading": "laden …",
-  "bms.missing": "Geen gebeurtenislijst gevonden ({url}). Die wordt gemaakt door het pakketdeel “bmslog” (optie --json-out, zie README).",
+  "bms.missing": "Nog geen gebeurtenislijst ({url}). Die ontstaat zodra de begeleidende integratie het BMS-logboek voor het eerst heeft gelezen.",
   "bms.count": "{n} gebeurtenissen · stand {t}",
   "bms.cal_last": "Laatste fijne SOC-kalibratie: {t} ({soc}) · {n} in 30 dagen",
   "bms.fault_last": "Laatste fout: {t}",
@@ -5976,6 +5998,8 @@
   "pop.bilanz": "Balans",
   "pop.bilanz_t": "Batterijbalans",
   "pop.steuerung": "Besturing",
-  "pop.steuerung_t": "Batterijbesturing"
+  "pop.steuerung_t": "Batterijbesturing",
+  "card.name": "Batterijcellen (BYD HVS/HVM)",
+  "card.desc": "Alle cellen van een BYD-batterij (1–3 torens) per module, met afwijking, balancering en verloop over 24 uur"
  }
 }

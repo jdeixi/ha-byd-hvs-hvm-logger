@@ -48,7 +48,9 @@ den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten 
 
 **Über „Karte hinzufügen“** (ab 1.29.0): Gibt es die Helfer der Akku-Steuerung schon (`input_select.akku_modus`),
 trägt „Reiter Neo“ `control:` und den Reiter „Steuerung“ gleich mit ein, „Akku Neo“ `control:`. Ohne Helfer bleibt es
-bei der einen Zeile. Ab 1.30.0 kommt auch der **Trend** gleich mit, wenn es den Kennzahl-Sensor
+bei der einen Zeile; ab 1.36.0 kommt der Reiter „Steuerung“ trotzdem dazu, wenn es den Speicher-Steuermodus des
+Wechselrichters gibt, und nennt die fehlenden Helfer (Admins legen sie dort an). Name und Beschreibung in der
+Kartenauswahl stehen ab 1.36.0 in der Sprache des Dashboards (auf Englisch etwa „Tabs Neo“ und „Battery Neo“). Ab 1.30.0 kommt auch der **Trend** gleich mit, wenn es den Kennzahl-Sensor
 `sensor.akku_schwachste_zelle_abweichung` gibt. Fehlt die Begleit-Integration, zeigt die Akku-Info Admins unten einen
 gelben Hinweis mit Link auf die Anleitung. Ebenso, wenn es die Helfer der Akku-Steuerung gibt, die Akku-Karte aber kein
 `control:` hat; mit `control: false` sagt man der Karte, dass die Steuerung hier nicht gewünscht ist, dann bleibt der

@@ -35,7 +35,7 @@ Assistant im Dunkelmodus.</sub>
 - **Kennzahlen:** Ladestand, Leistung, Spannung, Spreizung, tiefste/höchste Zelle, Temperatur, Gesundheit,
   Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul. **Rein/raus** zeigt groß den Tag: heute, mit
   der Tag-Leiste den gewählten Tag (aus der Statistik von Home Assistant). Klein darunter steht „gesamt“: die Summe aus
-  den Akku-Zählern der Energie-Einstellungen über die ganze Statistik (seit wann, steht im Tooltip); daraus kommt auch
+  den Akku-Zählern der Energie-Einstellungen über die ganze Statistik (seit wann, steht in der Erklärung); daraus kommt auch
   der Wirkungsgrad. Die BMU misst bei kleiner Last zu wenig Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit
   `totals: bmu`). Ohne Akku in den Energie-Einstellungen kommt alles aus den Zählern der BMU – „gesamt“ ist dann die
   Summe über die ganze Laufzeit des Akkus („12.345“ sind 12 345 kWh). Gibt es zu den Zählern keine Statistik, steht nur
@@ -292,7 +292,7 @@ Sie übernimmt Tageslogs des „BYD-Logger mit Ladeleistungsbegrenzung“ und Ex
    Home Assistant selbst aufgezeichnet hat, bleiben unverändert.
 6. **Rückgängig machen:** unter „Frühere Importe“ auf der Karte.
 
-Zum Übernehmen braucht es ein Administrator-Konto, einen Browser am PC (nicht die App) und Home Assistant 2026.11 oder neuer. Wer beide Quellen hat, übernimmt
+Zum Übernehmen braucht es ein Administrator-Konto, einen Browser am PC (nicht die App; am Handy und in der App sagt die Karte das ab 1.36.0 oben) und Home Assistant 2026.11 oder neuer. Wer beide Quellen hat, übernimmt
 zuerst den BYD-Logger. Für das Tagesarchiv braucht es die Begleit-Integration ab 0.6.0. Kosten in Euro werden nicht
 nachgetragen.
 
@@ -429,7 +429,7 @@ Ein Modul antippen öffnet die Detailansicht:
 ![Detailansicht](bilder/de/02-detailansicht.png)
 
 - oben die Kennzahlen des Moduls, darunter große Zellbalken mit Spannungsachse. „SOC geschätzt“ hat nur in Ruhe einen
-  Wert; sonst steht dort gekürzt der Grund (ganzer Text beim Überfahren).
+  Wert; sonst steht dort gekürzt der Grund (ganzer Text beim Überfahren oder Antippen).
 - **Verlauf 24 h:** Band aller Zellen (grau), beobachtete bzw. schwächste Zelle (rot), Median, Ladestand (Fläche)
 - **Tag-Leiste** über dem Verlauf (ab Akku-Zellen 0.24.0): „Letzte 24 h“ (live), Heute, Gestern, die Tage davor und 📅
   (Kalender aller Tage im Archiv) – wie bei „Tag abspielen“, nur direkt im Fenster. Ein Tag zeigt Verlauf, Balken und
@@ -723,6 +723,9 @@ auf dem Reiter „Akku“.
 - **Es richtet sich bei jedem Öffnen selbst ein.** Den Trend zeigt es, sobald es den Kennzahl-Sensor gibt (Schritt 5);
   die Akku-Steuerung und den Reiter „Steuerung“, sobald es die Helfer der Akku-Steuerung gibt (Schritt 9). Anders als
   bei „Karte hinzufügen“ muss man später nichts nachtragen.
+- **Ohne Helfer (ab 1.36.0):** Gibt es schon den Speicher-Steuermodus des Wechselrichters (Fronius Modbus, Schritt 9),
+  aber noch nicht die Helfer, steht der Reiter „Steuerung“ trotzdem da. Er nennt die fehlenden Helfer; Admins tippen
+  auf **Ansehen** und legen sie mit **Anlegen** gleich dort an. Andere Benutzer sehen nur den Hinweis.
 - **Es schreibt nichts** und ändert kein anderes Dashboard. Weg damit: Einstellungen → Dashboards → löschen.
 - **Anpassen:** im Dashboard ✏ – es öffnet sich „Dashboard bearbeiten“ mit der einen Zeile `type: custom:byd-akku`.
   Darunter darf `card:` stehen, mit allem, was `reiter-neo-card` versteht
@@ -749,6 +752,14 @@ auf dem Reiter „Akku“.
 
   Unter `control:` genügt, was bei dir abweicht – der Rest bleibt, wie gefunden.
 
+  **Ohne Steuerung** (ab 1.36.0): `steuerung: false` lässt den Reiter „Steuerung“ und die Bedienung in der Akku-Karte
+  weg, etwa für ein Dashboard nur zum Anschauen:
+
+  ```yaml
+  type: custom:byd-akku
+  steuerung: false
+  ```
+
   Wer frei umbauen will: im selben Fenster ⋮ → **Kontrolle übernehmen**. Danach ist es ein gewöhnliches Dashboard und
   richtet sich nicht mehr selbst ein.
 - **Ältere Home-Assistant-Versionen:** Den Bereich „Community-Dashboards“ gibt es nicht überall (in 2026.11 ist er da,
@@ -772,7 +783,9 @@ den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten 
 
 **Über „Karte hinzufügen“** (ab 1.29.0): Gibt es die Helfer der Akku-Steuerung schon (`input_select.akku_modus`),
 trägt „Reiter Neo“ `control:` und den Reiter „Steuerung“ gleich mit ein, „Akku Neo“ `control:`. Ohne Helfer bleibt es
-bei der einen Zeile. Ab 1.30.0 kommt auch der **Trend** gleich mit, wenn es den Kennzahl-Sensor aus Schritt 5 gibt
+bei der einen Zeile; ab 1.36.0 kommt der Reiter „Steuerung“ trotzdem dazu, wenn es den Speicher-Steuermodus des
+Wechselrichters gibt, und nennt die fehlenden Helfer (Admins legen sie dort an). Name und Beschreibung in der
+Kartenauswahl stehen ab 1.36.0 in der Sprache des Dashboards (auf Englisch etwa „Tabs Neo“ und „Battery Neo“). Ab 1.30.0 kommt auch der **Trend** gleich mit, wenn es den Kennzahl-Sensor aus Schritt 5 gibt
 (auch bei der Akku-Zellen-Karte). Fehlt die Begleit-Integration, zeigt die Akku-Info Admins unten einen gelben Hinweis
 mit Link auf diese Anleitung. Ebenso, wenn es die Helfer der Akku-Steuerung gibt, die Akku-Karte aber kein `control:`
 hat; mit `control: false` sagt man der Karte, dass die Steuerung hier nicht gewünscht ist, dann bleibt der Hinweis weg.
@@ -793,6 +806,15 @@ Auf schmalen Bildschirmen stehen die Module untereinander; Detailansicht und BMS
 Admins sehen unten **„⏱ Abfrage“**: Mit der Begleit-Integration (Schritt 3) wählt man dort, wie oft byd_hvs abgefragt
 wird (Aus, 10–60 s) – die Einstellungen von byd_hvs bleiben dabei unverändert. Ohne sie führt der Knopf zu den Optionen
 von byd_hvs.
+
+Ab 1.36.0:
+
+- **Erklärungen antippen:** Was am PC beim Überfahren mit der Maus erscheint, zeigt am Handy ein Tippen. Kacheln mit
+  einer Erklärung tragen ein **ⓘ** (etwa „rein / raus“ und „Wirkungsgrad“, im Modul-Fenster „SOC geschätzt“). Die
+  Erklärung erscheint als kleine Blase (im Bild oben) und geht beim nächsten Tippen oder nach 8 Sekunden wieder zu.
+- **Reiterleiste:** Passen nicht alle Reiter auf den Bildschirm, blendet die Leiste am Rand aus, wo noch Reiter kommen.
+  Wischen zeigt sie.
+- **Daten-Import:** Am Handy und in der App sagt die Karte oben, dass der Import an einen PC gehört.
 
 ## Akku-Steuerung (Fronius)
 

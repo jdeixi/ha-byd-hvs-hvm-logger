@@ -144,7 +144,10 @@
   "err.changed": "Die Statistik von {name} hat sich seit der Vorschau geändert. Bitte die Dateien neu einlesen.",
   "err.timeout": "Home Assistant hat die Werte von {name} nach 10 Minuten noch nicht gespeichert. Den Import unten zurücknehmen und später neu starten.",
   "err.undo_sum": "Die Summe von {name} wurde seit dem Import von anderer Stelle geändert. Ich habe sie nicht angefasst. Im Zweifel hilft nur eine Sicherung von Home Assistant.",
-  "err.archive": "Das Tagesarchiv ließ sich nicht schreiben: {why}"
+  "err.archive": "Das Tagesarchiv ließ sich nicht schreiben: {why}",
+  "card.name": "Daten-Import",
+  "card.desc": "Alte Daten aus BYD-Logger und Fronius Solar.web in die Langzeitstatistik übernehmen",
+  "pc": "<b>Bitte am PC öffnen.</b> Der Import braucht einen Browser am PC: Er wählt einen ganzen Ordner und lädt vorher eine Sicherung herunter. Am Handy und in der App geht beides oft nicht."
  },
  "en": {
   "title": "Import old data",
@@ -291,6 +294,9 @@
   "err.changed": "The statistics of {name} have changed since the preview. Please read the files again.",
   "err.timeout": "Home Assistant has not stored the values of {name} after 10 minutes. Undo the import below and start again later.",
   "err.undo_sum": "The total of {name} was changed elsewhere since the import. It was left untouched. If in doubt, restore a Home Assistant backup.",
-  "err.archive": "The daily archive could not be written: {why}"
+  "err.archive": "The daily archive could not be written: {why}",
+  "card.name": "Data import",
+  "card.desc": "Bring old data from the BYD logger and Fronius Solar.web into the long-term statistics",
+  "pc": "<b>Please open this on a PC.</b> The import needs a browser on a PC: it picks a whole folder and downloads a backup first. On a phone and in the app, both often do not work."
  }
 }

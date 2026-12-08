@@ -56,7 +56,9 @@
   },
   "note.unsure": "Schnee, Reif oder Nebel auf den Modulen? Solange die Anlage so weit unter der Erwartung liegt, sind alle Tipps unsicher.",
   "note.sun": "„Sonne“: so viel vom Strombedarf des Geräts deckt der erwartete Überschuss.",
-  "list.and": "{a} und {b}"
+  "list.and": "{a} und {b}",
+  "card.name": "Sonnen-Vorschau",
+  "card.desc": "Solarertrag der nächsten Tage und die beste Zeit für Waschmaschine & Co."
  },
  "en": {
   "title": "Solar outlook",
@@ -118,7 +120,9 @@
   },
   "note.unsure": "Snow, frost or fog on the panels? As long as the system stays this far below expectations, all tips are uncertain.",
   "note.sun": "“Sun”: how much of the appliance's energy demand the expected surplus covers.",
-  "list.and": "{a} and {b}"
+  "list.and": "{a} and {b}",
+  "card.name": "Solar outlook",
+  "card.desc": "Solar yield for the next days and the best time for the washing machine & co."
  },
  "it": {
   "title": "Previsioni solari",
@@ -180,7 +184,9 @@
   },
   "note.unsure": "Neve, brina o nebbia sui pannelli? Finché l'impianto resta così al di sotto delle attese, tutti i suggerimenti sono incerti.",
   "note.sun": "«Sole»: quanta parte del fabbisogno energetico dell'apparecchio copre il surplus previsto.",
-  "list.and": "{a} e {b}"
+  "list.and": "{a} e {b}",
+  "card.name": "Previsioni solari",
+  "card.desc": "Resa solare dei prossimi giorni e il momento migliore per lavatrice & co."
  },
  "fr": {
   "title": "Prévisions solaires",
@@ -242,7 +248,9 @@
   },
   "note.unsure": "Neige, givre ou brouillard sur les panneaux ? Tant que l'installation reste aussi loin des attentes, tous les conseils sont incertains.",
   "note.sun": "« Soleil » : part des besoins en énergie de l'appareil couverte par le surplus attendu.",
-  "list.and": "{a} et {b}"
+  "list.and": "{a} et {b}",
+  "card.name": "Prévisions solaires",
+  "card.desc": "Production solaire des prochains jours et le meilleur moment pour le lave-linge & co."
  },
  "es": {
   "title": "Previsión solar",
@@ -304,7 +312,9 @@
   },
   "note.unsure": "¿Nieve, escarcha o niebla en los paneles? Mientras la instalación siga tan por debajo de lo esperado, todos los consejos son inciertos.",
   "note.sun": "«Sol»: cuánto de la demanda de energía del aparato cubre el excedente previsto.",
-  "list.and": "{a} y {b}"
+  "list.and": "{a} y {b}",
+  "card.name": "Previsión solar",
+  "card.desc": "Rendimiento solar de los próximos días y el mejor momento para la lavadora y compañía"
  },
  "pt": {
   "title": "Previsão solar",
@@ -366,7 +376,9 @@
   },
   "note.unsure": "Neve, geada ou nevoeiro nos painéis? Enquanto a instalação ficar tão abaixo do esperado, todas as sugestões são incertas.",
   "note.sun": "«Sol»: quanto das necessidades de energia do aparelho o excedente previsto cobre.",
-  "list.and": "{a} e {b}"
+  "list.and": "{a} e {b}",
+  "card.name": "Previsão solar",
+  "card.desc": "Produção solar dos próximos dias e a melhor hora para a máquina de lavar & cia."
  },
  "cs": {
   "title": "Solární výhled",
@@ -436,7 +448,9 @@
   },
   "note.unsure": "Sníh, jinovatka nebo mlha na panelech? Dokud je elektrárna tolik pod očekáváním, jsou všechny tipy nejisté.",
   "note.sun": "„Slunce“: kolik z potřeby energie spotřebiče pokryje očekávaný přebytek.",
-  "list.and": "{a} a {b}"
+  "list.and": "{a} a {b}",
+  "card.name": "Solární výhled",
+  "card.desc": "Solární výnos na další dny a nejlepší čas pro pračku a spol."
  },
  "pl": {
   "title": "Prognoza słoneczna",
@@ -506,7 +520,9 @@
   },
   "note.unsure": "Śnieg, szron lub mgła na panelach? Dopóki instalacja pozostaje tak daleko poniżej oczekiwań, wszystkie wskazówki są niepewne.",
   "note.sun": "„% słońca”: tyle zapotrzebowania urządzenia na energię pokrywa oczekiwana nadwyżka.",
-  "list.and": "{a} i {b}"
+  "list.and": "{a} i {b}",
+  "card.name": "Prognoza słoneczna",
+  "card.desc": "Uzysk słoneczny na najbliższe dni i najlepsza pora na pralkę i spółkę"
  },
  "sl": {
   "title": "Sončna napoved",
@@ -576,7 +592,9 @@
   },
   "note.unsure": "Sneg, slana ali megla na modulih? Dokler je elektrarna tako daleč pod pričakovanji, so vsi nasveti negotovi.",
   "note.sun": "„% sonca“: toliko porabe energije naprave pokrije pričakovani presežek.",
-  "list.and": "{a} in {b}"
+  "list.and": "{a} in {b}",
+  "card.name": "Sončna napoved",
+  "card.desc": "Sončni izkoristek za naslednje dni in najboljši čas za pralni stroj in podobno"
  },
  "hr": {
   "title": "Sunčana prognoza",
@@ -642,7 +660,9 @@
   },
   "note.unsure": "Snijeg, inje ili magla na panelima? Dok je elektrana toliko ispod očekivanja, svi su savjeti nesigurni.",
   "note.sun": "„% sunca”: toliko potrebe uređaja za energijom pokriva očekivani višak.",
-  "list.and": "{a} i {b}"
+  "list.and": "{a} i {b}",
+  "card.name": "Sunčana prognoza",
+  "card.desc": "Solarni prinos sljedećih dana i najbolje vrijeme za perilicu i slično"
  },
  "sk": {
   "title": "Solárny výhľad",
@@ -712,7 +732,9 @@
   },
   "note.unsure": "Sneh, inovať alebo hmla na paneloch? Kým je elektráreň tak hlboko pod očakávaním, všetky tipy sú neisté.",
   "note.sun": "„% slnka“: toľko z potreby energie spotrebiča pokryje očakávaný prebytok.",
-  "list.and": "{a} a {b}"
+  "list.and": "{a} a {b}",
+  "card.name": "Solárny výhľad",
+  "card.desc": "Solárny výnos na ďalšie dni a najlepší čas pre práčku a spol."
  },
  "nl": {
   "title": "Zonneverwachting",
@@ -774,6 +796,8 @@
   },
   "note.unsure": "Sneeuw, rijp of mist op de panelen? Zolang de installatie zo ver onder de verwachting blijft, zijn alle tips onzeker.",
   "note.sun": "“Zon”: zoveel van de energiebehoefte van het apparaat dekt het verwachte overschot.",
-  "list.and": "{a} en {b}"
+  "list.and": "{a} en {b}",
+  "card.name": "Zonneverwachting",
+  "card.desc": "Zonne-opbrengst voor de komende dagen en het beste moment voor wasmachine & co."
  }
 }

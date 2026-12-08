@@ -456,7 +456,7 @@ type: custom:daten-import-card
   changes nothing.
 - **Backup and undo:** before writing, the browser downloads a backup. "Undo" on the card takes an import back, even an
   interrupted one.
-- **Requirements:** an administrator account, a browser on a PC (the Home Assistant app cannot save the backup), Home Assistant
+- **Requirements:** an administrator account, a browser on a PC (the Home Assistant app cannot save the backup; on a phone and in the app the card says so from 1.36.0), Home Assistant
   **2026.11** or later (the preview also works before that), and every sensor must have been running for at least one full
   hour. Everything is calculated in the browser; the files do not leave your device.
 - **Order:** if you have both, import the BYD-Logger first (more precise state of charge), then Solar.web.
@@ -770,11 +770,12 @@ Add dashboard → under "Community dashboards"; it sets itself up every time it 
 extra **Control** tab puts all its functions on one page ([guide](docs/guide.md#own-page-control)).
 The one line only shows what is there without further setup: the "BMS log" button and "History" need the companion
 integration (step 2), battery control and the "Control" tab need the Fronius part (step 8) and settings of their own in
-the card. Updates don't change that. From 1.29.0 "Reiter Neo" fills in battery control and its tab itself when added
+the card. Updates don't change that. From 1.29.0 "Tabs Neo" ("Reiter Neo" before 1.36.0) fills in battery control and its tab itself when added
 via "Add card", if the helpers already exist; from 1.30.0 also the trend if the key-figure sensor exists. If the helpers
 exist but the battery card has no `control:`, the battery info says so from 1.30.0 (admins); `control: false` means
-"deliberately without control here". Overview: "What appears when" in the
-[guide](docs/guide.md#everything-in-one-view-new--classic).
+"deliberately without control here". From 1.36.0 the "Control" tab also comes along without the helpers as soon as
+the inverter's storage control mode exists; it lists the missing helpers and admins create them there. Overview: "What
+appears when" in the [guide](docs/guide.md#everything-in-one-view-new--classic).
 
 ## Languages
 

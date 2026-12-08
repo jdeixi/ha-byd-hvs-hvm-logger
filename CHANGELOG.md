@@ -1,5 +1,54 @@
 # Änderungen
 
+## Dashboard „BYD Akku“ ohne Helfer · Meldungen mit Knöpfen · Kartenauswahl in deiner Sprache · Handy: Erklärungen antippen, Reiterleiste (Akku-Steuerung 0.31.0, PV-Auswertung 0.10.0, Akku-Zellen 0.30.0, Reiter 0.3.0, Daten-Import 0.2.0, Dashboard 0.3.0) · Paket 1.36.0
+**Nach dem Update: nichts tun** (Seite neu laden). Mit der Begleit-Integration 0.11.0: **HA neu starten**.
+
+- **Neu – Reiter „Steuerung“ schon vor den Helfern:** Das Dashboard „BYD Akku“ und „Reiter Neo“ über „Karte
+  hinzufügen“ bringen den Reiter „Steuerung“ jetzt auch mit, wenn es die Helfer der Akku-Steuerung noch nicht gibt,
+  aber schon den Speicher-Steuermodus des Wechselrichters (fronius_modbus).
+  - Der Reiter nennt die fehlenden Helfer. Admins tippen auf **Ansehen** und legen sie mit **Anlegen** gleich dort an.
+    Andere Benutzer sehen nur den Hinweis, dass ein Admin sie anlegen kann.
+  - Die Akku-Karte bleibt dabei ohne `control:`, bis es die Helfer gibt.
+  - Ohne fronius_modbus bleibt alles wie bisher.
+  - Neue Option im Dashboard: **`steuerung: false`** lässt den Reiter „Steuerung“ und die Bedienung in der Akku-Karte
+    weg.
+  - `akku: control:` mit nur einem abweichenden Helfer geht jetzt auch ohne die übrigen Helfer: Der Rest kommt vom
+    Reiter „Steuerung“ bzw. von dem, was „Karte hinzufügen“ der Akku-Steuerung eintragen würde.
+- **Meldungen nennen den Knopf statt Dateien:**
+  - „Helfer fehlen“ sagt Admins, dass die Karte sie anlegt, und Nicht-Admins, dass ein Admin das in der Karte kann.
+  - „Kein Speicher-Steuermodus“, „taugt nicht als Speicher-Steuermodus“ und „Automation wurde wieder entfernt“ ohne
+    Registernamen und YAML.
+  - Fehlt `mode_entity` in der Karte, sagt der Fehler in der Sprache des Dashboards, was zu tun ist (Karte über
+    „Karte hinzufügen“ neu einfügen).
+  - BMS-Log ohne Ereignisliste: sagt, wann sie entsteht; Admins bekommen gleich den Knopf **Jetzt lesen**.
+- **Neu – Kartenauswahl in deiner Sprache:** Name und Beschreibung aller Karten in „Karte hinzufügen“ stehen in der
+  Sprache des Dashboards (gespeicherte Sprache, sonst Browser, sonst Englisch). Die deutschen Namen bleiben. Auf
+  Englisch heißen die Neo-Karten jetzt z. B. „Tabs Neo“ und „Battery Neo“ statt „Reiter Neo“ und „Akku Neo“.
+- **Neu – Erklärungen antippen (Akku-Zellen):** Was bisher nur beim Überfahren mit der Maus erschien, zeigt am Handy
+  ein Tippen als kleine Blase: „rein / raus“, „Wirkungsgrad“, im Modul-Fenster „SOC (BMS)“ und „SOC geschätzt“ und
+  der Hinweis „Ausgleich unbekannt“. Auf Geräten ohne Maus tragen diese Stellen ein ⓘ. Gilt auch für „Akku Neo“.
+- **Neu – Verlauf am Rand der Reiterleiste:** Passen nicht alle Reiter in die Leiste (Handy), blendet sie am Rand
+  aus, wo noch Reiter kommen. Klassisch und Neo.
+- **Neu – Daten-Import am Handy:** Am Handy und in der Home-Assistant-App sagt die Karte oben „Bitte am PC öffnen“.
+  Bedienen lässt sie sich weiter.
+- **Begleit-Integration 0.11.0:**
+  - Tageslogs: Der Dialog sagt in der Sprache von Home Assistant, was nicht passt (Pfad ohne `/`, HVM statt HVS, zu
+    viele Türme). Bisher stand dort ein deutscher Satz.
+  - Hinweis „Kennzahl-Sensoren liefern nichts mehr“: je Sensor ein Link, der die Entitäten-Liste mit ihm öffnet, die
+    Schritte als Liste und warum es keinen Knopf zum Löschen gibt (die Einträge gehören nicht zur Integration).
+- **Doku:** Dashboard ohne Helfer und `steuerung: false`, englische Kartennamen, „Am Handy“ mit Erklärungen,
+  Reiterleiste und Daten-Import; Bild 10 (Handy) zeigt die Erklärung als Blase, Bilder 37 und 39 neu.
+- **Stand der Prüfung:**
+  - Wegwerf-Home-Assistant **2026.12.0, 2026.11.3 und 2024.11.3** ohne Helfer, mit nachgebautem Wechselrichter
+    (`dev/dashboard-ohne-helfer/`): Reiter „Steuerung“ als Admin mit „Ansehen“, als Gast ohne; `steuerung: false`;
+    `akku: control:` mit eigenem Helfer; „Karte hinzufügen“ mit fünf Reitern; danach **Anlegen** im Fenster, dann
+    Dashboard und feste Konfiguration ohne Fehlerkarte und ohne Ausnahme. Alle Reiter durchgeklickt.
+  - Dashboard-Strategie mit Attrappen 35 von 35.
+  - Testseite bei 375 px mit Touch: Blase auf, zu, Wechsel, im Modul-Fenster, „Ausgleich unbekannt“ und in „Akku Neo“;
+    Reiterleiste klassisch und Neo; Daten-Import-Hinweis am Handy ja, am PC nein.
+  - Kartenauswahl mit gespeicherter Sprache Deutsch und Englisch: alle Namen und Beschreibungen übersetzt, keine rohen
+    Schlüssel (Englisch u. a. „Tabs Neo“, „Battery Neo“, „Data import“).
+  - Begleit-Integration: Attrappen-Tests ohne Fehler (Tageslogs-Dialog, Hinweise, Kennzahlen).
 ## „Ruht“ ohne Leistungs-Sensoren (Akku-Steuerung 0.30.2) · Maus-Anzeige (PV-Auswertung 0.9.7) · BMS-Log: Uhrzeit und „Lesevorgang läuft“ (Akku-Zellen 0.29.2) · Doku · Paket 1.35.2
 **Nach dem Update: nichts tun** (Seite neu laden). Mit der Begleit-Integration 0.10.2: **HA neu starten**.
 

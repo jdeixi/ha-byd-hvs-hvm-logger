@@ -69,7 +69,9 @@
   "note.price_cost": "Bezugspreis je Stunde aus den Kosten, die Home Assistant je Netz-Zähler aufzeichnet: Kosten ÷ kWh, also der damals gültige Preis.",
   "note.price_mean": "Wo Kosten fehlen, gilt der Stundenmittelwert des Preis-Sensors.",
   "note.price_now": "Wo Kosten fehlen, gilt der Preis, der heute beim jeweiligen Netz-Zähler eingetragen ist.",
-  "note.price_loading": "Bezugspreise je Stunde werden geladen …"
+  "note.price_loading": "Bezugspreise je Stunde werden geladen …",
+  "card.name": "PV-Statistik",
+  "card.desc": "PV-Produktion, Verbrauch und Ersparnis: Tag, Monat, Jahr, Gesamt aus dem Energie-Dashboard"
  },
  "en": {
   "view.day": "Day",
@@ -141,7 +143,9 @@
   "note.price_cost": "Import price of each hour from the costs Home Assistant records for each grid meter: cost ÷ kWh, i.e. the price valid at that time.",
   "note.price_mean": "Where costs are missing, the hourly mean of the price sensor is used.",
   "note.price_now": "Where costs are missing, the price currently set for that grid meter is used.",
-  "note.price_loading": "Loading hourly import prices…"
+  "note.price_loading": "Loading hourly import prices…",
+  "card.name": "PV statistics",
+  "card.desc": "PV production, consumption and savings: day, month, year, total from the energy dashboard"
  },
  "it": {
   "view.day": "Giorno",
@@ -213,7 +217,9 @@
   "note.price_cost": "Prezzo di prelievo di ogni ora dai costi che Home Assistant registra per ogni contatore di rete: costo ÷ kWh, cioè il prezzo valido allora.",
   "note.price_mean": "Dove mancano i costi, vale la media oraria del sensore di prezzo.",
   "note.price_now": "Dove mancano i costi, vale il prezzo impostato oggi per quel contatore di rete.",
-  "note.price_loading": "Caricamento dei prezzi di prelievo orari…"
+  "note.price_loading": "Caricamento dei prezzi di prelievo orari…",
+  "card.name": "Statistiche FV",
+  "card.desc": "Produzione FV, consumi e risparmio: giorno, mese, anno, totale dalla dashboard energia"
  },
  "fr": {
   "view.day": "Jour",
@@ -285,7 +291,9 @@
   "note.price_cost": "Prix de soutirage de chaque heure d'après les coûts que Home Assistant enregistre pour chaque compteur réseau : coût ÷ kWh, donc le prix en vigueur à ce moment-là.",
   "note.price_mean": "Là où les coûts manquent, la moyenne horaire du capteur de prix est utilisée.",
   "note.price_now": "Là où les coûts manquent, le prix actuellement saisi pour ce compteur réseau est utilisé.",
-  "note.price_loading": "Chargement des prix de soutirage horaires…"
+  "note.price_loading": "Chargement des prix de soutirage horaires…",
+  "card.name": "Statistiques PV",
+  "card.desc": "Production PV, consommation et économies : jour, mois, année, total depuis le tableau de bord énergie"
  },
  "es": {
   "view.day": "Día",
@@ -357,7 +365,9 @@
   "note.price_cost": "Precio de consumo de cada hora a partir de los costes que Home Assistant registra para cada contador de red: coste ÷ kWh, es decir, el precio vigente entonces.",
   "note.price_mean": "Donde faltan costes, se usa la media horaria del sensor de precio.",
   "note.price_now": "Donde faltan costes, se usa el precio configurado hoy para ese contador de red.",
-  "note.price_loading": "Cargando los precios de consumo por hora…"
+  "note.price_loading": "Cargando los precios de consumo por hora…",
+  "card.name": "Estadísticas FV",
+  "card.desc": "Producción FV, consumo y ahorro: día, mes, año, total desde el panel de energía"
  },
  "pt": {
   "view.day": "Dia",
@@ -429,7 +439,9 @@
   "note.price_cost": "Preço de consumo de cada hora a partir dos custos que o Home Assistant regista para cada contador de rede: custo ÷ kWh, ou seja, o preço em vigor na altura.",
   "note.price_mean": "Onde faltam custos, usa-se a média horária do sensor de preço.",
   "note.price_now": "Onde faltam custos, usa-se o preço definido hoje para esse contador de rede.",
-  "note.price_loading": "A carregar os preços de consumo por hora…"
+  "note.price_loading": "A carregar os preços de consumo por hora…",
+  "card.name": "Estatísticas FV",
+  "card.desc": "Produção FV, consumo e poupança: dia, mês, ano, total a partir do painel de energia"
  },
  "cs": {
   "view.day": "Den",
@@ -501,7 +513,9 @@
   "note.price_cost": "Cena odběru v každé hodině z nákladů, které Home Assistant zaznamenává pro každý síťový měřič: náklady ÷ kWh, tedy tehdy platná cena.",
   "note.price_mean": "Kde náklady chybí, platí hodinový průměr cenového senzoru.",
   "note.price_now": "Kde náklady chybí, platí cena, která je dnes zadaná u daného síťového měřiče.",
-  "note.price_loading": "Načítání hodinových cen odběru…"
+  "note.price_loading": "Načítání hodinových cen odběru…",
+  "card.name": "Statistika FV",
+  "card.desc": "Výroba FV, spotřeba a úspora: den, měsíc, rok, celkem z energetického panelu"
  },
  "pl": {
   "view.day": "Dzień",
@@ -573,7 +587,9 @@
   "note.price_cost": "Cena poboru w każdej godzinie z kosztów, które Home Assistant zapisuje dla każdego licznika sieci: koszt ÷ kWh, czyli cena obowiązująca wtedy.",
   "note.price_mean": "Gdzie brakuje kosztów, obowiązuje średnia godzinowa czujnika ceny.",
   "note.price_now": "Gdzie brakuje kosztów, obowiązuje cena wpisana dziś dla danego licznika sieci.",
-  "note.price_loading": "Ładowanie godzinowych cen poboru…"
+  "note.price_loading": "Ładowanie godzinowych cen poboru…",
+  "card.name": "Statystyka PV",
+  "card.desc": "Produkcja PV, zużycie i oszczędność: dzień, miesiąc, rok, łącznie z panelu energii"
  },
  "sl": {
   "view.day": "Dan",
@@ -645,7 +661,9 @@
   "note.price_cost": "Cena odjema v vsaki uri iz stroškov, ki jih Home Assistant beleži za vsak omrežni števec: stroški ÷ kWh, torej takrat veljavna cena.",
   "note.price_mean": "Kjer stroški manjkajo, velja urno povprečje senzorja cene.",
   "note.price_now": "Kjer stroški manjkajo, velja cena, ki je danes vpisana pri tem omrežnem števcu.",
-  "note.price_loading": "Nalaganje urnih cen odjema…"
+  "note.price_loading": "Nalaganje urnih cen odjema…",
+  "card.name": "Statistika FV",
+  "card.desc": "Proizvodnja FV, poraba in prihranek: dan, mesec, leto, skupaj iz energijske nadzorne plošče"
  },
  "hr": {
   "view.day": "Dan",
@@ -717,7 +735,9 @@
   "note.price_cost": "Cijena preuzimanja u svakom satu iz troškova koje Home Assistant bilježi za svako mrežno brojilo: trošak ÷ kWh, dakle tada važeća cijena.",
   "note.price_mean": "Gdje troškovi nedostaju, vrijedi satni prosjek senzora cijene.",
   "note.price_now": "Gdje troškovi nedostaju, vrijedi cijena koja je danas upisana za to mrežno brojilo.",
-  "note.price_loading": "Učitavanje satnih cijena preuzimanja…"
+  "note.price_loading": "Učitavanje satnih cijena preuzimanja…",
+  "card.name": "Statistika FN",
+  "card.desc": "Proizvodnja FN, potrošnja i ušteda: dan, mjesec, godina, ukupno iz nadzorne ploče energije"
  },
  "sk": {
   "view.day": "Deň",
@@ -789,7 +809,9 @@
   "note.price_cost": "Cena odberu v každej hodine z nákladov, ktoré Home Assistant zaznamenáva pre každý sieťový merač: náklady ÷ kWh, teda vtedy platná cena.",
   "note.price_mean": "Kde náklady chýbajú, platí hodinový priemer cenového senzora.",
   "note.price_now": "Kde náklady chýbajú, platí cena, ktorá je dnes zadaná pri danom sieťovom merači.",
-  "note.price_loading": "Načítavajú sa hodinové ceny odberu…"
+  "note.price_loading": "Načítavajú sa hodinové ceny odberu…",
+  "card.name": "Štatistika FV",
+  "card.desc": "Výroba FV, spotreba a úspora: deň, mesiac, rok, spolu z energetického panela"
  },
  "nl": {
   "view.day": "Dag",
@@ -861,6 +883,8 @@
   "note.price_cost": "Afnameprijs van elk uur uit de kosten die Home Assistant per netmeter vastlegt: kosten ÷ kWh, dus de prijs die toen gold.",
   "note.price_mean": "Waar kosten ontbreken, geldt het uurgemiddelde van de prijssensor.",
   "note.price_now": "Waar kosten ontbreken, geldt de prijs die vandaag bij die netmeter is ingevuld.",
-  "note.price_loading": "Uurprijzen voor afname worden geladen…"
+  "note.price_loading": "Uurprijzen voor afname worden geladen…",
+  "card.name": "PV-statistiek",
+  "card.desc": "PV-opbrengst, verbruik en besparing: dag, maand, jaar, totaal uit het energiedashboard"
  }
 }

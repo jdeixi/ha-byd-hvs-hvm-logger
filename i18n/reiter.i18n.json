@@ -1,0 +1,50 @@
+{
+ "de": {
+  "card.name": "Reiter",
+  "card.desc": "Mehrere Karten mit Reitern zum Umschalten"
+ },
+ "en": {
+  "card.name": "Tabs",
+  "card.desc": "Several cards with tabs to switch between"
+ },
+ "it": {
+  "card.name": "Linguette",
+  "card.desc": "Più schede con linguette per passare dall'una all'altra"
+ },
+ "fr": {
+  "card.name": "Onglets",
+  "card.desc": "Plusieurs cartes avec des onglets pour passer de l'une à l'autre"
+ },
+ "es": {
+  "card.name": "Pestañas",
+  "card.desc": "Varias tarjetas con pestañas para cambiar entre ellas"
+ },
+ "pt": {
+  "card.name": "Separadores",
+  "card.desc": "Vários cartões com separadores para alternar"
+ },
+ "cs": {
+  "card.name": "Záložky",
+  "card.desc": "Více karet se záložkami k přepínání"
+ },
+ "pl": {
+  "card.name": "Zakładki",
+  "card.desc": "Kilka kart z zakładkami do przełączania"
+ },
+ "sl": {
+  "card.name": "Zavihki",
+  "card.desc": "Več kartic z zavihki za preklapljanje"
+ },
+ "hr": {
+  "card.name": "Jezičci",
+  "card.desc": "Više kartica s jezičcima za prebacivanje"
+ },
+ "sk": {
+  "card.name": "Záložky",
+  "card.desc": "Viac kariet so záložkami na prepínanie"
+ },
+ "nl": {
+  "card.name": "Tabbladen",
+  "card.desc": "Meerdere kaarten met tabbladen om te wisselen"
+ }
+}

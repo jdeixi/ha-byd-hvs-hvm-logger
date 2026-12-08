@@ -35,7 +35,7 @@ in dark mode. The cards are fully translated, the blueprints come in English and
 - **Key figures:** SOC, power, voltage, spread, lowest/highest cell, temperature, health, energy in/out, efficiency;
   plus module voltage and SOC per module. **In/out** shows the day in large type: today, or the day picked in the day
   bar (from the statistics of Home Assistant). Below it in small type is "total": the sum from the battery meters of the
-  energy settings over the whole statistics (since when is in the tooltip); the efficiency comes from it too. The BMU
+  energy settings over the whole statistics (since when is in the explanation); the efficiency comes from it too. The BMU
   measures too little current at low load, its counters are in "Battery info" (as before with `totals: bmu`). Without a
   battery in the energy settings everything comes from the BMU counters – "total" is then the sum over the battery's
   whole lifetime ("12,345" is 12 345 kWh). If there are no statistics for the meters, only the sum is shown, followed
@@ -288,7 +288,7 @@ It reads day logs of the "BYD-Logger mit Ladeleistungsbegrenzung" and Excel expo
    stay unchanged.
 6. **Undo:** under "Earlier imports" on the card.
 
-Importing needs an administrator account, a browser on a PC (not the app) and Home Assistant 2026.11 or later. If you have both sources, import the BYD-Logger
+Importing needs an administrator account, a browser on a PC (not the app; on a phone and in the app the card says so at the top from 1.36.0) and Home Assistant 2026.11 or later. If you have both sources, import the BYD-Logger
 first. The daily archive needs the companion integration 0.6.0 or later. Costs in euros are not filled in.
 
 ## 8. BMS event log (optional)
@@ -423,7 +423,7 @@ Tap a module to open the detail view:
 ![Detail view](bilder/en/02-detail-view.png)
 
 - the module's key figures at the top, below them large cell bars with a voltage axis. "Estimated SOC" only shows a
-  value at rest; otherwise it shows the reason, shortened (full text on hover).
+  value at rest; otherwise it shows the reason, shortened (full text on hover or tap).
 - **History 24 h:** band of all cells (grey), watched or weakest cell (red), median, SOC (area)
 - **Day bar** above the history (from battery cells 0.24.0): "Last 24 h" (live), today, yesterday, the days before and
   📅 (calendar of all days in the archive) – like "Play back a day", right in the window. A day shows history, bars and
@@ -710,6 +710,9 @@ new view only appears if you add it.
 - **It sets itself up every time you open it.** It shows the trend as soon as the key-figure sensor exists (step 5),
   and the battery control plus the "Control" tab as soon as the battery control helpers exist (step 9). Unlike
   "Add card", nothing has to be added by hand later.
+- **Without the helpers (from 1.36.0):** if the inverter's storage control mode already exists (Fronius Modbus, step 9)
+  but the helpers do not yet, the "Control" tab is there anyway. It lists the missing helpers; admins tap **Show** and
+  create them right there with **Create**. Other users only see the note.
 - **It writes nothing** and changes no other dashboard. To get rid of it: Settings → Dashboards → delete.
 - **Adjusting it:** in the dashboard click ✏ – "Edit dashboard" opens with the single line `type: custom:byd-akku`.
   Below it you may put `card:` with anything `reiter-neo-card` understands
@@ -737,6 +740,14 @@ new view only appears if you add it.
 
   Under `control:` only list what differs – the rest stays as found.
 
+  **Without control** (from 1.36.0): `steuerung: false` leaves out the "Control" tab and the controls in the battery
+  card, for example for a dashboard that is only for looking:
+
+  ```yaml
+  type: custom:byd-akku
+  steuerung: false
+  ```
+
   To rebuild it freely: in the same window ⋮ → **Take control**. After that it is an ordinary dashboard and no longer
   sets itself up.
 - **Older Home Assistant versions:** the "Community dashboards" section does not exist everywhere (it is there in
@@ -759,8 +770,10 @@ the matching parts. Updates don't change that: they only replace the cards, your
 | "Control" tab | in addition one line `custom:akku-steuerung-neo-card` in `tabs` ([Own page "Control"](#own-page-control)) |
 
 **Via "Add card"** (from 1.29.0): if the battery control helpers already exist (`input_select.akku_modus`),
-"Reiter Neo" fills in `control:` and the "Control" tab right away, "Akku Neo" fills in `control:`. Without the helpers
-it stays the one line. From 1.30.0 the **trend** comes along as well if the key-figure sensor from step 5 exists (also
+"Tabs Neo" fills in `control:` and the "Control" tab right away, "Battery Neo" fills in `control:`. Without the helpers
+it stays the one line; from 1.36.0 the "Control" tab is added anyway if the inverter's storage control mode exists, and
+it lists the missing helpers (admins create them there). From 1.36.0 the names and descriptions in the card picker are
+in the dashboard's language – in English "Tabs Neo" and "Battery Neo" (before: "Reiter Neo" and "Akku Neo"). From 1.30.0 the **trend** comes along as well if the key-figure sensor from step 5 exists (also
 for the battery cells card). If the companion integration is missing, the battery info shows admins a yellow note at the
 bottom with a link to this guide. The same happens if the battery control helpers exist but the battery card has no
 `control:`; with `control: false` you tell the card that you do not want the control here, and the note stays away.
@@ -824,6 +837,15 @@ tabs:
 On narrow screens the modules are stacked; the detail view and the BMS log fill the screen. Admins see
 **"⏱ Polling"** at the bottom: with the companion integration (step 3) you choose how often byd_hvs is polled (off,
 10–60 s) – the byd_hvs settings stay unchanged. Without it the button leads to the byd_hvs options.
+
+From 1.36.0:
+
+- **Tap for explanations:** what appears on a PC when you hover with the mouse, a tap shows on the phone. Tiles with an
+  explanation carry an **ⓘ** (for example "in / out" and "Efficiency", in the module window "Estimated SOC"). The
+  explanation appears as a small bubble (in the picture above) and closes with the next tap or after 8 seconds.
+- **Tab bar:** if not all tabs fit on the screen, the bar fades out at the edge where more tabs follow. Swipe to see
+  them.
+- **Data import:** on a phone and in the app the card says at the top that the import belongs on a PC.
 
 ## Battery control (Fronius)
 
@@ -1328,7 +1350,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |
 | "BMS log" button missing | It comes with the companion integration (step 3). Both steps are needed: install it and add it under Devices & services; then reload the page. If it is not offered under "Add integration", restart Home Assistant once. From integration 0.2.0 it reads the log itself, the `bmslog` package (step 8) is then not needed. From 1.29.0 the battery info says so itself: yellow note at the bottom, admins only. |
 | Battery info: note "Battery control … not switched on" | New view: the battery control helpers exist, but the battery card has no `control:`. Either add `control:` (see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic)) or tell the card with `control: false` that you do not want the control here – then the note disappears. |
-| New view: no battery control, no "Control" tab | The line `type: custom:reiter-neo-card` alone does not show them, not even after updates. Set up the Fronius part (step 9), then add `control:` and the `akku-steuerung-neo-card` tab – see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic). If `control:` is already there and helpers are missing, battery control from 0.25.0 shows a yellow box at the top listing them. Added anew via "Add card", "Reiter Neo" fills in both itself from 1.29.0 if the helpers exist. |
+| New view: no battery control, no "Control" tab | The line `type: custom:reiter-neo-card` alone does not show them, not even after updates. Set up the Fronius part (step 9), then add `control:` and the `akku-steuerung-neo-card` tab – see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic). If `control:` is already there and helpers are missing, battery control from 0.25.0 shows a yellow box at the top listing them. Added anew via "Add card", "Tabs Neo" ("Reiter Neo" before 1.36.0) fills in both itself from 1.29.0 if the helpers exist. |
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
 | Charge & hold: notification "Warning: the backup reserve was not set to … %" | The battery is then not held. With a value above 95 % the inverter may not accept it: with the blueprint from package 1.30.0 this only happens if the "Highest backup reserve" was raised – set it back to 95 %. With an older blueprint: import it again. Otherwise check the web access of fronius_modbus (user/password) and whether the inverter can be reached. The automation retries every 15 minutes. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |

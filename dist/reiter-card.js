@@ -11,7 +11,24 @@
  * tabs:
  *   - { name: Statistik, id: statistik, card: { type: custom:pv-statistik-card, … } }
  */
-const RC_VERSION = "0.2.1";
+const RC_VERSION = "0.3.0";
+// I18N-START (von tools/i18n_merge.py erzeugt – Texte nur in reiter.i18n.json ändern)
+const RC_I18N = {
+  "de":{"card.name":"Reiter","card.desc":"Mehrere Karten mit Reitern zum Umschalten"},
+  "en":{"card.name":"Tabs","card.desc":"Several cards with tabs to switch between"},
+  "it":{"card.name":"Linguette","card.desc":"Più schede con linguette per passare dall'una all'altra"},
+  "fr":{"card.name":"Onglets","card.desc":"Plusieurs cartes avec des onglets pour passer de l'une à l'autre"},
+  "es":{"card.name":"Pestañas","card.desc":"Varias tarjetas con pestañas para cambiar entre ellas"},
+  "pt":{"card.name":"Separadores","card.desc":"Vários cartões com separadores para alternar"},
+  "cs":{"card.name":"Záložky","card.desc":"Více karet se záložkami k přepínání"},
+  "pl":{"card.name":"Zakładki","card.desc":"Kilka kart z zakładkami do przełączania"},
+  "sl":{"card.name":"Zavihki","card.desc":"Več kartic z zavihki za preklapljanje"},
+  "hr":{"card.name":"Jezičci","card.desc":"Više kartica s jezičcima za prebacivanje"},
+  "sk":{"card.name":"Záložky","card.desc":"Viac kariet so záložkami na prepínanie"},
+  "nl":{"card.name":"Tabbladen","card.desc":"Meerdere kaarten met tabbladen om te wisselen"}
+};
+// I18N-END
+const rcT = (l, k) => ((RC_I18N[l] || {})[k] ?? (RC_I18N.de || {})[k] ?? k);
 
 class ReiterCard extends HTMLElement {
   static getStubConfig() { return { tabs: [{ name: "Reiter 1", card: { type: "markdown", content: "Inhalt" } }] }; }
@@ -43,8 +60,8 @@ class ReiterCard extends HTMLElement {
   getGridOptions() { return { columns: "full", rows: "auto" }; }
 
   // HA navigiert per pushState (kein hashchange): auch auf „location-changed“ hören und beim Wiedereinhängen prüfen
-  connectedCallback() { window.addEventListener("hashchange", this._onHash); window.addEventListener("location-changed", this._onHash); this._fromHash(true); }
-  disconnectedCallback() { window.removeEventListener("hashchange", this._onHash); window.removeEventListener("location-changed", this._onHash); }
+  connectedCallback() { window.addEventListener("hashchange", this._onHash); window.addEventListener("location-changed", this._onHash); this._fromHash(true); this._fadeWatch(); }
+  disconnectedCallback() { window.removeEventListener("hashchange", this._onHash); window.removeEventListener("location-changed", this._onHash); if (this._ro) this._ro.disconnect(); }
 
   /* ---------- Auswahl ---------- */
   _storeKey() { return "reiter-card:" + (this._config.key || this._config.tabs.map((t) => t.id).join("|")); }
@@ -99,7 +116,21 @@ class ReiterCard extends HTMLElement {
       const n = c.tabs.length, i = (this._sel + (e.key === "ArrowRight" ? 1 : n - 1)) % n;
       this._choose(i); bar.children[i].focus();
     });
+    bar.addEventListener("scroll", () => this._fade(), { passive: true });
+    this._fadeWatch();
     this._update();
+  }
+
+  /* Verlauf am Rand (ab 0.3.0, P16): Passen nicht alle Reiter in die Leiste, blendet sie dort aus, wo noch Reiter kommen */
+  _fadeWatch() {
+    const bar = this.shadowRoot && this.shadowRoot.querySelector(".bar"); if (!bar) return;
+    this._ro = this._ro || new ResizeObserver(() => this._fade()); this._ro.disconnect(); this._ro.observe(bar);
+    for (const b of bar.children) this._ro.observe(b);
+  }
+  _fade() {
+    const b = this.shadowRoot && this.shadowRoot.querySelector(".bar"); if (!b) return;
+    const m = b.scrollWidth - b.clientWidth, x = Math.abs(b.scrollLeft);
+    b.classList.toggle("fl", m > 1 && x > 1); b.classList.toggle("fr", m > 1 && x < m - 1);
   }
 
   // Zurück-Knopf nur ohne HA-Kopfzeile (Karte beginnt ganz oben, z. B. Kiosk-Mode am Wanddisplay)
@@ -120,6 +151,7 @@ class ReiterCard extends HTMLElement {
       b.tabIndex = i === this._sel ? 0 : -1;
     });
     this._show(this._sel);
+    this._fade();
   }
 
   async _show(i) {
@@ -159,6 +191,9 @@ const RC_CSS = `
 .back[hidden] { display: none; }
 .bar { display: flex; gap: 2px; padding: 3px; margin: 0 0 10px; border-radius: 12px; background: rgba(127,127,127,.12); overflow-x: auto; scrollbar-width: none; }
 .bar::-webkit-scrollbar { display: none; }
+.bar.fl { -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,.12), #000 36px); mask-image: linear-gradient(to right, rgba(0,0,0,.12), #000 36px); }
+.bar.fr { -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,.12), #000 36px); mask-image: linear-gradient(to left, rgba(0,0,0,.12), #000 36px); }
+.bar.fl.fr { -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,.12), #000 36px, #000 calc(100% - 36px), rgba(0,0,0,.12)); mask-image: linear-gradient(to right, rgba(0,0,0,.12), #000 36px, #000 calc(100% - 36px), rgba(0,0,0,.12)); }
 .bar button { flex: 1 1 0; min-width: max-content; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 14px; padding: 8px 12px; border: 0; border-radius: 9px; background: none; color: var(--secondary-text-color); cursor: pointer; white-space: nowrap; --mdc-icon-size: 18px; }
 .bar button:hover { color: var(--primary-text-color); }
 .bar button[aria-selected=true] { background: var(--card-background-color, #fff); color: var(--primary-text-color); font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
@@ -170,6 +205,7 @@ const RC_CSS = `
 if (!customElements.get("reiter-card")) {
   customElements.define("reiter-card", ReiterCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "reiter-card", name: "Reiter", description: "Mehrere Karten mit Reitern zum Umschalten", preview: false });
+  const pl = ((I) => { try { let l = ""; try { l = JSON.parse(localStorage.getItem("selectedLanguage") || '""') || ""; } catch (e) { l = ""; } l = String(l || navigator.language || "en").toLowerCase().split(/[-_]/)[0]; return I[l] ? l : "en"; } catch (e) { return "en"; } })(RC_I18N); // Kartenauswahl in der Sprache von HA (gespeichert, sonst Browser) – hass gibt es hier noch nicht
+  window.customCards.push({ type: "reiter-card", name: rcT(pl, "card.name"), description: rcT(pl, "card.desc"), preview: false });
   console.info(`%c REITER-CARD %c ${RC_VERSION} `, "background:#5B5FD6;color:#fff;font-weight:600", "background:#333;color:#fff");
 }
