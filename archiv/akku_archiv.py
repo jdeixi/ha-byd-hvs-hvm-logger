@@ -7,7 +7,8 @@ und schreibt <out>/JJJJMMTT.json sowie <out>/index.json. Gibt es für den Tag sc
 (byd_log_import.py --archiv), bleiben deren Werte vor dem ersten HA-Wert erhalten.
 
 Türme und Module werden erkannt (sensor.<prefix>_tower_<t>_module_<m>), die Zeitzone kommt aus HA
-(/config/.storage/core.config). Nur SQLite (Standard-Datenbank von HA); MariaDB/PostgreSQL werden nicht unterstützt.
+(/config/.storage/core.config). Das Skript liest nur SQLite (Standard-Datenbank von HA); MariaDB/PostgreSQL gehen mit der
+Begleit-Integration (ab 1.0.0 liest sie über den Recorder von HA, siehe CONNECT).
 
   --catchup N       die letzten N vollständigen Tage nachholen, die noch keine HA-Daten im Archiv haben (Standard 9)
   --day JJJJ-MM-TT  genau diesen Tag (heute nur mit --out in einen anderen Ordner, da noch nicht vollständig)
@@ -73,7 +74,7 @@ try:
 except ImportError:  # sehr altes Python
     ZoneInfo = None
 
-VERSION = "1.6.1"
+VERSION = "1.7.0"
 DEFAULT_OUT, DEFAULT_DB = "/config/byd_hvs_logger/archiv", "/config/home-assistant_v2.db"
 LOCK = ".akku_archiv.lock"      # Sperrdatei im Archivordner (Skript und Begleit-Integration)
 LOCK_MAX_S = 3600               # ältere Sperrdatei gilt als Rest eines abgebrochenen Laufs
@@ -92,6 +93,10 @@ EN_CHECK = (0.8, 1.3)           # Prüfung der Einstellung über 30 Tage: Zähle
 EN_KEYS = ("es", "ek", "ezq", "ezf", "ein_b", "eout_b")
 UNIT_WH = {"Wh": 1.0, "kWh": 1000.0, "MWh": 1000000.0}
 TZ = None
+CONNECT = None                  # andere Lese-Verbindung statt der SQLite-Datei: CONNECT(db) → Objekt wie sqlite3.Connection
+                                # (execute mit ?-Platzhaltern, close). Die Begleit-Integration liest so über den Recorder
+                                # von HA – SQLite, MariaDB, PostgreSQL, ohne eigene Verbindung zur Datenbank (ab 1.7.0)
+DB_ERRORS = (sqlite3.Error,)    # Lesefehler der Datenbank; die Begleit-Integration ergänzt den Fehler ihrer Verbindung
 
 
 def ha_timezone(db):
@@ -498,6 +503,9 @@ def day_bounds(d):
 
 
 def connect(db):
+    """Nur lesende Verbindung zur Datenbank von HA (siehe CONNECT)."""
+    if CONNECT is not None:
+        return CONNECT(db)
     for i in range(5):
         try:
             c = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=20)
@@ -1124,7 +1132,7 @@ def _logs_part(out, db, logs, prefix, days, today, live=None, budget=None):
                 [], [], f"Tageslogs: keine Modul-Sensoren sensor.{prefix}_tower_<t>_module_<m> in der Datenbank")
         finally:
             con.close()
-    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, IndexError) as err:
+    except (OSError, *DB_ERRORS, ValueError, KeyError, TypeError, IndexError) as err:
         done, notes, warn = [], [], f"Tageslogs: Fehler ({type(err).__name__}: {err})"
     if warn and not done and not notes:
         return done, None, warn  # ging gar nicht: Die Warnung sagt alles
@@ -1261,7 +1269,7 @@ def _run(out, db, prefix, day, catchup, allow_today, energy=None, logs=None, log
         try:
             ch = load_counters(con, energy, int(day_bounds(first)[0]), int(day_bounds(today)[0]))
             ek = "|".join(energy)
-        except (SystemExit, sqlite3.Error) as err:
+        except (SystemExit, *DB_ERRORS) as err:
             # Zähler nicht lesbar (umbenannt, entfernt, Einheit …): den Tag trotzdem mit BMS-Energie schreiben – die
             # Zellwerte hält HA nur ~10 Tage. Ältere Tage bleiben, wie sie sind (nicht aufs BMS zurückrechnen); die neuen
             # tragen kein ek und werden nachgerechnet, sobald die Zähler wieder gehen.

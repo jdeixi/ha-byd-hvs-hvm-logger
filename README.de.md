@@ -504,8 +504,10 @@ Vorgabe = Zeitzone von HA), `--spread/--weak/--lowest` (andere Sensor-IDs, leer 
 
 Der HA-Verlauf hält meist nur 10 Tage. Damit man auch ältere Tage abspielen kann, sichert das Tagesarchiv jede Nacht
 ab 00:20 den Vortag aus der HA-Datenbank (nur lesend) nach `/config/byd_hvs_logger/archiv/` – rund 0,8 MB je Tag und
-Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenbank SQLite und die
-**Begleit-Integration** (Schritt 2) – sie liefert das Archiv mit Anmeldung an die Karte.
+Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: die **Begleit-Integration** (Schritt 2) – sie liefert
+das Archiv mit Anmeldung an die Karte. Ab Begleit-Integration 1.0.0 geht es mit jeder Datenbank von Home Assistant
+(SQLite, MariaDB/MySQL, PostgreSQL): Sie liest über den Recorder von HA, ohne eigene Verbindung und ohne Passwort.
+Vorher und mit dem Skript des Paketteils nur mit der Standard-Datenbank SQLite.
 
 - **Mit der Begleit-Integration ab 0.4.0 (empfohlen):** Sie schreibt das Archiv selbst – kein Skript, kein YAML, kein
   Neustart. Einstellung „Tagesarchiv schreiben durch“ (Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger →
@@ -550,9 +552,10 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
     Zellen und Module zählen je Turm ab 1, `BATT.log` nennt alle (`NUMBMS=2`). Alle Dateien eines Tages haben dieselben
     Zeitstempel – eine Zeile gibt es nur, wenn alle Türme vollständig sind. Die Leistung ist die der Anlage (in allen
     Dateien gleich), Spannung, Strom, Temperatur und Ausgangsspannung die des Turms (Sensoren `tower_<t>_…`). Vorlage
-    waren Dateien des BYD-Loggers von einem HVS mit **2 Türmen**; 3 Türme sind daraus abgeleitet. **Noch an keiner
-    echten Anlage mit mehreren Türmen gelaufen**, die Entitäts-IDs für Turm 2/3 sind aus dem Namensmuster von byd_hvs
-    erschlossen, und ob der BYD-Logger die Dateien lädt, ist offen. Bei einem Turm ändert sich nichts.
+    waren Dateien des BYD-Loggers von einem HVS mit **2 Türmen**; 3 Türme sind daraus abgeleitet. **An einer echten
+    Anlage mit 2 Türmen** werden die Tageslogs geschrieben und der BYD-Logger lädt sie; ob die Werte zu dessen eigenen
+    Dateien passen, ist noch offen. 3 Türme liefen noch an keiner echten Anlage (Entitäts-IDs für Turm 3 aus dem
+    Namensmuster von byd_hvs erschlossen). Bei einem Turm ändert sich nichts.
   - **Ordner:** Es muss ihn geben; den vollständigen Pfad tippst du ein. Mit Home Assistant OS am besten eine in HA
     eingebundene Freigabe (Einstellungen → System → Speicher → Netzwerkspeicher hinzufügen, Verwendung „Freigabe“ →
     `/share/<Name>`). Mit Home Assistant Container (Docker) gibt es diesen Menüpunkt nicht: die Freigabe am Rechner
@@ -574,7 +577,7 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
     Firmware-Stand). Die Zeit ist Ortszeit ohne Zone, wie beim Logger. In der Kopfzeile steht die Seriennummer des
     Akkus, wie beim Logger: die Dateien nicht öffentlich teilen.
   - **Grenzen:** nur HVS mit 1–3 Türmen (für HVM/HVL fehlt eine Vorlage aus dem Logger; Türme mit verschieden vielen
-    Modulen gehen nicht), nur SQLite, nur wenn die Integration das Archiv schreibt. Nötig sind von byd_hvs die Sensoren Leistung, Strom, Akku-
+    Modulen gehen nicht), nur wenn die Integration das Archiv schreibt (bis 0.11.0 nur SQLite). Nötig sind von byd_hvs die Sensoren Leistung, Strom, Akku-
     und Ausgangsspannung, Temperatur min/max und vom Turm `soc_diagnosis`, `min_cell_voltage_mv`,
     `max_cell_voltage_mv`, `charge_total`, `discharge_total`. Bei 2–3 Türmen statt Strom, Akku- und
     Ausgangsspannung und Temperatur der Anlage die des Turms: `tower_<t>_battery_voltage`, `tower_<t>_current`,

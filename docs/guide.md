@@ -239,7 +239,9 @@ the three sensors of the "BYD HVS/HVM Logger" integration.
     Settings → Devices & services → BYD HVS/HVM Logger → **Configure** → "Write daily archive by" = **Integration**.
     The button "Write daily archive now" catches up missing days of the last 9 days at once; the sensor "Daily archive"
     shows the newest day (should be yesterday). Only days that are still in the HA database can be caught up: with a
-    short retention (`recorder: purge_keep_days`, default 10) correspondingly fewer.
+    short retention (`recorder: purge_keep_days`, default 10) correspondingly fewer. From 1.0.0 the integration reads
+    through HA's recorder and so works with any database (SQLite, MariaDB/MySQL, PostgreSQL); before that, and with the
+    script, only with the default SQLite database.
   - **As a script** (without the companion integration or with "… by: Script"): setup is described in
     `archiv/akku_archiv_paket.yaml` (script to `/config/scripts/`, package file to `/config/packages/`, restart). To
     update, just replace the files.
@@ -253,7 +255,7 @@ the three sensors of the "BYD HVS/HVM Logger" integration.
     counters; then it recalculates all archive days once (seconds). "History & report" → Capacity then says "Energy
     from the inverter's battery counters" and how much lower the BMS was.
   - **Daily logs in the BYD-Logger format (optional, companion integration 0.7.0 or later; HVS with 1–3 towers,
-    several towers from 0.10.0 – not yet run on a real system with several towers):** the daily archive has
+    several towers from 0.10.0 – run on a real system with 2 towers, 3 towers not yet):** the daily archive has
     one value every 2 minutes, without current, counters and individual temperatures. To keep every poll (about every
     20 s), type the full path of a folder that already exists under "Daily logs – folder" in the same options. With
     Home Assistant OS, best is a mounted network share (Settings → System → Storage → add a network storage, usage
@@ -317,7 +319,9 @@ the **"BMS log"** button appears at the top right of the battery cells card. The
 
 ## 9. Fronius GEN24 (optional)
 
-Only for **Symo/Primo GEN24 Plus** with fronius_modbus (Modbus TCP on the inverter enabled, control allowed). Details
+Only for **Symo/Primo GEN24 Plus** with the community integration **Fronius Modbus** (`fronius_modbus`; not the
+built-in "Fronius", which only measures – check under Settings → Devices & services) and Modbus TCP on the inverter
+enabled, control allowed. Details
 in the [Fronius guide](../fronius-gen24/README.en.md).
 
 1. **Helpers:** from battery control card 0.28.0 the card creates them: put the card on the dashboard first (point 4),
@@ -1346,7 +1350,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Data import: the check does not match | Are the sensor, the column and the time zone of the files right? If the sensor shows something else than the file (e.g. only part of the PV), do not import it. |
 | Data import was interrupted | Open the card again, press "Undo" under "Earlier imports" and start again. |
 | "Play back a day" only 10 days | Set up the daily archive (step 7) and the companion integration (step 3). |
-| Notification "Battery daily archive failed" | Read the text. "No module sensors" (Keine Modul-Sensoren): turn on the byd_hvs option "aggregate modules" (step 2). "nur mit der Standard-Datenbank SQLite möglich": MariaDB/PostgreSQL are not supported. Then press "Write daily archive now" (companion integration); on success the notification disappears. |
+| Notification "Battery daily archive failed" | Read the text. "No module sensors" (Keine Modul-Sensoren): turn on the byd_hvs option "aggregate modules" (step 2). "The Home Assistant recorder is not running" (Der Recorder von Home Assistant läuft nicht): `recorder:` is turned off in `configuration.yaml` or the recorder does not start (Settings → System → Logs). With companion integration 1.0.0 or later SQLite, MariaDB/MySQL and PostgreSQL work; "nur mit der Standard-Datenbank SQLite möglich" (up to 0.11.0) or "nur SQLite wird unterstützt" (package script): update the companion integration to 1.0.0 and set "Write daily archive by" = Integration. Then press "Write daily archive now" (companion integration); on success the notification disappears. |
 | Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |
 | "BMS log" button missing | It comes with the companion integration (step 3). Both steps are needed: install it and add it under Devices & services; then reload the page. If it is not offered under "Add integration", restart Home Assistant once. From integration 0.2.0 it reads the log itself, the `bmslog` package (step 8) is then not needed. From 1.29.0 the battery info says so itself: yellow note at the bottom, admins only. |
 | Battery info: note "Battery control … not switched on" | New view: the battery control helpers exist, but the battery card has no `control:`. Either add `control:` (see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic)) or tell the card with `control: false` that you do not want the control here – then the note disappears. |

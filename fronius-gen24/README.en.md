@@ -604,7 +604,10 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
 ## Requirements
 
 - Fronius **GEN24 Plus** with BYD Battery-Box HVS/HVM.
-- Community integration **fronius_modbus**; **Modbus TCP** switched on at the inverter and control via Modbus allowed (in the
+- Community integration **fronius_modbus** ("Fronius Modbus", [github.com/callifo/fronius_modbus](https://github.com/callifo/fronius_modbus))
+  – not the built-in "Fronius" integration (Solar API): that one only delivers readings and cannot control anything. Under
+  Settings → Devices & services "Fronius Modbus" must be listed; "Fronius" may be there as well. **Modbus TCP** switched
+  on at the inverter and control via Modbus allowed (in the
   Fronius web interface under Communication → Modbus; names depend on the firmware). For "Charge from grid", charging the
   battery from the grid may have to be allowed at the inverter first.
 - Community integration **byd_hvs** (state of charge, power, cell numbers).

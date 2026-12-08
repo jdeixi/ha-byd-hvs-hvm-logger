@@ -244,6 +244,8 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
     **Integration**. Der Knopf „Tagesarchiv jetzt schreiben“ holt fehlende Tage der letzten 9 Tage sofort; der Sensor
     „Tagesarchiv“ zeigt den neuesten Tag (sollte gestern sein). Nachholen geht nur für Tage, die noch in der
     HA-Datenbank stehen: Bei kurzer Aufbewahrung (`recorder: purge_keep_days`, Standard 10) sind es entsprechend weniger.
+    Ab 1.0.0 liest die Integration über den Recorder von HA und geht so mit jeder Datenbank (SQLite, MariaDB/MySQL,
+    PostgreSQL); vorher und mit dem Skript nur mit der Standard-Datenbank SQLite.
   - **Als Skript** (ohne Begleit-Integration oder mit „… durch: Skript“): Einbau in `archiv/akku_archiv_paket.yaml`
     beschrieben (Skript nach `/config/scripts/`, Paketdatei nach `/config/packages/`, Neustart). Beim Aktualisieren
     einfach die Dateien ersetzen.
@@ -257,7 +259,7 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
     Archivtage einmal neu (Sekunden). In „Verlauf & Bericht“ → Kapazität steht dann „Energie aus den Akku-Zählern des
     Wechselrichters“ und um wie viel das BMS darunter lag.
   - **Tageslogs im Format des BYD-Loggers (optional, ab Begleit-Integration 0.7.0; HVS mit 1–3 Türmen, mehrere ab
-    0.10.0 – noch an keiner echten Anlage mit mehreren Türmen gelaufen):** Das Tagesarchiv hat alle
+    0.10.0 – mit 2 Türmen an einer echten Anlage gelaufen, 3 Türme noch nicht):** Das Tagesarchiv hat alle
     2 Minuten einen Wert, ohne Strom, Zählerstände und einzelne Temperaturen. Wer jede Abfrage (etwa alle 20 s)
     aufheben will, tippt in derselben Einstellung unter „Tageslogs – Ordner“ den vollständigen Pfad eines Ordners ein,
     den es schon gibt. Mit Home Assistant OS ist das am besten eine eingebundene Freigabe (Einstellungen → System →
@@ -322,7 +324,9 @@ der Sensor `sensor.akku_letzte_kalibrierung_bms` zeigt die letzte Kalibrierung u
 
 ## 9. Fronius GEN24 (optional)
 
-Nur für **Symo/Primo GEN24 Plus** mit fronius_modbus (Modbus TCP am Wechselrichter an, Steuerung erlaubt).
+Nur für **Symo/Primo GEN24 Plus** mit der Community-Integration **Fronius Modbus** (`fronius_modbus`; nicht die
+eingebaute „Fronius“, die nur misst – unter Einstellungen → Geräte & Dienste prüfen) und Modbus TCP am Wechselrichter
+an, Steuerung erlaubt.
 Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 
 1. **Helfer:** Ab Akku-Steuerung 0.28.0 legt die Karte sie an: zuerst die Karte aufs Dashboard (Punkt 4), dann als
@@ -1321,7 +1325,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Daten-Import: „Gegenprobe passt nicht“ | Stimmt der Sensor, die Spalte und die Zeitzone der Dateien? Zeigt der Sensor etwas anderes als die Datei (z. B. nur einen Teil der PV), nicht übernehmen. |
 | Daten-Import wurde unterbrochen | Karte wieder öffnen, unter „Frühere Importe“ auf „Rückgängig machen“ tippen und neu starten. |
 | „Tag abspielen“ nur 10 Tage | Tagesarchiv (Schritt 7) und Begleit-Integration (Schritt 3) einrichten. |
-| Meldung „Akku-Tagesarchiv fehlgeschlagen“ | Text der Meldung lesen. „Keine Modul-Sensoren“: byd_hvs-Option **Module zusammenfassen** einschalten (Schritt 2). „nur mit der Standard-Datenbank SQLite möglich“: MariaDB/PostgreSQL werden nicht unterstützt. Danach „Tagesarchiv jetzt schreiben“ drücken (Begleit-Integration); bei Erfolg verschwindet die Meldung. |
+| Meldung „Akku-Tagesarchiv fehlgeschlagen“ | Text der Meldung lesen. „Keine Modul-Sensoren“: byd_hvs-Option **Module zusammenfassen** einschalten (Schritt 2). „Der Recorder von Home Assistant läuft nicht“: In `configuration.yaml` ist `recorder:` abgeschaltet oder der Recorder startet nicht (Einstellungen → System → Protokolle). Mit Begleit-Integration ab 1.0.0 gehen SQLite, MariaDB/MySQL und PostgreSQL; „nur mit der Standard-Datenbank SQLite möglich“ (bis 0.11.0) oder „nur SQLite wird unterstützt“ (Skript des Paketteils): auf Begleit-Integration 1.0.0 aktualisieren und „Tagesarchiv schreiben durch“ = Integration. Danach „Tagesarchiv jetzt schreiben“ drücken (Begleit-Integration); bei Erfolg verschwindet die Meldung. |
 | Min/Max-Farben fehlen | „⇕ Skala“ → *Min/Max je Zelle* → Heute oder 24 h. Die Wahl gilt je Gerät. |
 | Knopf „BMS-Log“ fehlt | Er kommt mit der Begleit-Integration (Schritt 3). Nötig sind beide Schritte: installieren und unter Geräte & Dienste hinzufügen; danach die Seite neu laden. Erscheint sie unter „Integration hinzufügen“ nicht, Home Assistant einmal neu starten. Ab Integration 0.2.0 liest sie das Log selbst, das Paket `bmslog` (Schritt 8) braucht es dann nicht. Ab 1.29.0 sagt es die Akku-Info selbst: gelber Hinweis unten, nur für Admins. |
 | Akku-Info: Hinweis „Akku-Steuerung … nicht eingeschaltet“ | Neue Ansicht: Die Helfer der Akku-Steuerung gibt es, die Akku-Karte hat aber kein `control:`. Entweder `control:` eintragen (siehe „Was erscheint wann“ unter [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch)) oder mit `control: false` sagen, dass die Steuerung hier nicht gewünscht ist – dann verschwindet der Hinweis. |

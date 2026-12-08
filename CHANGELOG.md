@@ -1,5 +1,27 @@
 # Änderungen
 
+## Tagesarchiv mit MariaDB und PostgreSQL (Begleit-Integration 1.0.0, Tagesarchiv-Skript 1.7.0) · Paket 1.37.0
+**Nach dem Update: nichts tun.** Mit der Begleit-Integration 1.0.0: **HA neu starten**.
+
+- **Neu – Begleit-Integration 1.0.0: Tagesarchiv mit jeder Datenbank von Home Assistant.** Die Integration liest den
+  Vortag jetzt über den Recorder von HA – nur lesend, über dessen eigene Verbindung und im Datenbank-Thread des
+  Recorders. Damit gehen SQLite, MariaDB/MySQL und PostgreSQL, ohne Passwort und ohne eigenen Treiber. Die Datei der
+  Datenbank öffnet sie nicht mehr selbst. Das Archiv bleibt Byte für Byte gleich.
+  - Prüfung im Einrichtungsdialog: „Recorder von HA läuft“ statt „HA-Datenbank ist SQLite“.
+  - Meldung „Akku-Tagesarchiv fehlgeschlagen“ nur noch, wenn der Recorder nicht läuft oder die Datenbank nicht
+    antwortet (höchstens 5 Minuten je Abfrage), statt bei MariaDB/PostgreSQL.
+  - Die Diagnose nennt die Art der Datenbank (sqlite, mysql, postgresql), nie ihre Adresse.
+  - `render_readme` aus `hacs.json` der Integration entfernt (steht nicht mehr in der Liste von HACS).
+- **Tagesarchiv-Skript 1.7.0** (`archiv/akku_archiv.py`): rechnet gleich wie bisher und liest weiter nur SQLite. Neu
+  ist nur die Stelle, an der die Begleit-Integration ihre Lese-Verbindung einhängt; wer das Skript nutzt, muss es
+  nicht ersetzen.
+- **Doku:**
+  - README, Anleitung und Guide: Tagesarchiv mit MariaDB/PostgreSQL ab Begleit-Integration 1.0.0, neue Meldung „Der
+    Recorder von Home Assistant läuft nicht“ in der Fehlersuche.
+  - Fronius: „Fronius Modbus“ (`fronius_modbus`) ist eine eigene Community-Integration, nicht die eingebaute „Fronius“
+    (die nur misst) – in den Voraussetzungen und in Schritt 9.
+  - Tageslogs mit 2 Türmen: an einer echten Anlage geschrieben, der BYD-Logger lädt sie (Werte-Abgleich offen).
+
 ## Dashboard „BYD Akku“ ohne Helfer · Meldungen mit Knöpfen · Kartenauswahl in deiner Sprache · Handy: Erklärungen antippen, Reiterleiste (Akku-Steuerung 0.31.0, PV-Auswertung 0.10.0, Akku-Zellen 0.30.0, Reiter 0.3.0, Daten-Import 0.2.0, Dashboard 0.3.0) · Paket 1.36.0
 **Nach dem Update: nichts tun** (Seite neu laden). Mit der Begleit-Integration 0.11.0: **HA neu starten**.
 

@@ -598,8 +598,10 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
 ## Voraussetzungen
 
 - Fronius **GEN24 Plus** mit BYD Battery-Box HVS/HVM.
-- Community-Integration **fronius_modbus**; am Wechselrichter **Modbus TCP** eingeschaltet und die Steuerung über Modbus
-  erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
+- Community-Integration **fronius_modbus** („Fronius Modbus“, [github.com/callifo/fronius_modbus](https://github.com/callifo/fronius_modbus))
+  – nicht die eingebaute Integration „Fronius“ (Solar API): Die liefert nur Messwerte und kann nicht steuern. Unter
+  Einstellungen → Geräte & Dienste muss „Fronius Modbus“ stehen; „Fronius“ darf zusätzlich da sein. Am Wechselrichter
+  **Modbus TCP** eingeschaltet und die Steuerung über Modbus erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
   Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
 - Community-Integration **byd_hvs** (Ladestand, Leistung, Zellnummern).
 - Für Lade-Bremse und Sanftes Netzladen der Sensor `sensor.akku_hochste_zellspannung`, für Kalibrierhilfe und Entlade-Bremse

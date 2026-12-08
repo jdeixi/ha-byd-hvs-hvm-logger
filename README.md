@@ -503,8 +503,10 @@ unchanged).
 
 The HA history usually keeps only 10 days. So that older days can be played back too, the daily archive saves the
 previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/` every night from 00:20 – about
-0.8 MB per day and tower. Towers, modules and time zone are detected. Requirements: the default SQLite database and the
-**companion integration** (step 2) – it delivers the archive to the card with authentication.
+0.8 MB per day and tower. Towers, modules and time zone are detected. Requirement: the **companion integration**
+(step 2) – it delivers the archive to the card with authentication. From companion integration 1.0.0 any Home
+Assistant database works (SQLite, MariaDB/MySQL, PostgreSQL): it reads through HA's recorder, without its own
+connection and without a password. Before that, and with the package script, only the default SQLite database.
 
 - **With the companion integration 0.4.0 or later (recommended):** it writes the archive itself – no script, no YAML,
   no restart. Option "Write daily archive by" (Settings → Devices & services → BYD HVS/HVM Logger → Configure) =
@@ -548,9 +550,10 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
     and modules count from 1 in each tower, `BATT.log` names all of them (`NUMBMS=2`). All files of a day have the same
     time stamps – a row is written only when all towers are complete. Power is the system's (the same in every file),
     voltage, current, temperature and output voltage are the tower's (sensors `tower_<t>_…`). The model was BYD-Logger
-    files of an HVS with **2 towers**; 3 towers are derived from it. **Not yet run on a real system with several
-    towers**, the entity IDs for towers 2/3 are inferred from byd_hvs' naming pattern, and whether the BYD-Logger loads
-    the files is open. Nothing changes with one tower.
+    files of an HVS with **2 towers**; 3 towers are derived from it. **On a real system with 2 towers** the daily logs
+    are written and the BYD-Logger loads them; whether the values match its own files is still open. 3 towers have not
+    run on a real system yet (entity IDs for tower 3 inferred from byd_hvs' naming pattern). Nothing changes with one
+    tower.
   - **Folder:** it must exist; you type the full path. With Home Assistant OS, best a network share mounted in HA
     (Settings → System → Storage → add a network storage, usage "Share" → `/share/<name>`). Home Assistant Container
     (Docker) has no such menu: mount the share on the host, pass the folder to the container as a volume (e.g.
@@ -571,7 +574,7 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
     time without a zone, as in the logger. The header line contains the battery's serial number, as in the logger: do
     not share the files publicly.
   - **Limits:** HVS with 1–3 towers only (there is no sample from the logger for HVM/HVL; towers with different
-    numbers of modules do not work), SQLite only, only when the integration writes the archive. It needs these byd_hvs sensors: power, current, battery
+    numbers of modules do not work), only when the integration writes the archive (up to 0.11.0 SQLite only). It needs these byd_hvs sensors: power, current, battery
     and output voltage, temperature min/max, and from the tower `soc_diagnosis`, `min_cell_voltage_mv`,
     `max_cell_voltage_mv`, `charge_total`, `discharge_total`. With 2–3 towers the tower's values replace the system's
     current, battery and output voltage and temperature: `tower_<t>_battery_voltage`, `tower_<t>_current`,
