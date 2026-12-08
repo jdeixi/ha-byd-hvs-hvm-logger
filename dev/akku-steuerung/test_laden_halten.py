@@ -16,6 +16,10 @@ vereinfachten Akku-Steuerung und einem Wechselrichter, der das Verhalten vom 01.
 - Wie in Home Assistant (geprüft am 07.12.2026 in 2024.11.3 und 2026.12.0): Die obersten Variablen und Bedingungen
   werden beim Auslösen gerechnet, nicht erst, wenn ein wartender Lauf (mode: queued) an die Reihe kommt. Variablen aus
   einem inneren Block (choose/if/repeat) gelten außen nicht.
+- Ab 1.38.0 (B-038, Sim(direkt=True)): Hält Laden & Halten über die Entladesperre, schreibt die Akku-Steuerung am Ziel
+  gleich „block_discharging“ und stellt erst danach den Akku-Modus auf „Automatik“ (kein „auto“, kein Raten-Reset); den
+  Wechsel auf „Automatik“ schreibt sie dann nicht als „auto“, solange Schalter und Merker an sind. Gibt sie nach 60 s auf
+  (3 Versuche), geht es wie bisher über „auto“. Die echte Akku-Steuerung prüft test_blueprint.py.
 
 Aufruf (im Repository): python3 dev/akku-steuerung/test_laden_halten.py [-v]   (braucht jinja2 und pyyaml)
 Alter Blueprint zum Vergleich: BP=<datei> <venv>/python dev/akku-steuerung/test_laden_halten.py
@@ -163,7 +167,7 @@ SOLL = {"Automatik": "auto", "Laden aus Netz": "charge_from_grid", "Entladen": "
 class Sim:
     def __init__(self, t0, soc, reserve=5, ziel=50, storage=STM, modus="Automatik", user_events=(), modbus_tot=(), lehnt_ab=None,
                  standard_meldung=False, eingaben=None, werte=None, web_tot=(), neustart=(), modbus_verloren=(), rueckfall=None,
-                 bremse=(), ohne=(), optionen=None, ladesperre="off", vorher=0.0, merker="off", ha_aus=(), anzeige=None):
+                 bremse=(), ohne=(), optionen=None, ladesperre="off", vorher=0.0, merker="off", ha_aus=(), anzeige=None, direkt=False):
         """lehnt_ab: Wechselrichter nimmt eine Notstromreserve ab diesem Wert nicht an (Wert bleibt, wie er war).
         eingaben: Eingaben der Automation anders setzen; werte: Inhalt des Text-Helfers der Feineinstellungen;
         web_tot: Zeiträume, in denen das Schreiben der Reserve nicht ankommt (Web-Zugang weg);
@@ -173,7 +177,8 @@ class Sim:
         zeigt weiter „block_discharging“ (False); bremse: Zeiträume, in denen die Lade-Bremse eingreift;
         ohne: Entitäten, die es nicht gibt; optionen: Optionen der Auswahl; ladesperre/vorher/merker: Anfangszustände;
         ha_aus: Zeiträume, in denen Home Assistant nicht läuft (keine Auslöser, laufende Läufe weg; am Ende „start“);
-        anzeige: Die Auswahl zeigt nach einem Schreiben durch Laden & Halten etwas anderes an ({option: anzeige})."""
+        anzeige: Die Auswahl zeigt nach einem Schreiben durch Laden & Halten etwas anderes an ({option: anzeige}).
+        direkt: Akku-Steuerung ab 1.38.0 – am Ziel direkt auf „block_discharging“, wenn Laden & Halten über die Sperre hält."""
         global SIM
         SIM = self
         self.BLUE = resolve({k: v for k, v in D.items() if k != "blueprint"}, make_inputs(storage, standard_meldung, eingaben))
@@ -184,6 +189,7 @@ class Sim:
         self.st, self.attrs, self.changed, self.ctx = {}, {}, {}, {}
         self.modbus_verloren, self.rueckfall, self.bremse = list(modbus_verloren), rueckfall, list(bremse)
         self.ha_aus, self.anzeige = list(ha_aus), dict(anzeige or {})
+        self.direkt, self.direkt_seit = direkt, None
         self.neustart += [b for _, b in self.ha_aus]
         self.out = 100  # Entlade-Rate OutWRte in %: fronius_modbus schreibt sie mit jedem Steuermodus, der Rückfall lässt sie stehen
         self.sperre, self.lh_modbus, self.logbuch, self.fehlversuche = False, [], [], []  # lh_modbus: (zeit, option) – Schreiben durch Laden & Halten
@@ -262,9 +268,12 @@ class Sim:
             if new in (t.get("not_to") or []):
                 continue
             self.fire({"id": t["id"], "entity_id": e, "from_state": St(state=old), "to_state": to})
-        # Nachbildung Akku-Steuerung: Moduswechsel → Steuermodus über Modbus setzen
+        # Nachbildung Akku-Steuerung: Moduswechsel → Steuermodus über Modbus setzen. Ab 1.38.0 (direkt): Steht schon die Sperre
+        # für Laden & Halten, nach „Automatik“ nicht „auto“ schreiben.
         if e == MODUS:
-            self.pending.append([self.now + timedelta(seconds=1), "steuermodus", SOLL[new]])
+            if not (self.direkt and new == "Automatik" and self.st.get(STM) == "block_discharging" and self.st.get(HOLD) == "on"
+                    and self.st.get(MARKER) == "on"):
+                self.pending.append([self.now + timedelta(seconds=1), "steuermodus", SOLL[new]])
 
     def fire(self, trig):
         """Wie HA: oberste Variablen und Bedingungen beim Auslösen – ein wartender Lauf (queued) sieht später diese Werte."""
@@ -445,9 +454,17 @@ class Sim:
             if self.now == b:
                 self.pending.append([self.now, "steuermodus", "auto", "lb"])
                 self.pending.append([self.now + timedelta(seconds=4), "merker", BREMSE, "lb", "off"])
-        # Ziel der Akku-Steuerung
+        # Ziel der Akku-Steuerung; ab 1.38.0 (direkt) erst die Sperre für Laden & Halten, dann „Automatik“ (höchstens 60 s warten)
         if self.st[MODUS] == "Laden aus Netz" and self.soc >= float(self.st[ZIEL]):
-            self.set(MODUS, "Automatik", None, parent="steuerung")
+            halten = self.st.get(HOLD) == "on" and self.st.get(MARKER) == "on"
+            if (self.direkt and self.direkt_seit is None and halten and self.st.get(BREMSE) != "on" and self.st[STM] not in ("unavailable", "unknown")
+                    and "block_discharging" in self.attrs[STM]["options"]):
+                self.direkt_seit = self.now
+                self.pending.append([self.now + timedelta(seconds=1), "steuermodus", "block_discharging"])
+            elif (self.direkt_seit is None or self.st[STM] == "block_discharging" or not halten
+                  or self.now - self.direkt_seit >= timedelta(seconds=60)):
+                self.direkt_seit = None
+                self.set(MODUS, "Automatik", None, parent="steuerung")
         mode = self.st[STM]
         res = float(self.st[RES])
         if mode == "charge_from_grid":
@@ -1040,6 +1057,78 @@ if NEU_134:
     still = all(not all(probe.cond(c, probe.base_ctx({"id": t["id"]})) for c in probe.BLUE["conditions"]) for t in takt)
     print(f"{'ok ' if still and len(takt) == 4 else 'FEHLER'} Sperre aus: die vier neuen Auslöser starten keinen Lauf ({len(takt)} geprüft)")
     R.append(still and len(takt) == 4)
+
+# ---- ab 1.38.0 (B-038): Akku-Steuerung sperrt am Ziel direkt (Sim(direkt=True)) – Laden & Halten selbst unverändert ----
+# D1) Laden bis zum Ziel: Die Sperre kommt von der Akku-Steuerung, nie „auto“ dazwischen, kein Raten-Reset, der Akku entlädt nach
+#     dem Ziel keine Sekunde; Laden & Halten meldet „Hält …“ wie bisher (sein eigenes Schreiben ändert nichts mehr)
+def d1(s):
+    b_st, a_st = im_wr(s, BLOCK, "steuerung"), im_wr(s, "auto", "steuerung")
+    h = gehalten(s)
+    ok = (not s.errors and NIE_RESERVE(s) and haelt(s) and b_st and not a_st and not fehler(s) and len(h) == 1 and hat(h[0], GESPERRT)
+          and s.soc >= s.peak - 1e-9 and s.soc >= 49.9 and not [p for p in s.pending if p[1] == "reset"])
+    return ok, (f"gesperrt von der Akku-Steuerung um {b_st[0]:%H:%M:%S}, auto der Akku-Steuerung {len(a_st)}×, Ladestand {s.soc:.3f} % "
+                f"(Spitze {s.peak:.3f} %), Meldung „{h[0][:40]}…“" if b_st and h else f"keine Sperre der Akku-Steuerung; Modbus {s.modbus}")
+if NEU_134:
+    R.append(simulate("Akku-Steuerung 1.38.0: laden bis Ziel, direkt sperren", 30, d1, soc=46, eingaben=MB, direkt=True, user_events=start_halten()))
+    # zum Vergleich der alte Weg: Der Akku entlädt nach dem Ziel kurz (das soll D1 nicht mehr)
+    alt = Sim(T0, soc=46, eingaben=MB, user_events=start_halten())
+    for _ in range(30 * 60):
+        alt.step()
+    print(f"   (bisher: nach dem Ziel {(alt.peak - alt.soc) * 128:.1f} Wh entladen, Sperre {(im_wr(alt, BLOCK)[0] - im_wr(alt, 'auto', 'steuerung')[0]).total_seconds():.0f} s nach auto)")
+
+# D2) Ziel im Halten angehoben: noch einmal laden, am neuen Ziel wieder direkt gesperrt
+def d2(s):
+    b_st, a_st = im_wr(s, BLOCK, "steuerung"), im_wr(s, "auto", "steuerung")
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b_st) == 2 and not a_st and s.soc >= 59.9 and not fehler(s)), \
+        f"Sperren der Akku-Steuerung {len(b_st)}×, auto {len(a_st)}×, Ladestand {s.soc:.2f} %"
+if NEU_134:
+    R.append(simulate("Akku-Steuerung 1.38.0: Ziel im Halten angehoben", 70, d2, soc=46, eingaben=dict(MB, grid_charge=True), direkt=True,
+                      user_events=start_halten(minuten_bis=240) + [(at(25), ZIEL, "60", U)]))
+
+# D3) Stromausfall genau beim Ziel: Die Sperre ist sofort weg – Laden & Halten löst sie, oder (Ausfall vor dem Schreiben) die
+#     Akku-Steuerung schreibt nach „Automatik“ selbst „auto“, weil Laden & Halten nicht mehr hält
+TZD = None
+if NEU_134:
+    probe = Sim(T0, soc=46, eingaben=MB, direkt=True, user_events=start_halten())
+    for _ in range(30 * 60):
+        probe.step()
+        if probe.st[STM] == BLOCK:
+            TZD = probe.now
+            break
+def d3(s):
+    a = sorted(im_wr(s, "auto") + im_wr(s, "auto", "steuerung"))
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and s.out == 100 and a and (a[-1] - TZD).total_seconds() <= 5), \
+        f"gelöst {(a[-1] - TZD).total_seconds():.0f} s nach der Sperre" if a else f"nicht gelöst; Steuermodus {s.st[STM]}, Merker {s.st.get(MARKER)}"
+if NEU_134:
+    for d in (-1, 0, 1, 2):
+        R.append(simulate(f"Akku-Steuerung 1.38.0: Stromausfall {d:+d} s am Ziel", 30, d3, soc=46, eingaben=MB, direkt=True,
+                          user_events=start_halten() + [(TZD + timedelta(seconds=d), BACKUP, "on", None)]))
+
+# D4) Laden & Halten wird genau beim Ziel ausgeschaltet: am Ende frei (auto), nichts bleibt gesperrt
+def d4(s):
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and s.out == 100), \
+        f"Steuermodus {s.st[STM]}, Merker {s.st.get(MARKER)}, Rate {s.out} %"
+if NEU_134:
+    for d in (-1, 0, 1, 2, 30):
+        R.append(simulate(f"Akku-Steuerung 1.38.0: Schalter aus {d:+d} s am Ziel", 30, d4, soc=46, eingaben=MB, direkt=True,
+                          user_events=start_halten() + [(TZD + timedelta(seconds=d), HOLD, "off", U)]))
+
+# D5) Merker der Lade-Bremse beim Ziel an: kein direktes Sperren; Laden & Halten wartet wie bisher und sperrt danach
+#     (nur der Merker: die nachgebaute Lade-Bremse schriebe pv_charge_limit, und das Ziel käme nie)
+def d5(s):
+    b_st = im_wr(s, BLOCK, "steuerung")
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and not b_st and schrieb(s, BLOCK)), f"Sperre der Akku-Steuerung {len(b_st)}×, von Laden & Halten {len(schrieb(s, BLOCK))}×"
+if NEU_134:
+    R.append(simulate("Akku-Steuerung 1.38.0: Lade-Bremse beim Ziel", 40, d5, soc=46, eingaben=MB, direkt=True,
+                      user_events=start_halten() + [(TZD - timedelta(seconds=5), BREMSE, "on", None), (TZD + timedelta(minutes=1), BREMSE, "off", None)]))
+
+# D6) Modbus hängt am Ziel 5 min: Die Akku-Steuerung gibt nach 60 s auf (Akku-Modus „Automatik“), danach wie bisher – am Ende hält
+#     Laden & Halten, ohne Fehler
+def d6(s):
+    return (not s.errors and NIE_RESERVE(s) and haelt(s)), f"Steuermodus {s.st[STM]}, Sperre wirkt {s.sperre}, Fehler {len(fehler(s))}"
+if NEU_134:
+    R.append(simulate("Akku-Steuerung 1.38.0: Modbus hängt am Ziel 5 min", 40, d6, soc=46, eingaben=MB, direkt=True,
+                      modbus_tot=[(TZD - timedelta(seconds=1), TZD + timedelta(minutes=5))], user_events=start_halten()))
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)

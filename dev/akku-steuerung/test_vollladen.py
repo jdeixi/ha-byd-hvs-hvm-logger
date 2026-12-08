@@ -4,8 +4,9 @@ Prüft, wann der Wächter einen leeren Helfer „zuletzt voll“ (genau 00:00:00
 Bis Paket 1.25.0 geschah das nur beim Start von Home Assistant: Wer die Automation anlegte und HA nicht neu startete,
 bekam nie ein Vollladen (fällig verlangt einen bekannten Zeitpunkt), solange der Akku nicht von selbst voll wurde.
 
-Die Auslöser „takt“ (alle 10 min), „pruefen“ (Prüfzeit 01:00) und „start“ werden direkt zu den gewählten Zeiten
-ausgelöst; Akku-Steuerung und Akku sind nicht nachgebildet (der Ladestand bleibt, wo er ist).
+Die Auslöser „takt“ (alle 10 min), „pruefen“ (Auslöser-Vorlage der Prüfzeit, Standard 01:00) und „start“ werden
+direkt zu den gewählten Zeiten ausgelöst; Akku-Steuerung und Akku sind nicht nachgebildet (der Ladestand bleibt, wo er
+ist).
 
 Aufruf (im Repository): python3 dev/akku-steuerung/test_vollladen.py [-v] [Suchwort]   (braucht jinja2 und pyyaml)
 Englischer oder alter Blueprint: VL=<datei> python3 dev/akku-steuerung/test_vollladen.py
@@ -38,6 +39,7 @@ PRUEF = EIN["check_time"][:5]
 SKIP, MEMO, WERTE = EIN["skip_entity"], EIN["memo_entity"], EIN["values_entity"]
 TV = BLUE["trigger_variables"]
 ANK = next(t for t in BLUE["triggers"] if t.get("id") == "ankuendigen")
+PRF = next(t for t in BLUE["triggers"] if t.get("id") == "pruefen")
 
 T0 = datetime(2026, 12, 6, 14, 3, tzinfo=timezone.utc)  # Automation angelegt um 14:03, kein Neustart
 LEER = "2026-12-06 00:00:00"                              # neuer Helfer: heute 00:00:00 = „noch nicht bekannt“
@@ -81,6 +83,9 @@ class Sim:
 
     def ankuendigen_jetzt(self):  # Auslöser-Vorlage der Vorankündigung, wie HA sie jede Minute prüft
         return self.render(ANK["value_template"], {**self.g(None), **TV}) is True
+
+    def pruefen_jetzt(self):  # Auslöser-Vorlage der Prüfzeit (Feineinstellung „u“ vor der Eingabe), wie HA sie prüft
+        return self.render(PRF["value_template"], {**self.g(None), **TV}) is True
 
     def render(self, t, ctx):
         if isinstance(t, str) and ("{{" in t or "{%" in t):
@@ -165,7 +170,7 @@ class Sim:
         while t <= ende:
             self.now = t
             self.run("takt")
-            if t.strftime("%H:%M") == PRUEF:
+            if self.pruefen_jetzt():
                 self.run("pruefen")
             if self.ankuendigen_jetzt():
                 self.run("ankuendigen")
@@ -296,7 +301,7 @@ def f8():
 
 fall("angelegt vor Mitternacht – ab 00:10 gezählt", f8)
 
-# ---------- „Diese Nacht aussetzen“ und Vorankündigung (1.26.0) ----------
+# ---------- „Diese Nacht aussetzen“ (ab 1.38.0 „Nächste Ladung aussetzen“) und Vorankündigung (1.26.0) ----------
 FAELLIG = "2026-11-22 13:00:00"  # 14 Tage vor 06.12. 13:00 → zur Prüfzeit 07.12. 01:00 fällig
 
 
@@ -310,7 +315,7 @@ def f9():
     s.bis(T0 + timedelta(hours=12))
     ok = meld(s) == [("06.12. 22:00", "vorschau"), ("07.12. 01:00", "start")] and s.st[MODUS] == "Laden aus Netz"
     v = next((m for t, a, m in s.notes if a == "vorschau"), "")
-    return ok and "01:00" in v and bool(re.search("aussetzen|Skip tonight", v)), f"Meldungen {meld(s)}; „{v[:80]}…“", s
+    return ok and "01:00" in v and bool(re.search("Nächste Ladung aussetzen|Skip next charge", v)), f"Meldungen {meld(s)}; „{v[:80]}…“", s
 
 
 fall("Vorankündigung 22:00, dann Start 01:00", f9)
@@ -404,6 +409,32 @@ def f14():
 
 
 fall("Vorankündigung – Auslöser-Vorlage", f14)
+
+
+# 15) B-061 „Tagsüber“: Die Karte schreibt die Prüfzeit 10:30 in die Feineinstellungen (u). Vorankündigung 07:30,
+#     Start 10:30, um 01:00 nichts; „Nächste Ladung aussetzen“ um 08:00 (jetzt + 24 h) überspringt genau 10:30
+def f15():
+    s = Sim(T0, last=FAELLIG, stufe="Aktiv")
+    s.st[WERTE] = '{"u": "10:30"}'
+    s.bis(datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc))
+    tag1 = meld(s)
+    v = next((m for t, a, m in s.notes if a == "vorschau"), "")
+    ok1 = (tag1 == [("07.12. 07:30", "vorschau"), ("07.12. 10:30", "start")] and s.st[MODUS] == "Laden aus Netz"
+           and "10:30" in v and bool(re.search("Nächste Ladung aussetzen|Skip next charge", v)) and not re.search("morgen|tomorrow", v))
+    s2 = Sim(T0, last=FAELLIG, stufe="Aktiv")
+    s2.st[WERTE] = '{"u": "10:30"}'
+    s2.bis(datetime(2026, 12, 7, 8, 0, tzinfo=timezone.utc))
+    s2.set_dt(SKIP, "2026-12-08 08:00:00")
+    s2.bis(datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc))
+    tag = (s2.st[MODUS], [m for t, m in s2.logs])
+    s2.bis(datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc))
+    ok2 = (tag[0] == "Automatik" and len(tag[1]) == 1 and re.search("ausgesetzt|skipped", tag[1][0])
+           and meld(s2) == [("07.12. 07:30", "vorschau"), ("08.12. 07:30", "vorschau"), ("08.12. 10:30", "start")]
+           and s2.st[MODUS] == "Laden aus Netz")
+    return ok1 and ok2, f"Tag: {tag1}; „{v[-70:]}“; ausgesetzt: 07.12. {tag[0]}, Logbuch {tag[1]}, Meldungen {meld(s2)}", s2
+
+
+fall("Tagsüber (Prüfzeit 10:30): Vorankündigung 07:30, Start 10:30, aussetzen", f15)
 
 
 print(f"\n{sum(ERG)}/{len(ERG)} Abläufe ok")

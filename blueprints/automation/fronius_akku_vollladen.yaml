@@ -19,28 +19,31 @@ blueprint:
     sich aus endet (Ziel oder Höchstdauer) oder wenn jemand den Modus umstellt. Steht „Sanftes Netzladen“
     (fronius_akku_netzladen_sanft.yaml) auf „Aktiv“, übernimmt es das Senken – früher und in zwei Stufen –, und der Wächter
     senkt nicht selbst; den Abbruch behält er. Ein neuer Versuch frühestens nach
-    einigen Tagen (Standard 3), damit nicht jede Nacht aus dem Netz geladen wird, wenn es knapp nicht reicht.
+    einigen Tagen (Standard 3), damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht.
 
 
     Feineinstellungen: Prüfzeit, Leistungen, Spannungen, Höchstdauer und neuer Versuch lassen sich auch in der
-    Akku-Steuerungs-Karte ändern (Helfer „Akku Vollladen Werte“). Was dort steht, gilt statt der Eingaben unten.
+    Akku-Steuerungs-Karte ändern (Helfer „Akku Vollladen Werte“). Was dort steht, gilt statt der Eingaben unten. Der
+    Schalter „Nachts / Tagsüber“ der Karte stellt die Prüfzeit auf 01:00 bzw. auf 30 Minuten nach dem Ende der
+    Kalibrierhilfe (frühestens 10:30, spätestens 17:00).
 
 
-    Vorankündigung und „Heute nicht“: Einige Stunden vor der Prüfzeit (Standard 3 h) kommt eine Meldung, dass in dieser
-    Nacht geladen wird. Wer das nicht will (z. B. weil morgen viel Sonne angesagt ist), tippt in der Akku-Steuerungs-Karte
-    „Diese Nacht aussetzen“. Das schreibt den Helfer „Vollladen aussetzen bis“; bis dahin startet und erinnert der Wächter
-    nicht, und der Abstand zum nächsten Versuch bleibt unberührt.
+    Vorankündigung und „Heute nicht“: Einige Stunden vor der Prüfzeit (Standard 3 h) kommt eine Meldung, dass geladen
+    wird. Wer das nicht will (z. B. weil viel Sonne angesagt ist), tippt in der Akku-Steuerungs-Karte „Nächste Ladung
+    aussetzen“. Das schreibt den Helfer „Vollladen aussetzen bis“; bis dahin startet und erinnert der Wächter nicht, und
+    der Abstand zum nächsten Versuch bleibt unberührt.
 
 
     Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Die Kalibrierhilfe
-    wünscht sich nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug.
+    wünscht sich nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug. Mit „Tagsüber“
+    lädt der Wächter erst nach ihrem Fenster, dann kommen beide am selben Tag zum Zug.
 
 
     Braucht: die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.38.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -133,7 +136,7 @@ blueprint:
         skip_entity:
           name: Vollladen aussetzen bis (Datum und Uhrzeit, optional)
           description: >-
-            Schreibt die Akku-Steuerungs-Karte („Diese Nacht aussetzen“). Bis zu diesem Zeitpunkt startet und erinnert der
+            Schreibt die Akku-Steuerungs-Karte („Nächste Ladung aussetzen“). Bis zu diesem Zeitpunkt startet und erinnert der
             Wächter nicht. Fehlt der Helfer oder liegt der Zeitpunkt in der Vergangenheit, gilt nichts davon.
           default: input_datetime.akku_vollladen_aussetzen
           selector:
@@ -182,7 +185,9 @@ blueprint:
       input:
         check_time:
           name: Prüfzeit
-          description: Zu dieser Uhrzeit wird geprüft und gegebenenfalls gestartet.
+          description: >-
+            Zu dieser Uhrzeit wird geprüft und gegebenenfalls gestartet. Der Schalter „Nachts / Tagsüber“ in der Karte
+            ändert die Prüfzeit der Feineinstellungen, nicht diese Eingabe.
           default: "01:00:00"
           selector:
             time: {}
@@ -249,7 +254,7 @@ blueprint:
         announce_hours:
           name: Vorankündigung (Stunden vor der Prüfzeit)
           description: >-
-            So lange vor der Prüfzeit kommt eine Meldung, wenn in dieser Nacht geladen wird (nur Stufe „Aktiv“). Dann bleibt
+            So lange vor der Prüfzeit kommt eine Meldung, wenn zu dieser Prüfzeit geladen wird (nur Stufe „Aktiv“). Dann bleibt
             Zeit, es in der Karte auszusetzen. 0 = keine Vorankündigung.
           default: 3
           selector:
@@ -411,7 +416,7 @@ actions:
       memo: >-
         {% set raw = states(memo_entity) %}{{ raw | from_json if raw.startswith('{') else {} }}
       versuch_ts: "{{ memo.t | default(0) | float(0) }}"
-      # „Diese Nacht aussetzen“: bis dahin weder starten noch erinnern (fehlt der Helfer: 0)
+      # „Nächste Ladung aussetzen“: bis dahin weder starten noch erinnern (fehlt der Helfer: 0)
       skip_ts: "{{ state_attr(skip_entity, 'timestamp') | float(0) }}"
       # nächste Prüfzeit (heute oder morgen)
       pruef_ts: >-
@@ -569,8 +574,8 @@ actions:
               message: >-
                 Der Akku war seit {{ ((pruef_ts - last_ts) / 86400) | round(0) | int }} Tagen nicht voll. Um
                 {{ pruef_ts | timestamp_custom('%H:%M') }} lädt er aus dem Netz auf 100 %
-                {%- if soc >= 0 %} – etwa {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh{% endif %}. Wenn morgen
-                genug Sonne kommt: in der Akku-Steuerung „Diese Nacht aussetzen“.
+                {%- if soc >= 0 %} – etwa {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh{% endif %}. Wenn bis
+                dahin genug Sonne kommt: in der Akku-Steuerung „Nächste Ladung aussetzen“.
           - choose: []
             default: !input notify_actions
 
@@ -580,7 +585,7 @@ actions:
             value_template: "{{ trigger.id == 'pruefen' and faellig and stufe in ['Nur erinnern', 'Aktiv'] }}"
         sequence:
           - choose:
-              # ausgesetzt („Diese Nacht aussetzen“): nur ins Logbuch, der Abstand zum nächsten Versuch bleibt unberührt
+              # ausgesetzt („Nächste Ladung aussetzen“): nur ins Logbuch, der Abstand zum nächsten Versuch bleibt unberührt
               - conditions:
                   - condition: template
                     value_template: "{{ skip_ts > now().timestamp() }}"

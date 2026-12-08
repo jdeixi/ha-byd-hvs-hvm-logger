@@ -891,7 +891,10 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   Die Feineinstellungen öffnen sich als Blatt von unten. Wichtige Knöpfe vibrieren kurz (in der Home-Assistant-App).
 - **Aus Meldungen springen:** Meldungen mit Link öffnen die Seite gleich bei der richtigen Funktion (Adresse mit
   `?aks=full`, `?aks=hold`, `?aks=rev` …).
-- **Vollladen aussetzen** (ab 1.26.0): Im Abschnitt „Vollladen“ setzt „Diese Nacht aussetzen“ die nächste Prüfzeit aus,
+- **Vollladen nachts oder tagsüber** (ab 1.38.0): Im Abschnitt „Vollladen“ stellt der Schalter „Nachts / Tagsüber“ die
+  Prüfzeit auf 01:00 bzw. auf 30 Minuten nach dem Ende der Kalibrierhilfe (Standard 10:30). Daneben steht die Uhrzeit.
+  Netzladen am Tag ist an keiner Anlage getestet: beim ersten Mal dabei sein.
+- **Vollladen aussetzen** (ab 1.26.0): Im Abschnitt „Vollladen“ setzt „Nächste Ladung aussetzen“ die nächste Prüfzeit aus,
   „Doch nicht aussetzen“ nimmt das zurück. Auf „Aktiv“ kündigt der Wächter das Laden vorher an; mit den Knöpfen in
   Meldungen geht „Heute nicht“ direkt aus der Meldung ([Fronius-Anleitung](../fronius-gen24/README.md#was-die-blueprints-tun)).
 - **Winter-Schonung** (ab 1.26.0) steht unter „Zellschutz“: Liegt der Akku fast leer und die tiefste Zelle viele Stunden
@@ -969,7 +972,8 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 > gilt dann nicht – ob der Wechselrichter den Akku bei Stromausfall trotz Sperre freigibt, ist nicht getestet, und
 > ohne Home Assistant löst sie niemand. Für angekündigte Abschaltungen deshalb weiter die Notstromreserve nehmen.
 > Braucht den Blueprint „Laden & Halten“ ab Paket 1.33.0 und den neuen Helfer (die Karte bietet „Helfer anlegen“ an).
-> Einzelheiten in der [Fronius-Anleitung](../fronius-gen24/README.md).
+> Ab Paket 1.38.0 setzt die Akku-Steuerung die Sperre am Ende des Ladens gleich selbst – der Akku entlädt dazwischen
+> nicht mehr kurz (dafür „Blueprints aktualisieren“). Einzelheiten in der [Fronius-Anleitung](../fronius-gen24/README.md).
 
 <img src="bilder/de/38-halten-entladesperre.png" width="420" alt="Laden & Halten hält über die Entladesperre, darunter die Feineinstellung">
 
@@ -1320,7 +1324,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Neue Funktion fehlt nach Update | Wie oben: Seite neu laden bzw. Frontend-Cache zurücksetzen (der Marketplace hängt eine neue Version an die Adresse an). |
 | Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
-| Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). Gibt es `sensor.akku_schwachste_zelle_abweichung` gar nicht: Begleit-Integration ab 0.9.0 einrichten oder Schritt 5. Ist er „nicht verfügbar“ und unter Einstellungen → Reparaturen steht „Kennzahl-Sensoren liefern nichts mehr“: den Sensor dort wie beschrieben löschen. |
+| Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). Gibt es `sensor.akku_schwachste_zelle_abweichung` gar nicht: Begleit-Integration ab 0.9.0 einrichten oder Schritt 5. Ist er „nicht verfügbar“ und unter Einstellungen → Reparaturen steht „Kennzahl-Sensoren liefern nichts mehr“: den Sensor dort wie beschrieben löschen. Sind in byd_hvs die Sensoren „Modules“ oder „Towers“ deaktiviert: aktivieren (die Begleit-Integration ab 1.0.1 rechnet auch ohne sie und nennt sie unter „Reparaturen“). |
 | Daten-Import: „Dieser Sensor hat noch keine Langzeitstatistik“ | Der Sensor muss eine volle Stunde laufen. Danach die Dateien neu einlesen. |
 | Daten-Import: „Gegenprobe passt nicht“ | Stimmt der Sensor, die Spalte und die Zeitzone der Dateien? Zeigt der Sensor etwas anderes als die Datei (z. B. nur einen Teil der PV), nicht übernehmen. |
 | Daten-Import wurde unterbrochen | Karte wieder öffnen, unter „Frühere Importe“ auf „Rückgängig machen“ tippen und neu starten. |

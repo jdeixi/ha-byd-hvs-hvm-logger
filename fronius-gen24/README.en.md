@@ -11,7 +11,7 @@ They go with the card `custom:akku-steuerung-card`.
 | Battery control | `blueprints/automation/fronius_akku_steuerung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung_en.yaml) | automatic / charge from grid / discharge with target state of charge and maximum duration, optionally with a lock |
 | Charge & hold | `blueprints/automation/fronius_akku_laden_halten_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_laden_halten_en.yaml) | charge to the target and hold until a given time (e.g. before an announced shutdown); in a power outage the inverter releases the battery by itself |
 | Charge block (adding a module) | `blueprints/automation/fronius_akku_ladesperre_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre_en.yaml) | additionally blocks charging during charge & hold so the state of charge stays at the target – started from the battery cells card ("Battery info" → "Add a module …"); **untested** |
-| Full-charge guard | `blueprints/automation/fronius_akku_vollladen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen_en.yaml) | makes sure the battery gets full regularly (default at least every 14 days): reminds you or charges from the grid to 100 % at night |
+| Full-charge guard | `blueprints/automation/fronius_akku_vollladen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen_en.yaml) | makes sure the battery gets full regularly (default at least every 14 days): reminds you or charges from the grid to 100 % at night or during the day |
 | Charge brake | `blueprints/automation/fronius_akku_lade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse_en.yaml) | cell protection: lowers the PV charging power when the highest cell gets too high |
 | Gentle grid charging | `blueprints/automation/fronius_akku_netzladen_sanft_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft_en.yaml) | lowers the power in two steps when charging from the grid, before the highest cell rises steeply at the end; benefit not proven yet |
 | Charge brake · calibration aid | `blueprints/automation/fronius_akku_kalibrierhilfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe_en.yaml) | favours the SOC fine calibration of the BMS: limits discharging at night when the state of charge is low |
@@ -68,8 +68,15 @@ the German ones. You can swap them at any time: create a new automation from the
   the return to `auto` fail, in the test on 2 December it got stuck for 70 s. From package 1.16.2, charge & hold
   therefore waits until the control mode is right (see there).
   Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
-  14 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
-  72 sequences, 44 of them for the discharge block); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+  27 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
+  85 sequences, 57 of them for the discharge block); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+- **With charge & hold via the discharge block (from package 1.38.0):** when "Charge from grid" ends (target or maximum
+  duration) while charge & hold is holding via the discharge block, the battery control writes `block_discharging`
+  directly instead of `auto` (up to 3 attempts) and only then sets the battery mode to "Automatic". Your own actions after
+  `auto` (reset the rates) do not run then – charge & hold does that at its end. Condition: switch "charge & hold" and
+  flag `input_boolean.akku_halten_sperre_eingriff` on, the charge brake is not intervening, the control mode knows
+  `block_discharging`. Otherwise, or if the block cannot be set, it goes via `auto` as before. The inputs for this are
+  under "Charge & hold (optional)"; the defaults match the package's helpers.
 - **Lock (optional):** if user IDs are entered, the automation takes back changes by all other users – to the helpers and
   directly to the control mode or the grid charge/discharge power – and reports it. Anyone may switch to "Automatic".
   Changes by automations and integrations are always allowed.
@@ -156,8 +163,12 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   `input_boolean.akku_halten_sperre_eingriff` (new in 1.33.0; the card offers it under "Create helpers"). The number
   "Backup reserve" remains a required input of the automation, but it is not written with this method. If something is
   missing, charge & hold does not start and says what is missing.
-- **Sequence:** charging is done by the battery control as before. After that – at the earliest 20 s after it has set the
-  inverter back to `auto` – the automation writes `block_discharging` (up to 5 attempts). Every 5 minutes it checks the block
+- **Sequence:** charging is done by the battery control as before. At the end it (from package 1.38.0) switches the
+  inverter directly from `charge_from_grid` to `block_discharging` – without the detour via `auto`, during which the
+  battery could discharge into the house for about 20 seconds up to package 1.37.0. Charge & hold then writes the block
+  once more (this changes nothing) and reports "Holding …". With a battery control before 1.38.0, when the charge brake
+  intervenes or the block cannot be set directly, it works as before: at the earliest 20 s after the battery control has
+  set the inverter back to `auto`, charge & hold writes `block_discharging` (up to 5 attempts). Every 5 minutes it checks the block
   and sets it again if it is gone (always in the logbook, a notification on the hour and half hour) – except in the
   first 2 minutes after the battery mode changed or Home Assistant started: the battery control may still be writing
   then, and the block follows with the next check. If the battery
@@ -184,13 +195,15 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
 - **Interplay:** the charge brake comes first: while it intervenes, charge & hold waits and blocks again afterwards. The
   charge block (adding a module) does not go together with it, both blocks live in the same control mode: if its switch is
   on at the start, charge & hold holds via the backup reserve as before. The calibration aid pauses during charge & hold
-  anyway. The battery control leaves the block alone at its check.
+  anyway. The battery control leaves the block alone at its check; at the end of "Charge from grid" it sets it itself
+  from package 1.38.0 (see "Sequence").
 - **In the card:** status "holding at … % until … · discharging blocked, charging stays possible"; on the page the tile
   "Control mode" says "Discharging blocked" with charge & hold, and the inverter line does not report the block as outside
   control. The notes about the 95 % ceiling are not shown. The timeline still calculates as with the backup reserve (a lower
   limit); in reality the battery stays at the highest level reached.
 - **Status:** played through in the simulation (`dev/akku-steuerung/test_laden_halten.py`) and on the test bench, not yet on
-  a real system. Test it before the first real use (Safety, "Test holding via discharge block").
+  a real system. The same goes for the direct switch at the target (1.38.0): simulation (also `test_blueprint.py`) and test
+  bench, not on a real system. Test it before the first real use (Safety, "Test holding via discharge block").
 
 **Charge block while holding (adding a module)**
 
@@ -237,7 +250,7 @@ guard from `fronius_akku_vollladen_en.yaml`:
   guard enters the current time at most 10 minutes after the automation is created and counts from then. No restart of
   Home Assistant is needed for this (up to package 1.25.0 it was: until then the helper stayed empty and the full charge
   never became due),
-- checks every night at the check time (default 01:00) whether that is longer ago than set
+- checks every day at the check time (default 01:00, with "During the day" in the morning – see below) whether that is longer ago than set
   (`input_number.akku_vollladen_tage`, default 14 days – an empirical value, BYD gives no interval),
 - stage **"Remind"**: notification, **"Active"**: charges from the grid to 100 % via the battery control ("Charge from
   grid", target 100 %, own power – default 1.5 kW – and maximum duration). Target, power and duration of the battery
@@ -256,19 +269,26 @@ guard from `fronius_akku_vollladen_en.yaml`:
   set the field "Cut-off from highest cell" to 3.70 V.
 - **End:** as soon as the BMS reports full (2 min above 99.5 %), when the battery control ends by itself (target or maximum
   duration), at a cut-off or when someone changes the mode. A new attempt after 3 days at the earliest, so that it does not
-  charge from the grid every night when it just falls short.
+  charge from the grid every day when it just falls short.
 - It does not start if the battery mode is not "Automatic" or charge & hold is running. The calibration aid wants a low
-  state of charge at night – in nights with a full charge it does not get its turn.
+  state of charge at night – in nights with a full charge it does not get its turn. With "During the day" (below) the
+  guard only charges after its window, so both get their turn on the same day.
 - In the battery control card: section **"Full charge"** with the stage (Off / Remind / Active) and "last full … · due from
   …". The card asks before switching to "Active" and states the maximum amount of grid power per charge.
-- **Skip tonight** (from package 1.26.0): the button in the card sets the helper `input_datetime.akku_vollladen_aussetzen`
-  to 24 hours later, so exactly one check time falls within it. Until then the guard neither starts nor reminds; it only
-  writes "due …, skipped until …" to the logbook. "Don't skip" takes it back. A skipped night does not count as an
-  attempt; the night after, it carries on as usual. The schedule no longer pauses because of a skipped full charge.
+- **Skip next charge** (from package 1.26.0, up to 1.37.0 "Skip tonight"): the button in the card sets the helper
+  `input_datetime.akku_vollladen_aussetzen` to 24 hours later, so exactly one check time falls within it. Until then the guard neither starts nor reminds; it only
+  writes "due …, skipped until …" to the logbook. "Don't skip" takes it back. A skipped check time does not count as an
+  attempt; at the next one it carries on as usual. The schedule no longer pauses because of a skipped full charge.
 - **Advance notice** (from package 1.26.0, "Active" only): by default 3 hours before the check time a message comes if it
-  will charge tonight – only if it really would start at the check time. That leaves time to skip it, in the card or with
+  will charge at this check time – only if it really would start then. That leaves time to skip it, in the card or with
   the button "Not tonight" in the message (see "Buttons in notifications" below). Input "Advance notice", 0 = off. In the
   message, `{{ anlass }}` is `vorschau`.
+- **At night / During the day** (from package 1.38.0): switch in the card, section "Full charge". It writes the check
+  time into the fine settings (`input_text.akku_vollladen_werte`, field `u`): "At night" 01:00, "During the day" 30
+  minutes after the end of the calibration aid's window (fine setting "to", default 10:00 → 10:30; 10:30 at the earliest,
+  17:00 at the latest). The advance notice then comes in the morning. The schedule and winter care follow the new check
+  time by themselves. **Not tested:** charging from the grid during the day while PV is producing. Be there the first
+  time and watch the charging power, grid import and the end.
 - After a restart of Home Assistant during charging, the guard still cleans up at the end (flag
   `input_boolean.akku_vollladen_eingriff`).
 
@@ -456,8 +476,9 @@ and ends it at the end of the time slot. It never writes to the inverter itself.
   level reached is held. Afterwards the target of the battery control is back at its old value.
 - **It decides exactly once, at the start of each time slot.** The schedule skips the slot if the battery mode is not
   "Automatic", if charge & hold is already running (also from "Add a module"), if the full-charge guard wants to charge in that
-  time, if less than 15 minutes are left, or with "Hold only" if the state of charge is below 10 %. If the guard has a check time
-  other than 01:00, enter it in the schedule, too.
+  time, if less than 15 minutes are left, or with "Hold only" if the state of charge is below 10 %. The schedule takes the guard's
+  check time from its fine settings (also after "At night / During the day"). Only if you changed it just in the guard's
+  automation, enter it in the schedule, too.
 - **Stepping in by hand:** if you end charge & hold, it does not start again in the same time slot. If you extend "Hold until",
   your time stays. If you take the schedule off "Active" while it is holding, or delete the time, holding ends as well.
 - **Stages** "Off", "Observe" (only writes to the logbook what it would do) and "Active". The entries are in the logbook under
@@ -575,7 +596,7 @@ yet run in Home Assistant.
 
 From `akku_knoepfe_en.yaml` (from package 1.26.0): carries out the buttons in push notifications of the Home Assistant app.
 
-- **"Not tonight"** in the advance notice of the full-charge guard skips exactly this check time (like "Skip tonight" in
+- **"Not tonight"** in the advance notice of the full-charge guard skips exactly this check time (like "Skip next charge" in
   the card, but only until one minute after the check time).
 - **"Stop now"** in the messages of charge & hold switches charge & hold off; the reserve goes back as with the button in
   the card.
@@ -916,7 +937,7 @@ actions:
 
 - **It does not start** if the battery mode is not "Automatic", if charge & hold is already running, or if the full-charge
   guard is set to "Active" and a full charge is due at its next check (otherwise the guard would not get its turn). If its check
-  time is not 01:00, change it in the template here, too.
+  time is not 01:00 (also with "During the day": the time the card shows), change it in the template here, too.
 - **Power and maximum duration** come from the battery control. The maximum duration has to be long enough for the target,
   otherwise only the level reached by then is held.
 - **Only on certain days:** add a condition `condition: time` with `weekday: [mon, tue, wed, thu, fri]` under
@@ -1011,6 +1032,9 @@ default.
   `auto` again and the rates are at 100 % – otherwise reset the rates. The battery control checks this itself every 5 minutes
   from package 1.15.0 (see "Check" above); test run: with "Automatic", set the control mode to `charge_from_grid` by hand –
   after 5 minutes at the latest it must be `auto` again, with the notification "Battery control corrected".
+- **Only one control via Modbus:** do not run a second control via Modbus at the same time, e.g. the charge power
+  limit of the BYD-Logger or the battery control of evcc. They write the same inverter settings as fronius_modbus and
+  would otherwise overwrite each other. The same applies to a schedule in the inverter (time-dependent battery control).
 - The inverter may refuse **discharging to the grid** (it then falls back to e.g. `pv_charge_limit`). In that case hide
   "Discharge" in the card with `modes`.
 - The charge brake only acts in the battery mode "Automatic". During "Charge from grid" or "Discharge" it does not brake; when
@@ -1048,7 +1072,10 @@ default.
      … % · discharging blocked", the storage control mode of fronius_modbus is on `block_discharging`, the battery does not
      discharge, the house takes its power from the grid; the backup reserve stays as it was.
   2. End it: the control mode is back on `auto`, the rates are at 100 %, and the battery discharges again.
-  3. Charge and hold: target 5–10 % above the state of charge, short holding time. The block is only set after charging.
+  3. Charge and hold: target 5–10 % above the state of charge, short holding time. The block is only set after charging –
+     from package 1.38.0 directly: the logbook shows "control mode set directly to “block_discharging”" for the battery
+     control, the control mode jumps from `charge_from_grid` straight to `block_discharging` (never `auto` in between), and
+     the battery power goes from charging to 0 W without discharging briefly.
   4. Power outage: what the inverter does with the block in backup operation has not been tested. If you have backup power
      set up, check it as in step 3 above (disconnect the grid: does the battery supply the house?) – once with Home
      Assistant running and outage sensors entered, once without. Until then use the backup reserve for announced outages.
@@ -1061,7 +1088,7 @@ default.
   grid import at the meter once the battery drops below the first stage.
 - **Test the full-charge guard:** first a few weeks on "Remind". For a trial run of "Active": set the helper "Battery last full"
   to a date more than 14 days ago with a time other than 00:00 (exactly 00:00:00 means "not known yet", which the guard
-  replaces with "now" within 10 minutes) and the check time of the automation to 5 minutes from now; then check that "Charge from grid"
+  replaces with "now" within 10 minutes) and the check time to 5 minutes from now (in the card under fine settings; if none is set there, in the automation); then check that "Charge from grid"
   starts with target 100 %, and cancel with "Automatic" – target, power and duration must be back at the old values. Then set the
   check time back.
 - **Test winter care:** first a few nights on "Observe" and look at the logbook ("Battery winter care") to see when it

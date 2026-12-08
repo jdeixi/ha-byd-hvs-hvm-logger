@@ -1,5 +1,60 @@
 # Änderungen
 
+## Laden & Halten: am Ziel direkt „Entladen sperren“, Vollladen nachts oder tagsüber (Akku-Steuerung 0.32.0) · Paket 1.38.0
+**Nach dem Update: Blueprints aktualisieren drücken** (neu sind die Blueprints „Akku-Steuerung“ und
+„Vollladen-Wächter“). Mit der Begleit-Integration 1.0.1: **HA neu starten**.
+
+- **Neu – kein kurzes Entladen mehr zwischen Laden und Halten:** Hält Laden & Halten über die Entladesperre, stellte die
+  Akku-Steuerung am Ende von „Laden aus Netz“ den Wechselrichter bisher erst auf `auto` (3 s später „Raten
+  zurücksetzen“), und Laden & Halten setzte die Sperre frühestens 20 s danach. In dieser Zeit entlud der Akku ins Haus.
+  Jetzt schreibt die Akku-Steuerung in diesem Fall direkt `block_discharging` und stellt erst danach den Akku-Modus auf
+  „Automatik“; `auto` und die Zusatz-Aktionen entfallen. Laden & Halten (unverändert) schreibt die Sperre noch einmal,
+  was nichts ändert, und meldet „Hält … (Entladen gesperrt)“ wie bisher.
+  - Gilt, wenn der Schalter „Laden & Halten“ und der Merker `input_boolean.akku_halten_sperre_eingriff` an sind, die
+    Lade-Bremse nicht eingreift und der Steuermodus `block_discharging` kennt – am Ziel, nach der Höchstdauer und nach
+    einem Neustart. Sonst, auch beim Halten über die Notstromreserve, wie bisher über `auto`.
+  - Lässt sich die Sperre nicht setzen (3 Versuche, bis etwa 1 Minute), geht es wie bisher über `auto`, und Laden &
+    Halten sperrt danach selbst. Endet Laden & Halten währenddessen, hört die Akku-Steuerung auf und schreibt `auto`.
+  - Neue Eingaben der Akku-Steuerung unter „Laden & Halten (optional)“ (Schalter, Merker, Merker der Lade-Bremse,
+    Option): Die Vorgaben passen zu den Helfern des Pakets, an der Automation ist nichts einzutragen. Hat die Karte
+    andere Helfer eingestellt, trägt der Einrichtungs-Assistent sie auch in der Akku-Steuerung ein.
+  - Meldung am Ende: „… zurück auf Automatik, das Entladen bleibt für Laden & Halten gesperrt.“, im Logbuch
+    „Steuermodus direkt auf „block_discharging“ gestellt (ohne Umweg über „auto“)“.
+- **Neu – Vollladen „Nachts / Tagsüber“** (Akku-Steuerung 0.32.0): Schalter in der Karte, Abschnitt „Vollladen“.
+  „Nachts“ stellt die Prüfzeit auf 01:00, „Tagsüber“ auf 30 Minuten nach dem Ende der Kalibrierhilfe (Standard 10:30;
+  frühestens 10:30, spätestens 17:00). So kommen Kalibrierhilfe (nachts tief) und Vollladen am selben Tag zum Zug.
+  - Der Schalter schreibt die Prüfzeit in die Feineinstellungen (`input_text.akku_vollladen_werte`, Feld `u`).
+    Wächter, Zeitplan und Winter-Schonung lesen sie dort schon, an den Automationen ist nichts zu ändern.
+  - Die Karte zeigt die Uhrzeit („lädt um 10:30“, „Vollladen fällig (lädt um 10:30)“). Der Knopf heißt jetzt „Nächste
+    Ladung aussetzen“ (vorher „Diese Nacht aussetzen“), er setzt wie bisher genau eine Prüfzeit aus.
+  - Ohne den Helfer der Feineinstellungen oder ohne Admin-Rechte gibt es den Schalter nicht.
+  - Vollladen-Wächter: nur Texte (Beschreibung, Vorankündigung „Wenn bis dahin genug Sonne kommt …“).
+  - **Netzladen am Tag, während PV erzeugt, ist an keiner Anlage getestet.** Beim ersten Mal dabei sein.
+- **Akku-Steuerung 0.32.0** (Karte): Schalter „Nachts / Tagsüber“ (oben), neuer Stand der Blueprints für
+  „Blueprints aktualisieren“. Findet die Karte für die Feineinstellungen keine Automation, sagt sie jetzt, was zu tun
+  ist: erst eine Automation aus dem Blueprint anlegen, gibt es sie schon, „Blueprints aktualisieren“ antippen (vorher:
+  „Keine passende Automation gefunden“).
+- **Begleit-Integration 1.0.1** (kein Muss): Sind in byd_hvs die Sensoren „Modules“ oder „Towers“ deaktiviert, waren
+  die vier Kennzahl-Sensoren „nicht verfügbar“ (Module je Turm = 0). Jetzt zählt die Integration Türme und Module an
+  den Modul-Sensoren ab (deaktivierte Module zählen mit, die 90-%-Prüfung bleibt; ohne „Module Cell Count“ ist das
+  größte Modul das Maß). Neuer Hinweis unter „Reparaturen“: „Sensoren für Türme oder Module sind deaktiviert“ –
+  Zell-Warnung (Name der schwächsten Zelle), Akku-Steuerung (Nennkapazität ohne `capacity_kwh`) und die Vorlagen aus
+  `byd_akku_zellen.yaml` brauchen sie weiter. Diagnose: `kennzahlen.quelle.abgeleitet`, `pruefung.kopf_aus`.
+- **Doku:** Fronius-Anleitung DE/EN (Akku-Steuerung, „Halten über Entladesperre“: Ablauf, Zusammenspiel, Test; unter
+  „Sicherheit“ neu: nur eine Steuerung über Modbus, also nicht gleichzeitig die Ladeleistungsbegrenzung des
+  BYD-Loggers oder die Akku-Steuerung von evcc), README, Anleitung und Guide je ein Satz. Tageslogs mit 2 Türmen: laut
+  Rückmeldung passten die Werte eines Tages zu den Dateien des BYD-Loggers (README und Begleit-Integration). „Modules“/„Towers“
+  müssen für die Vorlagen aktiv sein (README, `byd_akku_zellen.yaml`, Anleitung/Guide „Trend ist leer“). Vollladen
+  „Nachts / Tagsüber“: Fronius-Anleitung (Abschnitt Vollladen-Wächter, Zeitplan, Test), README, Anleitung und Guide.
+- **Stand der Prüfung:** Simulation der echten Akku-Steuerung (`test_blueprint.py`, 13 neue Abläufe: direkt sperren,
+  jede Ausnahme, Modbus-Aussetzer 5 s und 8 min, Laden & Halten endet mittendrin, Prüfung und Neustart lassen die
+  Sperre stehen) und von Laden & Halten mit der neuen Reihenfolge (`test_laden_halten.py`, 13 neue Abläufe, u. a.
+  Stromausfall und Ausschalten genau am Ziel). Prüfstand mit echtem Home Assistant 2026.12.0 und 2024.11.3
+  (Wegwerf-Container, Wechselrichter nachgebildet, Update von 1.31.1): direkt gesperrt ohne `auto`, auch wenn erst der
+  zweite Versuch greift; mit Lade-Bremse wie bisher; je 27/27. Vollladen: `test_vollladen.py` 16/16 DE und EN (neu:
+  Prüfzeit 10:30 mit Vorankündigung 07:30 und Aussetzen); Schalter auf der Testseite der Karte (schreibt `u`,
+  10:30 bis 17:00, ohne Admin ausgeblendet). **An keiner echten Anlage getestet.**
+
 ## Tagesarchiv mit MariaDB und PostgreSQL (Begleit-Integration 1.0.0, Tagesarchiv-Skript 1.7.0) · Paket 1.37.0
 **Nach dem Update: nichts tun.** Mit der Begleit-Integration 1.0.0: **HA neu starten**.
 

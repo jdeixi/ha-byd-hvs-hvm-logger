@@ -9,6 +9,7 @@
 # Voraussetzung: Integration byd_hvs mit der Option „Module zusammenfassen“ (aggregate_modules).
 # Dann gibt es je Turm t und Modul m den Sensor sensor.byd_tower_<t>_module_<m> mit dem Attribut cell_voltages (mV).
 # Türme und Module je Turm kommen aus sensor.byd_towers und sensor.byd_modules – nichts muss angepasst werden.
+# Beide (und sensor.byd_modulecellcount) müssen in byd_hvs aktiv sein, sonst sind die Sensoren „nicht verfügbar“.
 #
 # Einbau als Paket:
 #   1. Datei nach /config/packages/byd_akku_zellen.yaml kopieren

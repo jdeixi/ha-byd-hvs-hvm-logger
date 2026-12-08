@@ -921,7 +921,10 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   settings open as a sheet from the bottom. Important buttons give a short vibration (in the Home Assistant app).
 - **Jump from messages:** messages with a link open the page at the right function (address with `?aks=full`,
   `?aks=hold`, `?aks=rev` …).
-- **Skip the full charge** (from 1.26.0): in the "Full charge" section, "Skip tonight" skips the next check time,
+- **Full charge at night or during the day** (from 1.38.0): in the "Full charge" section, the switch "At night / During
+  the day" sets the check time to 01:00 or to 30 minutes after the end of the calibration aid (default 10:30). The time is
+  shown next to it. Grid charging during the day has not been tested on any system: be there the first time.
+- **Skip the full charge** (from 1.26.0): in the "Full charge" section, "Skip next charge" skips the next check time,
   "Don't skip" takes that back. On "Active" the guard announces the charge beforehand; with the buttons in notifications,
   "Not tonight" works right from the message ([Fronius guide](../fronius-gen24/README.en.md#what-the-blueprints-do)).
 - **Winter care** (from 1.26.0) is under "Cell protection": if the battery is almost empty and the lowest cell stays
@@ -996,7 +999,9 @@ forecast it calculates as before with the current power.
 > **Caution:** step 5 does not apply then – whether the inverter releases the battery in a power outage despite the
 > block has not been tested, and without Home Assistant nobody releases it. So keep using the backup reserve for
 > announced outages. Needs the "charge & hold" blueprint from package 1.33.0 and the new helper (the card offers
-> "Create helpers"). Details in the [Fronius guide](../fronius-gen24/README.en.md).
+> "Create helpers"). From package 1.38.0 the battery control sets the block itself at the end of charging – the battery
+> no longer discharges briefly in between (press "Update blueprints" for this). Details in the
+> [Fronius guide](../fronius-gen24/README.en.md).
 
 <img src="bilder/en/38-hold-discharge-block.png" width="420" alt="Charge & hold holding via the discharge block, with the fine setting below">
 
@@ -1345,7 +1350,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | New feature missing after an update | As above: reload the page or reset the frontend cache (the Marketplace appends the new version to the address). |
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
-| Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the data import (step 7). If `sensor.akku_schwachste_zelle_abweichung` does not exist at all: set up the companion integration from 0.9.0, or do step 5. If it is "unavailable" and Settings → Repairs shows "Key-figure sensors no longer deliver values": delete the sensor as described there. |
+| Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the data import (step 7). If `sensor.akku_schwachste_zelle_abweichung` does not exist at all: set up the companion integration from 0.9.0, or do step 5. If it is "unavailable" and Settings → Repairs shows "Key-figure sensors no longer deliver values": delete the sensor as described there. If the byd_hvs sensors "Modules" or "Towers" are disabled: enable them (the companion integration from 1.0.1 works without them and lists them under Repairs). |
 | Data import: "This sensor has no long-term statistics yet" | The sensor must run for one full hour. Then read the files again. |
 | Data import: the check does not match | Are the sensor, the column and the time zone of the files right? If the sensor shows something else than the file (e.g. only part of the PV), do not import it. |
 | Data import was interrupted | Open the card again, press "Undo" under "Earlier imports" and start again. |

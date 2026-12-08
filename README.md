@@ -394,7 +394,8 @@ and without a restart.
 
 Without the integration (or with an older one): either **as a package** (`helfer/byd_akku_zellen.yaml` to
 `/config/packages/`, instructions in the file) or **via the UI** as template helpers (`helfer/UI-Helfer.md`). Towers
-and modules come from `sensor.byd_towers` / `sensor.byd_modules` – nothing to adapt.
+and modules come from `sensor.byd_towers` / `sensor.byd_modules` – nothing to adapt; both must be enabled in byd_hvs
+(the companion integration from 1.0.1 works without them and says so under Repairs when they are missing).
 
 If you already have the sensors that way, you keep them: the integration creates nothing twice and never touches
 them. Switching is optional, see the [integration's README](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration#english) ("Key-figure sensors").
@@ -551,8 +552,8 @@ connection and without a password. Before that, and with the package script, onl
     time stamps – a row is written only when all towers are complete. Power is the system's (the same in every file),
     voltage, current, temperature and output voltage are the tower's (sensors `tower_<t>_…`). The model was BYD-Logger
     files of an HVS with **2 towers**; 3 towers are derived from it. **On a real system with 2 towers** the daily logs
-    are written and the BYD-Logger loads them; whether the values match its own files is still open. 3 towers have not
-    run on a real system yet (entity IDs for tower 3 inferred from byd_hvs' naming pattern). Nothing changes with one
+    are written and the BYD-Logger loads them; according to a user's report, the values matched its own files for one
+    day (the readings are just further apart). 3 towers have not run on a real system yet (entity IDs for tower 3 inferred from byd_hvs' naming pattern). Nothing changes with one
     tower.
   - **Folder:** it must exist; you type the full path. With Home Assistant OS, best a network share mounted in HA
     (Settings → System → Storage → add a network storage, usage "Share" → `/share/<name>`). Home Assistant Container
@@ -625,8 +626,9 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   Optionally (from package 1.33.0, off by default) charge & hold holds via the **discharge block** of fronius_modbus
   (`block_discharging`) instead: this also works above 95 %, it holds whatever level the battery has, and charging
   stays possible. How the inverter behaves with it in a power outage has not been tested – keep using the backup
-  reserve for announced outages. Switch it on in the fine settings of charge & hold; details in the Fronius file
-  ("Optional: hold via discharge block").
+  reserve for announced outages. Switch it on in the fine settings of charge & hold. From package 1.38.0 the battery
+  control sets the block itself at the end of charging, without brief discharging in between; details in the Fronius
+  file ("Optional: hold via discharge block").
 
   <img src="docs/bilder/en/08-start-charge-hold.png" width="420" alt="Start charge & hold">
 - **Charge block** (blueprint `fronius_akku_ladesperre_en.yaml`, optional, needs charge & hold): additionally blocks
@@ -689,8 +691,11 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   if the battery then sits idle, a cell with high self-discharge keeps sinking. Whether that does harm and whether 10 % is
   enough is not proven. It is "Off" after creation; first "Observe", "Active" after asking the manufacturer. Not yet run
   on a real system.
-- **Skip the full charge** (from 1.26.0): "Skip tonight" in the card (helper `input_datetime.akku_vollladen_aussetzen`); on
+- **Skip the full charge** (from 1.26.0): "Skip next charge" in the card (helper `input_datetime.akku_vollladen_aussetzen`); on
   "Active" the full-charge guard announces the charge 3 hours ahead by default.
+- **Full charge at night or during the day** (from 1.38.0): switch "At night / During the day" in the card. "During the
+  day" charges 30 minutes after the end of the calibration aid (default 10:30), so both get their turn on the same day.
+  Grid charging during the day has not been tested on any system.
 - **Weekly report** (blueprint `akku_wochenbericht_en.yaml`, optional, not only for Fronius): once a week, only if something
   happened: interventions and warnings of the automations, BMS calibrations, recharging and grid charging (estimated in
   kWh, with a price sensor also in money).

@@ -272,7 +272,7 @@ input_datetime:
     has_date: true
     has_time: true
 
-  # Full charge guard: “skip tonight” – it does not start before this time (written by the card;
+  # Full charge guard: “skip next charge” – it does not start before this time (written by the card;
   # newly created it is today 00:00:00, i.e. in the past = not skipped)
   akku_vollladen_aussetzen:
     name: Battery full charge skipped until

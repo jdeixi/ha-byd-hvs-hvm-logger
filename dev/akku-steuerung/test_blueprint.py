@@ -57,6 +57,8 @@ INPUTS = dict(mode_entity="input_select.akku_modus", power_entity="input_number.
               duration_entity="input_number.akku_dauer", end_entity="input_datetime.akku_ende", soc_entity="sensor.soc",
               storage_mode_entity="select.steuermodus", grid_charge_entity="number.netz_laden", grid_discharge_entity="number.netz_entladen",
               option_auto="auto", option_charge="charge_from_grid", option_discharge="discharge_to_grid",
+              hold_entity="input_boolean.akku_laden_halten", block_marker_entity="input_boolean.akku_halten_sperre_eingriff",
+              brake_active_entity="input_boolean.akku_bremse_eingriff", option_block="block_discharging",
               auto_actions=[{"action": "script.reset_charging"}], allowed_users=ADMIN,
               notify_actions=[{"action": "notify.handy", "data": {"title": "{{ title }}", "message": "{{ message }}", "anlass": "{{ anlass }}"}}])
 
@@ -87,7 +89,10 @@ class St(SimpleNamespace):
 
 
 class Sim:
-    def __init__(self, t0, soc=10.0, fail=(), unavail=(), extern=(), user_events=(), drop_template=(), gone=()):
+    def __init__(self, t0, soc=10.0, fail=(), unavail=(), extern=(), user_events=(), drop_template=(), gone=(), halten=None,
+                 optionen=("auto", "charge_from_grid", "discharge_to_grid", "block_discharging", "block_charging", "pv_charge_limit")):
+        """halten: Zustände der Helfer von Laden & Halten (Schalter, Merker, Lade-Bremse) – ohne: die Helfer gibt es nicht.
+        optionen: Optionen des Speicher-Steuermodus."""
         self.now = t0
         self.soc = soc
         self.fail, self.unavail, self.extern, self.user_events, self.drop_template = list(fail), list(unavail), list(extern), list(user_events), list(drop_template)
@@ -99,6 +104,9 @@ class Sim:
                      "input_number.akku_dauer": "6", "input_datetime.akku_ende": "2026-11-30 01:00:00", "select.steuermodus": "auto",
                      "number.netz_laden": "0", "number.netz_entladen": "0"}.items():
             self.set(e, v, None, init=True)
+        for e, v in (halten or {}).items():
+            self.set(e, v, None, init=True)
+        self.attrs["select.steuermodus"] = {"options": list(optionen)}
         self.attrs["input_datetime.akku_ende"] = {"timestamp": (t0 - timedelta(days=2)).timestamp()}
         self.update_soc()
         self.queue, self.cur = [], None
@@ -269,6 +277,8 @@ class Sim:
             self.set(ent, data["value"], None)
         elif a == "input_select.select_option" or a == "input_number.set_value":
             self.set(ent, data.get("option", data.get("value")), None)
+        elif a in ("input_boolean.turn_on", "input_boolean.turn_off"):
+            self.set(ent, "on" if a.endswith("_on") else "off", None)
         elif a == "input_datetime.set_datetime":
             ts = float(data["timestamp"])
             self.attrs[ent] = {"timestamp": ts}
@@ -494,6 +504,125 @@ if "{{" in kennung:
     ok = ids == {"ende": "akku_steuerung", "sperre": "akku_steuerung", "korrektur": "akku_steuerung", "fehler": "akku_steuerung_fehler", "": "akku_steuerung"}
     print(f"{'ok ' if ok else 'FEHLER'} Vorgabe: Fehler als eigene Meldung: {ids}")
     results.append(ok)
+
+# ---- ab 1.38.0 (B-038): Laden & Halten hält über die Entladesperre → am Ende von „Laden aus Netz“ direkt auf „Entladen sperren“ ----
+HOLD, MERKER, BREMSE = "input_boolean.akku_laden_halten", "input_boolean.akku_halten_sperre_eingriff", "input_boolean.akku_bremse_eingriff"
+HAELT = {HOLD: "on", MERKER: "on", BREMSE: "off"}
+
+
+def folge(s):
+    """Schreibvorgänge am Steuermodus (ohne Wiederholungen derselben Option)."""
+    f = []
+    for t, o in s.writes:
+        if not f or f[-1] != o:
+            f.append(o)
+    return f
+
+
+def gesperrt_direkt(s):
+    e = [n for n in s.notes if n[1] == "ende"]
+    lb = [m for t, m in s.logs if "direkt" in m or "directly" in m]
+    ok = (folge(s) == ["charge_from_grid", "block_discharging"] and not s.scripts and s.st["select.steuermodus"] == "block_discharging"
+          and s.st["input_select.akku_modus"] == "Automatik" and fehlerfrei(s) and e and ("gesperrt" in e[0][2] or "blocked" in e[0][2]) and lb)
+    return ok, f"Folge {folge(s)}, Skript {len(s.scripts)}×, Spitze {s.peak:.1f} %, Meldung „{e[0][2] if e else '–'}“"
+
+
+results.append(simulate("Laden & Halten: am Ziel direkt auf Entladen sperren", 60, gesperrt_direkt, user_events=START, halten=HAELT))
+
+
+def ziel_bis_sperre(s):
+    """Sekunden zwischen dem Ziel (Akku-Modus wird „Automatik“) und dem Schreiben der Sperre – und ob dazwischen „auto“ stand."""
+    t_b = [t for t, o in s.writes if o == "block_discharging"]
+    return t_b[0] if t_b else None
+
+
+s15 = Sim(T0, user_events=START, halten=HAELT)
+s15.queue.append({"id": "start"})
+stm, auto_dazwischen, t_auto = [], False, None
+for _ in range(3600):
+    s15.step()
+    stm.append(s15.st["select.steuermodus"])
+    if s15.st["input_select.akku_modus"] == "Automatik" and s15.now > at(2) and t_auto is None:
+        t_auto = s15.now
+ok = ("auto" not in stm[stm.index("charge_from_grid"):] and t_auto is not None and ziel_bis_sperre(s15) is not None
+      and ziel_bis_sperre(s15) <= t_auto)
+print(f"{'ok ' if ok else 'FEHLER'} Laden & Halten: Sperre steht vor „Automatik“, nie „auto“ dazwischen: Sperre {ziel_bis_sperre(s15):%H:%M:%S}, Automatik {t_auto:%H:%M:%S}")
+results.append(ok)
+
+
+def alter_weg(name, **kw):
+    def c(s):
+        return (folge(s) == ["charge_from_grid", "auto"] and len(s.scripts) == 1 and s.st["select.steuermodus"] == "auto" and fehlerfrei(s)
+                and not [m for t, m in s.logs if "direkt" in m or "directly" in m], f"Folge {folge(s)}, Skript {len(s.scripts)}×")
+    results.append(simulate(name, 60, c, user_events=START, **kw))
+
+
+alter_weg("Laden & Halten über Notstromreserve (Merker aus): wie bisher über auto", halten={HOLD: "on", MERKER: "off", BREMSE: "off"})
+alter_weg("Schalter Laden & Halten aus, Merker an: wie bisher", halten={HOLD: "off", MERKER: "on", BREMSE: "off"})
+alter_weg("Lade-Bremse greift ein: wie bisher über auto", halten={HOLD: "on", MERKER: "on", BREMSE: "on"})
+alter_weg("Steuermodus ohne Option block_discharging: wie bisher", halten=HAELT, optionen=("auto", "charge_from_grid", "discharge_to_grid"))
+alter_weg("ohne Bremse-Helfer, Merker aus: wie bisher", halten={HOLD: "on", MERKER: "off"})
+
+# Modbus-Aussetzer 5 s genau am Ziel: erster Versuch scheitert, der zweite setzt die Sperre; nie „auto“
+def c_a5(s):
+    return (folge(s) == ["charge_from_grid", "block_discharging"] and not s.scripts and s.st["input_select.akku_modus"] == "Automatik"
+            and not s.errors and not [n for n in s.notes if n[1] in ("fehler", "korrektur")] and s.peak < 26,
+            f"Folge {folge(s)}, Skript {len(s.scripts)}×, Spitze {s.peak:.1f} %")
+TZ15 = None
+probe = Sim(T0, user_events=START, halten=HAELT)
+probe.queue.append({"id": "start"})
+for _ in range(3600):
+    probe.step()
+    if probe.st["select.steuermodus"] == "block_discharging":
+        TZ15 = probe.now
+        break
+results.append(simulate("Laden & Halten: Aussetzer 5 s am Ziel", 60, c_a5, user_events=START, halten=HAELT,
+                        fail=[(TZ15 - timedelta(seconds=1), TZ15 + timedelta(seconds=5))]))
+
+# Ausfall 8 min am Ziel: drei Versuche scheitern → wie bisher über „auto“ (Warnung, dann Korrektur); Akku-Modus sofort „Automatik“,
+# der Steuermodus bleibt nicht auf charge_from_grid
+def c_a8(s):
+    k = [n for n in s.notes if n[1] == "korrektur"]
+    lb = [m for t, m in s.logs if "nicht direkt" in m or "could not be set directly" in m]
+    t_a = [t for t, o in s.writes if o == "auto"]
+    return (s.st["select.steuermodus"] == "auto" and s.st["input_select.akku_modus"] == "Automatik" and len(k) == 1 and len(s.scripts) == 1 and lb
+            and t_a and t_a[0] <= TZ15 + timedelta(minutes=13) and not s.errors,
+            f"Ende {s.st['select.steuermodus']}, Korrektur {len(k)}×, auto um {t_a[0]:%H:%M:%S}" if t_a else "nie auto")
+results.append(simulate("Laden & Halten: Ausfall 8 min am Ziel", 90, c_a8, user_events=START, halten=HAELT,
+                        fail=[(TZ15 - timedelta(seconds=1), TZ15 + timedelta(minutes=8))]))
+
+# Laden & Halten endet, während der erste Versuch scheitert → kein zweiter Versuch, wie bisher über „auto“
+def c_aus(s):
+    e = [n for n in s.notes if n[1] == "ende"]
+    return (folge(s) == ["charge_from_grid", "auto"] and len(s.scripts) == 1 and s.st["select.steuermodus"] == "auto" and not s.errors
+            and e and e[0][0] <= TZ15 + timedelta(seconds=5) and [t for t, o in s.writes if o == "auto"][0] <= TZ15 + timedelta(seconds=40),
+            f"Folge {folge(s)}, Skript {len(s.scripts)}×, Ende-Meldung {e[0][0]:%H:%M:%S}, auto {[t for t, o in s.writes if o == 'auto'][0]:%H:%M:%S}")
+results.append(simulate("Laden & Halten endet während des Sperrens", 60, c_aus, user_events=START, halten=HAELT,
+                        fail=[(TZ15 - timedelta(seconds=1), TZ15 + timedelta(seconds=10))],
+                        extern=[(TZ15 + timedelta(seconds=3), HOLD, "off", None), (TZ15 + timedelta(seconds=4), MERKER, "off", None)]))
+
+# Abgleich nach dem Wechsel auf „Automatik“: Sperre steht. Hält Laden & Halten noch → nicht anfassen; sonst wie bisher „auto“
+for name, merker, soll in (("hält noch: Sperre bleibt", "on", "block_discharging"), ("hält nicht mehr: auto", "off", "auto")):
+    s = Sim(T0, soc=60, halten={HOLD: "on", MERKER: merker, BREMSE: "off"})
+    s.st["select.steuermodus"] = "block_discharging"
+    s.queue.append({"id": "modus", "entity_id": "input_select.akku_modus", "from_state": St(state="Laden aus Netz"),
+                    "to_state": St(state="Automatik", name="input_select.akku_modus", context=St(user_id=None))})
+    for _ in range(120):
+        s.step()
+    ok = s.st["select.steuermodus"] == soll and len(s.scripts) == (0 if soll != "auto" else 1) and not s.errors
+    print(f"{'ok ' if ok else 'FEHLER'} Abgleich nach „Automatik“, Laden & Halten {name}: {s.st['select.steuermodus']}, Skript {len(s.scripts)}×")
+    results.append(ok)
+
+# Prüfung alle 5 min und Neustart lassen die Sperre von Laden & Halten stehen
+s = Sim(T0, soc=60, halten=HAELT)
+s.st["select.steuermodus"] = "block_discharging"
+s.changed["input_select.akku_modus"] = T0 - timedelta(hours=2)
+s.queue.append({"id": "start"})
+for _ in range(1800):
+    s.step()
+ok = not s.writes and s.st["select.steuermodus"] == "block_discharging" and not s.notes
+print(f"{'ok ' if ok else 'FEHLER'} Prüfung und Neustart lassen die Sperre stehen: {len(s.writes)} Schreibvorgänge")
+results.append(ok)
 
 print(f"\n{sum(1 for r in results if r)}/{len(results)} Szenarien ok")
 sys.exit(0 if all(results) else 1)

@@ -25,12 +25,20 @@ blueprint:
     switch to “Automatik” (= cancel); changes by automations and integrations are always allowed.
 
 
+    With “charge & hold” via the discharge block (from package 1.38.0): when “Laden aus Netz” (charge from grid) ends
+    (target or maximum duration) while the automation “Battery charge & hold” is holding via the discharge block, this
+    automation sets the control mode directly to “block discharging” (block_discharging) – without the detour via
+    “auto”, during which the battery could discharge for about 20 seconds until now. The battery mode still goes to
+    “Automatik”; charge & hold does the holding. If the block cannot be set, it goes via “auto” as before. Without
+    charge & hold nothing changes (inputs under “Charge & hold”).
+
+
     Needs: Fronius GEN24 Plus with fronius_modbus (Modbus TCP switched on at the inverter), BYD Battery-Box via
     byd_hvs and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Goes with the card
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.30.0
+  author: ha-byd-hvs-hvm-logger 1.38.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -140,6 +148,42 @@ blueprint:
           default: []
           selector:
             action: {}
+    laden_halten:
+      name: Charge & hold (optional)
+      icon: mdi:battery-lock
+      collapsed: true
+      input:
+        hold_entity:
+          name: Switch “charge & hold”
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        block_marker_entity:
+          name: Flag “holding via discharge block”
+          description: >-
+            Switch helper of the automation “Battery charge & hold”. If it and the switch “charge & hold” are on when
+            “Laden aus Netz” (charge from grid) ends, this automation sets the control mode directly to “block
+            discharging” instead of “auto”.
+          default: input_boolean.akku_halten_sperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        brake_active_entity:
+          name: Flag “charge brake is intervening”
+          description: >-
+            Flag of the automation “charge brake”. If it is on, it goes via “auto” as before (the charge brake has
+            priority).
+          default: input_boolean.akku_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        option_block:
+          name: Option “block discharging” of the control mode
+          description: Only change this if the integration uses other option names.
+          default: block_discharging
+          selector:
+            text:
     sperre:
       name: Lock and notification
       icon: mdi:shield-lock-outline
@@ -192,6 +236,10 @@ variables:
   option_auto: !input option_auto
   option_charge: !input option_charge
   option_discharge: !input option_discharge
+  hold_entity: !input hold_entity
+  block_marker_entity: !input block_marker_entity
+  brake_active_entity: !input brake_active_entity
+  option_block: !input option_block
   allowed_users: !input allowed_users
   erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
 
@@ -374,17 +422,65 @@ actions:
                 {{ 'Target state of charge reached' if trigger.id == 'ziel' or (trigger.id != 'ende' and
                 ziel_erreicht) else 'Maximum duration over' }}
               war: "{{ states(mode_entity) }}"
+              sperre_direkt: >-
+                {{ war == 'Laden aus Netz' and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                   and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')
+                   and not (brake_active_entity not in ['', none] and is_state(brake_active_entity, 'on'))
+                   and states(storage_mode_entity) not in ['unavailable', 'unknown']
+                   and option_block in (state_attr(storage_mode_entity, 'options') or []) }}
+          - if:
+              - condition: template
+                value_template: "{{ sperre_direkt }}"
+            then:
+              - repeat:
+                  sequence:
+                    - action: select.select_option
+                      continue_on_error: true
+                      target:
+                        entity_id: !input storage_mode_entity
+                      data:
+                        option: "{{ option_block }}"
+                    - wait_template: >-
+                        {{ is_state(storage_mode_entity, option_block) or not is_state(hold_entity, 'on')
+                           or not is_state(block_marker_entity, 'on') }}
+                      timeout: "00:00:10"
+                      continue_on_timeout: true
+                    - if:
+                        - condition: template
+                          value_template: >-
+                            {{ not is_state(storage_mode_entity, option_block) and repeat.index < 3
+                               and is_state(hold_entity, 'on') and is_state(block_marker_entity, 'on') }}
+                      then:
+                        - delay:
+                            seconds: "{{ repeat.index * 10 }}"
+                  until:
+                    - condition: template
+                      value_template: >-
+                        {{ is_state(storage_mode_entity, option_block) or repeat.index >= 3
+                           or not is_state(hold_entity, 'on') or not is_state(block_marker_entity, 'on') }}
+              - action: logbook.log
+                data:
+                  name: Battery control
+                  entity_id: !input mode_entity
+                  message: >-
+                    {% if is_state(storage_mode_entity, option_block) %}Charge from grid ended – charge & hold is
+                    holding via the discharge block: control mode set directly to “{{ option_block }}” (without the
+                    detour via “auto”) {%- else %}Charge from grid ended – the control mode could not be set directly
+                    to “{{ option_block }}” (it is “{{ states(storage_mode_entity) }}”), continuing via “auto” as
+                    before{% endif %}
           - action: input_select.select_option
             target:
               entity_id: !input mode_entity
             data:
               option: Automatik
           - variables:
+              direkt_gesperrt: "{{ sperre_direkt and is_state(storage_mode_entity, option_block) }}"
               anlass: ende
               title: Battery control ended
               message: >-
-                “{{ war }}” ended: {{ grund }}. Battery {{ states(soc_entity) | round(0, default='?') }} %, back to
-                automatic.
+                “{{ war }}” ended: {{ grund }}. Battery {{ states(soc_entity) | round(0, default='?') }} %, {{
+                'battery mode back to automatic, discharging stays blocked for charge & hold.' if direkt_gesperrt else
+                'back to automatic.' }}
           - choose: []
             default: !input notify_actions
   - if:
@@ -400,9 +496,13 @@ actions:
             {{ trigger.id in ['pruefung', 'start'] and ruhig and ist not in ['unavailable', 'unknown', '']
                and ((modus == 'Automatik' and ist in [option_charge, option_discharge])
                     or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
+          sperre_bleibt: >-
+            {{ trigger.id == 'modus' and modus == 'Automatik' and ist == option_block
+               and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+               and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}
       - if:
           - condition: template
-            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) }}"
+            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt }}"
         then:
           - repeat:
               sequence:

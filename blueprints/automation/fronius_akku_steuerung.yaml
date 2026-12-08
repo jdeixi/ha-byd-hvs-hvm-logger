@@ -24,11 +24,18 @@ blueprint:
     Auf „Automatik“ stellen (= abbrechen) darf jeder; Änderungen durch Automationen und Integrationen sind immer erlaubt.
 
 
+    Mit „Laden & Halten“ über die Entladesperre (ab Paket 1.38.0): Endet „Laden aus Netz“ (Ziel oder Höchstdauer), während
+    die Automation „Akku Laden & Halten“ über die Entladesperre hält, stellt diese Automation den Steuermodus direkt auf
+    „Entladen sperren“ (block_discharging) – ohne den Umweg über „auto“, in dem der Akku bisher rund 20 Sekunden entladen
+    konnte. Der Akku-Modus geht trotzdem auf „Automatik“; das Halten übernimmt Laden & Halten. Lässt sich die Sperre nicht
+    setzen, geht es wie bisher über „auto“. Ohne Laden & Halten ändert sich nichts (Eingaben unter „Laden & Halten“).
+
+
     Braucht: Fronius GEN24 Plus mit fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet), BYD Battery-Box
     über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
     Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.30.0
+  author: ha-byd-hvs-hvm-logger 1.38.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -136,6 +143,39 @@ blueprint:
           default: []
           selector:
             action: {}
+    laden_halten:
+      name: Laden & Halten (optional)
+      icon: mdi:battery-lock
+      collapsed: true
+      input:
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        block_marker_entity:
+          name: Merker „hält über Entladesperre“
+          description: >-
+            Schalter-Helfer der Automation „Akku Laden & Halten“. Sind er und der Schalter „Laden & Halten“ an, wenn
+            „Laden aus Netz“ endet, stellt diese Automation den Steuermodus direkt auf „Entladen sperren“ statt auf „auto“.
+          default: input_boolean.akku_halten_sperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        brake_active_entity:
+          name: Merker „Lade-Bremse greift ein“
+          description: Merker der Automation „Lade-Bremse“. Ist er an, geht es wie bisher über „auto“ (die Lade-Bremse hat Vorrang).
+          default: input_boolean.akku_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        option_block:
+          name: Option „Entladen sperren“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: block_discharging
+          selector:
+            text:
     sperre:
       name: Sperre und Meldung
       icon: mdi:shield-lock-outline
@@ -190,6 +230,10 @@ variables:
   option_auto: !input option_auto
   option_charge: !input option_charge
   option_discharge: !input option_discharge
+  hold_entity: !input hold_entity
+  block_marker_entity: !input block_marker_entity
+  brake_active_entity: !input brake_active_entity
+  option_block: !input option_block
   allowed_users: !input allowed_users
   erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
 
@@ -371,15 +415,67 @@ actions:
               ziel_erreicht: "{{ (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
               grund: "{{ 'Ziel-Ladestand erreicht' if trigger.id == 'ziel' or (trigger.id != 'ende' and ziel_erreicht) else 'Höchstdauer abgelaufen' }}"
               war: "{{ states(mode_entity) }}"
+              # ab 1.38.0 (B-038): Hält „Laden & Halten“ über die Entladesperre, gleich auf „Entladen sperren“ – ohne den Umweg
+              # über „auto“, in dem der Akku rund 20 s entladen konnte. Zustände hier gelesen (bei „queued“ wären die von oben alt).
+              sperre_direkt: >-
+                {{ war == 'Laden aus Netz' and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                   and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')
+                   and not (brake_active_entity not in ['', none] and is_state(brake_active_entity, 'on'))
+                   and states(storage_mode_entity) not in ['unavailable', 'unknown']
+                   and option_block in (state_attr(storage_mode_entity, 'options') or []) }}
+          # bis zu 3 Versuche: setzen, bis 10 s auf den neuen Zustand warten, sonst 10/20 s Pause; Schluss, sobald Laden & Halten
+          # endet. Klappt es nicht, geht es wie bisher über „auto“ (das schreibt der Abgleich nach dem Wechsel auf „Automatik“).
+          - if:
+              - condition: template
+                value_template: "{{ sperre_direkt }}"
+            then:
+              - repeat:
+                  sequence:
+                    - action: select.select_option
+                      continue_on_error: true
+                      target:
+                        entity_id: !input storage_mode_entity
+                      data:
+                        option: "{{ option_block }}"
+                    - wait_template: >-
+                        {{ is_state(storage_mode_entity, option_block) or not is_state(hold_entity, 'on')
+                           or not is_state(block_marker_entity, 'on') }}
+                      timeout: "00:00:10"
+                      continue_on_timeout: true
+                    - if:
+                        - condition: template
+                          value_template: >-
+                            {{ not is_state(storage_mode_entity, option_block) and repeat.index < 3
+                               and is_state(hold_entity, 'on') and is_state(block_marker_entity, 'on') }}
+                      then:
+                        - delay:
+                            seconds: "{{ repeat.index * 10 }}"
+                  until:
+                    - condition: template
+                      value_template: >-
+                        {{ is_state(storage_mode_entity, option_block) or repeat.index >= 3
+                           or not is_state(hold_entity, 'on') or not is_state(block_marker_entity, 'on') }}
+              - action: logbook.log
+                data:
+                  name: Akku-Steuerung
+                  entity_id: !input mode_entity
+                  message: >-
+                    {% if is_state(storage_mode_entity, option_block) %}Laden aus Netz beendet – Laden & Halten hält über die Entladesperre:
+                    Steuermodus direkt auf „{{ option_block }}“ gestellt (ohne Umweg über „auto“)
+                    {%- else %}Laden aus Netz beendet – der Steuermodus ließ sich nicht direkt auf „{{ option_block }}“ stellen (steht auf
+                    „{{ states(storage_mode_entity) }}“), weiter wie bisher über „auto“{% endif %}
           - action: input_select.select_option
             target:
               entity_id: !input mode_entity
             data:
               option: Automatik
           - variables:
+              direkt_gesperrt: "{{ sperre_direkt and is_state(storage_mode_entity, option_block) }}"
               anlass: ende
               title: Akku-Steuerung beendet
-              message: "{{ war }} beendet: {{ grund }}. Akku {{ states(soc_entity) | round(0, default='?') }} %, zurück auf Automatik."
+              message: >-
+                {{ war }} beendet: {{ grund }}. Akku {{ states(soc_entity) | round(0, default='?') }} %,
+                {{ 'Akku-Modus zurück auf Automatik, das Entladen bleibt für Laden & Halten gesperrt.' if direkt_gesperrt else 'zurück auf Automatik.' }}
           - choose: []
             default: !input notify_actions
   # Abgleich: Speicher-Steuermodus passend zum Akku-Modus setzen – mit Kontrolle und Wiederholung.
@@ -398,9 +494,15 @@ actions:
             {{ trigger.id in ['pruefung', 'start'] and ruhig and ist not in ['unavailable', 'unknown', '']
                and ((modus == 'Automatik' and ist in [option_charge, option_discharge])
                     or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
+          # ab 1.38.0: Steht nach dem Ende von „Laden aus Netz“ schon „Entladen sperren“ für Laden & Halten (siehe oben), nicht
+          # mit „auto“ überschreiben – das höbe die Sperre auf, und 3 s später setzten die Zusatz-Aktionen die Raten zurück
+          sperre_bleibt: >-
+            {{ trigger.id == 'modus' and modus == 'Automatik' and ist == option_block
+               and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+               and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}
       - if:
           - condition: template
-            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) }}"
+            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt }}"
         then:
           # bis zu 5 Versuche: setzen, bis 10 s auf den neuen Zustand warten, sonst 10/20/30/40 s Pause
           - repeat:

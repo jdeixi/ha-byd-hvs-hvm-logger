@@ -394,7 +394,8 @@ Neustart.
 
 Ohne die Integration (oder mit einer älteren): entweder **als Paket** (`helfer/byd_akku_zellen.yaml` nach
 `/config/packages/`, Anleitung in der Datei) oder **über die Oberfläche** als Template-Helfer (`helfer/UI-Helfer.md`).
-Türme und Module kommen aus `sensor.byd_towers` / `sensor.byd_modules` – nichts anzupassen.
+Türme und Module kommen aus `sensor.byd_towers` / `sensor.byd_modules` – nichts anzupassen, beide müssen in byd_hvs
+aktiv sein (die Begleit-Integration ab 1.0.1 kommt ohne sie aus und meldet unter „Reparaturen“, wenn sie fehlen).
 
 Wer die Sensoren schon so hat, behält sie: Die Integration legt nichts doppelt an und fasst sie nicht an. Umsteigen
 ist freiwillig, siehe [README der Integration](https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration#kennzahl-sensoren-ab-090).
@@ -553,8 +554,8 @@ Vorher und mit dem Skript des Paketteils nur mit der Standard-Datenbank SQLite.
     Zeitstempel – eine Zeile gibt es nur, wenn alle Türme vollständig sind. Die Leistung ist die der Anlage (in allen
     Dateien gleich), Spannung, Strom, Temperatur und Ausgangsspannung die des Turms (Sensoren `tower_<t>_…`). Vorlage
     waren Dateien des BYD-Loggers von einem HVS mit **2 Türmen**; 3 Türme sind daraus abgeleitet. **An einer echten
-    Anlage mit 2 Türmen** werden die Tageslogs geschrieben und der BYD-Logger lädt sie; ob die Werte zu dessen eigenen
-    Dateien passen, ist noch offen. 3 Türme liefen noch an keiner echten Anlage (Entitäts-IDs für Turm 3 aus dem
+    Anlage mit 2 Türmen** werden die Tageslogs geschrieben und der BYD-Logger lädt sie; laut Rückmeldung passten die Werte
+    eines Tages zu dessen eigenen Dateien (die Messungen liegen nur weiter auseinander). 3 Türme liefen noch an keiner echten Anlage (Entitäts-IDs für Turm 3 aus dem
     Namensmuster von byd_hvs erschlossen). Bei einem Turm ändert sich nichts.
   - **Ordner:** Es muss ihn geben; den vollständigen Pfad tippst du ein. Mit Home Assistant OS am besten eine in HA
     eingebundene Freigabe (Einstellungen → System → Speicher → Netzwerkspeicher hinzufügen, Verwendung „Freigabe“ →
@@ -629,7 +630,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   Wahlweise (ab Paket 1.33.0, Vorgabe aus) hält Laden & Halten stattdessen über die **Entladesperre** von
   fronius_modbus (`block_discharging`): Das geht auch über 95 %, gehalten wird der Stand, der gerade da ist, Laden
   bleibt frei. Wie sich der Wechselrichter damit bei Stromausfall verhält, ist nicht getestet – für angekündigte
-  Abschaltungen weiter die Notstromreserve nehmen. Einschalten in den Feineinstellungen von Laden & Halten;
+  Abschaltungen weiter die Notstromreserve nehmen. Einschalten in den Feineinstellungen von Laden & Halten. Ab Paket
+  1.38.0 setzt die Akku-Steuerung die Sperre am Ende des Ladens gleich selbst, ohne kurzes Entladen dazwischen;
   Einzelheiten in der Fronius-Datei („Wahlweise: Halten über Entladesperre“).
 
   <img src="docs/bilder/de/08-laden-halten-starten.png" width="420" alt="Laden & Halten starten">
@@ -696,8 +698,11 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   der Akku danach still, sinkt eine Zelle mit hoher Selbstentladung weiter. Ob das schadet und ob 10 % genügen, ist nicht
   belegt. Steht nach dem Anlegen auf „Aus“; erst „Nur beobachten“, „Aktiv“ nach Rücksprache mit dem Hersteller. Lief noch an
   keiner echten Anlage.
-- **Vollladen aussetzen** (ab 1.26.0): „Diese Nacht aussetzen“ in der Karte (Helfer `input_datetime.akku_vollladen_aussetzen`);
+- **Vollladen aussetzen** (ab 1.26.0): „Nächste Ladung aussetzen“ in der Karte (Helfer `input_datetime.akku_vollladen_aussetzen`);
   auf „Aktiv“ kündigt der Vollladen-Wächter das Laden standardmäßig 3 Stunden vorher an.
+- **Vollladen nachts oder tagsüber** (ab 1.38.0): Schalter „Nachts / Tagsüber“ in der Karte. „Tagsüber“ lädt 30 Minuten
+  nach dem Ende der Kalibrierhilfe (Standard 10:30), so kommen beide am selben Tag zum Zug. Netzladen am Tag ist an keiner
+  Anlage getestet.
 - **Wochenbericht** (Blueprint `akku_wochenbericht.yaml`, optional, nicht nur für Fronius): einmal pro Woche, nur wenn etwas
   passiert ist: Eingriffe und Warnungen der Automatiken, Kalibrierungen des BMS, Nachladen und Netzladen (geschätzt in kWh,
   mit Preis-Sensor auch in Geld).
