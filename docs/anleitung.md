@@ -31,11 +31,13 @@ Assistant im Dunkelmodus.</sub>
   Abweichung vom Median: grün normal, gelb ≥ 60 mV tiefer, rot ≥ 120 mV tiefer. So fällt eine schwächer werdende
   Zelle früh auf – am deutlichsten bei leerem Akku.
 - **Kennzahlen:** Ladestand, Leistung, Spannung, Spreizung, tiefste/höchste Zelle, Temperatur, Gesundheit,
-  Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul. Rein/raus und Wirkungsgrad kommen aus den
-  Akku-Zählern der Energie-Einstellungen über die ganze Statistik („seit …“); die BMU misst bei kleiner Last zu wenig
-  Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit `totals: bmu`). Ohne Akku in den Energie-Einstellungen
-  zeigt die Kachel die Zähler der BMU, mit „gesamt“ dahinter: Das ist die Summe über die ganze Laufzeit des Akkus,
-  kein Tageswert („12.345“ sind 12 345 kWh).
+  Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul. **Rein/raus** zeigt groß den Tag: heute, mit
+  der Tag-Leiste den gewählten Tag (aus der Statistik von Home Assistant). Klein darunter steht „gesamt“: die Summe aus
+  den Akku-Zählern der Energie-Einstellungen über die ganze Statistik (seit wann, steht im Tooltip); daraus kommt auch
+  der Wirkungsgrad. Die BMU misst bei kleiner Last zu wenig Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit
+  `totals: bmu`). Ohne Akku in den Energie-Einstellungen kommt alles aus den Zählern der BMU – „gesamt“ ist dann die
+  Summe über die ganze Laufzeit des Akkus („12.345“ sind 12 345 kWh). Gibt es zu den Zählern keine Statistik, steht nur
+  die Summe da, mit „gesamt“ dahinter.
 - **Trend der schwächsten Zelle** über Wochen und Monate, **Detailansicht** je Modul mit 24-h-Verlauf,
   **Tag abspielen** wie ein Video mit Tagesgrafik, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
 - **Verlauf & Bericht:** Module beim tiefsten Ladestand über Monate, Ausgleich je Modul, **nutzbare Kapazität**

@@ -1,5 +1,20 @@
 # Änderungen
 
+## Tageswert in „rein / raus“ (Akku-Zellen 0.29.0) · Paket 1.34.0
+- **Neu:** Die Kachel „rein / raus (kWh)“ zeigt groß, was **heute** in den Akku hinein- und herausging – wählt man in
+  der Tag-Leiste einen Tag, den Wert **dieses Tages** („gestern“, „Sa 5.“). Klein darunter steht wie bisher die Summe
+  („gesamt …“), aus der auch der Wirkungsgrad kommt. Der Tooltip nennt beides.
+- **Woher:** aus der Statistik von Home Assistant, mit denselben Zählern wie die Summe – Akku der Energie-Einstellungen
+  (oder `battery:`), ohne Akku dort die Zähler der BMU. Heute in 5-Minuten-Schritten (bis jetzt), vergangene Tage
+  stündlich von Mitternacht bis Mitternacht. Heute wird alle 5 Minuten neu gelesen, ein vergangener Tag nur einmal.
+- **Ohne Statistik** (Zähler ohne `state_class`, Recorder aus) bleibt die Kachel wie bisher: nur die Summe.
+- Neue Texte in allen 12 Sprachen; die Neo-Ansicht der PV-Auswertung übernimmt die Kachel ohne eigene Änderung.
+- **Stand der Prüfung:** In der Testseite mit simulierter Statistik (heute, gestern, ein Tag der Vorwoche, zurück auf
+  live; deutsch und englisch; `totals: bmu` ohne Statistik → wie bisher) und lesend mit echten Daten eines
+  Home Assistant 2026.12.0 (Tageswert von gestern gegen die Statistik nachgerechnet), am Handy-Format geprüft.
+  **Was das nicht zeigt:** einen Tag mit Zeitumstellung und Zähler, die mitten am Tag auf null springen (die Karte
+  zählt negative Sprünge nicht mit).
+
 ## Feineinstellungen auch auf Home Assistant vor 2025.7 (Fehler seit 1.23.0) · Paket 1.33.0
 - **Behoben:** Neun Blueprints – Reserve nachführen, Wochenbericht, Entlade-Bremse, Kalibrierhilfe, Laden & Halten,
   Sanftes Netzladen, Vollladen, Winter-Schonung, Zeitplan – lasen ihre Feineinstellungen und Merker seit Paket 1.23.0

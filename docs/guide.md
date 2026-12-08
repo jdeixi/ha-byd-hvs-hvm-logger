@@ -31,11 +31,13 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   deviation from the median: green normal, yellow ≥ 60 mV lower, red ≥ 120 mV lower. A cell that is getting weaker
   stands out early – most clearly when the battery is empty.
 - **Key figures:** SOC, power, voltage, spread, lowest/highest cell, temperature, health, energy in/out, efficiency;
-  plus module voltage and SOC per module. Energy in/out and efficiency come from the battery meters of the energy
-  settings over the whole statistics ("since …"); the BMU measures too little current at low load, its counters are in
-  "Battery info" (as before with `totals: bmu`). Without a battery in the energy settings the tile shows the BMU
-  counters, followed by "total": that is the sum over the battery's whole lifetime, not a daily value ("12,345" is
-  12 345 kWh).
+  plus module voltage and SOC per module. **In/out** shows the day in large type: today, or the day picked in the day
+  bar (from the statistics of Home Assistant). Below it in small type is "total": the sum from the battery meters of the
+  energy settings over the whole statistics (since when is in the tooltip); the efficiency comes from it too. The BMU
+  measures too little current at low load, its counters are in "Battery info" (as before with `totals: bmu`). Without a
+  battery in the energy settings everything comes from the BMU counters – "total" is then the sum over the battery's
+  whole lifetime ("12,345" is 12 345 kWh). If there are no statistics for the meters, only the sum is shown, followed
+  by "total".
 - **Weakest cell trend** over weeks and months, a **detail view** per module with 24 h history, **play back a day**
   like a video with a daily chart, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
 - **History & report:** modules at the lowest SOC over months, balancing per module, **usable capacity** between
