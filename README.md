@@ -116,7 +116,11 @@ stay on the old version until you renew them yourself –
 [how to](docs/guide.md#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). For the blueprints the battery
 control card helps (from 0.27.0): it shows when one is older than the package and
 [updates it at the press of a button](docs/guide.md#updating-blueprints-in-the-card). It also
-[creates missing helpers of the battery control](docs/guide.md#creating-helpers-in-the-card) (from 0.28.0).
+[creates missing helpers of the battery control](docs/guide.md#creating-helpers-in-the-card) (from 0.28.0). What to do after
+an update is said, from 1.35.2, in the first line of every release text ([After every update](docs/guide.md#after-every-update)).
+
+**HA Container or Core:** works too, without add-ons – [what is different](docs/guide.md#ha-container-or-core-without-add-ons).
+**Removing:** [Remove everything](docs/guide.md#remove-everything).
 
 ## Contents
 
@@ -167,7 +171,7 @@ resource itself. Only if the card then reports "custom element doesn't exist": S
 everything to the Marketplace by itself.
 
 **Manually:** copy all files from `dist/` to `/config/www/ha-byd-hvs-hvm-logger/` and add the resource
-`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.1.0` (JavaScript module); raise the number after `?v=`
+`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1` (JavaScript module); raise the number after `?v=`
 with every update so browsers and the app load the new version.
 
 ### Companion integration "BYD HVS/HVM Logger" (recommended)
@@ -196,8 +200,10 @@ then offers to set it up; by hand: Settings → Devices & services → Add integ
 ([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger); if it is not offered there, restart Home Assistant once). Before 2026.11: HACS → ⋮ → Custom repositories →
 same address, type **Integration** → download → restart HA.
 
-The Marketplace and HACS only install the cards. Sensors, blueprints, daily archive, importer, the Fronius part and the BMS log come from
-this repository and are set up as described in the following steps; blueprints can be fetched directly via the
+The Marketplace and HACS only install the cards. Key-figure sensors, daily archive and BMS log come with the companion
+integration; helpers and the two basic automations of the battery control are created by the card from package 1.33.0
+(see the Fronius part). The rest (other blueprints, importer, the way without the integration) comes from this
+repository as described in the following steps; blueprints can be fetched directly via the
 file's GitHub address under Settings → Automations & scenes → Blueprints → "Import blueprint" – or with the **↗ import**
 links on this page. What an update brings along and what it does not:
 [Updates](docs/guide.md#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not).

@@ -609,8 +609,9 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
   battery from the grid may have to be allowed at the inverter first.
 - Community integration **byd_hvs** (state of charge, power, cell numbers).
 - For the charge brake and gentle grid charging the sensor `sensor.akku_hochste_zellspannung` (highest cell voltage), for the
-  calibration aid and the discharge brake `sensor.akku_tiefste_zellspannung` (lowest cell voltage) – both from
-  `helfer/byd_akku_zellen.yaml`.
+  calibration aid and the discharge brake `sensor.akku_tiefste_zellspannung` (lowest cell voltage) – the companion
+  integration creates both from 0.9.0 (without it: `helfer/byd_akku_zellen.yaml`, see
+  [guide step 5](../docs/guide.md#5-key-figure-sensors)).
 - For the discharge brake and follow-down reserve, as for charge & hold, the number "Backup reserve" (fronius_modbus with web
   access).
 - For the calibration aid also the modes `discharge_limit` and `auto` and the number "Discharge limit" of fronius_modbus.
@@ -641,8 +642,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    homeassistant:
      packages: !include_dir_named packages
    ```
-   Check the configuration, restart Home Assistant. Use either this file or the German one, not both. Also install
-   `helfer/byd_akku_zellen.yaml` (provides the highest cell voltage).
+   Check the configuration, restart Home Assistant. Use either this file or the German one, not both. The companion
+   integration (0.9.0 or later) provides the highest cell voltage; without it also install `helfer/byd_akku_zellen.yaml`.
 2. **Blueprints:** the easiest way is the **↗ import** links in the table above (or under Settings → Automations &
    scenes → Blueprints → "Import blueprint" enter the file's GitHub address). If you prefer copying: put the `…_en.yaml`
    files into `/config/blueprints/automation/ha-byd-hvs-hvm-logger/`. Stick to **one** way, otherwise you get the
@@ -741,7 +742,9 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - The "Reset" button of the card calls `script.reset_charging` if `reset_script` is missing – that script only exists if
      you create it yourself.
    - Optional for the line "Inverter: …": `storctl_entity`, `outwrte_entity`, `inwrte_entity` (sensors for StorCtl_Mod,
-     OutWRte, InWRte) and `charge_entity` / `discharge_entity`.
+     OutWRte, InWRte) and `charge_entity` / `discharge_entity` (storage charge and discharge power). Without the two,
+     the card (0.30.2 or later) takes the storage charge and discharge power sensors of fronius_modbus if there is
+     exactly one of each; otherwise the header shows no charging text (before, it always said "idle").
    - **Charge & hold** appears as soon as the helper `input_boolean.akku_laden_halten` exists: button "Start …", field "Hold
      until" with quick choice +6/+12/+24 h, status ("charging to 90 % · then holding until …", "holding 90 % until …"). The
      backup reserve is searched for (`number.…backup_reserve` or `number.…notstromreserve`); other entities with

@@ -142,7 +142,7 @@ const AKS_YIELD = { zp: ["full"], full: ["hold"], res: ["charge", "hold", "dis",
 const AKS_USES = { zp: ["hold"], winter: ["hold"], hold: ["charge"], full: ["charge"] }, AKS_SLOW = { gr: ["charge"], peaks: ["charge"] };
 const AKS_STG = ":is(.zseg, .fseg, .rseg, .bseg, .cseg)"; // Stufen-Knöpfe einer Funktion
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.30.1";
+const AKS_VERSION = "0.30.2";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -728,6 +728,23 @@ class AkkuSteuerungCard extends HTMLElement {
 
   _s(id) { return id && this._hass ? this._hass.states[id] : undefined; }
   _v(id) { const s = this._s(id); const v = s ? parseFloat(s.state) : NaN; return isFinite(v) ? v : null; }
+  // Lade- und Entladeleistung für „lädt / entlädt / ruht“ (B-049, ab 0.30.2): charge_entity / discharge_entity, sonst die
+  // Speicher-Lade- bzw. -Entladeleistung von fronius_modbus (nur wenn es genau eine gibt). Weiß die Karte es nicht
+  // (known: false), steht nichts statt „ruht“ da – bis 0.30.1 stand ohne die beiden Sensoren immer „ruht“
+  _flowW() {
+    const c = this._config, h = this._hass || {}, E = h.entities;
+    if (!this._fwA || this._fwE !== E) {
+      this._fwE = E;
+      const one = (key, re) => {
+        const L = E ? Object.values(E).filter((e) => e.platform === "fronius_modbus" && e.translation_key === key).map((e) => e.entity_id)
+          : Object.keys(h.states || {}).filter((id) => id.startsWith("sensor.") && re.test(id));
+        return L.length === 1 ? L[0] : null;
+      };
+      this._fwA = { chg: one("storage_charge_power", /(speicher_ladeleistung|storage_charge_power)$/), dis: one("storage_discharge_power", /(speicher_entladeleistung|storage_discharge_power)$/) };
+    }
+    const a = this._v(c.charge_entity || this._fwA.chg), b = this._v(c.discharge_entity || this._fwA.dis);
+    return { chg: a || 0, dis: b || 0, known: a != null || b != null };
+  }
   _lang() { return (this._hass && ((this._hass.locale && this._hass.locale.language) || this._hass.language)) || "de"; }
   // Ladestand oben groß: soc_decimals Nachkommastellen (0–2, Standard 0), volle 100 % ohne Kommastelle
   _socTxt(v) {
@@ -2203,7 +2220,7 @@ class AkkuSteuerungCard extends HTMLElement {
     this._helpHint();
     this._bpHint();
     this._setupHint();
-    const chg = this._v(c.charge_entity) || 0, dis = this._v(c.discharge_entity) || 0;
+    const fw = this._flowW(), chg = fw.chg, dis = fw.dis;
     // Kopf
     const chip = r.querySelector(".chip");
     const holdOn = this._hold && (this._s(c.hold.switch) || {}).state === "on";
@@ -2212,7 +2229,7 @@ class AkkuSteuerungCard extends HTMLElement {
     r.querySelector(".big").textContent = soc != null ? `${this._socTxt(soc)} %` : "–";
     r.querySelector("ha-card").classList.toggle("cr", this._capKwh() != null);
     const fl = r.querySelector(".flow");
-    fl.textContent = chg > 30 ? this._t("flow.charge", { p: this._kwc(chg) }) : dis > 30 ? this._t("flow.discharge", { p: this._kwc(dis) }) : this._t("flow.idle");
+    fl.textContent = !fw.known ? "" : chg > 30 ? this._t("flow.charge", { p: this._kwc(chg) }) : dis > 30 ? this._t("flow.discharge", { p: this._kwc(dis) }) : this._t("flow.idle");
     fl.title = chg > 30 ? this._cTip(chg) : dis > 30 ? this._cTip(dis) : "";
     r.querySelector(".bar i").style.width = soc != null ? Math.max(0, Math.min(100, soc)) + "%" : "0";
     // Wechselrichter-Zustand
@@ -2392,7 +2409,7 @@ class AkkuSteuerungCard extends HTMLElement {
   // was gerade passiert: t Satz, s Erklärung, by Funktion, die steuert, a Knöpfe
   _now() {
     const c = this._config, pc = (v) => (v == null ? "–" : `${Math.round(v)} %`), R = (k) => this._running(k), q = (s) => { const e = this.shadowRoot.querySelector(s); return e ? e.textContent : ""; };
-    const mode = (this._s(c.mode_entity) || {}).state, soc = this._v(c.soc_entity), res = this._resNow(), inv = this._inverterText(), chg = this._v(c.charge_entity) || 0, dis = this._v(c.discharge_entity) || 0;
+    const mode = (this._s(c.mode_entity) || {}).state, soc = this._v(c.soc_entity), res = this._resNow(), inv = this._inverterText(), fw = this._flowW(), chg = fw.chg, dis = fw.dis;
     const stop = (k) => [{ t: this._t("btn.stop"), act: k }], hold = R("hold"), bk = c.hold && this._holdEnt("backup"), lock = c.hold && (this._s(c.hold.block_marker) || {}).state === "on";
     const dm = !!this._hold && this._holdDmark(); // Entladesperre von Laden & Halten – auch nach dem Ende, solange sie nicht gelöst ist
     if (bk && (this._s(bk) || {}).state === "on") return { t: this._t("now.backup"), s: "" };
@@ -2407,6 +2424,8 @@ class AkkuSteuerungCard extends HTMLElement {
     for (const [k, t] of [["feed_in", "now.feed"], ["peaks", "now.draw"]]) if (R(k)) return { t: this._t(t, { p: this._kw(Math.abs(this._xMemo(k))) }), s: "", by: k };
     const eta = this._etaTxt(chg, dis, soc, mode), low = res != null && soc != null && soc <= res + 0.5 && chg <= 30 && dis <= 30;
     const a = [{ t: this._t("pg.grid_charge"), go: "charge", ask: "1" }, ...(this._hold ? [{ t: this._fnName("hold"), go: "hold", ask: "1" }] : [])];
+    // ohne Lade-/Entladeleistung (B-049): nicht „Der Akku ruht“ behaupten, nur sagen, wer regelt
+    if (!fw.known && !low) return { t: this._t("now.auto"), s: "", a };
     return { t: chg > 30 ? this._t("now.chg", { p: this._kw(chg) }) : dis > 30 ? this._t("now.dis", { p: this._kw(dis) }) : this._t(low ? "now.stop" : "now.idle"), s: low ? this._t("now.low_sub", { r: pc(res) }) : this._t("now.auto") + eta, a };
   }
   // Stellschrauben des Wechselrichters und wer sie gerade hält: {l Beschriftung, v Wert, o wer (Text), k Funktion zum Öffnen, cls on|free|warn}.

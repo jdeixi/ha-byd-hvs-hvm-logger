@@ -119,7 +119,11 @@ bleiben auf dem alten Stand, bis man sie selbst erneuert –
 [so geht es](docs/anleitung.md#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht). Bei den Blueprints hilft
 die Karte Akku-Steuerung (ab 0.27.0): Sie zeigt, wenn einer älter ist als das Paket, und
 [aktualisiert ihn auf Knopfdruck](docs/anleitung.md#blueprints-aktualisieren-in-der-karte). Fehlende Helfer der
-Akku-Steuerung [legt sie ebenfalls an](docs/anleitung.md#helfer-anlegen-in-der-karte) (ab 0.28.0).
+Akku-Steuerung [legt sie ebenfalls an](docs/anleitung.md#helfer-anlegen-in-der-karte) (ab 0.28.0). Was nach einem Update
+zu tun ist, sagt ab 1.35.2 die erste Zeile jedes Release-Textes ([Nach jedem Update](docs/anleitung.md#nach-jedem-update)).
+
+**HA Container oder Core:** geht auch, ohne Add-ons – [was anders ist](docs/anleitung.md#ha-container-oder-core-ohne-add-ons).
+**Entfernen:** [Alles wieder entfernen](docs/anleitung.md#alles-wieder-entfernen).
 
 ## Inhalt
 
@@ -167,7 +171,7 @@ danach „custom element doesn't exist“ meldet: Einstellungen → Dashboards �
 alles von selbst in den Marketplace.
 
 **Von Hand:** alle Dateien aus `dist/` nach `/config/www/ha-byd-hvs-hvm-logger/` kopieren und als Ressource
-`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1.1.0` (JavaScript-Modul) eintragen; die Zahl nach `?v=`
+`/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1` (JavaScript-Modul) eintragen; die Zahl nach `?v=`
 bei jedem Update erhöhen, damit Browser und App die neue Fassung laden.
 
 ### Begleit-Integration „BYD HVS/HVM Logger“ (empfohlen)
@@ -197,8 +201,10 @@ neu starten). Vor
 2026.11: HACS → ⋮ → Benutzerdefinierte Repositories → dieselbe Adresse, Typ **Integration** → herunterladen → HA neu
 starten.
 
-Marketplace und HACS installieren nur die Karten. Sensoren, Blueprints, Tagesarchiv, Importer, Fronius-Teil und BMS-Log kommen aus
-diesem Repository und werden wie in den folgenden Schritten beschrieben eingebaut; Blueprints lassen sich unter
+Marketplace und HACS installieren nur die Karten. Kennzahl-Sensoren, Tagesarchiv und BMS-Log bringt die Begleit-Integration
+mit; Helfer und die beiden Grund-Automationen der Akku-Steuerung legt ab Paket 1.33.0 die Karte an (siehe Fronius-Teil).
+Der Rest (übrige Blueprints, Importer, der Weg ohne Integration) kommt aus diesem Repository, wie in den folgenden
+Schritten beschrieben; Blueprints lassen sich unter
 Einstellungen → Automationen & Szenen → Blueprints → „Blueprint importieren“ direkt über die GitHub-Adresse der
 Datei holen – oder mit den Links **↗ importieren** auf dieser Seite. Was ein Update mitbringt und was nicht:
 [Updates](docs/anleitung.md#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht).

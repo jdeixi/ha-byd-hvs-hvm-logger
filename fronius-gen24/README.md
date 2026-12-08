@@ -603,7 +603,8 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
   Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
 - Community-Integration **byd_hvs** (Ladestand, Leistung, Zellnummern).
 - Für Lade-Bremse und Sanftes Netzladen der Sensor `sensor.akku_hochste_zellspannung`, für Kalibrierhilfe und Entlade-Bremse
-  `sensor.akku_tiefste_zellspannung` – beide aus `helfer/byd_akku_zellen.yaml`.
+  `sensor.akku_tiefste_zellspannung` – beide legt die Begleit-Integration ab 0.9.0 selbst an (ohne sie: `helfer/byd_akku_zellen.yaml`,
+  siehe [Anleitung Schritt 5](../docs/anleitung.md#5-kennzahl-sensoren)).
 - Für die Entlade-Bremse und Reserve nachführen wie bei Laden & Halten die Zahl „Notstromreserve“ (fronius_modbus mit
   Web-Zugang).
 - Für die Kalibrierhilfe zusätzlich die Modi `discharge_limit` und `auto` sowie die Zahl „Entladebegrenzung“ von
@@ -635,8 +636,8 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    homeassistant:
      packages: !include_dir_named packages
    ```
-   Konfiguration prüfen, Home Assistant neu starten. Zusätzlich `helfer/byd_akku_zellen.yaml` einbauen
-   (liefert die höchste Zellspannung).
+   Konfiguration prüfen, Home Assistant neu starten. Die höchste Zellspannung liefert die Begleit-Integration ab 0.9.0;
+   ohne sie zusätzlich `helfer/byd_akku_zellen.yaml` einbauen.
 2. **Blueprints:** am einfachsten mit den Links **↗ importieren** in der Tabelle oben (oder unter Einstellungen →
    Automationen & Szenen → Blueprints → „Blueprint importieren“ die GitHub-Adresse der Datei angeben). Wer lieber
    kopiert: die Dateien nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` legen. Bei **einem** Weg bleiben,
@@ -739,7 +740,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    - Der Knopf „Zurücksetzen“ der Karte ruft `script.reset_charging` auf, wenn `reset_script` fehlt –
      dieses Skript gibt es nur, wenn man es selbst anlegt.
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
-     (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity`.
+     (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity` (Lade- und Entladeleistung
+     des Speichers). Fehlen die beiden, nimmt die Karte ab 0.30.2 die Sensoren „Speicher Ladeleistung“ und „Speicher
+     Entladeleistung“ von fronius_modbus, wenn es je genau einen gibt; sonst steht im Kopf kein Lade-Text (vorher
+     stand dort immer „ruht“).
    - **Laden & Halten** erscheint, sobald der Helfer `input_boolean.akku_laden_halten` existiert: Knopf „Starten …“,
      Feld „Halten bis“ mit Schnellwahl +6/+12/+24 h, Status („lädt auf 90 % · hält danach bis …“, „hält 90 % bis …“).
      Die Notstromreserve wird gesucht (`number.…notstromreserve`); andere Entitäten mit

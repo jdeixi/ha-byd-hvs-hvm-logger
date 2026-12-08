@@ -1,5 +1,51 @@
 # Änderungen
 
+## „Ruht“ ohne Leistungs-Sensoren (Akku-Steuerung 0.30.2) · Maus-Anzeige (PV-Auswertung 0.9.7) · BMS-Log: Uhrzeit und „Lesevorgang läuft“ (Akku-Zellen 0.29.2) · Doku · Paket 1.35.2
+**Nach dem Update: nichts tun** (Seite neu laden). Mit der Begleit-Integration 0.10.2: **HA neu starten**.
+
+- **Behoben – „ruht“, obwohl der Akku lädt oder entlädt:** Der Kopf der Akku-Steuerung (auch eingebettet in der
+  PV-Auswertung, Reiter „Akku“, und auf der Seite „Steuerung“) nahm die Leistung nur aus `charge_entity` und
+  `discharge_entity`. Die stehen in keiner Vorlage; ohne sie stand dort immer „ruht“ (seit PV-Auswertung 0.1.2).
+  - Fehlen die beiden, sucht die Karte jetzt die Sensoren „Speicher Ladeleistung“ und „Speicher Entladeleistung“ von
+    fronius_modbus und nimmt sie, wenn es je genau einen gibt.
+  - Findet sie keine, steht im Kopf kein Lade-Text, und die Zeile darunter sagt „Der Wechselrichter regelt selbst“.
+    Die PV-Auswertung zeigt dann ihre eigene Akku-Leistung („Lädt mit 2,2 kW“).
+  - Mit `charge_entity` / `discharge_entity` in der Karte bleibt alles wie bisher.
+- **Behoben – Maus-Anzeige beim Abspielen eines Tages:** Baut die PV-Auswertung die Grafik in „Heute“ um (beim
+  Abspielen wird aus der Tageskurve die Abspiel-Grafik, im selben Element), hängen sich die Maus-Handler der alten
+  Grafik jetzt ab. Vorher schrieben sie weiter Werte aus dem 24-h-Fenster in den Kopf. 0.9.6 hatte das nur für ersetzte
+  Grafiken behoben.
+- **Behoben – „Uhr gestellt auf …“ im BMS-Log:** Der Text nannte die rohe Uhr des Akkus (UTC), die Liste sonst Ortszeit.
+  Die Karte rechnet die Zeit jetzt in die Zeitzone von Home Assistant um.
+- **Neu – „Lesevorgang läuft seit …“:** Liest die Begleit-Integration gerade das BMS-Log, sagt das die Kopfzeile des
+  Fensters „BMS-Log“, und „Jetzt lesen“ ist so lange gesperrt (Attribut `liest_gerade`, 12 Sprachen). Mit der
+  Begleit-Integration 0.10.2 wird ein fehlgeschlagenes Lesen einmal nach 30 Minuten wiederholt.
+- **Doku:**
+  - Drei neue Kapitel in Anleitung und Guide: **„Nach jedem Update“** (die erste Zeile jedes Release-Textes sagt ab
+    jetzt, was zu tun ist: nichts tun, Blueprints aktualisieren drücken, Helfer anlegen drücken oder HA neu starten),
+    **„HA Container oder Core“** (wie Dateien nach `/config` kommen, Tageslogs, was ohne Add-ons fehlt; Blueprints nie
+    nach `/config/packages/` kopieren) und **„Alles wieder entfernen“**.
+  - Veraltete Stellen berichtigt: „alle sechs Karten“, `?v=1.1.0`, „Sensoren von Hand“ (die bringt seit 0.9.0 die
+    Begleit-Integration), ein falscher Schritt-Verweis in Schritt 9, die alte Sensor-Datei in der Fronius-Anleitung
+    und „Helfer-Datei neu kopieren“ bei fehlenden Teilen der Steuerung.
+  - Schritt 9 hat jetzt Import-Links für alle 15 Blueprints der Steuerung (neu: Winter-Schonung, Wochenbericht, Knöpfe
+    in Meldungen).
+  - Fronius-Anleitung: `charge_entity` / `discharge_entity` und die Suche ab 0.30.2.
+- **Stand der Prüfung:**
+  - Testseite ohne die beiden Leistungs-Sensoren („Lädt mit 2,2 kW“, „Der Wechselrichter regelt selbst“), mit
+    fronius_modbus-Sensoren („lädt 2,18 kW“) und mit eigener Einstellung (unverändert).
+  - Maus-Test `dev/pv-neo-scrub.test.mjs` 9 von 9, die Gegenprobe mit 0.9.6 zeigt den Fehler.
+  - BMS-Log in der Testseite: „Lesevorgang läuft seit …“ mit gesperrtem Knopf, danach wieder normal; „Uhr gestellt auf“
+    in Ortszeit.
+  - Begleit-Integration 0.10.2 im Wegwerf-Home-Assistant 2026.12.0 mit einem nicht erreichbaren Akku: nach dem ersten
+    Fehler nächster Versuch nach 30 min, nach dem Fehler der Wiederholung wieder der normale Abstand (3 h), eine
+    Warnung je Fehler im Protokoll. Dazu ein Attrappen-Test (`dev/archiv-integration/test_bms_wiederholung.py`, 16 von
+    16): Erfolg ohne Wiederholung, Fehler → Wiederholung, Wiederholung klappt oder scheitert, „übersprungen“, Takt aus.
+  - Alle Anker- und Import-Links der Doku geprüft.
+  **Was das nicht zeigt:** Die Suche nach den fronius_modbus-Sensoren lief nur auf der Testseite, nicht an einer Anlage
+  ohne die beiden Einträge. Die Kapitel „HA Container oder Core“ und „Alles wieder entfernen“ sind aus dem Aufbau des
+  Pakets geschrieben, nicht an einer Container-Installation und nicht durch ein echtes Entfernen nachgegangen.
+
 ## BMS-Log: Kalibrierung ohne „Sprung“ (Akku-Zellen 0.29.1) · Symbol der Ladesperre (Akku-Steuerung 0.30.1) · Paket 1.35.1
 - **Geändert – Kalibrierungen im BMS-Log:** Statt „SOC 6 → 9 %“ steht jetzt „angezeigt 6 % · Ziel 9 %“. Bei der
   Feinkalibrierung springt der Ladestand nämlich nicht: Byte 9 ist der Ladestand, den das BMS gerade anzeigt (ganze
