@@ -782,7 +782,8 @@ the card. Updates don't change that. From 1.29.0 "Tabs Neo" ("Reiter Neo" before
 via "Add card", if the helpers already exist; from 1.30.0 also the trend if the key-figure sensor exists. If the helpers
 exist but the battery card has no `control:`, the battery info says so from 1.30.0 (admins); `control: false` means
 "deliberately without control here". From 1.36.0 the "Control" tab also comes along without the helpers as soon as
-the inverter's storage control mode exists; it lists the missing helpers and admins create them there. Overview: "What
+the inverter's storage control mode exists; it lists the missing helpers and admins create them there. From 1.39.0 the
+window stays open until you close it, and the helpers go into the category "BYD battery". Overview: "What
 appears when" in the [guide](docs/guide.md#everything-in-one-view-new--classic).
 
 ## Languages

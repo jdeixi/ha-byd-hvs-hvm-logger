@@ -24,8 +24,11 @@
  *       default: statistik        #   z. B. auf „Statistik“ öffnen statt auf „Akku“
  *       tabs: […]                 #   oder die Reiter selbst festlegen (wie bei reiter-neo-card)
  *     steuerung: false            # (ab 0.3.0) ohne Reiter „Steuerung“ und ohne Bedienung in der Akku-Karte
+ *
+ * Ab 0.3.1 (ab HA 2026.7): neu gebaut wird nur, wenn sich wirklich etwas ändert, und nie, solange in der
+ * Akku-Steuerung „Helfer anlegen“ oder „Einrichtung“ offen ist oder „Blueprints aktualisieren“ läuft.
  */
-const BYD_DASHBOARD_VERSION = "0.3.0";
+const BYD_DASHBOARD_VERSION = "0.3.1";
 const BYD_DASHBOARD_TYPE = "byd-akku";
 const BYD_DASHBOARD_CARD = "reiter-neo-card";
 
@@ -108,20 +111,61 @@ const bydDashOhneSteuerung = (card) => {
   }) };
 };
 
+/* Das Dashboard aus den Einstellungen und dem, was es gerade gibt – ohne Warten, damit es auch shouldRegenerate (B-062)
+ * rechnen kann. K = reiter-neo-card oder null (Karten des Pakets fehlen). */
+const bydDashBauen = (config, hass, K) => {
+  const c = config || {}, title = c.title || bydDashText(hass, "name");
+  const view = { title: bydDashText(hass, "view"), path: "akku", icon: "mdi:home-battery", type: "panel" };
+  if (!K) return { title, views: [{ ...view, cards: [{ type: "markdown", title: bydDashText(hass, "missing_title"), content: bydDashText(hass, "missing_text") }] }] };
+  let stub = {};
+  try { stub = (K.getStubConfig && K.getStubConfig(hass)) || {}; } catch (e) { stub = {}; }
+  const eigen = c.card && typeof c.card === "object" && !Array.isArray(c.card) ? c.card : {}, eigeneReiter = Array.isArray(eigen.tabs) && eigen.tabs.length > 0;
+  // Das Dashboard heißt „BYD Akku“ – es öffnet auf dem Reiter „Akku“ (mit card: { default: statistik } änderbar)
+  let vorgabe = {}; // was „Karte hinzufügen“ der Akku-Steuerung einträgt, ohne compact (setzt der Akku selbst)
+  try { const S = customElements.get("akku-steuerung-card"), { compact, type, ...v } = (S && S.getStubConfig && S.getStubConfig(hass)) || {}; vorgabe = v; } catch (e) { vorgabe = {}; }
+  let karte = bydDashAkku({ default: "akku", ...stub, ...eigen }, bydDashObj(c.akku), eigeneReiter, vorgabe);
+  if (c.steuerung === false && !eigeneReiter) karte = bydDashOhneSteuerung(karte);
+  return { title, views: [{ ...view, cards: [{ ...karte, type: "custom:" + BYD_DASHBOARD_CARD }] }] };
+};
+
+/* B-062 (0.3.1): Ab HA 2026.7 baut Home Assistant ein Strategie-Dashboard bei jeder Änderung der Register neu (jeder
+ * angelegte Helfer ist eine) – und ersetzt dabei alle Karten. Lief gerade „Helfer anlegen“ oder „Einrichtung“,
+ * verschwand das Fenster. Seit derselben Version fragt HA vorher hier nach: neu bauen nur, wenn das Dashboard danach
+ * anders aussähe, und nie, solange ein Fenster „Helfer anlegen“ oder „Einrichtung“ offen ist oder „Blueprints
+ * aktualisieren“ läuft (dann gleich danach). HA 2026.4 bis 2026.6 baut ohne Nachfrage neu, sobald sich das Dashboard
+ * ändert (davor nur ein Hinweis „neu laden?“). Wird
+ * die Karte doch ersetzt, übernimmt die neue Akku-Steuerung das offene Fenster der alten (akku-steuerung-card ab 0.33.0). */
+const bydDashLetzt = new Map(); // Einstellungen (JSON) → zuletzt gebautes Dashboard (JSON)
+let bydDashPruefenBis = 0, bydDashNachholen = false;
+// wie Home Assistant: alte Form { type, options: {…} } → { type, … }
+const bydDashNorm = (c) => {
+  const o = c || {}, k = Object.keys(o);
+  return k.length === 2 && bydDashObj(o.options) && "type" in o ? { type: o.type, ...o.options } : o;
+};
+const bydDashKey = (c) => { try { return JSON.stringify(bydDashNorm(c)); } catch (e) { return ""; } };
+const bydDashHalt = () => { try { return !!(window.__haBydAkkuHalt && window.__haBydAkkuHalt()); } catch (e) { return false; } };
+
 class BydAkkuDashboardStrategy extends HTMLElement {
   static async generate(config, hass) {
-    const c = config || {}, K = await bydDashCard(), title = c.title || bydDashText(hass, "name");
-    const view = { title: bydDashText(hass, "view"), path: "akku", icon: "mdi:home-battery", type: "panel" };
-    if (!K) return { title, views: [{ ...view, cards: [{ type: "markdown", title: bydDashText(hass, "missing_title"), content: bydDashText(hass, "missing_text") }] }] };
-    let stub = {};
-    try { stub = (K.getStubConfig && K.getStubConfig(hass)) || {}; } catch (e) { stub = {}; }
-    const eigen = c.card && typeof c.card === "object" && !Array.isArray(c.card) ? c.card : {}, eigeneReiter = Array.isArray(eigen.tabs) && eigen.tabs.length > 0;
-    // Das Dashboard heißt „BYD Akku“ – es öffnet auf dem Reiter „Akku“ (mit card: { default: statistik } änderbar)
-    let vorgabe = {}; // was „Karte hinzufügen“ der Akku-Steuerung einträgt, ohne compact (setzt der Akku selbst)
-    try { const S = customElements.get("akku-steuerung-card"), { compact, type, ...v } = (S && S.getStubConfig && S.getStubConfig(hass)) || {}; vorgabe = v; } catch (e) { vorgabe = {}; }
-    let karte = bydDashAkku({ default: "akku", ...stub, ...eigen }, bydDashObj(c.akku), eigeneReiter, vorgabe);
-    if (c.steuerung === false && !eigeneReiter) karte = bydDashOhneSteuerung(karte);
-    return { title, views: [{ ...view, cards: [{ ...karte, type: "custom:" + BYD_DASHBOARD_CARD }] }] };
+    const K = await bydDashCard(), out = bydDashBauen(config, hass, K);
+    try { bydDashLetzt.set(bydDashKey(config), JSON.stringify(out)); } catch (e) { /* egal */ }
+    return out;
+  }
+  // HA ruft das bei jeder Änderung von hass auf (auch jedem Zustand) – deshalb erst rechnen, wenn sich das Register der
+  // Entitäten geändert hat (dann 5 s lang: der Zustand eines neuen Helfers kommt oft erst kurz danach) oder etwas
+  // nachzuholen ist.
+  static shouldRegenerate(config, oldHass, newHass) {
+    if (!oldHass || !newHass) return false;
+    if (oldHass.entities !== newHass.entities) bydDashPruefenBis = Date.now() + 5000;
+    if (!bydDashNachholen && Date.now() > bydDashPruefenBis) return false;
+    if (bydDashHalt()) { bydDashNachholen = true; return false; }
+    bydDashNachholen = false;
+    const key = bydDashKey(config);
+    let neu;
+    try { neu = JSON.stringify(bydDashBauen(config, newHass, customElements.get(BYD_DASHBOARD_CARD) || null)); } catch (e) { return false; }
+    if (neu === bydDashLetzt.get(key)) return false;
+    bydDashLetzt.set(key, neu); // schon jetzt merken: Scheitert das Bauen bei HA, nicht bei jeder Änderung wieder
+    return true;
   }
 }
 if (!customElements.get("ll-strategy-dashboard-" + BYD_DASHBOARD_TYPE)) {

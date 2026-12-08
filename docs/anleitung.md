@@ -1173,6 +1173,10 @@ Helfer selbst angelegt. Nur für Admins.
 2. **Ansehen** listet die fehlenden Helfer mit Name und Entitäts-ID. Ohne Haken wird ein Helfer nicht angelegt.
 3. **Anlegen** legt die gewählten an, einen nach dem anderen. Das dauert wenige Sekunden, ein Neustart ist nicht nötig.
    Die Karte zeigt die neuen Funktionen, sobald das Fenster zu ist.
+4. Ab Paket 1.39.0 kommen die neuen Helfer in die **Kategorie „BYD Akku“** – unter Einstellungen → Geräte & Dienste →
+   Helfer stehen sie dann beisammen. Stehen schon Helfer des Pakets in einer Kategorie (auch umbenannt), kommen die
+   neuen dorthin; eine Kategorie „BYD Akku“, die es schon gibt, wird genommen, sonst angelegt. Klappt das nicht, sind
+   die Helfer trotzdem da, nur ohne Kategorie (das Fenster nennt die Kategorie dann nicht).
 
 <img src="bilder/de/37-helfer-anlegen.png" width="420" alt="Fenster „Helfer anlegen“ mit der Liste der fehlenden Helfer">
 

@@ -791,7 +791,8 @@ Steuerung und ihren Reiter selbst ein, wenn die Helfer schon da sind; ab 1.30.0 
 Kennzahl-Sensor gibt. Gibt es die Helfer, die Akku-Karte hat aber kein `control:`, steht das ab 1.30.0 in der Akku-Info
 (Admins); `control: false` heißt „hier bewusst ohne Steuerung“. Ab 1.36.0 kommt der Reiter „Steuerung“ auch ohne die
 Helfer mit, sobald es den Speicher-Steuermodus des Wechselrichters gibt; er nennt die fehlenden Helfer, Admins legen sie
-dort an. Übersicht: „Was erscheint wann“ in
+dort an. Ab 1.39.0 bleibt das Fenster dabei offen, bis man es schließt, und die Helfer kommen in die Kategorie „BYD
+Akku“. Übersicht: „Was erscheint wann“ in
 [`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
 
 ## Sprachen

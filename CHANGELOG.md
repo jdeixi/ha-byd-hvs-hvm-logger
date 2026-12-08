@@ -1,5 +1,34 @@
 # Änderungen
 
+## „Helfer anlegen“ bleibt offen, neue Helfer in einer Kategorie (Akku-Steuerung 0.33.0, Dashboard „BYD Akku“ 0.3.1) · Paket 1.39.0
+Kein Neustart, keine Blueprints aktualisieren nötig.
+
+- **Behoben – Fenster „Helfer anlegen“ verschwand im Dashboard „BYD Akku“:** Home Assistant baut ein Dashboard aus
+  einer Strategie neu, wenn neue Entitäten es ändern (ab HA 2026.4), ab HA 2026.7 bei jeder neuen Entität, und ersetzt
+  dabei alle Karten. Jeder angelegte Helfer ist eine neue Entität, also verschwand das Fenster mitten im Anlegen,
+  während die alte Karte unsichtbar weiterlegte. Ein Neuladen der Seite brach es ab. Dasselbe galt für „Einrichtung“.
+  - Dashboard 0.3.1 (ab HA 2026.7): neu gebaut wird nur noch, wenn sich das Dashboard dadurch ändert, und nie,
+    solange „Helfer anlegen“ oder „Einrichtung“ offen ist oder „Blueprints aktualisieren“ läuft. Nach dem Schließen
+    holt HA den Neubau mit der nächsten Änderung nach.
+  - Akku-Steuerung 0.33.0 (alle HA-Versionen): Wird die Karte trotzdem ersetzt, übernimmt die neue Karte das offene
+    Fenster der alten und zeigt den Fortschritt weiter.
+- **Neu – Kategorie „BYD Akku“:** „Helfer anlegen“ legt die neuen Helfer in die Kategorie „BYD Akku“ (in der Sprache
+  der Karte), unter Einstellungen → Geräte & Dienste → Helfer stehen sie dann beisammen. Stehen schon Helfer des
+  Pakets in einer Kategorie (auch umbenannt), kommen die neuen dorthin; eine vorhandene Kategorie „BYD Akku“ wird
+  genommen, sonst angelegt. Das Fenster sagt es vorher und nennt im Ergebnis die Kategorie, wie sie heißt. Klappt das
+  Zuordnen nicht, sind die Helfer trotzdem angelegt, nur ohne Kategorie (dann steht im Ergebnis nichts davon).
+  Helfer, die es schon gibt, bleiben, wo sie sind.
+- **Doku:** Anleitung/Guide („Helfer anlegen in der Karte“, Punkt 4), README, Bild 37 neu.
+- **Stand der Prüfung:** Prüfstand mit echtem Home Assistant 2026.12.0, 2026.11.3, 2025.8.0 und 2024.11.3
+  (Wegwerf-Container, Dashboard „BYD Akku“ ohne Helfer, Wechselrichter nachgebildet), je 49–50 Prüfungen grün: Fenster
+  „Helfer anlegen“ beim Anlegen aller 56 Helfer lückenlos offen und 5 s danach noch offen, Kategorie neu, umbenannt,
+  per Name gefunden und Zuordnen gesperrt (Helfer trotzdem da); „Einrichtung“ legt beide Automationen an, Fenster
+  bleibt. Gegenprobe auf 2026.12.0: mit den Karten von 1.38.0 verschwindet das Fenster (711× nicht gefunden); mit
+  dem alten Dashboard und der neuen Akku-Steuerung wird die Karte ersetzt, die neue übernimmt das Fenster (0× weg).
+  Auf 2025.8.0 und 2024.11.3 trat der Fehler auch mit den alten Karten nicht auf (dort zeigt HA nur einen Hinweis
+  „neu laden?“). HA 2026.4 bis 2026.10 nur im Quelltext nachgelesen, nicht geprüft. **Nicht in einem echten Home
+  Assistant mit Anlage geprüft, nicht in der Companion-App.**
+
 ## Laden & Halten: am Ziel direkt „Entladen sperren“, Vollladen nachts oder tagsüber (Akku-Steuerung 0.32.0) · Paket 1.38.0
 **Nach dem Update: Blueprints aktualisieren drücken** (neu sind die Blueprints „Akku-Steuerung“ und
 „Vollladen-Wächter“). Mit der Begleit-Integration 1.0.1: **HA neu starten**.

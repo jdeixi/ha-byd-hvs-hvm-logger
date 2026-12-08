@@ -1199,6 +1199,10 @@ services → Helpers. Admins only.
 2. **Show** lists the missing helpers with name and entity ID. Without a tick a helper is not created.
 3. **Create** creates the selected ones, one after the other. It takes a few seconds, no restart is needed. The card
    shows the new functions as soon as the window is closed.
+4. From package 1.39.0 the new helpers go into the **category "BYD battery"** – under Settings → Devices & services →
+   Helpers they are then grouped together. If helpers of the package are already in a category (even renamed), the new
+   ones go there; an existing "BYD battery" category is used, otherwise it is created. If that fails, the helpers are
+   still there, just without a category (the window then does not name one).
 
 <img src="bilder/en/37-create-helpers.png" width="420" alt="Create helpers dialog with the list of missing helpers">
 

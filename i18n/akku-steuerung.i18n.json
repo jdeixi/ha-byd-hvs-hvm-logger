@@ -653,7 +653,10 @@
   "miss.add_ro": "Anlegen kann sie ein Admin, direkt in dieser Karte.",
   "err.mode_entity": "Der Eintrag mode_entity fehlt (der Helfer für den Modus, meist input_select.akku_modus). Am einfachsten die Karte über „Karte hinzufügen“ neu einfügen.",
   "card.name": "Akku-Steuerung",
-  "card.desc": "Automatik, Laden aus Netz, Entladen – mit Ziel und automatischem Ende"
+  "card.desc": "Automatik, Laden aus Netz, Entladen – mit Ziel und automatischem Ende",
+  "help.category": "BYD Akku",
+  "help.note.category": "Die neuen Helfer kommen unter Einstellungen → Geräte & Dienste → Helfer in die Kategorie „{name}“.",
+  "help.done.category": "Sie stehen unter Einstellungen → Geräte & Dienste → Helfer in der Kategorie „{name}“."
  },
  "en": {
   "title": "Battery control",
@@ -1309,7 +1312,10 @@
   "miss.add_ro": "An admin can create them, right in this card.",
   "err.mode_entity": "The entry mode_entity is missing (the helper for the mode, usually input_select.akku_modus). Easiest: add the card again via “Add card”.",
   "card.name": "Battery control",
-  "card.desc": "Automatic, charge from grid, discharge – with target and automatic end"
+  "card.desc": "Automatic, charge from grid, discharge – with target and automatic end",
+  "help.category": "BYD battery",
+  "help.note.category": "The new helpers go into the category “{name}” under Settings → Devices & services → Helpers.",
+  "help.done.category": "You'll find them under Settings → Devices & services → Helpers in the category “{name}”."
  },
  "it": {
   "title": "Controllo batteria",
@@ -1965,7 +1971,10 @@
   "miss.add_ro": "Un amministratore può crearli direttamente in questa scheda.",
   "err.mode_entity": "Manca la voce mode_entity (l'helper per la modalità, di solito input_select.akku_modus). La cosa più semplice: aggiungi di nuovo la scheda con «Aggiungi scheda».",
   "card.name": "Controllo batteria",
-  "card.desc": "Automatico, carica dalla rete, scarica – con obiettivo e fine automatica"
+  "card.desc": "Automatico, carica dalla rete, scarica – con obiettivo e fine automatica",
+  "help.category": "Batteria BYD",
+  "help.note.category": "I nuovi aiutanti finiscono nella categoria «{name}» in Impostazioni → Dispositivi e servizi → Aiutanti.",
+  "help.done.category": "Li trovi in Impostazioni → Dispositivi e servizi → Aiutanti nella categoria «{name}»."
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -2621,7 +2630,10 @@
   "miss.add_ro": "Un administrateur peut les créer directement dans cette carte.",
   "err.mode_entity": "L'entrée mode_entity manque (l'entrée pour le mode, en général input_select.akku_modus). Le plus simple : ajoutez à nouveau la carte via « Ajouter une carte ».",
   "card.name": "Pilotage batterie",
-  "card.desc": "Automatique, charge depuis le réseau, décharge – avec objectif et fin automatique"
+  "card.desc": "Automatique, charge depuis le réseau, décharge – avec objectif et fin automatique",
+  "help.category": "Batterie BYD",
+  "help.note.category": "Les nouveaux assistants vont dans la catégorie « {name} » sous Paramètres → Appareils et services → Entrées.",
+  "help.done.category": "Vous les trouvez sous Paramètres → Appareils et services → Entrées dans la catégorie « {name} »."
  },
  "es": {
   "title": "Control de batería",
@@ -3277,7 +3289,10 @@
   "miss.add_ro": "Un administrador puede crearlos directamente en esta tarjeta.",
   "err.mode_entity": "Falta la entrada mode_entity (el ayudante del modo, normalmente input_select.akku_modus). Lo más fácil: vuelve a añadir la tarjeta con «Añadir tarjeta».",
   "card.name": "Control de batería",
-  "card.desc": "Automático, carga desde la red, descarga – con objetivo y final automático"
+  "card.desc": "Automático, carga desde la red, descarga – con objetivo y final automático",
+  "help.category": "Batería BYD",
+  "help.note.category": "Los nuevos ayudantes van a la categoría «{name}» en Ajustes → Dispositivos y servicios → Ayudantes.",
+  "help.done.category": "Los encontrarás en Ajustes → Dispositivos y servicios → Ayudantes, en la categoría «{name}»."
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -3933,7 +3948,10 @@
   "miss.add_ro": "Um administrador pode criá-los diretamente neste cartão.",
   "err.mode_entity": "Falta a entrada mode_entity (o auxiliar do modo, normalmente input_select.akku_modus). O mais simples: adicione o cartão de novo com «Adicionar cartão».",
   "card.name": "Gestão da bateria",
-  "card.desc": "Automático, carregar da rede, descarregar – com objetivo e fim automático"
+  "card.desc": "Automático, carregar da rede, descarregar – com objetivo e fim automático",
+  "help.category": "Bateria BYD",
+  "help.note.category": "Os novos auxiliares ficam na categoria «{name}» em Definições → Dispositivos e serviços → Auxiliares.",
+  "help.done.category": "Encontras-os em Definições → Dispositivos e serviços → Auxiliares, na categoria «{name}»."
  },
  "cs": {
   "title": "Řízení baterie",
@@ -4625,7 +4643,10 @@
   "miss.add_ro": "Založit je může správce přímo v této kartě.",
   "err.mode_entity": "Chybí položka mode_entity (pomocník pro režim, obvykle input_select.akku_modus). Nejjednodušší je vložit kartu znovu přes „Přidat kartu“.",
   "card.name": "Řízení baterie",
-  "card.desc": "Automatika, nabíjení ze sítě, vybíjení – s cílem a automatickým koncem"
+  "card.desc": "Automatika, nabíjení ze sítě, vybíjení – s cílem a automatickým koncem",
+  "help.category": "Baterie BYD",
+  "help.note.category": "Noví pomocníci přijdou do kategorie „{name}“ v Nastavení → Zařízení a služby → Pomocníci.",
+  "help.done.category": "Najdeš je v Nastavení → Zařízení a služby → Pomocníci v kategorii „{name}“."
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -5317,7 +5338,10 @@
   "miss.add_ro": "Administrator może je utworzyć bezpośrednio w tej karcie.",
   "err.mode_entity": "Brak wpisu mode_entity (pomocnik trybu, zwykle input_select.akku_modus). Najprościej dodać kartę ponownie przez „Dodaj kartę”.",
   "card.name": "Sterowanie baterią",
-  "card.desc": "Automatyka, ładowanie z sieci, rozładowanie – z celem i automatycznym końcem"
+  "card.desc": "Automatyka, ładowanie z sieci, rozładowanie – z celem i automatycznym końcem",
+  "help.category": "Bateria BYD",
+  "help.note.category": "Nowi pomocnicy trafią do kategorii „{name}” w Ustawienia → Urządzenia i usługi → Pomocnicy.",
+  "help.done.category": "Znajdziesz ich w Ustawienia → Urządzenia i usługi → Pomocnicy w kategorii „{name}”."
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -6009,7 +6033,10 @@
   "miss.add_ro": "Ustvari jih lahko skrbnik, neposredno v tej kartici.",
   "err.mode_entity": "Manjka vnos mode_entity (pomočnik za način, običajno input_select.akku_modus). Najlaže: kartico znova dodajte z „Dodaj kartico“.",
   "card.name": "Upravljanje baterije",
-  "card.desc": "Samodejno, polnjenje iz omrežja, praznjenje – s ciljem in samodejnim koncem"
+  "card.desc": "Samodejno, polnjenje iz omrežja, praznjenje – s ciljem in samodejnim koncem",
+  "help.category": "Baterija BYD",
+  "help.note.category": "Novi pomočniki gredo v kategorijo »{name}« pod Nastavitve → Naprave in storitve → Pomočniki.",
+  "help.done.category": "Najdeš jih pod Nastavitve → Naprave in storitve → Pomočniki v kategoriji »{name}«."
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -6683,7 +6710,10 @@
   "miss.add_ro": "Administrator ih može izraditi izravno u ovoj kartici.",
   "err.mode_entity": "Nedostaje unos mode_entity (pomoćnik za način rada, obično input_select.akku_modus). Najjednostavnije: ponovno dodajte karticu putem „Dodaj karticu”.",
   "card.name": "Upravljanje baterijom",
-  "card.desc": "Automatika, punjenje iz mreže, pražnjenje – s ciljem i automatskim krajem"
+  "card.desc": "Automatika, punjenje iz mreže, pražnjenje – s ciljem i automatskim krajem",
+  "help.category": "Baterija BYD",
+  "help.note.category": "Novi pomoćnici idu u kategoriju „{name}” pod Postavke → Uređaji i usluge → Pomoćnici.",
+  "help.done.category": "Naći ćeš ih pod Postavke → Uređaji i usluge → Pomoćnici u kategoriji „{name}”."
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -7375,7 +7405,10 @@
   "miss.add_ro": "Vytvoriť ich môže správca priamo v tejto karte.",
   "err.mode_entity": "Chýba položka mode_entity (pomocník pre režim, zvyčajne input_select.akku_modus). Najjednoduchšie je vložiť kartu znova cez „Pridať kartu“.",
   "card.name": "Riadenie batérie",
-  "card.desc": "Automatika, nabíjanie zo siete, vybíjanie – s cieľom a automatickým koncom"
+  "card.desc": "Automatika, nabíjanie zo siete, vybíjanie – s cieľom a automatickým koncom",
+  "help.category": "Batéria BYD",
+  "help.note.category": "Noví pomocníci prídu do kategórie „{name}“ v Nastavenia → Zariadenia a služby → Pomocníci.",
+  "help.done.category": "Nájdeš ich v Nastavenia → Zariadenia a služby → Pomocníci v kategórii „{name}“."
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -8031,6 +8064,9 @@
   "miss.add_ro": "Een beheerder kan ze direct in deze kaart aanmaken.",
   "err.mode_entity": "De vermelding mode_entity ontbreekt (de helper voor de modus, meestal input_select.akku_modus). Het eenvoudigst: voeg de kaart opnieuw toe via “Kaart toevoegen”.",
   "card.name": "Batterijbesturing",
-  "card.desc": "Automatisch, laden uit het net, ontladen – met doel en automatisch einde"
+  "card.desc": "Automatisch, laden uit het net, ontladen – met doel en automatisch einde",
+  "help.category": "BYD-batterij",
+  "help.note.category": "De nieuwe helpers komen in de categorie “{name}” onder Instellingen → Apparaten en diensten → Helpers.",
+  "help.done.category": "Je vindt ze onder Instellingen → Apparaten en diensten → Helpers in de categorie “{name}”."
  }
 }
