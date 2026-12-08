@@ -4,6 +4,7 @@
 # /config/byd_hvs_logger/archiv/ – die Karte bekommt es über die Begleit-Integration „BYD HVS/HVM Logger“
 # (byd_hvs_logger, nur mit Anmeldung). Ohne die Integration spielt die Karte nur Tage aus dem HA-Verlauf ab.
 # Nach einem HA-Start werden fehlende Tage der letzten 9 Tage nachgeholt; bei einem Fehler erscheint eine Meldung.
+# Nachholen geht nur für Tage, die noch in der HA-Datenbank stehen (`recorder: purge_keep_days`, Standard 10).
 #
 # Einfacher ohne diese Datei: Die Begleit-Integration ab 0.4.0 schreibt das Archiv selbst (Einstellung „Tagesarchiv
 # schreiben durch: Integration“, ohne Skript, YAML und Neustart). Steht sie darauf, tut die Automation hier nichts –

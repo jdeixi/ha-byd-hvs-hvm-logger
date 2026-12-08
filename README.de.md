@@ -506,6 +506,8 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
   Konfigurieren) = **Integration**; das ist die Vorgabe, wenn der Paketteil unten nicht eingebaut ist. Knopf
   „Tagesarchiv jetzt schreiben“, Sensor „Tagesarchiv“ (neuester Tag – sollte gestern sein). War HA um 00:20 aus, holt
   sie es kurz nach dem Start nach; Fehler erscheinen als Meldung „Akku-Tagesarchiv fehlgeschlagen“.
+- **Nachholen** (Knopf, nach einem Start, Skript mit `--catchup 9`) geht nur für Tage, die noch in der HA-Datenbank
+  stehen: Bei kurzer Aufbewahrung (`recorder: purge_keep_days`, Standard 10) sind es entsprechend weniger.
 - **Als Skript** (wie bis Paket 1.8.0): Einbau steht in `archiv/akku_archiv_paket.yaml` (Skript nach
   `/config/scripts/`, Paketdatei nach `/config/packages/`, HA neu starten). Steht die Integration auf „Integration“,
   tut diese Automation nichts.

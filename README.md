@@ -505,6 +505,8 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
   **Integration**; that is the default when the package part below is not installed. Button "Write daily archive now",
   sensor "Daily archive" (newest day – should be yesterday). If HA was off at 00:20 it catches up shortly after the
   start; failures show the notification "Battery daily archive failed".
+- **Catching up** (button, after a start, script with `--catchup 9`) only works for days that are still in the HA
+  database: with a short retention (`recorder: purge_keep_days`, default 10) correspondingly fewer.
 - **As a script** (as up to package 1.8.0): installation is described in `archiv/akku_archiv_paket.yaml` (script to
   `/config/scripts/`, package file to `/config/packages/`, restart HA). If the integration is set to "Integration",
   this automation does nothing.

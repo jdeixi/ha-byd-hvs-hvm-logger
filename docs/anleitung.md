@@ -237,7 +237,8 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
   - **Mit der Begleit-Integration ab 0.4.0** schreibt sie das Archiv selbst – nichts weiter einzubauen. Prüfen:
     Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → **Konfigurieren** → „Tagesarchiv schreiben durch“ =
     **Integration**. Der Knopf „Tagesarchiv jetzt schreiben“ holt fehlende Tage der letzten 9 Tage sofort; der Sensor
-    „Tagesarchiv“ zeigt den neuesten Tag (sollte gestern sein).
+    „Tagesarchiv“ zeigt den neuesten Tag (sollte gestern sein). Nachholen geht nur für Tage, die noch in der
+    HA-Datenbank stehen: Bei kurzer Aufbewahrung (`recorder: purge_keep_days`, Standard 10) sind es entsprechend weniger.
   - **Als Skript** (ohne Begleit-Integration oder mit „… durch: Skript“): Einbau in `archiv/akku_archiv_paket.yaml`
     beschrieben (Skript nach `/config/scripts/`, Paketdatei nach `/config/packages/`, Neustart). Beim Aktualisieren
     einfach die Dateien ersetzen.
@@ -596,7 +597,7 @@ Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
 
 ![BMS-Log](bilder/de/06-bms-log.png)
 
-- **Oben:** letzte SOC-Feinkalibrierung (mit SOC vorher → nachher und Anzahl in 30 Tagen), letzter Fehler,
+- **Oben:** letzte SOC-Feinkalibrierung (angezeigter Ladestand und Ziel, Anzahl in 30 Tagen), letzter Fehler,
   Abweichung der Akku-Uhr, letzter Lesevorgang.
 - **Filter:** Alle, Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System – die Zahl dahinter ist die Anzahl im
   Zeitraum. **Zeitraum:** 7, 30, 90 Tage oder alles.
@@ -612,10 +613,13 @@ Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
   Tagesarchiv), Fehler, Firmware-Updates und Einschalten.
 
   ![BMS-Log je Monat](bilder/de/20-bms-monate.png)
-- Die „SOC calibration fine“ ist die Feinkalibrierung des BMS. Der in HA angezeigte Ladestand ändert sich dabei
-  nicht sichtbar – darum ist das Log der einzige Nachweis.
+- Die „SOC calibration fine“ ist die Feinkalibrierung des BMS. Die Zeile nennt den Ladestand, den das BMS gerade
+  anzeigt (ganze Zahl, abgeschnitten), und das Ziel laut Zellspannung, z. B. „angezeigt 6 % · Ziel 9 %“ (bis 1.35.0
+  „SOC 6 → 9 %“). Der Ladestand springt dabei nicht: Das BMS führt die Anzeige danach schrittweise nach, beim Entladen
+  fällt sie dann langsamer oder schneller. Ein „SOC calibration stop“ mit „(Rest)“ nennt, was danach noch offen war.
+  In HA sieht man die Kalibrierung darum kaum – das Log ist der einzige Nachweis.
 - Die „SOC calibration rough“ (Grobkalibrierung) ist selten. Das BMS hält dabei den Ladestand für deutlich zu hoch und
-  setzt ein Ziel, z. B. „SOC 50 → 21 %“ (ab 1.29.0 entschlüsselt).
+  setzt ein Ziel, z. B. „angezeigt 50 % · Ziel 21 %“ (ab 1.29.0 entschlüsselt).
 - **„Events additional info“** (ab 1.31.0): Zu jedem „Events record“ schreibt das BMS in derselben Sekunde einen
   Zusatzeintrag. Er sagt, **welche Zelle** gerade die höchste und die tiefste Spannung hat und welcher Fühler am
   wärmsten und am kältesten ist – z. B. „Warnung 1: Cells UnderVoltage · SOC 10 % · 507,1 V · höchste Zelle Nr. 55

@@ -1,5 +1,38 @@
 # Änderungen
 
+## BMS-Log: Kalibrierung ohne „Sprung“ (Akku-Zellen 0.29.1) · Symbol der Ladesperre (Akku-Steuerung 0.30.1) · Paket 1.35.1
+- **Geändert – Kalibrierungen im BMS-Log:** Statt „SOC 6 → 9 %“ steht jetzt „angezeigt 6 % · Ziel 9 %“. Bei der
+  Feinkalibrierung springt der Ladestand nämlich nicht: Byte 9 ist der Ladestand, den das BMS gerade anzeigt (ganze
+  Zahl, abgeschnitten), Byte 10 das Ziel laut Zellspannung. Das BMS führt die Anzeige danach schrittweise nach, beim
+  Entladen fällt sie dann langsamer oder schneller. An einer HVS nachgerechnet: Die Anzeige rückte nur um einen Teil des
+  Abstands vor. Die Grobkalibrierung wird gleich beschriftet.
+  - „SOC calibration stop“ (Code 10) bekommt „(Rest)“: Das ist, was danach noch offen war.
+  - Die Sprünge an den Enden (Code 16, auf 1 % bzw. 100 %) sind echt und behalten „SOC a → b %“.
+  - Die Kopfzeile („Letzte SOC-Feinkalibrierung …“), der Bericht und die Kalibrierhilfe der Akku-Steuerung („laut BMS
+    zuletzt kalibriert …“) bauen den Text jetzt selbst aus den Zahlen, übersetzt in alle 12 Sprachen. Das geht auch mit
+    der Begleit-Integration 0.10.x und dem Paketteil `bmslog` wie bisher; ohne die Liste `kalibrierungen` bleibt der alte
+    Text.
+  - Der Hinweis unten im BMS-Log erklärt „angezeigt“, „Ziel“ und „Rest“ (die Aussage „springt nicht“ nur für die
+    Feinkalibrierung).
+  - Skript `bmslog/byd_bmslog.py`: derselbe Wortlaut im Zusatztext (`info`) und in der Ausgabe von `byd_bmslog.py info`; schon gespeicherte
+    Einträge schreibt es beim nächsten Öffnen der Datenbank einmal um. Das Attribut `letzte_kalibrierung_soc` bleibt
+    „6 → 9 %“, weil es in übersetzte Sätze eingesetzt wird; die Karten nehmen dafür die Zahlen aus `kalibrierungen`.
+- **Behoben – Symbol der Ladesperre:** Der Helfer „Akku Ladesperre Eingriff“ (`input_boolean.akku_ladesperre_eingriff`)
+  hatte `mdi:battery-lock-outline`. Das gibt es in Home Assistant 2026.12 (Material Design Icons 7.4.47) nicht, der
+  Helfer zeigte kein Symbol. Jetzt `mdi:battery-lock` (Helfer-Datei deutsch und englisch, „Helfer anlegen“).
+  **Schon angelegte Helfer behalten das alte Symbol:** In der YAML-Datei die Zeile ändern bzw. die neue Datei kopieren
+  und die Helfer neu laden; über die Oberfläche angelegt: Einstellungen → Geräte & Dienste → Helfer → „Akku Ladesperre
+  Eingriff“ → Symbol `mdi:battery-lock`. Danke an tsjjBCNBna (Issue #2).
+- **Doku:** README, Anleitung und der Kopf von `archiv/akku_archiv_paket.yaml` sagen beim Tagesarchiv, dass Nachholen nur für Tage geht, die noch in der
+  HA-Datenbank stehen (`recorder: purge_keep_days`, Standard 10).
+- **Stand der Prüfung:** Skript-Test `dev/bmslog/test_kalibrierung.py`: Bytes vom 07.12. (fine 6 → 9), Codes 8/9/10/16,
+  über 768 000 Vergleiche mit der Fassung 1.35.0 (nur der Text bei 8/9/10 anders), Umschreiben einer bestehenden
+  Datenbank (zweiter Lauf ändert nichts), an einer Kopie einer echten Datenbank 1497 Einträge umgeschrieben, Code 16
+  unverändert. Karten in der Testseite deutsch, englisch und polnisch, Polnisch auch am Handy-Format; ohne die Liste
+  `kalibrierungen` der alte Text. Das Symbol steht in der Symbolliste von Home Assistant 2026.12.0, das alte nicht.
+  **Was das nicht zeigt:** Ob die Grobkalibrierung ebenso schrittweise nachführt, ist an keiner Anlage nachgemessen –
+  sie kam in diesem BMS-Log nie vor.
+
 ## Tageslogs für 2 und 3 Türme · Maus-Anzeige der PV-Auswertung ohne Fehler (PV-Auswertung 0.9.6) · Paket 1.35.0
 - **Neu – Tageslogs im Format des BYD-Loggers für HVS mit 2 und 3 Türmen** (Skript `archiv/akku_archiv.py`,
   Begleit-Integration 0.10.0): je Turm ein eigenes Paar `…_BYD_BMS<t>.log` / `…_BYD_BMS<t>_SEC.log` (dazu

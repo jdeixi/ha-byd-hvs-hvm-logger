@@ -233,7 +233,8 @@ the three sensors of the "BYD HVS/HVM Logger" integration.
   - **With the companion integration 0.4.0 or later** it writes the archive itself – nothing else to install. Check:
     Settings → Devices & services → BYD HVS/HVM Logger → **Configure** → "Write daily archive by" = **Integration**.
     The button "Write daily archive now" catches up missing days of the last 9 days at once; the sensor "Daily archive"
-    shows the newest day (should be yesterday).
+    shows the newest day (should be yesterday). Only days that are still in the HA database can be caught up: with a
+    short retention (`recorder: purge_keep_days`, default 10) correspondingly fewer.
   - **As a script** (without the companion integration or with "… by: Script"): setup is described in
     `archiv/akku_archiv_paket.yaml` (script to `/config/scripts/`, package file to `/config/packages/`, restart). To
     update, just replace the files.
@@ -585,7 +586,7 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
 
 ![BMS log](bilder/en/06-bms-log.png)
 
-- **Top:** last SOC fine calibration (SOC before → after and the number in 30 days), last fault, offset of the battery
+- **Top:** last SOC fine calibration (shown state of charge and target, the number in 30 days), last fault, offset of the battery
   clock, last read.
 - **Filters:** All, Calibration, Charge/discharge, Balancing, Faults, System – the number is the count in the period.
   **Period:** 7, 30, 90 days or all.
@@ -600,10 +601,13 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
   cell and day from the daily archive), faults, firmware updates and power-ons.
 
   ![BMS log per month](bilder/en/20-bms-months.png)
-- "SOC calibration fine" is the BMS fine calibration. The SOC shown in HA does not visibly change when it happens – so
-  the log is the only proof.
+- "SOC calibration fine" is the BMS fine calibration. The line names the state of charge the BMS shows at that moment
+  (whole number, cut off) and the target from the cell voltage, e.g. "shown 6 % · target 9 %" (up to 1.35.0
+  "SOC 6 → 9 %"). The state of charge does not jump: the BMS then moves the display there step by step, so during
+  discharge it falls more slowly or faster. A "SOC calibration stop" with "(remainder)" names what was still open
+  afterwards. That is why you hardly see a calibration in HA – the log is the only proof.
 - "SOC calibration rough" is rare. The BMS then considers the state of charge clearly too high and sets a target, e.g.
-  "SOC 50 → 21 %" (decoded from 1.29.0 on).
+  "shown 50 % · target 21 %" (decoded from 1.29.0 on).
 - **"Events additional info"** (from 1.31.0): for every "Events record" the BMS writes an extra entry in the same
   second. It says **which cell** has the highest and the lowest voltage right now and which probe is warmest and
   coldest – e.g. "Warning 1: Cells UnderVoltage · SOC 10 % · 507.1 V · highest cell no. 55 (module 2) · lowest no. 15

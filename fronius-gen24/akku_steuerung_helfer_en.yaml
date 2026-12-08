@@ -422,7 +422,7 @@ input_boolean:
   # Charge block: on while the automation itself has set the inverter to block_charging
   akku_ladesperre_eingriff:
     name: Battery charge block active
-    icon: mdi:battery-lock-outline
+    icon: mdi:battery-lock
 
   # Charge & hold via the discharge block (from package 1.33.0): on while a run keeps the inverter on block_discharging –
   # until the release at the end is confirmed. Only written by the "charge & hold" automation.

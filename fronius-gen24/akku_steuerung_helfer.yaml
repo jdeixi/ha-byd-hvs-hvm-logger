@@ -431,7 +431,7 @@ input_boolean:
   # Ladesperre: an, solange die Automation den Wechselrichter selbst auf „Laden sperren“ (block_charging) gestellt hat
   akku_ladesperre_eingriff:
     name: Akku Ladesperre Eingriff
-    icon: mdi:battery-lock-outline
+    icon: mdi:battery-lock
 
   # Laden & Halten über die Entladesperre (ab Paket 1.33.0): an, solange ein Lauf den Wechselrichter auf „Entladen sperren“
   # (block_discharging) hält – bis das Lösen am Ende bestätigt ist. Schreibt nur die Automation „Laden & Halten“.

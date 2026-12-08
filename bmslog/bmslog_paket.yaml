@@ -7,8 +7,8 @@
 # Liest das Ereignislog direkt aus dem Akku (wie BYD Be Connect, Port 8080) nach /config/byd_bmslog.db – mit der
 # Begleit-Integration „BYD HVS/HVM Logger“ im dort eingestellten Abstand (Standard alle 3 h, „Jetzt lesen“ in der Karte),
 # ohne sie einmal täglich um 20:00; je Lauf nur bis zu Bekanntem, höchstens 25 Seiten – und stellt bereit:
-#   sensor.akku_letzte_kalibrierung_bms   Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS (Attribute: SOC vorher/
-#                                         nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler,
+#   sensor.akku_letzte_kalibrierung_bms   Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS (Attribute: angezeigter
+#                                         SOC und Ziel, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler,
 #                                         Versatz der Akku-Uhr, Anzahl Einträge …)
 #   /config/byd_hvs_logger/bmslog/ereignisse.json  Ereignisliste für den Knopf „BMS-Log“ der Akku-Zellen-Karte
 #                                         (stündlich und nach jedem Lesen neu: alle Ereignisse der letzten 90 Tage, dazu
