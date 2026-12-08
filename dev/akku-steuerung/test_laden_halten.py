@@ -9,11 +9,19 @@ vereinfachten Akku-Steuerung und einem Wechselrichter, der das Verhalten vom 01.
 - Das Schreiben der Notstromreserve (Web-Zugang) stört Modbus für STOER Sekunden: Modbus-Schreibbefehle in dieser
   Zeit hängen bis zum Ende der Störung (02.12.: „auto“ hing 70 s; 01.12.: Schreibfehler, Akku lud bis 100 %).
 - Ladestand: charge_from_grid +2,5 kW, discharge_to_grid −2,5 kW, sonst Hauslast 400 W bis zur Reserve; 128 Wh je %.
+- Ab 1.33.0 (Halten über die Entladesperre, Modbus): Der Wechselrichter merkt sich getrennt von der Auswahl, ob das
+  Entladen wirklich gesperrt ist (`sperre`). „Raten zurücksetzen“ (3 s nach „auto“ durch die Akku-Steuerung bzw. die
+  Lade-Bremse) hebt eine zu früh gesetzte Sperre auf, die Auswahl zeigt dann weiter „block_discharging“. Dazu: Rückfall
+  nach einer Zeit (Auswahl folgt oder nicht), Nachbau der Lade-Bremse, verlorene Modbus-Schreibbefehle.
+- Wie in Home Assistant (geprüft am 07.12.2026 in 2024.11.3 und 2026.12.0): Die obersten Variablen und Bedingungen
+  werden beim Auslösen gerechnet, nicht erst, wenn ein wartender Lauf (mode: queued) an die Reihe kommt. Variablen aus
+  einem inneren Block (choose/if/repeat) gelten außen nicht.
 
 Aufruf (im Repository): python3 dev/akku-steuerung/test_laden_halten.py [-v]   (braucht jinja2 und pyyaml)
 Alter Blueprint zum Vergleich: BP=<datei> <venv>/python dev/akku-steuerung/test_laden_halten.py
 """
 import ast
+import functools
 import os
 import re
 import sys
@@ -36,6 +44,7 @@ D = yaml.load(open(BP, encoding="utf-8"), Loader=L)
 VORG = {}  # Vorgaben aller geladenen Blueprints (Laden & Halten, im Zeitplan-Test dazu der Zeitplan)
 NEU = "storage_mode_entity" in D["blueprint"]["input"]["wechselrichter"]["input"]
 env = jinja2.Environment(extensions=["jinja2.ext.loopcontrols"])
+env.from_string = functools.lru_cache(None)(env.from_string)  # jede Vorlage nur einmal übersetzen
 SIM = None
 
 
@@ -74,15 +83,11 @@ env.tests["is_number"] = is_number
 env.filters["timestamp_custom"] = lambda ts, fmt="%Y-%m-%d %H:%M:%S", local=True: datetime.fromtimestamp(float(ts), timezone.utc).strftime(fmt)
 env.filters["states"] = lambda e: SIM.st.get(e, "unknown")
 
-def from_json(v, default="__x"):
-    """wie in HA: from_json(default) liefert bei ungültigem JSON den Ersatzwert"""
+def from_json(v):
+    """wie Home Assistant vor 2025.7: ohne Ersatzwert, wirft bei ungültigem JSON (B-035) – ein Ersatzwert als
+    zweites Argument fällt hier wie dort als TypeError auf"""
     import json
-    try:
-        return json.loads(v)
-    except (TypeError, ValueError):
-        if default == "__x":
-            raise
-        return default
+    return json.loads(v)
 
 
 env.filters["from_json"] = from_json
@@ -91,6 +96,11 @@ env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None
 HOLD, BIS, VORHER, MODUS, ZIEL, SOC, RES, STM = ("input_boolean.halten", "input_datetime.bis", "input_number.vorher",
                                                   "input_select.akku_modus", "input_number.ziel", "sensor.soc", "number.reserve",
                                                   "select.steuermodus")
+# ab 1.33.0: Merker „hält über die Entladesperre“, Schalter der Ladesperre, Merker der Lade-Bremse, Akku-Leistung, Notstrom
+MARKER, LADESPERRE, BREMSE, POWER, BACKUP = ("input_boolean.akku_halten_sperre_eingriff", "input_boolean.akku_halten_ladesperre",
+                                             "input_boolean.akku_bremse_eingriff", "sensor.byd_power", "binary_sensor.backup")
+WERTE = "input_text.akku_halten_werte"
+OPTIONEN = ["auto", "charge_from_grid", "discharge_to_grid", "block_discharging", "block_charging", "pv_charge_limit"]
 
 
 def make_inputs(storage, standard_meldung=False, eingaben=None):
@@ -152,11 +162,18 @@ SOLL = {"Automatik": "auto", "Laden aus Netz": "charge_from_grid", "Entladen": "
 
 class Sim:
     def __init__(self, t0, soc, reserve=5, ziel=50, storage=STM, modus="Automatik", user_events=(), modbus_tot=(), lehnt_ab=None,
-                 standard_meldung=False, eingaben=None, werte=None, web_tot=(), neustart=()):
+                 standard_meldung=False, eingaben=None, werte=None, web_tot=(), neustart=(), modbus_verloren=(), rueckfall=None,
+                 bremse=(), ohne=(), optionen=None, ladesperre="off", vorher=0.0, merker="off", ha_aus=(), anzeige=None):
         """lehnt_ab: Wechselrichter nimmt eine Notstromreserve ab diesem Wert nicht an (Wert bleibt, wie er war).
         eingaben: Eingaben der Automation anders setzen; werte: Inhalt des Text-Helfers der Feineinstellungen;
         web_tot: Zeiträume, in denen das Schreiben der Reserve nicht ankommt (Web-Zugang weg);
-        neustart: Zeitpunkte, zu denen Home Assistant neu startet (Auslöser „start“)."""
+        neustart: Zeitpunkte, zu denen Home Assistant neu startet (Auslöser „start“).
+        modbus_verloren: Zeiträume, in denen ein Schreiben des Steuermodus durch Laden & Halten verloren geht (Fehler);
+        rueckfall: (Zeitpunkt, folgt) – der Wechselrichter hebt die Sperre von selbst auf, die Auswahl folgt (True) oder
+        zeigt weiter „block_discharging“ (False); bremse: Zeiträume, in denen die Lade-Bremse eingreift;
+        ohne: Entitäten, die es nicht gibt; optionen: Optionen der Auswahl; ladesperre/vorher/merker: Anfangszustände;
+        ha_aus: Zeiträume, in denen Home Assistant nicht läuft (keine Auslöser, laufende Läufe weg; am Ende „start“);
+        anzeige: Die Auswahl zeigt nach einem Schreiben durch Laden & Halten etwas anderes an ({option: anzeige})."""
         global SIM
         SIM = self
         self.BLUE = resolve({k: v for k, v in D.items() if k != "blueprint"}, make_inputs(storage, standard_meldung, eingaben))
@@ -165,9 +182,16 @@ class Sim:
         self.now, self.soc = t0, soc
         self.user_events, self.modbus_tot = list(user_events), list(modbus_tot)
         self.st, self.attrs, self.changed, self.ctx = {}, {}, {}, {}
-        for e, v in {HOLD: "off", VORHER: "0.0", MODUS: modus, ZIEL: str(float(ziel)), RES: str(reserve), STM: SOLL[modus],
-                     "number.netz_laden": "2500"}.items():
-            self.set(e, v, None, init=True)
+        self.modbus_verloren, self.rueckfall, self.bremse = list(modbus_verloren), rueckfall, list(bremse)
+        self.ha_aus, self.anzeige = list(ha_aus), dict(anzeige or {})
+        self.neustart += [b for _, b in self.ha_aus]
+        self.out = 100  # Entlade-Rate OutWRte in %: fronius_modbus schreibt sie mit jedem Steuermodus, der Rückfall lässt sie stehen
+        self.sperre, self.lh_modbus, self.logbuch, self.fehlversuche = False, [], [], []  # lh_modbus: (zeit, option) – Schreiben durch Laden & Halten
+        for e, v in {HOLD: "off", VORHER: str(float(vorher)), MODUS: modus, ZIEL: str(float(ziel)), RES: str(reserve), STM: SOLL[modus],
+                     "number.netz_laden": "2500", MARKER: merker, LADESPERRE: ladesperre, BREMSE: "off", POWER: "0", BACKUP: "off"}.items():
+            if e not in ohne:
+                self.set(e, v, None, init=True)
+        self.attrs[STM] = {"options": list(optionen or OPTIONEN)}
         self.set_dt(BIS, t0 - timedelta(hours=8), init=True)
         if werte is not None:
             self.st[VORG.get("values_entity", "input_text.akku_halten_werte")] = werte
@@ -199,11 +223,19 @@ class Sim:
     def g(self, extra=None):
         sim = self
 
+        def gueltig(e):  # wie Home Assistant: states('') bzw. is_state('', …) bricht die Vorlage ab
+            if not isinstance(e, str) or "." not in e:
+                raise ValueError(f"Invalid entity ID '{e}'")
+            return e
+
         class States:
             def __call__(self, e):
-                return sim.st.get(e, "unknown")
+                return sim.st.get(gueltig(e), "unknown")
 
-        g = dict(states=States(), is_state=lambda e, v: self.st.get(e) == v, state_attr=lambda e, a: self.attrs.get(e, {}).get(a),
+            def __getitem__(self, e):
+                return St(state=sim.st[e], last_changed=sim.changed[e]) if gueltig(e) in sim.st else None
+
+        g = dict(states=States(), is_state=lambda e, v: self.st.get(gueltig(e)) == v, state_attr=lambda e, a: self.attrs.get(gueltig(e), {}).get(a),
                  now=lambda: self.now, timedelta=timedelta, none=None)
         if extra:
             g.update(extra)
@@ -229,28 +261,47 @@ class Sim:
                 continue
             if new in (t.get("not_to") or []):
                 continue
-            self.queue.append({"id": t["id"], "entity_id": e, "from_state": St(state=old), "to_state": to})
+            self.fire({"id": t["id"], "entity_id": e, "from_state": St(state=old), "to_state": to})
         # Nachbildung Akku-Steuerung: Moduswechsel → Steuermodus über Modbus setzen
         if e == MODUS:
             self.pending.append([self.now + timedelta(seconds=1), "steuermodus", SOLL[new]])
 
+    def fire(self, trig):
+        """Wie HA: oberste Variablen und Bedingungen beim Auslösen – ein wartender Lauf (queued) sieht später diese Werte."""
+        ctx = self.base_ctx(trig)
+        if all(self.cond(c, ctx) for c in self.BLUE.get("conditions") or []):
+            self.queue.append((trig, ctx))
+
+    def trig_ctx(self):
+        """Vorlagen-Auslöser kennen nur trigger_variables (nicht die Variablen der Automation)."""
+        ctx = self.g({})
+        for k, v in self.BLUE.get("trigger_variables", {}).items():
+            ctx[k] = self.render(v, ctx) if isinstance(v, str) else v
+        return ctx
+
     def check_triggers(self, prev):
         for i, t in enumerate(self.BLUE["triggers"]):
             if t["trigger"] == "template":
-                v = self.render(t["value_template"], self.base_ctx({})) is True
-                if v and not self.tpl_prev.get(i):
-                    self.queue.append({"id": t["id"]})
-                self.tpl_prev[i] = v
+                v = self.render(t["value_template"], self.trig_ctx()) is True
+                dauer = sum(int((t.get("for") or {}).get(k, 0)) * n for k, n in (("seconds", 1), ("minutes", 60), ("hours", 3600)))
+                if not v:
+                    self.tpl_prev[i] = None
+                elif self.tpl_prev.get(i) is None:
+                    self.tpl_prev[i] = [self.now, False]  # wahr seit, schon ausgelöst
+                p = self.tpl_prev.get(i)
+                if p and not p[1] and (self.now - p[0]).total_seconds() >= dauer:
+                    p[1] = True
+                    self.fire({"id": t["id"]})
             elif t["trigger"] == "time":
                 ts = self.attrs.get(BIS, {}).get("timestamp")
                 if ts and prev.timestamp() < ts <= self.now.timestamp():
-                    self.queue.append({"id": t["id"]})
+                    self.fire({"id": t["id"]})
             elif t["trigger"] == "time_pattern":
                 m = int(str(t["minutes"]).strip("/"))
                 if self.now.second == 0 and self.now.minute % m == 0:
-                    self.queue.append({"id": t["id"]})
+                    self.fire({"id": t["id"]})
             elif t["trigger"] == "homeassistant" and self.now in self.neustart:
-                self.queue.append({"id": t["id"]})
+                self.fire({"id": t["id"]})
 
     def base_ctx(self, trig):
         ctx = self.g({"trigger": trig})
@@ -260,8 +311,7 @@ class Sim:
         return ctx
 
     # ---- Ablauf ----
-    def run(self, trig):
-        ctx = self.base_ctx(trig)
+    def run(self, trig, ctx):
         try:
             yield from self.seq(self.BLUE["actions"], ctx)
         except Stop:
@@ -280,16 +330,27 @@ class Sim:
             if "choose" in step:
                 for opt in step["choose"]:
                     if all(self.cond(c, ctx) for c in opt["conditions"]):
-                        yield from self.seq(opt["sequence"], ctx)
+                        yield from self.seq(opt["sequence"], dict(ctx))
                         break
                 else:
                     if step.get("default"):
-                        yield from self.seq(step["default"], ctx)
+                        yield from self.seq(step["default"], dict(ctx))
             elif "if" in step:
                 if all(self.cond(c, ctx) for c in step["if"]):
-                    yield from self.seq(step["then"], ctx)
+                    yield from self.seq(step["then"], dict(ctx))
                 elif step.get("else"):
-                    yield from self.seq(step["else"], ctx)
+                    yield from self.seq(step["else"], dict(ctx))
+            elif "repeat" in step:
+                r, i = step["repeat"], 0
+                while True:
+                    i += 1
+                    assert i <= 50, "repeat ohne Ende"
+                    innen = dict(ctx, repeat=St(index=i, first=i == 1))
+                    yield from self.seq(r["sequence"], innen)
+                    if "until" in r and all(self.cond(c, innen) for c in r["until"]):
+                        break
+                    if "count" in r and i >= int(self.render(r["count"], ctx)):
+                        break
             elif "variables" in step:
                 for k, t in step["variables"].items():
                     ctx[k] = self.render(t, ctx)
@@ -305,7 +366,15 @@ class Sim:
             elif "stop" in step:
                 raise Stop()
             elif "action" in step:
-                self.action(step, ctx)
+                if step.get("continue_on_error"):
+                    try:
+                        self.action(step, ctx)
+                    except AssertionError:
+                        raise
+                    except Exception as e:  # wie HA: Fehler der Aktion ins Protokoll, der Lauf geht weiter
+                        self.fehlversuche.append((self.now, f"{type(e).__name__}: {e}"))
+                else:
+                    self.action(step, ctx)
             else:
                 raise AssertionError("unbekannter Schritt " + str(step))
 
@@ -326,6 +395,16 @@ class Sim:
             self.set(ent, "on" if a.endswith("on") else "off", None, parent="lh")
         elif a == "input_datetime.set_datetime":
             self.set_dt(ent, datetime.fromtimestamp(float(data["timestamp"]), timezone.utc), parent="lh")
+        elif a == "select.select_option":  # Steuermodus über Modbus, geschrieben von Laden & Halten (ab 1.33.0)
+            assert ent == STM, f"select.select_option auf {ent!r}"
+            self.lh_modbus.append((self.now, data["option"]))
+            if data["option"] not in self.attrs[STM]["options"]:
+                raise ValueError(f"Option {data['option']} is not valid")
+            if any(x <= self.now < y for x, y in self.modbus_verloren):
+                raise TimeoutError("Modbus: keine Antwort")  # Schreibfehler: der Befehl kommt nie an
+            self.pending.append([self.now, "steuermodus", data["option"], "lh"])
+        elif a == "logbook.log":
+            self.logbuch.append((self.now, " ".join(str(data.get("message")).split())))
         elif a.startswith("notify.") or a == "persistent_notification.create":
             self.notes.append((self.now, data.get("anlass"), data.get("message")))
             if a == "persistent_notification.create":
@@ -340,11 +419,32 @@ class Sim:
             if tot or self.now < self.stoer_bis:
                 continue  # hängt (Störung nach Reserve-Schreiben bzw. Wechselrichter nicht erreichbar)
             self.pending.remove(p)
-            self.modbus.append((p[0], self.now, f"{p[1]}={p[2]}"))
+            wer = p[3] if len(p) > 3 else "steuerung"
+            self.modbus.append((p[0], self.now, f"{p[1]}={p[2]}" + ("" if wer == "steuerung" else f" ({wer})")))
             if p[1] == "steuermodus":
-                self.set(STM, p[2], None, parent="steuerung")
-                if p[2] == "auto":
-                    self.pending.append([self.now + timedelta(seconds=3), "reset", "raten"])
+                self.set(STM, self.anzeige.get(p[2], p[2]) if wer == "lh" else p[2], None, parent=wer)
+                self.sperre = p[2] == "block_discharging"
+                self.out = 0 if p[2] in ("block_discharging", "charge_from_grid") else 100
+                if p[2] == "auto" and wer != "lh":  # Akku-Steuerung und Lade-Bremse setzen 3 s nach „auto“ die Raten zurück
+                    self.pending.append([self.now + timedelta(seconds=3), "reset", "raten", wer])
+            elif p[1] == "reset":
+                self.sperre = False  # Raten wieder 100 %: hebt eine schon gesetzte Sperre auf, die Auswahl bleibt, wie sie ist
+                self.out = 100
+            elif p[1] == "merker":
+                self.set(p[2], p[3 + 1], None, parent=wer)
+        # Rückfall des Wechselrichters: Sperre weg; die Auswahl folgt oder zeigt weiter die Sperre
+        if self.rueckfall and self.now == self.rueckfall[0] and self.sperre:
+            self.sperre = False
+            if self.rueckfall[1]:
+                self.set(STM, "auto", None, parent="wechselrichter")
+        # Nachbau Lade-Bremse: pv_charge_limit und Merker an; am Ende auto, 3 s später Raten zurück, dann Merker aus
+        for a, b in self.bremse:
+            if self.now == a:
+                self.pending.append([self.now, "steuermodus", "pv_charge_limit", "lb"])
+                self.set(BREMSE, "on", None, parent="lb")
+            if self.now == b:
+                self.pending.append([self.now, "steuermodus", "auto", "lb"])
+                self.pending.append([self.now + timedelta(seconds=4), "merker", BREMSE, "lb", "off"])
         # Ziel der Akku-Steuerung
         if self.st[MODUS] == "Laden aus Netz" and self.soc >= float(self.st[ZIEL]):
             self.set(MODUS, "Automatik", None, parent="steuerung")
@@ -354,8 +454,11 @@ class Sim:
             self.soc = min(100, self.soc + 2500 / 3600 / 128)
         elif mode == "discharge_to_grid":
             self.soc = max(res, self.soc - 2500 / 3600 / 128)
-        elif self.soc > res:
+        elif self.soc > res and not self.sperre:
             self.soc = max(res, self.soc - 400 / 3600 / 128)
+        # Akku-Leistung wie sensor.byd_power: + = Entladen
+        self.st[POWER] = "-2500" if mode == "charge_from_grid" else "2500" if mode == "discharge_to_grid" else "400" if self.soc > res and not self.sperre else "0"
+        self.tief = min(getattr(self, "tief", self.soc), self.soc)
         self.peak = max(self.peak, self.soc)
         self.update_soc()
 
@@ -364,17 +467,23 @@ class Sim:
         self.now += timedelta(seconds=1)
         self.wechselrichter()
         for t, e, v, u in [x for x in self.user_events if x[0] == self.now]:
+            u, parent = u if isinstance(u, tuple) else (u, None)  # (None, "knopf"): von einer anderen Automation geschaltet
             if e == BIS:
                 self.set_dt(e, v, user=u)
             else:
-                self.set(e, v, u)
+                if e == STM:  # von Hand am Wechselrichter umgestellt
+                    self.sperre = v == "block_discharging"
+                self.set(e, v, u, parent=parent)
+        if any(a <= self.now < b for a, b in self.ha_aus):  # Home Assistant läuft nicht
+            self.queue, self.cur, self.tpl_prev = [], None, {}
+            return
         self.check_triggers(prev)
         while True:
             if self.cur is None:
                 if not self.queue:
                     return
                 assert len(self.queue) <= 10, "mehr als max: 10 Läufe in der Schlange"
-                self.cur = self.run(self.queue.pop(0))
+                self.cur = self.run(*self.queue.pop(0))
             try:
                 next(self.cur)
                 return
@@ -398,11 +507,20 @@ def kollision(s):
     return [(a, b, w) for a, b, w in s.modbus if (b - a).total_seconds() > 5]
 
 
+NUR = os.environ.get("NUR")  # nur Abläufe, deren Name diesen Text enthält (zum schnellen Wiederholen)
+
+
 def simulate(name, minutes, check, erwartet_alt=True, **kw):
+    if NUR and NUR not in name:
+        return True
     sim = Sim(T0, **kw)
     for _ in range(minutes * 60):
         sim.step()
     ok, msg = check(sim)
+    sperre_gewollt = (kw.get("eingaben") or {}).get("hold_block") or '"s": 1' in (kw.get("werte") or "") or kw.get("merker") == "on" \
+        or any(e == WERTE for _, e, _, _ in kw.get("user_events") or ())
+    if sim.lh_modbus and not sperre_gewollt:
+        ok, msg = False, msg + " – SCHREIBT IN DIE AUSWAHL, obwohl „Halten über Entladesperre“ aus ist"
     print(f"{'ok ' if ok else 'FEHLER'} {name}: {msg}")
     if not ok or "-v" in sys.argv:
         print("   Reserve (Web):", [(f"{t:%H:%M:%S}", v) for t, v in sim.web])
@@ -410,6 +528,10 @@ def simulate(name, minutes, check, erwartet_alt=True, **kw):
         print("   Meldungen:", [(f"{t:%H:%M:%S}", a, (m or "")[:90]) for t, a, m in sim.notes])
         print("   Abgelehnt:", [(f"{t:%H:%M:%S}", v) for t, v in sim.abgelehnt], " Seitenleiste:", [(f"{t:%H:%M:%S}", k) for t, k, m in sim.seite])
         print("   Abbrüche:", sim.errors, " Ende:", {k: sim.st[k] for k in (HOLD, MODUS, STM, RES, VORHER)}, f"SOC {sim.soc:.2f}")
+        if sim.lh_modbus or sim.st.get(MARKER) == "on":
+            print("   Steuermodus durch Laden & Halten:", [(f"{t:%H:%M:%S}", o) for t, o in sim.lh_modbus], " Merker:", sim.st.get(MARKER),
+                  " Sperre wirkt:", sim.sperre, " Fehlversuche:", len(sim.fehlversuche), f" tiefster Stand {sim.tief:.2f}")
+            print("   Logbuch:", [(f"{t:%H:%M:%S}", m[:70]) for t, m in sim.logbuch])
     return ok
 
 
@@ -602,6 +724,322 @@ if NEU_130:
                       user_events=start_halten(minuten_bis=240, t=at(0, 5))))
     R.append(simulate("Takt: Halten mit 95 % nachgeholt", 20, c18, soc=100, ziel=100, web_tot=[(at(0), at(4))],
                       user_events=start_halten(minuten_bis=240, t=at(0, 5))))
+
+
+# ---- ab 1.33.0: Halten über die Entladesperre (Speicher-Steuermodus „block_discharging“ über Modbus) ----
+# Erwartet wird überall: Die Notstromreserve wird nie geschrieben, „Reserve vorher“ bleibt 0, und am Ende ist der Merker
+# aus und die Sperre wirklich weg (bzw. im Halten: an und wirksam).
+NEU_134 = "hold_block" in open(BP, encoding="utf-8").read() or bool(os.environ.get("ALT_PRUEFEN"))
+MB = {"hold_block": True, "backup_entities": [BACKUP]}
+BLOCK = "block_discharging"
+GESPERRT = ("Entladen gesperrt", "discharging blocked")
+NIE_RESERVE = lambda s: not s.web and not s.abgelehnt and float(s.st[VORHER]) == 0 and s.st[RES] == "5"
+schrieb = lambda s, o=None: [t for t, x in s.lh_modbus if o is None or x == o]
+im_wr = lambda s, o, wer="lh": [b for a, b, w in s.modbus if w == f"steuermodus={o}" + ("" if wer == "steuerung" else f" ({wer})")]
+ende_msg = lambda s: [m for t, a, m in s.notes if a == "ende"]
+haelt = lambda s: s.st[HOLD] == "on" and s.st[MARKER] == "on" and s.st[STM] == BLOCK and s.sperre
+frei = lambda s: s.st[HOLD] == "off" and s.st[MARKER] == "off" and s.st[STM] != BLOCK and not s.sperre
+
+
+# M1) Laden bis zum Ziel, dann sperren – erst nach „auto“ der Akku-Steuerung und ihrem Raten-Reset (≥ 15 s danach)
+def m1(s):
+    auto, b = im_wr(s, "auto", "steuerung"), im_wr(s, BLOCK)
+    d = (b[0] - auto[0]).total_seconds() if auto and b else None
+    st = [m for t, a, m in s.notes if a == "start"]
+    ok = (not s.errors and NIE_RESERVE(s) and haelt(s) and len(schrieb(s)) == 1 and d is not None and d >= 15 and s.soc >= 49.9 and not fehler(s)
+          and len(st) == 1 and hat(st[0], ("sperrt dann das Entladen", "then blocks discharging")) and len(gehalten(s)) == 1 and hat(gehalten(s)[0], GESPERRT))
+    return ok, f"Sperre {d:.0f} s nach auto, Ladestand am Ende {s.soc:.2f} %, Reserve nie geschrieben: {NIE_RESERVE(s)}" if d is not None else f"keine Sperre; Reserve {s.web}"
+if NEU_134:
+    R.append(simulate("Sperre: laden bis Ziel, dann sperren", 30, m1, soc=46, eingaben=MB, user_events=start_halten()))
+    R.append(simulate("Sperre: Einstellung der Karte (s=1) statt Eingabe", 30, m1, soc=46, eingaben={"backup_entities": [BACKUP]}, werte='{"s": 1}',
+                      user_events=start_halten()))
+
+# M2) Akku voll, sofort halten bei 100 %: kein Kappen, kein Wort von 95 %, der Ladestand bleibt
+def m2(s):
+    h, b = gehalten(s), schrieb(s, BLOCK)
+    ok = (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 1 and b[0] <= at(0, 7) and s.soc >= 99.9 and len(h) == 1
+          and re.match(r"(Hält 100 %|Holding 100 %)", h[0]) and hat(h[0], GESPERRT) and "95" not in h[0] and not fehler(s))
+    return ok, f"gesperrt um {b[0]:%H:%M:%S}, Ladestand nach 30 min {s.soc:.2f} %, Meldung „{h[0][:70]}…“" if b and h else "keine Sperre"
+if NEU_134:
+    R.append(simulate("Sperre: sofort halten bei 100 %", 30, m2, soc=100, ziel=100, eingaben=MB, user_events=start_halten(minuten_bis=240, t=at(0, 5))))
+
+# M3) Die Sperre fällt nach einer Stunde von selbst (Rückfallzeit ohne Erneuern): Der Abgleich setzt sie innerhalb von
+#     5 Minuten neu. Meldung nur zur vollen/halben Stunde, ins Logbuch immer.
+def m3(meldung):
+    def c(s):
+        b = schrieb(s, BLOCK)
+        neu = [m for m in gehalten(s) if hat(m, ("war nicht mehr gesetzt", "was no longer set"))]
+        log = [m for t, m in s.logbuch if hat(m, ("neu gesetzt", "set again"))]
+        ok = (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2 and (b[1] - s.rueckfall[0]).total_seconds() <= 300
+              and s.tief >= 59.6 and len(neu) == (1 if meldung else 0) and len(log) == 1 and not fehler(s))
+        return ok, f"neu gesperrt {(b[1] - s.rueckfall[0]).total_seconds():.0f} s nach dem Rückfall, tiefster Stand {s.tief:.2f} %, Meldungen {len(neu)}, Logbuch {len(log)}" if len(b) > 1 else "nicht neu gesperrt"
+    return c
+if NEU_134:
+    R.append(simulate("Sperre: fällt nach 58 min, neu gesetzt (mit Meldung)", 90, m3(True), soc=60, eingaben=MB, rueckfall=(at(58), True),
+                      user_events=start_halten(minuten_bis=240)))
+    R.append(simulate("Sperre: fällt nach 61 min, neu gesetzt (nur Logbuch)", 90, m3(False), soc=60, eingaben=MB, rueckfall=(at(61), True),
+                      user_events=start_halten(minuten_bis=240)))
+
+# M3c) Rückfall, aber die Auswahl zeigt weiter die Sperre: Nach 5 min Entladen schreibt die Automation neu und warnt
+def m3c(s):
+    f, b = fehler(s), schrieb(s, BLOCK)
+    ok = (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2 and len(f) == 1 and hat(f[0], ("entlädt seit 5 Minuten", "has been discharging for 5 minutes"))
+          and 300 <= (b[1] - s.rueckfall[0]).total_seconds() <= 310 and s.tief >= 59.5)
+    return ok, f"neu geschrieben {(b[1] - s.rueckfall[0]).total_seconds():.0f} s nach dem Rückfall, tiefster Stand {s.tief:.2f} %, Warnungen {len(f)}" if len(b) > 1 else "nicht neu geschrieben"
+if NEU_134:
+    R.append(simulate("Sperre: wirkt nicht mehr, Auswahl zeigt sie weiter", 90, m3c, soc=60, eingaben=MB, rueckfall=(at(61), False),
+                      user_events=start_halten(minuten_bis=240)))
+
+# M4) Ende durch Uhrzeit, durch den Schalter und durch eine andere Automation (Knopf in der Meldung, Zeitplan):
+#     „auto“ mit Kontrolle, Merker aus, Meldung
+def m4(bis_spaetestens):
+    def c(s):
+        a, e = im_wr(s, "auto"), ende_msg(s)
+        ok = (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and len(a) == 1 and a[0] <= bis_spaetestens and len(e) == 1
+              and hat(e[0], ("Entladesperre gelöst", "Discharge block released")) and not fehler(s) and schrieb(s) == schrieb(s, BLOCK)[:1] + schrieb(s, "auto"))
+        return ok, f"auto um {a[0]:%H:%M:%S}, Meldung „{e[0][:60]}…“" if a and e else f"kein auto; Steuermodus {s.st[STM]}, Merker {s.st.get(MARKER)}"
+    return c
+if NEU_134:
+    R.append(simulate("Sperre: Ende durch die Uhrzeit", 30, m4(at(20, 3)), soc=60, eingaben=MB, user_events=start_halten(minuten_bis=20)))
+    R.append(simulate("Sperre: Ende durch den Schalter", 30, m4(at(12, 3)), soc=60, eingaben=MB, user_events=start_halten() + [(at(12), HOLD, "off", U)]))
+    R.append(simulate("Sperre: Ende durch eine andere Automation (Knopf)", 30, m4(at(12, 3)), soc=60, eingaben=MB,
+                      user_events=start_halten() + [(at(12), HOLD, "off", (None, "knopf"))]))
+
+# M5) Das Lösen scheitert 8 Minuten lang (Modbus antwortet nicht): Fehlermeldung, der Merker bleibt an, neuer Versuch
+#     alle 5 Minuten; danach gelöst und gemeldet
+def m5(s):
+    f, e, a = fehler(s), ende_msg(s), im_wr(s, "auto")
+    ok = (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and 1 <= len(f) <= 3 and all(hat(m, ("steht noch auf", "is still on")) for m in f)
+          and len(a) == 1 and at(28) <= a[0] <= at(30, 5) and len(e) == 1 and hat(e[0], ("nachträglich gelöst", "released afterwards"))
+          and len(schrieb(s, "auto")) >= 11)
+    return ok, f"{len(schrieb(s, 'auto'))} Versuche, Fehlermeldungen {len(f)}, gelöst um {a[0]:%H:%M:%S}" if a else f"nie gelöst; Merker {s.st.get(MARKER)}, Meldungen {len(f)}"
+if NEU_134:
+    R.append(simulate("Sperre: Lösen scheitert 8 min", 40, m5, soc=60, eingaben=MB, modbus_verloren=[(at(19, 30), at(28))], user_events=start_halten(minuten_bis=20)))
+
+# M6) Stromausfall: Die Sperre geht sofort weg – nicht erst nach den 30 s des alten Auslösers
+def m6(s):
+    a, e = im_wr(s, "auto"), ende_msg(s)
+    d = (a[0] - at(10)).total_seconds() if a else None
+    ok = (not s.errors and NIE_RESERVE(s) and frei(s) and d is not None and d <= 3 and len(e) == 1 and hat(e[0], ("Stromausfall erkannt", "power outage detected"))
+          and len(s.notes) == 2)
+    return ok, f"auto {d:.0f} s nach dem Ausfall" if d is not None else "Sperre nicht gelöst"
+if NEU_134:
+    R.append(simulate("Sperre: Stromausfall im Halten", 20, m6, soc=60, eingaben=MB, user_events=start_halten() + [(at(10), BACKUP, "on", None)]))
+
+# M6b) Stromausfall, während der Lauf nach dem Laden auf die Akku-Steuerung wartet (ihr „auto“ hängt): Der wartende Lauf
+#      gibt sofort auf, der Ausfall-Lauf räumt auf – es wird nie gesperrt
+def m6b(s):
+    aus = [t for t, a, m in s.notes if a == "ende"]
+    d = (aus[0] - (TZ + timedelta(seconds=40))).total_seconds() if aus else None
+    ok = (not s.errors and NIE_RESERVE(s) and s.st[HOLD] == "off" and s.st[MARKER] == "off" and not schrieb(s) and d is not None and d <= 3)
+    return ok, f"beendet {d:.0f} s nach dem Ausfall, nie gesperrt" if d is not None else f"nicht beendet; Schalter {s.st[HOLD]}"
+if NEU_134:
+    R.append(simulate("Sperre: Stromausfall während der Wartezeit", 30, m6b, soc=46, eingaben=MB, modbus_tot=[(TZ, TZ + timedelta(minutes=5))],
+                      user_events=start_halten() + [(TZ + timedelta(seconds=40), BACKUP, "on", None)]))
+
+# M6c) ohne eingetragene Sensoren: Start- und Halte-Meldung warnen deutlich
+def m6c(s):
+    h = gehalten(s)
+    ok = not s.errors and haelt(s) and len(h) == 1 and hat(h[0], ("keine Sensoren für den Stromausfall", "no sensors for a power outage")) and re.search(r"ACHTUNG|WARNING", h[0])
+    return ok, f"Meldung „…{h[0][-150:]}“" if h else "keine Meldung"
+if NEU_134:
+    R.append(simulate("Sperre: ohne Ausfall-Sensoren deutliche Warnung", 5, m6c, soc=60, eingaben={"hold_block": True}, user_events=start_halten()))
+
+# M7) Home Assistant fällt mitten im Halten aus und kommt wieder: Sperre noch da → nichts; Sperre inzwischen weg → neu
+#     setzen; Zeit inzwischen abgelaufen → lösen
+def m7a(s):
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(schrieb(s)) == 1 and len(s.notes) == 1), f"Schreibbefehle {len(schrieb(s))}, Meldungen {len(s.notes)}"
+def m7b(s):
+    b = schrieb(s, BLOCK)
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2 and at(20) <= b[1] <= at(20, 2)), f"neu gesperrt um {b[1]:%H:%M:%S}" if len(b) > 1 else "nicht neu gesperrt"
+def m7c(s):
+    a, e = im_wr(s, "auto"), ende_msg(s)
+    ok = (not s.errors and NIE_RESERVE(s) and frei(s) and a and at(40) <= a[0] <= at(40, 3) and len(e) == 1
+          and hat(e[0], ("Zeit während eines Neustarts abgelaufen", "time ran out during a restart")))
+    return ok, f"gelöst um {a[0]:%H:%M:%S}" if a else "nicht gelöst"
+if NEU_134:
+    R.append(simulate("Sperre: Neustart im Halten, Sperre steht", 30, m7a, soc=60, eingaben=MB, ha_aus=[(at(10), at(20))], user_events=start_halten(minuten_bis=240)))
+    R.append(simulate("Sperre: Neustart im Halten, Sperre weg", 30, m7b, soc=60, eingaben=MB, ha_aus=[(at(10), at(20))], rueckfall=(at(15), True),
+                      user_events=start_halten(minuten_bis=240)))
+    R.append(simulate("Sperre: Zeit läuft ab, während Home Assistant steht", 50, m7c, soc=60, eingaben=MB, ha_aus=[(at(10), at(40))], user_events=start_halten(minuten_bis=30)))
+
+# M8) „Entladen“ von Hand im Halten: beendet den Lauf; den Steuermodus schreibt die Akku-Steuerung, nicht Laden & Halten
+def m8(s):
+    e = ende_msg(s)
+    ok = (not s.errors and NIE_RESERVE(s) and s.st[HOLD] == "off" and s.st[MARKER] == "off" and s.st[STM] == "discharge_to_grid" and not schrieb(s, "auto")
+          and len(e) == 1 and "Entladen" in e[0] and e and [t for t, a, m in s.notes if a == "ende"][0] <= at(10, 5))
+    return ok, f"Steuermodus {s.st[STM]}, Merker {s.st[MARKER]}, Meldung „{e[0][:60]}…“" if e else f"nicht beendet; Schalter {s.st[HOLD]}"
+if NEU_134:
+    R.append(simulate("Sperre: Entladen von Hand", 15, m8, soc=60, eingaben=MB, user_events=start_halten() + [(at(10), MODUS, "Entladen", U)]))
+
+# M9) Ziel im Halten angehoben: lädt nach und sperrt wieder. Ziel gesenkt: nichts (die Sperre hält den Stand, der da ist)
+def m9(s):
+    b = schrieb(s, BLOCK)
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2 and 69.9 <= s.soc <= 70.3 and not fehler(s)), f"{len(b)}-mal gesperrt, Ladestand {s.soc:.2f} %"
+def m9b(s):
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(schrieb(s)) == 1 and len(s.notes) == 1 and s.soc >= 59.9), f"Schreibbefehle {len(schrieb(s))}, Ladestand {s.soc:.2f} %"
+if NEU_134:
+    R.append(simulate("Sperre: Ziel im Halten angehoben", 60, m9, soc=60, eingaben=MB, user_events=start_halten(minuten_bis=240) + [(at(10), ZIEL, "70.0", U)]))
+    R.append(simulate("Sperre: Ziel im Halten gesenkt", 30, m9b, soc=60, eingaben=MB, user_events=start_halten(minuten_bis=240) + [(at(10), ZIEL, "40.0", U)]))
+
+# M10) Die Lade-Bremse greift 10 Minuten ein (pv_charge_limit): Laden & Halten wartet (Logbuch), kein Hin und Her;
+#      nach ihrem Ende sperrt der Abgleich wieder
+def m10(s):
+    b = schrieb(s, BLOCK)
+    waehrend = [t for t in schrieb(s) if at(10) <= t <= at(20, 5)]
+    log = [m for t, m in s.logbuch if hat(m, ("Lade-Bremse", "charge brake"))]
+    ok = (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2 and not waehrend and at(20, 5) < b[1] <= at(25, 2) and log and not fehler(s))
+    return ok, f"während der Bremse {len(waehrend)} Schreibbefehle, danach gesperrt um {b[1]:%H:%M:%S}, Logbuch {len(log)}" if len(b) > 1 else f"nicht wieder gesperrt ({len(b)})"
+if NEU_134:
+    R.append(simulate("Sperre: Lade-Bremse hat Vorrang", 40, m10, soc=60, eingaben=MB, bremse=[(at(10), at(20))], user_events=start_halten(minuten_bis=240)))
+
+# M11) Schalter „Ladesperre“ beim Start an → der Lauf hält wie bisher über die Notstromreserve
+def m11(s):
+    return (not s.errors and not schrieb(s) and s.st[MARKER] == "off" and s.st[RES] == "50" and float(s.st[VORHER]) == 5 and len(gehalten(s)) == 1
+            and hat(gehalten(s)[0], ("(Notstromreserve)", "(backup reserve)"))), f"Reserve {s.st[RES]} %, Schreibbefehle in die Auswahl {len(schrieb(s))}"
+if NEU_134:
+    R.append(simulate("Sperre gewählt, aber Ladesperre an: Notstromreserve", 5, m11, soc=60, eingaben=MB, ladesperre="on", user_events=start_halten()))
+
+# M12) Start nicht möglich: Steuermodus nicht eingetragen / nicht lesbar / Option fehlt / Merker-Helfer fehlt /
+#      Ende nicht in der Zukunft → „nicht gestartet“, Schalter aus, nichts geschrieben
+def m12(teil):
+    def c(s):
+        f = fehler(s)
+        ok = (not s.errors and NIE_RESERVE(s) and not schrieb(s) and s.st[HOLD] == "off" and s.st.get(MARKER, "off") == "off" and len(f) == 1 and hat(f[0], teil)
+              and len(s.notes) == 1 and s.st[MODUS] == "Automatik")
+        return ok, f"Meldung „{f[0][:110]}“" if f else f"keine Fehlermeldung; Schalter {s.st[HOLD]}, Meldungen {[a for _, a, _ in s.notes]}"
+    return c
+if NEU_134:
+    R.append(simulate("Sperre: Steuermodus nicht eingetragen", 5, m12(("nicht eingetragen", "is not set")), soc=46, storage="", eingaben=MB, user_events=start_halten()))
+    R.append(simulate("Sperre: Steuermodus nicht lesbar", 5, m12(("nicht lesbar", "cannot be read")), soc=46, eingaben=MB,
+                      user_events=[(at(0, 30), STM, "unavailable", None)] + start_halten()))
+    R.append(simulate("Sperre: Option fehlt", 5, m12(("kennt die Option", "does not know the option")), soc=46, eingaben=MB,
+                      optionen=["auto", "charge_from_grid", "discharge_to_grid"], user_events=start_halten()))
+    R.append(simulate("Sperre: Merker-Helfer fehlt", 5, m12(("fehlt", "is missing")), soc=46, eingaben=MB, ohne=(MARKER,), user_events=start_halten()))
+    R.append(simulate("Sperre: Ende nicht in der Zukunft", 5, m12(("liegt nicht in der Zukunft", "is not in the future")), soc=46, eingaben=MB,
+                      user_events=start_halten(minuten_bis=3)))
+
+# M13) Einstellung mitten im Halten umgestellt: gilt erst ab dem nächsten Start – ein Lauf bleibt bei seiner Methode
+def m13a(s):
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and len(im_wr(s, "auto")) == 1 and len(ende_msg(s)) == 1), \
+        f"zu Ende über die Sperre: {frei(s)}, Reserve nie geschrieben: {NIE_RESERVE(s)}"
+def m13b(s):
+    return (not s.errors and not schrieb(s) and s.st[MARKER] == "off" and [v for _, v in s.web] == [50, 5] and s.st[HOLD] == "off" and float(s.st[VORHER]) == 0), \
+        f"Reserve {[v for _, v in s.web]}, Schreibbefehle in die Auswahl {len(schrieb(s))}"
+if NEU_134:
+    R.append(simulate("Sperre: Einstellung im Halten ausgeschaltet", 30, m13a, soc=60, werte='{"s": 1}', eingaben={"backup_entities": [BACKUP]},
+                      user_events=start_halten(minuten_bis=20) + [(at(8), WERTE, '{"s": 0}', U)]))
+    R.append(simulate("Notstromreserve: Einstellung im Halten eingeschaltet", 30, m13b, soc=60, werte='{"s": 0}', eingaben={"backup_entities": [BACKUP]},
+                      user_events=start_halten(minuten_bis=20) + [(at(8), WERTE, '{"s": 1}', U)]))
+
+# M14) Die Auswahl zeigt nach dem Schreiben etwas Drittes: 5 Versuche, Fehlermeldung „NICHT gehalten“, der Merker bleibt
+def m14(s):
+    f = fehler(s)
+    ok = (not s.errors and NIE_RESERVE(s) and s.st[HOLD] == "on" and s.st[MARKER] == "on" and len(schrieb(s, BLOCK)) >= 5 and f
+          and hat(f[0], ("ließ sich nicht auf", "could not be set to")) and "charge_and_discharge_limit" in f[0] and not gehalten(s))
+    return ok, f"{len(schrieb(s, BLOCK))} Versuche, Meldung „{f[0][:120]}…“" if f else "keine Fehlermeldung"
+if NEU_134:
+    R.append(simulate("Sperre: Auswahl zeigt etwas anderes", 4, m14, soc=60, eingaben=MB, anzeige={BLOCK: "charge_and_discharge_limit"},
+                      user_events=start_halten(minuten_bis=240)))
+
+# M15) Jemand stellt den Steuermodus im Halten von außen auf „auto“: Der Abgleich sperrt wieder
+def m15(s):
+    b = schrieb(s, BLOCK)
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2 and at(15) <= b[1] <= at(15, 2) and s.tief >= 59.7), \
+        f"neu gesperrt um {b[1]:%H:%M:%S}, tiefster Stand {s.tief:.2f} %" if len(b) > 1 else "nicht neu gesperrt"
+if NEU_134:
+    R.append(simulate("Sperre: von außen auf auto gestellt", 30, m15, soc=60, eingaben=MB, user_events=start_halten(minuten_bis=240) + [(at(12), STM, "auto", None)]))
+
+# M17) Aufräumen der einen Methode steht noch aus, Start mit der anderen: Der Lauf bleibt bei der Methode, die aufzuräumen ist
+def m17a(s):  # Reserve steht noch auf 50 % (vorher 5 %), Einstellung „Sperre“ an → weiter über die Reserve, am Ende wieder 5 %
+    return (not s.errors and not schrieb(s) and s.st[MARKER] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0 and s.st[HOLD] == "off"), \
+        f"Reserve am Ende {s.st[RES]} %, Schreibbefehle in die Auswahl {len(schrieb(s))}"
+def m17b(s):  # Merker noch an, Sperre im Wechselrichter, und das Lösen scheitert gerade (Modbus antwortet 4 min nicht); Einstellung aus
+    h = gehalten(s)  # → der neue Start hält über die Sperre weiter (die Meldung sagt es), am Ende gelöst
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and len(im_wr(s, "auto")) == 1 and len(h) == 1 and hat(h[0], GESPERRT)), \
+        f"am Ende gelöst: {frei(s)}, Reserve nie geschrieben: {NIE_RESERVE(s)}, Meldung „{(h[0] if h else '')[:60]}…“"
+def m17c(s):  # Merker noch an, Sperre im Wechselrichter, Modbus geht: erst aufräumen, dann der neue Lauf über die Notstromreserve
+    return (not s.errors and s.st[MARKER] == "off" and not s.sperre and [o for _, o in s.lh_modbus] == ["auto"] and [v for _, v in s.web] == [50, 5]
+            and s.st[HOLD] == "off"), f"Auswahl {[o for _, o in s.lh_modbus]}, Reserve {[v for _, v in s.web]}"
+if NEU_134:
+    R.append(simulate("Reserve noch aufzuräumen, Start mit Sperre", 30, m17a, soc=60, reserve=50, vorher=5, eingaben=MB, user_events=start_halten(minuten_bis=20)))
+    R.append(simulate("Sperre noch aufzuräumen (Modbus hängt), Start mit Reserve", 30, m17b, soc=60, merker="on", eingaben={"backup_entities": [BACKUP]},
+                      modbus_verloren=[(at(0), at(4))], user_events=[(at(0, 20), STM, BLOCK, None)] + start_halten(minuten_bis=20)))
+    R.append(simulate("Sperre noch aufzuräumen, Start mit Reserve", 30, m17c, soc=60, merker="on", eingaben={"backup_entities": [BACKUP]},
+                      user_events=[(at(0, 20), STM, BLOCK, None)] + start_halten(minuten_bis=20)))
+
+# M18) Aufräumen ohne neuen Start: Merker an, Schalter aus, Sperre steht noch (z. B. nach einem Absturz) → der
+#      5-Minuten-Takt löst sie
+def m18(s):
+    a, e = im_wr(s, "auto"), ende_msg(s)
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and a and a[0] <= at(5, 3) and len(e) == 1 and hat(e[0], ("nachträglich gelöst", "released afterwards"))), \
+        f"gelöst um {a[0]:%H:%M:%S}" if a else "nicht gelöst"
+if NEU_134:
+    R.append(simulate("Sperre: liegengeblieben, der Takt räumt auf", 10, m18, soc=60, merker="on", eingaben=MB, user_events=[(at(0, 20), STM, BLOCK, None)]))
+
+# M19) Schalter aus während der Wartezeit nach dem Laden bzw. Zeit läuft beim Laden ab: nie gesperrt, Merker aus. Steht der
+#      Steuermodus dabei schon auf „auto“, schreibt die Automation höchstens einmal „auto“ nach (räumt eine stehen gebliebene Rate auf)
+def m19(s):
+    w = [o for _, o in s.lh_modbus]
+    return (not s.errors and NIE_RESERVE(s) and w in ([], ["auto"]) and s.out == 100 and s.st[HOLD] == "off" and s.st[MARKER] == "off" and s.st[STM] == "auto" and s.st[MODUS] == "Automatik"), \
+        f"Steuermodus {s.st[STM]}, Merker {s.st[MARKER]}, Schreibbefehle {w}"
+if NEU_134:
+    R.append(simulate("Sperre: aus während der Wartezeit", 30, m19, soc=46, eingaben=MB, user_events=start_halten() + [(TZ + timedelta(seconds=8), HOLD, "off", U)]))
+    R.append(simulate("Sperre: Zeit abgelaufen beim Laden", 20, m19, soc=40, ziel=60, eingaben=MB, user_events=start_halten(minuten_bis=12)))
+    R.append(simulate("Sperre: aus beim Laden", 20, m19, soc=40, ziel=60, eingaben=MB, user_events=start_halten() + [(at(6), HOLD, "off", U)]))
+
+# M20) Start bei „Entladen“: erst Automatik, dann – nach der Akku-Steuerung – sperren
+def m20(s):
+    auto, b = im_wr(s, "auto", "steuerung"), im_wr(s, BLOCK)
+    d = (b[0] - auto[0]).total_seconds() if auto and b else None
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and d is not None and d >= 15 and len(schrieb(s)) == 1), f"Sperre {d:.0f} s nach auto" if d is not None else "keine Sperre"
+if NEU_134:
+    R.append(simulate("Sperre: Start bei Entladen", 10, m20, soc=60, modus="Entladen", eingaben=MB, user_events=start_halten()))
+
+# M21) aus und sofort wieder an: erst lösen, dann neu sperren – am Ende wird gehalten
+def m21(s):
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and schrieb(s) and [o for _, o in s.lh_modbus] == [BLOCK, "auto", BLOCK]), f"Schreibbefehle {[o for _, o in s.lh_modbus]}"
+if NEU_134:
+    R.append(simulate("Sperre: aus und gleich wieder an", 20, m21, soc=60, eingaben=MB,
+                      user_events=start_halten(minuten_bis=240) + [(at(10), HOLD, "off", U), (at(10, 2), HOLD, "on", U)]))
+
+# M23) Der Wechselrichter fällt kurz vor dem Ende selbst auf „auto“ zurück, die Entlade-Rate steht noch auf 0 %: Am Ende
+#      schreibt die Automation einmal „auto“ nach (fronius_modbus stellt dann die Rate zurück) – sonst bliebe sie stehen
+def m23(s):
+    w = [o for _, o in s.lh_modbus]
+    ok = not s.errors and NIE_RESERVE(s) and frei(s) and w == [BLOCK, "auto"] and s.out == 100 and len(ende_msg(s)) == 1 and not fehler(s)
+    return ok, f"Schreibbefehle {w}, Entlade-Rate am Ende {s.out} %, Meldungen Ende {len(ende_msg(s))}"
+if NEU_134:
+    R.append(simulate("Sperre: Rückfall kurz vor dem Ende, Rate aufgeräumt", 30, m23, soc=60, eingaben=MB, rueckfall=(at(17), True),
+                      user_events=start_halten(minuten_bis=20)))
+
+# M24) Die Kalibrierhilfe begrenzt beim Start gerade das Entladen (discharge_limit): Die Sperre wird trotzdem gesetzt und am
+#      Ende gelöst. Die Kalibrierhilfe löst ihren Merker dann selbst, ohne zu schreiben (Steuermodus ≠ ihrer Option).
+def m24(s):
+    w = [o for _, o in s.lh_modbus]
+    b = schrieb(s, BLOCK)
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and w == [BLOCK, "auto"] and s.out == 100 and b[0] <= at(1, 10)), f"Schreibbefehle {w}, gesperrt um {b[0]:%H:%M:%S}" if b else "keine Sperre"
+if NEU_134:
+    R.append(simulate("Sperre: Start, während die Kalibrierhilfe begrenzt", 30, m24, soc=60, eingaben=MB,
+                      user_events=[(at(0, 20), STM, "discharge_limit", None)] + start_halten(minuten_bis=20)))
+
+# M25) Zwischen dem Aktualisieren der Blueprints und „Helfer anlegen“ fehlt der neue Merker-Helfer: Der Weg über die
+#      Notstromreserve läuft genau wie vorher (dieselben Prüfungen wie in 1 und 10)
+if NEU_134:
+    R.append(simulate("ohne Merker-Helfer: Laden bis Ziel und halten", 30, c1, soc=46, ohne=[MARKER], user_events=start_halten()))
+    R.append(simulate("ohne Merker-Helfer: im Halten aus", 5, c10, soc=60, ohne=[MARKER], user_events=start_halten() + [(at(3), HOLD, "off", U)]))
+
+# M22) Ohne die neue Einstellung bleibt der 5-Minuten-Takt still (kein Lauf, kein „ausgelöst“ im Logbuch)
+if NEU_134:
+    probe = Sim(T0, soc=60, user_events=start_halten(minuten_bis=240))
+    laeufe = 0
+    for _ in range(40 * 60):
+        vor = len(probe.queue) + (probe.cur is not None)
+        probe.step()
+    takt = [t for t in probe.BLUE["triggers"] if t.get("id") in ("abgleich", "entlaedt", "ausfall_sofort", "entladen")]
+    still = all(not all(probe.cond(c, probe.base_ctx({"id": t["id"]})) for c in probe.BLUE["conditions"]) for t in takt)
+    print(f"{'ok ' if still and len(takt) == 4 else 'FEHLER'} Sperre aus: die vier neuen Auslöser starten keinen Lauf ({len(takt)} geprüft)")
+    R.append(still and len(takt) == 4)
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)

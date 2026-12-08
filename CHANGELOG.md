@@ -1,5 +1,269 @@
 # Änderungen
 
+## Feineinstellungen auch auf Home Assistant vor 2025.7 (Fehler seit 1.23.0) · Paket 1.33.0
+- **Behoben:** Neun Blueprints – Reserve nachführen, Wochenbericht, Entlade-Bremse, Kalibrierhilfe, Laden & Halten,
+  Sanftes Netzladen, Vollladen, Winter-Schonung, Zeitplan – lasen ihre Feineinstellungen und Merker seit Paket 1.23.0
+  mit `from_json({})`. Den Ersatzwert in `from_json` kennt Home Assistant erst ab 2025.7. Davor brach **jeder Lauf**
+  ab, sobald in der Karte eine Feineinstellung geändert war („Error rendering variables: TypeError: from_json() takes 1
+  positional argument but 2 were given“); bei Laden & Halten stellte „aus“ die Notstromreserve dann nicht zurück.
+  Betroffen war nur, wer Home Assistant älter als 2025.7 hat **und** eine Feineinstellung geändert hat.
+- **Jetzt:** Vor `from_json` (ohne Ersatzwert) prüft ein Muster, ob im Helfer sicher gültiges JSON steht – so, wie Karte
+  und Blueprints es schreiben: Zahlen, kurze Texte wie `"00:05"`, beim Wochenbericht eine Stufe verschachtelt. Alles
+  andere gilt wie bisher als leer. Das gleiche Verhalten auf jedem Home Assistant ab 2024.10; das Minimum bleibt.
+- **Beim Aktualisieren:** Die neun Blueprints (deutsch und englisch) tragen den Stand 1.33.0 – die Karte bietet
+  „Blueprints aktualisieren“ für sie an. Die Automationen behalten ihre Eingaben.
+- **Stand der Prüfung:** Die Simulationen lesen JSON jetzt wie Home Assistant vor 2025.7 (ein Argument, Fehler bei
+  ungültigem Text). Mit den alten Blueprints fielen damit fünf von ihnen durch, mit den neuen laufen alle. Neuer Test
+  `dev/akku-steuerung/test_json_muster.py`: Alles, was Karte und Blueprints schreiben, geht durch; 30 kaputte oder
+  fremde Texte nicht; eine Zufallsprobe mit 150 000 Texten – was das Muster durchlässt, ist immer gültiges JSON; alle
+  36 Stellen mit Jinja gerendert. Am Test-Home-Assistant 2024.11.3 und 2026.12.0 mit nachgebautem Wechselrichter
+  (Laden & Halten über die Entladesperre, Feineinstellung im Helfer): „aus“ löst die Sperre und stellt zurück, ein Start
+  mit Feineinstellung sperrt, Unsinn im Helfer wird übergangen (Laden & Halten läuft dann wie ohne Feineinstellung
+  über die Reserve); im Protokoll kein Fehler aus Automationen.
+  **Was das nicht zeigt:** Die übrigen acht Blueprints liefen auf dem alten Home Assistant nur in der Simulation.
+
+## Einrichtung: Die Karte legt die Automationen der Grundfunktionen an (Akku-Steuerung 0.30.0) · Paket 1.33.0
+- **Neu – „Einrichtung“ (Akku-Steuerung 0.30.0):** Die Karte stellt nur Helfer ein; am Wechselrichter schaltet erst
+  eine Automation aus dem Blueprint des Pakets. Bisher hieß das: Blueprint importieren, Automation anlegen, sieben
+  Entitäten von Hand eintragen. Fehlt jetzt die Automation für **Akku-Steuerung** oder **Laden & Halten**, zeigt die
+  Karte Admins die Zeile **„Einrichtung: Die Automation fehlt für …“**. **Ansehen** öffnet ein Fenster mit drei
+  Schritten: (1) was es schon gibt und was fehlt, (2) die Entitäten des Wechselrichters – Speicher-Steuermodus,
+  Netz-Ladeleistung, Netz-Entladeleistung, Notstromreserve, wahlweise ein Notstrom-Sensor –, vorgeschlagen aus der
+  Integration fronius_modbus und zum Prüfen gedacht, (3) eine Vorschau mit Probe: Home Assistant löst den Blueprint
+  mit diesen Angaben auf, bevor etwas gespeichert ist. Erst **Anlegen** ändert etwas: die Blueprint-Datei, falls sie
+  fehlt (unter `blueprints/automation/jdeixi/`, wo sie auch der Import aus GitHub ablegt), und die Automation –
+  deutsch oder englisch wie die Karte. Die Helfer trägt die Karte so ein, wie sie in ihrer Konfiguration stehen;
+  Karte und Automation benutzen damit dieselben. In 12 Sprachen.
+- **Was dabei nicht passiert:** Vorhandene Automationen, Helfer und Blueprint-Dateien fasst der Assistent nie an. Gibt
+  es für eine Funktion schon eine Automation – aus welchem Ordner, deutsch oder englisch, unter anderem Dateinamen
+  oder als „übernommener“ Blueprint, ein- oder ausgeschaltet, nicht verfügbar oder deaktiviert –, bietet er sie nicht
+  an. Die Automation der **Akku-Steuerung entsteht ausgeschaltet**; **Einschalten …** ist ein eigener Schritt mit
+  Rückfrage, die den Speicher-Steuermodus von jetzt zeigt und sagt, was die Automation dann tut. „Aus“ lässt die Karte
+  sofort sichern (`homeassistant.save_persistent_states`) – sonst käme die Automation nach einem Absturz von Home
+  Assistant kurz nach dem Anlegen eingeschaltet wieder. Die Automation für Laden & Halten ist danach bereit, tut aber
+  nichts, solange Laden & Halten aus ist.
+- **Wann die Karte nichts anlegt:** Helfer des Pakets fehlen (Knopf „Helfer anlegen …“), die Blueprint-Datei ist älter
+  als das Paket (Knopf „Blueprints aktualisieren …“), am Ziel liegt eine fremde Datei gleichen Namens, der Akku-Modus
+  steht nicht auf „Automatik“, Laden & Halten läuft, „Reserve vorher“ ist noch gefüllt oder ein Eingriffs-Merker ist
+  an – solche Reste räumte eine neue Automation sofort auf und schriebe dabei in den Wechselrichter. Geprüft wird das
+  beim Öffnen und noch einmal unmittelbar vor dem Speichern. Antwortet Home Assistant auf eine Abfrage nicht, bietet
+  die Karte nichts an. Ohne einen Speicher-Steuermodus (eine Auswahl mit den Optionen `auto` und `charge_from_grid`)
+  erscheint die Zeile gar nicht.
+- **Wieder weg:** **Alles wieder entfernen …** löscht nur, was der Assistent angelegt hat (Kennungen
+  `ha_byd_logger_steuerung`, `ha_byd_logger_laden_halten`) und noch einen Blueprint des Pakets nutzt – unter denselben
+  Bedingungen wie beim Anlegen. Helfer und Blueprint-Dateien bleiben. ✕ blendet die Zeile aus, bis sich ändert, was
+  fehlt; `setup: false` schaltet alles ab.
+- **Was der Assistent nicht macht:** Alle anderen Automationen des Pakets (Vollladen, Bremsen, Zeitplan …) legst du
+  wie bisher aus ihren Blueprints an. Die Tests an der Anlage aus der Anleitung ersetzt er nicht.
+- **Neues Werkzeug:** `tools/einrichtung_tabelle.py` – welche Eingabe eines Blueprints woher kommt (Rolle am
+  Wechselrichter, Konfiguration der Karte, Vorgabe), steht an einer Stelle und wird an den Blueprint-Dateien geprüft:
+  Kommt in einem Blueprint eine Eingabe dazu, die eine Entität wählt, fällt das beim Bauen auf.
+- **Beim Aktualisieren:** Für bestehende Anlagen ändert sich nichts – wo die Automationen schon laufen, erscheint
+  keine Zeile.
+- **Stand der Prüfung:** Drei Test-Home-Assistant (2026.12.0, 2026.11.3 und 2024.11.3, deutsch und englisch) mit
+  nachgebautem Wechselrichter, frisch ohne Automation, je 54 Prüfungen: die Gründe, aus denen die Karte nichts anlegt;
+  Anlegen (Akku-Steuerung aus und nie kurz an, kein Schreiben in den Wechselrichter; Laden & Halten an und still); eine
+  belegte Kennung; Entfernen; das Erkennen vorhandener Automationen (anderer Ordner, englische Datei bei deutscher
+  Karte und umgekehrt, umbenannte Datei, „übernommener“ Blueprint, ausgeschaltet, nicht verfügbar, im Register
+  deaktiviert, ein Rest im Register, eine fremde Datei am Ziel); Absturz von Home Assistant gleich nach dem Anlegen
+  (`docker kill`) – die Automation kommt ausgeschaltet wieder. Langlauf auf allen drei: 20 Minuten nach dem Anlegen und
+  nach einem Neustart hat keine Automation ausgelöst oder in den Wechselrichter geschrieben; eingeschaltet stellt die
+  Akku-Steuerung auf `auto`, Laden & Halten räumt eine gefüllte „Reserve vorher“ auf. Home Assistant ohne eingebundene
+  `automations.yaml`: Die Karte meldet das und räumt auf. Echter Browser (Chrome, 2026.12.0, deutsch): alle Schritte,
+  Anlegen, Einschalten mit Rückfrage, Entfernen, Handy-Breite, keine Fehler in der Konsole. Gegen die Daten eines
+  echten Home Assistant nur gelesen: Dort laufen beide Automationen schon – die Karte bietet nichts an.
+  **Was das nicht zeigt:** An einer echten Anlage hat der Assistent noch nichts angelegt. Die Rollen am Wechselrichter
+  erkennt der Prüfstand am Namen; die Erkennung über die Integration fronius_modbus ist nur an echten Daten gelesen.
+  Benutzer ohne Admin-Recht und die Kurzfassung der Karte nur in der Simulation; der echte Browser nur deutsch auf
+  2026.12.0; die zehn weiteren Sprachen nur auf Platzhalter geprüft und an zwei Bildern angesehen.
+
+## Laden & Halten: wahlweise über die Entladesperre (Akku-Steuerung 0.29.0) · Paket 1.33.0
+- **Neu – „Halten über Entladesperre“ (Laden & Halten, Vorgabe aus):** Laden & Halten hält den Ladestand bisher über
+  die Notstromreserve. Wahlweise stellt es jetzt stattdessen den Speicher-Steuermodus über Modbus auf „Entladen
+  sperren“ (`block_discharging` von fronius_modbus: Entladen 0 %, Laden frei). Das geht auch über 95 %, schreibt nichts
+  über den Web-Zugang und hält den Ladestand, der gerade da ist – ein Ziel als Untergrenze gibt es dabei nicht, Sonne
+  und Netzladen dürfen weiter laden. Eingeschaltet wird es in den Feineinstellungen von Laden & Halten in der Karte
+  (oder als Eingabe der Automation); es gilt ab dem nächsten Start, ein laufendes Halten bleibt bei seiner Methode.
+  Wer nichts einstellt, merkt nichts: Der Weg über die Notstromreserve ist unverändert.
+- **So läuft es ab:** Erst laden wie bisher, dann warten, bis die Akku-Steuerung den Wechselrichter zurückgestellt
+  hat, dann die Sperre setzen – bis zu 5 Versuche mit Kontrolle. Alle 5 Minuten prüft die Automation, ob die Sperre
+  noch steht, und setzt sie sonst neu (Logbuch jedes Mal, Meldung höchstens alle 30 Minuten; nicht in den ersten
+  2 Minuten nach einem Wechsel des Akku-Modus oder einem Start von Home Assistant). Entlädt der Akku trotz
+  Sperre 5 Minuten lang (> 150 W), schreibt sie die Sperre neu und warnt. Am Ende – Uhrzeit, Schalter aus,
+  Stromausfall, „Entladen“ gewählt – stellt sie zurück auf `auto`, mit Kontrolle; klappt das nicht, kommt eine
+  Fehlermeldung und alle 5 Minuten ein neuer Versuch. Steht der Steuermodus am Ende schon auf `auto` (der
+  Wechselrichter ist selbst zurückgefallen), schreibt sie einmal `auto` nach, damit keine Entlade-Rate von 0 % stehen
+  bleibt. Die Notstromreserve wird in so einem Lauf nie geschrieben.
+- **ACHTUNG, Stromausfall:** Wie sich die Sperre im Notstrombetrieb verhält, steht nicht in der Fronius-Anleitung
+  und ist **nicht getestet** – schlimmstenfalls ist der Akku voll und das Haus dunkel. Sind bei Laden & Halten
+  Sensoren für den Stromausfall eingetragen, löst die Automation die Sperre sofort (ohne die 30 Sekunden Wartezeit
+  des bisherigen Auslösers); ohne Sensoren warnen Karte und Meldungen deutlich. Läuft Home Assistant beim
+  Stromausfall selbst nicht mehr, bleibt die Sperre stehen. **Für angekündigte Abschaltungen deshalb weiter die
+  Notstromreserve nehmen**, bis der Notstrom-Test gemacht ist.
+- **Zusammenspiel:** Die **Lade-Bremse** hat Vorrang – solange sie eingreift, wartet Laden & Halten und sperrt danach
+  wieder. Die **Ladesperre** („Modul nachrüsten“) weicht, solange über die Entladesperre gehalten wird; ist ihr
+  Schalter schon beim Start an, hält Laden & Halten von selbst über die Notstromreserve (Laden und Entladen zugleich
+  sperren kann der Speicher-Steuermodus nicht). Zeitplan und Winter-Schonung starten Laden & Halten wie bisher und
+  bekommen damit die eingestellte Methode.
+- **In der Karte (Akku-Steuerung 0.29.0):** neue Feineinstellung „Halten über Entladesperre (Modbus)“ bei
+  Laden & Halten, mit Warnhinweis – und einem Satz mehr, wenn in der Automation kein Sensor für den Stromausfall
+  eingetragen ist. Die Rückfrage vor dem Start sagt, wie gehalten wird. Status „hält bei … % bis … · Entladen
+  gesperrt, Laden bleibt frei“, „wartet auf die Lade-Bremse“, „an, aber das Entladen ist gerade nicht gesperrt“ und
+  nach dem Ende „die Entladesperre ist noch nicht gelöst“. Die Sperre gilt nicht als „von außen gesteuert“, die Kachel
+  „Steuermodus“ nennt Laden & Halten, die Hinweise zur Obergrenze 95 % entfallen bei dieser Methode. In 12 Sprachen.
+  Der Fahrplan rechnet noch wie mit der Notstromreserve (Untergrenze); tatsächlich bleibt der Akku auf dem höchsten
+  erreichten Stand.
+- **Neuer Helfer:** `input_boolean.akku_halten_sperre_eingriff` (Merker „hält über Entladesperre“) – in
+  `fronius-gen24/akku_steuerung_helfer.yaml` und in „Helfer anlegen“ der Karte. Ohne ihn startet die neue Methode
+  nicht und sagt das in der Meldung.
+- **Beim Aktualisieren:** Die Blueprints „Laden & Halten“ und „Ladesperre“ haben neue Eingaben, alle mit Vorgabe –
+  bestehende Automationen laufen nach dem Aktualisieren weiter wie bisher. Die Karte meldet einen fehlenden Helfer
+  („Helfer des Pakets fehlen: 1.“); er wird nur für die neue Methode gebraucht.
+- **Stand der Prüfung:** Simulation (`dev/akku-steuerung/test_laden_halten.py`, 72 Abläufe, davon 44 neue; deutsch und
+  englisch). Dazu zwei Test-Home-Assistant (2026.12.0 und 2024.11.3) mit nachgebautem Wechselrichter, vom Stand 1.31.1
+  aus aktualisiert: Die alten Automationen laufen weiter, der Weg über die Notstromreserve bleibt, wie er war; ohne den
+  neuen Helfer startet die neue Methode nicht und meldet das. Mit ihm: sperren (Notstromreserve unberührt), nach
+  einem Rückfall auf `auto` mit der nächsten Prüfung neu sperren, Stromausfall, „Jetzt beenden“ aus der Meldung, ein
+  Steuermodus, der nichts annimmt (Warnung, später neu gesperrt), erst aus dem Netz laden und dann sperren, Ende nach
+  Uhrzeit, Ladesperre an → Notstromreserve.
+  **Was das nicht zeigt:** Der nachgebaute Wechselrichter folgt jeder Auswahl sofort und kennt keine eigenen Raten –
+  der Fall „der Wechselrichter fällt selbst zurück und lässt die Entlade-Rate auf 0 % stehen“ samt dem Nachschreiben
+  von `auto` lief nur in der Simulation. Auf 2024.11.3 lief die Methode zuerst über die Eingabe der Automation – die
+  Feineinstellungen der Karte brachen dort ab (Fehler seit 1.23.0, behoben in diesem Paket, siehe oben); seitdem auch
+  über die Feineinstellung, auf 2024.11.3 und 2026.12.0. In der echten Karte mit echten Automationen (Test-Home-Assistant
+  2026.12.0): „Laden & Halten“ mit Entladesperre steht nach 3 s auf `block_discharging`, die Notstromreserve bleibt
+  unberührt, das Ende stellt nach 6 s auf `auto` zurück.
+  **An einer echten Anlage ist die Entladesperre noch nicht gelaufen,** auch nicht bei Stromausfall. Die Zahl
+  „Notstromreserve“ bleibt Pflicht-Eingabe der Automation, auch wenn nur über die Sperre gehalten wird.
+
+## Helfer anlegen in der Karte (Akku-Steuerung 0.28.0) · Akku-Zellen 0.28.0 · Paket 1.33.0
+- **Neu – „Helfer anlegen“ (Akku-Steuerung 0.28.0):** Die Helfer der Akku-Steuerung kamen bisher nur aus der Datei
+  `fronius-gen24/akku_steuerung_helfer.yaml` – kopieren, prüfen, neu starten, und bei jeder Version mit neuen Helfern
+  wieder. Jetzt kann die Karte sie anlegen: Fehlt ein Helfer des Pakets, zeigt sie Admins die Zeile **„Helfer des
+  Pakets fehlen: 55.“** (auf der Seite „Steuerung“ ganz oben, sonst über den Modus-Knöpfen). **Ansehen** listet die
+  fehlenden mit Name und Entitäts-ID, **Anlegen** legt die gewählten an – dieselben 55 Helfer mit denselben
+  Entitäts-IDs, Grenzen und Vorgaben wie in der Datei, so, als hätte man sie in Home Assistant selbst angelegt. Ohne
+  Datei, ohne Neustart; die Karte zeigt die neuen Funktionen, sobald das Fenster zu ist. Jeder neue Helfer beginnt mit
+  der Vorgabe des Pakets (Stufen „Aus“, Modus „Automatik“, Schalter aus) – eingeschaltet wird dadurch nichts.
+  Angeboten wird alles, was fehlt, außer Helfern, deren Aufgabe in der Karte ein eigener Helfer übernimmt. Die Karte
+  legt nur Helfer an (keine Sensoren, keine Automationen) und ändert oder löscht keinen bestehenden. ✕ blendet die
+  Zeile aus, bis ein weiterer Helfer fehlt; `helpers: false` schaltet alles ab. In 12 Sprachen. Beschrieben in der
+  [Anleitung](docs/anleitung.md#helfer-anlegen-in-der-karte).
+- **Was das Fenster dazu sagt:** Gibt es die Automation der Akku-Steuerung schon, stellt sie den Wechselrichter einmal
+  auf „Automatik“, wenn der Modus-Helfer neu entsteht. Steht der Akku nicht auf „Automatik“ oder greift gerade etwas
+  ein, fragt die Karte erst nach. Wer von der YAML-Datei umsteigt (Datei entfernt, neu gestartet, dann in der Karte
+  angelegt): Zahlen, Texte und Zeiten bekommen ihren letzten Wert zurück, Stufen, Modus und Schalter beginnen bei
+  „Aus“ bzw. „Automatik“ – und danach braucht es **einen Neustart**, sonst lösen Automationen nicht zu einer Uhrzeit
+  aus einem dieser Helfer aus (Ende des Netzladens, „Halten bis“). Wer die Helfer aus der YAML-Datei hat, bleibt am
+  besten bei der Datei; auch darauf weist das Fenster hin. Ein deaktivierter Helfer wird nicht angelegt.
+- **Karte hinzufügen:** Gibt es noch gar keine Helfer, trägt „Karte hinzufügen“ jetzt auch die Lade-Bremse ein
+  (`brake: true`) – nach dem Anlegen der Helfer ist dann alles da.
+- **Behoben:** Die Zeile „Blueprints älter als das Paket“ erschien in einem ruhigen Home Assistant manchmal erst mit
+  der nächsten Zustandsänderung statt gleich beim Öffnen der Seite.
+- **Doku – Tageslogs mit Home Assistant Container (Docker):** README und Anleitung nannten für „Tageslogs – Ordner“
+  nur den Weg von Home Assistant OS (Netzwerkspeicher → `/share/<Name>`). Neu steht dabei: mit Home Assistant
+  Container die Freigabe am Rechner einhängen, den Ordner dem Container als Volume geben und einen Unterordner aus
+  Sicht des Containers eintragen. Dass es die Tageslogs bisher nur für HVS mit einem Turm gibt, steht jetzt vorne.
+  Dieselben Texte hat die Begleit-Integration ab 0.9.1 im Dialog.
+- **Akku-Zellen 0.28.0 – „gesamt“ an der Kachel „rein / raus (kWh)“:** Ohne Akku in den Energie-Einstellungen (oder
+  mit `totals: bmu`) zeigt die Kachel die Zähler der BMU – die Summe über die ganze Laufzeit des Akkus. Dort stand
+  nur die Zahl, und „12.345 / 11.012“ ließ sich als Tageswert mit Komma lesen. Jetzt steht „gesamt“ dahinter (so wie
+  „seit …“ bei den Akku-Zählern), und der Tooltip von „rein / raus“ und „Wirkungsgrad“ sagt: Zähler der BMU über
+  die ganze Laufzeit, kein Tageswert. In 12 Sprachen. Mit Akku in den Energie-Einstellungen ändert sich nichts.
+  Die Karte „Akku“ der PV-Auswertung Neo zeigt dasselbe.
+- **Doku – Weg zu den Energie-Einstellungen:** Die Anleitung nannte bei „Kein Akku in den Energie-Einstellungen“
+  den Knopf „Akku hinzufügen“. Er heißt **Batteriesystem hinzufügen** (Abschnitt „Heimspeicher“, früher
+  „Batteriespeicher zuhause“). In neueren Home-Assistant-Versionen öffnet Einstellungen → Dashboards → Energie
+  zuerst das Energie-Dashboard; die Einstellungen liegen dort hinter dem Stift oben rechts. Nachgesehen in Home
+  Assistant 2026.12.0 und 2024.11.3.
+- **Beim Aktualisieren:** Karten aktualisieren und den Browser neu laden – mehr nicht. Blueprints und Helfer-Datei
+  ändern sich in dieser Version nicht. Wer alle Helfer des Pakets hat, sieht nichts Neues – außer dem Wort „gesamt“
+  an der Kachel „rein / raus“, wenn kein Akku in den Energie-Einstellungen steht. Wem Helfer fehlen (zum
+  Beispiel die einer Funktion, die er nicht nutzt), sieht als Admin einmal die neue Zeile: anlegen, mit ✕ ausblenden
+  oder `helpers: false`. Wer die Helfer aus der YAML-Datei hat: lieber die Datei neu kopieren (steht im Fenster).
+- **Geprüft:** In Test-Home-Assistant 2026.12.0 und 2024.11.3, je mit 34 Blueprints und 20 Automationen des Pakets.
+  **Frische Installation** (kein Helfer): 55 Helfer angelegt in 0,2 s; danach und nach einem Neustart sind alle da,
+  Entitäts-ID und Register wie mit der Datei, Namen deutsch bzw. englisch, Grenzen, Schritt, Einheit, Optionen und
+  Symbol wie in der Datei, die ersten Zustände wie beschrieben, alle bearbeitbar, keine Automation „nicht verfügbar“,
+  nach dem Neustart kein Fehler im Protokoll. Die Automationen bemerkten das Anlegen (38 Auslösungen). Auf 2026.12.0
+  war der einzige Dienst-Aufruf dabei „Speicher-Steuermodus → auto“ der Akku-Steuerung, und die Zeit-Auslöser (Ende
+  des Netzladens, „Halten bis“) lösten ohne Neustart aus. Auf 2024.11.3 kennt der Prüfstand die Auswahl des
+  Wechselrichters nicht: Derselbe Aufruf scheiterte dort (8 Fehlerzeilen im Protokoll bis zum Neustart) – was er dort
+  an einem Wechselrichter schaltet, ist nicht gesehen. **Umstieg von der YAML-Datei** (Werte gesetzt, Datei entfernt,
+  Neustart, angelegt): Ziel-Ladestand, Zeitplan-Zeiten und „zuletzt voll“ kamen zurück, Modus, Stufen und Schalter
+  begannen bei „Automatik“/„Aus“; die Zeit-Auslöser blieben ohne Neustart stumm, auch nach „Automationen neu laden“,
+  und lösten nach dem Neustart wieder aus – ebenso nach Aus- und Einschalten der Automation (2026.12.0).
+  **Deaktivierter Helfer** (Kennung schon vergeben): Das Fenster nennt ihn „gibt es schon, ist aber deaktiviert“ und
+  sperrt ihn, die Zeile zählt ihn nicht mit, die Karte legt nichts an, es bleibt kein „…_2“ zurück. **Datei und Karte
+  gemischt:** Die Datei gewinnt, die Werte bleiben, je doppeltem Helfer eine Fehlerzeile pro Start. **In der Karte im
+  Browser** (2026.12.0): Zeile und Fenster für Admins in der Karte, kompakt, auf der Seite „Steuerung“ (dort alle 55
+  über das Fenster angelegt) und englisch; nicht mit `helpers: false`, in `layout: now` und für Benutzer ohne
+  Admin-Recht (deren Anlegen lehnt auch Home Assistant selbst ab). Auf 2024.11.3 alle 55 über das Fenster angelegt,
+  mit der Lade-Datei des Pakets. Ein abgelehntes Anlegen mitten in der Liste: Die übrigen laufen weiter, das Fenster
+  nennt den Fehler; ein Helfer, der sich nicht fertig einrichten ließ, wurde wieder entfernt. Zwei Karten auf einer
+  Seite legen nichts doppelt an. Nach „Schließen“, ✕ oder Klick daneben zeigt die Karte gleich den neuen Stand – auch
+  in einem verdeckten Browserfenster, in dem der Browser das Schließen erst später meldet. ✕ an der Zeile blendet
+  sie aus, sie kommt wieder, sobald ein weiterer Helfer fehlt. Gegen die Daten eines echten Home Assistant 2026.12.0
+  gerechnet (54 der 55 Helfer vorhanden, der 55. durch einen eigenen ersetzt): Die Karte bietet dort nichts an.
+  **Nicht geprüft:** das Anlegen in einem echten Home Assistant an einer echten Anlage (dort fehlt kein Helfer – was die
+  Automationen einer echten Anlage beim Anlegen schalten, ist darum nur am Prüfstand mit Test-Entitäten gesehen); der
+  Weg über den Marketplace-Download; Safari und die Home-Assistant-App; Home Assistant älter als 2024.11.
+
+## Blueprints aktualisieren in der Karte (Akku-Steuerung 0.27.0) · Paket 1.33.0
+- **Neu – „Blueprints aktualisieren“ (Akku-Steuerung 0.27.0):** Der Marketplace bringt nur die Karten; Blueprints
+  blieben bisher auf dem alten Stand, bis man sie selbst neu importierte oder kopierte. Jetzt sieht die Karte nach:
+  Ist ein Blueprint des Pakets in Home Assistant älter als im installierten Paket, zeigt sie Admins die Zeile
+  **„Blueprints älter als das Paket: 3.“** (auf der Seite „Steuerung“ ganz oben, sonst über den Modus-Knöpfen).
+  **Ansehen** listet jeden Blueprint mit Datei, „Stand alt → neu“ und der Automation, die ihn nutzt;
+  **Aktualisieren** überschreibt die gewählten Dateien mit der Fassung aus dem Paket – gleich, ob importiert oder von
+  Hand kopiert, in der Sprache, die dort liegt. Die Eingaben der Automationen bleiben. Was das Fenster dazu sagt:
+  Die Dateien werden überschrieben (eigene Änderungen und Kommentare gehen verloren, ein Zurück gibt es nicht);
+  Home Assistant startet sofort die Automationen neu, für die sich etwas ändert – läuft dort ein Ablauf, bricht er
+  ab. Steht der Akku nicht auf „Automatik“ oder greift gerade etwas ein (Laden & Halten, Vollladen, eine Bremse …),
+  fragt die Karte erst nach. Nach dem Aktualisieren meldet sie, falls eine Automation nicht mehr verfügbar ist.
+  ✕ blendet die Zeile aus, bis ein Paket wieder neuere Blueprints bringt; `blueprints: false` schaltet alles ab.
+  In 12 Sprachen. Beschrieben in der
+  [Anleitung](docs/anleitung.md#blueprints-aktualisieren-in-der-karte).
+- **Neu – jeder Blueprint trägt seinen Stand:** im Kopf der Datei steht `author: ha-byd-hvs-hvm-logger 1.30.0` – die
+  Paket-Version, in der sich der Blueprint zuletzt geändert hat (bisher stand dort `akku-zellen-card`). Daran erkennt
+  die Karte, was älter ist. Die deutsche und die englische Datei eines Blueprints tragen denselben Stand. Sonst ist an
+  den 34 Blueprints in dieser Version nichts anders.
+- **Neu – `dist/ha-byd-hvs-hvm-logger-blueprints.js`:** alle Blueprints des Pakets als eine Datei neben den Karten.
+  Die Karte lädt sie erst, wenn ein Admin „Aktualisieren“ drückt – aus dem eigenen Home Assistant, nichts kommt aus
+  dem Internet. Die Karte fasst nur Blueprints dieses Pakets an (Dateiname und `author`-Zeile müssen passen) und legt
+  keine neuen an.
+- **Beim Aktualisieren:** Karten aktualisieren und den Browser neu laden. Danach zeigt die Akku-Steuerung Admins
+  **einmal alle Blueprints des Pakets als „Stand unbekannt“** – Dateien aus einem Paket vor 1.33.0 tragen noch keinen
+  Stand, auch wenn ihr Inhalt schon aktuell ist. Einmal „Aktualisieren“, dann stimmt die Anzeige; Automationen, für die
+  sich dabei nichts ändert, laufen ungestört weiter. Wer das nicht will: ✕ oder `blueprints: false`. Wer die Karten von
+  Hand kopiert, kopiert `ha-byd-hvs-hvm-logger-blueprints.js` mit. Helfer ändern sich in dieser Version nicht.
+- **Geprüft:** In drei Test-Home-Assistant – 2026.12.0 und 2026.11.3 mit der Karte unter `/local/akku-steuerung/`,
+  2024.11.3 mit der Lade-Datei des Pakets wie über den Marketplace – mit je 34 von Hand kopierten Blueprints aus
+  Paket 1.26.0 und 20 Automationen daraus: Die Zeile erscheint in der Karte, in der kompakten Karte und auf der Seite
+  „Steuerung“; nicht mit `blueprints: false`, in `layout: now` und für Benutzer ohne Admin-Recht. Alle 34 zu
+  aktualisieren dauerte 8,1 s (2026.11.3: 5,5 s, 2024.11.3: 6,7 s). Danach tragen alle den Stand des Pakets, alle 20
+  Automationen blieben „an“, im Protokoll steht kein Fehler, eine fremde Datei mit gleichem Namen in einem anderen
+  Ordner blieb unberührt. **Der Fall nach dem Update auf 1.33.0** (Inhalt schon aktuell, nur der Stand fehlt; in
+  2026.12.0): 34 Blueprints aktualisiert, keine der 20 Automationen wurde neu angelegt; Gegenprobe mit geändertem
+  Inhalt eines Blueprints: genau seine Automation wurde neu angelegt. Die von Home Assistant
+  geschriebenen Dateien sind in den Daten gleich mit denen des Pakets (anders ist nur seine Schreibweise der
+  Auswahlfelder; alle 1074 `!input`-Stellen sind erhalten, die Kommentare weg). Ein über Home Assistant von GitHub
+  importierter Blueprint (unter `jdeixi/`) wird genauso erkannt und behält seine Quelladresse; von Hand kopierte
+  bekommen keine. Außerdem: Teilauswahl (2 von 34), die Fehlerwege (Blueprint-Datei fehlt, passt nicht zur Karte,
+  Automation danach „nicht verfügbar“) und das Fenster im Handy-Format. Die Nachfrage: im Test-Home-Assistant mit dem
+  Modus „Laden aus Netz“, in der Simulation mit laufendem Laden & Halten (Knopf gesperrt, bis der Haken sitzt); dass
+  die Karte auch Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Lastspitzen und Einspeisen als „läuft
+  gerade“ erkennt, mit gestellten Zuständen. Probe mit einer Automation, die gerade in einer Wartezeit steckt: Ändert
+  sich nur der Kopf des Blueprints, läuft sie weiter; ändert sich der Inhalt, bricht der Ablauf ab. Die übrige Karte:
+  sieben vorhandene Bilder der Anleitung neu aufgenommen – gleiche Größe, anders nur Uhrzeiten und der Wochentag.
+  Die Simulationen aller Blueprints (deutsch und englisch) laufen mit den geänderten Dateien durch wie vorher.
+- **An einer echten Anlage:** Mit Akku-Steuerung 0.28.0 in einem echten Home Assistant (2026.12.0) einmal
+  „Aktualisieren“ gedrückt: Danach tragen alle 15 Blueprints dort ihren Stand, die Automationen laufen weiter, im
+  Protokoll steht kein Fehler dazu.
+- **Nicht geprüft:** das Herunterladen der Blueprint-Datei über den Marketplace (nur im Quelltext nachgelesen: er lädt alle Dateien aus
+  `dist/`); die Dauer bei sehr vielen Automationen (Home Assistant lädt nach jeder Datei alle Automationen neu);
+  Safari und die Home-Assistant-App am Handy.
+
 ## Dashboard „BYD Akku“: eigene Einstellungen für die Akku-Karte (`akku:`, 0.2.0) · Paket 1.31.1
 - **Neu – `akku:` im Dashboard „BYD Akku“ (0.2.0):** Das Dashboard nahm für die Akku-Karte bisher nur, was es selbst
   fand – die Helfer mit den Namen aus dem Helfer-Paket und den Ladestand ohne Kommastelle. Wer einen Helfer der

@@ -23,6 +23,8 @@ assert marke, "test_laden_halten.py ist anders aufgebaut als erwartet"
 __file__ = os.path.join(HIER, "test_laden_halten.py")
 exec(compile(kern, __file__, "exec"))
 env.filters["to_json"] = json.dumps
+env.filters["from_json"] = json.loads  # wie Home Assistant: ein Argument, wirft bei ungültigem JSON (B-035)
+env.tests["match"] = lambda v, pat, ignorecase=False: re.match(pat, str(v), re.I if ignorecase else 0) is not None
 env.filters["regex_search"] = lambda v, pat, ignorecase=False: re.search(pat, str(v), re.I if ignorecase else 0) is not None
 env.from_string = functools.lru_cache(None)(env.from_string)
 

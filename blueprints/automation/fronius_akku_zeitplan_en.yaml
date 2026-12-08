@@ -26,7 +26,7 @@ blueprint:
     Needs: the automations “Battery control” (fronius_akku_steuerung_en.yaml) and “Charge & hold”
     (fronius_akku_laden_halten_en.yaml) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.33.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -174,7 +174,7 @@ variables:
   full_check_time_in: !input full_check_time
   full_skip_entity: !input full_skip_entity
   full_check_time: >-
-    {% set t = states(full_values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
+    {% set t = states(full_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
 
 triggers:
   - trigger: time_pattern

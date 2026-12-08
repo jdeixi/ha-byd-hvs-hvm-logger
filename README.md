@@ -113,7 +113,10 @@ from Home Assistant 2026.11). With pictures and every detail: [guide](docs/guide
 
 **Updates:** the Marketplace only updates the cards (and, separately, the companion integration). Blueprints and helpers
 stay on the old version until you renew them yourself –
-[how to](docs/guide.md#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not).
+[how to](docs/guide.md#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). For the blueprints the battery
+control card helps (from 0.27.0): it shows when one is older than the package and
+[updates it at the press of a button](docs/guide.md#updating-blueprints-in-the-card). It also
+[creates missing helpers of the battery control](docs/guide.md#creating-helpers-in-the-card) (from 0.28.0).
 
 ## Contents
 
@@ -235,7 +238,7 @@ trend:
 | `history` | `true` | "History & report …" button in the "Battery info" window: modules and cells at the lowest SOC, balancing and usable capacity (from the daily archive) and a condition report as an HTML file; `false` = off |
 | `history_marks` | – | your own marks in "History & report", e.g. `[{ date: 2026-12-05, text: Module 1 replaced }]`; firmware updates, serial number changes and faults come from the BMS log |
 | `forced` | `{ reserve: 5 }` | mark forced recharges (the inverter recharges from the grid below its minimum state of charge): red dots in "History & report" (from the long-term statistics of battery and grid in the energy settings), red bands in the day chart; `reserve` = minimum state of charge in %; `false` = off |
-| `totals` | `energy` | key figures "in / out" and "efficiency" (and "Battery info"): `energy` = battery meters of the energy settings over the whole long-term statistics ("since …"), the BMU counters are then in "Battery info"; `bmu` = BMU counters as up to 0.22.0. Without a battery in the energy settings the BMU counters apply. The BMU measures too little current at low load (on an HVS 12.8 kWh 81.7 % instead of about 92 % efficiency) |
+| `totals` | `energy` | key figures "in / out" and "efficiency" (and "Battery info"): `energy` = battery meters of the energy settings over the whole long-term statistics ("since …"), the BMU counters are then in "Battery info"; `bmu` = BMU counters as up to 0.22.0. Without a battery in the energy settings the BMU counters apply; they are then followed by "total" (sum over the battery's whole lifetime, not a daily value). The BMU measures too little current at low load (on an HVS 12.8 kWh 81.7 % instead of about 92 % efficiency) |
 | `battery` | energy settings | `{ charge, discharge }`: other statistic IDs for battery charge and discharge (as in the battery balance) |
 | `bilanz` | automatic | "Balance" button at the top right: the battery balance (section 3a) in a window; appears when that card is loaded (always with the package); `{ … }` = its options, `false` = hide |
 | `steuerung` | – | "Control" button: the battery control (section 8) with these options in a window, e.g. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
@@ -519,7 +522,8 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
   - When saving, the integration checks the counters against the BMS (30 days). Expected: ratio about 1.0–1.1 and
     hardly any energy in the opposite direction; swapped or wrong sensors are rejected.
   - As a script: `--energy-in <sensor> --energy-out <sensor>` in `args` or in the `shell_command`; `--energy-check` only checks.
-- **Daily logs in the BYD-Logger format (companion integration 0.7.0 or later, optional):** the daily archive keeps
+- **Daily logs in the BYD-Logger format (companion integration 0.7.0 or later, optional; HVS with one tower only so
+  far):** the daily archive keeps
   the cells every 2 minutes. Current, the energy counters and the individual temperatures are not in it, and the fine
   history in HA is gone after about 10 days. If you enter a folder in the integration ("Daily logs – folder"), the same
   nightly run also writes the previous day with **every poll** (about every 20 s). The files are built like the day
@@ -531,8 +535,11 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
     voltage, counters charged/discharged, balancing per cell).
   - In addition `YYYYMMDD_BYD_BMS1_HA.log` with what HA knows beyond that: every temperature probe, SOH, state and
     error number of the BMS, number of the lowest and highest cell. Same rows and time stamps as `…_BYD_BMS1.log`.
-  - **Folder:** it must exist. Best a network share mounted in HA (Settings → System → Storage → add a network storage,
-    usage "Share" → `/share/<name>`). The integration creates `/config/byd_hvs_logger/tage` itself, but that ends up in
+  - **Folder:** it must exist; you type the full path. With Home Assistant OS, best a network share mounted in HA
+    (Settings → System → Storage → add a network storage, usage "Share" → `/share/<name>`). Home Assistant Container
+    (Docker) has no such menu: mount the share on the host, pass the folder to the container as a volume (e.g.
+    `/mnt/nas/akkulogs:/media/akkulogs`) and enter a subfolder as the container sees it (e.g. `/media/akkulogs/byd`).
+    The integration creates `/config/byd_hvs_logger/tage` itself, but that ends up in
     every HA backup (about 6 MB per day, 2.2 GB per year). It does not write below `/config/www`.
   - **How it runs:** right after saving, the last 9 days are written, then the previous day every night from 00:20.
     The button "Write today's daily logs" writes the current day up to now; the nightly run replaces it with the whole
@@ -593,6 +600,11 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   battery is held at 95 % at most (from package 1.30.0, adjustable): a GEN24 rejected anything higher as backup
   reserve. With a target above that, it charges to the target and holds at 95 %. Needs backup power set up and
   fronius_modbus with web access; test before you rely on it (instructions in the Fronius file).
+  Optionally (from package 1.33.0, off by default) charge & hold holds via the **discharge block** of fronius_modbus
+  (`block_discharging`) instead: this also works above 95 %, it holds whatever level the battery has, and charging
+  stays possible. How the inverter behaves with it in a power outage has not been tested – keep using the backup
+  reserve for announced outages. Switch it on in the fine settings of charge & hold; details in the Fronius file
+  ("Optional: hold via discharge block").
 
   <img src="docs/bilder/en/08-start-charge-hold.png" width="420" alt="Start charge & hold">
 - **Charge block** (blueprint `fronius_akku_ladesperre_en.yaml`, optional, needs charge & hold): additionally blocks

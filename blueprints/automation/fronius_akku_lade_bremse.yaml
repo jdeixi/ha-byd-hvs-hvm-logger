@@ -22,7 +22,7 @@ blueprint:
     unter 100 % hängen. Dann unter „Zusätzliche Aktionen nach dem Lösen“ ein Skript eintragen, das die Raten
     wieder auf 100 % setzt (z. B. per modbus.write_register, siehe README).
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.26.0
   homeassistant:
     min_version: 2024.10.0
   input:

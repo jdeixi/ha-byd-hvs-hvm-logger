@@ -33,7 +33,9 @@ Assistant im Dunkelmodus.</sub>
 - **Kennzahlen:** Ladestand, Leistung, Spannung, Spreizung, tiefste/höchste Zelle, Temperatur, Gesundheit,
   Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul. Rein/raus und Wirkungsgrad kommen aus den
   Akku-Zählern der Energie-Einstellungen über die ganze Statistik („seit …“); die BMU misst bei kleiner Last zu wenig
-  Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit `totals: bmu`).
+  Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit `totals: bmu`). Ohne Akku in den Energie-Einstellungen
+  zeigt die Kachel die Zähler der BMU, mit „gesamt“ dahinter: Das ist die Summe über die ganze Laufzeit des Akkus,
+  kein Tageswert („12.345“ sind 12 345 kWh).
 - **Trend der schwächsten Zelle** über Wochen und Monate, **Detailansicht** je Modul mit 24-h-Verlauf,
   **Tag abspielen** wie ein Video mit Tagesgrafik, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
 - **Verlauf & Bericht:** Module beim tiefsten Ladestand über Monate, Ausgleich je Modul, **nutzbare Kapazität**
@@ -246,16 +248,20 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
     `…_mppt_module_3_lifetime_energy`. Beim Speichern prüft die Integration die Zähler; danach rechnet sie alle
     Archivtage einmal neu (Sekunden). In „Verlauf & Bericht“ → Kapazität steht dann „Energie aus den Akku-Zählern des
     Wechselrichters“ und um wie viel das BMS darunter lag.
-  - **Tageslogs im Format des BYD-Loggers (optional, ab Begleit-Integration 0.7.0):** Das Tagesarchiv hat alle
+  - **Tageslogs im Format des BYD-Loggers (optional, ab Begleit-Integration 0.7.0; bisher nur HVS mit einem
+    Turm):** Das Tagesarchiv hat alle
     2 Minuten einen Wert, ohne Strom, Zählerstände und einzelne Temperaturen. Wer jede Abfrage (etwa alle 20 s)
-    aufheben will, trägt in derselben Einstellung unter „Tageslogs – Ordner“ einen Ordner ein, den es schon gibt. Am
-    besten ist eine eingebundene Freigabe (Einstellungen → System → Speicher → Netzwerkspeicher hinzufügen, Verwendung
-    „Freigabe“ → `/share/<Name>`). Dann schreibt der Nachtlauf je Tag vier Dateien: `JJJJMMTT_BATT.log`,
+    aufheben will, tippt in derselben Einstellung unter „Tageslogs – Ordner“ den vollständigen Pfad eines Ordners ein,
+    den es schon gibt. Mit Home Assistant OS ist das am besten eine eingebundene Freigabe (Einstellungen → System →
+    Speicher → Netzwerkspeicher hinzufügen, Verwendung „Freigabe“ → `/share/<Name>`). Mit Home Assistant Container
+    (Docker) gibt es diesen Menüpunkt nicht: die Freigabe am Rechner einhängen, den Ordner dem Container als Volume
+    geben (z. B. `/mnt/nas/akkulogs:/media/akkulogs`) und einen Unterordner aus Sicht des Containers eintragen (z. B.
+    `/media/akkulogs/byd`). Dann schreibt der Nachtlauf je Tag vier Dateien: `JJJJMMTT_BATT.log`,
     `…_BYD_BMS1.log` und `…_BYD_BMS1_SEC.log`, aufgebaut wie die Tageslogs des BYD-Loggers (er lädt sie über
     „Logdatei laden“ → `JJJJMMTT_BATT.log`), dazu `…_BYD_BMS1_HA.log`
     mit jedem Temperaturfühler, SOH und Zustand. Rund 6 MB je Tag. Gleich nach dem Speichern kommen die letzten
     9 Tage. Der Knopf „Tageslogs von heute schreiben“ schreibt den laufenden Tag bis jetzt. Dateien, die nicht von der
-    Integration stammen, überschreibt sie nie. Bisher nur HVS mit einem Turm. Einzelheiten stehen im README, Schritt 7.
+    Integration stammen, überschreibt sie nie. Einzelheiten stehen im README, Schritt 7.
 
 ### Alte Daten übernehmen (BYD-Logger, Solar.web)
 
@@ -311,8 +317,15 @@ der Sensor `sensor.akku_letzte_kalibrierung_bms` zeigt die letzte Kalibrierung u
 Nur für **Symo/Primo GEN24 Plus** mit fronius_modbus (Modbus TCP am Wechselrichter an, Steuerung erlaubt).
 Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 
-1. **Helfer:** `fronius-gen24/akku_steuerung_helfer.yaml` nach `/config/packages/` → prüfen → neu starten.
-2. **Blueprints importieren** (wie in Schritt 6, oder direkt mit **↗ importieren**), je nach Wunsch. Wer die Dateien
+1. **Helfer:** Ab Akku-Steuerung 0.28.0 legt die Karte sie an: zuerst die Karte aufs Dashboard (Schritt 4), dann als
+   Admin **„Helfer des Pakets fehlen“ → Ansehen → Anlegen** – ohne Datei und ohne Neustart
+   ([Helfer anlegen in der Karte](#helfer-anlegen-in-der-karte)). Oder wie bisher:
+   `fronius-gen24/akku_steuerung_helfer.yaml` nach `/config/packages/` → prüfen → neu starten. Bei **einem** Weg bleiben.
+2. **Blueprints importieren** (wie in Schritt 6, oder direkt mit **↗ importieren**), je nach Wunsch. Die beiden
+   Grundlagen – **Akku-Steuerung** und **Laden & Halten** – kann ab Akku-Steuerung 0.30.0 die Karte anlegen, samt
+   Automation: Karte aufs Dashboard (Punkt 4), Helfer anlegen (Punkt 1), dann als Admin
+   **„Einrichtung: Die Automation fehlt für …“ → Ansehen** ([Einrichtung in der Karte](#einrichtung-in-der-karte)).
+   Für diese beiden entfallen dann dieser und der nächste Punkt. Wer die Dateien
    schon von Hand kopiert hat, bleibt dabei – sonst gibt es den Blueprint zweimal (siehe
    [Updates](#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht)):
    - `fronius_akku_steuerung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung.yaml) – Laden aus dem Netz mit Leistung, Ziel und Endzeit (**Grundlage für alles**)
@@ -335,9 +348,10 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    (Speicher-Steuermodus, Netz-Ladeleistung …; bei Laden & Halten die Zahl **„Notstromreserve“** und – empfohlen –
    denselben Speicher-Steuermodus). Der Rest passt zu den Helfern.
 4. **Karte:** Dashboard → Karte hinzufügen → „Akku-Steuerung“ suchen. Ab Karte 0.18.1 stehen die Zeilen unten schon drin
-   (die Lade-Bremse nur, wenn ihr Helfer existiert), dazu `compact: true`: Die Regler erscheinen dann nach „Laden aus Netz“.
-   Fehlen die Helfer (Schritt 1), sagt die Karte das ab 0.25.0 oben in einem gelben Kasten, nennt sie und verlinkt die
-   Fronius-Anleitung (Einbau). Sonst „Manuell“ und einfügen:
+   (die Lade-Bremse, wenn ihr Helfer existiert – ab 0.28.0 auch, wenn es noch gar keine Helfer gibt), dazu
+   `compact: true`: Die Regler erscheinen dann nach „Laden aus Netz“. Fehlen die Helfer (Schritt 1), sagt die Karte das
+   ab 0.25.0 oben in einem gelben Kasten, nennt sie und verlinkt die Fronius-Anleitung (Einbau); ab 0.28.0 bietet sie
+   Admins gleich darunter an, sie anzulegen. Sonst „Manuell“ und einfügen:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -905,6 +919,17 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 > Zeitfenster im Zeitplan. Dafür den Blueprint „Laden & Halten“ neu importieren – die Karte kommt von selbst, der
 > Blueprint nicht.
 
+> **Wahlweise: Halten über Entladesperre** (ab Paket 1.33.0, Vorgabe aus): In den Feineinstellungen von Laden & Halten
+> lässt sich „Halten über Entladesperre (Modbus)“ einschalten. Dann sperrt die Automation das Entladen über
+> fronius_modbus, statt die Notstromreserve anzuheben. Das geht auch über 95 %; gehalten wird der Stand, der gerade da
+> ist, Laden bleibt frei. Die Karte zeigt „hält bei … % · Entladen gesperrt, Laden bleibt frei“. **Achtung:** Punkt 5
+> gilt dann nicht – ob der Wechselrichter den Akku bei Stromausfall trotz Sperre freigibt, ist nicht getestet, und
+> ohne Home Assistant löst sie niemand. Für angekündigte Abschaltungen deshalb weiter die Notstromreserve nehmen.
+> Braucht den Blueprint „Laden & Halten“ ab Paket 1.33.0 und den neuen Helfer (die Karte bietet „Helfer anlegen“ an).
+> Einzelheiten in der [Fronius-Anleitung](../fronius-gen24/README.md).
+
+<img src="bilder/de/38-halten-entladesperre.png" width="420" alt="Laden & Halten hält über die Entladesperre, darunter die Feineinstellung">
+
 **Zeitplan** – Laden & Halten zu festen Uhrzeiten
 
 <img src="bilder/de/29-zeitplan.png" width="420" alt="Zeitplan">
@@ -1022,8 +1047,8 @@ bleibt auf dem alten Stand, bis man es selbst erneuert.
 |---|---|---|
 | **Karten** (dieses Paket) | ja | Update im Marketplace installieren, dann die Seite neu laden (App: Frontend-Cache zurücksetzen). Deine Karten-Einstellungen bleiben. |
 | **Begleit-Integration** | ja, als eigenes Update | Update im Marketplace installieren, dann Home Assistant neu starten. |
-| **Blueprints** | **nein** | Über einen Link importiert: Einstellungen → Automationen & Szenen → Blueprints ([↗ öffnen](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ beim Blueprint → **Blueprint erneut importieren**. Von Hand kopiert: die Datei neu kopieren (überschreiben), dann Entwicklerwerkzeuge → YAML → „Automationen“ neu laden. Die Automationen behalten ihre Eingaben. |
-| **Helfer** (`helfer/byd_akku_zellen.yaml`, `fronius-gen24/akku_steuerung_helfer.yaml`) | **nein** | Datei neu nach `/config/packages/` kopieren → Konfiguration prüfen → Home Assistant neu starten. Bestehende Werte bleiben. |
+| **Blueprints** | **nein** – die Karte bietet es an | Mit der Karte **Akku-Steuerung** (ab 0.27.0): Ist ein Blueprint in Home Assistant älter als im Paket, zeigt sie Admins „Blueprints älter als das Paket“ → **Ansehen** → **Aktualisieren** – siehe [Blueprints aktualisieren in der Karte](#blueprints-aktualisieren-in-der-karte). Ohne die Karte wie bisher: über einen Link importiert: Einstellungen → Automationen & Szenen → Blueprints ([↗ öffnen](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ beim Blueprint → **Blueprint erneut importieren**. Von Hand kopiert: die Datei neu kopieren (überschreiben), dann Entwicklerwerkzeuge → YAML → „Automationen“ neu laden. Die Automationen behalten ihre Eingaben. |
+| **Helfer** (`helfer/byd_akku_zellen.yaml`, `fronius-gen24/akku_steuerung_helfer.yaml`) | **nein** – die Karte bietet es an | Helfer der Akku-Steuerung: Fehlt einer, zeigt die Karte **Akku-Steuerung** (ab 0.28.0) Admins „Helfer des Pakets fehlen“ → **Ansehen** → **Anlegen** – siehe [Helfer anlegen in der Karte](#helfer-anlegen-in-der-karte). Wer die Helfer aus der YAML-Datei hat, bleibt bei der Datei: neu nach `/config/packages/` kopieren → Konfiguration prüfen → Home Assistant neu starten. Bestehende Werte bleiben. |
 | **Skripte** (Importer; Archiv und BMS-Log nur ohne Begleit-Integration) | **nein** | Datei neu kopieren. |
 
 Ob eine Version neue Blueprints oder Helfer braucht, steht im [CHANGELOG](../CHANGELOG.md) jeweils unter
@@ -1034,6 +1059,131 @@ lässt sich erneut importieren. Ein von Hand kopierter liegt dort, wo man ihn hi
 `blueprints/automation/ha-byd-hvs-hvm-logger/`), und kennt keine Quelle – „Blueprint erneut importieren“ geht dann
 nicht. Bei **einem** Weg bleiben: Wer kopiert hat und danach einen Import-Link benutzt, hat den Blueprint zweimal, und
 die bestehenden Automationen hängen weiter am alten.
+
+### Blueprints aktualisieren in der Karte
+
+Ab Paket 1.33.0 trägt jeder Blueprint seinen **Stand**: die Paket-Version, in der er sich zuletzt geändert hat (im Kopf
+der Datei, z. B. `author: ha-byd-hvs-hvm-logger 1.30.0`). Die Karte Akku-Steuerung (ab 0.27.0) kennt die Stände des
+installierten Pakets und vergleicht sie mit den Blueprints in Home Assistant – nur für Admins, höchstens alle 10 Minuten.
+
+1. Ist ein Blueprint älter, zeigt die Karte die Zeile **„Blueprints älter als das Paket: 3.“** – auf der Seite
+   „Steuerung“ ganz oben, sonst über den Modus-Knöpfen. ✕ blendet sie aus, bis ein Paket wieder neuere Blueprints bringt.
+2. **Ansehen** listet jeden betroffenen Blueprint: Datei, „Stand alt → neu“ und die Automation, die ihn nutzt. Ohne
+   Haken bleibt ein Blueprint, wie er ist.
+3. **Aktualisieren** überschreibt die gewählten Dateien mit der Fassung aus dem Paket – gleich, ob importiert oder von
+   Hand kopiert, und in der Sprache, die dort liegt (`…_en.yaml` bleibt englisch).
+
+<img src="bilder/de/36-blueprints-aktualisieren.png" width="420" alt="Fenster „Blueprints aktualisieren“ mit drei Blueprints">
+
+Was man dazu wissen muss:
+
+- **Die Dateien werden überschrieben, ein Zurück gibt es nicht.** Eigene Änderungen im Blueprint gehen verloren, auch
+  die Kommentare (Home Assistant schreibt die Datei in seiner eigenen Schreibweise). Die Eingaben in den Automationen
+  bleiben. Wer sichergehen will, macht vorher eine Sicherung.
+- **Home Assistant startet sofort die Automationen neu, für die sich etwas ändert** – ohne Neustart. Läuft dort gerade
+  ein Ablauf, bricht er ab. Darum fragt die Karte nach, wenn der Akku nicht auf „Automatik“ steht oder Laden & Halten,
+  Vollladen oder eine der Bremsen gerade eingreift. Automationen, für die sich nichts ändert, laufen ungestört weiter.
+- **„Stand unbekannt“:** Blueprints aus einem Paket vor 1.33.0 tragen noch keinen Stand. Nach dem Update auf 1.33.0
+  stehen darum einmal alle in der Liste – auch die, die inhaltlich schon aktuell sind. Einmal aktualisieren, dann
+  stimmt die Anzeige.
+- Die Karte fasst nur Blueprints dieses Pakets an (Dateiname und `author`-Zeile müssen passen), egal in welchem Ordner.
+  Blueprints, die es in Home Assistant noch nicht gibt, legt sie nicht an – die importiert man wie bisher.
+- Die neuen Fassungen stehen in der Datei `ha-byd-hvs-hvm-logger-blueprints.js`, die mit den Karten installiert wird;
+  die Karte lädt sie erst beim Aktualisieren, aus dem eigenen Home Assistant, nicht aus dem Internet. Wer die Karten
+  von Hand kopiert: diese Datei mitkopieren.
+- Abschalten: `blueprints: false` in der Karte. In `layout: now` gibt es die Zeile nicht.
+- Skripte aktualisiert die Karte nicht – dafür gilt die Tabelle oben. Fehlende Helfer legt sie an, siehe nächster
+  Abschnitt.
+
+### Helfer anlegen in der Karte
+
+Die Akku-Steuerung braucht Helfer (Modus, Leistung, Ziel, die Stufen der Funktionen …). Bisher kamen sie nur aus der
+Datei `fronius-gen24/akku_steuerung_helfer.yaml` – kopieren, prüfen, neu starten, und bei jeder Version mit neuen
+Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 56 Helfer mit denselben
+Entitäts-IDs, Grenzen und Vorgaben wie in der Datei – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
+Helfer selbst angelegt. Nur für Admins.
+
+1. Fehlt ein Helfer des Pakets, zeigt die Karte die Zeile **„Helfer des Pakets fehlen: 56.“** (so viele sind es bei
+   einer frischen Installation) – auf der Seite „Steuerung“ ganz oben, sonst über den Modus-Knöpfen. ✕ blendet sie
+   aus, bis ein weiterer Helfer fehlt.
+2. **Ansehen** listet die fehlenden Helfer mit Name und Entitäts-ID. Ohne Haken wird ein Helfer nicht angelegt.
+3. **Anlegen** legt die gewählten an, einen nach dem anderen. Das dauert wenige Sekunden, ein Neustart ist nicht nötig.
+   Die Karte zeigt die neuen Funktionen, sobald das Fenster zu ist.
+
+<img src="bilder/de/37-helfer-anlegen.png" width="420" alt="Fenster „Helfer anlegen“ mit der Liste der fehlenden Helfer">
+
+Was man dazu wissen muss:
+
+- **Jeder neue Helfer beginnt mit der Vorgabe des Pakets:** alle Stufen auf „Aus“, der Modus auf „Automatik“, Schalter
+  aus, Zahlen auf dem Wert aus der Datei. Eingeschaltet wird dadurch nichts.
+- **Was die Karte anbietet:** alle Helfer des Pakets, die es in Home Assistant nicht gibt – auch die für Funktionen, die
+  man (noch) nicht nutzt; ohne Haken bleiben sie weg. Nicht angeboten wird ein Helfer, dessen Aufgabe in der Karte ein
+  eigener Helfer übernimmt (z. B. `power_entity: input_number.meine_leistung`).
+- **Gibt es die Automationen schon,** bemerken sie die neuen Helfer sofort. Die Automation der Akku-Steuerung stellt
+  dabei den Wechselrichter einmal auf „Automatik“, wenn der Modus-Helfer neu entsteht – das Fenster sagt es dazu.
+  Steht der Akku nicht auf „Automatik“ oder greift gerade etwas ein (Laden & Halten, Vollladen, eine Bremse …), fragt
+  die Karte erst nach.
+- **Umstieg von der YAML-Datei** (Datei aus `/config/packages/` entfernt, Home Assistant neu gestartet, dann in der
+  Karte angelegt): Zahlen, Texte und Zeiten bekommen ihren letzten Wert zurück, solange Home Assistant ihn noch kennt
+  (einige Tage; das Fenster nennt „Schon einmal da gewesen“). Stufen, Modus und Schalter beginnen bei „Aus“ bzw.
+  „Automatik“ – die Stufen danach wieder einstellen. Vier Zahlen mit eigener Vorgabe in der Datei (Vollladen alle …
+  Tage; Start, Freigabe und Mindestleistung der Lade-Bremse) stehen wieder auf dieser Vorgabe. **Danach Home Assistant
+  einmal neu starten** – das Fenster sagt es: Automationen, die zu einer Uhrzeit aus einem dieser Helfer auslösen
+  (Ende des Netzladens, „Halten bis“), tun das sonst nicht. Nötig ist der Umstieg nicht, die Datei funktioniert weiter.
+- **Nicht mischen:** Wer die Helfer aus der YAML-Datei hat, kopiert bei neuen Helfern weiter die Datei (das Fenster
+  weist darauf hin). Legt man die fehlenden stattdessen in der Karte an und kopiert die Datei später neu, gewinnt die
+  Datei, die Werte bleiben – aber Home Assistant schreibt bei jedem Start je doppeltem Helfer eine Fehlerzeile ins
+  Protokoll („does not generate unique IDs“). Aufräumen: die doppelten unter Einstellungen → Geräte & Dienste → Helfer
+  löschen und Home Assistant gleich neu starten (bis dahin fehlt der Helfer).
+- **Deaktivierte Helfer** legt die Karte nicht an (Home Assistant vergäbe eine ID mit „_2“). Sie stehen in der Liste
+  mit dem Hinweis, den Helfer wieder zu aktivieren.
+- Die Karte legt nur Helfer an – keine Sensoren, keine Automationen. Sie ändert und löscht keinen bestehenden Helfer.
+  Löschen kann man die angelegten jederzeit unter Einstellungen → Geräte & Dienste → Helfer.
+- Abschalten: `helpers: false` in der Karte. In `layout: now` gibt es die Zeile nicht.
+
+### Einrichtung in der Karte
+
+Die Karte stellt nur Helfer ein; am Wechselrichter schaltet erst eine Automation aus dem Blueprint des Pakets. Ab
+Akku-Steuerung 0.30.0 (Paket 1.33.0) legt die Karte die Automationen der beiden Grundfunktionen selbst an:
+**Akku-Steuerung** (Laden aus dem Netz – die Grundlage für alles) und **Laden & Halten**. Nur für Admins.
+
+1. Fehlt eine der beiden Automationen, zeigt die Karte die Zeile **„Einrichtung: Die Automation fehlt für …“** – dort,
+   wo auch „Helfer des Pakets fehlen“ steht. Sie erscheint erst, wenn die Helfer da sind und fronius_modbus
+   eingerichtet ist (die Karte sucht eine Auswahl mit den Optionen `auto` und `charge_from_grid`).
+2. **Ansehen** → Schritt 1 zeigt, was es schon gibt und was fehlt. Was es schon gibt, bietet die Karte nicht an – auch
+   nicht, wenn die Automation ausgeschaltet, nicht verfügbar oder deaktiviert ist.
+3. Schritt 2: die Entitäten des Wechselrichters – Speicher-Steuermodus, Netz-Ladeleistung, Netz-Entladeleistung, für
+   Laden & Halten die Notstromreserve und wahlweise ein Notstrom-Sensor. Die Karte schlägt vor, was sie an der
+   Integration fronius_modbus erkennt. **Bitte prüfen** – unter einer Auswahl steht, welche Automationen die Entität
+   schon benutzen.
+4. Schritt 3: die Vorschau – welche Blueprint-Datei angelegt wird (falls sie fehlt: unter
+   `blueprints/automation/jdeixi/`, wo sie auch der Import-Link ablegt), welche Automation, mit welchen Entitäten.
+   Home Assistant löst den Blueprint dabei zur Probe auf. Bis hierher ist nichts geändert.
+5. **Anlegen.** Die Automation der **Akku-Steuerung entsteht ausgeschaltet** – solange ändern die Modus-Knöpfe nur den
+   Helfer. **Einschalten …** ist ein eigener Schritt mit Rückfrage: Sie zeigt, worauf der Speicher-Steuermodus gerade
+   steht. Steht der Akku-Modus auf „Automatik“ und der Wechselrichter auf Laden aus dem Netz oder Entladen ins Netz,
+   stellt die Automation ihn binnen 5 Minuten auf `auto` zurück. Die Automation für **Laden & Halten** ist sofort
+   bereit, tut aber nichts, solange Laden & Halten aus ist.
+
+<img src="bilder/de/39-einrichtung.png" width="420" alt="Fenster „Einrichtung“, Schritt 3: die Vorschau">
+
+Was man dazu wissen muss:
+
+- **Die Karte fasst nichts Vorhandenes an:** keine Automation, keinen Helfer, keine fremde Blueprint-Datei. Liegt am
+  Ziel eine Datei, die nicht aus dem Paket stammt, legt sie nichts an.
+- **Wann sie nichts anlegt** (das Fenster nennt den Grund): Helfer fehlen (Knopf „Helfer anlegen …“), die
+  Blueprint-Datei ist älter als das Paket (Knopf „Blueprints aktualisieren …“), der Akku-Modus steht nicht auf
+  „Automatik“, Laden & Halten läuft, der Helfer „Reserve vorher“ ist noch gefüllt oder ein Eingriffs-Merker ist an.
+  Solche Reste räumte eine neue Automation sofort auf und schriebe dabei in den Wechselrichter.
+- **Karte und Automation benutzen dieselben Helfer:** Stehen in der Karte eigene Helfer (z. B.
+  `power_entity: input_number.meine_leistung`), trägt die Karte sie in die Automation ein.
+- **Sprache:** Läuft die Karte englisch, nimmt sie die englischen Blueprints.
+- **Alles wieder entfernen …** (auf der letzten Seite) löscht nur die Automationen, die der Assistent angelegt hat –
+  unter denselben Bedingungen wie beim Anlegen. Helfer und Blueprint-Dateien bleiben. Löschen kann man die
+  Automationen auch unter Einstellungen → Automationen & Szenen.
+- **Alle anderen Automationen** (Vollladen, Bremsen, Zeitplan …) legt man wie bisher aus ihren Blueprints an
+  ([Schritt 9](#9-fronius-gen24-optional)). Die Tests an der Anlage ersetzt der Assistent nicht.
+- Abschalten: `setup: false` in der Karte. In `layout: now` gibt es die Zeile nicht.
 
 ## Wenn etwas nicht klappt
 
@@ -1048,7 +1198,11 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | „Ausgleich unbekannt“ | Sensor „Tower 1 Balancing Status“ aktivieren, je Turm einer (Schritt 2). Die Akku-Info nennt Admins den fehlenden Sensor und führt mit einem Link zu byd_hvs. |
 | „Konfigurationsfehler: custom element doesn't exist“ | Zuerst die Seite neu laden bzw. den Frontend-Cache der App zurücksetzen. Hilft das nicht, die Ressource prüfen: Einstellungen → Dashboards → ⋮ → **Ressourcen** ([↗ öffnen](https://my.home-assistant.io/redirect/lovelace_resources/)). Dort muss `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript-Modul) stehen; bei HACS beginnt die Adresse mit `/hacsfiles/` statt `/local/community/`. Fehlt der Eintrag: „Ressource hinzufügen“ und genau diese Adresse eintragen. Wer die Ressourcen in YAML führt, trägt sie dort selbst ein. |
 | Blueprint steht doppelt in der Liste | Einmal von Hand kopiert, einmal über einen Link importiert (Ordner `jdeixi/`). Bei einem Weg bleiben und den anderen Blueprint löschen, sobald keine Automation mehr an ihm hängt – siehe [Updates](#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht). |
-| Blueprint oder Helfer ist nach einem Update noch der alte | Der Marketplace aktualisiert nur die Karten – siehe [Updates](#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht). |
+| Blueprint oder Helfer ist nach einem Update noch der alte | Der Marketplace aktualisiert nur die Karten. Blueprints: in der Akku-Steuerung „Blueprints älter als das Paket“ → Ansehen → Aktualisieren ([so geht es](#blueprints-aktualisieren-in-der-karte)). Helfer: Fehlende legt die Akku-Steuerung an ([so geht es](#helfer-anlegen-in-der-karte)); mit der YAML-Datei von Hand – siehe [Updates](#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht). |
+| Akku-Steuerung zeigt „Einrichtung: Die Automation fehlt für …“ | Als Admin: **Ansehen** und den drei Schritten folgen ([Einrichtung in der Karte](#einrichtung-in-der-karte)). Steht im Fenster „fehlt – geht gerade nicht“, nennt es den Grund (Helfer fehlen, Blueprint älter als das Paket, Akku-Modus nicht auf „Automatik“ …). |
+| Die Modus-Knöpfe ändern am Wechselrichter nichts | Die Automation der Akku-Steuerung fehlt oder ist ausgeschaltet. Von der Karte angelegt: in der Zeile „Einrichtung: Die Automation … ist noch ausgeschaltet“ **Ansehen** → **Einschalten …**. Sonst Einstellungen → Automationen & Szenen. |
+| Akku-Steuerung zeigt „Helfer des Pakets fehlen“ | Als Admin: **Ansehen** → **Anlegen** ([Helfer anlegen in der Karte](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei aus dem Paket neu kopieren und neu starten. Nicht gewünscht: ✕ oder `helpers: false`. Steht im Fenster „gibt es schon, ist aber deaktiviert“: den Helfer unter Einstellungen → Geräte & Dienste → Entitäten wieder aktivieren. |
+| „Die Blueprint-Datei des Pakets ließ sich nicht laden“ | Neben der Karte fehlt `ha-byd-hvs-hvm-logger-blueprints.js`. Über den Marketplace: das Paket neu herunterladen. Von Hand kopiert: alle Dateien aus `dist/` kopieren, auch diese. Dann noch einmal „Aktualisieren“. |
 | Neue Funktion fehlt nach Update | Wie oben: Seite neu laden bzw. Frontend-Cache zurücksetzen (der Marketplace hängt eine neue Version an die Adresse an). |
 | Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
@@ -1072,7 +1226,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Teil „Eigenverbrauch“ fehlt | Er erscheint mit `compact: true` oder `self_consumption: true`, wenn fronius_modbus mit Web-Zugang die Auswahl „Eigenverbrauchs-Optimierung“ hat. |
 | Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben. |
 | Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
-| Akku-Bilanz: „Kein Akku in den Energie-Einstellungen“ | Einstellungen → Dashboards → Energie → Akku hinzufügen (Zähler für Laden und Entladen). Die Karte rechnet ab dem ersten Monat, für den es dazu Statistik gibt. |
+| Akku-Bilanz: „Kein Akku in den Energie-Einstellungen“ | Einstellungen → Dashboards → Energie. Öffnet sich dabei das Energie-Dashboard (neuere Home-Assistant-Versionen), oben rechts auf den Stift tippen. Dann im Abschnitt „Heimspeicher“ (ältere Versionen: „Batteriespeicher zuhause“) auf **Batteriesystem hinzufügen** und die Zähler für Laden und Entladen eintragen. Die Karte rechnet ab dem ersten Monat, für den es dazu Statistik gibt. |
 | Akku-Bilanz: „Keine Strompreise“ | In den Energie-Einstellungen beim Netz Preise für Bezug und Einspeisung eintragen, oder in der Karte `price_import` / `price_export` setzen. |
 | Akku-Bilanz: zu viele oder keine Zwangsnachladungen | `reserve` auf den Mindest-Ladestand des Wechselrichters setzen (Standard 5 %). Gezählt wird aus Stundenwerten – zwei Nachladungen in einer Stunde können als eine erscheinen. |
 | Sanftes Netzladen greift nicht | Nur bei „Laden aus Netz“ (Steuermodus `charge_from_grid`) und Stufe „Aktiv“; es senkt nur und schreibt nie mehr als die Leistung der Akku-Steuerung. Im Logbuch „Akku Sanftes Netzladen“ nachsehen. |

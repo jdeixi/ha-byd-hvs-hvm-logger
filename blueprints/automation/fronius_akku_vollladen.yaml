@@ -40,7 +40,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.33.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -325,7 +325,7 @@ variables:
   knoepfe: >-
     {{ [{'action': 'URI', 'title': 'In der Steuerung ansehen', 'uri': url}] if url else [] }}
   werte: >-
-    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+    {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
   check_time: >-
     {% set v = werte.get('u') %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else check_time_in }}
   charge_power: >-
@@ -353,13 +353,13 @@ triggers:
   # Prüfzeit, höchste Zelle über Endleistungs- bzw. Abbruchspannung – als Vorlage, damit die Feineinstellungen gelten
   - trigger: template
     value_template: >-
-      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}
+      {% set t = states(t_values) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}
       {{ now().strftime('%H:%M') == (v if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else t_check[:5]) }}
     id: pruefen
   # Vorankündigung: die eingestellten Stunden vor der Prüfzeit (über Mitternacht zurück)
   - trigger: template
     value_template: >-
-      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}{% set c = v if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else t_check[:5] %}{% set m = (c[:2] | int * 60 + c[3:5] | int - (t_announce | float(0) * 60) | round(0) | int) % 1440 %}
+      {% set t = states(t_values) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}{% set c = v if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else t_check[:5] %}{% set m = (c[:2] | int * 60 + c[3:5] | int - (t_announce | float(0) * 60) | round(0) | int) % 1440 %}
       {{ t_announce | float(0) > 0 and now().strftime('%H:%M') == '%02d:%02d' | format(m // 60, m % 60) }}
     id: ankuendigen
   - trigger: numeric_state
@@ -370,14 +370,14 @@ triggers:
     id: voll
   - trigger: template
     value_template: >-
-      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('w') %}{% set g = ([[v | float, 3.35] | max, 3.6] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_taper | float %}
+      {% set t = states(t_values) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('w') %}{% set g = ([[v | float, 3.35] | max, 3.6] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_taper | float %}
       {{ states(t_cell) | is_number and states(t_cell) | float > g }}
     for:
       minutes: 1
     id: zelle
   - trigger: template
     value_template: >-
-      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('v') %}{% set g = ([[v | float, 3.5] | max, 3.75] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_cutoff | float %}
+      {% set t = states(t_values) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('v') %}{% set g = ([[v | float, 3.5] | max, 3.75] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_cutoff | float %}
       {{ states(t_cell) | is_number and states(t_cell) | float > g }}
     for:
       minutes: 1

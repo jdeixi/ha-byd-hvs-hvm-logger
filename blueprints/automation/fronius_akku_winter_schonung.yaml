@@ -35,7 +35,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), den Sensor sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die
     Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.33.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -289,7 +289,7 @@ variables:
   target_in: !input target
   hold_hours_in: !input hold_hours
   werte: >-
-    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+    {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
   cell_voltage: >-
     {% set v = werte.get('u') %}{{ ([[v | float, 2.9] | max, 3.2] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else cell_voltage_in }}
   max_soc: >-
@@ -302,12 +302,12 @@ variables:
     {% set v = werte.get('d') %}{{ ([[v | float, 2] | max, 72] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else hold_hours_in }}
   # Prüfzeit wie im Vollladen-Wächter: Feineinstellung der Karte vor der Eingabe
   full_check_time: >-
-    {% set t = states(full_values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
+    {% set t = states(full_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
   jetzt: "{{ now().timestamp() | int }}"
   stufe: "{{ states(stage_entity) }}"
   halten: "{{ states(hold_entity) }}"
   merker: >-
-    {% set t = states(memo_entity) %}{% set m = (t | from_json({})) if t.startswith('{') else {} %}{{ m if m is mapping else {} }}
+    {% set t = states(memo_entity) %}{% set m = (t | from_json) if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ m if m is mapping else {} }}
   m_s: "{{ merker.get('s', '') }}"
   m_a: "{{ merker.get('a', 0) | int(0) }}"
   m_t: "{{ merker.get('t', 0) | int(0) }}"

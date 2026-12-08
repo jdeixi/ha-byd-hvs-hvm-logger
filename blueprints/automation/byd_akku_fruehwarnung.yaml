@@ -31,7 +31,7 @@ blueprint:
     Entitäten passen zu Home Assistant auf Deutsch; in anderen Sprachen unter „Sensoren“ die drei Sensoren der
     Integration auswählen. In der Meldung stehen die Variablen title, message und url zur Verfügung.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.26.0
   homeassistant:
     min_version: 2024.10.0
   input:

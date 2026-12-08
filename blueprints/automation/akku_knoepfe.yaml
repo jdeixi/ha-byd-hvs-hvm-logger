@@ -19,7 +19,7 @@ blueprint:
 
     Braucht: die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.26.0
   homeassistant:
     min_version: 2024.10.0
   input:

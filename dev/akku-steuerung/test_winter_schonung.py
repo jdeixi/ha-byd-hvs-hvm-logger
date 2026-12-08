@@ -38,6 +38,7 @@ ERLAUBT = {("input_text.set_value", MEMO), ("input_number.set_value", ZIEL), ("i
            ("input_boolean.turn_on", HOLD), ("logbook.log", None)}
 
 env.filters["to_json"] = lambda v: json.dumps(v, separators=(",", ":"))
+env.filters["from_json"] = json.loads  # wie Home Assistant: ein Argument, wirft bei ungültigem JSON (B-035)
 env.filters["regex_search"] = lambda v, pat: re.search(pat, str(v)) is not None
 env.filters["timestamp_custom"] = lambda ts, fmt="%Y-%m-%d %H:%M:%S", local=True: datetime.fromtimestamp(float(ts), timezone.utc).strftime(fmt)
 env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None

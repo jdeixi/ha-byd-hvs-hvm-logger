@@ -433,6 +433,12 @@ input_boolean:
     name: Akku Ladesperre Eingriff
     icon: mdi:battery-lock-outline
 
+  # Laden & Halten über die Entladesperre (ab Paket 1.33.0): an, solange ein Lauf den Wechselrichter auf „Entladen sperren“
+  # (block_discharging) hält – bis das Lösen am Ende bestätigt ist. Schreibt nur die Automation „Laden & Halten“.
+  akku_halten_sperre_eingriff:
+    name: Akku Halten Entladesperre Eingriff
+    icon: mdi:battery-lock
+
   # Lade-Bremse: an, solange die Bremse den Wechselrichter selbst auf PV-Ladebegrenzung gestellt hat
   akku_bremse_eingriff:
     name: Akku Bremse Eingriff

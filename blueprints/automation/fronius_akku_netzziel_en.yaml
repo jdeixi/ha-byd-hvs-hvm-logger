@@ -34,7 +34,7 @@ blueprint:
     Needs: fronius_modbus with web access (customer password), the automation “battery control”
     (fronius_akku_steuerung_en.yaml) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.26.0
   homeassistant:
     min_version: 2024.10.0
   input:

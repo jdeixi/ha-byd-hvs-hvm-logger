@@ -24,7 +24,7 @@ blueprint:
     100 %. In that case enter a script under “Additional actions after releasing” that sets the rates back to 100 %
     (e.g. with modbus.write_register, see the guide).
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.26.0
   homeassistant:
     min_version: 2024.10.0
   input:

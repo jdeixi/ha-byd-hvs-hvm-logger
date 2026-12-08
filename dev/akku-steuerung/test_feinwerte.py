@@ -94,13 +94,11 @@ def is_number(v):
         return False
 
 
-def from_json(v, default="__x"):
-    try:
-        return json.loads(v)
-    except (TypeError, ValueError):
-        if default == "__x":
-            raise
-        return default
+def from_json(v):
+    """wie Home Assistant vor 2025.7: ohne Ersatzwert, wirft bei ungültigem JSON (B-035) – ein Ersatzwert als
+    zweites Argument fällt hier wie dort als TypeError auf"""
+    import json
+    return json.loads(v)
 
 
 def rnd(v, p=0, method="common", default="__x"):
@@ -167,7 +165,7 @@ FW = {
                                "taper_voltage": ("w", "n", 3.35, 3.6), "taper_power": ("q", "n", 100, 5000),
                                "cutoff_voltage": ("v", "n", 3.5, 3.75), "max_hours": ("h", "n", 1, 12), "retry_days": ("n", "n", 1, 14)}),
     "fronius_akku_laden_halten": ("values_entity", {"grid_charge": ("n", "b"), "max_days": ("t", "n", 1, 14),
-                                  "reserve_max": ("o", "n", 50, 100)}),
+                                  "reserve_max": ("o", "n", 50, 100), "hold_block": ("s", "b")}),
     "akku_reserve_nachfuehren": ("values_entity", {"margin": ("a", "n", 1, 1.5), "confirm_minutes": ("m", "n", 0, 60)}),
     "fronius_akku_netzladen_sanft": ("values_entity", {"stage1_voltage": ("u", "n", 3.35, 3.5), "stage1_power": ("p", "n", 100, 12800),
                                      "stage2_voltage": ("v", "n", 3.35, 3.55), "stage2_power": ("q", "n", 100, 12800),

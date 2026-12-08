@@ -424,6 +424,12 @@ input_boolean:
     name: Battery charge block active
     icon: mdi:battery-lock-outline
 
+  # Charge & hold via the discharge block (from package 1.33.0): on while a run keeps the inverter on block_discharging –
+  # until the release at the end is confirmed. Only written by the "charge & hold" automation.
+  akku_halten_sperre_eingriff:
+    name: Battery hold discharge block active
+    icon: mdi:battery-lock
+
   # Charge brake: on while the brake itself has set the inverter to the PV charge limit
   akku_bremse_eingriff:
     name: Battery brake active

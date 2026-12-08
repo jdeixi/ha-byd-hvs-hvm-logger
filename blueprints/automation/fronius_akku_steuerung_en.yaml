@@ -30,7 +30,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.30.0
   homeassistant:
     min_version: 2024.10.0
   input:

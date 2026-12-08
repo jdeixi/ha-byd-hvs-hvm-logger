@@ -40,7 +40,7 @@ blueprint:
     Sensor sensor.akku_hochste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.33.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -240,7 +240,7 @@ variables:
   stage2_power_in: !input stage2_power
   hint_minutes_in: !input hint_minutes
   werte: >-
-    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+    {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
   stage1_voltage: >-
     {% set v = werte.get('u') %}{{ ([[v | float, 3.35] | max, 3.5] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage1_voltage_in }}
   stage1_power: >-
@@ -257,7 +257,7 @@ triggers:
   - trigger: template
     id: stufe
     value_template: >-
-      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}{% set g = ([[v | float, 3.35] | max, 3.5] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_u1 | float %}
+      {% set t = states(t_values) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('u') %}{% set g = ([[v | float, 3.35] | max, 3.5] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_u1 | float %}
       {{ is_state(t_mode, 'Laden aus Netz') and is_state(t_storage, t_option)
          and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= g }}
     for:
@@ -265,7 +265,7 @@ triggers:
   - trigger: template
     id: stufe
     value_template: >-
-      {% set t = states(t_values) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('v') %}{% set g = ([[v | float, 3.35] | max, 3.55] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_u2 | float %}
+      {% set t = states(t_values) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set w = w if w is mapping else {} %}{% set v = w.get('v') %}{% set g = ([[v | float, 3.35] | max, 3.55] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else t_u2 | float %}
       {{ is_state(t_mode, 'Laden aus Netz') and is_state(t_storage, t_option)
          and 2.5 < states(t_cell) | float(0) < 4.0 and states(t_cell) | float(0) >= g }}
     for:

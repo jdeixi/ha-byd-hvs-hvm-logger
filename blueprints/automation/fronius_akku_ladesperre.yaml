@@ -16,8 +16,14 @@ blueprint:
     vor dem Start. Lädt der Akku trotz Sperre 5 Minuten lang, kommt eine Warnung.
 
 
+    Hält Laden & Halten über die Entladesperre (dort wählbar ab Paket 1.33.0), sperrt diese Automation nicht – Laden
+    und Entladen zugleich sperren kann der Speicher-Steuermodus nicht. Ist der Schalter „Ladesperre“ schon beim Start
+    an, hält Laden & Halten deshalb von selbst über die Notstromreserve.
+
+
     Achtung: Anders als die Notstromreserve ist die Sperre eine Einstellung über Modbus, und fronius_modbus setzt keine
-    Rückfallzeit. Fällt Home Assistant aus, bleibt das Laden gesperrt, bis jemand den Steuermodus wieder auf auto stellt.
+    Rückfallzeit. Fällt Home Assistant aus, bleibt das Laden gesperrt, bis jemand den Steuermodus wieder auf auto stellt
+    (mit der Rückfall-Option der Fronius-Integration sollte der Wechselrichter die Sperre nach einer Stunde aufheben).
     Bei einem Stromausfall gibt der Wechselrichter über die Reserve nur das Entladen frei; ob er im Notstrom trotz
     Sperre aus PV lädt, steht nicht in der Fronius-Anleitung. Endet Laden & Halten bei einem erkannten Stromausfall
     (Sensoren dort eingetragen), löst diese Automation die Sperre sofort. Nur für die Tage bis zum Einbau verwenden und
@@ -27,7 +33,7 @@ blueprint:
     Braucht: die Automation „Laden & Halten“ (fronius_akku_laden_halten.yaml), die Akku-Steuerung und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.33.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -53,6 +59,15 @@ blueprint:
           name: Merker „Ladesperre Eingriff“
           description: Wird von dieser Automation geschrieben – an, solange sie den Wechselrichter gesperrt hat.
           default: input_boolean.akku_ladesperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        hold_block_marker_entity:
+          name: Merker „Laden & Halten hält über Entladesperre“
+          description: >-
+            Merker der Automation „Laden & Halten“ (ab Paket 1.33.0). Solange er an ist, sperrt diese Automation nicht:
+            Der Speicher-Steuermodus gehört dann der Entladesperre.
+          default: input_boolean.akku_halten_sperre_eingriff
           selector:
             entity:
               domain: input_boolean
@@ -157,6 +172,7 @@ variables:
   hold_entity: !input hold_entity
   flag_entity: !input flag_entity
   marker_entity: !input marker_entity
+  hold_block_marker_entity: !input hold_block_marker_entity
   mode_entity: !input mode_entity
   target_entity: !input target_entity
   target_before_entity: !input target_before_entity
@@ -214,7 +230,9 @@ actions:
       automatik: "{{ is_state(mode_entity, 'Automatik') }}"
       wr: "{{ states(storage_mode_entity) }}"
       wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
-      soll: "{{ an and sperre and automatik }}"
+      # Hält Laden & Halten über die Entladesperre (Merker an), gehört ihm der Steuermodus: dann nicht sperren (1.33.0)
+      entladesperre: "{{ hold_block_marker_entity not in ['', none] and is_state(hold_block_marker_entity, 'on') }}"
+      soll: "{{ an and sperre and automatik and not entladesperre }}"
       vorher: "{{ states(target_before_entity) | float(0) }}"
       ziel: "{{ states(target_entity) | float(0) }}"
       # Aufräumen ohne Ende von Laden & Halten nur, wenn sich seit 1 min nichts getan hat – die Karte setzt beim Start

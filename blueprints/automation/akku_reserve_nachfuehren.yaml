@@ -45,7 +45,7 @@ blueprint:
     (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.33.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -245,7 +245,7 @@ variables:
   # Obergrenze beim Anheben (1.30.0): Ein GEN24 nimmt als Notstromreserve höchstens 95 % an. Ohne Feineinstellung in der Karte.
   reserve_max: !input reserve_max
   werte: >-
-    {% set t = states(values_entity) %}{% set w = t | from_json({}) if t.startswith('{') else {} %}{{ w if w is mapping else {} }}
+    {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
   margin: >-
     {% set v = werte.get('a') %}{{ ([[v | float, 1] | max, 1.5] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else margin_in }}
   confirm_minutes: >-

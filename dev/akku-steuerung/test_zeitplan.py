@@ -30,6 +30,7 @@ VORG.update(vorgaben(ZP["blueprint"]["input"]))
 BLUE2 = resolve({k: v for k, v in ZP.items() if k != "blueprint"}, EIN)
 
 env.filters["to_json"] = json.dumps
+env.filters["from_json"] = json.loads  # wie Home Assistant: ein Argument, wirft bei ungültigem JSON (B-035)
 env.filters["regex_search"] = lambda v, pat: re.search(pat, str(v)) is not None
 env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None
 env.from_string = functools.lru_cache(None)(env.from_string)

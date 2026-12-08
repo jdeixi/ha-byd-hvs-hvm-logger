@@ -28,6 +28,8 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 [my.home-assistant.io](https://my.home-assistant.io)). Importierte Blueprints lassen sich später über ⋮ →
 „Blueprint erneut importieren“ aktualisieren. Wer die Dateien schon von Hand kopiert hat, bleibt dabei – sonst gibt es
 jeden Blueprint zweimal ([Updates](../docs/anleitung.md#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht)).
+Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte wie für kopierte Blueprints:
+[Blueprints aktualisieren in der Karte](../docs/anleitung.md#blueprints-aktualisieren-in-der-karte).
 
 ## Was die Blueprints tun
 
@@ -46,8 +48,8 @@ jeden Blueprint zweimal ([Updates](../docs/anleitung.md#updates-karten-kommen-vo
   vergleicht die Automation **alle 5 Minuten** (und nach einem Neustart) Akku-Modus und Steuermodus: „Automatik“, aber
   `charge_from_grid`/`discharge_to_grid` → zurück auf `auto` (mit den eigenen Aktionen, z. B. Raten zurücksetzen);
   „Laden aus Netz“/„Entladen“, aber `auto` → Modus erneut setzen. Nur, wenn der Akku-Modus seit 2 Minuten steht;
-  andere Steuermodi (`block_charging` der Ladesperre, `pv_charge_limit` der Lade-Bremse, `discharge_limit` der
-  Kalibrierhilfe) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
+  andere Steuermodi (`block_charging` der Ladesperre, `block_discharging` von Laden & Halten, `pv_charge_limit` der
+  Lade-Bremse, `discharge_limit` der Kalibrierhilfe) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
   „korrigiert“ bzw. „Achtung … ließ sich nicht stellen“ (bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch
   jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %.
   Auch das Schreiben der Notstromreserve (Laden & Halten, Web-Zugang) stört Modbus kurz: Am 01.12. schlug so das
@@ -55,7 +57,7 @@ jeden Blueprint zweimal ([Updates](../docs/anleitung.md#updates-karten-kommen-vo
   der Steuermodus passt (siehe dort).
   Ohne Wechselrichter durchspielen lassen sich beide Blueprints mit `dev/akku-steuerung/test_blueprint.py`
   (Akku-Steuerung, 14 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
-  nachgebildeten Akku-Steuerung, 28 Abläufe); Python 3 mit jinja2 und pyyaml.
+  nachgebildeten Akku-Steuerung, 72 Abläufe, davon 44 zur Entladesperre); Python 3 mit jinja2 und pyyaml.
 - **Sperre (optional):** Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen aller anderen Benutzer zurück –
   an den Helfern und direkt am Steuermodus bzw. an der Netz-Lade-/Entladeleistung – und meldet das.
   Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
@@ -122,11 +124,65 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   an einem GEN24 10.0 ~3 min, langsam steigend).
 - „Halten bis“ wird auf höchstens 3 Tage begrenzt (einstellbar 1–14).
 - Jede Nacht zur selben Uhrzeit: siehe „Zeitplan“ unten.
-- Warum nicht „Entladen sperren“ (`block_discharging`): Wie sich die Modbus-Speichersteuerung im Notstrombetrieb
-  verhält, steht nicht in der Fronius-Anleitung, und bei einem Ausfall von Home Assistant bliebe die Sperre stehen.
-  Die Notstromreserve ist dagegen eine Einstellung des Wechselrichters mit beschriebenem Verhalten. Die Ladesperre
-  für „Modul nachrüsten“ (nächster Abschnitt) nutzt dagegen bewusst eine Modbus-Sperre – nur für die Tage bis zum
-  Einbau eines Moduls.
+- Warum in der Vorgabe nicht „Entladen sperren“ (`block_discharging`): Wie sich die Modbus-Speichersteuerung im
+  Notstrombetrieb verhält, steht nicht in der Fronius-Anleitung, und bei einem Ausfall von Home Assistant bliebe die
+  Sperre stehen. Die Notstromreserve ist dagegen eine Einstellung des Wechselrichters mit beschriebenem Verhalten.
+  Wer die Sperre trotzdem braucht, schaltet sie ein (nächster Abschnitt). Die Ladesperre für „Modul nachrüsten“
+  (übernächster Abschnitt) nutzt ebenfalls eine Modbus-Sperre – nur für die Tage bis zum Einbau eines Moduls.
+
+**Wahlweise: Halten über Entladesperre (ab Paket 1.33.0, Vorgabe aus)**
+
+Für alle, denen die Notstromreserve nicht reicht: wenn über 95 % gehalten werden soll oder das Schreiben der Reserve
+über den Web-Zugang stört. Laden & Halten hebt dann nicht die Notstromreserve an, sondern stellt den
+Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, Laden frei).
+
+<img src="../docs/bilder/de/38-halten-entladesperre.png" width="420" alt="Laden & Halten hält über die Entladesperre, darunter die Feineinstellung">
+
+- **Einschalten:** in der Karte unter „Feineinstellungen“ von Laden & Halten („Halten über Entladesperre (Modbus)“,
+  ab Karte 0.29.0) oder in der Automation (Eingabe „Halten über Entladesperre (Modbus) statt Notstromreserve“). Der
+  Wert der Karte geht vor. Gilt ab dem nächsten Start, nicht für ein laufendes Halten.
+  Wer es nur in der Automation einschaltet, trägt in der Karte zusätzlich `hold: { discharge_block: true }` ein –
+  sonst beschreibt die Rückfrage vor dem Start noch den Weg über die Notstromreserve (der Status danach stimmt immer).
+- **Braucht** in der Automation die Entität „Speicher-Steuermodus“ und den Helfer
+  `input_boolean.akku_halten_sperre_eingriff` (neu in 1.33.0; die Karte bietet ihn unter „Helfer anlegen“ an). Die
+  Zahl „Notstromreserve“ bleibt Pflicht-Eingabe der Automation, geschrieben wird sie bei dieser Methode nicht. Fehlt
+  etwas, startet Laden & Halten nicht und meldet, was fehlt.
+- **Ablauf:** Geladen wird wie bisher über die Akku-Steuerung. Danach – frühestens 20 s, nachdem sie den Wechselrichter
+  auf `auto` zurückgestellt hat – schreibt die Automation `block_discharging` (bis zu 5 Versuche). Alle 5 Minuten
+  prüft sie die Sperre und setzt sie neu, wenn sie fehlt (Logbuch immer, Meldung zur vollen und halben Stunde) –
+  nur nicht in den ersten 2 Minuten nach einem Wechsel des Akku-Modus oder einem Start von Home Assistant: So lange
+  könnte die Akku-Steuerung noch schreiben, die Sperre kommt dann mit der nächsten Prüfung.
+  Entlädt der Akku trotz angezeigter Sperre 5 Minuten lang (> 150 W), schreibt sie neu und warnt.
+- **Ende** (Uhrzeit, Schalter aus, „Entladen“ gewählt, Stromausfall erkannt): Steuermodus zurück auf `auto` (bis zu
+  5 Versuche), aber nur, wenn er noch auf der Sperre steht; danach die „Zusätzlichen Aktionen nach dem Lösen“. Steht
+  er schon auf `auto`, schreibt die Automation einmal `auto` nach, damit keine Entlade-Rate von 0 % stehen bleibt.
+  Gelingt das Lösen nicht, bleibt der Merker an, die Karte zeigt „die Entladesperre ist noch nicht gelöst“, und alle
+  5 Minuten folgt ein neuer Versuch.
+- **Unterschied zur Notstromreserve:** Gehalten wird der Stand, der gerade da ist – es gibt kein Ziel als
+  Untergrenze. PV und Netzladen dürfen weiter laden; entladen wird bis zum Ende gar nicht, auch nicht, was die Sonne
+  inzwischen dazugeladen hat. Die Obergrenze von 95 % gilt nicht, die Notstromreserve wird nicht angefasst.
+- **Gilt auch für Zeitplan und Winter-Schonung,** denn beide starten Laden & Halten. Bei der Winter-Schonung heißt
+  das: Der Akku entlädt 24 Stunden lang gar nicht, statt nur nicht unter 10 %.
+- **ACHTUNG, Stromausfall:** Wie sich die Sperre im Notstrombetrieb verhält, steht nicht in der Fronius-Anleitung und
+  ist nicht getestet – schlimmstenfalls ist der Akku voll und das Haus dunkel. Sind unter „Stromausfall erkennen“
+  Sensoren eingetragen, löst die Automation die Sperre sofort (ohne die 30 s Wartezeit); ohne Sensoren warnt die
+  Startmeldung und die Karte. Läuft Home Assistant beim Ausfall nicht mehr, bleibt die Sperre stehen: fronius_modbus
+  setzt keine Rückfallzeit. Mit der Rückfall-Option der Fronius-Integration sollte der Wechselrichter sie nach einer
+  Stunde aufheben (siehe [Wenn Home Assistant ausfällt](#wenn-home-assistant-ausfällt)) – gemessen ist das nur fürs
+  Netzladen. **Für angekündigte Abschaltungen deshalb weiter die Notstromreserve nehmen.**
+- **Rückfallzeit, die niemand erneuert:** Ist die Fronius-Integration deaktiviert und steht ihre Stunde noch im
+  Wechselrichter, hebt er die Sperre 60 Minuten nach dem Schreiben auf. Die Automation setzt sie innerhalb von
+  5 Minuten neu; in dieser Zeit kann der Akku entladen.
+- **Zusammenspiel:** Die Lade-Bremse geht vor: Solange sie eingreift, wartet Laden & Halten und sperrt danach wieder.
+  Die Ladesperre (Modul nachrüsten) verträgt sich nicht damit, beide Sperren stehen im selben Steuermodus: Ist ihr
+  Schalter beim Start an, hält Laden & Halten wie bisher über die Notstromreserve. Die Kalibrierhilfe pausiert
+  während Laden & Halten ohnehin. Die Akku-Steuerung lässt die Sperre bei ihrer Prüfung unberührt.
+- **In der Karte:** Status „hält bei … % bis … · Entladen gesperrt, Laden bleibt frei“; auf der Seite steht in
+  der Kachel „Steuermodus“ „Entladen gesperrt“ mit Laden & Halten, und die Zeile zum Wechselrichter meldet die Sperre
+  nicht als Eingriff von außen. Die Hinweise zur Obergrenze 95 % entfallen. Der Fahrplan rechnet weiter wie mit der
+  Notstromreserve (Untergrenze); tatsächlich bleibt der Akku auf dem höchsten erreichten Stand.
+- **Stand:** durchgespielt in der Simulation (`dev/akku-steuerung/test_laden_halten.py`) und am Prüfstand, an einer
+  echten Anlage noch nicht. Vor dem ersten echten Einsatz testen (Sicherheit, Punkt „Halten über Entladesperre“).
 
 **Ladesperre beim Halten (Modul nachrüsten)**
 
@@ -146,6 +202,9 @@ Laden, solange Laden & Halten läuft und der Schalter „Akku Halten Ladesperre�
   z. B. am Ende von „Laden aus Netz“ selbst auf `auto`; nach einem Wechsel des Akku-Modus wartet die Sperre 15 s).
   Die Kalibrierhilfe schaltet nur aus `auto` heraus, die Lade-Bremse erst ab ihrer Startspannung (Standard 3,45 V) –
   bei einem Ziel um 30 % kommt die höchste Zelle nicht dorthin; beide lösen nur ihre eigenen Modi.
+- **Nicht zusammen mit „Halten über Entladesperre“** (ab Paket 1.33.0): Beide Sperren stehen im selben Steuermodus.
+  Ist der Schalter „Ladesperre“ beim Start an, hält Laden & Halten deshalb wie bisher über die Notstromreserve. Läuft
+  schon ein Halten über die Entladesperre, sperrt die Ladesperre das Laden nicht.
 - **Ende** (Uhrzeit, Schalter aus, „Beenden“ in der Karte, Stromausfall erkannt, Laden & Halten nicht gestartet –
   gleich warum): Steuermodus zurück auf `auto`, aber nur, wenn er noch auf `block_charging` steht; Schalter
   „Ladesperre“ aus; Ziel-Ladestand zurück auf den alten Wert. Klappt das nicht, versucht es die Automation alle
@@ -568,7 +627,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
 
 ## Einbau
 
-1. **Helfer:** `fronius-gen24/akku_steuerung_helfer.yaml` nach `/config/packages/` kopieren. In `configuration.yaml`:
+1. **Helfer:** am einfachsten in der Karte (ab Akku-Steuerung 0.28.0): die Karte aus Schritt 5 aufs Dashboard, dann als
+   Admin **„Helfer des Pakets fehlen“ → Ansehen → Anlegen** – ohne Datei und ohne Neustart
+   ([Helfer anlegen in der Karte](../docs/anleitung.md#helfer-anlegen-in-der-karte)). Oder mit der Datei (bei **einem**
+   Weg bleiben): `fronius-gen24/akku_steuerung_helfer.yaml` nach `/config/packages/` kopieren. In `configuration.yaml`:
    ```yaml
    homeassistant:
      packages: !include_dir_named packages
@@ -578,10 +640,17 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
 2. **Blueprints:** am einfachsten mit den Links **↗ importieren** in der Tabelle oben (oder unter Einstellungen →
    Automationen & Szenen → Blueprints → „Blueprint importieren“ die GitHub-Adresse der Datei angeben). Wer lieber
    kopiert: die Dateien nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` legen. Bei **einem** Weg bleiben,
-   sonst gibt es den Blueprint zweimal. Updates holen importierte Blueprints über „Blueprint erneut importieren“,
-   kopierte durch neues Kopieren
+   sonst gibt es den Blueprint zweimal. Updates: Die Karte zeigt, wenn ein Blueprint älter ist als das Paket, und
+   aktualisiert ihn auf Knopfdruck
+   ([Blueprints aktualisieren in der Karte](../docs/anleitung.md#blueprints-aktualisieren-in-der-karte)). Von Hand
+   geht es weiter über „Blueprint erneut importieren“ bzw. neues Kopieren
    ([Updates](../docs/anleitung.md#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht)).
-3. **Automationen anlegen:** aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von
+3. **Automationen anlegen:** Die beiden Grundlagen – **Akku-Steuerung** und **Laden & Halten** – legt ab
+   Akku-Steuerung 0.30.0 die Karte an, samt Blueprint-Datei: Sind die Helfer da, zeigt sie Admins
+   **„Einrichtung: Die Automation fehlt für …“ → Ansehen** – Entitäten des Wechselrichters prüfen, Vorschau, Anlegen.
+   Die Automation der Akku-Steuerung entsteht ausgeschaltet; „Einschalten …“ ist ein eigener Schritt
+   ([Einrichtung in der Karte](../docs/anleitung.md#einrichtung-in-der-karte)). Für alle anderen – oder wer es lieber
+   von Hand macht: aus jedem Blueprint eine Automation erstellen. Pflicht sind nur die Entitäten von
    fronius_modbus (Speicher-Steuermodus, PV-Ladebegrenzung, Netz-Ladeleistung, Netz-Entladeleistung); der Rest hat
    Vorgaben, die zu den Helfern passen. Ältere Automationen, die dasselbe schalten, vorher abschalten.
    Die Kalibrierhilfe ist optional; wer sie nicht will, legt aus `fronius_akku_kalibrierhilfe.yaml` keine Automation an
@@ -590,6 +659,8 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    Zahl „Notstromreserve“; dazu den „Speicher-Steuermodus“ (empfohlen, derselbe wie in der Akku-Steuerung); für die
    Ausfall-Erkennung „Backup-Modus“ (Fronius-Integration) und/oder „Netzstatus“
    (fronius_modbus) eintragen. Vor dem ersten echten Einsatz testen (siehe Sicherheit).
+   Wer über die Entladesperre halten will (ab Paket 1.33.0, siehe „Wahlweise: Halten über Entladesperre“), braucht dort
+   den „Speicher-Steuermodus“ und den Helfer `input_boolean.akku_halten_sperre_eingriff`.
    Die Ladesperre (für „Modul nachrüsten“) ist optional und braucht Laden & Halten: Automation aus
    `fronius_akku_ladesperre.yaml`, Pflicht ist dort nur der „Speicher-Steuermodus“ von fronius_modbus.
    Der Vollladen-Wächter ist optional: Automation aus `fronius_akku_vollladen.yaml`; dort den **Leistungs-Helfer
@@ -623,10 +694,11 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    stehen, in der Karte ändern. Wer die Helfer in der Oberfläche anlegt: Typ Text, Höchstlänge 120, Entitäts-IDs wie
    oben – oder den eigenen Helfer in der Automation unter „Feineinstellungen (Text, optional)“ auswählen.
 5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein). Über Dashboard → Karte hinzufügen →
-   „Akku-Steuerung“ trägt die Karte ab 0.18.1 die Helfer dieses Pakets selbst ein (die Lade-Bremse nur, wenn ihr Helfer
-   existiert). Bis 0.18.0 stand dort nur `mode_entity`, dann fehlten Regler, Ladestand und Lade-Bremse. Fehlen die
-   Helfer aus Schritt 1, zeigt die Karte ab 0.25.0 oben einen gelben Kasten mit den fehlenden Helfern und einem Link auf
-   diesen Abschnitt. Von Hand:
+   „Akku-Steuerung“ trägt die Karte ab 0.18.1 die Helfer dieses Pakets selbst ein (die Lade-Bremse, wenn ihr Helfer
+   existiert – ab 0.28.0 auch, wenn es noch gar keine Helfer gibt). Bis 0.18.0 stand dort nur `mode_entity`, dann
+   fehlten Regler, Ladestand und Lade-Bremse. Fehlen die Helfer aus Schritt 1, zeigt die Karte ab 0.25.0 oben einen
+   gelben Kasten mit den fehlenden Helfern und einem Link auf diesen Abschnitt; ab 0.28.0 bietet sie Admins gleich
+   darunter an, sie anzulegen. Von Hand:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -656,6 +728,14 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    ```
    - `admin_only` (Standard `true`) blendet die Bedienung nur in der Karte für Nicht-Admins aus. Die eigentliche
      Sperre im Hintergrund ist die Liste der Benutzer-IDs im Steuerungs-Blueprint.
+   - `blueprints: false` schaltet die Zeile „Blueprints älter als das Paket“ und das Fenster „Blueprints
+     aktualisieren“ ab (sonst für Admins, siehe
+     [Blueprints aktualisieren in der Karte](../docs/anleitung.md#blueprints-aktualisieren-in-der-karte)).
+   - `helpers: false` schaltet die Zeile „Helfer des Pakets fehlen“ und das Fenster „Helfer anlegen“ ab (sonst für
+     Admins, siehe [Helfer anlegen in der Karte](../docs/anleitung.md#helfer-anlegen-in-der-karte)).
+   - `setup: false` schaltet die Zeile „Einrichtung: Die Automation fehlt für …“ und das Fenster „Einrichtung“ ab
+     (sonst für Admins, ab 0.30.0, siehe
+     [Einrichtung in der Karte](../docs/anleitung.md#einrichtung-in-der-karte)).
    - Der Knopf „Zurücksetzen“ der Karte ruft `script.reset_charging` auf, wenn `reset_script` fehlt –
      dieses Skript gibt es nur, wenn man es selbst anlegt.
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
@@ -663,8 +743,11 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    - **Laden & Halten** erscheint, sobald der Helfer `input_boolean.akku_laden_halten` existiert: Knopf „Starten …“,
      Feld „Halten bis“ mit Schnellwahl +6/+12/+24 h, Status („lädt auf 90 % · hält danach bis …“, „hält 90 % bis …“).
      Die Notstromreserve wird gesucht (`number.…notstromreserve`); andere Entitäten mit
-     `hold: { reserve, backup, switch, until, before, values, block, block_marker }`, `hold: false` blendet den Teil aus.
-     Läuft die Ladesperre („Modul nachrüsten“), steht im Status „Laden gesperrt (Modul nachrüsten)“.
+     `hold: { reserve, backup, switch, until, before, values, block, block_marker, discharge_marker, discharge_block }`,
+     `hold: false` blendet den Teil aus.
+     Läuft die Ladesperre („Modul nachrüsten“), steht im Status „Laden gesperrt (Modul nachrüsten)“. Hält Laden & Halten
+     über die Entladesperre (ab 0.29.0), steht dort „hält bei … % bis … · Entladen gesperrt, Laden bleibt frei“;
+     `discharge_block: true` nur setzen, wenn die Methode in der Automation statt in den Feineinstellungen eingeschaltet ist.
    - **Vollladen** erscheint, sobald `input_select.akku_vollladen` existiert; `full: false` blendet den Teil aus,
      `full: { mode, last, days, active }` setzt andere Helfer. Ab 0.23.0 mit „Diese Nacht aussetzen“, sobald
      `input_datetime.akku_vollladen_aussetzen` existiert (`full: { skip }` setzt einen anderen Helfer).
@@ -684,7 +767,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      deren Eingaben und schreibt nur geänderte Werte in den JSON-Helfer der Automation; ohne Eintrag gilt die Eingabe.
      Braucht die Blueprints ab Paket 1.23.0 und die Text-Helfer (siehe Einbau, Schritt 4); sonst steht dort ein Hinweis.
      Ab 0.26.0 gibt es bei Laden & Halten zusätzlich „Höchste Notstromreserve“; die Zeile erscheint nur mit dem Blueprint
-     ab Paket 1.30.0.
+     ab Paket 1.30.0. Ab 0.29.0 kommt „Halten über Entladesperre (Modbus)“ dazu (Blueprint ab Paket 1.33.0).
    - **Kompaktansicht** (`compact: true`, ab 0.14.0): oben Ladestand, Status und Modus-Knöpfe, darunter je Automatik
      (Laden & Halten, Zeitplan, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Lastspitzen, Einspeisen) ein
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen
@@ -892,7 +975,7 @@ vor dem ersten Lauf mit der Modbus-Dokumentation von Fronius vergleichen.
 
 ## Wenn Home Assistant ausfällt
 
-Netzladen, Ladesperre, Lade-Bremse und Kalibrierhilfe setzen Grenzen über Modbus. Fällt Home Assistant aus, bleiben sie im
+Netzladen, Ladesperre, Lade-Bremse, Kalibrierhilfe und die Entladesperre von Laden & Halten setzen Grenzen über Modbus. Fällt Home Assistant aus, bleiben sie im
 Wechselrichter stehen. Die **Fronius-Integration von Home Assistant** (nicht fronius_modbus) kann das seit Version 2026.11
 abfangen: Einstellungen → Geräte & Dienste → Fronius → ⋮ → Neu konfigurieren → „Die Leistungs- und Akku-Begrenzungen
 zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
@@ -900,18 +983,19 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
 - Der Wechselrichter lässt die Grenzen dann eine Stunde nach der letzten Übermittlung fallen. Solange Home Assistant läuft,
   sendet die Integration sie alle 15 Minuten neu.
 - Getestet an einem GEN24 10.0 (Firmware 1.42.9-1): Netzladen mit 1.000 W endete rund 60 Minuten nach der letzten
-  Übermittlung. Ladesperre, Lade-Bremse und Kalibrierhilfe hängen am selben Register, gemessen ist es dort nicht.
+  Übermittlung. Ladesperre, Entladesperre, Lade-Bremse und Kalibrierhilfe hängen am selben Register, gemessen ist es dort nicht.
 - Voraussetzung: Die Fronius-Integration ist für denselben Wechselrichter eingerichtet, und die Steuerung über Modbus ist am
   Wechselrichter erlaubt.
 - Der Schutz kann erst bis zu 20 Minuten nach Ladebeginn scharf sein.
-- Nicht betroffen ist die Notstromreserve. Laden & Halten und die Entlade-Bremse halten den Akku also weiter. Auch der Zielwert
-  von Spitzen kappen und Einspeisen bleibt stehen.
+- Nicht betroffen ist die Notstromreserve. Laden & Halten und die Entlade-Bremse halten den Akku also weiter (Laden & Halten
+  nur, wenn es über die Notstromreserve hält und nicht über die Entladesperre). Auch der Zielwert von Spitzen kappen und
+  Einspeisen bleibt stehen.
 - Er greift nur, wenn Home Assistant oder die Fronius-Integration ausfällt. Hängt nur fronius_modbus oder die Automation, hält
   die Integration die Grenze weiter aufrecht.
 - Die Fronius-Integration **nicht deaktivieren**, solange diese Option an ist. Die Stunde bleibt dann im Wechselrichter
   stehen, aber niemand erneuert sie mehr: Der Steuermodus springt 60 Minuten nach dem Schreiben auf „auto“ zurück, auch
   mitten im „Laden aus Netz“ (beobachtet im Dezember 2026 an einem GEN24 mit deaktivierter Fronius-Integration). Die
-  Akku-Steuerung stellt ihn bei ihrer Prüfung alle 5 Minuten wieder her.
+  Akku-Steuerung stellt ihn bei ihrer Prüfung alle 5 Minuten wieder her, Laden & Halten seine Entladesperre ebenso.
 - Läuft Home Assistant wieder, setzt die Akku-Steuerung ein nicht beendetes „Laden aus Netz“ fort, bis Ziel oder Höchstdauer
   erreicht ist.
 
@@ -958,6 +1042,16 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   3. Stromausfall (nur, wer Notstrom eingerichtet hat und weiß, wie er sein Haus sicher vom Netz trennt – oder mit
      dem Installateur): während des Haltens das Netz trennen und prüfen, dass der Akku das Haus versorgt.
      Das ist der Teil, der „jedenfalls funktionieren“ muss; er hängt am Wechselrichter, nicht an Home Assistant.
+- **Halten über Entladesperre testen** (nur, wer es einschaltet) – bei Tag und mit Blick auf die Karte:
+  1. Halten ohne Laden: Ziel = aktueller Ladestand, „Halten bis“ in 30 Minuten, starten. Die Karte zeigt
+     „hält bei … % · Entladen gesperrt“, der Steuermodus von fronius_modbus steht auf `block_discharging`, der Akku
+     entlädt nicht, das Haus nimmt den Strom aus dem Netz; die Notstromreserve bleibt, wie sie war.
+  2. Beenden: Der Steuermodus steht wieder auf `auto`, die Raten auf 100 %, und der Akku entlädt wieder.
+  3. Laden und Halten: Ziel 5–10 % über dem Ladestand, kurze Haltezeit. Gesperrt wird erst nach dem Laden.
+  4. Stromausfall: Was der Wechselrichter mit der Sperre im Notstrom tut, ist nicht getestet. Wer Notstrom
+     eingerichtet hat, prüft es wie in Punkt 3 oben (Netz trennen, versorgt der Akku das Haus?) – einmal mit
+     laufendem Home Assistant und eingetragenen Ausfall-Sensoren, einmal ohne. Bis dahin für angekündigte
+     Abschaltungen die Notstromreserve nehmen.
 - **Zeitplan testen:** zuerst ein paar Nächte „Nur beobachten“ und das Logbuch („Akku Zeitplan“) ansehen. Für „Aktiv“ abends
   eine Zeit anlegen, die in wenigen Minuten beginnt, 30 Minuten dauert und 5 % über dem Ladestand liegt: Laden & Halten muss von
   selbst starten und enden, danach stehen Ziel und Notstromreserve wieder wie vorher, der Steuermodus auf `auto`.

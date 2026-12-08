@@ -97,15 +97,11 @@ env.filters["round"] = rnd
 env.tests["search"] = lambda v, pat: re.search(pat, str(v)) is not None
 env.filters["is_number"] = lambda v: not isinstance(v, bool) and str(v).replace(".", "", 1).lstrip("-").isdigit()
 
-def from_json(v, default="__x"):
-    """wie in HA: from_json(default) liefert bei ungültigem JSON den Ersatzwert"""
+def from_json(v):
+    """wie Home Assistant vor 2025.7: ohne Ersatzwert, wirft bei ungültigem JSON (B-035) – ein Ersatzwert als
+    zweites Argument fällt hier wie dort als TypeError auf"""
     import json
-    try:
-        return json.loads(v)
-    except (TypeError, ValueError):
-        if default == "__x":
-            raise
-        return default
+    return json.loads(v)
 
 
 env.filters["from_json"] = from_json

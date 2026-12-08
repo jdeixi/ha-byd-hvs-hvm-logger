@@ -15,7 +15,7 @@ blueprint:
     rest (on an HVS with an aged cell e.g. ~430 mV compared with ~230 mV). With 10 minutes of waiting time and 350 mV
     there were no false alarms in one month, with 250 mV there were ten.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.26.0
   homeassistant:
     min_version: 2024.10.0
   input:

@@ -33,7 +33,9 @@ in dark mode. The cards are fully translated, the blueprints come in English and
 - **Key figures:** SOC, power, voltage, spread, lowest/highest cell, temperature, health, energy in/out, efficiency;
   plus module voltage and SOC per module. Energy in/out and efficiency come from the battery meters of the energy
   settings over the whole statistics ("since …"); the BMU measures too little current at low load, its counters are in
-  "Battery info" (as before with `totals: bmu`).
+  "Battery info" (as before with `totals: bmu`). Without a battery in the energy settings the tile shows the BMU
+  counters, followed by "total": that is the sum over the battery's whole lifetime, not a daily value ("12,345" is
+  12 345 kWh).
 - **Weakest cell trend** over weeks and months, a **detail view** per module with 24 h history, **play back a day**
   like a video with a daily chart, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
 - **History & report:** modules at the lowest SOC over months, balancing per module, **usable capacity** between
@@ -242,15 +244,19 @@ the three sensors of the "BYD HVS/HVM Logger" integration.
     `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy`. When saving, the integration checks the
     counters; then it recalculates all archive days once (seconds). "History & report" → Capacity then says "Energy
     from the inverter's battery counters" and how much lower the BMS was.
-  - **Daily logs in the BYD-Logger format (optional, companion integration 0.7.0 or later):** the daily archive has
+  - **Daily logs in the BYD-Logger format (optional, companion integration 0.7.0 or later; HVS with one tower only
+    so far):** the daily archive has
     one value every 2 minutes, without current, counters and individual temperatures. To keep every poll (about every
-    20 s), enter a folder that already exists under "Daily logs – folder" in the same options. Best is a mounted
-    network share (Settings → System → Storage → add a network storage, usage "Share" → `/share/<name>`). The nightly
+    20 s), type the full path of a folder that already exists under "Daily logs – folder" in the same options. With
+    Home Assistant OS, best is a mounted network share (Settings → System → Storage → add a network storage, usage
+    "Share" → `/share/<name>`). Home Assistant Container (Docker) has no such menu: mount the share on the host, pass
+    the folder to the container as a volume (e.g. `/mnt/nas/akkulogs:/media/akkulogs`) and enter a subfolder as the
+    container sees it (e.g. `/media/akkulogs/byd`). The nightly
     run then writes four files per day: `YYYYMMDD_BATT.log`, `…_BYD_BMS1.log` and `…_BYD_BMS1_SEC.log`, built like the
     day logs of the BYD-Logger (it loads them via "Logdatei laden" → `YYYYMMDD_BATT.log`), plus `…_BYD_BMS1_HA.log`
     with every temperature probe, SOH and state. About 6 MB per
     day. Right after saving, the last 9 days are written. The button "Write today's daily logs" writes the current day
-    up to now. Files that do not come from the integration are never overwritten. HVS with one tower only so far.
+    up to now. Files that do not come from the integration are never overwritten.
     Details are in the README, step 7.
 
 ### Import old data (BYD-Logger, Solar.web)
@@ -306,8 +312,15 @@ the **"BMS log"** button appears at the top right of the battery cells card. The
 Only for **Symo/Primo GEN24 Plus** with fronius_modbus (Modbus TCP on the inverter enabled, control allowed). Details
 in the [Fronius guide](../fronius-gen24/README.en.md).
 
-1. **Helpers:** copy `fronius-gen24/akku_steuerung_helfer_en.yaml` to `/config/packages/` → check → restart.
-2. **Import the blueprints** (as in step 6, or directly with **↗ import**), as needed. If you already copied the
+1. **Helpers:** from battery control card 0.28.0 the card creates them: put the card on the dashboard first (step 4),
+   then, as an admin, **"Helpers of the package missing" → Show → Create** – no file and no restart
+   ([Creating helpers in the card](#creating-helpers-in-the-card)). Or as before: copy
+   `fronius-gen24/akku_steuerung_helfer_en.yaml` to `/config/packages/` → check → restart. Stay with **one** way.
+2. **Import the blueprints** (as in step 6, or directly with **↗ import**), as needed. The two basics – **battery
+   control** and **charge & hold** – can be created by the card from battery control card 0.30.0, automation included:
+   card on the dashboard (item 4), create the helpers (item 1), then as an admin
+   **"Setup: the automation is missing for …" → Show** ([Setup in the card](#setup-in-the-card)). For these two, this
+   item and the next one are then not needed. If you already copied the
    files by hand, stay with that – otherwise you get the blueprint twice (see
    [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not)):
    - `fronius_akku_steuerung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung_en.yaml) – charge from the grid with power, target and end time (**the basis for the rest**)
@@ -331,9 +344,10 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    storage control mode). The rest matches the helpers.
 4. **Card** (the helper values such as `Automatik` / `Laden aus Netz` stay German – the automations check them;
    the card shows them translated): dashboard → add card → search for "Akku-Steuerung". From card 0.18.1 on the lines
-   below are already filled in (the charge brake only if its helper exists), plus `compact: true`: the sliders then appear
-   after "Laden aus Netz". If the helpers are missing (step 1), the card says so from 0.25.0 on in a yellow box at the
-   top, names them and links to the Fronius guide (Installation). Otherwise *Manual* and paste:
+   below are already filled in (the charge brake if its helper exists – from 0.28.0 also if there are no helpers at all
+   yet), plus `compact: true`: the sliders then appear after "Laden aus Netz". If the helpers are missing (step 1), the
+   card says so from 0.25.0 on in a yellow box at the top, names them and links to the Fronius guide (Installation);
+   from 0.28.0 it offers admins right below to create them. Otherwise *Manual* and paste:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -932,6 +946,17 @@ forecast it calculates as before with the current power.
 > reserve" and is in the fine settings of charge & hold. The card points this out, also for a time slot in the
 > schedule. For this, import the "charge & hold" blueprint again – the card arrives by itself, the blueprint does not.
 
+> **Optional: hold via discharge block** (from package 1.33.0, off by default): in the fine settings of charge & hold
+> you can switch on "Hold via discharge block (Modbus)". The automation then blocks discharging through fronius_modbus
+> instead of raising the backup reserve. This also works above 95 %; it holds whatever level the battery has, and
+> charging stays possible. The card shows "holding at … % · discharging blocked, charging stays possible".
+> **Caution:** step 5 does not apply then – whether the inverter releases the battery in a power outage despite the
+> block has not been tested, and without Home Assistant nobody releases it. So keep using the backup reserve for
+> announced outages. Needs the "charge & hold" blueprint from package 1.33.0 and the new helper (the card offers
+> "Create helpers"). Details in the [Fronius guide](../fronius-gen24/README.en.md).
+
+<img src="bilder/en/38-hold-discharge-block.png" width="420" alt="Charge & hold holding via the discharge block, with the fine setting below">
+
 **Schedule** – charge & hold at fixed times
 
 <img src="bilder/en/29-schedule.png" width="420" alt="Schedule">
@@ -1049,8 +1074,8 @@ version until you renew it yourself.
 |---|---|---|
 | **Cards** (this package) | yes | Install the update in the Marketplace, then reload the page (app: reset the frontend cache). Your card settings stay. |
 | **Companion integration** | yes, as its own update | Install the update in the Marketplace, then restart Home Assistant. |
-| **Blueprints** | **no** | Imported via a link: Settings → Automations & scenes → Blueprints ([↗ open](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ next to the blueprint → **Re-import blueprint**. Copied by hand: copy the file again (overwrite), then Developer tools → YAML → reload "Automations". The automations keep their inputs. |
-| **Helpers** (`helfer/byd_akku_zellen.yaml`, `fronius-gen24/akku_steuerung_helfer_en.yaml`) | **no** | Copy the file to `/config/packages/` again → check the configuration → restart Home Assistant. Existing values stay. |
+| **Blueprints** | **no** – the card offers it | With the **battery control** card (from 0.27.0): if a blueprint in Home Assistant is older than in the package, it shows admins "Blueprints older than the package" → **Show** → **Update** – see [Updating blueprints in the card](#updating-blueprints-in-the-card). Without the card as before: imported via a link: Settings → Automations & scenes → Blueprints ([↗ open](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ next to the blueprint → **Re-import blueprint**. Copied by hand: copy the file again (overwrite), then Developer tools → YAML → reload "Automations". The automations keep their inputs. |
+| **Helpers** (`helfer/byd_akku_zellen.yaml`, `fronius-gen24/akku_steuerung_helfer_en.yaml`) | **no** – the card offers it | Helpers of the battery control: if one is missing, the **battery control** card (from 0.28.0) shows admins "Helpers of the package missing" → **Show** → **Create** – see [Creating helpers in the card](#creating-helpers-in-the-card). If your helpers come from the YAML file, stay with the file: copy it to `/config/packages/` again → check the configuration → restart Home Assistant. Existing values stay. |
 | **Scripts** (importer; archive and BMS log only without the companion integration) | **no** | Copy the file again. |
 
 Whether a version needs new blueprints or helpers is listed in the [CHANGELOG](../CHANGELOG.md) (German) under
@@ -1060,6 +1085,131 @@ Whether a version needs new blueprints or helpers is listed in the [CHANGELOG](.
 re-imported. One copied by hand lies where you put it (in this guide `blueprints/automation/ha-byd-hvs-hvm-logger/`)
 and has no source – "Re-import blueprint" does not work for it. Stick to **one** way: if you copied the files and later
 use an import link, you have the blueprint twice, and your existing automations stay on the old one.
+
+### Updating blueprints in the card
+
+From package 1.33.0 every blueprint carries its **version**: the package version in which it last changed (in the file
+header, e.g. `author: ha-byd-hvs-hvm-logger 1.30.0`). The battery control card (from 0.27.0) knows the versions of the
+installed package and compares them with the blueprints in Home Assistant – for admins only, at most every 10 minutes.
+
+1. If a blueprint is older, the card shows the line **"Blueprints older than the package: 3."** – at the very top of
+   the "Control" page, otherwise above the mode buttons. ✕ hides it until a package brings newer blueprints again.
+2. **Show** lists every affected blueprint: file, "Version old → new" and the automation that uses it. Untick a
+   blueprint to leave it as it is.
+3. **Update** overwrites the selected files with the version from the package – no matter whether imported or copied
+   by hand, and in the language that is there (`…_en.yaml` stays English).
+
+<img src="bilder/en/36-update-blueprints.png" width="420" alt="Update blueprints dialog with three blueprints">
+
+What you need to know:
+
+- **The files are overwritten, there is no undo.** Your own changes in the blueprint are lost, comments too (Home
+  Assistant writes the file in its own notation). The inputs in your automations stay. To be safe, make a backup first.
+- **Home Assistant immediately restarts the automations for which something changes** – without a restart of Home
+  Assistant. A sequence that is running there is cancelled. That is why the card asks back when the battery is not on
+  "Automatic" or charge & hold, the full-charge guard or one of the brakes is intervening. Automations for which
+  nothing changes keep running undisturbed.
+- **"Version unknown":** blueprints from a package before 1.33.0 carry no version yet. After updating to 1.33.0 all of
+  them are therefore listed once – also those whose content is already current. Update once, then the display is right.
+- The card only touches blueprints of this package (file name and `author` line must match), in whatever folder.
+  It does not create blueprints that do not exist in Home Assistant yet – import those as before.
+- The new versions are in the file `ha-byd-hvs-hvm-logger-blueprints.js`, which is installed with the cards; the card
+  loads it only when updating, from your own Home Assistant, not from the internet. If you copy the cards by hand:
+  copy this file too.
+- Switch it off: `blueprints: false` in the card. In `layout: now` the line does not appear.
+- The card does not update scripts – for those the table above applies. It creates missing helpers, see the next
+  section.
+
+### Creating helpers in the card
+
+The battery control needs helpers (mode, power, target, the stages of the functions …). So far they only came from the
+file `fronius-gen24/akku_steuerung_helfer_en.yaml` – copy, check, restart, and again with every version that brings new
+helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 56 helpers with the same
+entity IDs, limits and defaults as in the file – just as if you had created them yourself under Settings → Devices &
+services → Helpers. Admins only.
+
+1. If a helper of the package is missing, the card shows the line **"Helpers of the package missing: 56."** (that many
+   on a fresh installation) – at the very top of the "Control" page, otherwise above the mode buttons. ✕ hides it until
+   another helper is missing.
+2. **Show** lists the missing helpers with name and entity ID. Without a tick a helper is not created.
+3. **Create** creates the selected ones, one after the other. It takes a few seconds, no restart is needed. The card
+   shows the new functions as soon as the window is closed.
+
+<img src="bilder/en/37-create-helpers.png" width="420" alt="Create helpers dialog with the list of missing helpers">
+
+What you need to know:
+
+- **Every new helper starts with the package default:** all stages on "Off" (`Aus`), the mode on "Automatic"
+  (`Automatik`), switches off, numbers on the value from the file. Nothing is switched on by this.
+- **What the card offers:** all helpers of the package that do not exist in Home Assistant – including those for
+  functions you do not use (yet); without a tick they stay away. A helper whose job is done by a helper of your own in
+  the card (for example `power_entity: input_number.my_power`) is not offered.
+- **Names:** English if the card is shown in a language other than German, otherwise German. The entity IDs and the
+  option values are the same in both.
+- **If the automations already exist,** they notice the new helpers at once. The battery control automation sets the
+  inverter to "Automatic" once when the mode helper is created – the window says so. If the battery is not on
+  "Automatic" or something is intervening (charge & hold, full charge, a brake …), the card asks first.
+- **Switching from the YAML file** (file removed from `/config/packages/`, Home Assistant restarted, then created in the
+  card): numbers, texts and times get their last value back as long as Home Assistant still knows it (a few days; the
+  window says "Existed before"). Stages, mode and switches start at "Off" and "Automatic" – set the stages again
+  afterwards. Four numbers with a default of their own in the file (full charge every … days; start, release and
+  minimum power of the charge brake) are back at that default. **Then restart Home Assistant once** – the window says
+  so: automations that trigger at a time taken from one of these helpers (end of grid charging, "hold until") will
+  not do so otherwise. You do not have to switch, the file keeps working.
+- **Do not mix:** if your helpers come from the YAML file, keep copying the file when new helpers arrive (the window
+  points this out). If you create the missing ones in the card instead and copy the file again later, the file wins
+  and the values stay – but Home Assistant writes one error line per duplicate helper to the log at every start
+  ("does not generate unique IDs"). To clean up: delete the duplicates under Settings → Devices & services → Helpers
+  and restart Home Assistant right away (until then the helper is missing).
+- **Disabled helpers** are not created (Home Assistant would assign an ID ending in "_2"). They are listed with the
+  note to enable the helper again.
+- The card only creates helpers – no sensors, no automations. It does not change or delete any existing helper. You
+  can delete the created ones at any time under Settings → Devices & services → Helpers.
+- Switch it off: `helpers: false` in the card. In `layout: now` the line does not appear.
+
+### Setup in the card
+
+The card only sets helpers; at the inverter nothing switches until an automation from the package's blueprint does it.
+From battery control card 0.30.0 (package 1.33.0) the card creates the automations of the two basic functions itself:
+**battery control** (charge from the grid – the basis for the rest) and **charge & hold**. Admins only.
+
+1. If one of the two automations is missing, the card shows the line **"Setup: the automation is missing for …"** – in
+   the same place as "Helpers of the package missing". It only appears once the helpers exist and fronius_modbus is set
+   up (the card looks for a select with the options `auto` and `charge_from_grid`).
+2. **Show** → step 1 lists what already exists and what is missing. What exists is not offered – not even when the
+   automation is switched off, unavailable or disabled.
+3. Step 2: the entities of the inverter – storage control mode, grid charging power, grid discharging power, for
+   charge & hold the backup reserve and optionally a backup sensor. The card suggests what it recognises from the
+   fronius_modbus integration. **Please check** – below a select the card names the automations that already use the
+   entity.
+4. Step 3: the preview – which blueprint file is created (if it is missing: under `blueprints/automation/jdeixi/`,
+   where the import link puts it too), which automation, with which entities. Home Assistant resolves the blueprint as
+   a trial. Nothing has been changed up to here.
+5. **Create.** The automation for **battery control is created switched off** – until then the mode buttons only
+   change the helper. **Switch on …** is a separate step with a confirmation that shows what the storage control mode
+   is on right now. If the battery mode is on "Automatic" and the inverter is on charging from the grid or discharging
+   to the grid, the automation sets it back to `auto` within 5 minutes. The automation for **charge & hold** is ready
+   at once but does nothing as long as charge & hold is off.
+
+<img src="bilder/en/39-setup.png" width="420" alt="Window &quot;Setup&quot;, step 3: the preview">
+
+What you need to know:
+
+- **The card does not touch anything that exists:** no automation, no helper, no foreign blueprint file. If a file that
+  does not come from the package lies at the target, it creates nothing.
+- **When it creates nothing** (the window names the reason): helpers are missing (button "Create helpers …"), the
+  blueprint file is older than the package (button "Update blueprints …"), the battery mode is not on "Automatic",
+  charge & hold is running, the helper "reserve before" is still filled or an intervention marker is on. A new
+  automation would clean up such leftovers at once – and write to the inverter while doing so.
+- **Card and automation use the same helpers:** if the card has its own helpers (e.g.
+  `power_entity: input_number.my_power`), the card enters them in the automation.
+- **Language:** a card running in English uses the English blueprints (`…_en.yaml`), otherwise the German ones.
+- **Remove everything again …** (on the last page) deletes only the automations the assistant created – under the same
+  conditions as creating. Helpers and blueprint files stay. You can also delete the automations under Settings →
+  Automations & scenes.
+- **All other automations** (full charge, brakes, schedule …) are created from their blueprints as before
+  ([step 9](#9-fronius-gen24-optional)). The assistant does not replace the tests at the system.
+- Switch it off: `setup: false` in the card. In `layout: now` the line does not appear.
 
 ## Troubleshooting
 
@@ -1074,7 +1224,11 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | "Balancing unknown" | Enable the sensor "Tower 1 Balancing Status", one per tower (step 2). The battery info names the missing sensor for admins and links to byd_hvs. |
 | "Configuration error: custom element doesn't exist" | First reload the page or reset the app's frontend cache. If that does not help, check the resource: Settings → Dashboards → ⋮ → **Resources** ([↗ open](https://my.home-assistant.io/redirect/lovelace_resources/)). It must list `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module); with HACS the address starts with `/hacsfiles/` instead of `/local/community/`. If it is missing: "Add resource" with exactly this address. If you keep your resources in YAML, add it there yourself. |
 | A blueprint is listed twice | Copied by hand once and imported via a link once (folder `jdeixi/`). Stick to one way and delete the other blueprint as soon as no automation uses it – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |
-| A blueprint or helper is still the old one after an update | The Marketplace only updates the cards – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |
+| A blueprint or helper is still the old one after an update | The Marketplace only updates the cards. Blueprints: in the battery control card "Blueprints older than the package" → Show → Update ([how to](#updating-blueprints-in-the-card)). Helpers: the battery control card creates missing ones ([how to](#creating-helpers-in-the-card)); with the YAML file by hand – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |
+| The battery control shows "Setup: the automation is missing for …" | As an admin: **Show** and follow the three steps ([Setup in the card](#setup-in-the-card)). If the window says "missing – not possible right now", it names the reason (helpers missing, blueprint older than the package, battery mode not on "Automatic" …). |
+| The mode buttons change nothing at the inverter | The automation for battery control is missing or switched off. Card created it: open **Show** in the line "Setup: the automation … is still switched off" → **Switch on …**. Otherwise Settings → Automations & scenes. |
+| The battery control shows "Helpers of the package missing" | As an admin: **Show** → **Create** ([Creating helpers in the card](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file from the package again and restart. Not wanted: ✕ or `helpers: false`. If the window says "already exists but is disabled": enable the helper again under Settings → Devices & services → Entities. |
+| "The package's blueprint file could not be loaded" | `ha-byd-hvs-hvm-logger-blueprints.js` is missing next to the card. Via the Marketplace: download the package again. Copied by hand: copy all files from `dist/`, including this one. Then press "Update" again. |
 | New feature missing after an update | As above: reload the page or reset the frontend cache (the Marketplace appends the new version to the address). |
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
@@ -1098,7 +1252,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | "Self-consumption" part is missing | It appears with `compact: true` or `self_consumption: true` if fronius_modbus with web access has the select "Self-consumption optimisation". |
 | Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card. |
 | Follow-down reserve does not hold at the start value | Check the start value in the card (5 % after creating the helper). Stage "Active"? Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". Check the logbook "Akku Reserve nachführen". |
-| Battery balance: "No battery in the energy settings" | Settings → Dashboards → Energy → add the battery (meters for charging and discharging). The card calculates from the first month with statistics for it. |
+| Battery balance: "No battery in the energy settings" | Settings → Dashboards → Energy. If that opens the Energy dashboard (newer Home Assistant versions), click the pencil at the top right. Then, in the section "Home battery storage", click **Add battery system** and enter the meters for charging and discharging. The card calculates from the first month with statistics for it. |
 | Battery balance: "No electricity prices" | Enter prices for import and export for the grid in the energy settings, or set `price_import` / `price_export` in the card. |
 | Battery balance: too many or no forced recharges | Set `reserve` to the inverter's minimum state of charge (default 5 %). Counted from hourly values – two recharges in one hour can show as one. |
 | Gentle grid charging does not act | Only with "Charge from grid" (storage control mode `charge_from_grid`) and stage "Active"; it never raises the power above that of the battery control. Check the logbook "Akku Sanftes Netzladen". |

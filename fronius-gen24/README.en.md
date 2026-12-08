@@ -28,6 +28,8 @@ They go with the card `custom:akku-steuerung-card`.
 [my.home-assistant.io](https://my.home-assistant.io)). Imported blueprints can later be updated via ⋮ →
 "Re-import blueprint". If you already copied the files by hand, stay with that – otherwise you get every blueprint
 twice ([Updates](../docs/guide.md#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not)).
+The easiest way to update is in the card (from 0.27.0), for imported and for copied blueprints alike:
+[Updating blueprints in the card](../docs/guide.md#updating-blueprints-in-the-card).
 
 **German option values.** The automations and the card check for fixed values, so these stay German in Home Assistant.
 The card shows them in your language:
@@ -57,7 +59,8 @@ the German ones. You can swap them at any time: create a new automation from the
   and control mode **every 5 minutes** (and after a restart): "Automatic" but `charge_from_grid`/`discharge_to_grid` →
   back to `auto` (with your own actions, e.g. reset the rates); "Charge from grid"/"Discharge" but `auto` → set the mode
   again. Only if the battery mode has been unchanged for 2 minutes; other control modes (`block_charging` of the charge
-  block, `pv_charge_limit` of the charge brake, `discharge_limit` of the calibration aid) are left alone. The check also
+  block, `block_discharging` of charge & hold, `pv_charge_limit` of the charge brake, `discharge_limit` of the calibration
+  aid) are left alone. The check also
   ends missed targets or end times. Notifications: "corrected" or "Warning … could not be set" (during a longer outage
   every 30 minutes at most, in the logbook every time). So in the worst case the battery charges a few minutes too long
   instead of up to 100 %.
@@ -66,7 +69,7 @@ the German ones. You can swap them at any time: create a new automation from the
   therefore waits until the control mode is right (see there).
   Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
   14 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
-  28 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+  72 sequences, 44 of them for the discharge block); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
 - **Lock (optional):** if user IDs are entered, the automation takes back changes by all other users – to the helpers and
   directly to the control mode or the grid charge/discharge power – and reports it. Anyone may switch to "Automatic".
   Changes by automations and integrations are always allowed.
@@ -130,10 +133,64 @@ rely on it (Safety, "Test charge & hold", step 3).
   After that it takes the inverter a few minutes to discharge again (in the test on a GEN24 10.0 ~3 min, rising slowly).
 - "Hold until" is limited to 3 days at most (adjustable 1–14).
 - Every night at the same time: see "Schedule" below.
-- Why not "block discharging" (`block_discharging`): the Fronius manual does not say how the Modbus storage control behaves
-  in backup operation, and if Home Assistant failed the block would stay. The backup reserve, in contrast, is a setting of
-  the inverter with described behaviour. The charge block for "Add a module" (next section) deliberately does use a Modbus
-  block – only for the days until a module is installed.
+- Why not "block discharging" (`block_discharging`) by default: the Fronius manual does not say how the Modbus storage
+  control behaves in backup operation, and if Home Assistant failed the block would stay. The backup reserve, in contrast, is
+  a setting of the inverter with described behaviour. If you need the block anyway, switch it on (next section). The charge
+  block for "Add a module" (the section after that) uses a Modbus block as well – only for the days until a module is
+  installed.
+
+**Optional: hold via discharge block (from package 1.33.0, off by default)**
+
+For everyone for whom the backup reserve is not enough: if the battery is to be held above 95 %, or if writing the reserve
+through the web access causes trouble. Charge & hold then does not raise the backup reserve but sets the storage control
+mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
+
+<img src="../docs/bilder/en/38-hold-discharge-block.png" width="420" alt="Charge & hold holding via the discharge block, with the fine setting below">
+
+- **Switching it on:** in the card under "Fine settings" of charge & hold ("Hold via discharge block (Modbus)", from card
+  0.29.0) or in the automation (input "Hold via discharge block (Modbus) instead of the backup reserve"). The card's value
+  takes precedence. It applies from the next start, not to a hold that is already running.
+  If you switch it on only in the automation, also add `hold: { discharge_block: true }` to the card – otherwise the
+  confirmation before the start still describes the backup-reserve method (the status afterwards is always right).
+- **It needs** the entity "Storage control mode" in the automation and the helper
+  `input_boolean.akku_halten_sperre_eingriff` (new in 1.33.0; the card offers it under "Create helpers"). The number
+  "Backup reserve" remains a required input of the automation, but it is not written with this method. If something is
+  missing, charge & hold does not start and says what is missing.
+- **Sequence:** charging is done by the battery control as before. After that – at the earliest 20 s after it has set the
+  inverter back to `auto` – the automation writes `block_discharging` (up to 5 attempts). Every 5 minutes it checks the block
+  and sets it again if it is gone (always in the logbook, a notification on the hour and half hour) – except in the
+  first 2 minutes after the battery mode changed or Home Assistant started: the battery control may still be writing
+  then, and the block follows with the next check. If the battery
+  discharges for 5 minutes although the block is shown (> 150 W), it writes it again and warns.
+- **End** (time, switch off, "Discharge" chosen, power outage detected): control mode back to `auto` (up to 5 attempts), but
+  only if it is still on the block; then the "Additional actions after releasing the discharge block". If it is already on
+  `auto`, the automation writes `auto` once more so that no discharge rate of 0 % is left behind. If releasing fails, the
+  flag stays on, the card shows "the discharge block has not been released yet", and a new attempt follows every 5 minutes.
+- **Difference from the backup reserve:** it holds whatever level the battery has – there is no target as a lower limit. PV
+  and grid charging may still charge; nothing is discharged until the end, not even what the sun has added in the meantime.
+  The 95 % ceiling does not apply, and the backup reserve is not touched.
+- **It also applies to the schedule and to winter care,** because both start charge & hold. For winter care that means:
+  the battery does not discharge at all for 24 hours, instead of merely not below 10 %.
+- **CAUTION, power outage:** the Fronius manual does not say how the block behaves in backup operation, and it has not been
+  tested – in the worst case the battery is full and the house is dark. If sensors are entered under "Detect a power
+  outage", the automation releases the block immediately (without the 30 s wait); without sensors the start notification
+  and the card warn. If Home Assistant is no longer running during the outage, the block stays: fronius_modbus sets no
+  fallback time. With the fallback option of the Fronius integration the inverter should lift it after one hour (see
+  [If Home Assistant fails](#if-home-assistant-fails)) – this has only been measured for grid charging. **So keep using the
+  backup reserve for announced outages.**
+- **A fallback time nobody renews:** if the Fronius integration is disabled and its hour is still in the inverter, the
+  inverter lifts the block 60 minutes after it was written. The automation sets it again within 5 minutes; the battery can
+  discharge during that time.
+- **Interplay:** the charge brake comes first: while it intervenes, charge & hold waits and blocks again afterwards. The
+  charge block (adding a module) does not go together with it, both blocks live in the same control mode: if its switch is
+  on at the start, charge & hold holds via the backup reserve as before. The calibration aid pauses during charge & hold
+  anyway. The battery control leaves the block alone at its check.
+- **In the card:** status "holding at … % until … · discharging blocked, charging stays possible"; on the page the tile
+  "Control mode" says "Discharging blocked" with charge & hold, and the inverter line does not report the block as outside
+  control. The notes about the 95 % ceiling are not shown. The timeline still calculates as with the backup reserve (a lower
+  limit); in reality the battery stays at the highest level reached.
+- **Status:** played through in the simulation (`dev/akku-steuerung/test_laden_halten.py`) and on the test bench, not yet on
+  a real system. Test it before the first real use (Safety, "Test holding via discharge block").
 
 **Charge block while holding (adding a module)**
 
@@ -153,6 +210,9 @@ running and the switch "Battery hold charge block" is on.
   `auto` by itself, e.g. at the end of "Charge from grid"; after a change of the battery mode the block waits 15 s). The
   calibration aid only switches away from `auto`, the charge brake only from its start voltage (default 3.45 V) – with a
   target around 30 % the highest cell does not get there; both only release their own modes.
+- **Not together with "Hold via discharge block"** (from package 1.33.0): both blocks live in the same control mode. If the
+  switch "charge block" is on at the start, charge & hold therefore holds via the backup reserve as before. If a hold via the
+  discharge block is already running, the charge block does not block charging.
 - **End** (time, switch off, "Stop" in the card, power outage detected, charge & hold not started – whatever the reason):
   control mode back to `auto`, but only if it is still `block_charging`; switch "charge block" off; target state of charge
   back to the old value. If that fails, the automation retries every 5 minutes.
@@ -573,7 +633,10 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
 
 ## Installation
 
-1. **Helpers:** copy `fronius-gen24/akku_steuerung_helfer_en.yaml` to `/config/packages/`. In `configuration.yaml`:
+1. **Helpers:** the easiest way is in the card (from battery control card 0.28.0): put the card from step 5 on the
+   dashboard, then, as an admin, **"Helpers of the package missing" → Show → Create** – no file and no restart
+   ([Creating helpers in the card](../docs/guide.md#creating-helpers-in-the-card)). Or with the file (stay with **one**
+   way): copy `fronius-gen24/akku_steuerung_helfer_en.yaml` to `/config/packages/`. In `configuration.yaml`:
    ```yaml
    homeassistant:
      packages: !include_dir_named packages
@@ -583,9 +646,16 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
 2. **Blueprints:** the easiest way is the **↗ import** links in the table above (or under Settings → Automations &
    scenes → Blueprints → "Import blueprint" enter the file's GitHub address). If you prefer copying: put the `…_en.yaml`
    files into `/config/blueprints/automation/ha-byd-hvs-hvm-logger/`. Stick to **one** way, otherwise you get the
-   blueprint twice. Imported blueprints are updated with "Re-import blueprint", copied ones by copying again
+   blueprint twice. Updates: the card shows when a blueprint is older than the package and updates it at the press of
+   a button ([Updating blueprints in the card](../docs/guide.md#updating-blueprints-in-the-card)). By hand it still
+   works with "Re-import blueprint" or by copying again
    ([Updates](../docs/guide.md#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not)).
-3. **Create the automations:** create one automation from each blueprint. Only the entities of fronius_modbus are required
+3. **Create the automations:** the two basics – **battery control** and **charge & hold** – are created by the card
+   from battery control card 0.30.0, blueprint file included: once the helpers exist, it shows admins
+   **"Setup: the automation is missing for …" → Show** – check the entities of the inverter, preview, create. The
+   automation for battery control is created switched off; "Switch on …" is a separate step
+   ([Setup in the card](../docs/guide.md#setup-in-the-card)). For all others – or if you prefer to do it by hand:
+   create one automation from each blueprint. Only the entities of fronius_modbus are required
    (storage control mode, PV charge limit, grid charge power, grid discharge power); the rest has defaults that match the
    helpers. Switch off older automations that control the same things first.
    - **Calibration aid** (optional): if you do not want it, do not create an automation from
@@ -593,7 +663,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - **Charge & hold** (optional): `fronius_akku_laden_halten_en.yaml`; only the number "Backup reserve" is required. Also
      enter the "Storage Control Mode" (recommended, the same one as in the battery control) and, for detecting an outage,
      "Backup mode" (Fronius integration) and/or "Grid status" (fronius_modbus). Test it before you use it for real (see
-     Safety).
+     Safety). If you want to hold via the discharge block (from package 1.33.0, see "Optional: hold via discharge block"),
+     it needs the "Storage Control Mode" and the helper `input_boolean.akku_halten_sperre_eingriff`.
    - **Charge block** (for "Add a module", optional, needs charge & hold): `fronius_akku_ladesperre_en.yaml`; only the
      "Storage Control Mode" of fronius_modbus is required.
    - **Full-charge guard** (optional): `fronius_akku_vollladen_en.yaml`; enter the **power helper that the battery control
@@ -626,10 +697,11 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    maximum length 120, entity IDs as above (a name like "Battery full charge settings" gives a different ID: rename the
    entity ID afterwards) – or select your own helper in the automation under "Fine settings (text, optional)".
 5. **Card** (the resource `akku-steuerung-card.js` must be included). Via dashboard → add card → "Akku-Steuerung" the
-   card fills in the helpers of this package itself from 0.18.1 on (the charge brake only if its helper exists). Up to
-   0.18.0 it only added `mode_entity`, and the sliders, state of charge and charge brake were missing. If the helpers
-   from step 1 are missing, the card shows a yellow box at the top from 0.25.0 on, with the missing helpers and a link to
-   this section. By hand:
+   card fills in the helpers of this package itself from 0.18.1 on (the charge brake if its helper exists – from 0.28.0
+   also if there are no helpers at all yet). Up to 0.18.0 it only added `mode_entity`, and the sliders, state of charge
+   and charge brake were missing. If the helpers from step 1 are missing, the card shows a yellow box at the top from
+   0.25.0 on, with the missing helpers and a link to this section; from 0.28.0 it offers admins right below to create
+   them. By hand:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -659,6 +731,13 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    ```
    - `admin_only` (default `true`) only hides the controls in the card for non-admins. The actual lock in the background is
      the list of user IDs in the battery control blueprint.
+   - `blueprints: false` switches off the line "Blueprints older than the package" and the window "Update blueprints"
+     (otherwise shown to admins, see
+     [Updating blueprints in the card](../docs/guide.md#updating-blueprints-in-the-card)).
+   - `helpers: false` switches off the line "Helpers of the package missing" and the window "Create helpers" (otherwise
+     shown to admins, see [Creating helpers in the card](../docs/guide.md#creating-helpers-in-the-card)).
+   - `setup: false` switches off the line "Setup: the automation is missing for …" and the window "Setup" (otherwise
+     shown to admins, from 0.30.0, see [Setup in the card](../docs/guide.md#setup-in-the-card)).
    - The "Reset" button of the card calls `script.reset_charging` if `reset_script` is missing – that script only exists if
      you create it yourself.
    - Optional for the line "Inverter: …": `storctl_entity`, `outwrte_entity`, `inwrte_entity` (sensors for StorCtl_Mod,
@@ -666,8 +745,11 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - **Charge & hold** appears as soon as the helper `input_boolean.akku_laden_halten` exists: button "Start …", field "Hold
      until" with quick choice +6/+12/+24 h, status ("charging to 90 % · then holding until …", "holding 90 % until …"). The
      backup reserve is searched for (`number.…backup_reserve` or `number.…notstromreserve`); other entities with
-     `hold: { reserve, backup, switch, until, before, values, block, block_marker }`, `hold: false` hides the part. While the charge
-     block ("Add a module") is active, the status says "charging blocked (adding a module)".
+     `hold: { reserve, backup, switch, until, before, values, block, block_marker, discharge_marker, discharge_block }`,
+     `hold: false` hides the part. While the charge block ("Add a module") is active, the status says "charging blocked
+     (adding a module)". When charge & hold holds via the discharge block (from 0.29.0), it says "holding at … % until … ·
+     discharging blocked, charging stays possible"; set `discharge_block: true` only if the method is switched on in the
+     automation instead of in the fine settings.
    - **Full charge** appears as soon as `input_select.akku_vollladen` exists; `full: false` hides the part,
      `full: { mode, last, days, active }` sets other helpers. From 0.23.0 with "Skip tonight" as soon as
      `input_datetime.akku_vollladen_aussetzen` exists (`full: { skip }` sets another helper).
@@ -688,7 +770,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      inputs and writes only changed values to the automation's JSON helper; without an entry the input applies. Needs the
      blueprints from package 1.23.0 and the text helpers (see installation, step 4); otherwise it shows a hint.
      From 0.26.0 charge & hold also has "Highest backup reserve"; the row only appears with the blueprint from package
-     1.30.0.
+     1.30.0. From 0.29.0 there is also "Hold via discharge block (Modbus)" (blueprint from package 1.33.0).
    - **Compact view** (`compact: true`): at the top state of charge, status and mode buttons, below one chip per automation
      (charge & hold, schedule, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake,
      peak loads, feed-in)
@@ -893,7 +975,7 @@ before the first run.
 
 ## If Home Assistant fails
 
-Grid charging, charge block, charge brake and calibration aid set limits via Modbus. If Home Assistant fails, they stay in the
+Grid charging, charge block, charge brake, calibration aid and the discharge block of charge & hold set limits via Modbus. If Home Assistant fails, they stay in the
 inverter. Since version 2026.11, **Home Assistant's own Fronius integration** (not fronius_modbus) can catch this: Settings →
 Devices & services → Fronius → ⋮ → Reconfigure → "Revert the power and battery limits if Home Assistant stops". It is off by
 default.
@@ -901,17 +983,17 @@ default.
 - The inverter then drops the limits one hour after they were last sent. While Home Assistant is running, the integration sends
   them again every 15 minutes.
 - Tested on a GEN24 10.0 (firmware 1.42.9-1): grid charging at 1,000 W ended about 60 minutes after the limit was last sent.
-  Charge block, charge brake and calibration aid depend on the same register, but this was not measured there.
+  Charge block, discharge block, charge brake and calibration aid depend on the same register, but this was not measured there.
 - Requirement: the Fronius integration is set up for the same inverter, and control via Modbus is allowed on the inverter.
 - It can take up to 20 minutes after charging starts until the protection is armed.
-- The backup reserve is not affected. Charge & hold and the discharge brake keep holding the battery. The target value of capping
-  peaks and feed-in stays as well.
+- The backup reserve is not affected. Charge & hold and the discharge brake keep holding the battery (charge & hold only if it
+  holds via the backup reserve and not via the discharge block). The target value of capping peaks and feed-in stays as well.
 - It only acts if Home Assistant or the Fronius integration fails. If only fronius_modbus or the automation hangs, the
   integration keeps the limit alive.
 - **Do not disable** the Fronius integration while this option is on. The hour then stays in the inverter, but nobody
   renews it any more: the control mode jumps back to "auto" 60 minutes after it was written, even in the middle of
   "Charge from grid" (observed in December 2026 on a GEN24 with the Fronius integration disabled). The battery control
-  restores it at its check every 5 minutes.
+  restores it at its check every 5 minutes, and charge & hold does the same for its discharge block.
 - Once Home Assistant is back, the battery control resumes an unfinished "Charge from grid" until the target or the maximum
   duration is reached.
 
@@ -955,6 +1037,15 @@ default.
   3. Power outage (only if you have backup power set up and know how to disconnect your house from the grid safely – or with your
      installer): disconnect the grid while holding and check that the battery supplies the house. This is the part that has to
      work in any case; it depends on the inverter, not on Home Assistant.
+- **Test holding via discharge block** (only if you switch it on) – in daylight and with an eye on the card:
+  1. Hold without charging: target = current state of charge, "Hold until" in 30 minutes, start. The card shows "holding at
+     … % · discharging blocked", the storage control mode of fronius_modbus is on `block_discharging`, the battery does not
+     discharge, the house takes its power from the grid; the backup reserve stays as it was.
+  2. End it: the control mode is back on `auto`, the rates are at 100 %, and the battery discharges again.
+  3. Charge and hold: target 5–10 % above the state of charge, short holding time. The block is only set after charging.
+  4. Power outage: what the inverter does with the block in backup operation has not been tested. If you have backup power
+     set up, check it as in step 3 above (disconnect the grid: does the battery supply the house?) – once with Home
+     Assistant running and outage sensors entered, once without. Until then use the backup reserve for announced outages.
 - **Test the schedule:** first a few nights on "Observe" and look at the logbook ("Battery schedule"). For "Active", create a time in
   the evening that starts in a few minutes, lasts 30 minutes and is 5 % above the state of charge: charge & hold must start and end
   by itself; afterwards target and backup reserve are back at their old values and the control mode is `auto`.

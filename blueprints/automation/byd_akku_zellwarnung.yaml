@@ -16,7 +16,7 @@ blueprint:
     (bei einem HVS mit gealterter Zelle z. B. ~430 mV gegenüber ~230 mV). Mit 10 Minuten Wartezeit und 350 mV
     kamen in einem Monat keine Fehlalarme, mit 250 mV zehn.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.26.0
   homeassistant:
     min_version: 2024.10.0
   input:

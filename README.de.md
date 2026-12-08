@@ -116,7 +116,10 @@ Home Assistant 2026.11). Mit Bildern und allen Einzelheiten: [Anleitung](docs/an
 
 **Updates:** Der Marketplace aktualisiert nur die Karten (und für sich die Begleit-Integration). Blueprints und Helfer
 bleiben auf dem alten Stand, bis man sie selbst erneuert –
-[so geht es](docs/anleitung.md#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht).
+[so geht es](docs/anleitung.md#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht). Bei den Blueprints hilft
+die Karte Akku-Steuerung (ab 0.27.0): Sie zeigt, wenn einer älter ist als das Paket, und
+[aktualisiert ihn auf Knopfdruck](docs/anleitung.md#blueprints-aktualisieren-in-der-karte). Fehlende Helfer der
+Akku-Steuerung [legt sie ebenfalls an](docs/anleitung.md#helfer-anlegen-in-der-karte) (ab 0.28.0).
 
 ## Inhalt
 
@@ -236,7 +239,7 @@ trend:
 | `history` | `true` | Knopf „Verlauf & Bericht …“ im Fenster „Akku-Info“: Module und Zellen beim tiefsten Ladestand, Ausgleich und nutzbare Kapazität (aus dem Tagesarchiv) und ein Zustandsbericht als HTML-Datei; `false` = aus |
 | `history_marks` | – | eigene Markierungen in „Verlauf & Bericht“, z. B. `[{ date: 2026-12-05, text: Modul 1 getauscht }]`; Firmware-Updates, Seriennummer und Fehler kommen aus dem BMS-Log |
 | `forced` | `{ reserve: 5 }` | Zwangsnachladungen markieren (der Wechselrichter lädt unter seinem Mindest-Ladestand aus dem Netz nach): rote Punkte in „Verlauf & Bericht“ (aus der Langzeitstatistik von Akku und Netz der Energie-Einstellungen), rote Bänder in der Tagesgrafik; `reserve` = Mindest-Ladestand in %; `false` = aus |
-| `totals` | `energy` | Kacheln „rein / raus“ und „Wirkungsgrad“ (und „Akku-Info“): `energy` = Akku-Zähler der Energie-Einstellungen über die ganze Langzeitstatistik („seit …“), die BMU-Zähler stehen dann in „Akku-Info“; `bmu` = Zähler der BMU wie bis 0.22.0. Ohne Akku in den Energie-Einstellungen gelten die BMU-Zähler. Die BMU misst bei kleiner Last zu wenig Strom (an einer HVS 12,8 kWh 81,7 % statt rund 92 % Wirkungsgrad) |
+| `totals` | `energy` | Kacheln „rein / raus“ und „Wirkungsgrad“ (und „Akku-Info“): `energy` = Akku-Zähler der Energie-Einstellungen über die ganze Langzeitstatistik („seit …“), die BMU-Zähler stehen dann in „Akku-Info“; `bmu` = Zähler der BMU wie bis 0.22.0. Ohne Akku in den Energie-Einstellungen gelten die BMU-Zähler; dahinter steht dann „gesamt“ (Summe über die ganze Laufzeit des Akkus, kein Tageswert). Die BMU misst bei kleiner Last zu wenig Strom (an einer HVS 12,8 kWh 81,7 % statt rund 92 % Wirkungsgrad) |
 | `battery` | Energie-Einstellungen | `{ charge, discharge }`: andere Statistik-IDs für Akku-Ladung und -Entladung (wie bei der Akku-Bilanz) |
 | `bilanz` | automatisch | Knopf „Bilanz“ oben rechts: die Akku-Bilanz (Abschnitt 3a) in einem Fenster; erscheint, wenn die Karte geladen ist (im Paket immer); `{ … }` = ihre Optionen, `false` = ausblenden |
 | `steuerung` | – | Knopf „Steuerung“: die Akku-Steuerung (Abschnitt 8) mit diesen Optionen in einem Fenster, z. B. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
@@ -521,7 +524,8 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
   - Beim Speichern prüft die Integration die Zähler gegen das BMS (30 Tage). Erwartet: Verhältnis etwa 1,0–1,1 und kaum
     Energie in der Gegenrichtung; vertauschte oder falsche Sensoren lehnt sie ab.
   - Als Skript: `--energy-in <Sensor> --energy-out <Sensor>` in `args` bzw. im `shell_command`; `--energy-check` prüft nur.
-- **Tageslogs im Format des BYD-Loggers (ab Begleit-Integration 0.7.0, optional):** Das Tagesarchiv merkt sich die
+- **Tageslogs im Format des BYD-Loggers (ab Begleit-Integration 0.7.0, optional; bisher nur HVS mit einem Turm):**
+  Das Tagesarchiv merkt sich die
   Zellen alle 2 Minuten. Strom, Zählerstände und die einzelnen Temperaturen fehlen darin, und der feine Verlauf in HA
   ist nach etwa 10 Tagen weg. Trägt man in der Integration einen Ordner ein („Tageslogs – Ordner“), schreibt derselbe
   Nachtlauf den Vortag zusätzlich mit **jeder Abfrage** (etwa alle 20 s). Die Dateien sind aufgebaut wie die Tageslogs
@@ -533,8 +537,11 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
   - Zusätzlich `JJJJMMTT_BYD_BMS1_HA.log` mit dem, was HA mehr weiß: jeder Temperaturfühler, SOH, Zustand und
     Fehlernummer des BMS, Nummer der tiefsten und höchsten Zelle. Gleiche Zeilen und Zeitstempel wie
     `…_BYD_BMS1.log`.
-  - **Ordner:** Es muss ihn geben. Am besten eine in HA eingebundene Freigabe (Einstellungen → System → Speicher →
-    Netzwerkspeicher hinzufügen, Verwendung „Freigabe“ → `/share/<Name>`). `/config/byd_hvs_logger/tage` legt die
+  - **Ordner:** Es muss ihn geben; den vollständigen Pfad tippst du ein. Mit Home Assistant OS am besten eine in HA
+    eingebundene Freigabe (Einstellungen → System → Speicher → Netzwerkspeicher hinzufügen, Verwendung „Freigabe“ →
+    `/share/<Name>`). Mit Home Assistant Container (Docker) gibt es diesen Menüpunkt nicht: die Freigabe am Rechner
+    einhängen, den Ordner dem Container als Volume geben (z. B. `/mnt/nas/akkulogs:/media/akkulogs`) und einen
+    Unterordner aus Sicht des Containers eintragen (z. B. `/media/akkulogs/byd`). `/config/byd_hvs_logger/tage` legt die
     Integration selbst an; das landet aber in jeder HA-Sicherung (rund 6 MB je Tag, 2,2 GB im Jahr). Unter
     `/config/www` schreibt sie nicht.
   - **Ablauf:** Gleich nach dem Speichern kommen die letzten 9 Tage, danach jede Nacht ab 00:20 der Vortag. Der Knopf
@@ -597,6 +604,11 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   Notstromreserve abgelehnt. Liegt das Ziel darüber, wird bis zum Ziel geladen und bei 95 % gehalten. Braucht
   eingerichteten Notstrom und fronius_modbus mit Web-Zugang; vor dem Ernstfall testen
   (Anleitung in der Fronius-Datei).
+  Wahlweise (ab Paket 1.33.0, Vorgabe aus) hält Laden & Halten stattdessen über die **Entladesperre** von
+  fronius_modbus (`block_discharging`): Das geht auch über 95 %, gehalten wird der Stand, der gerade da ist, Laden
+  bleibt frei. Wie sich der Wechselrichter damit bei Stromausfall verhält, ist nicht getestet – für angekündigte
+  Abschaltungen weiter die Notstromreserve nehmen. Einschalten in den Feineinstellungen von Laden & Halten;
+  Einzelheiten in der Fronius-Datei („Wahlweise: Halten über Entladesperre“).
 
   <img src="docs/bilder/de/08-laden-halten-starten.png" width="420" alt="Laden & Halten starten">
 - **Ladesperre** (Blueprint `fronius_akku_ladesperre.yaml`, optional, braucht Laden & Halten): sperrt beim Halten

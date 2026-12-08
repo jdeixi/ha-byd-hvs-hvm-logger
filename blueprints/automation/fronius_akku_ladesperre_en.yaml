@@ -18,18 +18,24 @@ blueprint:
     there is a warning.
 
 
+    If charge & hold holds via the discharge block (selectable there from package 1.33.0), this automation does not
+    block – the storage control mode cannot block charging and discharging at the same time. If the switch “charge
+    block” is already on at the start, charge & hold therefore holds via the backup reserve by itself.
+
+
     Warning: unlike the backup reserve, the block is a setting via Modbus, and fronius_modbus sets no fallback time.
-    If Home Assistant fails, charging stays blocked until someone sets the control mode back to auto. In a power
-    outage the reserve only makes the inverter release the discharging; the Fronius manual does not say whether it
-    charges from PV in backup operation despite the block. If charge & hold ends because of a detected power outage
-    (sensors entered there), this automation releases the block immediately. Only use it for the days until the
-    installation and test it first (fronius-gen24/README.en.md, section “Charge block”).
+    If Home Assistant fails, charging stays blocked until someone sets the control mode back to auto. (With the
+    fallback option of the Fronius integration the inverter should lift the block after one hour.) In a power outage
+    the reserve only makes the inverter release the discharging; the Fronius manual does not say whether it charges
+    from PV in backup operation despite the block. If charge & hold ends because of a detected power outage (sensors
+    entered there), this automation releases the block immediately. Only use it for the days until the installation
+    and test it first (fronius-gen24/README.en.md, section “Charge block”).
 
 
     Needs: the “charge & hold” automation (fronius_akku_laden_halten_en.yaml), the battery control and the helpers
     from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.33.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -55,6 +61,15 @@ blueprint:
           name: Flag “charge block active”
           description: Written by this automation – on while it has blocked the inverter.
           default: input_boolean.akku_ladesperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        hold_block_marker_entity:
+          name: Flag “charge & hold holds via discharge block”
+          description: >-
+            Flag of the “charge & hold” automation (from package 1.33.0). While it is on, this automation does not
+            block: the storage control mode then belongs to the discharge block.
+          default: input_boolean.akku_halten_sperre_eingriff
           selector:
             entity:
               domain: input_boolean
@@ -159,6 +174,7 @@ variables:
   hold_entity: !input hold_entity
   flag_entity: !input flag_entity
   marker_entity: !input marker_entity
+  hold_block_marker_entity: !input hold_block_marker_entity
   mode_entity: !input mode_entity
   target_entity: !input target_entity
   target_before_entity: !input target_before_entity
@@ -213,7 +229,8 @@ actions:
       automatik: "{{ is_state(mode_entity, 'Automatik') }}"
       wr: "{{ states(storage_mode_entity) }}"
       wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
-      soll: "{{ an and sperre and automatik }}"
+      entladesperre: "{{ hold_block_marker_entity not in ['', none] and is_state(hold_block_marker_entity, 'on') }}"
+      soll: "{{ an and sperre and automatik and not entladesperre }}"
       vorher: "{{ states(target_before_entity) | float(0) }}"
       ziel: "{{ states(target_entity) | float(0) }}"
       ruhig: >-

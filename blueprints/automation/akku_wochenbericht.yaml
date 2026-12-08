@@ -20,7 +20,7 @@ blueprint:
 
     Braucht: den Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: akku-zellen-card
+  author: ha-byd-hvs-hvm-logger 1.33.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -232,7 +232,7 @@ conditions:
 actions:
   - variables:
       memo: >-
-        {% set raw = states(memo_entity) %}{% set x = raw | from_json({}) if raw.startswith('{') else {} %}{{ x if x is mapping else {} }}
+        {% set raw = states(memo_entity) %}{% set x = raw | from_json if raw is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null|[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}]) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ x if x is mapping else {} }}
       jetzt: "{{ now().timestamp() | int }}"
       # je Automatik eine Zahl: Bit 0–6 Eingriff, 7–13 „würde“, 14–20 Warnung, je Wochentag (Mo = 0)
       bit: "{{ 2 ** now().weekday() }}"
