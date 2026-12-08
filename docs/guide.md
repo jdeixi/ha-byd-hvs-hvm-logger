@@ -246,8 +246,8 @@ the three sensors of the "BYD HVS/HVM Logger" integration.
     `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy`. When saving, the integration checks the
     counters; then it recalculates all archive days once (seconds). "History & report" → Capacity then says "Energy
     from the inverter's battery counters" and how much lower the BMS was.
-  - **Daily logs in the BYD-Logger format (optional, companion integration 0.7.0 or later; HVS with one tower only
-    so far):** the daily archive has
+  - **Daily logs in the BYD-Logger format (optional, companion integration 0.7.0 or later; HVS with 1–3 towers,
+    several towers from 0.10.0 – not yet run on a real system with several towers):** the daily archive has
     one value every 2 minutes, without current, counters and individual temperatures. To keep every poll (about every
     20 s), type the full path of a folder that already exists under "Daily logs – folder" in the same options. With
     Home Assistant OS, best is a mounted network share (Settings → System → Storage → add a network storage, usage

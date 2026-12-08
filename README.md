@@ -522,8 +522,8 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
   - When saving, the integration checks the counters against the BMS (30 days). Expected: ratio about 1.0–1.1 and
     hardly any energy in the opposite direction; swapped or wrong sensors are rejected.
   - As a script: `--energy-in <sensor> --energy-out <sensor>` in `args` or in the `shell_command`; `--energy-check` only checks.
-- **Daily logs in the BYD-Logger format (companion integration 0.7.0 or later, optional; HVS with one tower only so
-  far):** the daily archive keeps
+- **Daily logs in the BYD-Logger format (companion integration 0.7.0 or later, optional; HVS with 1–3 towers, several
+  from 0.10.0):** the daily archive keeps
   the cells every 2 minutes. Current, the energy counters and the individual temperatures are not in it, and the fine
   history in HA is gone after about 10 days. If you enter a folder in the integration ("Daily logs – folder"), the same
   nightly run also writes the previous day with **every poll** (about every 20 s). The files are built like the day
@@ -535,6 +535,14 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
     voltage, counters charged/discharged, balancing per cell).
   - In addition `YYYYMMDD_BYD_BMS1_HA.log` with what HA knows beyond that: every temperature probe, SOH, state and
     error number of the BMS, number of the lowest and highest cell. Same rows and time stamps as `…_BYD_BMS1.log`.
+  - **Several towers (companion integration 0.10.0 / package 1.35.0 or later):** HVS with 2 or 3 towers get one pair
+    `…_BYD_BMS2.log` / `…_BYD_BMS2_SEC.log` etc. per tower (plus `…_BYD_BMS2_HA.log`), built as for one tower; cells
+    and modules count from 1 in each tower, `BATT.log` names all of them (`NUMBMS=2`). All files of a day have the same
+    time stamps – a row is written only when all towers are complete. Power is the system's (the same in every file),
+    voltage, current, temperature and output voltage are the tower's (sensors `tower_<t>_…`). The model was BYD-Logger
+    files of an HVS with **2 towers**; 3 towers are derived from it. **Not yet run on a real system with several
+    towers**, the entity IDs for towers 2/3 are inferred from byd_hvs' naming pattern, and whether the BYD-Logger loads
+    the files is open. Nothing changes with one tower.
   - **Folder:** it must exist; you type the full path. With Home Assistant OS, best a network share mounted in HA
     (Settings → System → Storage → add a network storage, usage "Share" → `/share/<name>`). Home Assistant Container
     (Docker) has no such menu: mount the share on the host, pass the folder to the container as a volume (e.g.
@@ -554,10 +562,13 @@ previous day from the HA database (read-only) to `/config/byd_hvs_logger/archiv/
     rows. The balancing words 11 and 12 are 0, FWA and FWB are equal (HA only knows the active firmware). Time is local
     time without a zone, as in the logger. The header line contains the battery's serial number, as in the logger: do
     not share the files publicly.
-  - **Limits:** HVS with one tower only so far (there is no sample from the logger for HVM/HVL or several towers),
-    SQLite only, only when the integration writes the archive. It needs these byd_hvs sensors: power, current, battery
+  - **Limits:** HVS with 1–3 towers only (there is no sample from the logger for HVM/HVL; towers with different
+    numbers of modules do not work), SQLite only, only when the integration writes the archive. It needs these byd_hvs sensors: power, current, battery
     and output voltage, temperature min/max, and from the tower `soc_diagnosis`, `min_cell_voltage_mv`,
-    `max_cell_voltage_mv`, `charge_total`, `discharge_total`. If one is missing, the notification names it.
+    `max_cell_voltage_mv`, `charge_total`, `discharge_total`. With 2–3 towers the tower's values replace the system's
+    current, battery and output voltage and temperature: `tower_<t>_battery_voltage`, `tower_<t>_current`,
+    `tower_<t>_temperature_min_cell`, `tower_<t>_temperature_max_cell`, `tower_<t>_output_voltage` (whether byd_hvs
+    creates them enabled is not checked for several towers). If one is missing, the notification names it.
   - As a script: `--logs FOLDER` in `args` or in the `shell_command` (at most ~35 s per run, the rest on the next
     run); `--logs-today` writes only the current day.
 

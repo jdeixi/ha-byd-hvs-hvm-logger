@@ -7,6 +7,6 @@ import "./pv-statistik-card.js?v=0.7.1";
 import "./mppt-heatmap-card.js?v=0.8.2";
 import "./sonnen-vorschau-card.js?v=0.4.0";
 import "./reiter-card.js?v=0.2.1";
-import "./pv-auswertung-neo-card.js?v=0.9.5";
+import "./pv-auswertung-neo-card.js?v=0.9.6";
 import "./daten-import-card.js?v=0.1.0";
 import "./byd-akku-dashboard-card.js?v=0.2.0";

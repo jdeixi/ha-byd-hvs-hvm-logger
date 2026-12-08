@@ -524,7 +524,7 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
   - Beim Speichern prüft die Integration die Zähler gegen das BMS (30 Tage). Erwartet: Verhältnis etwa 1,0–1,1 und kaum
     Energie in der Gegenrichtung; vertauschte oder falsche Sensoren lehnt sie ab.
   - Als Skript: `--energy-in <Sensor> --energy-out <Sensor>` in `args` bzw. im `shell_command`; `--energy-check` prüft nur.
-- **Tageslogs im Format des BYD-Loggers (ab Begleit-Integration 0.7.0, optional; bisher nur HVS mit einem Turm):**
+- **Tageslogs im Format des BYD-Loggers (ab Begleit-Integration 0.7.0, optional; HVS mit 1–3 Türmen, mehrere ab 0.10.0):**
   Das Tagesarchiv merkt sich die
   Zellen alle 2 Minuten. Strom, Zählerstände und die einzelnen Temperaturen fehlen darin, und der feine Verlauf in HA
   ist nach etwa 10 Tagen weg. Trägt man in der Integration einen Ordner ein („Tageslogs – Ordner“), schreibt derselbe
@@ -537,6 +537,14 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
   - Zusätzlich `JJJJMMTT_BYD_BMS1_HA.log` mit dem, was HA mehr weiß: jeder Temperaturfühler, SOH, Zustand und
     Fehlernummer des BMS, Nummer der tiefsten und höchsten Zelle. Gleiche Zeilen und Zeitstempel wie
     `…_BYD_BMS1.log`.
+  - **Mehrere Türme (ab Begleit-Integration 0.10.0 / Paket 1.35.0):** HVS mit 2 oder 3 Türmen bekommen je Turm ein
+    eigenes Paar `…_BYD_BMS2.log` / `…_BYD_BMS2_SEC.log` usw. (dazu `…_BYD_BMS2_HA.log`), aufgebaut wie bei einem Turm;
+    Zellen und Module zählen je Turm ab 1, `BATT.log` nennt alle (`NUMBMS=2`). Alle Dateien eines Tages haben dieselben
+    Zeitstempel – eine Zeile gibt es nur, wenn alle Türme vollständig sind. Die Leistung ist die der Anlage (in allen
+    Dateien gleich), Spannung, Strom, Temperatur und Ausgangsspannung die des Turms (Sensoren `tower_<t>_…`). Vorlage
+    waren Dateien des BYD-Loggers von einem HVS mit **2 Türmen**; 3 Türme sind daraus abgeleitet. **Noch an keiner
+    echten Anlage mit mehreren Türmen gelaufen**, die Entitäts-IDs für Turm 2/3 sind aus dem Namensmuster von byd_hvs
+    erschlossen, und ob der BYD-Logger die Dateien lädt, ist offen. Bei einem Turm ändert sich nichts.
   - **Ordner:** Es muss ihn geben; den vollständigen Pfad tippst du ein. Mit Home Assistant OS am besten eine in HA
     eingebundene Freigabe (Einstellungen → System → Speicher → Netzwerkspeicher hinzufügen, Verwendung „Freigabe“ →
     `/share/<Name>`). Mit Home Assistant Container (Docker) gibt es diesen Menüpunkt nicht: die Freigabe am Rechner
@@ -557,10 +565,13 @@ Turm. Türme, Module und Zeitzone werden erkannt. Voraussetzung: Standard-Datenb
     Zeilen. Die Ausgleichs-Worte 11 und 12 stehen auf 0, FWA und FWB sind gleich (HA kennt nur den aktiven
     Firmware-Stand). Die Zeit ist Ortszeit ohne Zone, wie beim Logger. In der Kopfzeile steht die Seriennummer des
     Akkus, wie beim Logger: die Dateien nicht öffentlich teilen.
-  - **Grenzen:** bisher nur HVS mit einem Turm (für HVM/HVL und mehrere Türme fehlt eine Vorlage aus dem Logger), nur
-    SQLite, nur wenn die Integration das Archiv schreibt. Nötig sind von byd_hvs die Sensoren Leistung, Strom, Akku-
+  - **Grenzen:** nur HVS mit 1–3 Türmen (für HVM/HVL fehlt eine Vorlage aus dem Logger; Türme mit verschieden vielen
+    Modulen gehen nicht), nur SQLite, nur wenn die Integration das Archiv schreibt. Nötig sind von byd_hvs die Sensoren Leistung, Strom, Akku-
     und Ausgangsspannung, Temperatur min/max und vom Turm `soc_diagnosis`, `min_cell_voltage_mv`,
-    `max_cell_voltage_mv`, `charge_total`, `discharge_total`. Fehlt einer, nennt ihn die Meldung.
+    `max_cell_voltage_mv`, `charge_total`, `discharge_total`. Bei 2–3 Türmen statt Strom, Akku- und
+    Ausgangsspannung und Temperatur der Anlage die des Turms: `tower_<t>_battery_voltage`, `tower_<t>_current`,
+    `tower_<t>_temperature_min_cell`, `tower_<t>_temperature_max_cell`, `tower_<t>_output_voltage` (ob byd_hvs sie
+    eingeschaltet anlegt, ist bei mehreren Türmen nicht geprüft). Fehlt einer, nennt ihn die Meldung.
   - Als Skript: `--logs ORDNER` in `args` bzw. im `shell_command` (je Lauf höchstens ~35 s, der Rest beim nächsten
     Lauf); `--logs-today` schreibt nur den laufenden Tag.
 

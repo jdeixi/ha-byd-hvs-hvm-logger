@@ -1,5 +1,31 @@
 # Änderungen
 
+## Tageslogs für 2 und 3 Türme · Maus-Anzeige der PV-Auswertung ohne Fehler (PV-Auswertung 0.9.6) · Paket 1.35.0
+- **Neu – Tageslogs im Format des BYD-Loggers für HVS mit 2 und 3 Türmen** (Skript `archiv/akku_archiv.py`,
+  Begleit-Integration 0.10.0): je Turm ein eigenes Paar `…_BYD_BMS<t>.log` / `…_BYD_BMS<t>_SEC.log` (dazu
+  `…_BYD_BMS<t>_HA.log`), aufgebaut wie bei einem Turm, Zellen und Module je Turm ab 1; `BATT.log` nennt alle
+  (`NUMBMS`, `NMODULES` = Module je Turm). Alle Dateien eines Tages haben dieselben Zeitstempel: Eine Zeile gibt es nur,
+  wenn alle Türme vollständig sind. Leistung `P` von der Anlage (in allen Dateien gleich), `U`, `I`, `tmin`, `tmax` und
+  `Ulink` vom Turm (`tower_<t>_battery_voltage`, `…_current`, `…_temperature_min_cell`, `…_temperature_max_cell`,
+  `…_output_voltage`). Bisher lehnte der Lauf mehrere Türme ab.
+- **Ein Turm unverändert:** dieselben Sensoren, dieselben Bytes (der Beispieltag 02.12.2026 bleibt byte-gleich),
+  Merkliste wie bisher. Mehr als 3 Türme oder Türme mit verschieden vielen Modulen: keine Dateien, die Meldung nennt den
+  Grund.
+- **Behoben – PV-Auswertung 0.9.6:** Die Maus-Anzeige der Diagramme lief weiter, wenn eine Meldung („Lädt …“, „kein
+  Verlauf“) das Diagramm ersetzt hatte, und schrieb dann ins Leere – in Safari bei jeder Mausbewegung ein Fehler im
+  Protokoll von Home Assistant („null is not an object (evaluating 'g.innerHTML …')“). Jetzt reagiert sie nur, solange
+  ihr Diagramm noch steht. An der Anzeige ändert sich nichts.
+- **Stand der Prüfung:** Tageslogs: Abnahme nach der Vorlage (Testdaten aus Dateien des BYD-Loggers eines HVS mit
+  2 Türmen, unkenntlich gemacht): 2 Türme 5 Dateien und 3 Türme 7 Dateien Byte für Byte gleich, Skript und Integration
+  gleich, eine Abfrage mit Ausfall in einem Turm ergibt in keiner Datei eine Zeile, Startwerte aus dem Zustand in HA und
+  aus der Merkliste je Turm (zwei Tage), alte Merkliste eines Turms läuft weiter; alle bisherigen Tests grün.
+  PV-Auswertung: Test `dev/pv-neo-scrub.test.mjs` (die alte Fassung ruft die alten Handler weiter auf, die neue nicht),
+  im Browser Akku, Statistik (Tag, Monat) und Sonnen-Vorschau mit Maus-Anzeige, ohne Fehler.
+  **Was das nicht zeigt:** Die Tageslogs für mehrere Türme liefen an keiner echten Anlage; die Entitäts-IDs für Turm 2/3
+  sind aus dem Namensmuster von byd_hvs erschlossen, 3 Türme aus dem Format für 2 abgeleitet, und ob der BYD-Logger
+  die Dateien lädt, ist offen. Den Safari-Auslöser der Maus-Anzeige habe ich nicht nachgestellt (Zustand in der
+  Testseite erzwungen).
+
 ## Tageswert in „rein / raus“ (Akku-Zellen 0.29.0) · Paket 1.34.0
 - **Neu:** Die Kachel „rein / raus (kWh)“ zeigt groß, was **heute** in den Akku hinein- und herausging – wählt man in
   der Tag-Leiste einen Tag, den Wert **dieses Tages** („gestern“, „Sa 5.“). Klein darunter steht wie bisher die Summe

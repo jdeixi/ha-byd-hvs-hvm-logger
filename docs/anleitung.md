@@ -250,8 +250,8 @@ Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
     `…_mppt_module_3_lifetime_energy`. Beim Speichern prüft die Integration die Zähler; danach rechnet sie alle
     Archivtage einmal neu (Sekunden). In „Verlauf & Bericht“ → Kapazität steht dann „Energie aus den Akku-Zählern des
     Wechselrichters“ und um wie viel das BMS darunter lag.
-  - **Tageslogs im Format des BYD-Loggers (optional, ab Begleit-Integration 0.7.0; bisher nur HVS mit einem
-    Turm):** Das Tagesarchiv hat alle
+  - **Tageslogs im Format des BYD-Loggers (optional, ab Begleit-Integration 0.7.0; HVS mit 1–3 Türmen, mehrere ab
+    0.10.0 – noch an keiner echten Anlage mit mehreren Türmen gelaufen):** Das Tagesarchiv hat alle
     2 Minuten einen Wert, ohne Strom, Zählerstände und einzelne Temperaturen. Wer jede Abfrage (etwa alle 20 s)
     aufheben will, tippt in derselben Einstellung unter „Tageslogs – Ordner“ den vollständigen Pfad eines Ordners ein,
     den es schon gibt. Mit Home Assistant OS ist das am besten eine eingebundene Freigabe (Einstellungen → System →
