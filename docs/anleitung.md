@@ -945,7 +945,9 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   **„Keine Automation – schaltet nichts“**, dazu ein Hinweis mit dem Weg zum Anlegen (Einstellungen → Automationen &
   Szenen → Blueprints). Ebenso, wenn die Automation aus oder nicht verfügbar ist. Eine selbst geschriebene oder
   übernommene Automation am Stufen-Helfer zählt auch. In der Kompaktansicht zeigt der Chip „⚠ Keine Automation“. Auf
-  „Aus“ und ohne Admin-Recht bleibt alles wie bisher.
+  „Aus“ und ohne Admin-Recht bleibt alles wie bisher. Ab 1.44.0 ebenso, wenn zwei oder mehr Automationen aus dem
+  Blueprint der Funktion am selben Stufen-Helfer eingeschaltet sind: **„Mehrere Automationen an – schalten doppelt“**,
+  der Hinweis nennt sie (eine ausschalten oder löschen).
 - Der Reiter „Akku“ zeigt dann unten nur noch, was gerade passiert. Seine Knöpfe und der Knopf „Steuerung“ oben führen
   auf die neue Seite.
 
@@ -1282,6 +1284,12 @@ Was man dazu wissen muss:
 
 - **Die Karte fasst nichts Vorhandenes an:** keine Automation, keinen Helfer, keine fremde Blueprint-Datei. Liegt am
   Ziel eine Datei, die nicht aus dem Paket stammt, legt sie nichts an.
+- **Zwei Automationen für dieselbe Funktion** (ab Paket 1.44.0): Wer zusätzlich eine von Hand aus demselben Blueprint
+  angelegt hat und beide eingeschaltet lässt, hat zwei Automationen, die dasselbe schalten. Die Karte zeigt dann die
+  Zeile **„Akku-Steuerung: 2 Automationen sind gleichzeitig an (…)“** mit dem Knopf **Automationen** (zur Liste in Home
+  Assistant) – eine davon ausschalten oder löschen. Gezählt werden nur Automationen am selben Helfer: Eine zweite
+  Akku-Steuerung für einen zweiten Wechselrichter mit eigenem Modus-Helfer zählt nicht. ✕ blendet die Zeile aus, bis
+  eine weitere dazukommt.
 - **Wann sie nichts anlegt** (das Fenster nennt den Grund): Helfer fehlen (Knopf „Helfer anlegen …“), die
   Blueprint-Datei ist älter als das Paket (Knopf „Blueprints aktualisieren …“), der Akku-Modus steht nicht auf
   „Automatik“, Laden & Halten läuft, der Helfer „Reserve vorher“ ist noch gefüllt oder ein Eingriffs-Merker ist an.
@@ -1366,6 +1374,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Blueprint oder Helfer ist nach einem Update noch der alte | Der Marketplace aktualisiert nur die Karten. Blueprints: in der Akku-Steuerung „Blueprints älter als das Paket“ → Ansehen → Aktualisieren ([so geht es](#blueprints-aktualisieren-in-der-karte)). Helfer: Fehlende legt die Akku-Steuerung an ([so geht es](#helfer-anlegen-in-der-karte)); mit der YAML-Datei von Hand – siehe [Updates](#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht). |
 | Akku-Steuerung zeigt „Einrichtung: Die Automation fehlt für …“ | Als Admin: **Ansehen** und den drei Schritten folgen ([Einrichtung in der Karte](#einrichtung-in-der-karte)). Steht im Fenster „fehlt – geht gerade nicht“, nennt es den Grund (Helfer fehlen, Blueprint älter als das Paket, Akku-Modus nicht auf „Automatik“ …). |
 | Die Modus-Knöpfe ändern am Wechselrichter nichts | Die Automation der Akku-Steuerung fehlt oder ist ausgeschaltet. Von der Karte angelegt: in der Zeile „Einrichtung: Die Automation … ist noch ausgeschaltet“ **Ansehen** → **Einschalten …**. Sonst Einstellungen → Automationen & Szenen. |
+| Akku-Steuerung zeigt „… 2 Automationen sind gleichzeitig an …“ oder eine Funktion „Mehrere Automationen an – schalten doppelt“ | Zwei Automationen aus demselben Blueprint sind an (z. B. vom Assistenten und von Hand angelegt) und schalten dasselbe doppelt. Eine davon ausschalten oder löschen: Knopf **Automationen** bzw. Einstellungen → Automationen & Szenen. |
 | Akku-Steuerung zeigt „Helfer des Pakets fehlen“ | Als Admin: **Ansehen** → **Anlegen** ([Helfer anlegen in der Karte](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei aus dem Paket neu kopieren und neu starten. Nicht gewünscht: ✕ oder `helpers: false`. Steht im Fenster „gibt es schon, ist aber deaktiviert“: den Helfer unter Einstellungen → Geräte & Dienste → Entitäten wieder aktivieren. |
 | „Die Blueprint-Datei des Pakets ließ sich nicht laden“ | Neben der Karte fehlt `ha-byd-hvs-hvm-logger-blueprints.js`. Über den Marketplace: das Paket neu herunterladen. Von Hand kopiert: alle Dateien aus `dist/` kopieren, auch diese. Dann noch einmal „Aktualisieren“. |
 | Neue Funktion fehlt nach Update | Wie oben: Seite neu laden bzw. Frontend-Cache zurücksetzen (der Marketplace hängt eine neue Version an die Adresse an). |

@@ -1,5 +1,22 @@
 # Änderungen
 
+## Akku-Steuerung: Hinweis bei doppelten Automationen (Akku-Steuerung 0.37.0) · Paket 1.44.0
+Nach dem Update: nichts tun. Zeigt die Karte den neuen Hinweis, eine der genannten Automationen ausschalten oder löschen.
+
+- **Neu – zwei Automationen für dieselbe Funktion:** Sind zwei oder mehr Automationen aus demselben Blueprint des Pakets
+  eingeschaltet und hängen am selben Helfer, schalten sie dasselbe doppelt (zum Beispiel eine vom Einrichtungs-Assistenten
+  und eine von Hand angelegte Akku-Steuerung). Die Karte sagt das jetzt (nur Admins):
+  - **Akku-Steuerung und Laden & Halten:** Zeile „Akku-Steuerung: 2 Automationen sind gleichzeitig an (…) und schalten
+    dasselbe doppelt“ mit dem Knopf **Automationen** (öffnet die Liste in Home Assistant) und ✕ (blendet aus, bis eine
+    weitere dazukommt). Gezählt wird am Modus- bzw. Laden-&-Halten-Helfer: Eine zweite Akku-Steuerung für einen zweiten
+    Wechselrichter mit eigenem Helfer zählt nicht.
+  - **Funktionen mit Stufe** (Lade-Bremse, Zeitplan, Vollladen …): statt „bereit“ steht „Mehrere Automationen an –
+    schalten doppelt“, der Hinweis auf der Seite „Steuerung“ nennt die Automationen. Auf „Aus“ bleibt alles wie bisher.
+- **Stand der Prüfung:** Wegwerf-Home-Assistant 2026.12.0 im Browser: Akku-Steuerung vom Assistenten und von Hand, eine
+  dritte an einem zweiten Modus-Helfer (zählt nicht), Lade-Bremse doppelt – Zeile, Statuszeile, Hinweis auf der Seite,
+  Knopf zur Liste, ausschalten → weg, ✕ bleibt nach Neuladen, eine dritte → erscheint wieder; keine Fehler in der Konsole.
+  Ebenso in 2024.11.3. Einrichtungs-Assistent und „Keine Automation“ (B-063) wie vorher.
+
 ## Akku-Steuerung: Ziel-Ladestand neuer Helfer (Akku-Steuerung 0.36.1) · Paket 1.43.3
 Nach dem Update: nichts tun. Nur wer die Helfer schon angelegt hat (Karte oder Datei) und den Ziel-Ladestand nie verstellt
 hat: ihn einmal einstellen, z. B. auf 100 %.

@@ -975,7 +975,8 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   nothing"** in yellow instead of "ready", plus a hint on how to create one (Settings → Automations & scenes →
   Blueprints). The same applies if the automation is off or unavailable. A self-written or taken-over automation on the
   stage helper also counts. In the compact view the chip says "⚠ No automation". On "Off" and without admin rights
-  nothing changes.
+  nothing changes. From 1.44.0 likewise if two or more automations from the function's blueprint are on for the same
+  stage helper: **"Several automations on – switching twice"**, the hint names them (turn one off or delete it).
 - The battery tab then only shows what is happening at the bottom. Its buttons and the "Control" button at the top lead
   to the new page.
 
@@ -1309,6 +1310,11 @@ What you need to know:
 
 - **The card does not touch anything that exists:** no automation, no helper, no foreign blueprint file. If a file that
   does not come from the package lies at the target, it creates nothing.
+- **Two automations for the same function** (from package 1.44.0): if you also created one by hand from the same
+  blueprint and leave both on, two automations switch the same things. The card then shows the line **"Battery control:
+  2 automations are on at the same time (…)"** with the button **Automations** (to the list in Home Assistant) – turn one
+  of them off or delete it. Only automations on the same helper count: a second battery control for a second inverter
+  with its own mode helper does not. ✕ hides the line until another one is added.
 - **When it creates nothing** (the window names the reason): helpers are missing (button "Create helpers …"), the
   blueprint file is older than the package (button "Update blueprints …"), the battery mode is not on "Automatic",
   charge & hold is running, the helper "reserve before" is still filled or an intervention marker is on. A new
@@ -1390,6 +1396,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | "Configuration error: custom element doesn't exist" | First reload the page or reset the app's frontend cache. If that does not help, check the resource: Settings → Dashboards → ⋮ → **Resources** ([↗ open](https://my.home-assistant.io/redirect/lovelace_resources/)). It must list `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module); with HACS the address starts with `/hacsfiles/` instead of `/local/community/`. If it is missing: "Add resource" with exactly this address. If you keep your resources in YAML, add it there yourself. |
 | A blueprint is listed twice | Copied by hand once and imported via a link once (folder `jdeixi/`). Stick to one way and delete the other blueprint as soon as no automation uses it – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |
 | A blueprint or helper is still the old one after an update | The Marketplace only updates the cards. Blueprints: in the battery control card "Blueprints older than the package" → Show → Update ([how to](#updating-blueprints-in-the-card)). Helpers: the battery control card creates missing ones ([how to](#creating-helpers-in-the-card)); with the YAML file by hand – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |
+| The battery control shows "… 2 automations are on at the same time …" or a function "Several automations on – switching twice" | Two automations from the same blueprint are on (e.g. one created by the assistant and one by hand) and switch the same things twice. Turn one off or delete it: button **Automations** or Settings → Automations & scenes. |
 | The battery control shows "Setup: the automation is missing for …" | As an admin: **Show** and follow the three steps ([Setup in the card](#setup-in-the-card)). If the window says "missing – not possible right now", it names the reason (helpers missing, blueprint older than the package, battery mode not on "Automatic" …). |
 | The mode buttons change nothing at the inverter | The automation for battery control is missing or switched off. Card created it: open **Show** in the line "Setup: the automation … is still switched off" → **Switch on …**. Otherwise Settings → Automations & scenes. |
 | The battery control shows "Helpers of the package missing" | As an admin: **Show** → **Create** ([Creating helpers in the card](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file from the package again and restart. Not wanted: ✕ or `helpers: false`. If the window says "already exists but is disabled": enable the helper again under Settings → Devices & services → Entities. |
