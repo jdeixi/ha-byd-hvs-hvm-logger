@@ -1,5 +1,22 @@
 # Änderungen
 
+## Daten-Import: Temperaturen bei mehreren Türmen (Daten-Import 0.3.2) · Paket 1.43.2
+Nach dem Update: nichts tun. Wer schon Logger-Tage mit mehreren Türmen importiert hat: diesen Import auf der Karte
+„Rückgängig machen“ und neu importieren (gilt auch für 1.43.1).
+
+- **Behoben – Temperaturen bei importierten Tagen mit mehreren Türmen:** Im Tagesarchiv waren tiefste und höchste
+  Temperatur bei Tagen aus Logger-Dateien die von Turm 1. Karte Daten-Import 0.3.2 und Skript `byd_log_import.py` 1.1.2
+  nehmen jetzt die tiefste bzw. höchste aller Türme (wie die Statistik schon bisher); fehlt bei einem Turm der Wert,
+  bleibt der Punkt leer. Mit einem Turm ändert sich nichts.
+- **Bekannt, nicht geändert:** Die Akkuspannung importierter Tage mit mehreren Türmen ist weiter die von Turm 1. Welche
+  Spannung die Anlage selbst meldet, steht nicht im Log. An echten Tageslogs einer Anlage mit 2 Türmen weichen die Türme
+  nur dann mehr als 2 V voneinander ab, wenn einer vom Bus abgekoppelt ist (bis 13 V). Die Leistung ist richtig: Sie
+  steht in jeder BMS-Datei gleich und gilt für die ganze Anlage.
+- **Stand der Prüfung:** künstliche Logger-Dateien (2 Türme, Temperaturen laufen gegeneinander, zeitweise leer): Karte und
+  Skript gleich, unabhängig nachgerechnet, alles außer den Temperaturen wie 1.43.1, ein Turm Byte für Byte wie vorher; im
+  Wegwerf-Home-Assistant 2026.12.0 mit der Begleit-Integration 1.1.0 angenommen und gleich zurückgelesen, auch mit leeren
+  Temperaturen.
+
 ## Daten-Import: Dezimalkomma im Skript, Ladestand bei mehreren Türmen (Daten-Import 0.3.1) · Paket 1.43.1
 Nach dem Update: nichts tun. Wer schon Logger-Tage mit mehreren Türmen importiert hat und die Ladestand-Linie richtig
 haben will: diesen Import auf der Karte „Rückgängig machen“ und neu importieren.

@@ -468,7 +468,8 @@ Tap a module to open the detail view:
    per-tower values from companion integration 1.1.0 or package 1.41.0 (archive script and data import) – for days
    written or imported after the update. Days already in the archive stay as they are. For days from BYD-Logger files
    the solid state-of-charge line is the whole battery from package 1.43.1 (mean of the towers by module count);
-   before, it was tower 1. To recalculate old days, "Undo" the import on the data import card and import again.
+   before, it was tower 1; from 1.43.2 the lowest and highest temperature are those of all towers too (the battery
+   voltage stays tower 1's). To recalculate old days, "Undo" the import on the data import card and import again.
 4. Card, key figures, trend marker and detail view show the chosen moment. **Live** ends the playback.
 
 Without the daily archive (step 7) this reaches back as far as the HA history (usually 10 days). In the calendar, days

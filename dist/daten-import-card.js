@@ -17,7 +17,7 @@
  *   lowest: sensor.akku_tiefste_zellspannung
  *   highest: sensor.akku_hochste_zellspannung
  */
-const DI_VERSION = "0.3.1";
+const DI_VERSION = "0.3.2";
 
 // I18N-START (von tools/i18n_merge.py erzeugt – Texte nur in daten-import.i18n.json ändern)
 const DI_I18N = {
@@ -256,6 +256,9 @@ function diArchiveDay(day, per, rows, secs, step = 120) {
   // Ladestand: bei einem Turm der Wert aus dem Log, bei mehreren das Mittel nach Modulzahl (im Log steht je BMS nur der
   // Ladestand seines Turms; bis 0.3.0 stand hier der von Turm 1)
   const mods = meta.map((m) => m.modules), socOf = (r) => (multi ? diSocMean(r.tw.map((x) => x.soc), mods) : r.soc);
+  // Temperaturen: bei mehreren Türmen die tiefste/höchste aller Türme (ab 0.3.2, bis 0.3.1 Turm 1), null, wenn ein Turm keinen
+  // Wert hat. Spannung u bleibt die von Turm 1 (welche Spannung die Anlage meldet, steht nicht im Log).
+  const tOf = (r, k, f) => (!multi ? r[k] : r.tw.some((x) => x[k] === null) ? null : f(...r.tw.map((x) => x[k])));
   const iso = `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}`;
   const o = { v: multi ? 2 : 1, day: iso, step, cells: meta.reduce((a, m) => a + m.cells, 0), per: meta[0].per, t0, dt: [], soc: [], p: [], u: [], tmin: [], tmax: [], lo: [], cv: [], bal: [] };
   if (multi) o.towers = meta.map((m) => ({ t: m.t, modules: m.modules, per: m.per }));
@@ -267,7 +270,7 @@ function diArchiveDay(day, per, rows, secs, step = 120) {
     o.soc.push(s === null ? null : Math.round(s * 10) / 10);
     o.p.push(r.p === null ? null : diRnd(r.p));
     o.u.push(r.u === null ? null : diRnd(r.u * 10));
-    o.tmin.push(r.tmin); o.tmax.push(r.tmax); o.lo.push(diRnd(l)); o.cv.push(diEnc(r.cells)); o.bal.push(multi ? b.join("|") : b[0]);
+    o.tmin.push(tOf(r, "tmin", Math.min)); o.tmax.push(tOf(r, "tmax", Math.max)); o.lo.push(diRnd(l)); o.cv.push(diEnc(r.cells)); o.bal.push(multi ? b.join("|") : b[0]);
     if (multi) {
       tw.ts.push(r.tw.map((x) => (x.soc === null ? null : Math.round(x.soc * 10) / 10)));
       tw.ul.push(meta.map((m) => { const u = secs[m.t] && secs[m.t].ul && secs[m.t].ul.get(k); return u === undefined ? null : diRnd(u * 10); }));

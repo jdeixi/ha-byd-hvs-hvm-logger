@@ -48,7 +48,7 @@ try:
 except ImportError:  # Python < 3.9
     sys.exit("Python 3.9 oder neuer nötig (zoneinfo).")
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 KEYS = ("spread", "weak", "lowest")
 LABEL = {"spread": "Spreizung (mV)", "weak": "schwächste Zelle (mV)", "lowest": "tiefste Zelle (V)"}
 DEFAULT_IDS = {"spread": "sensor.akku_zellen_spreizung", "weak": "sensor.akku_schwachste_zelle_abweichung",
@@ -307,6 +307,10 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
         # Ladestand: bei einem Turm der Wert aus dem Log, bei mehreren das Mittel nach Modulzahl (im Log steht je BMS nur
         # der Ladestand seines Turms; bis 1.1.0 stand hier der von Turm 1)
         soc_of = (lambda ex: soc_mean([e.get("soc") for e in ex.get("tw", [])], mods)) if multi else (lambda ex: ex.get("soc"))
+        # Temperaturen: bei mehreren Türmen die tiefste/höchste aller Türme (ab 1.1.2, bis 1.1.1 Turm 1), leer, wenn ein Turm
+        # keinen Wert hat. Spannung u bleibt die von Turm 1 (welche Spannung die Anlage meldet, steht nicht im Log).
+        t_of = (lambda ex, k, f: None if any(e.get(k) is None for e in ex.get("tw", [])) else f(e[k] for e in ex["tw"])) if multi \
+            else (lambda ex, k, f: ex.get(k))
         o = {"v": 2 if multi else 1, "day": d.isoformat(), "step": step, "cells": sum(m["cells"] for m in meta), "per": meta[0]["per"], "t0": t0,
              "dt": [], "soc": [], "p": [], "u": [], "tmin": [], "tmax": [], "lo": [], "cv": [], "bal": []}
         if multi:
@@ -322,7 +326,7 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
                 socs.append(soc)
             o["p"].append(int(round(ex["p"])) if ex.get("p") is not None else None)
             o["u"].append(int(round(ex["u"] * 10)) if ex.get("u") is not None else None)
-            o["tmin"].append(ex.get("tmin")); o["tmax"].append(ex.get("tmax")); o["lo"].append(int(round(lo)))
+            o["tmin"].append(t_of(ex, "tmin", min)); o["tmax"].append(t_of(ex, "tmax", max)); o["lo"].append(int(round(lo)))
             o["cv"].append(enc_cells([v * 1000 for v in cells]))
             bl = [bal_hex(secs[m["t"]].get(key, []), m["cells"]) for m in meta]
             o["bal"].append("|".join(bl) if multi else bl[0])
