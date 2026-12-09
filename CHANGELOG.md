@@ -1,5 +1,22 @@
 # Änderungen
 
+## Modul-Fenster: Zeitschieber bleibt auch beim ersten Tag sichtbar (Akku-Zellen 0.33.3) · Paket 1.44.4
+Nur die Karte Akku-Zellen ändert sich; Blueprints und Helfer bleiben wie in 1.44.3. Kein Neustart nötig.
+
+- **Behoben – Modul-Fenster der Akku-Zellen (auch Reiter „Akku“ der neuen Ansicht): Zeitschieber nach dem ersten
+  Tag nicht mehr zu sehen.** Tippte man aus „Letzte 24 h“ heraus auf einen Tag, kamen über dem Verlauf die Zeile
+  „lade …“ und danach die Knöpfe ‹ ▶ › dazu und schoben den Zeitschieber nach unten (am Handy 38 px). Stand er unten am
+  Rand, war er danach weg – in Safari und der Home-Assistant-App am iPhone. Jetzt rückt das Fenster in diesem Fall so
+  weit mit, dass der Schieber sichtbar bleibt (höchstens so weit, dass die Tag-Leiste oben im Bild bleibt). Öffnet man
+  den Kalender, bleibt die Tag-Leiste stehen wie bisher. Richtigstellung zu 1.44.3: Dort hieß es, der Schieber bleibe
+  auch beim Tag wählen auf dem Pixel – das galt für das Ziehen und den Wechsel zwischen Tagen, nicht für den ersten
+  Tag aus „Letzte 24 h“.
+- **Stand der Prüfung:** Testseite mit simulierten Daten in Chrome (375 px, Verankerung aus wie Safari), Karte und
+  Reiter „Akku“ der neuen Ansicht: erster Tag vom unteren Rand aus – Schieber bleibt sichtbar (alt 0.33.2: 38 px nach
+  unten, weg); ziehen, „Letzte 24 h“, weiterer Tag mit Platz darunter (kein Scrollen), Kalender auf/zu, Zelle antippen,
+  Verlauf trifft ein – alles bleibt stehen. Safari im iPhone-Simulator mit echtem Fingertipp auf „Gestern“: alt 38 px
+  weg, neu 0 px, auch während der Tag lädt. In der Home-Assistant-App selbst nicht nachgestellt.
+
 ## Ausgleichs-Halten und Winter-Schonung laufen auch mit frisch angelegtem Merker, Modul-Fenster springt nicht mehr (Akku-Zellen 0.33.2) · Paket 1.44.3
 Nach dem Update: in der Karte Akku-Steuerung **Blueprints aktualisieren** (nur wer Ausgleichs-Halten oder
 Winter-Schonung nutzt). Kein Neustart nötig.
