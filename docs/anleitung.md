@@ -83,7 +83,7 @@ Pflicht sind nur die Schritte 1–4. Alles danach ist ein Baustein, den man dazu
 - [ ] **Marketplace** (Einstellungen → Marketplace, seit Home Assistant 2026.11 eingebaut) – bei älteren Versionen **HACS**
 - [ ] BYD Battery-Box Premium **HVS oder HVM**, die BMU ist im Heimnetz erreichbar (die Adresse, die auch
       BYD Be Connect benutzt; Port 8080)
-- [ ] optional: Fronius **GEN24 Plus** mit der Community-Integration **fronius_modbus** (für die Akku-Steuerung; getestet mit 1.4.2, keine Beta nötig)
+- [ ] optional: Fronius **GEN24 Plus** mit der Community-Integration **fronius_modbus** (für die Akku-Steuerung; getestet mit 1.4.2, keine Beta nötig; im Marketplace unter „Fronius Modbus“)
 - [ ] optional: das **Energie-Dashboard** von HA ist eingerichtet (für die PV-Karten)
 
 ## 2. Integration byd_hvs einrichten

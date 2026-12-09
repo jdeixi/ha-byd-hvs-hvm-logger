@@ -656,7 +656,10 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
 
 - Fronius **GEN24 Plus** mit BYD Battery-Box HVS/HVM.
 - Community-Integration **fronius_modbus** („Fronius Modbus“, [github.com/callifo/fronius_modbus](https://github.com/callifo/fronius_modbus)),
-  getestet mit **1.4.2** – eine Vorabversion (Beta) ist nicht nötig. Nicht die eingebaute Integration „Fronius“ (Solar API): Die liefert nur Messwerte und kann nicht steuern. Unter
+  getestet mit **1.4.2** – eine Vorabversion (Beta) ist nicht nötig. Sie steht im Katalog: Einstellungen → **Marketplace** →
+  „Fronius Modbus“ suchen → **Installieren** (HACS: suchen → Herunterladen, danach Home Assistant neu starten), dann
+  Einstellungen → Geräte & Dienste → Integration hinzufügen → „Fronius Modbus“. Versionen mit „b“ im Namen (z. B. 1.5.0b1)
+  sind Vorabversionen. Nicht die eingebaute Integration „Fronius“ (Solar API): Die liefert nur Messwerte und kann nicht steuern. Unter
   Einstellungen → Geräte & Dienste muss „Fronius Modbus“ stehen; „Fronius“ darf zusätzlich da sein. Am Wechselrichter
   **Modbus TCP** eingeschaltet und die Steuerung über Modbus erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
   Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
