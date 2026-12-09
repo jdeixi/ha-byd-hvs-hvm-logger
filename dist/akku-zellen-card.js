@@ -78,7 +78,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.33.3";
+const AZ_VERSION = "0.33.4";
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
 // ab B-072: Die Begleit-Integration heißt in 2.0 fronius_battery_manager – gleiche Pfade unter /api/<Domain>/, gleiche
@@ -1291,7 +1291,8 @@ Object.assign(AkkuZellenCard.prototype, {
     const y0 = a && b.scrollTop > 0 ? a.getBoundingClientRect().top : null;
     // Tag-Leiste berührt: ein sichtbarer Zeitschieber soll sichtbar bleiben, auch wenn darüber etwas dazukommt (‹ ▶ ›)
     const sl = this._dAnc === ".ddays" ? d.querySelector(".dslider") : null, s0 = sl && sl.getBoundingClientRect();
-    const sVis = !!(s0 && s0.height && s0.top >= br.top && s0.bottom <= br.bottom);
+    // 2 px Spiel: nach dem ersten Mitrücken steht er oft Bruchteile eines Pixels unter dem Rand (scrollTop in halben px)
+    const sVis = !!(s0 && s0.height && s0.top >= br.top - 2 && s0.bottom <= br.bottom + 2);
     din.style.minHeight = `${din.offsetHeight}px`;
     try { return fn(); } finally {
       this._dKeepOn = false;
@@ -1299,7 +1300,7 @@ Object.assign(AkkuZellenCard.prototype, {
       // … höchstens so weit, dass die Tag-Leiste oben im Bild bleibt; nicht beim offenen Kalender (der darf ihn verdecken)
       if (sVis && !this._dCal && sl.isConnected) {
         const over = sl.getBoundingClientRect().bottom - br.bottom, dd = d.querySelector(".ddays");
-        const k = over > 0 && dd ? Math.min(over, dd.getBoundingClientRect().top - br.top) : 0;
+        const k = over > 0.5 && dd ? Math.min(Math.ceil(over), Math.floor(dd.getBoundingClientRect().top - br.top)) : 0;
         if (k >= 1) b.scrollTop += k;
       }
       const tok = (this._dKeepTok = (this._dKeepTok || 0) + 1);

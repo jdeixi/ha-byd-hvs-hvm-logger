@@ -1,5 +1,18 @@
 # Änderungen
 
+## Modul-Fenster: Zeitschieber bleibt beim ersten Tag wirklich sichtbar (Akku-Zellen 0.33.4) · Paket 1.44.5
+Nur die Karte Akku-Zellen ändert sich; Blueprints und Helfer bleiben wie in 1.44.3. Kein Neustart nötig.
+
+- **Behoben – Nachbesserung zu 1.44.4:** Das Fenster rückte beim ersten Tag aus „Letzte 24 h“ nur beim ersten
+  Neuzeichnen („lade …“) mit. Danach stand der Zeitschieber Bruchteile eines Pixels unter dem Rand (der Browser
+  scrollt in halben Pixeln) und galt deshalb nicht mehr als sichtbar – beim zweiten Neuzeichnen (‹ ▶ ›) rückte das
+  Fenster nicht mehr nach, der Schieber stand 13 px unter dem Rand. Jetzt gilt er mit 2 px Spiel noch als sichtbar,
+  und es wird auf ganze Pixel aufgerundet.
+- **Stand der Prüfung:** Im echten Home Assistant (Reiter „Akku“ der neuen Ansicht, 375 px, nur lesend, neue
+  Fassung nur im Browser eingesetzt): 1.44.4 Schieber 13 px unter dem Rand, neu 0 px; ziehen, weiterer Tag,
+  „Letzte 24 h“, Kalender auf/zu unverändert. Testseite (Chrome, 375 px) und Safari im iPhone-Simulator mit echtem
+  Fingertipp: Schieber bleibt sichtbar. In der Home-Assistant-App selbst nicht nachgestellt.
+
 ## Modul-Fenster: Zeitschieber bleibt auch beim ersten Tag sichtbar (Akku-Zellen 0.33.3) · Paket 1.44.4
 Nur die Karte Akku-Zellen ändert sich; Blueprints und Helfer bleiben wie in 1.44.3. Kein Neustart nötig.
 
