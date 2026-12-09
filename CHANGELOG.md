@@ -1,5 +1,20 @@
 # Änderungen
 
+## Karten erkennen die Begleit-Integration auch unter ihrem künftigen Namen (Akku-Zellen 0.33.1, Akku-Bilanz 0.3.3, Akku-Steuerung 0.37.1, Daten-Import 0.3.3) · Paket 1.44.1
+Nach dem Update: nichts tun.
+
+- **Vorbereitung auf die Begleit-Integration 2.0:** Sie heißt dann `fronius_battery_manager` (bisher `byd_hvs_logger`),
+  Pfade und Entitäten bleiben sonst gleich. Akku-Zellen (Tagesarchiv, BMS-Log, Abfrageintervall), Akku-Bilanz
+  (Tagesarchiv, nutzbare Kapazität), Akku-Steuerung (letzte Kalibrierung) und Daten-Import (Tagesarchiv) nehmen die, die
+  geladen ist. Sind beide geladen – nach dem Umstieg bis zum nächsten Neustart von Home Assistant –, gilt die mit
+  Entitäten. Mit der jetzigen Begleit-Integration ändert sich nichts.
+- **Akku-Bilanz – nutzbare Kapazität:** Der Sensor wird jetzt über die Integration gesucht, nicht mehr nur über die
+  deutsche Entitäts-ID. Wer die Begleit-Integration auf Englisch eingerichtet oder den Sensor umbenannt hat, bekommt
+  den gemessenen Wert jetzt auch (als Rückfall für kWh je 100 % des Ladestands).
+- **Stand der Prüfung:** Wegwerf-Home-Assistant 2026.12.0 im Browser mit der jetzigen Begleit-Integration, mit der
+  künftigen (Vorabstand) und beim Umstieg ohne Neustart: Tagesarchiv schreiben und lesen, BMS-Log, Abfrageintervall,
+  nutzbare Kapazität, letzte Kalibrierung, keine Anfrage an die jeweils andere; mit der jetzigen auch in 2024.11.3.
+
 ## Akku-Steuerung: Hinweis bei doppelten Automationen (Akku-Steuerung 0.37.0) · Paket 1.44.0
 Nach dem Update: nichts tun. Zeigt die Karte den neuen Hinweis, eine der genannten Automationen ausschalten oder löschen.
 
