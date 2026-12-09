@@ -48,7 +48,7 @@ try:
 except ImportError:  # Python < 3.9
     sys.exit("Python 3.9 oder neuer nötig (zoneinfo).")
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 KEYS = ("spread", "weak", "lowest")
 LABEL = {"spread": "Spreizung (mV)", "weak": "schwächste Zelle (mV)", "lowest": "tiefste Zelle (V)"}
 DEFAULT_IDS = {"spread": "sensor.akku_zellen_spreizung", "weak": "sensor.akku_schwachste_zelle_abweichung",
@@ -132,7 +132,8 @@ def read_bms_log(path, tz):
 
 
 def read_sec_log(path, tz):
-    """Ausgleich aus _SEC.log: [(utc_datetime, [16-Bit-Worte BAL0…])]; leer, wenn die Datei fehlt."""
+    """Ausgleich und Link-Spannung aus _SEC.log: [(utc_datetime, [16-Bit-Worte BAL0…], Ulink in V oder None)]; leer, wenn
+    die Datei fehlt."""
     out, clock = [], LocalClock(tz)
     if not os.path.exists(path):
         return out
@@ -146,12 +147,17 @@ def read_sec_log(path, tz):
                 words = [int(x) for x in f[4:] if x.strip() != ""]
             except ValueError:
                 continue
-            out.append((clock.utc(naive), words))
+            try:
+                ulink = float(f[1].replace(",", "."))
+            except (ValueError, IndexError):
+                ulink = None
+            out.append((clock.utc(naive), words, ulink))
     return out
 
 
 def merge_towers(per_bms, tol=15):
-    """Zeilen mehrerer BMS zeitlich zusammenführen: zu jeder Zeile von BMS a die nächste der anderen (±tol s)."""
+    """Zeilen mehrerer BMS zeitlich zusammenführen: zu jeder Zeile von BMS a die nächste der anderen (±tol s).
+    Bei mehreren Türmen trägt ex zusätzlich "tw": die Werte (ex) jedes Turms der Reihe nach."""
     keys = sorted(per_bms)
     if len(keys) == 1:
         return per_bms[keys[0]]
@@ -159,7 +165,7 @@ def merge_towers(per_bms, tol=15):
     ptr = [0] * len(others)
     out = []
     for t, cells, ex in base:
-        allc, ok = list(cells), True
+        allc, ok, tw = list(cells), True, [ex]
         for j, rows in enumerate(others):
             p = ptr[j]
             while p + 1 < len(rows) and abs((rows[p + 1][0] - t).total_seconds()) <= abs((rows[p][0] - t).total_seconds()):
@@ -169,8 +175,9 @@ def merge_towers(per_bms, tol=15):
                 ok = False
                 break
             allc.extend(rows[p][1])
+            tw.append(rows[p][2])
         if ok:
-            out.append((t, allc, ex))
+            out.append((t, allc, {**ex, "tw": tw}))
     return out
 
 
@@ -269,8 +276,9 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
             r0 = per_bms[n][0]
             mods = r0[2].get("mods") or 1
             meta.append({"t": n, "modules": mods, "per": len(r0[1]) // mods, "cells": len(r0[1])})
-        secs = {n: {int(t.timestamp() // step): w for t, w in read_sec_log(pth.replace("_BYD_BMS%d.log" % n, "_BYD_BMS%d_SEC.log" % n), tz)}
-                for n, pth in files.items()}
+        sec = {n: read_sec_log(pth.replace("_BYD_BMS%d.log" % n, "_BYD_BMS%d_SEC.log" % n), tz) for n, pth in files.items()}
+        secs = {n: {int(t.timestamp() // step): w for t, w, _ in x} for n, x in sec.items()}
+        uls = {n: {int(t.timestamp() // step): u for t, _, u in x if u is not None} for n, x in sec.items()}
         sp_max = sw_min = 0
         lo_all = 1e9
         W = {}
@@ -289,6 +297,7 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
              "dt": [], "soc": [], "p": [], "u": [], "tmin": [], "tmax": [], "lo": [], "cv": [], "bal": []}
         if multi:
             o["towers"] = [{"t": m["t"], "modules": m["modules"], "per": m["per"]} for m in meta]
+        tw = {"ts": [], "ul": []}  # ab 1.1.0, nur bei mehreren Türmen: Ladestand (%) und Link-Spannung (×10 V) je Turm
         socs = []
         for key in keys:
             (t, cells, ex), lo = W[key]
@@ -303,6 +312,12 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
             o["cv"].append(enc_cells([v * 1000 for v in cells]))
             bl = [bal_hex(secs[m["t"]].get(key, []), m["cells"]) for m in meta]
             o["bal"].append("|".join(bl) if multi else bl[0])
+            if multi:
+                tw["ts"].append([round(e["soc"], 1) if e.get("soc") is not None else None for e in ex.get("tw", [])])
+                tw["ul"].append([int(round(uls[m["t"]][key] * 10)) if key in uls[m["t"]] else None for m in meta])
+        for k, lst in tw.items():
+            if any(v is not None for r in lst for v in r):
+                o[k] = [r if len(r) == len(meta) else [None] * len(meta) for r in lst]
         socs_all = [ex.get("soc") for _, _, ex in rows if ex.get("soc") is not None]
         with open(os.path.join(out_dir, d.strftime("%Y%m%d") + ".json"), "w", encoding="utf-8") as fh:
             json.dump(o, fh, separators=(",", ":"))

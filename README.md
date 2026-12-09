@@ -267,7 +267,8 @@ trend:
   like `min_cell_no` and the balancing of the integration.
 - With several towers the **tower header** also shows the voltage at the link (from 1.40.0) and "disconnected" in
   yellow when a tower has decoupled from the bus; during playback the day chart shows the state of charge per tower
-  (from the HA history).
+  (from the HA history, from 1.41.0 also from the daily archive for days written or imported from then on; integration
+  1.1.0 or later).
 - Turquoise = cell is being balanced right now (bit mask of the BMS; character 0 of the hex value = cells 1–4).
 - Below each module header: **module voltage** (sum of the cells) and **SOC from the BMS**. BYD delivers no SOC per
   module, only for the whole battery or per tower. In addition there is an **estimated module SOC "≈"**: BMS SOC +

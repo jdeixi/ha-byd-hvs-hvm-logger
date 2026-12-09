@@ -461,7 +461,9 @@ Ein Modul antippen öffnet die Detailansicht:
    Ziehen in der Grafik springt dorthin. **Rot hinterlegt** sind Nachladungen bis zur Reserve – der Wechselrichter
    hat den fast leeren Akku aus dem Netz nachgeladen (Zwangsnachladung). Bei mehreren Türmen kommt je Turm eine
    **gestrichelte Linie** dazu (Ladestand des Turms, ab 1.40.0); dann zeigen auch Turm-Kopf und Module den Ladestand und
-   die Link-Spannung des Turms zum gewählten Zeitpunkt. Das gibt es nur für Tage im HA-Verlauf, nicht aus dem Tagesarchiv.
+   die Link-Spannung des Turms zum gewählten Zeitpunkt. Für Tage im HA-Verlauf (etwa 10 Tage) geht das immer; ältere
+   Tage aus dem Tagesarchiv haben die Werte je Turm ab Begleit-Integration 1.1.0 bzw. Paket 1.41.0 (Archiv-Skript und
+   Daten-Import) – für Tage, die danach geschrieben oder importiert werden. Schon archivierte Tage bleiben, wie sie sind.
 4. Karte, Kennzahlen, Trend-Markierung und Detailansicht zeigen den gewählten Zeitpunkt. **Live** beendet die
    Wiedergabe.
 

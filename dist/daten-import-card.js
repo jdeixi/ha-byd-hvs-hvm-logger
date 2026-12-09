@@ -17,7 +17,7 @@
  *   lowest: sensor.akku_tiefste_zellspannung
  *   highest: sensor.akku_hochste_zellspannung
  */
-const DI_VERSION = "0.2.0";
+const DI_VERSION = "0.3.0";
 
 // I18N-START (von tools/i18n_merge.py erzeugt – Texte nur in daten-import.i18n.json ändern)
 const DI_I18N = {
@@ -135,16 +135,19 @@ function diParseBms(text, clock) {
   return { mods, rows };
 }
 
-// Ausgleich aus …_SEC.log: Map(2-Minuten-Schritt → 16-Bit-Worte BAL0…)
+// Ausgleich aus …_SEC.log: Map(2-Minuten-Schritt → 16-Bit-Worte BAL0…); dazu out.ul: Map(Schritt → Link-Spannung in V)
 function diParseSec(text, clock, step) {
   clock.restart();
   const out = new Map();
+  out.ul = new Map();
   for (const ln of text.split("\n")) {
     const c0 = ln.charCodeAt(0);
     if (c0 < 48 || c0 > 57) continue;
     const f = ln.trimEnd().split("\t"), naive = diStamp(f[0]);
     if (!Number.isFinite(naive)) continue;
-    out.set(Math.floor(clock.utc(naive) / 1000 / step), f.slice(4).filter((v) => v !== "").map(Number));
+    const k = Math.floor(clock.utc(naive) / 1000 / step), ul = f[1] === undefined || f[1] === "" ? NaN : +f[1].replace(",", ".");
+    out.set(k, f.slice(4).filter((v) => v !== "").map(Number));
+    if (Number.isFinite(ul)) out.ul.set(k, ul);
   }
   return out;
 }
@@ -249,6 +252,7 @@ function diArchiveDay(day, per, rows, secs, step = 120) {
   const iso = `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}`;
   const o = { v: multi ? 2 : 1, day: iso, step, cells: meta.reduce((a, m) => a + m.cells, 0), per: meta[0].per, t0, dt: [], soc: [], p: [], u: [], tmin: [], tmax: [], lo: [], cv: [], bal: [] };
   if (multi) o.towers = meta.map((m) => ({ t: m.t, modules: m.modules, per: m.per }));
+  const tw = { ts: [], ul: [] }; // ab 0.3.0, nur bei mehreren Türmen: Ladestand (%) und Link-Spannung (×10 V) je Turm
   for (const k of keys) {
     const { r, lo: l } = W.get(k), b = meta.map((m) => diBal(secs[m.t] && secs[m.t].get(k), m.cells));
     o.dt.push(Math.floor(r.t / 1000) - t0);
@@ -256,7 +260,12 @@ function diArchiveDay(day, per, rows, secs, step = 120) {
     o.p.push(r.p === null ? null : diRnd(r.p));
     o.u.push(r.u === null ? null : diRnd(r.u * 10));
     o.tmin.push(r.tmin); o.tmax.push(r.tmax); o.lo.push(diRnd(l)); o.cv.push(diEnc(r.cells)); o.bal.push(multi ? b.join("|") : b[0]);
+    if (multi) {
+      tw.ts.push(r.tw.map((x) => (x.soc === null ? null : Math.round(x.soc * 10) / 10)));
+      tw.ul.push(meta.map((m) => { const u = secs[m.t] && secs[m.t].ul && secs[m.t].ul.get(k); return u === undefined ? null : diRnd(u * 10); }));
+    }
   }
+  for (const key of ["ts", "ul"]) if (tw[key].some((r) => r.some((v) => v !== null))) o[key] = tw[key].map((r) => (r.length === meta.length ? r : meta.map(() => null)));
   const soc = rows.map((r) => r.soc).filter((v) => v !== null);
   return { file: o, entry: { day: iso, n: keys.length, socMin: soc.length ? soc.reduce((a, b) => Math.min(a, b)) : null, socMax: soc.length ? soc.reduce((a, b) => Math.max(a, b)) : null, spMax: diRnd(sp), lo: diRnd(lo), swMin: diRnd(sw), src: "logger" } };
 }
@@ -764,8 +773,13 @@ const DI_ARCH = "/api/byd_hvs_logger/archiv_import";
 async function diArchiveDays(ha) { // Tage, die es schon gibt; null = Integration fehlt oder ist zu alt
   if (!ha.fetchWithAuth) return null;
   const r = await ha.fetchWithAuth(DI_ARCH).catch(() => null);
-  return r && r.ok ? new Set((await r.json()).days) : null;
+  if (!r || !r.ok) return null;
+  const j = await r.json(), s = new Set(j.days);
+  s.tw = j.tw === true; // Integration nimmt Ladestand und Link-Spannung je Turm an (ab 1.1.0); ältere lehnen den Tag sonst ab
+  return s;
 }
+// Tag → Text für die Integration; ohne „tw“ ohne die Listen je Turm
+const diDayBlob = (a, tw) => new Blob([JSON.stringify(tw || !("ts" in a.file || "ul" in a.file) ? a : { ...a, file: Object.fromEntries(Object.entries(a.file).filter(([k]) => k !== "ts" && k !== "ul")) })]);
 async function diArchivePost(ha, body) {
   const r = await ha.fetchWithAuth(DI_ARCH, { method: "POST", headers: { "Content-Type": "application/json" }, body }), t = await r.text();
   let j = {};
@@ -878,7 +892,7 @@ class DatenImportCard extends (globalThis.HTMLElement || Object) {
       const ha = this._hass;
       if (tab === "byd") {
         const known = await diArchiveDays(ha), days = [];
-        const r = await diReadLogs(files, this._tz(), { progress, stop, onDay: known && ((a) => { if (!known.has(a.entry.day)) days.push({ day: a.entry.day, blob: new Blob([JSON.stringify(a)]) }); }) });
+        const r = await diReadLogs(files, this._tz(), { progress, stop, onDay: known && ((a) => { if (!known.has(a.entry.day)) days.push({ day: a.entry.day, blob: diDayBlob(a, known.tw) }); }) });
         this._bar(this._t("read.ha"));
         this._src = { ...r, arch: known && days, archOn: !!days.length };
         const targets = await diBydTargets(ha, Object.keys(r.hours), this._ent), meta = await diMeta(ha, targets.map((t) => t.sid));
@@ -1153,5 +1167,5 @@ if (typeof window !== "undefined" && !customElements.get("daten-import-card")) {
 }
 
 // Für Tests in Node; im Browser bleibt nichts global
-if (typeof window === "undefined") globalThis.DatenImport = { diArchiveDays, diArchiveWrite, diArchivePost, DiError, DiClock, diLogDays, diParseBms, diReadLogs, diArchiveDay, diXlsxRows, diDateReader, diRole, diReadSolarweb, diChannels,
+if (typeof window === "undefined") globalThis.DatenImport = { diArchiveDays, diDayBlob, diParseSec, diArchiveWrite, diArchivePost, DiError, DiClock, diLogDays, diParseBms, diReadLogs, diArchiveDay, diXlsxRows, diDateReader, diRole, diReadSolarweb, diChannels,
   diConv, diMeta, diStats, diFirst, diBydTargets, diPlanMean, diEnergyTargets, diLoadSums, diCompare, diAssign, diPlanSum, diItem, diBackup, diWrite, diUndoItem, diRuns, diSaveRuns };

@@ -78,7 +78,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.31.0";
+const AZ_VERSION = "0.32.0";
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
 const AZ_BMS = { sensor: "sensor.akku_letzte_kalibrierung_bms" };
@@ -1465,7 +1465,16 @@ Object.assign(AkkuZellenCard.prototype, {
         bal[m.t] = flip ? azBalFlip(bl[j] || "") : bl[j] || "";
         off += m.modules * per;
       });
-      out.push({ t: (o.t0 + o.dt[i]) * 1000, cv, ct: {}, bal, soc: o.soc[i], p: o.p[i], u: o.u[i] != null ? o.u[i] / 10 : null, tmin: o.tmin[i], tmax: o.tmax[i] });
+      const smp = { t: (o.t0 + o.dt[i]) * 1000, cv, ct: {}, bal, soc: o.soc[i], p: o.p[i], u: o.u[i] != null ? o.u[i] / 10 : null, tmin: o.tmin[i], tmax: o.tmax[i] };
+      // ab Archiv 1.8.0 / Integration 1.1.0, nur bei mehreren Türmen: Ladestand (ts) und Link-Spannung (ul ×10) je Turm
+      if (meta.length > 1) for (const [k, f] of [["ts", 1], ["ul", 10]]) {
+        const r = Array.isArray(o[k]) && o[k][i];
+        if (!Array.isArray(r)) continue;
+        const v = {};
+        meta.forEach((m, j) => { if (r[j] != null && isFinite(r[j])) v[m.t] = r[j] / f; });
+        if (Object.keys(v).length) smp[k] = v;
+      }
+      out.push(smp);
     }
     return out;
   },

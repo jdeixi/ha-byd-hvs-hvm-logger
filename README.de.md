@@ -267,7 +267,8 @@ trend:
 - Zellnamen: `M1.15` = Modul 1, Zelle 15; bei mehreren Türmen `T2.M1.15`. Zellnummern zählen je Turm –
   genau wie `min_cell_no` und der Ausgleich der Integration.
 - Bei mehreren Türmen steht im **Turm-Kopf** auch die Spannung am Link (ab 1.40.0) und gelb „getrennt“, wenn sich ein
-  Turm vom Bus abgekoppelt hat; beim Abspielen zeigt die Tagesgrafik den Ladestand je Turm (aus dem HA-Verlauf).
+  Turm vom Bus abgekoppelt hat; beim Abspielen zeigt die Tagesgrafik den Ladestand je Turm (aus dem HA-Verlauf, ab 1.41.0
+  auch aus dem Tagesarchiv für Tage, die ab dann geschrieben oder importiert werden; Integration ab 1.1.0).
 - Türkis = Zelle wird gerade ausgeglichen (Bitmaske des BMS; Zeichen 0 des Hex-Werts = Zellen 1–4).
 - Unter jedem Modulkopf: **Modulspannung** (Summe der Zellen) und **SOC vom BMS**. BYD liefert keinen SOC je
   Modul, nur für den ganzen Akku bzw. je Turm. Dazu kommt ein **geschätzter Modul-SOC „≈“**: BMS-SOC +

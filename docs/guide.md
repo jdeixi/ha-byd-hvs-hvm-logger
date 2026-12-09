@@ -455,7 +455,9 @@ Tap a module to open the detail view:
    there. A **red background** marks a recharge up to the reserve – the inverter recharged the almost empty battery
    from the grid (forced recharge). With several towers, a **dashed line** per tower is added (the tower's state of
    charge, from 1.40.0); the tower header and modules then also show the tower's state of charge and link voltage at the
-   chosen moment. This is only available for days in the HA history, not from the daily archive.
+   chosen moment. Days in the HA history (about 10 days) always have this; older days from the daily archive have the
+   per-tower values from companion integration 1.1.0 or package 1.41.0 (archive script and data import) – for days
+   written or imported after the update. Days already in the archive stay as they are.
 4. Card, key figures, trend marker and detail view show the chosen moment. **Live** ends the playback.
 
 Without the daily archive (step 7) this reaches back as far as the HA history (usually 10 days). In the calendar, days

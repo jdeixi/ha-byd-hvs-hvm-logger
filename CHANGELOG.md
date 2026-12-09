@@ -1,5 +1,34 @@
 # Änderungen
 
+## Ladestand und Link-Spannung je Turm auch im Tagesarchiv (Akku-Zellen 0.32.0, Daten-Import 0.3.0) · Paket 1.41.0
+Kein Neustart, keine Blueprints aktualisieren nötig. Für den nächtlichen Lauf: Begleit-Integration 1.1.0.
+
+- **Neu – Tag abspielen je Turm auch für ältere Tage:** Bei mehreren Türmen schreibt das Tagesarchiv jetzt auch den
+  Ladestand und die Link-Spannung je Turm (Begleit-Integration 1.1.0 bzw. Archiv-Skript `archiv/akku_archiv.py` 1.8.0,
+  aus `tower_<t>_soc_diagnosis` und `tower_<t>_output_voltage`). Die Karte Akku-Zellen 0.32.0 zeigt damit beim Abspielen
+  auch Tage, die nicht mehr im HA-Verlauf sind, mit Ladestand-Linie je Turm, Link-Spannung und „getrennt“. Das gilt für
+  Tage, die ab dem Update geschrieben werden; schon archivierte Tage bleiben, wie sie sind.
+- **Neu – Daten-Import je Turm:** Die Karte Daten-Import 0.3.0 und das Skript `importer/byd_log_import.py` 1.1.0 nehmen
+  aus den Tageslogs des BYD-Loggers den Ladestand je Turm (Spalte SOC in `…_BMSn.log`) und die Link-Spannung (Spalte
+  Ulink in `…_BMSn_SEC.log`) mit ins Archiv. Die Karte schickt diese Werte nur an die Begleit-Integration ab 1.1.0;
+  eine ältere bekommt die Tage wie bisher (sonst würde sie den ganzen Import ablehnen).
+- **Ein Turm unverändert:** Archiv, Import und Karte schreiben bzw. zeigen bei einem Turm genau dasselbe wie bisher
+  (Archivdateien Byte für Byte gleich).
+- **Doku:** Anleitung/Guide (Tag abspielen), README.
+- **Stand der Prüfung:** Archiv aus nachgebauten HA-Datenbanken mit 2 und 3 Türmen (unkenntliche Testdaten): jeder Wert
+  je Turm wie der Sensor zum Zeitpunkt der Zeile, Skript und Integration Byte für Byte gleich, ohne die Sensoren je Turm
+  keine neuen Listen, Logger-Zeilen vor dem ersten HA-Wert behalten ihre Werte; Archiv passt zu den Tageslogs desselben
+  Tages. Import mit künstlichen Logger-Dateien: Karte (Komma und Punkt) und Skript (Punkt – Dezimalkomma liest das
+  Skript weiterhin nicht) liefern dieselben Werte, mit einem Turm dieselben Dateien wie vorher. An echten Tageslogs einer Anlage mit 2 Türmen nachgerechnet (nur lokal): Turm 2 nur
+  in der Zeit „getrennt“, in der er voll war. Im Wegwerf-Home-Assistant 2026.12.0 mit der Begleit-Integration 1.1.0:
+  Tage mit 2 Türmen angenommen, unverändert zurückgelesen, falsche Länge abgelehnt. Akku-Zellen auf der Testseite mit
+  einem künstlichen Archiv (3 Türme): Linien je Turm, „getrennt“, Übergang Archiv → HA-Verlauf ohne Lücke; mit einem
+  Turm wie bisher. Nicht geprüft: an einer echten Anlage mit mehreren Türmen über Nacht; der nächtliche Lauf mit mehreren
+  Türmen in einem echten Home Assistant (nur ohne HA mit nachgebauter Datenbank) und mit MariaDB/PostgreSQL; die neue
+  Daten-Import-Karte gegen Integration 1.0.1 nur als Einzeltest; die Companion-App.
+- **Bekannt, nicht geändert:** Bei importierten Logger-Tagen mit mehreren Türmen ist die grüne Ladestand-Linie der
+  Ladestand von Turm 1 (im Log steht kein Wert für den ganzen Akku) – sie liegt darum genau auf der Linie „Turm 1“.
+
 ## Link-Spannung und Ladestand je Turm, „Keine Automation“ (Akku-Zellen 0.31.0, Akku-Steuerung 0.34.0) · Paket 1.40.0
 Kein Neustart, keine Blueprints aktualisieren nötig.
 
