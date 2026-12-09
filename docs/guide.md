@@ -374,7 +374,7 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    yet), plus `compact: true`: the sliders then appear after "Laden aus Netz". If the helpers are missing (step 1), the
    card says so from 0.25.0 on in a yellow box at the top, names them and links to the Fronius guide (Installation);
    from 0.28.0 it offers admins right below to create them. From 1.43.0 you can also set the view, rated capacity and
-   the visible parts in the form under "Edit card". Otherwise *Manual* and paste:
+   the visible parts in the form under "Edit card" (picture below the list). Otherwise *Manual* and paste:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -391,6 +391,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
 6. **Test charge & hold before you rely on it** – the three tests are in the Fronius guide (hold without charging,
    charge and hold, power outage). It requires **backup power** configured on the inverter and fronius_modbus **with
    web access** (only then does the backup reserve number exist).
+
+<img src="bilder/en/40-card-form.png" width="360" alt="&quot;Edit card&quot; of the battery control: view, language, rated capacity, only admins, parts">
 
 ## 10. PV cards and language
 

@@ -378,7 +378,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    `compact: true`: Die Regler erscheinen dann nach „Laden aus Netz“. Fehlen die Helfer (Schritt 1), sagt die Karte das
    ab 0.25.0 oben in einem gelben Kasten, nennt sie und verlinkt die Fronius-Anleitung (Einbau); ab 0.28.0 bietet sie
    Admins gleich darunter an, sie anzulegen. Ab 1.43.0 stellt man Ansicht, Nennkapazität und die sichtbaren Teile auch
-   im Formular unter „Karte bearbeiten“ ein. Sonst „Manuell“ und einfügen:
+   im Formular unter „Karte bearbeiten“ ein (Bild unter der Liste). Sonst „Manuell“ und einfügen:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -395,6 +395,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 6. **Laden & Halten vor dem Ernstfall testen** – die drei Tests stehen in der Fronius-Anleitung (Halten ohne Laden,
    Laden und Halten, Stromausfall). Voraussetzung ist eingerichteter **Notstrom** am Wechselrichter und
    fronius_modbus **mit Web-Zugang** (nur dann gibt es die Notstromreserve).
+
+<img src="bilder/de/40-kartenformular.png" width="360" alt="„Karte bearbeiten“ der Akku-Steuerung: Ansicht, Sprache, Nennkapazität, Nur Admins, Teile">
 
 ## 10. PV-Karten und Sprache
 
