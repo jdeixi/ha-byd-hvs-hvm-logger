@@ -266,6 +266,8 @@ trend:
   rot ≥ 120 mV tiefer, blau ≥ 60 mV höher). Gestrichelte Linie = Median.
 - Zellnamen: `M1.15` = Modul 1, Zelle 15; bei mehreren Türmen `T2.M1.15`. Zellnummern zählen je Turm –
   genau wie `min_cell_no` und der Ausgleich der Integration.
+- Bei mehreren Türmen steht im **Turm-Kopf** auch die Spannung am Link (ab 1.40.0) und gelb „getrennt“, wenn sich ein
+  Turm vom Bus abgekoppelt hat; beim Abspielen zeigt die Tagesgrafik den Ladestand je Turm (aus dem HA-Verlauf).
 - Türkis = Zelle wird gerade ausgeglichen (Bitmaske des BMS; Zeichen 0 des Hex-Werts = Zellen 1–4).
 - Unter jedem Modulkopf: **Modulspannung** (Summe der Zellen) und **SOC vom BMS**. BYD liefert keinen SOC je
   Modul, nur für den ganzen Akku bzw. je Turm. Dazu kommt ein **geschätzter Modul-SOC „≈“**: BMS-SOC +
@@ -612,7 +614,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   auch als eigene Seite: Reiter **Steuerung** in der neuen Ansicht (oder `layout: page`) mit allen Funktionen nach
   Gruppen, ihren Einstellungen, was sie brauchen und wofür sie Platz machen ([Anleitung](docs/anleitung.md#eigene-seite-steuerung)).
   Ab 1.23.0 lassen sich dort auch die **Feineinstellungen** der Automationen ändern (Prüfzeit, Leistungen, Spannungen,
-  Zeitfenster …), die vorher nur in der Automation standen. Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
+  Zeitfenster …), die vorher nur in der Automation standen. Ab 1.40.0 steht bei einer Funktion „Keine Automation –
+  schaltet nichts“, wenn ihre Automation fehlt, aus oder nicht verfügbar ist (für Admins). Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
   (`soc_decimals: 1`, sinnvoll mit dem Ladestand des Wechselrichters in 0,1-%-Schritten). Ab 1.26.0 steht oben auf der
   Seite der **Fahrplan**: Ladestand der letzten 12 und Prognose der nächsten 24 Stunden mit Reserve, Sonne und „Demnächst“;
   Laden & Halten lässt sich darin planen, indem man Ziel und „Halten bis“ mit dem Finger zieht. Daneben die

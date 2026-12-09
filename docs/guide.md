@@ -410,6 +410,12 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
 - **Bar** = voltage of one cell. **Colour** = distance from the median of all cells: green normal, yellow ≥ 60 mV
   lower, red ≥ 120 mV lower, blue ≥ 60 mV higher. The dashed line is the median.
 - **Cell names:** `M1.15` = module 1, cell 15; with several towers `T2.M1.15`.
+- **Tower header** (with several towers): the tower's state of charge from the BMS, the **voltage at the link** (tower
+  output to the inverter, from 1.40.0), average and spread. If a tower has almost no voltage at the link (below 50 V)
+  while another tower has, it says **"disconnected"** in yellow: the tower has decoupled from the bus (for example
+  because it is full) and is not charging or discharging right now. With a single tower this never shows – there the
+  link also reads 0 V at rest with an empty battery. byd_hvs does not report whether a tower may charge, so the card
+  does not show that.
 - **Module header:** average and distance from the median, below it the **module voltage** (sum of the cells) and the
   **SOC from the BMS**. An "≈ %" after it is an estimated module SOC – only at rest and only below 10 % or above 95 %,
   because in between the resting voltage of LFP is too flat.
@@ -447,7 +453,9 @@ Tap a module to open the detail view:
    (left axis in W, − = charging), **SOC** as a green line (right axis, 0–100 %), and **turquoise bars** along the
    bottom while cells are being balanced. The vertical line is the moment shown – tap or drag in the chart to jump
    there. A **red background** marks a recharge up to the reserve – the inverter recharged the almost empty battery
-   from the grid (forced recharge).
+   from the grid (forced recharge). With several towers, a **dashed line** per tower is added (the tower's state of
+   charge, from 1.40.0); the tower header and modules then also show the tower's state of charge and link voltage at the
+   chosen moment. This is only available for days in the HA history, not from the daily archive.
 4. Card, key figures, trend marker and detail view show the chosen moment. **Live** ends the playback.
 
 Without the daily archive (step 7) this reaches back as far as the HA history (usually 10 days). In the calendar, days
@@ -936,6 +944,12 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   automation; "Use the automation's values" undoes the changes. This needs the blueprints from 1.23.0 and one text helper
   "Battery … settings" per automation (maximum length 120, see the
   [Fronius guide](../fronius-gen24/README.en.md#installation), step 4). If something is missing, the card says what.
+- **No automation** (from 1.40.0, for admins): a function's stage ("Observe", "Active") only switches together
+  with its automation. If there is no automation from the function's blueprint, it says **"No automation – switches
+  nothing"** in yellow instead of "ready", plus a hint on how to create one (Settings → Automations & scenes →
+  Blueprints). The same applies if the automation is off or unavailable. A self-written or taken-over automation on the
+  stage helper also counts. In the compact view the chip says "⚠ No automation". On "Off" and without admin rights
+  nothing changes.
 - The battery tab then only shows what is happening at the bottom. Its buttons and the "Control" button at the top lead
   to the new page.
 

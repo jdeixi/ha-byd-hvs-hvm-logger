@@ -415,6 +415,11 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 - **Balken** = Spannung einer Zelle. **Farbe** = Abstand zum Median aller Zellen: grün normal, gelb ≥ 60 mV tiefer,
   rot ≥ 120 mV tiefer, blau ≥ 60 mV höher. Die gestrichelte Linie ist der Median.
 - **Zellnamen:** `M1.15` = Modul 1, Zelle 15; bei mehreren Türmen `T2.M1.15`.
+- **Turm-Kopf** (bei mehreren Türmen): Ladestand des Turms vom BMS, **Spannung am Link** (Ausgang des Turms zum
+  Wechselrichter, ab 1.40.0), Ø und Spreizung. Hat ein Turm fast keine Spannung am Link (unter 50 V), ein anderer aber
+  schon, steht dort gelb **„getrennt“**: Der Turm hat sich vom Bus abgekoppelt (etwa weil er voll ist) und lädt und
+  entlädt gerade nicht. Mit nur einem Turm steht das nie da – dort hat der Link auch bei leerem Akku in Ruhe 0 V.
+  Ob ein Turm laden darf, meldet byd_hvs nicht; das zeigt die Karte darum nicht.
 - **Modulkopf:** Durchschnitt und Abstand zum Median, darunter **Modulspannung** (Summe der Zellen) und **SOC vom
   BMS**. Ein „≈ %“ dahinter ist ein geschätzter Modul-SOC – nur in Ruhe und nur unter 10 % bzw. über 95 %, denn
   dazwischen ist die Ruhespannung von LFP zu flach.
@@ -454,7 +459,9 @@ Ein Modul antippen öffnet die Detailansicht:
    Balken (linke Achse in W, − = Laden), **Ladestand** als grüne Linie (rechte Achse, 0–100 %), **türkise Balken**
    am unteren Rand, wenn Zellen ausgeglichen werden. Die senkrechte Linie ist der gezeigte Zeitpunkt – Antippen oder
    Ziehen in der Grafik springt dorthin. **Rot hinterlegt** sind Nachladungen bis zur Reserve – der Wechselrichter
-   hat den fast leeren Akku aus dem Netz nachgeladen (Zwangsnachladung).
+   hat den fast leeren Akku aus dem Netz nachgeladen (Zwangsnachladung). Bei mehreren Türmen kommt je Turm eine
+   **gestrichelte Linie** dazu (Ladestand des Turms, ab 1.40.0); dann zeigen auch Turm-Kopf und Module den Ladestand und
+   die Link-Spannung des Turms zum gewählten Zeitpunkt. Das gibt es nur für Tage im HA-Verlauf, nicht aus dem Tagesarchiv.
 4. Karte, Kennzahlen, Trend-Markierung und Detailansicht zeigen den gewählten Zeitpunkt. **Live** beendet die
    Wiedergabe.
 
@@ -906,6 +913,12 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   „Werte der Automation verwenden“ nimmt die Änderungen zurück. Dafür braucht es die Blueprints ab 1.23.0 und je
   Automation einen Text-Helfer „Akku … Werte“ (Höchstlänge 120, siehe
   [Fronius-Anleitung](../fronius-gen24/README.md#einbau), Schritt 4). Fehlt etwas, steht dort, was.
+- **Keine Automation** (ab 1.40.0, für Admins): Die Stufe einer Funktion („Nur beobachten“, „Aktiv“) schaltet nur
+  zusammen mit ihrer Automation. Gibt es keine Automation aus dem Blueprint der Funktion, steht statt „bereit“ gelb
+  **„Keine Automation – schaltet nichts“**, dazu ein Hinweis mit dem Weg zum Anlegen (Einstellungen → Automationen &
+  Szenen → Blueprints). Ebenso, wenn die Automation aus oder nicht verfügbar ist. Eine selbst geschriebene oder
+  übernommene Automation am Stufen-Helfer zählt auch. In der Kompaktansicht zeigt der Chip „⚠ Keine Automation“. Auf
+  „Aus“ und ohne Admin-Recht bleibt alles wie bisher.
 - Der Reiter „Akku“ zeigt dann unten nur noch, was gerade passiert. Seine Knöpfe und der Knopf „Steuerung“ oben führen
   auf die neue Seite.
 

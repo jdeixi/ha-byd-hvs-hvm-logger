@@ -265,6 +265,9 @@ trend:
   red ≥ 120 mV lower, blue ≥ 60 mV higher). Dashed line = median.
 - Cell names: `M1.15` = module 1, cell 15; with several towers `T2.M1.15`. Cell numbers count per tower – exactly
   like `min_cell_no` and the balancing of the integration.
+- With several towers the **tower header** also shows the voltage at the link (from 1.40.0) and "disconnected" in
+  yellow when a tower has decoupled from the bus; during playback the day chart shows the state of charge per tower
+  (from the HA history).
 - Turquoise = cell is being balanced right now (bit mask of the BMS; character 0 of the hex value = cells 1–4).
 - Below each module header: **module voltage** (sum of the cells) and **SOC from the BMS**. BYD delivers no SOC per
   module, only for the whole battery or per tower. In addition there is an **estimated module SOC "≈"**: BMS SOC +
@@ -609,7 +612,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   its own: the **Control** tab in the new view (or `layout: page`) lists all functions by group, with their settings,
   what they need and what they give way to ([guide](docs/guide.md#own-page-control)). From 1.23.0 the **fine settings**
   of the automations (check time, powers, voltages, time windows …), which used to exist only in the automation, can be
-  changed there as well. From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
+  changed there as well. From 1.40.0 a function says "No automation – switches nothing" if its automation is missing,
+  off or unavailable (for admins). From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
   inverter's state of charge in 0.1 % steps). From 1.26.0 the page starts with the **timeline**: state of charge of the
   last 12 hours and forecast for the next 24 with reserve, sun and "Coming up"; charge & hold can be planned in it by
   dragging the target and "hold until" with a finger. Next to it the settings at a glance (control mode, backup reserve,

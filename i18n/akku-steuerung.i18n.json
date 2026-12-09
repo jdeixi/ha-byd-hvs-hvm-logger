@@ -656,7 +656,13 @@
   "card.desc": "Automatik, Laden aus Netz, Entladen – mit Ziel und automatischem Ende",
   "help.category": "BYD Akku",
   "help.note.category": "Die neuen Helfer kommen unter Einstellungen → Geräte & Dienste → Helfer in die Kategorie „{name}“.",
-  "help.done.category": "Sie stehen unter Einstellungen → Geräte & Dienste → Helfer in der Kategorie „{name}“."
+  "help.done.category": "Sie stehen unter Einstellungen → Geräte & Dienste → Helfer in der Kategorie „{name}“.",
+  "auto.st_none": "Keine Automation – schaltet nichts",
+  "auto.st_off": "Automation ist aus – schaltet nichts",
+  "auto.st_unavail": "Automation nicht verfügbar – schaltet nichts",
+  "auto.hint_none": "keine Automation aus dem Blueprint „{bp}“ gefunden – die Stufe allein schaltet nichts. Anlegen: Einstellungen → Automationen & Szenen → Blueprints",
+  "auto.hint_off": "die Automation „{name}“ ist aus – die Stufe allein schaltet nichts. Einschalten: Einstellungen → Automationen & Szenen",
+  "auto.hint_unavail": "die Automation „{name}“ ist nicht verfügbar (Blueprint fehlt oder hat einen Fehler) – die Stufe allein schaltet nichts"
  },
  "en": {
   "title": "Battery control",
@@ -1315,7 +1321,13 @@
   "card.desc": "Automatic, charge from grid, discharge – with target and automatic end",
   "help.category": "BYD battery",
   "help.note.category": "The new helpers go into the category “{name}” under Settings → Devices & services → Helpers.",
-  "help.done.category": "You'll find them under Settings → Devices & services → Helpers in the category “{name}”."
+  "help.done.category": "You'll find them under Settings → Devices & services → Helpers in the category “{name}”.",
+  "auto.st_none": "No automation – switches nothing",
+  "auto.st_off": "Automation is off – switches nothing",
+  "auto.st_unavail": "Automation unavailable – switches nothing",
+  "auto.hint_none": "no automation from the blueprint “{bp}” found – the stage alone switches nothing. Create one: Settings → Automations & scenes → Blueprints",
+  "auto.hint_off": "the automation “{name}” is off – the stage alone switches nothing. Turn it on: Settings → Automations & scenes",
+  "auto.hint_unavail": "the automation “{name}” is unavailable (blueprint missing or faulty) – the stage alone switches nothing"
  },
  "it": {
   "title": "Controllo batteria",
@@ -1974,7 +1986,13 @@
   "card.desc": "Automatico, carica dalla rete, scarica – con obiettivo e fine automatica",
   "help.category": "Batteria BYD",
   "help.note.category": "I nuovi aiutanti finiscono nella categoria «{name}» in Impostazioni → Dispositivi e servizi → Aiutanti.",
-  "help.done.category": "Li trovi in Impostazioni → Dispositivi e servizi → Aiutanti nella categoria «{name}»."
+  "help.done.category": "Li trovi in Impostazioni → Dispositivi e servizi → Aiutanti nella categoria «{name}».",
+  "auto.st_none": "Nessuna automazione – non comanda nulla",
+  "auto.st_off": "Automazione disattivata – non comanda nulla",
+  "auto.st_unavail": "Automazione non disponibile – non comanda nulla",
+  "auto.hint_none": "nessuna automazione dal blueprint «{bp}» trovata – il livello da solo non comanda nulla. Crearla: Impostazioni → Automazioni → Blueprint",
+  "auto.hint_off": "l'automazione «{name}» è disattivata – il livello da solo non comanda nulla. Attivarla: Impostazioni → Automazioni",
+  "auto.hint_unavail": "l'automazione «{name}» non è disponibile (blueprint mancante o errato) – il livello da solo non comanda nulla"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -2633,7 +2651,13 @@
   "card.desc": "Automatique, charge depuis le réseau, décharge – avec objectif et fin automatique",
   "help.category": "Batterie BYD",
   "help.note.category": "Les nouveaux assistants vont dans la catégorie « {name} » sous Paramètres → Appareils et services → Entrées.",
-  "help.done.category": "Vous les trouvez sous Paramètres → Appareils et services → Entrées dans la catégorie « {name} »."
+  "help.done.category": "Vous les trouvez sous Paramètres → Appareils et services → Entrées dans la catégorie « {name} ».",
+  "auto.st_none": "Aucune automatisation – ne commande rien",
+  "auto.st_off": "Automatisation désactivée – ne commande rien",
+  "auto.st_unavail": "Automatisation indisponible – ne commande rien",
+  "auto.hint_none": "aucune automatisation issue du blueprint « {bp} » trouvée – le niveau seul ne commande rien. La créer : Paramètres → Automatisations → Blueprints",
+  "auto.hint_off": "l'automatisation « {name} » est désactivée – le niveau seul ne commande rien. L'activer : Paramètres → Automatisations",
+  "auto.hint_unavail": "l'automatisation « {name} » est indisponible (blueprint absent ou erroné) – le niveau seul ne commande rien"
  },
  "es": {
   "title": "Control de batería",
@@ -3292,7 +3316,13 @@
   "card.desc": "Automático, carga desde la red, descarga – con objetivo y final automático",
   "help.category": "Batería BYD",
   "help.note.category": "Los nuevos ayudantes van a la categoría «{name}» en Ajustes → Dispositivos y servicios → Ayudantes.",
-  "help.done.category": "Los encontrarás en Ajustes → Dispositivos y servicios → Ayudantes, en la categoría «{name}»."
+  "help.done.category": "Los encontrarás en Ajustes → Dispositivos y servicios → Ayudantes, en la categoría «{name}».",
+  "auto.st_none": "Sin automatización – no controla nada",
+  "auto.st_off": "Automatización desactivada – no controla nada",
+  "auto.st_unavail": "Automatización no disponible – no controla nada",
+  "auto.hint_none": "no se encontró ninguna automatización del blueprint «{bp}» – el nivel por sí solo no controla nada. Crearla: Ajustes → Automatizaciones → Blueprints",
+  "auto.hint_off": "la automatización «{name}» está desactivada – el nivel por sí solo no controla nada. Activarla: Ajustes → Automatizaciones",
+  "auto.hint_unavail": "la automatización «{name}» no está disponible (falta el blueprint o tiene un error) – el nivel por sí solo no controla nada"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -3951,7 +3981,13 @@
   "card.desc": "Automático, carregar da rede, descarregar – com objetivo e fim automático",
   "help.category": "Bateria BYD",
   "help.note.category": "Os novos auxiliares ficam na categoria «{name}» em Definições → Dispositivos e serviços → Auxiliares.",
-  "help.done.category": "Encontras-os em Definições → Dispositivos e serviços → Auxiliares, na categoria «{name}»."
+  "help.done.category": "Encontras-os em Definições → Dispositivos e serviços → Auxiliares, na categoria «{name}».",
+  "auto.st_none": "Sem automação – não controla nada",
+  "auto.st_off": "Automação desligada – não controla nada",
+  "auto.st_unavail": "Automação indisponível – não controla nada",
+  "auto.hint_none": "não foi encontrada nenhuma automação do blueprint «{bp}» – o nível sozinho não controla nada. Criar: Definições → Automações → Blueprints",
+  "auto.hint_off": "a automação «{name}» está desligada – o nível sozinho não controla nada. Ligar: Definições → Automações",
+  "auto.hint_unavail": "a automação «{name}» está indisponível (blueprint em falta ou com erro) – o nível sozinho não controla nada"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -4646,7 +4682,13 @@
   "card.desc": "Automatika, nabíjení ze sítě, vybíjení – s cílem a automatickým koncem",
   "help.category": "Baterie BYD",
   "help.note.category": "Noví pomocníci přijdou do kategorie „{name}“ v Nastavení → Zařízení a služby → Pomocníci.",
-  "help.done.category": "Najdeš je v Nastavení → Zařízení a služby → Pomocníci v kategorii „{name}“."
+  "help.done.category": "Najdeš je v Nastavení → Zařízení a služby → Pomocníci v kategorii „{name}“.",
+  "auto.st_none": "Žádná automatizace – nic nespíná",
+  "auto.st_off": "Automatizace je vypnutá – nic nespíná",
+  "auto.st_unavail": "Automatizace není dostupná – nic nespíná",
+  "auto.hint_none": "nenalezena žádná automatizace z blueprintu „{bp}“ – samotný stupeň nic nespíná. Vytvořit: Nastavení → Automatizace → Blueprinty",
+  "auto.hint_off": "automatizace „{name}“ je vypnutá – samotný stupeň nic nespíná. Zapnout: Nastavení → Automatizace",
+  "auto.hint_unavail": "automatizace „{name}“ není dostupná (blueprint chybí nebo je chybný) – samotný stupeň nic nespíná"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -5341,7 +5383,13 @@
   "card.desc": "Automatyka, ładowanie z sieci, rozładowanie – z celem i automatycznym końcem",
   "help.category": "Bateria BYD",
   "help.note.category": "Nowi pomocnicy trafią do kategorii „{name}” w Ustawienia → Urządzenia i usługi → Pomocnicy.",
-  "help.done.category": "Znajdziesz ich w Ustawienia → Urządzenia i usługi → Pomocnicy w kategorii „{name}”."
+  "help.done.category": "Znajdziesz ich w Ustawienia → Urządzenia i usługi → Pomocnicy w kategorii „{name}”.",
+  "auto.st_none": "Brak automatyzacji – nic nie przełącza",
+  "auto.st_off": "Automatyzacja wyłączona – nic nie przełącza",
+  "auto.st_unavail": "Automatyzacja niedostępna – nic nie przełącza",
+  "auto.hint_none": "nie znaleziono automatyzacji z blueprintu „{bp}” – sam poziom nic nie przełącza. Utwórz: Ustawienia → Automatyzacje → Blueprinty",
+  "auto.hint_off": "automatyzacja „{name}” jest wyłączona – sam poziom nic nie przełącza. Włącz: Ustawienia → Automatyzacje",
+  "auto.hint_unavail": "automatyzacja „{name}” jest niedostępna (brak blueprintu lub błąd) – sam poziom nic nie przełącza"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -6036,7 +6084,13 @@
   "card.desc": "Samodejno, polnjenje iz omrežja, praznjenje – s ciljem in samodejnim koncem",
   "help.category": "Baterija BYD",
   "help.note.category": "Novi pomočniki gredo v kategorijo »{name}« pod Nastavitve → Naprave in storitve → Pomočniki.",
-  "help.done.category": "Najdeš jih pod Nastavitve → Naprave in storitve → Pomočniki v kategoriji »{name}«."
+  "help.done.category": "Najdeš jih pod Nastavitve → Naprave in storitve → Pomočniki v kategoriji »{name}«.",
+  "auto.st_none": "Ni avtomatizacije – nič ne preklaplja",
+  "auto.st_off": "Avtomatizacija je izklopljena – nič ne preklaplja",
+  "auto.st_unavail": "Avtomatizacija ni na voljo – nič ne preklaplja",
+  "auto.hint_none": "ni avtomatizacije iz blueprinta „{bp}“ – sama stopnja nič ne preklaplja. Ustvari: Nastavitve → Avtomatizacije → Blueprinti",
+  "auto.hint_off": "avtomatizacija „{name}“ je izklopljena – sama stopnja nič ne preklaplja. Vklopi: Nastavitve → Avtomatizacije",
+  "auto.hint_unavail": "avtomatizacija „{name}“ ni na voljo (blueprint manjka ali je napačen) – sama stopnja nič ne preklaplja"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -6713,7 +6767,13 @@
   "card.desc": "Automatika, punjenje iz mreže, pražnjenje – s ciljem i automatskim krajem",
   "help.category": "Baterija BYD",
   "help.note.category": "Novi pomoćnici idu u kategoriju „{name}” pod Postavke → Uređaji i usluge → Pomoćnici.",
-  "help.done.category": "Naći ćeš ih pod Postavke → Uređaji i usluge → Pomoćnici u kategoriji „{name}”."
+  "help.done.category": "Naći ćeš ih pod Postavke → Uređaji i usluge → Pomoćnici u kategoriji „{name}”.",
+  "auto.st_none": "Nema automatizacije – ništa ne uključuje",
+  "auto.st_off": "Automatizacija je isključena – ništa ne uključuje",
+  "auto.st_unavail": "Automatizacija nije dostupna – ništa ne uključuje",
+  "auto.hint_none": "nije pronađena automatizacija iz blueprinta „{bp}” – sama razina ništa ne uključuje. Izradi: Postavke → Automatizacije → Blueprinti",
+  "auto.hint_off": "automatizacija „{name}” je isključena – sama razina ništa ne uključuje. Uključi: Postavke → Automatizacije",
+  "auto.hint_unavail": "automatizacija „{name}” nije dostupna (blueprint nedostaje ili ima grešku) – sama razina ništa ne uključuje"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -7408,7 +7468,13 @@
   "card.desc": "Automatika, nabíjanie zo siete, vybíjanie – s cieľom a automatickým koncom",
   "help.category": "Batéria BYD",
   "help.note.category": "Noví pomocníci prídu do kategórie „{name}“ v Nastavenia → Zariadenia a služby → Pomocníci.",
-  "help.done.category": "Nájdeš ich v Nastavenia → Zariadenia a služby → Pomocníci v kategórii „{name}“."
+  "help.done.category": "Nájdeš ich v Nastavenia → Zariadenia a služby → Pomocníci v kategórii „{name}“.",
+  "auto.st_none": "Žiadna automatizácia – nič nespína",
+  "auto.st_off": "Automatizácia je vypnutá – nič nespína",
+  "auto.st_unavail": "Automatizácia nie je dostupná – nič nespína",
+  "auto.hint_none": "nenašla sa automatizácia z blueprintu „{bp}“ – samotný stupeň nič nespína. Vytvoriť: Nastavenia → Automatizácie → Blueprinty",
+  "auto.hint_off": "automatizácia „{name}“ je vypnutá – samotný stupeň nič nespína. Zapnúť: Nastavenia → Automatizácie",
+  "auto.hint_unavail": "automatizácia „{name}“ nie je dostupná (blueprint chýba alebo je chybný) – samotný stupeň nič nespína"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -8067,6 +8133,12 @@
   "card.desc": "Automatisch, laden uit het net, ontladen – met doel en automatisch einde",
   "help.category": "BYD-batterij",
   "help.note.category": "De nieuwe helpers komen in de categorie “{name}” onder Instellingen → Apparaten en diensten → Helpers.",
-  "help.done.category": "Je vindt ze onder Instellingen → Apparaten en diensten → Helpers in de categorie “{name}”."
+  "help.done.category": "Je vindt ze onder Instellingen → Apparaten en diensten → Helpers in de categorie “{name}”.",
+  "auto.st_none": "Geen automatisering – schakelt niets",
+  "auto.st_off": "Automatisering staat uit – schakelt niets",
+  "auto.st_unavail": "Automatisering niet beschikbaar – schakelt niets",
+  "auto.hint_none": "geen automatisering uit de blueprint “{bp}” gevonden – de stand alleen schakelt niets. Aanmaken: Instellingen → Automatiseringen → Blueprints",
+  "auto.hint_off": "de automatisering “{name}” staat uit – de stand alleen schakelt niets. Inschakelen: Instellingen → Automatiseringen",
+  "auto.hint_unavail": "de automatisering “{name}” is niet beschikbaar (blueprint ontbreekt of bevat een fout) – de stand alleen schakelt niets"
  }
 }

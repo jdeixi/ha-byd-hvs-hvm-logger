@@ -1,5 +1,37 @@
 # Änderungen
 
+## Link-Spannung und Ladestand je Turm, „Keine Automation“ (Akku-Zellen 0.31.0, Akku-Steuerung 0.34.0) · Paket 1.40.0
+Kein Neustart, keine Blueprints aktualisieren nötig.
+
+- **Neu – Anzeige je Turm (Akku-Zellen 0.31.0, nur bei mehreren Türmen):** Der Turm-Kopf zeigt die Spannung am Link
+  (Sensor `tower_<t>_output_voltage` von byd_hvs). Hat ein Turm unter 50 V am Link, ein anderer aber Spannung, steht
+  gelb „getrennt“: Der Turm hat sich vom Bus abgekoppelt (etwa weil er voll ist) und lädt und entlädt gerade nicht. Mit
+  einem Turm steht das nie da (dort hat der Link auch in Ruhe bei leerem Akku 0 V).
+- **Neu – Tag abspielen je Turm:** Für Tage aus dem HA-Verlauf zeigen Turm-Kopf, Module und Detailansicht den
+  Ladestand und die Link-Spannung des Turms zum gewählten Zeitpunkt (bisher den Ladestand des ganzen Akkus). Die
+  Tagesgrafik hat je Turm eine gestrichelte Ladestand-Linie. Aus dem Tagesarchiv (ältere Tage) gibt es das noch nicht.
+- **Nicht umgesetzt – „Ladung frei/gesperrt“ je Turm:** byd_hvs liefert dafür keinen Wert (der Turm-Status ist nur
+  „00“/„No Error“), und die Logs des BYD-Loggers haben auch keine Spalte dafür.
+- **Neu – „Keine Automation – schaltet nichts“ (Akku-Steuerung 0.34.0, für Admins):** Die Stufe einer Funktion schaltet
+  nur zusammen mit ihrer Automation. Gibt es zu Zeitplan, Vollladen, Reserve nachführen, Lade-Bremse, Sanftem
+  Netzladen, Entlade-Bremse, Kalibrierhilfe, Lastspitzen, Einspeisen oder Winter-Schonung keine Automation aus dem
+  Blueprint der Funktion, steht statt „bereit“ (oder „zählt ab jetzt“) gelb „Keine Automation – schaltet nichts“, dazu
+  ein Hinweis mit dem Weg zum Anlegen. Ebenso „Automation ist aus“ und „nicht verfügbar“. Eine selbst geschriebene
+  oder übernommene Automation am Stufen-Helfer zählt auch (nicht aber eine aus einem anderen Blueprint des Pakets, etwa
+  dem Wochenbericht). In der Kompaktansicht zeigt der Chip der Funktion dann „⚠ Keine Automation“. Auf „Aus“ und ohne
+  Admin-Recht bleibt alles wie bisher. Die Karte fragt dafür alle 10 Minuten und sofort, wenn Automationen dazukommen
+  oder wegfallen.
+- **Doku:** Anleitung/Guide (Karte lesen, Tag abspielen, eigene Seite „Steuerung“), README, Bilder 09 und 11 neu.
+- **Stand der Prüfung:** Akku-Zellen auf der Testseite mit simuliertem Akku (2 und 3 Türme, ein Turm trennt sich vom
+  Link): Link, „getrennt“, Ladestand je Turm beim Abspielen, Linien und Legende; mit einem Turm gleiche Ausgabe wie 0.30.0
+  (Markup-Vergleich). Die Regel „getrennt“ an echten Tageslogs einer Anlage mit 2 Türmen nachgerechnet: getrennt nur in
+  der Zeit, in der ein Turm voll war. Akku-Steuerung auf der Testseite (fehlt, aus, nicht verfügbar, selbst geschrieben,
+  alle da, kein Admin, Stufe „Aus“, Seite, klassische und Kompaktansicht, Deutsch und Englisch) und am Prüfstand mit
+  echtem Home Assistant 2026.12.0, 2026.11.3, 2025.8.0 und 2024.11.3 (je 21 Prüfungen grün, auch: eine Automation aus
+  dem Wochenbericht verdeckt keine fehlende; Wechselrichter-Nachbau nicht beschrieben). Im eigenen HA nur gelesen: alle
+  zehn Funktionen werden gefunden, nichts würde als fehlend gemeldet. **Die Anzeige je Turm ist nur auf der Testseite
+  geprüft, nicht in einem echten Home Assistant mit mehreren Türmen; beides nicht in der Companion-App.**
+
 ## „Helfer anlegen“ bleibt offen, neue Helfer in einer Kategorie (Akku-Steuerung 0.33.0, Dashboard „BYD Akku“ 0.3.1) · Paket 1.39.0
 Kein Neustart, keine Blueprints aktualisieren nötig.
 

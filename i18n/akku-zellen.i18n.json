@@ -489,7 +489,12 @@
   "pop.steuerung": "Steuerung",
   "pop.steuerung_t": "Akku-Steuerung",
   "card.name": "Akku-Zellen (BYD HVS/HVM)",
-  "card.desc": "Alle Zellen eines BYD-Akkus (1–3 Türme) je Modul mit Abweichung, Ausgleich und 24-h-Verlauf"
+  "card.desc": "Alle Zellen eines BYD-Akkus (1–3 Türme) je Modul mit Abweichung, Ausgleich und 24-h-Verlauf",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Spannung am Link (Ausgang des Turms zum Wechselrichter)",
+  "tw.cut": "getrennt",
+  "tw.cut_tip": "Der Link dieses Turms hat fast keine Spannung, ein anderer Turm schon: Der Turm ist vom Bus getrennt (z. B. voll oder eine Zelle zu hoch) und lädt und entlädt gerade nicht.",
+  "rpg.tsoc": "Turm {t}"
  },
  "en": {
   "title": "Battery cells",
@@ -981,7 +986,12 @@
   "pop.steuerung": "Control",
   "pop.steuerung_t": "Battery control",
   "card.name": "Battery cells (BYD HVS/HVM)",
-  "card.desc": "All cells of a BYD battery (1–3 towers) per module with deviation, balancing and 24-h history"
+  "card.desc": "All cells of a BYD battery (1–3 towers) per module with deviation, balancing and 24-h history",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Voltage at the link (tower output to the inverter)",
+  "tw.cut": "disconnected",
+  "tw.cut_tip": "This tower's link has almost no voltage while another tower has: the tower is disconnected from the bus (e.g. full or a cell too high) and is not charging or discharging right now.",
+  "rpg.tsoc": "Tower {t}"
  },
  "it": {
   "title": "Celle batteria",
@@ -1473,7 +1483,12 @@
   "pop.steuerung": "Controllo",
   "pop.steuerung_t": "Controllo batteria",
   "card.name": "Celle batteria (BYD HVS/HVM)",
-  "card.desc": "Tutte le celle di una batteria BYD (1–3 torri) per modulo, con scostamento, bilanciamento e andamento 24 h"
+  "card.desc": "Tutte le celle di una batteria BYD (1–3 torri) per modulo, con scostamento, bilanciamento e andamento 24 h",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Tensione sul link (uscita della torre verso l'inverter)",
+  "tw.cut": "scollegata",
+  "tw.cut_tip": "Il link di questa torre non ha quasi tensione, un'altra torre sì: la torre è scollegata dal bus (ad es. piena o una cella troppo alta) e al momento non carica né scarica.",
+  "rpg.tsoc": "Torre {t}"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -1965,7 +1980,12 @@
   "pop.steuerung": "Pilotage",
   "pop.steuerung_t": "Pilotage batterie",
   "card.name": "Cellules de batterie (BYD HVS/HVM)",
-  "card.desc": "Toutes les cellules d'une batterie BYD (1 à 3 tours) par module, avec écart, équilibrage et historique sur 24 h"
+  "card.desc": "Toutes les cellules d'une batterie BYD (1 à 3 tours) par module, avec écart, équilibrage et historique sur 24 h",
+  "tw.link": "Liaison {v} V",
+  "tw.link_tip": "Tension sur la liaison (sortie de la tour vers l'onduleur)",
+  "tw.cut": "déconnectée",
+  "tw.cut_tip": "La liaison de cette tour n'a presque pas de tension, une autre tour oui : la tour est déconnectée du bus (p. ex. pleine ou une cellule trop haute) et ne charge ni ne décharge en ce moment.",
+  "rpg.tsoc": "Tour {t}"
  },
  "es": {
   "title": "Celdas de batería",
@@ -2457,7 +2477,12 @@
   "pop.steuerung": "Control",
   "pop.steuerung_t": "Control de batería",
   "card.name": "Celdas de batería (BYD HVS/HVM)",
-  "card.desc": "Todas las celdas de una batería BYD (1–3 torres) por módulo, con desviación, equilibrado e historial de 24 h"
+  "card.desc": "Todas las celdas de una batería BYD (1–3 torres) por módulo, con desviación, equilibrado e historial de 24 h",
+  "tw.link": "Enlace {v} V",
+  "tw.link_tip": "Tensión en el enlace (salida de la torre hacia el inversor)",
+  "tw.cut": "desconectada",
+  "tw.cut_tip": "El enlace de esta torre casi no tiene tensión y otra torre sí: la torre está desconectada del bus (p. ej. llena o una celda demasiado alta) y ahora no carga ni descarga.",
+  "rpg.tsoc": "Torre {t}"
  },
  "pt": {
   "title": "Células da bateria",
@@ -2949,7 +2974,12 @@
   "pop.steuerung": "Gestão",
   "pop.steuerung_t": "Gestão da bateria",
   "card.name": "Células da bateria (BYD HVS/HVM)",
-  "card.desc": "Todas as células de uma bateria BYD (1–3 torres) por módulo, com desvio, equilíbrio e histórico de 24 h"
+  "card.desc": "Todas as células de uma bateria BYD (1–3 torres) por módulo, com desvio, equilíbrio e histórico de 24 h",
+  "tw.link": "Ligação {v} V",
+  "tw.link_tip": "Tensão na ligação (saída da torre para o inversor)",
+  "tw.cut": "desligada",
+  "tw.cut_tip": "A ligação desta torre quase não tem tensão, outra torre tem: a torre está desligada do barramento (p. ex. cheia ou uma célula demasiado alta) e de momento não carrega nem descarrega.",
+  "rpg.tsoc": "Torre {t}"
  },
  "cs": {
   "title": "Články baterie",
@@ -3463,7 +3493,12 @@
   "pop.steuerung": "Řízení",
   "pop.steuerung_t": "Řízení baterie",
   "card.name": "Články baterie (BYD HVS/HVM)",
-  "card.desc": "Všechny články baterie BYD (1–3 věže) po modulech s odchylkou, vyrovnáváním a průběhem za 24 h"
+  "card.desc": "Všechny články baterie BYD (1–3 věže) po modulech s odchylkou, vyrovnáváním a průběhem za 24 h",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Napětí na linku (výstup věže do střídače)",
+  "tw.cut": "odpojena",
+  "tw.cut_tip": "Link této věže nemá téměř žádné napětí, jiná věž ano: věž je odpojena od sběrnice (např. plná nebo článek příliš vysoko) a právě nenabíjí ani nevybíjí.",
+  "rpg.tsoc": "Věž {t}"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -3977,7 +4012,12 @@
   "pop.steuerung": "Sterowanie",
   "pop.steuerung_t": "Sterowanie baterią",
   "card.name": "Ogniwa baterii (BYD HVS/HVM)",
-  "card.desc": "Wszystkie ogniwa baterii BYD (1–3 wieże) według modułów, z odchyleniem, wyrównywaniem i przebiegiem 24 h"
+  "card.desc": "Wszystkie ogniwa baterii BYD (1–3 wieże) według modułów, z odchyleniem, wyrównywaniem i przebiegiem 24 h",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Napięcie na linku (wyjście wieży do falownika)",
+  "tw.cut": "odłączona",
+  "tw.cut_tip": "Link tej wieży nie ma prawie żadnego napięcia, a inna wieża ma: wieża jest odłączona od magistrali (np. pełna lub ogniwo za wysoko) i teraz nie ładuje ani nie rozładowuje.",
+  "rpg.tsoc": "Wieża {t}"
  },
  "sl": {
   "title": "Celice baterije",
@@ -4491,7 +4531,12 @@
   "pop.steuerung": "Upravljanje",
   "pop.steuerung_t": "Upravljanje baterije",
   "card.name": "Celice baterije (BYD HVS/HVM)",
-  "card.desc": "Vse celice baterije BYD (1–3 stolpi) po modulih z odstopanjem, uravnoteženjem in potekom 24 ur"
+  "card.desc": "Vse celice baterije BYD (1–3 stolpi) po modulih z odstopanjem, uravnoteženjem in potekom 24 ur",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Napetost na linku (izhod stolpa do razsmernika)",
+  "tw.cut": "odklopljen",
+  "tw.cut_tip": "Link tega stolpa skoraj nima napetosti, drug stolp pa jo ima: stolp je odklopljen od vodila (npr. poln ali celica previsoka) in trenutno ne polni in ne prazni.",
+  "rpg.tsoc": "Stolp {t}"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -4994,7 +5039,12 @@
   "pop.steuerung": "Upravljanje",
   "pop.steuerung_t": "Upravljanje baterijom",
   "card.name": "Ćelije baterije (BYD HVS/HVM)",
-  "card.desc": "Sve ćelije BYD baterije (1–3 tornja) po modulima, s odstupanjem, balansiranjem i tijekom 24 h"
+  "card.desc": "Sve ćelije BYD baterije (1–3 tornja) po modulima, s odstupanjem, balansiranjem i tijekom 24 h",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Napon na linku (izlaz tornja prema izmjenjivaču)",
+  "tw.cut": "odspojen",
+  "tw.cut_tip": "Link ovog tornja gotovo nema napona, a drugi toranj ima: toranj je odspojen od sabirnice (npr. pun ili ćelija previsoko) i trenutačno se ne puni ni ne prazni.",
+  "rpg.tsoc": "Toranj {t}"
  },
  "sk": {
   "title": "Články batérie",
@@ -5508,7 +5558,12 @@
   "pop.steuerung": "Riadenie",
   "pop.steuerung_t": "Riadenie batérie",
   "card.name": "Články batérie (BYD HVS/HVM)",
-  "card.desc": "Všetky články batérie BYD (1–3 veže) po moduloch s odchýlkou, vyrovnávaním a priebehom za 24 h"
+  "card.desc": "Všetky články batérie BYD (1–3 veže) po moduloch s odchýlkou, vyrovnávaním a priebehom za 24 h",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Napätie na linku (výstup veže do meniča)",
+  "tw.cut": "odpojená",
+  "tw.cut_tip": "Link tejto veže nemá takmer žiadne napätie, iná veža áno: veža je odpojená od zbernice (napr. plná alebo článok príliš vysoko) a práve nenabíja ani nevybíja.",
+  "rpg.tsoc": "Veža {t}"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -6000,6 +6055,11 @@
   "pop.steuerung": "Besturing",
   "pop.steuerung_t": "Batterijbesturing",
   "card.name": "Batterijcellen (BYD HVS/HVM)",
-  "card.desc": "Alle cellen van een BYD-batterij (1–3 torens) per module, met afwijking, balancering en verloop over 24 uur"
+  "card.desc": "Alle cellen van een BYD-batterij (1–3 torens) per module, met afwijking, balancering en verloop over 24 uur",
+  "tw.link": "Link {v} V",
+  "tw.link_tip": "Spanning op de link (uitgang van de toren naar de omvormer)",
+  "tw.cut": "losgekoppeld",
+  "tw.cut_tip": "De link van deze toren heeft bijna geen spanning, een andere toren wel: de toren is losgekoppeld van de bus (bijv. vol of een cel te hoog) en laadt of ontlaadt nu niet.",
+  "rpg.tsoc": "Toren {t}"
  }
 }
