@@ -1,0 +1,793 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Ausgleichs-Halten (Akku einmal ins Ausgleichsfenster fahren und dort halten)"
+  description: >-
+    Für einen Turm, in dem ein Modul der Ladung hinterherhinkt: Das BMS gleicht passiv aus (es entlädt die höheren
+    Zellen), aber nur, wenn die Zellen weit genug auseinander stehen und die tiefste Zelle nicht zu tief liegt. Im Winter
+    steht der Akku meist fast leer – dort gleicht es gar nicht aus. Diese Automation fährt den Akku einmal in ein Fenster,
+    in dem das BMS in Ruhe ausgleicht, und hält ihn dort: zur Startzeit aus dem Netz bis zum oberen Ziel laden (Standard
+    80 %), sobald er dort hält, das Ziel auf das Fenster senken (Standard 70 %) – das Haus entlädt den Akku hinein – und
+    halten bis zur Endzeit (Standard 12:00 am nächsten Tag). Danach steht das Ziel wieder wie vorher.
+
+
+    Warum von oben: Beim Laden liegen die Zellen auf der flachen Stufe eng beisammen, beim Entladen auf der steilen Seite
+    weit auseinander. Nur von oben kommend steht das hinkende Modul schon unten und die anderen noch oben.
+
+
+    Ein Durchgang je Scharfstellen: Nach dem Ende stellt sich die Stufe von „Aktiv“ auf „Nur beobachten“. Jede Ladung
+    durch die Stufe startet beim BMS einen Ausgleichs-Block von etwa 5 Stunden, der einzelne Zellen einseitig treffen
+    kann – darum nicht von selbst wiederholen.
+
+
+    Prüft und beendet nach Zellspannung, nicht nur nach Ladestand: Steht die tiefste Zelle nach einigen Minuten Ruhe im
+    Fenster nicht über 3,21 V oder liegen die Zellen nicht mindestens 25 mV auseinander, ist das Fenster verfehlt (ein
+    gesunder Akku endet damit sofort). Fällt der Abstand länger unter 20 mV, ist ausgeglichen. Abbruch außerdem bei
+    einer Zelle über 3,65 V, Ladestand über 85 %, tiefster Zelle unter 3,20 V im Halten, Stromausfall, anderem
+    Akku-Modus oder wenn Laden & Halten über die Entladesperre hält (dann entlädt der Akku nicht ins Fenster). Ändert
+    jemand Ziel oder „Halten bis“ von Hand, hält sich die Automation heraus und stellt nichts zurück. Beendet Laden &
+    Halten 10 Minuten nach „Halten bis“ noch immer nicht (etwa weil die Automation fehlt), schaltet sie den Schalter
+    selbst aus.
+
+
+    An einer HVS mit einem hinkenden Modul belegt: Im Fenster in Ruhe glich das BMS fast die ganze Zeit aus. Wie viel
+    das am Rückstand ändert, ist nicht nachgemessen. Die Grenzen (3,21 V, 20–25 mV) sind aus Logs einer Firmware
+    abgelesen und nicht vom Hersteller beschrieben. Deshalb zuerst mit „Nur beobachten“ laufen lassen und das Logbuch
+    ansehen.
+
+
+    Die Automation schreibt nie selbst in den Wechselrichter. Laden und halten übernehmen die Akku-Steuerung und Laden &
+    Halten mit ihrer Leistung und Höchstdauer. Laden & Halten braucht dafür „Vorher aus dem Netz bis zum Ziel laden“
+    (Standard) und muss über die Notstromreserve halten (Standard). Steht in den Feineinstellungen der Karte etwas
+    anderes, setzt die Automation aus; ist es nur in der Automation „Laden & Halten“ selbst umgestellt, sieht sie es
+    erst beim Start und bricht dann gleich ab.
+
+
+    Stufen (Helfer „Akku Ausgleichs-Halten“): „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch) und „Aktiv“.
+
+
+    Braucht: die Automationen „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und „Laden & Halten“
+    (fronius_akku_laden_halten.yaml), die Kennzahl-Sensoren der Begleit-Integration (tiefste und höchste Zellspannung,
+    Spreizung) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: ha-byd-hvs-hvm-logger 1.42.0
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        cell_min_entity:
+          name: Tiefste Zellspannung (V)
+          default: sensor.akku_tiefste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        cell_max_entity:
+          name: Höchste Zellspannung (V)
+          default: sensor.akku_hochste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        spread_entity:
+          name: Spreizung der Zellen (mV)
+          default: sensor.akku_zellen_spreizung
+          selector:
+            entity:
+              domain: sensor
+        soc_entity:
+          name: Ladestand (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        backup_entities:
+          name: Notstrom aktiv (Binärsensoren)
+          description: Ist einer davon „an“, startet die Automation nicht bzw. beendet einen Durchgang.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Netzstatus (Sensoren)
+          description: Steht einer auf off_grid oder off_grid_operating, wie „Notstrom aktiv“.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stufe (Aus / Nur beobachten / Aktiv)
+          description: >-
+            Im Logbuch stehen die Einträge bei dieser Entität. Nach einem Durchgang stellt die Automation sie von „Aktiv“
+            auf „Nur beobachten“.
+          default: input_select.akku_ausgleich
+          selector:
+            entity:
+              domain: input_select
+        memo_entity:
+          name: Merker „Ausgleichs-Halten“ (Text)
+          description: Wird von dieser Automation geschrieben (Abschnitt, Zeiten, Ziel vorher). Höchstlänge 255 Zeichen.
+          default: input_text.akku_ausgleich_merker
+          selector:
+            entity:
+              domain: input_text
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        until_entity:
+          name: Halten bis
+          default: input_datetime.akku_halten_bis
+          selector:
+            entity:
+              domain: input_datetime
+        before_entity:
+          name: Gemerkte Notstromreserve von „Laden & Halten“
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        target_entity:
+          name: Ziel-Ladestand
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        hold_values_entity:
+          name: Feineinstellungen von „Laden & Halten“ (Text, optional)
+          description: >-
+            Schreibt die Akku-Steuerungs-Karte. Steht dort „Halten über Entladesperre“ oder „nicht aus dem Netz laden“,
+            setzt die Automation aus.
+          default: input_text.akku_halten_werte
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Akku-Modus
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        block_marker_entity:
+          name: Merker „hält über Entladesperre“ von „Laden & Halten“
+          description: Geht er an, hält Laden & Halten über die Entladesperre – dann bricht die Automation ab.
+          default: input_boolean.akku_halten_sperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        cal_active_entity:
+          name: Merker „Kalibrierhilfe Eingriff“
+          description: Solange die Kalibrierhilfe eingreift, startet die Automation nicht.
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+    wechselrichter:
+      name: Wechselrichter
+      icon: mdi:solar-power-variant
+      input:
+        reserve_entity:
+          name: Notstromreserve
+          description: >-
+            Dieselbe Zahl wie in „Laden & Halten“. Die Automation schreibt sie nicht; sie liest daran, ob Laden & Halten
+            oben hält und ob es ins Fenster gesenkt hat.
+          selector:
+            entity:
+              domain: number
+    vollladen:
+      name: Vollladen-Wächter (optional)
+      icon: mdi:battery-charging-100
+      collapsed: true
+      input:
+        full_stage_entity:
+          name: Stufe „Vollladen“
+          default: input_select.akku_vollladen
+          selector:
+            entity:
+              domain: input_select
+        full_last_entity:
+          name: Zuletzt voll
+          default: input_datetime.akku_zuletzt_voll
+          selector:
+            entity:
+              domain: input_datetime
+        full_days_entity:
+          name: Spätestens alle … Tage voll
+          default: input_number.akku_vollladen_tage
+          selector:
+            entity:
+              domain: input_number
+        full_values_entity:
+          name: Feineinstellungen des Vollladen-Wächters (Text, optional)
+          description: Steht dort eine Prüfzeit (von der Akku-Steuerungs-Karte geschrieben), gilt sie statt der Eingabe darunter.
+          default: input_text.akku_vollladen_werte
+          selector:
+            entity:
+              domain: input_text
+        full_check_time:
+          name: Prüfzeit des Vollladen-Wächters
+          default: "01:00:00"
+          selector:
+            time: {}
+        full_skip_entity:
+          name: Vollladen aussetzen bis (optional)
+          default: input_datetime.akku_vollladen_aussetzen
+          selector:
+            entity:
+              domain: input_datetime
+    zeiten:
+      name: Zeiten
+      icon: mdi:clock-outline
+      input:
+        start_time:
+          name: Startzeit
+          description: Nur zu dieser Uhrzeit wird gestartet (sonst an diesem Tag nicht mehr).
+          default: "17:00:00"
+          selector:
+            time: {}
+        end_time:
+          name: Halten bis (Uhrzeit)
+          description: Die nächste solche Uhrzeit, die mindestens 6 Stunden nach dem Start liegt.
+          default: "12:00:00"
+          selector:
+            time: {}
+    schwellen:
+      name: Schwellen
+      icon: mdi:tune-variant
+      input:
+        start_soc_max:
+          name: Nur starten unter diesem Ladestand
+          description: Von weiter unten geladen kommt jedes Modul sicher über die Stufe.
+          default: 45
+          selector:
+            number:
+              min: 10
+              max: 60
+              unit_of_measurement: "%"
+              mode: box
+        top:
+          name: Oberes Ziel
+          description: In 5-%-Schritten wie der Helfer „Ziel-Ladestand“. Über der Stufe aller Module.
+          default: 80
+          selector:
+            number:
+              min: 60
+              max: 85
+              step: 5
+              unit_of_measurement: "%"
+              mode: box
+        window:
+          name: Fenster (Ziel zum Halten)
+          description: Muss unter dem oberen Ziel liegen. Unter der Stufe des hinkenden Moduls, über der der anderen.
+          default: 70
+          selector:
+            number:
+              min: 50
+              max: 80
+              step: 5
+              unit_of_measurement: "%"
+              mode: box
+        window_cell_min:
+          name: Im Fenster tiefste Zelle mindestens
+          default: 3.21
+          selector:
+            number:
+              min: 3.15
+              max: 3.3
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        window_spread_min:
+          name: Im Fenster Spreizung mindestens
+          default: 25
+          selector:
+            number:
+              min: 15
+              max: 60
+              unit_of_measurement: mV
+              mode: box
+        end_spread:
+          name: Ausgeglichen unter
+          description: Liegt die Spreizung so lange darunter (Eingabe darunter), endet der Durchgang.
+          default: 20
+          selector:
+            number:
+              min: 10
+              max: 40
+              unit_of_measurement: mV
+              mode: box
+        end_minutes:
+          name: … so lange
+          default: 45
+          selector:
+            number:
+              min: 15
+              max: 180
+              unit_of_measurement: min
+              mode: box
+        check_minutes:
+          name: Fenster prüfen nach
+          description: So lange nach dem Erreichen des Fensters wird gewartet, bevor Spannung und Spreizung zählen.
+          default: 20
+          selector:
+            number:
+              min: 5
+              max: 60
+              unit_of_measurement: min
+              mode: box
+        hold_cell_min:
+          name: Abbruch im Halten unter
+          default: 3.2
+          selector:
+            number:
+              min: 3.1
+              max: 3.3
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        cell_max_abort:
+          name: Abbruch über (höchste Zelle)
+          default: 3.65
+          selector:
+            number:
+              min: 3.45
+              max: 3.65
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        soc_abort:
+          name: Abbruch über (Ladestand)
+          default: 85
+          selector:
+            number:
+              min: 70
+              max: 95
+              unit_of_measurement: "%"
+              mode: box
+        top_hours:
+          name: Höchstens so lange bis „hält oben“
+          default: 6
+          selector:
+            number:
+              min: 1
+              max: 12
+              unit_of_measurement: h
+              mode: box
+
+mode: queued
+max: 5
+max_exceeded: silent
+trace:
+  stored_traces: 20
+
+triggers:
+  - trigger: time
+    at: !input start_time
+    id: start
+  - trigger: time_pattern
+    minutes: "/1"
+    id: takt
+
+variables:
+  cell_min_entity: !input cell_min_entity
+  cell_max_entity: !input cell_max_entity
+  spread_entity: !input spread_entity
+  soc_entity: !input soc_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  stage_entity: !input stage_entity
+  memo_entity: !input memo_entity
+  hold_entity: !input hold_entity
+  until_entity: !input until_entity
+  before_entity: !input before_entity
+  target_entity: !input target_entity
+  hold_values_entity: !input hold_values_entity
+  mode_entity: !input mode_entity
+  block_marker_entity: !input block_marker_entity
+  cal_active_entity: !input cal_active_entity
+  reserve_entity: !input reserve_entity
+  full_stage_entity: !input full_stage_entity
+  full_last_entity: !input full_last_entity
+  full_days_entity: !input full_days_entity
+  full_values_entity: !input full_values_entity
+  full_check_time_in: !input full_check_time
+  full_skip_entity: !input full_skip_entity
+  end_time: !input end_time
+  start_soc_max: !input start_soc_max
+  top_in: !input top
+  window_in: !input window
+  window_cell_min: !input window_cell_min
+  window_spread_min: !input window_spread_min
+  end_spread: !input end_spread
+  end_minutes: !input end_minutes
+  check_minutes: !input check_minutes
+  hold_cell_min: !input hold_cell_min
+  cell_max_abort: !input cell_max_abort
+  soc_abort: !input soc_abort
+  top_hours: !input top_hours
+  # in 5-%-Schritten; das Fenster mindestens 5 % unter dem oberen Ziel
+  oben: "{{ [[(top_in | float(80) / 5) | round(0) * 5, 60] | max, 85] | min | int }}"
+  fenster: "{{ [[(window_in | float(70) / 5) | round(0) * 5, 50] | max, oben - 5] | min | int }}"
+  # Feineinstellungen von Laden & Halten (wie dort gelesen): s = über die Entladesperre halten, n = vorher aus dem Netz laden
+  halten_werte: >-
+    {% set t = states(hold_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+  sperre_art: "{% set v = halten_werte.get('s') %}{{ v in [1, '1', 'true', 'on'] }}"
+  netz_aus: "{% set v = halten_werte.get('n') %}{{ v in [0, '0', 'false', 'off'] }}"
+  full_check_time: >-
+    {% set t = states(full_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
+  jetzt: "{{ now().timestamp() | int }}"
+  stufe: "{{ states(stage_entity) }}"
+  halten: "{{ states(hold_entity) }}"
+  merker: >-
+    {% set t = states(memo_entity) %}{% set m = (t | from_json) if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ m if m is mapping else {} }}
+  # s Abschnitt (laden, senken, fenster, ende, fertig, beob, aus), t Start, e „Halten bis“, z Ziel vorher, g Ziel jetzt,
+  # f im Fenster seit, c Fenster geprüft, n Spreizung unter „ausgeglichen“ seit, w Grund, d Tag (beob/aus)
+  m_s: "{{ merker.get('s', '') }}"
+  m_t: "{{ merker.get('t', 0) | int(0) }}"
+  m_e: "{{ merker.get('e', 0) | int(0) }}"
+  m_z: "{{ merker.get('z', 0) | float(0) }}"
+  m_g: "{{ merker.get('g', 0) | float(0) }}"
+  m_f: "{{ merker.get('f', 0) | int(0) }}"
+  m_c: "{{ merker.get('c', 0) | int(0) }}"
+  m_n: "{{ merker.get('n', 0) | int(0) }}"
+  m_w: "{{ merker.get('w', '') }}"
+  m_d: "{{ merker.get('d', '') }}"
+  soc: "{{ states(soc_entity) | float(none) }}"
+  umin: "{{ states(cell_min_entity) | float(none) }}"
+  umax: "{{ states(cell_max_entity) | float(none) }}"
+  spread: "{{ states(spread_entity) | float(none) }}"
+  umin_ok: "{{ umin is number and 2.5 < umin < 3.8 }}"
+  umax_ok: "{{ umax is number and 2.5 < umax < 3.8 }}"
+  spread_ok: "{{ spread is number and 0 <= spread < 1000 }}"
+  reserve: "{{ states(reserve_entity) | float(none) }}"
+  ziel_jetzt: "{{ states(target_entity) | float(0) }}"
+  bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
+  # nach einem Neustart erst weitermachen, wenn die Helfer da sind
+  bereit: >-
+    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and states(memo_entity) not in ['unavailable', 'unknown'] }}
+  laeuft: "{{ m_s in ['laden', 'senken', 'fenster', 'ende'] }}"
+  # Ende: die nächste Endzeit, die mindestens 6 Stunden nach jetzt liegt (ganze Tage dazu – bleibt bei Zeitumstellung auf der Uhrzeit)
+  bis_ts: >-
+    {% set e = today_at(end_time) %}{% set d = jetzt + 21600 - as_timestamp(e) %}{% set k = ((d + 86399) // 86400) | int if d > 0 else 0 %}{{ as_timestamp(e + timedelta(days=k)) | int }}
+  notstrom: >-
+    {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+       or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+  # will der Vollladen-Wächter in dieser Zeit laden? (wie in der Winter-Schonung)
+  voll: >-
+    {%- set last = 0 if states(full_last_entity) | regex_search('00:00:00$') else state_attr(full_last_entity, 'timestamp') | float(0) -%}
+    {%- set tage = states(full_days_entity) | float(14) -%}
+    {%- set skip = state_attr(full_skip_entity, 'timestamp') | float(0) -%}
+    {%- set ns = namespace(x=false) -%}
+    {%- for d in [0, 1, 2] -%}
+      {%- set c = as_timestamp(today_at(full_check_time) + timedelta(days=d)) -%}
+      {%- if jetzt <= c and c < bis_ts and c - last >= tage * 86400 and skip <= c -%}{%- set ns.x = true -%}{%- endif -%}
+    {%- endfor -%}
+    {{ ns.x and last > 0 and is_state(full_stage_entity, 'Aktiv') }}
+  grund: >-
+    {{ 'halten' if halten == 'on' else 'modus' if not is_state(mode_entity, 'Automatik') else 'notstrom' if notstrom
+       else 'art' if sperre_art else 'netz' if netz_aus
+       else 'kalib' if is_state(cal_active_entity, 'on') else 'voll' if voll
+       else 'sensor' if not (umin_ok and umax_ok and spread_ok and soc is number and reserve is number)
+       else 'soc' if soc >= start_soc_max | float(45) else '' }}
+  # Abbruch während eines Durchgangs (leer = weiter)
+  abbruch: >-
+    {%- if umax_ok and umax > cell_max_abort | float(3.65) -%}zelle_hoch
+    {%- elif soc is number and soc > soc_abort | float(85) -%}soc_hoch
+    {%- elif notstrom -%}notstrom
+    {%- elif is_state(block_marker_entity, 'on') -%}sperre
+    {%- elif m_s in ['senken', 'fenster'] and not is_state(mode_entity, 'Automatik') -%}modus
+    {%- elif m_s == 'fenster' and umin_ok and umin < hold_cell_min | float(3.2) -%}zelle_tief
+    {%- elif m_s == 'laden' and jetzt - m_t > top_hours | float(6) * 3600 -%}oben_nicht
+    {%- endif -%}
+  # was in diesem Takt zu tun ist (leer = nichts, dann läuft die Automation gar nicht und schreibt nichts ins Logbuch)
+  aufgabe: >-
+    {%- set aus_seit = (now() - (expand(hold_entity) | first).last_changed).total_seconds() if halten == 'off' and expand(hold_entity) | count > 0 else 0 -%}
+    {%- if not bereit -%}
+    {%- elif laeuft -%}
+      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 else '' }}
+      {%- elif m_s == 'ende' -%}{{ 'schalter_aus' if bis_jetzt > 0 and jetzt - bis_jetzt >= 600 else '' }}
+      {%- elif ziel_jetzt != m_g or bis_jetzt != m_e -%}hand
+      {%- elif m_e > 0 and jetzt - m_e >= 600 -%}schalter_aus
+      {%- elif stufe != 'Aktiv' -%}stufe
+      {%- elif abbruch != '' -%}abbruch
+      {%- elif m_s == 'laden' -%}
+        {{ 'senken' if is_state(mode_entity, 'Automatik') and reserve is number and reserve >= oben - 1 and soc is number and soc >= oben - 1 else '' }}
+      {%- elif m_s == 'senken' -%}
+        {{ 'fenster' if soc is number and soc <= fenster + 0.5 and reserve is number and reserve <= fenster + 0.5 else '' }}
+      {%- elif m_s == 'fenster' -%}
+        {%- if m_c == 0 -%}
+          {%- if jetzt - m_f >= check_minutes | float(20) * 60 -%}
+            {{ 'geprueft' if umin_ok and umin >= window_cell_min | float(3.21) and spread_ok and spread >= window_spread_min | float(25) else 'verfehlt' }}
+          {%- endif -%}
+        {%- elif spread_ok and spread < end_spread | float(20) -%}
+          {{ 'n_merken' if m_n == 0 else 'ausgeglichen' if jetzt - m_n >= end_minutes | float(45) * 60 else '' }}
+        {%- elif spread_ok and m_n > 0 -%}n_vergessen
+        {%- endif -%}
+      {%- endif -%}
+    {%- elif stufe == 'Aus' -%}
+      {%- if states(memo_entity) != '' -%}leeren{%- endif -%}
+    {%- elif trigger.id == 'start' -%}
+      {%- if stufe == 'Nur beobachten' -%}beobachten
+      {%- elif grund != '' -%}aussetzen
+      {%- else -%}starten{%- endif -%}
+    {%- endif -%}
+
+conditions:
+  - condition: template
+    value_template: "{{ aufgabe != '' }}"
+
+actions:
+  - variables:
+      lage: >-
+        Ladestand {{ soc | round(0) if soc is number else '–' }} % · tiefste Zelle {{ '%.3f' | format(umin) if umin_ok else '–' }} V
+        · höchste {{ '%.3f' | format(umax) if umax_ok else '–' }} V · Spreizung {{ spread | round(0) | int if spread_ok else '–' }} mV
+      vorhaben: >-
+        lädt bis {{ oben }} %, senkt dann auf {{ fenster }} % und hält bis {{ bis_ts | timestamp_custom('%d.%m. %H:%M') }}
+      grund_txt: >-
+        {{ {'halten': 'Laden & Halten läuft schon', 'modus': 'Akku-Modus ist „' ~ states(mode_entity) ~ '“',
+            'notstrom': 'Stromausfall erkannt', 'kalib': 'die Kalibrierhilfe greift ein', 'voll': 'Vollladen ist fällig',
+            'art': 'Laden & Halten hält über die Entladesperre – so entlädt der Akku nicht ins Fenster',
+            'netz': 'Laden & Halten lädt nicht aus dem Netz',
+            'sensor': 'Zell-Sensoren, Ladestand oder Notstromreserve nicht lesbar',
+            'soc': 'Ladestand nicht unter ' ~ (start_soc_max | int) ~ ' %'}.get(grund, '') }}
+      abbruch_txt: >-
+        {{ {'zelle_hoch': 'eine Zelle über ' ~ ('%.2f' | format(cell_max_abort | float(3.65))) ~ ' V',
+            'soc_hoch': 'Ladestand über ' ~ (soc_abort | int) ~ ' %', 'notstrom': 'Stromausfall erkannt',
+            'sperre': 'Laden & Halten hält über die Entladesperre – so entlädt der Akku nicht ins Fenster',
+            'modus': 'Akku-Modus ist „' ~ states(mode_entity) ~ '“',
+            'zelle_tief': 'tiefste Zelle im Halten unter ' ~ ('%.2f' | format(hold_cell_min | float(3.2))) ~ ' V',
+            'oben_nicht': 'nach ' ~ (top_hours | int) ~ ' Stunden noch nicht bei ' ~ oben ~ ' %'}.get(abbruch, '') }}
+  - choose:
+      # ---------- Laden & Halten ist aus (Endzeit, Abbruch, von Hand): Ziel wie vorher, Stufe zurück auf „Nur beobachten“ ----------
+      # 30 s warten: Die Ladesperre stellt das Ziel nach „Modul nachrüsten“ ebenfalls zurück.
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'ende' }}"
+        sequence:
+          - variables:
+              zurueck: "{{ m_z >= 10 and ziel_jetzt == m_g }}"
+          - if:
+              - condition: template
+                value_template: "{{ zurueck }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: "{{ m_z }}"
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'fertig', 't': m_t, 'w': m_w} | to_json }}"
+          - if:
+              - condition: template
+                value_template: "{{ stufe == 'Aktiv' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input stage_entity
+                data:
+                  option: Nur beobachten
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: >-
+                beendet{% if zurueck %} · Ziel wieder {{ m_z | int }} %{% endif %}{% if stufe == 'Aktiv' %} · Stufe
+                zurück auf „Nur beobachten“ (für einen neuen Durchgang wieder „Aktiv“ wählen){% endif %} · {{ lage }}
+      # ---------- Laden & Halten beendet 10 min nach „Halten bis“ nicht (Automation fehlt oder hängt): Schalter selbst aus ----------
+      # Danach läuft „ende“ wie sonst (Ziel zurück, Stufe zurück).
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'schalter_aus' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, s='ende', w=(m_w or 'lh')) | to_json }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input hold_entity
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: >-
+                Laden & Halten hat 10 min nach „Halten bis“ nicht beendet – läuft die Automation „Laden & Halten“? Schalter
+                aus · {{ lage }}
+      # ---------- von Hand geändert: heraushalten, nichts zurückstellen ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'hand' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'fertig', 't': m_t, 'w': 'hand'} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: >-
+                hält sich heraus: {{ 'Ziel' if ziel_jetzt != m_g else '„Halten bis“' }} von Hand geändert – Laden & Halten
+                läuft so weiter, nichts wird zurückgestellt
+      # ---------- Stufe umgestellt oder Abbruchgrund: über „Halten bis“ beenden (das Ziel stellt „ende“ zurück) ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe in ['stufe', 'abbruch', 'verfehlt', 'ausgeglichen'] }}"
+        sequence:
+          - variables:
+              warum: >-
+                {{ 'stufe' if aufgabe == 'stufe' else abbruch if aufgabe == 'abbruch' else aufgabe }}
+              warum_txt: >-
+                {{ 'Stufe „' ~ stufe ~ '“' if aufgabe == 'stufe'
+                   else abbruch_txt if aufgabe == 'abbruch'
+                   else 'Fenster verfehlt: nach ' ~ (check_minutes | int) ~ ' min tiefste Zelle nicht über '
+                        ~ ('%.2f' | format(window_cell_min | float(3.21))) ~ ' V oder Spreizung unter '
+                        ~ (window_spread_min | int) ~ ' mV – hier gleicht das BMS wohl nicht aus' if aufgabe == 'verfehlt'
+                   else 'ausgeglichen: Spreizung ' ~ (end_minutes | int) ~ ' min unter ' ~ (end_spread | int) ~ ' mV' }}
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, s='ende', w=warum) | to_json }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input until_entity
+            data:
+              timestamp: "{{ jetzt }}"
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: >-
+                {{ 'endet' if aufgabe in ['verfehlt', 'ausgeglichen', 'stufe'] else 'bricht ab' }}: {{ warum_txt }} · {{ lage }}
+      # ---------- hält oben: Ziel aufs Fenster senken (Laden & Halten setzt die Reserve darauf, das Haus entlädt hinein) ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'senken' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, s='senken', g=fenster) | to_json }}"
+          - action: input_number.set_value
+            target:
+              entity_id: !input target_entity
+            data:
+              value: "{{ fenster }}"
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: "hält oben ({{ oben }} %): Ziel {{ fenster }} % – das Haus entlädt den Akku ins Fenster · {{ lage }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'fenster' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, s='fenster', f=jetzt) | to_json }}"
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: "im Fenster ({{ fenster }} %), hält bis {{ m_e | timestamp_custom('%d.%m. %H:%M') }} · {{ lage }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'geprueft' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, c=1) | to_json }}"
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: "Fenster passt (tiefste Zelle und Spreizung hoch genug) – hält weiter · {{ lage }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe in ['n_merken', 'n_vergessen'] }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, n=(jetzt if aufgabe == 'n_merken' else 0)) | to_json }}"
+          - if:
+              - condition: template
+                value_template: "{{ aufgabe == 'n_merken' }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Ausgleichs-Halten
+                  entity_id: !input stage_entity
+                  message: >-
+                    Spreizung unter {{ end_spread | int }} mV – bleibt sie {{ end_minutes | int }} min darunter, endet der
+                    Durchgang. Das Ziel auf {{ [fenster - 5, 50] | max }} % nachzuführen, ist noch nicht eingebaut · {{ lage }}
+      # ---------- Stufe „Aus“: nur den eigenen Merker leeren ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'leeren' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+      # ---------- Startzeit ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'beobachten' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'beob', 'w': grund, 'd': now().date() | string} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: >-
+                {% if grund %}würde aussetzen: {{ grund_txt }}{% else %}würde starten (nur beobachtet): {{ vorhaben }}{% endif %}
+                · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'aussetzen' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'aus', 'w': grund, 'd': now().date() | string} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: "setzt heute aus: {{ grund_txt }} · {{ lage }}"
+      # erst merken, dann einstellen und starten (wie Zeitplan und Winter-Schonung)
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'starten' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'laden', 't': jetzt, 'e': bis_ts, 'z': ziel_jetzt, 'g': oben} | to_json }}"
+          - action: input_number.set_value
+            target:
+              entity_id: !input target_entity
+            data:
+              value: "{{ oben }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input until_entity
+            data:
+              timestamp: "{{ bis_ts }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input hold_entity
+          - action: logbook.log
+            data:
+              name: Akku Ausgleichs-Halten
+              entity_id: !input stage_entity
+              message: "startet: {{ vorhaben }} · {{ lage }}"

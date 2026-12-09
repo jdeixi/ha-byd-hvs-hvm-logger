@@ -358,6 +358,9 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    - `fronius_akku_netzziel.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel.yaml) – Spitzen kappen und Einspeisen (braucht fronius_modbus mit Web-Zugang)
    - `fronius_akku_winter_schonung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung.yaml) – Winter-Schonung: Liegt der Akku fast leer und die tiefste Zelle viele Stunden unter der
      Schwelle, startet sie Laden & Halten (braucht Laden & Halten; Notstromreserve wie dort eintragen; steht nach dem Anlegen auf „Aus“)
+   - `fronius_akku_ausgleich.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich.yaml) – Ausgleichs-Halten: fährt einen Turm mit einem
+     hinkenden Modul einmal über Laden & Halten in ein Fenster, in dem das BMS ausgleicht (braucht Laden & Halten;
+     Notstromreserve wie dort eintragen; steht nach dem Anlegen auf „Aus“)
    - `akku_wochenbericht.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht.yaml) – Wochenbericht: einmal pro Woche eine Meldung, was die Automatiken getan haben (Meldung und, falls
      vorhanden, einen Preis-Sensor eintragen; nicht nur für Fronius)
    - `akku_knoepfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe.yaml) – Knöpfe in Meldungen: führt „Heute nicht“ (Vollladen) und „Jetzt beenden“ (Laden & Halten) in
@@ -909,6 +912,10 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
 - **Winter-Schonung** (ab 1.26.0) steht unter „Zellschutz“: Liegt der Akku fast leer und die tiefste Zelle viele Stunden
   unter der Schwelle, lädt sie kurz auf 10 % und hält. Der Status sagt, seit wann die Zelle tief liegt und wann sie laden
   würde. Steht nach dem Anlegen auf „Aus“; erst „Nur beobachten“, „Aktiv“ nach Rücksprache mit dem Hersteller.
+- **Ausgleichs-Halten** (ab 1.42.0) steht unter „Zellschutz“: Für einen Turm, in dem ein Modul der Ladung hinterherhinkt,
+  lädt es einmal auf 80 %, senkt auf 70 % und hält dort bis zum nächsten Mittag, damit das BMS in Ruhe ausgleicht. Der
+  Status sagt, in welchem Abschnitt es steht und wie der letzte Durchgang endete. Nach einem Durchgang steht es wieder
+  auf „Nur beobachten“. Steht nach dem Anlegen auf „Aus“; erst einige Tage „Nur beobachten“.
 - **Feineinstellungen** (ab 1.23.0, für Admins): Unter den Einstellungen einer Funktion klappt „Feineinstellungen“ die
   Werte auf, die sonst nur in der Automation stehen, etwa Prüfzeit und Abbruch des Vollladens, die Stufen des Sanften
   Netzladens oder das Zeitfenster der Kalibrierhilfe. Ein geänderter Wert gilt statt der Eingabe in der Automation;
@@ -1178,11 +1185,11 @@ Was man dazu wissen muss:
 
 Die Akku-Steuerung braucht Helfer (Modus, Leistung, Ziel, die Stufen der Funktionen …). Bisher kamen sie nur aus der
 Datei `fronius-gen24/akku_steuerung_helfer.yaml` – kopieren, prüfen, neu starten, und bei jeder Version mit neuen
-Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 56 Helfer mit denselben
+Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 58 Helfer mit denselben
 Entitäts-IDs, Grenzen und Vorgaben wie in der Datei – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
 Helfer selbst angelegt. Nur für Admins.
 
-1. Fehlt ein Helfer des Pakets, zeigt die Karte die Zeile **„Helfer des Pakets fehlen: 56.“** (so viele sind es bei
+1. Fehlt ein Helfer des Pakets, zeigt die Karte die Zeile **„Helfer des Pakets fehlen: 58.“** (so viele sind es bei
    einer frischen Installation) – auf der Seite „Steuerung“ ganz oben, sonst über den Modus-Knöpfen. ✕ blendet sie
    aus, bis ein weiterer Helfer fehlt.
 2. **Ansehen** listet die fehlenden Helfer mit Name und Entitäts-ID. Ohne Haken wird ein Helfer nicht angelegt.

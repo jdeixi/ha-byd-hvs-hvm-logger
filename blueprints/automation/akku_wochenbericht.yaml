@@ -20,7 +20,7 @@ blueprint:
 
     Braucht: den Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.42.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -52,6 +52,7 @@ blueprint:
             - input_select.akku_lastspitzen
             - input_select.akku_einspeisen
             - input_select.akku_winter_schonung
+            - input_select.akku_ausgleich
           selector:
             entity:
               domain: input_select

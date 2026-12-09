@@ -353,6 +353,9 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    - `fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) – cap peaks and feed-in (needs fronius_modbus with web access)
    - `fronius_akku_winter_schonung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung_en.yaml) – winter care: if the battery is almost empty and the lowest cell stays below the threshold for
      many hours, it starts charge & hold (needs charge & hold; enter the backup reserve as there; "Off" after creating it)
+   - `fronius_akku_ausgleich_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich_en.yaml) – balancing hold: takes a tower with a lagging
+     module once via charge & hold into a window in which the BMS balances (needs charge & hold; enter the backup reserve
+     as there; "Off" after creating it)
    - `akku_wochenbericht_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht_en.yaml) – weekly report: once a week a message on what the automations did (enter the notification and,
      if you have one, a price sensor; not only for Fronius)
    - `akku_knoepfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe_en.yaml) – buttons in notifications: carries out "Not tonight" (full charge) and "Stop now" (charge & hold)
@@ -940,6 +943,10 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
 - **Winter care** (from 1.26.0) is under "Cell protection": if the battery is almost empty and the lowest cell stays
   below the threshold for many hours, it briefly charges to 10 % and holds. The status tells since when the cell has been
   low and when it would charge. It is "Off" after creation; first "Observe", "Active" after asking the manufacturer.
+- **Balancing hold** (from 1.42.0) is under "Cell protection": for a tower in which one module lags behind in charge, it
+  charges once to 80 %, lowers to 70 % and holds there until the next noon so the BMS balances at rest. The status tells
+  which stage it is in and how the last run ended. After one run it is back on "Observe". It is "Off" after creation;
+  first a few days on "Observe".
 - **Fine settings** (from 1.23.0, for admins): below a function's settings, "Fine settings" expands the values that
   otherwise exist only in the automation, such as the check time and stop voltage of the full charge, the stages of
   gentle grid charging or the time window of the calibration aid. A changed value applies instead of the input in the
@@ -1205,11 +1212,11 @@ What you need to know:
 
 The battery control needs helpers (mode, power, target, the stages of the functions …). So far they only came from the
 file `fronius-gen24/akku_steuerung_helfer_en.yaml` – copy, check, restart, and again with every version that brings new
-helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 56 helpers with the same
+helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 58 helpers with the same
 entity IDs, limits and defaults as in the file – just as if you had created them yourself under Settings → Devices &
 services → Helpers. Admins only.
 
-1. If a helper of the package is missing, the card shows the line **"Helpers of the package missing: 56."** (that many
+1. If a helper of the package is missing, the card shows the line **"Helpers of the package missing: 58."** (that many
    on a fresh installation) – at the very top of the "Control" page, otherwise above the mode buttons. ✕ hides it until
    another helper is missing.
 2. **Show** lists the missing helpers with name and entity ID. Without a tick a helper is not created.

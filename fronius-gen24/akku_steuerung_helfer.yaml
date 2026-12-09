@@ -5,8 +5,8 @@
 # fronius_akku_vollladen.yaml (Vollladen-Wächter), fronius_akku_entlade_bremse.yaml (Entlade-Bremse) und
 # fronius_akku_netzladen_sanft.yaml (Sanftes Netzladen), akku_reserve_nachfuehren.yaml (Reserve nachführen) sowie
 # fronius_akku_zeitplan.yaml (Zeitplan), fronius_akku_winter_schonung.yaml (Winter-Schonung), fronius_akku_lastspitzen.yaml
-# (Lastspitzen) und fronius_akku_netzziel.yaml
-# (Spitzen kappen und Einspeisen)
+# (Lastspitzen), fronius_akku_netzziel.yaml (Spitzen kappen und Einspeisen) und fronius_akku_ausgleich.yaml
+# (Ausgleichs-Halten)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
 # Einbau als Paket:
@@ -89,6 +89,16 @@ input_select:
   akku_winter_schonung:
     name: Akku Winter-Schonung
     icon: mdi:snowflake-thermometer
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Ausgleichs-Halten (fronius_akku_ausgleich.yaml): Aus / Nur beobachten / Aktiv – fährt den Akku einmal ins
+  # Ausgleichsfenster und hält ihn dort; nach einem Durchgang stellt die Automation „Aktiv“ auf „Nur beobachten“
+  akku_ausgleich:
+    name: Akku Ausgleichs-Halten
+    icon: mdi:scale-balance
     options:
       - Aus
       - Nur beobachten
@@ -345,6 +355,12 @@ input_text:
     name: Akku Winter-Schonung Merker
     icon: mdi:note-text-outline
     max: 120
+
+  # Ausgleichs-Halten: Abschnitt, Zeiten, Ziel vorher (JSON, schreibt die Automation; bis 255 Zeichen)
+  akku_ausgleich_merker:
+    name: Akku Ausgleichs-Halten Merker
+    icon: mdi:note-text-outline
+    max: 255
 
   # Lastspitzen: Einstellungen (schreibt die Karte, JSON) – Obergrenze, Stufen, Monate
   akku_lastspitzen_werte:

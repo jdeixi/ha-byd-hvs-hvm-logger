@@ -46,7 +46,7 @@ for f in sorted(BP.glob("*.yaml")):
     for m in STELLE.finditer(f.read_text(encoding="utf-8")):
         stellen.append((f.name, m.group(0), m.group(2)))
 muster = sorted({s[2] for s in stellen}, key=len)
-check("36 abgesicherte Stellen in 18 Dateien", len(stellen) == 36 and len({s[0] for s in stellen}) == 18, (len(stellen), len({s[0] for s in stellen})))
+check("42 abgesicherte Stellen in 20 Dateien (ab 1.42.0 mit dem Ausgleichs-Halten)", len(stellen) == 42 and len({s[0] for s in stellen}) == 20, (len(stellen), len({s[0] for s in stellen})))
 check("genau zwei Muster (flach, verschachtelt)", len(muster) == 2, muster)
 FLACH, VERSCH = muster[0], muster[-1]
 check("verschachtelt nur im Wochenbericht", {s[0] for s in stellen if s[2] == VERSCH} == {"akku_wochenbericht.yaml", "akku_wochenbericht_en.yaml"})
@@ -142,7 +142,7 @@ for datei, text, pat in stellen:
                 fehler.append((datei, t, r))
         except Exception as e:  # noqa: BLE001 – genau das darf nicht passieren
             fehler.append((datei, t, repr(e)[:80]))
-check(f"alle 36 Stellen gerendert (je {len(flach_gut + schlecht)} Texte): kein Fehler, gültig → Inhalt, sonst {{}}", not fehler, fehler[:3])
+check(f"alle {len(stellen)} Stellen gerendert (je {len(flach_gut + schlecht)} Texte): kein Fehler, gültig → Inhalt, sonst {{}}", not fehler, fehler[:3])
 
 print(f"\nFEHLER: {len(fails)}" if fails else "\nalle Prüfungen ok")
 sys.exit(1 if fails else 0)

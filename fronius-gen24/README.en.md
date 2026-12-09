@@ -1,4 +1,4 @@
-# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, calibration aid, discharge brake, gentle grid charging, follow-down reserve, schedule, peak loads, feed-in, winter care, weekly report and buttons in notifications
+# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, calibration aid, discharge brake, gentle grid charging, follow-down reserve, schedule, peak loads, feed-in, winter care, balancing hold, weekly report and buttons in notifications
 
 *Deutsch: [README.md](README.md)*
 
@@ -21,6 +21,7 @@ They go with the card `custom:akku-steuerung-card`.
 | Peak loads | `blueprints/automation/fronius_akku_lastspitzen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen_en.yaml) | shows the highest quarter-hour of grid import per month and, if you want, limits charging from the grid; **the limiting has not run on a real system yet** |
 | Cap peaks and feed-in | `blueprints/automation/fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) | draws power steadily from the grid when the battery is almost empty, so that the battery keeps some charge for large loads; feeds in from the battery at fixed times in summer; **only the grid draw was tested briefly on a GEN24** |
 | Winter care | `blueprints/automation/fronius_akku_winter_schonung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung_en.yaml) | winter with a weak module: if the battery is almost empty and the lowest cell stays below the threshold for many hours, it starts charge & hold (briefly charge to 10 % and hold); default "Off"; **not yet run on a real system** |
+| Balancing hold | `blueprints/automation/fronius_akku_ausgleich_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich_en.yaml) | Tower with one module that lags behind: charges once via charge & hold to 80 %, lowers to 70 % and holds there so the BMS balances; one run per "Active"; default "Off"; **not yet run on a real system** |
 | Weekly report | `blueprints/automation/akku_wochenbericht_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht_en.yaml) | once a week a message on what the automations did, how often the BMS calibrated and the inverter recharged – only if something happened; not only for Fronius |
 | Buttons in notifications | `blueprints/automation/akku_knoepfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe_en.yaml) | carries out "Not tonight" (full charge) and "Stop now" (charge & hold) in push notifications of the app; never starts anything |
 
@@ -181,7 +182,8 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   and grid charging may still charge; nothing is discharged until the end, not even what the sun has added in the meantime.
   The 95 % ceiling does not apply, and the backup reserve is not touched.
 - **It also applies to the schedule and to winter care,** because both start charge & hold. For winter care that means:
-  the battery does not discharge at all for 24 hours, instead of merely not below 10 %.
+  the battery does not discharge at all for 24 hours, instead of merely not below 10 %. The balancing hold, however, needs
+  the backup reserve (it discharges into the window): with the discharge block it skips or aborts right away.
 - **CAUTION, power outage:** the Fronius manual does not say how the block behaves in backup operation, and it has not been
   tested – in the worst case the battery is full and the house is dark. If sensors are entered under "Detect a power
   outage", the automation releases the block immediately (without the 30 s wait); without sensors the start notification
@@ -574,6 +576,41 @@ For winter with little PV and a weak module, from `fronius_akku_winter_schonung_
 Status: 25 sequences in the simulation (`dev/akku-steuerung/test_winter_schonung.py`), German and English. **Not yet run on
 a real system.**
 
+**Balancing hold (take the battery into the balancing window once and hold it there)**
+
+For a tower in which one module lags behind in charge, from `fronius_akku_ausgleich_en.yaml` (from package 1.42.0):
+
+- **Sequence:** at the start time (default 17:00) and only below 45 % state of charge it starts charge & hold: charge from the
+  grid to the upper target (default 80 %). Once charge & hold holds there, it lowers the target to the window (default 70 %);
+  the house discharges the battery into it. It holds there until the end time (default 12:00 the next day). Afterwards the
+  target is back as before and the stage on "Observe": one run per "Active".
+- **Why from above:** while charging, the cells sit close together on the flat plateau; while discharging, they spread far
+  apart. Only when coming from above is the lagging module already down while the others are still up – then the BMS
+  balances passively (it discharges the higher cells). In winter the battery is mostly almost empty; there it does not
+  balance at all.
+- **Checks by cell voltage:** 20 minutes after reaching the window the lowest cell must be above 3.21 V and the spread at
+  least 25 mV, otherwise the run ends ("window missed"; a healthy battery ends right there). If the spread stays below 20 mV
+  for 45 minutes, it is balanced.
+- **Aborts** at a cell above 3.65 V, a state of charge above 85 %, a lowest cell below 3.20 V while holding, a power
+  outage, another battery mode, if charge & hold does not hold at the top after 6 hours or if it holds via the discharge
+  block. If someone changes the target or "hold until" by hand, it stays out and restores nothing.
+- **Skips** if charge & hold is already running, the battery mode is not "Automatik", a power outage is detected, the
+  calibration aid is intervening, the full-charge guard wants to charge during this time or charge & hold is set in the card
+  to "hold via discharge block" or "do not charge from the grid".
+- **Never writes to the inverter itself:** charging and holding are done by battery control and charge & hold. If charge &
+  hold has not ended 10 minutes after "hold until" (e.g. because its automation is missing), it switches the switch off
+  itself.
+- **Stages** "Off" (after creation), "Observe" (writes "would start …" to the logbook) and "Active"; helpers
+  `input_select.akku_ausgleich` and `input_text.akku_ausgleich_merker` (up to 255 characters) from the helper package. In
+  the card it is under "Cell protection". Times and limits are in the automation (inputs), not in the card.
+- **Proven and not proven:** on an HVS with one lagging module the BMS balanced almost all the time in the window at rest.
+  How much that changes the gap has not been measured. The limits (3.21 V, 20–25 mV) are read from logs of one firmware and
+  not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
+  that can hit single cells one-sidedly – so it does not repeat by itself.
+
+Status: 26 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+real system.**
+
 **Weekly report**
 
 From `akku_wochenbericht_en.yaml` (from package 1.26.0, not only for Fronius): once a week (default Monday 09:00) a
@@ -643,8 +680,9 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
   outage) and fronius_modbus **with web access** (user/password of the Fronius web interface in the integration); only then
   does the number "Backup reserve" exist (web API `HYB_BACKUP_RESERVED`). Do not confuse it with "Modbus storage reserve" and
   "SoC Minimum".
-- For the schedule and winter care: battery control and charge & hold set up and tested once by hand; for winter care also
-  `sensor.akku_tiefste_zellspannung`.
+- For the schedule, winter care and the balancing hold: battery control and charge & hold set up and tested once by hand;
+  for winter care also `sensor.akku_tiefste_zellspannung`, for the balancing hold the key-figure sensors of the companion
+  integration (lowest and highest cell voltage, spread).
 - For the buttons in notifications: the Home Assistant app (companion app) on the phone.
 - For peak loads a meter for the grid import (kWh or Wh) and the current grid power, e.g. from the Fronius Smart Meter.
 - For capping peaks and feed-in fronius_modbus **with web access** (select "Self-consumption optimisation" and number "Target
@@ -710,12 +748,15 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      optimisation", "Target feed-in" and "Storage control mode". Everything else is set in the card.
    - **Winter care** (optional, needs charge & hold): `fronius_akku_winter_schonung_en.yaml`; only the number "Backup reserve"
      is required (the same as for charge & hold); enter the same sensors for detecting an outage. It is "Off" after creation.
+   - **Balancing hold** (optional, needs charge & hold): `fronius_akku_ausgleich_en.yaml`; only the number "Backup reserve"
+     is required (the same as for charge & hold); enter the same sensors for detecting an outage. It is "Off" after creation.
    - **Weekly report** (`akku_wochenbericht_en.yaml`) and **buttons in notifications** (`akku_knoepfe_en.yaml`) are optional.
      For the weekly report enter the message and, if you have one, a price sensor; for the buttons the people who may use them.
 4. Set **charge brake, gentle grid charging, calibration aid, discharge brake, follow-down reserve, schedule, peak loads and feed-in to
    "Observe" first**
    (see Safety).
-   Switch winter care to "Active" only after "Observe" and an answer from the manufacturer.
+   Switch winter care to "Active" only after "Observe" and an answer from the manufacturer, the balancing hold only after
+   a few days on "Observe".
    **Fine settings** (from package 1.23.0, optional): with the text helpers "Battery … settings" from the helper
    package (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`, from 1.26.0 `…_winter_schonung_werte`) values that
    otherwise exist only in the automation can be changed in the card. If you create the helpers in the UI: type text,
@@ -750,6 +791,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    # layout: page              # own "Control" page with every function (from 0.18.0, instead of compact)
    # timeline: false           # hide the timeline at the top of the "Control" page (from 0.22.0)
    # winter care appears as soon as its helper exists (from 0.24.0; winter: false hides it)
+   # balancing hold likewise (from 0.35.0; balance: false hides it)
    # soc_decimals: 1           # state of charge at the top with a decimal (from 0.20.0, 0–2, default 0); only useful
                                # with a soc_entity in 0.1 % steps (inverter), byd_hvs reports whole percent
    reset_script: script.akku_raten_zuruecksetzen   # only if you created it, see "Reset the rates"
@@ -782,6 +824,9 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      `input_datetime.akku_vollladen_aussetzen` exists (`full: { skip }` sets another helper).
    - **Winter care** (from 0.24.0) appears under "Cell protection" as soon as `input_select.akku_winter_schonung` exists;
      `winter: false` hides it, `winter: { mode, memo, values, cell_min }` sets other entities.
+   - **Balancing hold** (from 0.35.0) appears under "Cell protection" as soon as `input_select.akku_ausgleich` exists;
+     `balance: false` hides it, `balance: { mode, memo }` sets other entities. If the "charge & hold" automation is missing,
+     it shows "No automation – switches nothing".
    - **Schedule** (from 0.16.0) appears as soon as `input_select.akku_zeitplan` exists; `schedule: false` hides the part,
      `schedule: { mode, plan, memo }` sets other helpers.
    - **Self-consumption** (from 0.16.0) appears with `compact: true` if fronius_modbus has the select "Self-consumption
@@ -1095,6 +1140,10 @@ default.
   would charge. For "Active" wait for an answer from the manufacturer. For a trial run, set the threshold in the fine
   settings just above the lowest cell and "Low for" to 1 hour while the battery is almost empty: charge & hold must start,
   charge to 10 % and hold; afterwards target and backup reserve are back as before. Then set the values back.
+- **Test the balancing hold:** first a few days on "Observe" and look at the logbook ("Battery balancing hold"): at the
+  start time it says "would start …" or "would skip: …". For one run choose "Active" when the battery is below 45 % in the
+  afternoon and nobody needs charge & hold until the next noon. Afterwards the stage is back on "Observe", target and backup
+  reserve as before.
 - **Test the buttons:** start charge & hold briefly and tap "Stop now" in the message on the phone – charge & hold must end.
   With another person or no entry nothing may happen.
 - **Test the charge block** (before you need it for installing a module), on a day with surplus PV:
@@ -1105,7 +1154,7 @@ default.
      the block has no effect on this inverter.
   3. "Stop": control mode `auto` again, backup reserve and target state of charge back at the old values, the battery charges again.
 - The **lock** of the battery control (allowed user IDs) does not apply to the switch "Battery charge & hold", the schedule,
-  winter care, self-consumption, peak loads and feed-in: anyone who may switch them can also charge the battery from the grid or discharge it to
+  winter care, the balancing hold, self-consumption, peak loads and feed-in: anyone who may switch them can also charge the battery from the grid or discharge it to
   the grid. In the card only admins can operate them (`admin_only`).
 - After a power outage that Home Assistant did not notice (e.g. because it was off itself), holding continues until "Hold until"; the
   inverter can then recharge from the grid up to the reserve.

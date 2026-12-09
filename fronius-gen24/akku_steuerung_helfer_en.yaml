@@ -86,6 +86,16 @@ input_select:
       - Nur beobachten
       - Aktiv
 
+  # Balancing hold (fronius_akku_ausgleich_en.yaml): off / observe only / active – takes the battery into the balancing
+  # window once and holds it there; after one run the automation sets "active" back to "observe only"
+  akku_ausgleich:
+    name: Battery balancing hold
+    icon: mdi:scale-balance
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
   # Peak loads (fronius_akku_lastspitzen_en.yaml, fronius_akku_netzziel_en.yaml): off / observe only / active – the monthly
   # peak is counted even when off
   akku_lastspitzen:
@@ -335,6 +345,12 @@ input_text:
     name: Battery winter care memory
     icon: mdi:note-text-outline
     max: 120
+
+  # Balancing hold: stage, times, target before (JSON, written by the automation; up to 255 characters)
+  akku_ausgleich_merker:
+    name: Battery balancing hold memory
+    icon: mdi:note-text-outline
+    max: 255
 
   # Peak loads: settings (written by the card, JSON)
   akku_lastspitzen_werte:

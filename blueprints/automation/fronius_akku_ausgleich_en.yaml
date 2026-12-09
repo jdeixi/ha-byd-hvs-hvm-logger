@@ -1,0 +1,784 @@
+# English version of fronius_akku_ausgleich.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – Balancing hold (take the battery into the balancing window once and hold it there)
+  description: >-
+    For a tower in which one module lags behind in charge: the BMS balances passively (it discharges the higher
+    cells), but only when the cells are far enough apart and the lowest cell is not too low. In winter the battery is
+    mostly almost empty – there it does not balance at all. This automation takes the battery once into a window in
+    which the BMS balances at rest, and holds it there: at the start time charge from the grid up to the upper target
+    (default 80 %), as soon as it holds there, lower the target to the window (default 70 %) – the house discharges
+    the battery into it – and hold until the end time (default 12:00 the next day). Afterwards the target is back as
+    before.
+
+
+    Why from above: while charging, the cells sit close together on the flat plateau; while discharging, they spread
+    far apart on the steep side. Only when coming from above is the lagging module already down while the others are
+    still up.
+
+
+    One run per arming: after the end the stage goes from “Aktiv” (active) to “Nur beobachten” (observe only). Every
+    charge across the plateau starts a balancing block of about 5 hours in the BMS that can hit single cells
+    one-sidedly – so it does not repeat by itself.
+
+
+    Checks and ends by cell voltage, not only by state of charge: if, after a few minutes at rest in the window, the
+    lowest cell is not above 3.21 V or the cells are not at least 25 mV apart, the window is missed (a healthy battery
+    ends right there). If the spread stays below 20 mV for a while, it is balanced. It also aborts at a cell above
+    3.65 V, a state of charge above 85 %, a lowest cell below 3.20 V while holding, a power outage, another battery
+    mode or when charge & hold holds via the discharge block (then the battery does not discharge into the window). If
+    someone changes the target or “hold until” by hand, the automation stays out and restores nothing. If charge &
+    hold still has not ended 10 minutes after “hold until” (e.g. because the automation is missing), it switches the
+    switch off itself.
+
+
+    Proven on an HVS with one lagging module: in the window at rest the BMS balanced almost all the time. How much
+    that changes the gap has not been measured. The limits (3.21 V, 20–25 mV) are read from logs of one firmware and
+    not described by the manufacturer. So run it with “Nur beobachten” (observe only) first and look at the logbook.
+
+
+    The automation never writes to the inverter itself. Charging and holding are done by battery control and charge &
+    hold with their power and maximum duration. For this, charge & hold needs “Charge from the grid up to the target
+    first” (default) and must hold via the backup reserve (default). If the card's fine settings say otherwise, the
+    automation skips; if it is only changed in the “charge & hold” automation itself, it only sees it at the start and
+    then aborts right away.
+
+
+    Stages (helper “Battery balancing hold”): “Aus” (off), “Nur beobachten” (observe only – writes to the logbook
+    only) and “Aktiv” (active).
+
+
+    Needs: the automations “battery control” (fronius_akku_steuerung_en.yaml) and “charge & hold”
+    (fronius_akku_laden_halten_en.yaml), the key-figure sensors of the companion integration (lowest and highest cell
+    voltage, spread) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
+  domain: automation
+  author: ha-byd-hvs-hvm-logger 1.42.0
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        cell_min_entity:
+          name: Lowest cell voltage (V)
+          default: sensor.akku_tiefste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        cell_max_entity:
+          name: Highest cell voltage (V)
+          default: sensor.akku_hochste_zellspannung
+          selector:
+            entity:
+              domain: sensor
+        spread_entity:
+          name: Cell spread (mV)
+          default: sensor.akku_zellen_spreizung
+          selector:
+            entity:
+              domain: sensor
+        soc_entity:
+          name: State of charge (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        backup_entities:
+          name: Backup power active (binary sensors)
+          description: If one of them is “on”, the automation does not start or ends a run.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Grid status (sensors)
+          description: If one of them is off_grid or off_grid_operating, like “backup power active”.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stage (Aus = off / Nur beobachten = observe only / Aktiv = active)
+          description: >-
+            The logbook entries are listed under this entity. After a run the automation sets it from “Aktiv” (active)
+            to “Nur beobachten” (observe only).
+          default: input_select.akku_ausgleich
+          selector:
+            entity:
+              domain: input_select
+        memo_entity:
+          name: Memory “balancing hold” (text)
+          description: Written by this automation (stage, times, target before). Maximum length 255 characters.
+          default: input_text.akku_ausgleich_merker
+          selector:
+            entity:
+              domain: input_text
+        hold_entity:
+          name: Switch “charge & hold”
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        until_entity:
+          name: Hold until
+          default: input_datetime.akku_halten_bis
+          selector:
+            entity:
+              domain: input_datetime
+        before_entity:
+          name: Backup reserve remembered by “charge & hold”
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        target_entity:
+          name: Target state of charge
+          default: input_number.akku_ziel_ladestand
+          selector:
+            entity:
+              domain: input_number
+        hold_values_entity:
+          name: Fine settings of “charge & hold” (text, optional)
+          description: >-
+            Written by the battery control card. If it says “hold via discharge block” or “do not charge from the
+            grid”, the automation skips.
+          default: input_text.akku_halten_werte
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Battery mode
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        block_marker_entity:
+          name: Flag “holds via discharge block” of “charge & hold”
+          description: If it turns on, charge & hold holds via the discharge block – then the automation aborts.
+          default: input_boolean.akku_halten_sperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        cal_active_entity:
+          name: Flag “calibration aid active”
+          description: While the calibration aid is intervening, the automation does not start.
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+    wechselrichter:
+      name: Inverter
+      icon: mdi:solar-power-variant
+      input:
+        reserve_entity:
+          name: Backup reserve
+          description: >-
+            The same number as in “charge & hold”. The automation does not write it; it reads from it whether charge &
+            hold holds at the top and whether it has lowered into the window.
+          selector:
+            entity:
+              domain: number
+    vollladen:
+      name: Full-charge guard (optional)
+      icon: mdi:battery-charging-100
+      collapsed: true
+      input:
+        full_stage_entity:
+          name: Stage “full charge”
+          default: input_select.akku_vollladen
+          selector:
+            entity:
+              domain: input_select
+        full_last_entity:
+          name: Last full
+          default: input_datetime.akku_zuletzt_voll
+          selector:
+            entity:
+              domain: input_datetime
+        full_days_entity:
+          name: Full at least every … days
+          default: input_number.akku_vollladen_tage
+          selector:
+            entity:
+              domain: input_number
+        full_values_entity:
+          name: Fine settings of the full-charge guard (text, optional)
+          description: >-
+            If a check time is set there (written by the battery control card), it applies instead of the input below.
+          default: input_text.akku_vollladen_werte
+          selector:
+            entity:
+              domain: input_text
+        full_check_time:
+          name: Check time of the full-charge guard
+          default: "01:00:00"
+          selector:
+            time: {}
+        full_skip_entity:
+          name: Full charge skipped until (optional)
+          default: input_datetime.akku_vollladen_aussetzen
+          selector:
+            entity:
+              domain: input_datetime
+    zeiten:
+      name: Zeiten
+      icon: mdi:clock-outline
+      input:
+        start_time:
+          name: Start time
+          description: It only starts at this time (otherwise not again that day).
+          default: "17:00:00"
+          selector:
+            time: {}
+        end_time:
+          name: Hold until (time)
+          description: The next such time that is at least 6 hours after the start.
+          default: "12:00:00"
+          selector:
+            time: {}
+    schwellen:
+      name: Thresholds
+      icon: mdi:tune-variant
+      input:
+        start_soc_max:
+          name: Only start below this state of charge
+          description: Charged from further down, every module surely gets across the plateau.
+          default: 45
+          selector:
+            number:
+              min: 10
+              max: 60
+              unit_of_measurement: "%"
+              mode: box
+        top:
+          name: Upper target
+          description: In 5 % steps like the helper “target state of charge”. Above the plateau of all modules.
+          default: 80
+          selector:
+            number:
+              min: 60
+              max: 85
+              step: 5
+              unit_of_measurement: "%"
+              mode: box
+        window:
+          name: Window (target for holding)
+          description: Must be below the upper target. Below the plateau of the lagging module, above that of the others.
+          default: 70
+          selector:
+            number:
+              min: 50
+              max: 80
+              step: 5
+              unit_of_measurement: "%"
+              mode: box
+        window_cell_min:
+          name: In the window lowest cell at least
+          default: 3.21
+          selector:
+            number:
+              min: 3.15
+              max: 3.3
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        window_spread_min:
+          name: In the window spread at least
+          default: 25
+          selector:
+            number:
+              min: 15
+              max: 60
+              unit_of_measurement: mV
+              mode: box
+        end_spread:
+          name: Ausgeglichen unter
+          description: If the spread stays below this for that long (input below), the run ends.
+          default: 20
+          selector:
+            number:
+              min: 10
+              max: 40
+              unit_of_measurement: mV
+              mode: box
+        end_minutes:
+          name: … so lange
+          default: 45
+          selector:
+            number:
+              min: 15
+              max: 180
+              unit_of_measurement: min
+              mode: box
+        check_minutes:
+          name: Check the window after
+          description: How long to wait after reaching the window before voltage and spread count.
+          default: 20
+          selector:
+            number:
+              min: 5
+              max: 60
+              unit_of_measurement: min
+              mode: box
+        hold_cell_min:
+          name: Abort while holding below
+          default: 3.2
+          selector:
+            number:
+              min: 3.1
+              max: 3.3
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        cell_max_abort:
+          name: Abort above (highest cell)
+          default: 3.65
+          selector:
+            number:
+              min: 3.45
+              max: 3.65
+              step: 0.01
+              unit_of_measurement: V
+              mode: box
+        soc_abort:
+          name: Abort above (state of charge)
+          default: 85
+          selector:
+            number:
+              min: 70
+              max: 95
+              unit_of_measurement: "%"
+              mode: box
+        top_hours:
+          name: At most this long until “holds at the top”
+          default: 6
+          selector:
+            number:
+              min: 1
+              max: 12
+              unit_of_measurement: h
+              mode: box
+
+mode: queued
+max: 5
+max_exceeded: silent
+trace:
+  stored_traces: 20
+
+triggers:
+  - trigger: time
+    at: !input start_time
+    id: start
+  - trigger: time_pattern
+    minutes: "/1"
+    id: takt
+
+variables:
+  cell_min_entity: !input cell_min_entity
+  cell_max_entity: !input cell_max_entity
+  spread_entity: !input spread_entity
+  soc_entity: !input soc_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  stage_entity: !input stage_entity
+  memo_entity: !input memo_entity
+  hold_entity: !input hold_entity
+  until_entity: !input until_entity
+  before_entity: !input before_entity
+  target_entity: !input target_entity
+  hold_values_entity: !input hold_values_entity
+  mode_entity: !input mode_entity
+  block_marker_entity: !input block_marker_entity
+  cal_active_entity: !input cal_active_entity
+  reserve_entity: !input reserve_entity
+  full_stage_entity: !input full_stage_entity
+  full_last_entity: !input full_last_entity
+  full_days_entity: !input full_days_entity
+  full_values_entity: !input full_values_entity
+  full_check_time_in: !input full_check_time
+  full_skip_entity: !input full_skip_entity
+  end_time: !input end_time
+  start_soc_max: !input start_soc_max
+  top_in: !input top
+  window_in: !input window
+  window_cell_min: !input window_cell_min
+  window_spread_min: !input window_spread_min
+  end_spread: !input end_spread
+  end_minutes: !input end_minutes
+  check_minutes: !input check_minutes
+  hold_cell_min: !input hold_cell_min
+  cell_max_abort: !input cell_max_abort
+  soc_abort: !input soc_abort
+  top_hours: !input top_hours
+  oben: "{{ [[(top_in | float(80) / 5) | round(0) * 5, 60] | max, 85] | min | int }}"
+  fenster: "{{ [[(window_in | float(70) / 5) | round(0) * 5, 50] | max, oben - 5] | min | int }}"
+  halten_werte: >-
+    {% set t = states(hold_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+  sperre_art: "{% set v = halten_werte.get('s') %}{{ v in [1, '1', 'true', 'on'] }}"
+  netz_aus: "{% set v = halten_werte.get('n') %}{{ v in [0, '0', 'false', 'off'] }}"
+  full_check_time: >-
+    {% set t = states(full_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
+  jetzt: "{{ now().timestamp() | int }}"
+  stufe: "{{ states(stage_entity) }}"
+  halten: "{{ states(hold_entity) }}"
+  merker: >-
+    {% set t = states(memo_entity) %}{% set m = (t | from_json) if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ m if m is mapping else {} }}
+  m_s: "{{ merker.get('s', '') }}"
+  m_t: "{{ merker.get('t', 0) | int(0) }}"
+  m_e: "{{ merker.get('e', 0) | int(0) }}"
+  m_z: "{{ merker.get('z', 0) | float(0) }}"
+  m_g: "{{ merker.get('g', 0) | float(0) }}"
+  m_f: "{{ merker.get('f', 0) | int(0) }}"
+  m_c: "{{ merker.get('c', 0) | int(0) }}"
+  m_n: "{{ merker.get('n', 0) | int(0) }}"
+  m_w: "{{ merker.get('w', '') }}"
+  m_d: "{{ merker.get('d', '') }}"
+  soc: "{{ states(soc_entity) | float(none) }}"
+  umin: "{{ states(cell_min_entity) | float(none) }}"
+  umax: "{{ states(cell_max_entity) | float(none) }}"
+  spread: "{{ states(spread_entity) | float(none) }}"
+  umin_ok: "{{ umin is number and 2.5 < umin < 3.8 }}"
+  umax_ok: "{{ umax is number and 2.5 < umax < 3.8 }}"
+  spread_ok: "{{ spread is number and 0 <= spread < 1000 }}"
+  reserve: "{{ states(reserve_entity) | float(none) }}"
+  ziel_jetzt: "{{ states(target_entity) | float(0) }}"
+  bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
+  bereit: >-
+    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and states(memo_entity) not in ['unavailable', 'unknown'] }}
+  laeuft: "{{ m_s in ['laden', 'senken', 'fenster', 'ende'] }}"
+  bis_ts: >-
+    {% set e = today_at(end_time) %}{% set d = jetzt + 21600 - as_timestamp(e) %}{% set k = ((d + 86399) // 86400) | int if d > 0 else 0 %}{{ as_timestamp(e + timedelta(days=k)) | int }}
+  notstrom: >-
+    {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+       or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+  voll: >-
+    {%- set last = 0 if states(full_last_entity) | regex_search('00:00:00$') else state_attr(full_last_entity, 'timestamp') | float(0) -%}
+    {%- set tage = states(full_days_entity) | float(14) -%}
+    {%- set skip = state_attr(full_skip_entity, 'timestamp') | float(0) -%}
+    {%- set ns = namespace(x=false) -%}
+    {%- for d in [0, 1, 2] -%}
+      {%- set c = as_timestamp(today_at(full_check_time) + timedelta(days=d)) -%}
+      {%- if jetzt <= c and c < bis_ts and c - last >= tage * 86400 and skip <= c -%}{%- set ns.x = true -%}{%- endif -%}
+    {%- endfor -%}
+    {{ ns.x and last > 0 and is_state(full_stage_entity, 'Aktiv') }}
+  grund: >-
+    {{ 'halten' if halten == 'on' else 'modus' if not is_state(mode_entity, 'Automatik') else 'notstrom' if notstrom
+       else 'art' if sperre_art else 'netz' if netz_aus
+       else 'kalib' if is_state(cal_active_entity, 'on') else 'voll' if voll
+       else 'sensor' if not (umin_ok and umax_ok and spread_ok and soc is number and reserve is number)
+       else 'soc' if soc >= start_soc_max | float(45) else '' }}
+  abbruch: >-
+    {%- if umax_ok and umax > cell_max_abort | float(3.65) -%}zelle_hoch
+    {%- elif soc is number and soc > soc_abort | float(85) -%}soc_hoch
+    {%- elif notstrom -%}notstrom
+    {%- elif is_state(block_marker_entity, 'on') -%}sperre
+    {%- elif m_s in ['senken', 'fenster'] and not is_state(mode_entity, 'Automatik') -%}modus
+    {%- elif m_s == 'fenster' and umin_ok and umin < hold_cell_min | float(3.2) -%}zelle_tief
+    {%- elif m_s == 'laden' and jetzt - m_t > top_hours | float(6) * 3600 -%}oben_nicht
+    {%- endif -%}
+  aufgabe: >-
+    {%- set aus_seit = (now() - (expand(hold_entity) | first).last_changed).total_seconds() if halten == 'off' and expand(hold_entity) | count > 0 else 0 -%}
+    {%- if not bereit -%}
+    {%- elif laeuft -%}
+      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 else '' }}
+      {%- elif m_s == 'ende' -%}{{ 'schalter_aus' if bis_jetzt > 0 and jetzt - bis_jetzt >= 600 else '' }}
+      {%- elif ziel_jetzt != m_g or bis_jetzt != m_e -%}hand
+      {%- elif m_e > 0 and jetzt - m_e >= 600 -%}schalter_aus
+      {%- elif stufe != 'Aktiv' -%}stufe
+      {%- elif abbruch != '' -%}abbruch
+      {%- elif m_s == 'laden' -%}
+        {{ 'senken' if is_state(mode_entity, 'Automatik') and reserve is number and reserve >= oben - 1 and soc is number and soc >= oben - 1 else '' }}
+      {%- elif m_s == 'senken' -%}
+        {{ 'fenster' if soc is number and soc <= fenster + 0.5 and reserve is number and reserve <= fenster + 0.5 else '' }}
+      {%- elif m_s == 'fenster' -%}
+        {%- if m_c == 0 -%}
+          {%- if jetzt - m_f >= check_minutes | float(20) * 60 -%}
+            {{ 'geprueft' if umin_ok and umin >= window_cell_min | float(3.21) and spread_ok and spread >= window_spread_min | float(25) else 'verfehlt' }}
+          {%- endif -%}
+        {%- elif spread_ok and spread < end_spread | float(20) -%}
+          {{ 'n_merken' if m_n == 0 else 'ausgeglichen' if jetzt - m_n >= end_minutes | float(45) * 60 else '' }}
+        {%- elif spread_ok and m_n > 0 -%}n_vergessen
+        {%- endif -%}
+      {%- endif -%}
+    {%- elif stufe == 'Aus' -%}
+      {%- if states(memo_entity) != '' -%}leeren{%- endif -%}
+    {%- elif trigger.id == 'start' -%}
+      {%- if stufe == 'Nur beobachten' -%}beobachten
+      {%- elif grund != '' -%}aussetzen
+      {%- else -%}starten{%- endif -%}
+    {%- endif -%}
+
+conditions:
+  - condition: template
+    value_template: "{{ aufgabe != '' }}"
+
+actions:
+  - variables:
+      lage: >-
+        state of charge {{ soc | round(0) if soc is number else '–' }} % · lowest cell {{ '%.3f' | format(umin) if
+        umin_ok else '–' }} V · highest {{ '%.3f' | format(umax) if umax_ok else '–' }} V · spread {{ spread |
+        round(0) | int if spread_ok else '–' }} mV
+      vorhaben: >-
+        charges to {{ oben }} %, then lowers to {{ fenster }} % and holds until {{ bis_ts | timestamp_custom('%d %b
+        %H:%M') }}
+      grund_txt: |-
+        {{ {'halten': 'charge & hold is already running', 'modus': 'battery mode is “' ~ states(mode_entity) ~ '”',
+            'notstrom': 'power outage detected', 'kalib': 'the calibration aid is intervening', 'voll': 'full charge is due',
+            'art': 'charge & hold holds via the discharge block – so the battery does not discharge into the window',
+            'netz': 'charge & hold does not charge from the grid',
+            'sensor': 'cell sensors, state of charge or backup reserve not readable',
+            'soc': 'state of charge not below ' ~ (start_soc_max | int) ~ ' %'}.get(grund, '') }}
+      abbruch_txt: |-
+        {{ {'zelle_hoch': 'a cell above ' ~ ('%.2f' | format(cell_max_abort | float(3.65))) ~ ' V',
+            'soc_hoch': 'state of charge above ' ~ (soc_abort | int) ~ ' %', 'notstrom': 'power outage detected',
+            'sperre': 'charge & hold holds via the discharge block – so the battery does not discharge into the window',
+            'modus': 'battery mode is “' ~ states(mode_entity) ~ '”',
+            'zelle_tief': 'lowest cell below ' ~ ('%.2f' | format(hold_cell_min | float(3.2))) ~ ' V while holding',
+            'oben_nicht': 'after ' ~ (top_hours | int) ~ ' hours still not at ' ~ oben ~ ' %'}.get(abbruch, '') }}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'ende' }}"
+        sequence:
+          - variables:
+              zurueck: "{{ m_z >= 10 and ziel_jetzt == m_g }}"
+          - if:
+              - condition: template
+                value_template: "{{ zurueck }}"
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input target_entity
+                data:
+                  value: "{{ m_z }}"
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'fertig', 't': m_t, 'w': m_w} | to_json }}"
+          - if:
+              - condition: template
+                value_template: "{{ stufe == 'Aktiv' }}"
+            then:
+              - action: input_select.select_option
+                target:
+                  entity_id: !input stage_entity
+                data:
+                  option: Nur beobachten
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: >-
+                ended{% if zurueck %} · target back to {{ m_z | int }} %{% endif %}{% if stufe == 'Aktiv' %} · stage
+                back to “Nur beobachten” (observe only; choose “Aktiv” again for a new run){% endif %} · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'schalter_aus' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, s='ende', w=(m_w or 'lh')) | to_json }}"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input hold_entity
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: >-
+                charge & hold has not ended 10 min after “hold until” – is the “charge & hold” automation running?
+                Switch off · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'hand' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'fertig', 't': m_t, 'w': 'hand'} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: >-
+                stays out: {{ 'target' if ziel_jetzt != m_g else '“hold until”' }} changed by hand – charge & hold
+                keeps running like this, nothing is restored
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe in ['stufe', 'abbruch', 'verfehlt', 'ausgeglichen'] }}"
+        sequence:
+          - variables:
+              warum: >-
+                {{ 'stufe' if aufgabe == 'stufe' else abbruch if aufgabe == 'abbruch' else aufgabe }}
+              warum_txt: |-
+                {{ 'stage “' ~ stufe ~ '”' if aufgabe == 'stufe'
+                   else abbruch_txt if aufgabe == 'abbruch'
+                   else 'window missed: after ' ~ (check_minutes | int) ~ ' min lowest cell not above '
+                        ~ ('%.2f' | format(window_cell_min | float(3.21))) ~ ' V or spread below '
+                        ~ (window_spread_min | int) ~ ' mV – the BMS probably does not balance here' if aufgabe == 'verfehlt'
+                   else 'balanced: spread ' ~ (end_minutes | int) ~ ' min below ' ~ (end_spread | int) ~ ' mV' }}
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, s='ende', w=warum) | to_json }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input until_entity
+            data:
+              timestamp: "{{ jetzt }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: >-
+                {{ 'ends' if aufgabe in ['verfehlt', 'ausgeglichen', 'stufe'] else 'aborts' }}: {{ warum_txt }} · {{
+                lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'senken' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, s='senken', g=fenster) | to_json }}"
+          - action: input_number.set_value
+            target:
+              entity_id: !input target_entity
+            data:
+              value: "{{ fenster }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: >-
+                holds at the top ({{ oben }} %): target {{ fenster }} % – the house discharges the battery into the
+                window · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'fenster' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, s='fenster', f=jetzt) | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: in the window ({{ fenster }} %), holds until {{ m_e | timestamp_custom('%d %b %H:%M') }} · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'geprueft' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, c=1) | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: window fits (lowest cell and spread high enough) – keeps holding · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe in ['n_merken', 'n_vergessen'] }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, n=(jetzt if aufgabe == 'n_merken' else 0)) | to_json }}"
+          - if:
+              - condition: template
+                value_template: "{{ aufgabe == 'n_merken' }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Battery balancing hold
+                  entity_id: !input stage_entity
+                  message: >-
+                    spread below {{ end_spread | int }} mV – if it stays below for {{ end_minutes | int }} min, the
+                    run ends. Following the target down to {{ [fenster - 5, 50] | max }} % is not built in yet · {{
+                    lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'leeren' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'beobachten' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'beob', 'w': grund, 'd': now().date() | string} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: >-
+                {% if grund %}would skip: {{ grund_txt }}{% else %}would start (observed only): {{ vorhaben }}{% endif
+                %} · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'aussetzen' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'aus', 'w': grund, 'd': now().date() | string} | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: "skips today: {{ grund_txt }} · {{ lage }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe == 'starten' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ {'s': 'laden', 't': jetzt, 'e': bis_ts, 'z': ziel_jetzt, 'g': oben} | to_json }}"
+          - action: input_number.set_value
+            target:
+              entity_id: !input target_entity
+            data:
+              value: "{{ oben }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: !input until_entity
+            data:
+              timestamp: "{{ bis_ts }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input hold_entity
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: "starts: {{ vorhaben }} · {{ lage }}"

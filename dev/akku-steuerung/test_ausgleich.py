@@ -1,0 +1,315 @@
+"""Ablauf-Test für blueprints/automation/fronius_akku_ausgleich.yaml („Ausgleichs-Halten“, ohne Home Assistant).
+
+Läuft zusammen mit dem echten Blueprint Laden & Halten des Pakets, der Akku-Steuerung (vereinfacht) und einem
+Wechselrichter, den das Schreiben der Reserve 70 s lang stört – der Kern kommt aus test_laden_halten.py.
+Zellen nachgebildet (keine echten Werte): „hinkend“ – beim Laden eng beisammen, unter 72 % weit auseinander (40 mV),
+im Fenster gleicht das BMS 5 mV je Stunde aus; „gesund“ – immer 8 mV.
+
+Geprüft wird auch, dass die Automation nur ihre festen Helfer schreibt: nie die Notstromreserve, nie den Akku-Modus –
+und dass ihr Merker nie länger als 255 Zeichen wird (Höchstlänge des Helfers).
+
+Aufruf (im Repository): python3 dev/akku-steuerung/test_ausgleich.py [-v] [Suchwort]   (braucht jinja2 und pyyaml)
+Englischer Blueprint: AG=<datei> python3 dev/akku-steuerung/test_ausgleich.py
+"""
+import functools
+import json
+import os
+import re
+import sys
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HIER, "test_laden_halten.py"), encoding="utf-8") as f:
+    kern, marke, _ = f.read().partition("\nT0 = datetime(")  # nur die Nachbildung, nicht die Szenarien
+assert marke, "test_laden_halten.py ist anders aufgebaut als erwartet"
+__file__ = os.path.join(HIER, "test_laden_halten.py")
+exec(compile(kern, __file__, "exec"))
+
+AG = yaml.load(open(os.environ.get("AG") or os.path.join(HIER, "../../blueprints/automation/fronius_akku_ausgleich.yaml"), encoding="utf-8"), Loader=L)
+STUFE, MEMO = "input_select.akku_ausgleich", "input_text.akku_ausgleich_merker"
+UMIN, UMAX, SPREAD = "sensor.akku_tiefste_zellspannung", "sensor.akku_hochste_zellspannung", "sensor.akku_zellen_spreizung"
+KAL, NOT = "input_boolean.kal", "binary_sensor.notstrom"
+FULL, FLAST, FDAYS = "input_select.akku_vollladen", "input_datetime.akku_zuletzt_voll", "input_number.akku_vollladen_tage"
+FWERTE, FSKIP = "input_text.akku_vollladen_werte", "input_datetime.akku_vollladen_aussetzen"
+EIN = dict(cell_min_entity=UMIN, cell_max_entity=UMAX, spread_entity=SPREAD, soc_entity=SOC, backup_entities=[NOT],
+           grid_status_entities=[], stage_entity=STUFE, memo_entity=MEMO, hold_entity=HOLD, until_entity=BIS,
+           before_entity=VORHER, target_entity=ZIEL, mode_entity=MODUS, block_marker_entity=MARKER, cal_active_entity=KAL,
+           reserve_entity=RES, full_stage_entity=FULL, full_last_entity=FLAST, full_days_entity=FDAYS,
+           full_values_entity=FWERTE, full_check_time="01:00:00", full_skip_entity=FSKIP)
+EIN = {**vorgaben(AG["blueprint"]["input"]), **EIN}  # eigene Vorgaben, nicht in VORG (gleiche Namen wie bei Laden & Halten)
+BLUE2 = resolve({k: v for k, v in AG.items() if k != "blueprint"}, EIN)
+START = [t["at"] for t in BLUE2["triggers"] if t["id"] == "start"][0]
+ERLAUBT = {("input_text.set_value", MEMO), ("input_number.set_value", ZIEL), ("input_datetime.set_datetime", BIS),
+           ("input_boolean.turn_on", HOLD), ("input_boolean.turn_off", HOLD), ("input_select.select_option", STUFE),
+           ("logbook.log", None)}
+
+env.filters["to_json"] = lambda v: json.dumps(v, separators=(",", ":"))
+env.filters["from_json"] = json.loads
+env.filters["regex_search"] = lambda v, pat: re.search(pat, str(v)) is not None
+env.filters["timestamp_custom"] = lambda ts, fmt="%Y-%m-%d %H:%M:%S", local=True: datetime.fromtimestamp(float(ts), timezone.utc).strftime(fmt)
+env.filters["states"] = lambda e: SIM.st.get(e, "unknown")
+env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None
+env.from_string = functools.lru_cache(None)(env.from_string)
+
+
+class Zellen:
+    """hinkend: unter 72 % 40 mV, im Fenster 5 mV/h weniger (ab dem ersten Mal ≤ 70,5 % von über 75 % kommend); gesund: 8 mV."""
+    def __init__(self, art="hinkend", tief=3.24, aus_mv=5.0, extra=None):
+        self.art, self.tief, self.aus_mv, self.extra, self.seit, self.oben = art, tief, aus_mv, extra, None, False
+
+    def __call__(self, s):
+        if self.extra:
+            x = self.extra(s)
+            if x is not None:
+                return x
+        if self.art == "gesund":
+            return 3.28, 3.288, 8
+        self.oben = self.oben or s.soc > 75
+        if self.oben and s.soc <= 70.5 and self.seit is None:
+            self.seit = s.now
+        if s.st.get(MODUS) == "Laden aus Netz" or s.soc > 72:
+            mv = 10.0
+            umin = 3.30 if s.soc > 60 else 3.25
+        else:
+            ab = 0 if self.seit is None else (s.now - self.seit).total_seconds() / 3600 * self.aus_mv
+            mv, umin = max(10.0, 40.0 - ab), self.tief
+        return umin, umin + mv / 1000, mv
+
+
+class S(Sim):
+    def __init__(self, t0, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", zellen=None, kal="off",
+                 notstrom="off", skip=None, ohne_lh=False, **kw):
+        self.ohne_lh = ohne_lh  # die Automation „Laden & Halten“ fehlt: niemand lädt, hält oder beendet
+        self.log, self.q2, self.cur2, self.aus, self.prev, self.spur = [], [], None, aus, None, {}
+        self.zahl = 0
+        self.wer, self.fremd, self.e4, self.lang, self.tief_fenster = None, [], [], 0, 999.0
+        self.zellen = zellen or Zellen()
+        super().__init__(t0, **kw)
+        for e, v in {STUFE: stufe, MEMO: memo, FULL: full, FDAYS: "14.0", FWERTE: "", KAL: kal, NOT: notstrom}.items():
+            self.set(e, v, None, init=True)
+        self.set_dt(FLAST, t0 - timedelta(seconds=voll_vor), init=True)
+        self.set_dt(FSKIP, t0 + timedelta(seconds=skip) if skip is not None else t0 - timedelta(days=30), init=True)
+        self.zellen_setzen()
+
+    def zellen_setzen(self):
+        umin, umax, mv = self.zellen(self)
+        for e, v in ((UMIN, umin), (UMAX, umax), (SPREAD, mv)):
+            neu = v if isinstance(v, str) else f"{v:.3f}" if e != SPREAD else f"{v:.0f}"
+            if self.st.get(e) != neu:
+                self.st[e] = neu
+
+    def g(self, extra=None):
+        def heute(s):
+            x = [int(i) for i in str(s).split(":")] + [0]
+            return self.now.replace(hour=x[0], minute=x[1], second=x[2], microsecond=0)
+        return super().g({"today_at": heute, "as_timestamp": lambda d: d.timestamp(), "dict": dict,
+                          "expand": lambda e: [St(last_changed=self.changed[e])] if e in self.changed else [], **(extra or {})})
+
+    def check_triggers(self, prev):
+        self.prev = self.prev or prev
+        if self.now.second % 5 == 0:
+            super().check_triggers(self.prev)
+            self.prev = None
+
+    def fire(self, trig):  # Auslöser von Laden & Halten
+        if not self.ohne_lh:
+            super().fire(trig)
+
+    def wechselrichter(self):
+        super().wechselrichter()
+        self.zellen_setzen()
+        if '"s":"fenster"' in self.st.get(MEMO, ""):
+            self.tief_fenster = min(self.tief_fenster, self.soc)
+
+    def action(self, step, ctx):
+        a = step["action"]
+        if self.wer == "e4":
+            ent = self.render((step.get("target") or {}).get("entity_id"), ctx)
+            if (a, ent) not in ERLAUBT:
+                self.fremd.append((self.now, a, ent))
+            self.e4.append((self.now, a, ent))
+        if a in ("logbook.log", "input_text.set_value", "input_select.select_option"):
+            data = {k: self.render(v, ctx) for k, v in step["data"].items()}
+            if a == "logbook.log":
+                self.log.append((self.now, " ".join(str(data["message"]).split())))
+                return
+            if a == "input_select.select_option":
+                self.set(step["target"]["entity_id"], data["option"], None, parent="ag")
+                return
+            wert = data["value"] if isinstance(data["value"], str) else json.dumps(data["value"], separators=(",", ":"))
+            self.lang = max(self.lang, len(wert))
+            assert len(wert) <= 255, "Merker zu lang"
+            self.set(step["target"]["entity_id"], wert, None, parent="ag")
+            return
+        super().action(step, ctx)
+
+    def ausloesen(self, trig):
+        ctx = self.g({"trigger": trig})
+        for k, v in BLUE2["variables"].items():
+            ctx[k] = self.render(v, ctx)
+        if all(self.cond(c, ctx) for c in BLUE2.get("conditions") or []):
+            self.q2.append(ctx)
+            self.zahl += 1
+
+    def step(self):
+        super().step()
+        offline = any(a <= self.now < b for a, b in self.aus)
+        if self.now.second == 0 and not offline:
+            if self.now.strftime("%H:%M:%S") == START:
+                self.ausloesen({"id": "start"})
+            self.ausloesen({"id": "takt"})
+        if offline:
+            self.q2, self.cur2 = [], None
+            return
+        while self.cur2 is not None or self.q2:
+            if self.cur2 is None:
+                self.cur2 = self.seq2(BLUE2["actions"], self.q2.pop(0))
+            try:
+                next(self.cur2)
+                return
+            except (StopIteration, Stop):
+                self.cur2 = None
+            except Exception as e:
+                self.errors.append((self.now, f"Ausgleich: {type(e).__name__}: {e}"))
+                self.cur2 = None
+
+    def seq2(self, seq, ctx):
+        for step in seq:
+            if "condition" in step:
+                if not self.cond(step, ctx):
+                    raise Stop()
+            else:
+                self.wer = "e4"
+                try:
+                    yield from self.seq([step], ctx)
+                finally:
+                    self.wer = None
+
+
+T0 = datetime(2026, 12, 5, 16, 0, tzinfo=timezone.utc)
+U = "nutzer"
+R, LANG = [], []
+
+
+def h(x, m=0, s=0):
+    return T0 + timedelta(hours=x, minutes=m, seconds=s)
+
+
+def lauf(name, check, stunden=22, merken=(), soc=40, **kw):
+    if len(sys.argv) > 1 and sys.argv[-1] != "-v" and sys.argv[-1].lower() not in name.lower():
+        return
+    s = S(T0, soc=soc, ziel=50, **kw)
+    for _ in range(int(stunden * 3600)):
+        s.step()
+        if s.now in merken:
+            s.spur[f"{(s.now - T0).total_seconds() / 3600:g}"] = (s.st[HOLD], s.st[RES], round(s.soc, 1), float(s.st[ZIEL]), s.st[MODUS])
+    try:
+        ok = bool(check(s)) and not s.errors and not s.fremd
+    except Exception as e:  # noqa: BLE001
+        ok, s.errors = False, s.errors + [(s.now, f"Prüfung: {type(e).__name__}: {e}")]
+    R.append(ok)
+    LANG.append(s.lang)
+    print(f"{'ok ' if ok else 'FEHLER'} {name}: " + (" | ".join(f"{(t - T0).total_seconds() / 3600:.2f} h {m if os.environ.get('VOLL') else m[:90]}" for t, m in s.log) or "kein Eintrag"))
+    if not ok or "-v" in sys.argv:
+        print("   Spur:", s.spur, "Merker:", s.st[MEMO], "(längster", s.lang, "Zeichen) Fehler:", s.errors[:2], "fremd:", s.fremd[:3])
+        print("   Ende:", {k: s.st[k] for k in (HOLD, MODUS, STM, RES, VORHER, ZIEL, STUFE)}, f"SOC {s.soc:.1f}, Spitze {s.peak:.1f}")
+        print("   Laden & Halten:", [(f"{(t - T0).total_seconds() / 3600:.2f}", a, (m or "")[:70]) for t, a, m in s.notes][-8:])
+
+
+EN = os.path.basename(os.environ.get("AG") or "").endswith("_en.yaml")
+# Logbuch-Muster: deutsch, für den englischen Blueprint übersetzt
+EN_MUSTER = {
+    "startet": "starts", "hält oben": "holds at the top", "im Fenster": "in the window", "Fenster passt": "window fits",
+    "endet: ausgeglichen": "ends: balanced", "beendet": "ended", "endet: Fenster verfehlt": "ends: window missed",
+    "würde starten": "would start", "würde": "would", "setzt heute aus: Ladestand": "skips today: state of charge",
+    "setzt heute aus: Vollladen": "skips today: full charge", "setzt heute aus: die Kalibrierhilfe": "skips today: the calibration aid",
+    "setzt heute aus: Laden & Halten hält über die Entladesperre": "skips today: charge & hold holds via the discharge block",
+    "setzt heute aus: Laden & Halten lädt nicht": "skips today: charge & hold does not charge",
+    "setzt heute aus: Laden & Halten": "skips today: charge & hold",
+    "bricht ab: eine Zelle über 3.65": "aborts: a cell above 3.65",
+    "bricht ab: tiefste Zelle im Halten unter 3.20": "aborts: lowest cell below 3.20 V while holding",
+    "bricht ab: Laden & Halten hält über die Entladesperre": "aborts: charge & hold holds via the discharge block",
+    "bricht ab: Stromausfall": "aborts: power outage", "bricht ab: Akku-Modus": "aborts: battery mode",
+    "bricht ab": "aborts", "hält sich heraus: Ziel": "stays out: target", "hält sich heraus: „Halten bis“": "stays out: “hold until”",
+    "endet: Stufe": "ends: stage", "bricht ab: nach 6 Stunden": "aborts: after 6 hours",
+    "Laden & Halten hat 10 min": "charge & hold has not ended 10 min",
+}
+
+
+def tx(muster):
+    return EN_MUSTER[muster] if EN else muster
+
+
+def wann(s, muster):
+    return [t for t, m in s.log if re.match(tx(muster), m)]
+
+
+def schreibt(s):
+    return [(a, e) for _, a, e in s.e4 if a != "logbook.log"]
+
+
+def ruhe(s, ziel=50.0, res="5"):
+    return s.st[HOLD] == "off" and s.st[RES] == res and float(s.st[ZIEL]) == ziel and s.st[STM] == "auto"
+
+
+def zurueck(s):  # ein Durchgang ist vorbei: Ziel wie vorher, Stufe „Nur beobachten“, Merker „fertig“
+    return ruhe(s) and s.st[STUFE] == "Nur beobachten" and json.loads(s.st[MEMO]).get("s") == "fertig" and len(wann(s, "beendet")) == 1
+
+
+print("Blueprint:", os.path.basename(os.environ.get("AG") or "fronius_akku_ausgleich.yaml"))
+M = (h(3), h(6), h(9))
+lauf("hinkend: lädt bis 80, senkt auf 70, gleicht aus, beendet, Ziel und Stufe zurück",
+     lambda s: wann(s, "startet") == [h(1)] and wann(s, "hält oben") and wann(s, "im Fenster") and wann(s, "Fenster passt")
+     and wann(s, "endet: ausgeglichen") and s.spur["3"][0] == "on" and s.spur["6"][1] == "70" and 69.4 < s.tief_fenster < 70.6
+     and s.peak < 81 and zurueck(s), merken=M)
+lauf("gesund: Fenster verfehlt, endet 20 min nach dem Fenster", lambda s: wann(s, "endet: Fenster verfehlt") and zurueck(s)
+     and wann(s, "endet: Fenster verfehlt")[0] - wann(s, "im Fenster")[0] <= timedelta(minutes=21), zellen=Zellen("gesund"))
+lauf("nur beobachten: ein Eintrag „würde starten“, nur der eigene Merker",
+     lambda s: len(s.log) == 1 and re.search(tx("würde starten"), s.log[0][1]) and {e for _, e in schreibt(s)} == {MEMO} and ruhe(s),
+     stufe="Nur beobachten", stunden=4)
+lauf("Aus: schreibt gar nichts", lambda s: not s.log and not s.e4 and ruhe(s), stufe="Aus", stunden=4)
+lauf("Aus mit altem Merker: nur den eigenen Merker leeren", lambda s: not s.log and schreibt(s) == [("input_text.set_value", MEMO)]
+     and s.st[MEMO] == "", stufe="Aus", memo=json.dumps({"s": "fertig", "t": 1}), stunden=1)
+lauf("Ladestand 50 %: setzt aus", lambda s: wann(s, "setzt heute aus: Ladestand") and not wann(s, "startet") and ruhe(s), soc=50, reserve=5, stunden=4)
+lauf("Vollladen fällig: setzt aus", lambda s: wann(s, "setzt heute aus: Vollladen") and not wann(s, "startet"), voll_vor=14 * 86400 - 3 * 3600, stunden=3)
+lauf("Kalibrierhilfe greift ein: setzt aus", lambda s: wann(s, "setzt heute aus: die Kalibrierhilfe") and not wann(s, "startet"), kal="on", stunden=3)
+lauf("Laden & Halten läuft schon: setzt aus, ändert nichts", lambda s: wann(s, "setzt heute aus: Laden & Halten") and float(s.st[ZIEL]) == 60,
+     user_events=[(h(0, 30), ZIEL, "60.0", U), (h(0, 31), BIS, h(30), U), (h(0, 32), HOLD, "on", U)], stunden=3)
+lauf("Zelle über 3,65 V beim Laden: bricht ab, Ziel zurück", lambda s: wann(s, "bricht ab: eine Zelle über 3.65") and zurueck(s),
+     zellen=Zellen(extra=lambda s: (3.30, 3.66, 360) if h(2) <= s.now < h(2, 3) else None), stunden=5)
+lauf("Fenster: tiefste Zelle unter 3,20 V: bricht ab", lambda s: wann(s, "bricht ab: tiefste Zelle im Halten unter 3.20") and zurueck(s),
+     zellen=Zellen(extra=lambda s: (3.19, 3.22, 30) if s.now >= h(7) else None), stunden=9)
+lauf("Entladesperre-Merker geht an: bricht ab", lambda s: wann(s, "bricht ab: Laden & Halten hält über die Entladesperre") and len(wann(s, "beendet")) == 1,
+     user_events=[(h(4), MARKER, "on", None)], stunden=6)
+lauf("Stromausfall im Fenster: bricht ab", lambda s: wann(s, "bricht ab: Stromausfall") and len(wann(s, "beendet")) == 1,
+     user_events=[(h(7), NOT, "on", None)], stunden=9)
+lauf("Akku-Modus „Entladen“ von Hand im Fenster: bricht ab", lambda s: wann(s, "bricht ab: Akku-Modus") and len(wann(s, "beendet")) == 1,
+     user_events=[(h(7), MODUS, "Entladen", U)], stunden=9)
+lauf("Ziel von Hand geändert: hält sich heraus, stellt nichts zurück",
+     lambda s: wann(s, "hält sich heraus: Ziel") and float(s.st[ZIEL]) == 60 and s.st[HOLD] == "on" and not wann(s, "beendet")
+     and s.st[STUFE] == "Aktiv", user_events=[(h(6, 30), ZIEL, "60.0", U)], stunden=9)
+lauf("„Halten bis“ von Hand verlängert: hält sich heraus", lambda s: wann(s, "hält sich heraus: „Halten bis“") and s.st[HOLD] == "on",
+     user_events=[(h(5), BIS, h(40), U)], stunden=24)
+lauf("Laden & Halten von Hand aus: beendet, Ziel zurück", lambda s: zurueck(s) and wann(s, "beendet")[0] < h(3),
+     user_events=[(h(2), HOLD, "off", U)], stunden=4)
+lauf("Stufe auf Aus im Halten: endet, Ziel zurück, Merker leer",
+     lambda s: wann(s, "endet: Stufe") and ruhe(s) and s.st[STUFE] == "Aus" and s.st[MEMO] == "", user_events=[(h(6), STUFE, "Aus", U)], stunden=8)
+lauf("Home Assistant 1 h aus im Fenster: macht weiter", lambda s: wann(s, "endet: ausgeglichen") and zurueck(s), aus=[(h(7), h(8))])
+lauf("oben nie erreicht (Wechselrichter lädt nicht): bricht nach 6 h ab", lambda s: wann(s, "bricht ab: nach 6 Stunden") and zurueck(s),
+     modbus_tot=[(h(1), h(12))], stunden=9)
+lauf("Endzeit vor dem Ausgleich: Laden & Halten endet, Ziel zurück", lambda s: not wann(s, "endet: ausgeglichen") and zurueck(s)
+     and s.spur["20"][0] == "off", zellen=Zellen(aus_mv=1.0), merken=(h(20),), stunden=21)
+lauf("zwei Tage: nur ein Durchgang, danach nur beobachtet", lambda s: len(wann(s, "startet")) == 1 and wann(s, "würde")
+     and wann(s, "würde")[0] > h(24), stunden=26)
+lauf("Karte: Halten über Entladesperre eingestellt: setzt aus, schaltet nichts",
+     lambda s: wann(s, "setzt heute aus: Laden & Halten hält über die Entladesperre") and not wann(s, "startet")
+     and {e for _, e in schreibt(s)} == {MEMO}, werte='{"s": 1}', stunden=3)
+lauf("Karte: nicht aus dem Netz laden eingestellt: setzt aus", lambda s: wann(s, "setzt heute aus: Laden & Halten lädt nicht")
+     and not wann(s, "startet") and {e for _, e in schreibt(s)} == {MEMO}, werte='{"n": 0}', stunden=3)
+lauf("Karte: Notstromreserve und Netzladen eingestellt: startet", lambda s: wann(s, "startet") == [h(1)], werte='{"s": 0, "n": 1}', stunden=2)
+lauf("Automation „Laden & Halten“ fehlt: bricht nach 6 h ab, schaltet 10 min danach selbst aus, Ziel zurück",
+     lambda s: wann(s, "bricht ab: nach 6 Stunden") and wann(s, "Laden & Halten hat 10 min")
+     and wann(s, "Laden & Halten hat 10 min")[0] - wann(s, "bricht ab")[0] <= timedelta(minutes=11)
+     and s.st[HOLD] == "off" and float(s.st[ZIEL]) == 50 and s.st[STUFE] == "Nur beobachten" and len(wann(s, "beendet")) == 1,
+     ohne_lh=True, stunden=9)
+print(f"\n{sum(R)}/{len(R)} Abläufe ok, längster Merker {max(LANG or [0])} Zeichen")
+sys.exit(0 if all(R) else 1)

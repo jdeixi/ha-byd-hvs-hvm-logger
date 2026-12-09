@@ -1,5 +1,49 @@
 # Änderungen
 
+## Ausgleichs-Halten: Akku einmal ins Ausgleichsfenster fahren und dort halten (Akku-Steuerung 0.35.0) · Paket 1.42.0
+Kein Neustart nötig. Zwei neue Helfer (in der Karte „Helfer anlegen“ oder aus der Helfer-Datei), ein neuer Blueprint (nur
+wer ihn nutzen will, legt eine Automation daraus an). „Blueprints aktualisieren“ nur für den Wochenbericht nötig.
+
+- **Neu – Ausgleichs-Halten** (Blueprint `fronius_akku_ausgleich.yaml`, englisch `…_en.yaml`, braucht Laden & Halten): für
+  einen Turm, in dem ein Modul der Ladung hinterherhinkt. Das BMS gleicht nur aus, wenn die Zellen weit genug
+  auseinanderstehen und die tiefste nicht zu tief liegt – im Winter steht der Akku meist fast leer, dort gleicht es nicht
+  aus. Zur Startzeit (Standard 17:00) und nur unter 45 % startet die Automation Laden & Halten auf 80 %, senkt dort das
+  Ziel auf 70 % (das Haus entlädt hinein) und hält bis zur Endzeit (Standard 12:00 am nächsten Tag). Danach steht das Ziel
+  wie vorher und die Stufe auf „Nur beobachten“: ein Durchgang je „Aktiv“. Nach dem Anlegen steht sie auf „Aus“.
+- **Prüft nach Zellspannung:** 20 Minuten nach dem Erreichen des Fensters muss die tiefste Zelle über 3,21 V liegen und
+  die Spreizung mindestens 25 mV betragen, sonst endet der Durchgang („Fenster verfehlt“ – ein gesunder Akku endet damit
+  sofort). Bleibt die Spreizung 45 Minuten unter 20 mV, ist ausgeglichen. Alle Grenzen sind Eingaben der Automation.
+- **Setzt aus oder bricht ab:** wie die Winter-Schonung (Laden & Halten läuft schon, Akku-Modus, Stromausfall,
+  Kalibrierhilfe, Vollladen fällig), dazu, wenn Laden & Halten in der Karte „über die Entladesperre“ hält oder „nicht aus
+  dem Netz lädt“ (dann entlädt der Akku nicht ins Fenster). Bricht ab bei einer Zelle über 3,65 V, Ladestand über 85 %,
+  tiefster Zelle unter 3,20 V im Halten oder wenn Laden & Halten nach 6 Stunden noch nicht oben hält. Ändert jemand Ziel
+  oder „Halten bis“, hält sie sich heraus und stellt nichts zurück.
+- **Schreibt nie selbst in den Wechselrichter:** Laden und Halten übernehmen Akku-Steuerung und Laden & Halten. Endet
+  Laden & Halten 10 Minuten nach „Halten bis“ nicht (etwa weil seine Automation fehlt), schaltet sie den Schalter aus.
+- **Karte (Akku-Steuerung 0.35.0):** Ausgleichs-Halten steht unter „Zellschutz“, sobald der Helfer
+  `input_select.akku_ausgleich` existiert (`balance: false` blendet es aus). Der Status sagt, in welchem Abschnitt der
+  Durchgang steht (lädt, senkt, im Fenster, gleicht aus) und wie der letzte endete. Fehlt die Automation „Laden & Halten“,
+  steht dort „Keine Automation – schaltet nichts“. Kompaktansicht und Seite „Steuerung“ (mit Abhängigkeiten) kennen es;
+  läuft Laden & Halten für das Ausgleichs-Halten, nennt die Seite das oben bei „Jetzt“.
+- **Helfer:** `input_select.akku_ausgleich` (Stufe) und `input_text.akku_ausgleich_merker` (Merker, bis 255 Zeichen) in
+  der Helfer-Datei und in „Helfer anlegen“ – jetzt 58 Helfer.
+- **Wochenbericht:** Die Stufe des Ausgleichs-Haltens steht in der Standardliste der beobachteten Stufen (nach „Blueprints
+  aktualisieren“; wer die Liste selbst gesetzt hat, ergänzt sie).
+- **Doku:** README, Fronius-Anleitung (neuer Abschnitt, Voraussetzungen, Einrichtung, Test, Karten-Einstellungen),
+  Anleitung/Guide (Blueprint-Liste, Karte), Bild 36 neu (Blueprints aktualisieren), Bild 37 neu (58 Helfer).
+- **Stand der Prüfung:** 26 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch, mit
+  dem echten Blueprint „Laden & Halten“. Im Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 (Wechselrichter und
+  Zell-Sensoren nachgebaut, Wartezeiten über den Merker abgekürzt): „Nur beobachten“ schreibt nur ins
+  Logbuch; Aussetzen bei „Halten über Entladesperre“; ein ganzer Durchgang mit Akku-Steuerung und Laden & Halten (laden,
+  oben halten, senken, Notstromreserve folgt auf 70 %, Fenster, geprüft, ausgeglichen, Ziel/Reserve/Stufe zurück);
+  „Fenster verfehlt“; Ziel von Hand geändert (hält sich heraus); ohne Automation „Laden & Halten“ (Schalter nach 10 min
+  aus); der englische Blueprint mit Beobachten und Start bis zum Senken; Merker höchstens 111 Zeichen, keine Fehler im
+  Protokoll. „Helfer anlegen“ legt alle 58 Helfer an (Merker mit 255 Zeichen). Die Prüfstände „Keine Automation“,
+  „Einrichtung“ und „Dashboard ohne Helfer“ mit der neuen Karte wieder grün. Karte auf der Testseite in allen Zuständen,
+  deutsch und englisch. **Nicht geprüft:** an einer echten Anlage; ob und wie viel das BMS im Fenster wirklich ausgleicht
+  (die Grenzen stammen aus den Logs einer Firmware); die Endzeit am nächsten Mittag (nur in der Simulation); die
+  Companion-App.
+
 ## Ladestand und Link-Spannung je Turm auch im Tagesarchiv (Akku-Zellen 0.32.0, Daten-Import 0.3.0) · Paket 1.41.0
 Kein Neustart, keine Blueprints aktualisieren nötig. Für den nächtlichen Lauf: Begleit-Integration 1.1.0.
 

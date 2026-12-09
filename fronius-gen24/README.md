@@ -1,4 +1,4 @@
-# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Reserve nachführen, Zeitplan, Lastspitzen, Einspeisen, Winter-Schonung, Wochenbericht und Knöpfe in Meldungen
+# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Reserve nachführen, Zeitplan, Lastspitzen, Einspeisen, Winter-Schonung, Ausgleichs-Halten, Wochenbericht und Knöpfe in Meldungen
 
 *English: [README.en.md](README.en.md)*
 
@@ -21,6 +21,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Lastspitzen | `blueprints/automation/fronius_akku_lastspitzen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen.yaml) | zeigt die höchste Viertelstunde Netzbezug je Monat und begrenzt auf Wunsch das Laden aus dem Netz; **das Begrenzen lief noch an keiner echten Anlage** |
 | Spitzen kappen und Einspeisen | `blueprints/automation/fronius_akku_netzziel.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel.yaml) | holt bei fast leerem Akku gleichmäßig Strom aus dem Netz, damit der Akku Vorrat für große Verbraucher behält; speist im Sommer zu festen Zeiten aus dem Akku ein; **nur der Netzbezug ist kurz an einem GEN24 getestet** |
 | Winter-Schonung | `blueprints/automation/fronius_akku_winter_schonung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung.yaml) | Winter mit schwachem Modul: liegt der Akku fast leer und die tiefste Zelle viele Stunden unter der Schwelle, startet sie Laden & Halten (kurz auf 10 % laden und halten); Standard „Aus“; **lief noch an keiner echten Anlage** |
+| Ausgleichs-Halten | `blueprints/automation/fronius_akku_ausgleich.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich.yaml) | Turm mit einem Modul, das hinterherhinkt: lädt einmal über Laden & Halten auf 80 %, senkt auf 70 % und hält dort, damit das BMS ausgleicht; ein Durchgang je „Aktiv“; Standard „Aus“; **lief noch an keiner echten Anlage** |
 | Wochenbericht | `blueprints/automation/akku_wochenbericht.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht.yaml) | einmal pro Woche eine Meldung, was die Automatiken getan haben, wie oft das BMS kalibriert und der Wechselrichter nachgeladen hat – nur, wenn etwas passiert ist; nicht nur für Fronius |
 | Knöpfe in Meldungen | `blueprints/automation/akku_knoepfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe.yaml) | führt „Heute nicht“ (Vollladen) und „Jetzt beenden“ (Laden & Halten) in Push-Meldungen der App aus; startet nie etwas |
 
@@ -173,7 +174,8 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
   Untergrenze. PV und Netzladen dürfen weiter laden; entladen wird bis zum Ende gar nicht, auch nicht, was die Sonne
   inzwischen dazugeladen hat. Die Obergrenze von 95 % gilt nicht, die Notstromreserve wird nicht angefasst.
 - **Gilt auch für Zeitplan und Winter-Schonung,** denn beide starten Laden & Halten. Bei der Winter-Schonung heißt
-  das: Der Akku entlädt 24 Stunden lang gar nicht, statt nur nicht unter 10 %.
+  das: Der Akku entlädt 24 Stunden lang gar nicht, statt nur nicht unter 10 %. Das Ausgleichs-Halten braucht dagegen die
+  Notstromreserve (es entlädt ins Fenster): Mit der Entladesperre setzt es aus bzw. bricht gleich ab.
 - **ACHTUNG, Stromausfall:** Wie sich die Sperre im Notstrombetrieb verhält, steht nicht in der Fronius-Anleitung und
   ist nicht getestet – schlimmstenfalls ist der Akku voll und das Haus dunkel. Sind unter „Stromausfall erkennen“
   Sensoren eingetragen, löst die Automation die Sperre sofort (ohne die 30 s Wartezeit); ohne Sensoren warnt die
@@ -569,6 +571,39 @@ Für den Winter mit wenig PV und einem schwachen Modul, aus `fronius_akku_winter
 Stand: 25 Abläufe in der Simulation (`dev/akku-steuerung/test_winter_schonung.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
+**Ausgleichs-Halten (Akku einmal ins Ausgleichsfenster fahren und dort halten)**
+
+Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_ausgleich.yaml` (ab Paket 1.42.0):
+
+- **Ablauf:** Zur Startzeit (Standard 17:00) und nur unter 45 % Ladestand startet es Laden & Halten: aus dem Netz auf das
+  obere Ziel laden (Standard 80 %). Hält Laden & Halten dort, senkt es das Ziel aufs Fenster (Standard 70 %); das Haus
+  entlädt den Akku hinein. Dort hält es bis zur Endzeit (Standard 12:00 am nächsten Tag). Danach steht das Ziel wieder wie
+  vorher und die Stufe auf „Nur beobachten“: ein Durchgang je „Aktiv“.
+- **Warum von oben:** Beim Laden liegen die Zellen auf der flachen Stufe eng beisammen, beim Entladen weit auseinander. Nur
+  von oben kommend steht das hinkende Modul schon unten und die anderen noch oben – dann gleicht das BMS passiv aus (es
+  entlädt die höheren Zellen). Im Winter steht der Akku meist fast leer, dort gleicht es gar nicht aus.
+- **Prüft nach Zellspannung:** 20 Minuten nach dem Erreichen des Fensters muss die tiefste Zelle über 3,21 V liegen und die
+  Spreizung mindestens 25 mV betragen, sonst endet der Durchgang („Fenster verfehlt“; ein gesunder Akku endet damit
+  sofort). Liegt die Spreizung 45 Minuten unter 20 mV, ist ausgeglichen.
+- **Bricht ab** bei einer Zelle über 3,65 V, Ladestand über 85 %, tiefster Zelle unter 3,20 V im Halten, Stromausfall,
+  anderem Akku-Modus, wenn Laden & Halten nach 6 Stunden noch nicht oben hält oder wenn es über die Entladesperre hält.
+  Ändert jemand Ziel oder „Halten bis“ von Hand, hält es sich heraus und stellt nichts zurück.
+- **Setzt aus,** wenn Laden & Halten schon läuft, der Akku-Modus nicht „Automatik“ ist, ein Stromausfall erkannt ist, die
+  Kalibrierhilfe eingreift, der Vollladen-Wächter in dieser Zeit laden will oder in der Karte bei Laden & Halten „Halten
+  über Entladesperre“ bzw. „nicht aus dem Netz laden“ eingestellt ist.
+- **Schreibt nie selbst in den Wechselrichter:** Laden und Halten übernehmen Akku-Steuerung und Laden & Halten. Beendet
+  Laden & Halten 10 Minuten nach „Halten bis“ nicht (etwa weil seine Automation fehlt), schaltet es den Schalter selbst aus.
+- **Stufen** „Aus“ (nach dem Anlegen), „Nur beobachten“ (schreibt ins Logbuch „würde starten …“) und „Aktiv“; Helfer
+  `input_select.akku_ausgleich` und `input_text.akku_ausgleich_merker` (bis 255 Zeichen) aus dem Helfer-Paket. In der
+  Karte steht es unter „Zellschutz“. Zeiten und Grenzen stehen in der Automation (Eingaben), nicht in der Karte.
+- **Belegt und nicht belegt:** An einer HVS mit einem hinkenden Modul glich das BMS im Fenster in Ruhe fast die ganze Zeit
+  aus. Wie viel das am Rückstand ändert, ist nicht nachgemessen. Die Grenzen (3,21 V, 20–25 mV) sind aus Logs einer
+  Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
+  von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
+
+Stand: 26 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+keiner echten Anlage.**
+
 **Wochenbericht**
 
 Aus `akku_wochenbericht.yaml` (ab Paket 1.26.0, nicht nur für Fronius): einmal pro Woche (Standard Montag 09:00) eine
@@ -637,8 +672,9 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
   bei einem Ausfall nichts) und fronius_modbus **mit Web-Zugang** (Benutzer/Passwort der Fronius-Weboberfläche in der
   Integration); nur dann gibt es die Zahl „Notstromreserve“ (Web-API `HYB_BACKUP_RESERVED`). Nicht verwechseln mit
   „Modbus Speicherreserve“ und „SoC-Minimum“.
-- Für den Zeitplan und die Winter-Schonung: Akku-Steuerung und Laden & Halten eingerichtet und einmal von Hand
-  getestet; für die Winter-Schonung dazu `sensor.akku_tiefste_zellspannung`.
+- Für den Zeitplan, die Winter-Schonung und das Ausgleichs-Halten: Akku-Steuerung und Laden & Halten eingerichtet und
+  einmal von Hand getestet; für die Winter-Schonung dazu `sensor.akku_tiefste_zellspannung`, fürs Ausgleichs-Halten die
+  Kennzahl-Sensoren der Begleit-Integration (tiefste und höchste Zellspannung, Spreizung).
 - Für die Knöpfe in Meldungen: die Home-Assistant-App (Companion App) auf dem Handy.
 - Für Lastspitzen ein Zähler für den Netzbezug (kWh oder Wh) und die aktuelle Netzleistung, z. B. vom Fronius Smart Meter.
 - Für Spitzen kappen und Einspeisen fronius_modbus **mit Web-Zugang** (Auswahl „Eigenverbrauchs-Optimierung“ und Zahl
@@ -708,12 +744,16 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    Die Winter-Schonung ist optional und braucht Laden & Halten: Automation aus `fronius_akku_winter_schonung.yaml`,
    Pflicht ist dort nur die Zahl „Notstromreserve“ (dieselbe wie bei Laden & Halten); für die Ausfall-Erkennung
    dieselben Sensoren eintragen. Sie steht nach dem Anlegen auf „Aus“.
+   Das Ausgleichs-Halten ist optional und braucht Laden & Halten: Automation aus `fronius_akku_ausgleich.yaml`, Pflicht
+   ist dort nur die Zahl „Notstromreserve“ (dieselbe wie bei Laden & Halten); für die Ausfall-Erkennung dieselben Sensoren
+   eintragen. Es steht nach dem Anlegen auf „Aus“.
    Wochenbericht (`akku_wochenbericht.yaml`) und Knöpfe in Meldungen (`akku_knoepfe.yaml`) sind optional. Beim
    Wochenbericht die Meldung und, falls vorhanden, einen Preis-Sensor eintragen; bei den Knöpfen die Personen, die sie
    benutzen dürfen.
 4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen
    zuerst auf „Nur beobachten“** stellen (siehe Sicherheit).
-   Die Winter-Schonung erst nach „Nur beobachten“ und einer Antwort des Herstellers auf „Aktiv“ stellen.
+   Die Winter-Schonung erst nach „Nur beobachten“ und einer Antwort des Herstellers auf „Aktiv“ stellen, das
+   Ausgleichs-Halten erst nach einigen Tagen „Nur beobachten“.
    **Feineinstellungen** (ab Paket 1.23.0, optional): Mit den Text-Helfern „Akku … Werte“ aus dem Helfer-Paket
    (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`, ab 1.26.0 `…_winter_schonung_werte`) lassen sich Werte, die sonst nur in der Automation
    stehen, in der Karte ändern. Wer die Helfer in der Oberfläche anlegt: Typ Text, Höchstlänge 120, Entitäts-IDs wie
@@ -747,6 +787,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    # layout: page              # eigene Seite „Steuerung“ mit allen Funktionen (ab 0.18.0, statt compact)
    # timeline: false           # Fahrplan oben auf der Seite „Steuerung“ ausblenden (ab 0.22.0)
    # Winter-Schonung erscheint, sobald ihr Helfer existiert (ab 0.24.0; winter: false blendet sie aus)
+   # Ausgleichs-Halten ebenso (ab 0.35.0; balance: false blendet es aus)
    # soc_decimals: 1           # Ladestand oben mit Kommastelle (ab 0.20.0, 0–2, Standard 0); nur sinnvoll mit einem
                                # soc_entity in 0,1-%-Schritten (Wechselrichter), byd_hvs liefert ganze Prozent
    reset_script: script.akku_raten_zuruecksetzen   # nur wenn selbst angelegt, siehe „Raten zurücksetzen“
@@ -781,6 +822,9 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      `input_datetime.akku_vollladen_aussetzen` existiert (`full: { skip }` setzt einen anderen Helfer).
    - **Winter-Schonung** (ab 0.24.0) erscheint unter „Zellschutz“, sobald `input_select.akku_winter_schonung` existiert;
      `winter: false` blendet sie aus, `winter: { mode, memo, values, cell_min }` setzt andere Entitäten.
+   - **Ausgleichs-Halten** (ab 0.35.0) erscheint unter „Zellschutz“, sobald `input_select.akku_ausgleich` existiert;
+     `balance: false` blendet es aus, `balance: { mode, memo }` setzt andere Entitäten. Fehlt die Automation „Laden &
+     Halten“, steht dort „Keine Automation – schaltet nichts“.
    - **Zeitplan** (ab 0.16.0) erscheint, sobald `input_select.akku_zeitplan` existiert; `schedule: false` blendet den Teil
      aus, `schedule: { mode, plan, memo }` setzt andere Helfer.
    - **Eigenverbrauch** (ab 0.16.0) erscheint mit `compact: true`, wenn fronius_modbus die Auswahl „Eigenverbrauchs-Optimierung“
@@ -1105,6 +1149,10 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   sie laden würde. Für „Aktiv“ eine Antwort des Herstellers abwarten. Zum Probelauf die Schwelle in den Feineinstellungen
   kurz über die tiefste Zelle stellen und „So lange tief“ auf 1 Stunde, während der Akku fast leer ist: Laden & Halten muss
   starten, auf 10 % laden und halten; danach Ziel und Notstromreserve wieder wie vorher. Danach die Werte zurückstellen.
+- **Ausgleichs-Halten testen:** zuerst einige Tage „Nur beobachten“ und das Logbuch („Akku Ausgleichs-Halten“) ansehen:
+  Zur Startzeit steht dort „würde starten …“ oder „würde aussetzen: …“. Für einen Durchgang „Aktiv“ wählen, wenn der
+  Akku am Nachmittag unter 45 % liegt und bis zum nächsten Mittag niemand Laden & Halten braucht. Danach steht die Stufe
+  wieder auf „Nur beobachten“, Ziel und Notstromreserve wie vorher.
 - **Knöpfe testen:** Laden & Halten kurz starten, in der Meldung am Handy „Jetzt beenden“ antippen – Laden & Halten muss
   enden. Mit einer anderen Person oder ohne Eintrag darf nichts passieren.
 - **Ladesperre testen** (bevor man sie für einen Modul-Einbau braucht), an einem Tag mit PV-Überschuss:
@@ -1116,7 +1164,7 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   3. „Beenden“: Steuermodus wieder `auto`, Notstromreserve und Ziel-Ladestand wieder auf den alten Werten, der Akku
      lädt wieder.
 - Die **Sperre** der Akku-Steuerung (erlaubte Benutzer-IDs) gilt nicht für den Schalter „Akku Laden & Halten“, den
-  Zeitplan, die Winter-Schonung, den Eigenverbrauch, Lastspitzen und Einspeisen: Wer sie schalten darf, kann den Akku auch aus dem Netz laden oder
+  Zeitplan, die Winter-Schonung, das Ausgleichs-Halten, den Eigenverbrauch, Lastspitzen und Einspeisen: Wer sie schalten darf, kann den Akku auch aus dem Netz laden oder
   ins Netz entladen. In der Karte bedienen sie nur Admins (`admin_only`).
 - Nach einem Stromausfall, den Home Assistant nicht mitbekommen hat (z. B. weil es selbst aus war), läuft das Halten
   bis „Halten bis“ weiter; der Wechselrichter kann dann bis zur Reserve aus dem Netz nachladen.
