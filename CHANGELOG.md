@@ -1,5 +1,19 @@
 # Änderungen
 
+## Akku-Steuerung: schmale Spalte (Akku-Steuerung 0.37.2) · Paket 1.44.2
+Nach dem Update: nichts tun.
+
+- **Behoben – Regler in einer schmalen Spalte:** Stand die Karte schmal (z. B. in einer schmalen Spalte am PC, rund
+  220–260 px breit), blieb neben Beschriftung und Wert für die Schiene von „Leistung“, „Ziel-Ladestand“ und „Höchstens“
+  kaum Platz (mit C-Rate nur wenige Pixel) – man sah nur den Knopf. Ist die Karte innen schmaler als 270 px (mit C-Rate
+  330 px), stehen Beschriftung und Wert jetzt über dem Regler, die Schiene geht über die ganze Breite – wie bei den
+  Feineinstellungen. In der schmalen Karte brechen außerdem Titel und Kopfzeile sauber um, die Stufen-Knöpfe
+  („Aus / Beobachten / Aktiv“) bleiben in der Karte, Hinweiszeilen setzen ihre Knöpfe unter den Text. Breitere Karten
+  (z. B. am Handy, rund 400 px) bleiben, wie sie waren.
+- **Stand der Prüfung:** Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 im Browser, Karte 226, 260 und 400 px breit, mit
+  und ohne C-Rate, alte gegen neue Fassung: Schiene bei 226 px 192 px statt 4–18 px, nichts ragt über den Rand, bei
+  400 px unverändert; Antippen des Knopfs lässt die Leistung stehen (auch mit der alten Fassung). Keine Fehler in der Konsole.
+
 ## Karten erkennen die Begleit-Integration auch unter ihrem künftigen Namen (Akku-Zellen 0.33.1, Akku-Bilanz 0.3.3, Akku-Steuerung 0.37.1, Daten-Import 0.3.3) · Paket 1.44.1
 Nach dem Update: nichts tun.
 
