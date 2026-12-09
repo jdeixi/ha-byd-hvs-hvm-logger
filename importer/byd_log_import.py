@@ -48,7 +48,7 @@ try:
 except ImportError:  # Python < 3.9
     sys.exit("Python 3.9 oder neuer nötig (zoneinfo).")
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 KEYS = ("spread", "weak", "lowest")
 LABEL = {"spread": "Spreizung (mV)", "weak": "schwächste Zelle (mV)", "lowest": "tiefste Zelle (V)"}
 DEFAULT_IDS = {"spread": "sensor.akku_zellen_spreizung", "weak": "sensor.akku_schwachste_zelle_abweichung",
@@ -103,6 +103,8 @@ def read_bms_log(path, tz):
     rows, cols, span, clock, xc, mods = [], None, None, LocalClock(tz), {}, 0
     with open(path, encoding="latin-1") as fh:
         for ln in fh:
+            if "," in ln:  # Dezimalkomma (deutsches Windows) wie Punkt lesen – so wie die Karte Daten-Import (ab 1.1.1)
+                ln = ln.replace(",", ".")
             f = ln.rstrip("\r\n").split("\t")
             if f[0] == "date":
                 idx = [(int(c[5:]), i) for i, c in enumerate(f) if re.fullmatch(r"Ucell\d+", c)]
@@ -153,6 +155,14 @@ def read_sec_log(path, tz):
                 ulink = None
             out.append((clock.utc(naive), words, ulink))
     return out
+
+
+def soc_mean(socs, mods):
+    """Ladestand des ganzen Akkus aus dem Ladestand je Turm, gewichtet nach Modulzahl (ab 1.1.1); None, wenn ein Turm
+    keinen Wert hat. In Zehntelprozent gerechnet, ,5 zur geraden Zahl – gleich wie die Karte Daten-Import (diSocMean)."""
+    if not socs or len(socs) != len(mods) or any(s is None for s in socs):
+        return None
+    return round(sum(int(round(s * 10)) * m for s, m in zip(socs, mods)) / sum(mods)) / 10
 
 
 def merge_towers(per_bms, tol=15):
@@ -293,6 +303,10 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
         keys = sorted(W)
         t0 = int(W[keys[0]][0][0].timestamp())
         multi = len(meta) > 1
+        mods = [m["modules"] for m in meta]
+        # Ladestand: bei einem Turm der Wert aus dem Log, bei mehreren das Mittel nach Modulzahl (im Log steht je BMS nur
+        # der Ladestand seines Turms; bis 1.1.0 stand hier der von Turm 1)
+        soc_of = (lambda ex: soc_mean([e.get("soc") for e in ex.get("tw", [])], mods)) if multi else (lambda ex: ex.get("soc"))
         o = {"v": 2 if multi else 1, "day": d.isoformat(), "step": step, "cells": sum(m["cells"] for m in meta), "per": meta[0]["per"], "t0": t0,
              "dt": [], "soc": [], "p": [], "u": [], "tmin": [], "tmax": [], "lo": [], "cv": [], "bal": []}
         if multi:
@@ -302,7 +316,7 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
         for key in keys:
             (t, cells, ex), lo = W[key]
             o["dt"].append(int(t.timestamp()) - t0)
-            soc = ex.get("soc")
+            soc = soc_of(ex)
             o["soc"].append(round(soc, 1) if soc is not None else None)
             if soc is not None:
                 socs.append(soc)
@@ -318,7 +332,7 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
         for k, lst in tw.items():
             if any(v is not None for r in lst for v in r):
                 o[k] = [r if len(r) == len(meta) else [None] * len(meta) for r in lst]
-        socs_all = [ex.get("soc") for _, _, ex in rows if ex.get("soc") is not None]
+        socs_all = [v for v in (soc_of(ex) for _, _, ex in rows) if v is not None]
         with open(os.path.join(out_dir, d.strftime("%Y%m%d") + ".json"), "w", encoding="utf-8") as fh:
             json.dump(o, fh, separators=(",", ":"))
         index[d.isoformat()] = {"day": d.isoformat(), "n": len(keys), "socMin": min(socs_all) if socs_all else None,

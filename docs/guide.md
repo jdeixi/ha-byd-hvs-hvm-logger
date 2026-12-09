@@ -466,7 +466,9 @@ Tap a module to open the detail view:
    charge, from 1.40.0); the tower header and modules then also show the tower's state of charge and link voltage at the
    chosen moment. Days in the HA history (about 10 days) always have this; older days from the daily archive have the
    per-tower values from companion integration 1.1.0 or package 1.41.0 (archive script and data import) – for days
-   written or imported after the update. Days already in the archive stay as they are.
+   written or imported after the update. Days already in the archive stay as they are. For days from BYD-Logger files
+   the solid state-of-charge line is the whole battery from package 1.43.1 (mean of the towers by module count);
+   before, it was tower 1. To recalculate old days, "Undo" the import on the data import card and import again.
 4. Card, key figures, trend marker and detail view show the chosen moment. **Live** ends the playback.
 
 Without the daily archive (step 7) this reaches back as far as the HA history (usually 10 days). In the calendar, days

@@ -477,7 +477,8 @@ It computes hourly values for the sensors from step 4 from the day logs and writ
 
 Requirements: Python 3.9+ (standard library only; on Windows possibly `pip install tzdata`), the three sensors have
 been running for at least one full hour, a **long-lived access token** (Profile → Security) in a file or in the
-environment variable `HA_TOKEN`.
+environment variable `HA_TOKEN`. Day logs with a decimal comma (BYD-Logger on a German Windows) are read by the script
+from package 1.43.1 (before, every line was dropped).
 
 ```bash
 # 1. dry run – writes nothing, shows what would happen

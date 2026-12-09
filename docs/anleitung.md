@@ -473,6 +473,9 @@ Ein Modul antippen öffnet die Detailansicht:
    die Link-Spannung des Turms zum gewählten Zeitpunkt. Für Tage im HA-Verlauf (etwa 10 Tage) geht das immer; ältere
    Tage aus dem Tagesarchiv haben die Werte je Turm ab Begleit-Integration 1.1.0 bzw. Paket 1.41.0 (Archiv-Skript und
    Daten-Import) – für Tage, die danach geschrieben oder importiert werden. Schon archivierte Tage bleiben, wie sie sind.
+   Bei Tagen aus BYD-Logger-Dateien ist die durchgehende Ladestand-Linie ab Paket 1.43.1 der ganze Akku (Mittel der
+   Türme nach Modulzahl), vorher war es Turm 1. Alte Tage rechnet die Karte Daten-Import neu, wenn man den Import dort
+   „Rückgängig machen“ und neu importiert.
 4. Karte, Kennzahlen, Trend-Markierung und Detailansicht zeigen den gewählten Zeitpunkt. **Live** beendet die
    Wiedergabe.
 

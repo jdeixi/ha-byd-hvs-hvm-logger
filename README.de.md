@@ -477,7 +477,8 @@ Es rechnet aus den Tageslogs Stundenwerte für die Sensoren aus Schritt 4 und sc
 
 Voraussetzungen: Python 3.9+ (nur Standardbibliothek; unter Windows evtl. `pip install tzdata`), die drei
 Sensoren laufen seit mindestens einer vollen Stunde, ein **langlebiges Zugriffstoken** (Profil → Sicherheit)
-in einer Datei oder in der Umgebungsvariablen `HA_TOKEN`.
+in einer Datei oder in der Umgebungsvariablen `HA_TOKEN`. Tageslogs mit Dezimalkomma (BYD-Logger auf deutschem
+Windows) liest das Skript ab Paket 1.43.1 (vorher fielen alle Zeilen weg).
 
 ```bash
 # 1. Probelauf – schreibt nichts, zeigt was passieren würde

@@ -1,5 +1,28 @@
 # Änderungen
 
+## Daten-Import: Dezimalkomma im Skript, Ladestand bei mehreren Türmen (Daten-Import 0.3.1) · Paket 1.43.1
+Nach dem Update: nichts tun. Wer schon Logger-Tage mit mehreren Türmen importiert hat und die Ladestand-Linie richtig
+haben will: diesen Import auf der Karte „Rückgängig machen“ und neu importieren.
+
+- **Behoben – Skript liest Dezimalkomma:** `importer/byd_log_import.py` 1.1.1 liest Tageslogs mit Dezimalkomma (BYD-Logger
+  auf deutschem Windows) wie solche mit Punkt. Bis 1.1.0 fiel dabei jede Zeile weg – das Skript fand weder Stundenwerte
+  noch Archivtage. Die Karte Daten-Import konnte das schon.
+- **Behoben – Ladestand des ganzen Akkus bei importierten Tagen mit mehreren Türmen:** Im Tagesarchiv war die grüne
+  Ladestand-Linie bei Tagen aus Logger-Dateien der Ladestand von Turm 1 (im Log steht je BMS nur der Ladestand seines
+  Turms, den Wert der BMU schreibt der BYD-Logger nicht mit). Karte Daten-Import 0.3.1 und Skript 1.1.1 rechnen jetzt das
+  Mittel der Türme nach Modulzahl, auf eine Kommastelle; fehlt bei einem Turm der Wert, bleibt der Punkt leer. Das gilt auch für den Ladestand-Bereich im Kalender
+  („Ladestand a–b %“) und die Suche nach dem letzten Vollladen bei „Modul nachrüsten“. Mit einem Turm ändert sich
+  nichts. Schon importierte Tage bleiben, wie sie sind (siehe oben).
+- **Stand der Prüfung:** künstliche Logger-Dateien: Komma und Punkt liefern im Skript dieselben Archivdateien und
+  Stundenwerte (1 und 2 Türme), 1.1.0 las aus den Komma-Dateien nichts; 2 Türme mit 3 und 1 Modul (404 Fälle, in denen
+  auf ,5 gerundet wird, 15 Zeilen ohne Ladestand bei einem Turm): Karte und Skript gleich, unabhängig nachgerechnet; alles
+  außer dem Ladestand wie vorher; ein Turm Byte für Byte wie vorher. Im Wegwerf-Home-Assistant 2026.12.0 mit der
+  Begleit-Integration 1.1.0: Tage mit 0.3.0 importiert, ohne „Rückgängig“ schreibt 0.3.1 sie nicht noch einmal, nach dem
+  Löschen der Tage (wie „Rückgängig machen“) steht der neue Ladestand im Archiv, leere Punkte werden angenommen. An echten
+  Tageslogs einer Anlage mit 2 Türmen (nur lokal): Komma-Logs gelesen, die Türme liegen bis 2,4 Punkte auseinander. Nicht
+  geprüft: „Rückgängig machen“ über die Oberfläche der Karte (nur der Archivteil davon), der Vergleich mit dem Wert der
+  BMU an einer echten Anlage.
+
 ## Karten ohne YAML einstellen (Akku-Zellen 0.33.0, Akku-Steuerung 0.36.0, PV-Auswertung Neo 0.11.0, Dashboard 0.4.0) · Paket 1.43.0
 Kein Neustart, keine Blueprints aktualisieren nötig. Das Formular gibt es ab Home Assistant 2024.11; ältere zeigen weiter YAML.
 

@@ -17,7 +17,7 @@
  *   lowest: sensor.akku_tiefste_zellspannung
  *   highest: sensor.akku_hochste_zellspannung
  */
-const DI_VERSION = "0.3.0";
+const DI_VERSION = "0.3.1";
 
 // I18N-START (von tools/i18n_merge.py erzeugt – Texte nur in daten-import.i18n.json ändern)
 const DI_I18N = {
@@ -175,6 +175,10 @@ function diMergeTowers(per) {
 }
 
 const diRnd = (v) => { const r = Math.round(v); return Math.abs(v % 1) === 0.5 && r % 2 ? r - 1 : r; }; // wie Python: ,5 zur geraden Zahl
+// Ladestand des ganzen Akkus aus dem Ladestand je Turm, gewichtet nach Modulzahl (ab 0.3.1); null, wenn ein Turm keinen
+// Wert hat. In Zehntelprozent gerechnet, ,5 zur geraden Zahl – gleich wie soc_mean in byd_log_import.py.
+const diSocMean = (s, m) => (s.length && s.length === m.length && s.every((v) => v !== null && v !== undefined)
+  ? diRnd(s.reduce((a, v, i) => a + diRnd(v * 10) * m[i], 0) / m.reduce((a, v) => a + v, 0)) / 10 : null);
 const diMedian = (a) => { const s = Float64Array.from(a).sort(), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 
 // Werte einer Messung je Ziel. Rundung wie byd_hvs: Ladestand ganze Prozent abgerundet, Zellspannung in V auf 10 mV
@@ -249,6 +253,9 @@ function diArchiveDay(day, per, rows, secs, step = 120) {
     W.set(k, { r, lo: Math.min(w ? w.lo : Infinity, r.lo * 1000) });
   }
   const keys = [...W.keys()].sort((a, b) => a - b), t0 = Math.floor(W.get(keys[0]).r.t / 1000), multi = meta.length > 1;
+  // Ladestand: bei einem Turm der Wert aus dem Log, bei mehreren das Mittel nach Modulzahl (im Log steht je BMS nur der
+  // Ladestand seines Turms; bis 0.3.0 stand hier der von Turm 1)
+  const mods = meta.map((m) => m.modules), socOf = (r) => (multi ? diSocMean(r.tw.map((x) => x.soc), mods) : r.soc);
   const iso = `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}`;
   const o = { v: multi ? 2 : 1, day: iso, step, cells: meta.reduce((a, m) => a + m.cells, 0), per: meta[0].per, t0, dt: [], soc: [], p: [], u: [], tmin: [], tmax: [], lo: [], cv: [], bal: [] };
   if (multi) o.towers = meta.map((m) => ({ t: m.t, modules: m.modules, per: m.per }));
@@ -256,7 +263,8 @@ function diArchiveDay(day, per, rows, secs, step = 120) {
   for (const k of keys) {
     const { r, lo: l } = W.get(k), b = meta.map((m) => diBal(secs[m.t] && secs[m.t].get(k), m.cells));
     o.dt.push(Math.floor(r.t / 1000) - t0);
-    o.soc.push(r.soc === null ? null : Math.round(r.soc * 10) / 10);
+    const s = socOf(r);
+    o.soc.push(s === null ? null : Math.round(s * 10) / 10);
     o.p.push(r.p === null ? null : diRnd(r.p));
     o.u.push(r.u === null ? null : diRnd(r.u * 10));
     o.tmin.push(r.tmin); o.tmax.push(r.tmax); o.lo.push(diRnd(l)); o.cv.push(diEnc(r.cells)); o.bal.push(multi ? b.join("|") : b[0]);
@@ -266,7 +274,7 @@ function diArchiveDay(day, per, rows, secs, step = 120) {
     }
   }
   for (const key of ["ts", "ul"]) if (tw[key].some((r) => r.some((v) => v !== null))) o[key] = tw[key].map((r) => (r.length === meta.length ? r : meta.map(() => null)));
-  const soc = rows.map((r) => r.soc).filter((v) => v !== null);
+  const soc = rows.map(socOf).filter((v) => v !== null);
   return { file: o, entry: { day: iso, n: keys.length, socMin: soc.length ? soc.reduce((a, b) => Math.min(a, b)) : null, socMax: soc.length ? soc.reduce((a, b) => Math.max(a, b)) : null, spMax: diRnd(sp), lo: diRnd(lo), swMin: diRnd(sw), src: "logger" } };
 }
 
