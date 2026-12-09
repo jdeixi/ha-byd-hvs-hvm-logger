@@ -797,6 +797,11 @@ the inverter's storage control mode exists; it lists the missing helpers and adm
 window stays open until you close it, and the helpers go into the category "BYD battery". Overview: "What
 appears when" in the [guide](docs/guide.md#everything-in-one-view-new--classic).
 
+From 1.43.0 you can also set things up without YAML: **Edit card** shows a form for the battery-cells card, the battery
+control and "Everything in one view", and so does **Edit dashboard** for the "BYD battery" dashboard (Home Assistant
+2024.11 or newer). There you tick the "Control" tab or pick the trend sensor, for example; only what you change is
+written.
+
 ## Languages
 
 All cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,

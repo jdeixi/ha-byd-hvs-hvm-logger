@@ -166,6 +166,11 @@ trend:
   days: 90
 ```
 
+**Without YAML (from 1.43.0, Home Assistant 2024.11 or newer):** click the card → **Edit** shows a form with title,
+watched cells, trend, thresholds and start values. Only what you change is written. Special cases such as a fixed scale
+as a list stay YAML. Where this guide shows YAML to add (`control:`, `trend:`, `tabs` …), click **Show code editor** at
+the bottom left of the "Edit card" window.
+
 Tip: the card needs room. In a *Sections* view set it to full width (card → Layout → width), or use a dedicated view
 of type *Panel*.
 
@@ -368,7 +373,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    below are already filled in (the charge brake if its helper exists – from 0.28.0 also if there are no helpers at all
    yet), plus `compact: true`: the sliders then appear after "Laden aus Netz". If the helpers are missing (step 1), the
    card says so from 0.25.0 on in a yellow box at the top, names them and links to the Fronius guide (Installation);
-   from 0.28.0 it offers admins right below to create them. Otherwise *Manual* and paste:
+   from 0.28.0 it offers admins right below to create them. From 1.43.0 you can also set the view, rated capacity and
+   the visible parts in the form under "Edit card". Otherwise *Manual* and paste:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -731,8 +737,10 @@ new view only appears if you add it.
   but the helpers do not yet, the "Control" tab is there anyway. It lists the missing helpers; admins tap **Show** and
   create them right there with **Create**. Other users only see the note.
 - **It writes nothing** and changes no other dashboard. To get rid of it: Settings → Dashboards → delete.
-- **Adjusting it:** in the dashboard click ✏ – "Edit dashboard" opens with the single line `type: custom:byd-akku`.
-  Below it you may put `card:` with anything `reiter-neo-card` understands
+- **Adjusting it:** in the dashboard click ✏ – from 1.43.0 "Edit dashboard" shows a form (Home Assistant 2024.11 or
+  newer): title, tab on opening, "With battery control", decimals of the state of charge. For anything else switch to
+  the code editor: **Show code editor** (2024.11) or ⋮ → **Edit in YAML** (newer versions). There you see the line
+  `type: custom:byd-akku`; below it you may put `card:` with anything `reiter-neo-card` understands
   ([settings, in German](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)) – for example a different start tab:
 
   ```yaml
@@ -794,6 +802,10 @@ in the dashboard's language – in English "Tabs Neo" and "Battery Neo" (before:
 for the battery cells card). If the companion integration is missing, the battery info shows admins a yellow note at the
 bottom with a link to this guide. The same happens if the battery control helpers exist but the battery card has no
 `control:`; with `control: false` you tell the card that you do not want the control here, and the note stays away.
+
+**Via "Edit card"** (from 1.43.0): the form of "Everything in one view" shows the tabs as tick boxes, the tab on first
+opening, the trend sensor of the "Battery" tab and the language. Ticking "Control" adds the tab like "Add card" does.
+`control:` inside the "Battery" tab itself stays YAML.
 
 - **Reading values:** move a finger or the mouse over a chart; the large number shows the value at that point.
 - **Tap a bar** (statistics, heatmap) to open that month, week or day.
@@ -1386,7 +1398,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Min/max colours missing | "⇕ Scale" → *Min/max per cell* → Today or 24 h. The choice is per device. |
 | "BMS log" button missing | It comes with the companion integration (step 3). Both steps are needed: install it and add it under Devices & services; then reload the page. If it is not offered under "Add integration", restart Home Assistant once. From integration 0.2.0 it reads the log itself, the `bmslog` package (step 8) is then not needed. From 1.29.0 the battery info says so itself: yellow note at the bottom, admins only. |
 | Battery info: note "Battery control … not switched on" | New view: the battery control helpers exist, but the battery card has no `control:`. Either add `control:` (see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic)) or tell the card with `control: false` that you do not want the control here – then the note disappears. |
-| New view: no battery control, no "Control" tab | The line `type: custom:reiter-neo-card` alone does not show them, not even after updates. Set up the Fronius part (step 9), then add `control:` and the `akku-steuerung-neo-card` tab – see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic). If `control:` is already there and helpers are missing, battery control from 0.25.0 shows a yellow box at the top listing them. Added anew via "Add card", "Tabs Neo" ("Reiter Neo" before 1.36.0) fills in both itself from 1.29.0 if the helpers exist. |
+| New view: no battery control, no "Control" tab | The line `type: custom:reiter-neo-card` alone does not show them, not even after updates. Set up the Fronius part (step 9), then add `control:` and the `akku-steuerung-neo-card` tab – see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic). If `control:` is already there and helpers are missing, battery control from 0.25.0 shows a yellow box at the top listing them. Added anew via "Add card", "Tabs Neo" ("Reiter Neo" before 1.36.0) fills in both itself from 1.29.0 if the helpers exist. From 1.43.0 easier: Edit card → tick "Control" under "Tabs". |
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
 | Charge & hold: notification "Warning: the backup reserve was not set to … %" | The battery is then not held. With a value above 95 % the inverter may not accept it: with the blueprint from package 1.30.0 this only happens if the "Highest backup reserve" was raised – set it back to 95 %. With an older blueprint: import it again. Otherwise check the web access of fronius_modbus (user/password) and whether the inverter can be reached. The automation retries every 15 minutes. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |

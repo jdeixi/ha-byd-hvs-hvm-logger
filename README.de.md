@@ -806,6 +806,11 @@ dort an. Ab 1.39.0 bleibt das Fenster dabei offen, bis man es schließt, und die
 Akku“. Übersicht: „Was erscheint wann“ in
 [`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
 
+Ab 1.43.0 geht das Einstellen auch ohne YAML: **Karte bearbeiten** zeigt bei der Akku-Zellen-Karte, der Akku-Steuerung
+und „Alles in einer Ansicht“ ein Formular, ebenso **Dashboard bearbeiten** beim Dashboard „BYD Akku“ (Home Assistant ab
+2024.11). Dort kreuzt man etwa den Reiter „Steuerung“ an oder wählt den Trend-Sensor; geschrieben wird nur, was man
+ändert.
+
 ## Sprachen
 
 Alle Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,

@@ -56,6 +56,10 @@ gelben Hinweis mit Link auf die Anleitung. Ebenso, wenn es die Helfer der Akku-S
 `control:` hat; mit `control: false` sagt man der Karte, dass die Steuerung hier nicht gewünscht ist, dann bleibt der
 Hinweis weg.
 
+**Über „Karte bearbeiten“** (ab 1.43.0, Home Assistant ab 2024.11): Das Formular zeigt die Reiter zum Ankreuzen, den
+Reiter beim ersten Öffnen, den Trend-Sensor des Reiters „Akku“ und die Sprache. „Steuerung“ ankreuzen trägt den Reiter so
+ein wie „Karte hinzufügen“. `control:` im Reiter „Akku“ selbst bleibt YAML (im Fenster **Code-Editor anzeigen**).
+
 **Mit eigenen Einstellungen:** Jeder Reiter trägt eine Karte; sie nimmt dieselben Schlüssel wie die bisherige Karte
 (nur `type` heißt anders). Reiter ohne `name` heißen nach ihrer Karte, in der Sprache von Home Assistant.
 

@@ -763,7 +763,9 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    existiert – ab 0.28.0 auch, wenn es noch gar keine Helfer gibt). Bis 0.18.0 stand dort nur `mode_entity`, dann
    fehlten Regler, Ladestand und Lade-Bremse. Fehlen die Helfer aus Schritt 1, zeigt die Karte ab 0.25.0 oben einen
    gelben Kasten mit den fehlenden Helfern und einem Link auf diesen Abschnitt; ab 0.28.0 bietet sie Admins gleich
-   darunter an, sie anzulegen. Von Hand:
+   darunter an, sie anzulegen. Ab 1.43.0 (Home Assistant ab 2024.11) zeigt „Karte bearbeiten“ ein Formular: Ansicht,
+   Sprache, Nennkapazität, wer bedienen darf und welche Teile erscheinen. Eigene Helfer eines Teils bleiben dabei
+   erhalten; alles andere bleibt YAML (im Fenster **Code-Editor anzeigen**). Von Hand:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus

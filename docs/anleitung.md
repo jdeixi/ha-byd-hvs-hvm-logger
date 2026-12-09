@@ -168,6 +168,11 @@ trend:
   days: 90
 ```
 
+**Ohne YAML (ab 1.43.0, Home Assistant ab 2024.11):** Karte anklicken → **Bearbeiten** zeigt ein Formular mit
+Überschrift, beobachteten Zellen, Trend, Schwellen und Startwerten. Geschrieben wird nur, was man ändert. Sonderfälle wie
+eine feste Skala als Liste bleiben YAML. Zeigt diese Anleitung YAML zum Eintragen (`control:`, `trend:`, `tabs` …), im
+Fenster „Karte bearbeiten“ unten links auf **Code-Editor anzeigen**.
+
 Tipp: Die Karte braucht Platz. In einer Ansicht vom Typ *Abschnitte* auf volle Breite stellen
 (Karte → Layout → Breite), oder eine eigene Ansicht vom Typ *Panel* nehmen.
 
@@ -372,7 +377,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    (die Lade-Bremse, wenn ihr Helfer existiert – ab 0.28.0 auch, wenn es noch gar keine Helfer gibt), dazu
    `compact: true`: Die Regler erscheinen dann nach „Laden aus Netz“. Fehlen die Helfer (Schritt 1), sagt die Karte das
    ab 0.25.0 oben in einem gelben Kasten, nennt sie und verlinkt die Fronius-Anleitung (Einbau); ab 0.28.0 bietet sie
-   Admins gleich darunter an, sie anzulegen. Sonst „Manuell“ und einfügen:
+   Admins gleich darunter an, sie anzulegen. Ab 1.43.0 stellt man Ansicht, Nennkapazität und die sichtbaren Teile auch
+   im Formular unter „Karte bearbeiten“ ein. Sonst „Manuell“ und einfügen:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
@@ -743,8 +749,10 @@ auf dem Reiter „Akku“.
   aber noch nicht die Helfer, steht der Reiter „Steuerung“ trotzdem da. Er nennt die fehlenden Helfer; Admins tippen
   auf **Ansehen** und legen sie mit **Anlegen** gleich dort an. Andere Benutzer sehen nur den Hinweis.
 - **Es schreibt nichts** und ändert kein anderes Dashboard. Weg damit: Einstellungen → Dashboards → löschen.
-- **Anpassen:** im Dashboard ✏ – es öffnet sich „Dashboard bearbeiten“ mit der einen Zeile `type: custom:byd-akku`.
-  Darunter darf `card:` stehen, mit allem, was `reiter-neo-card` versteht
+- **Anpassen:** im Dashboard ✏ – „Dashboard bearbeiten“ zeigt ab 1.43.0 ein Formular (Home Assistant ab 2024.11):
+  Titel, Reiter beim Öffnen, „Mit Akku-Steuerung“, Nachkommastellen des Ladestands. Für alles Weitere auf den Code-Editor
+  umschalten: **Code-Editor anzeigen** (2024.11) bzw. ⋮ → **In YAML bearbeiten** (neuere Versionen). Dort steht die Zeile
+  `type: custom:byd-akku`; darunter darf `card:` stehen, mit allem, was `reiter-neo-card` versteht
   ([Einstellungen](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)) – zum Beispiel ein anderer Start-Reiter:
 
   ```yaml
@@ -805,6 +813,10 @@ Kartenauswahl stehen ab 1.36.0 in der Sprache des Dashboards (auf Englisch etwa 
 (auch bei der Akku-Zellen-Karte). Fehlt die Begleit-Integration, zeigt die Akku-Info Admins unten einen gelben Hinweis
 mit Link auf diese Anleitung. Ebenso, wenn es die Helfer der Akku-Steuerung gibt, die Akku-Karte aber kein `control:`
 hat; mit `control: false` sagt man der Karte, dass die Steuerung hier nicht gewünscht ist, dann bleibt der Hinweis weg.
+
+**Über „Karte bearbeiten“** (ab 1.43.0): Das Formular von „Alles in einer Ansicht“ zeigt die Reiter zum Ankreuzen, den
+Reiter beim ersten Öffnen, den Trend-Sensor des Reiters „Akku“ und die Sprache. „Steuerung“ ankreuzen trägt den Reiter so
+ein wie „Karte hinzufügen“. `control:` im Reiter „Akku“ selbst bleibt YAML.
 
 - **Ablesen:** mit dem Finger oder der Maus über ein Diagramm fahren, die große Zahl zeigt dann den Wert an dieser Stelle.
 - **Balken antippen** (Statistik, Heatmap) öffnet den Monat, die Woche oder den Tag.
@@ -1359,7 +1371,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Min/Max-Farben fehlen | „⇕ Skala“ → *Min/Max je Zelle* → Heute oder 24 h. Die Wahl gilt je Gerät. |
 | Knopf „BMS-Log“ fehlt | Er kommt mit der Begleit-Integration (Schritt 3). Nötig sind beide Schritte: installieren und unter Geräte & Dienste hinzufügen; danach die Seite neu laden. Erscheint sie unter „Integration hinzufügen“ nicht, Home Assistant einmal neu starten. Ab Integration 0.2.0 liest sie das Log selbst, das Paket `bmslog` (Schritt 8) braucht es dann nicht. Ab 1.29.0 sagt es die Akku-Info selbst: gelber Hinweis unten, nur für Admins. |
 | Akku-Info: Hinweis „Akku-Steuerung … nicht eingeschaltet“ | Neue Ansicht: Die Helfer der Akku-Steuerung gibt es, die Akku-Karte hat aber kein `control:`. Entweder `control:` eintragen (siehe „Was erscheint wann“ unter [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch)) oder mit `control: false` sagen, dass die Steuerung hier nicht gewünscht ist – dann verschwindet der Hinweis. |
-| Neue Ansicht: keine Akku-Steuerung, kein Reiter „Steuerung“ | Die Zeile `type: custom:reiter-neo-card` allein zeigt sie nicht, auch nicht nach Updates. Fronius-Teil einrichten (Schritt 9), dann `control:` und den Reiter `akku-steuerung-neo-card` eintragen – siehe „Was erscheint wann“ unter [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch). Steht `control:` schon drin und fehlen Helfer, zeigt die Akku-Steuerung ab 0.25.0 oben einen gelben Kasten mit den fehlenden Helfern. Neu über „Karte hinzufügen“ eingefügt, trägt „Reiter Neo“ ab 1.29.0 beides selbst ein, wenn die Helfer da sind. |
+| Neue Ansicht: keine Akku-Steuerung, kein Reiter „Steuerung“ | Die Zeile `type: custom:reiter-neo-card` allein zeigt sie nicht, auch nicht nach Updates. Fronius-Teil einrichten (Schritt 9), dann `control:` und den Reiter `akku-steuerung-neo-card` eintragen – siehe „Was erscheint wann“ unter [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch). Steht `control:` schon drin und fehlen Helfer, zeigt die Akku-Steuerung ab 0.25.0 oben einen gelben Kasten mit den fehlenden Helfern. Neu über „Karte hinzufügen“ eingefügt, trägt „Reiter Neo“ ab 1.29.0 beides selbst ein, wenn die Helfer da sind. Ab 1.43.0 einfacher: Karte bearbeiten → unter „Reiter“ „Steuerung“ ankreuzen. |
 | BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
 | „Laden & Halten“: Meldung „Achtung: Die Notstromreserve wurde nicht auf … % gesetzt“ | Der Akku wird dann nicht gehalten. Bei einem Wert über 95 % nimmt der Wechselrichter ihn womöglich nicht an: Mit dem Blueprint ab Paket 1.30.0 kommt das nur vor, wenn die „Höchste Notstromreserve“ angehoben wurde – dann wieder auf 95 % stellen. Mit einem älteren Blueprint: neu importieren. Sonst den Web-Zugang von fronius_modbus prüfen (Benutzer/Passwort) und ob der Wechselrichter erreichbar ist. Die Automation versucht es alle 15 Minuten wieder. |
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |

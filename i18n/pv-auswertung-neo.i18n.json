@@ -161,7 +161,15 @@
   "pick.akku": "Akku",
   "pick.reiter": "Reiter",
   "pick.desc": "Neue Oberfläche, gleiche Daten wie die Karte „{name}“",
-  "pick.akku_alt": "Akku-Zellen"
+  "pick.akku_alt": "Akku-Zellen",
+  "ed.yaml": "„{key}“ lässt sich nur im Code-Editor einstellen",
+  "ed.tabs": "Reiter",
+  "ed.tabs_h": "Neue Reiter kommen an ihren üblichen Platz, die Einstellungen der anderen bleiben.",
+  "ed.default": "Beim ersten Öffnen",
+  "ed.trend": "Trend der schwächsten Zelle (Reiter Akku)",
+  "ed.trend_h": "leer = ohne Trend",
+  "ed.language": "Sprache",
+  "ed.lang_auto": "wie Home Assistant"
  },
  "en": {
   "load": "Loading …",
@@ -325,7 +333,15 @@
   "pick.akku": "Battery",
   "pick.reiter": "Tabs",
   "pick.desc": "New look, same data as the card “{name}”",
-  "pick.akku_alt": "Battery cells"
+  "pick.akku_alt": "Battery cells",
+  "ed.yaml": "“{key}” can only be set in the code editor",
+  "ed.tabs": "Tabs",
+  "ed.tabs_h": "New tabs go to their usual place; the settings of the others stay.",
+  "ed.default": "On first opening",
+  "ed.trend": "Trend of the weakest cell (Battery tab)",
+  "ed.trend_h": "empty = no trend",
+  "ed.language": "Language",
+  "ed.lang_auto": "as Home Assistant"
  },
  "it": {
   "load": "Caricamento…",
@@ -489,7 +505,15 @@
   "pick.akku": "Batteria",
   "pick.reiter": "Linguette",
   "pick.desc": "Nuovo aspetto, stessi dati della scheda «{name}»",
-  "pick.akku_alt": "Celle batteria"
+  "pick.akku_alt": "Celle batteria",
+  "ed.yaml": "«{key}» si può impostare solo nell'editor di codice",
+  "ed.tabs": "Schede",
+  "ed.tabs_h": "Le nuove schede vanno al loro posto abituale; le impostazioni delle altre restano.",
+  "ed.default": "All'apertura",
+  "ed.trend": "Andamento della cella più debole (scheda Batteria)",
+  "ed.trend_h": "vuoto = senza andamento",
+  "ed.language": "Lingua",
+  "ed.lang_auto": "come Home Assistant"
  },
  "fr": {
   "load": "Chargement…",
@@ -653,7 +677,15 @@
   "pick.akku": "Batterie",
   "pick.reiter": "Onglets",
   "pick.desc": "Nouvelle présentation, mêmes données que la carte « {name} »",
-  "pick.akku_alt": "Cellules de batterie"
+  "pick.akku_alt": "Cellules de batterie",
+  "ed.yaml": "« {key} » ne se règle que dans l'éditeur de code",
+  "ed.tabs": "Onglets",
+  "ed.tabs_h": "Les nouveaux onglets prennent leur place habituelle ; les réglages des autres restent.",
+  "ed.default": "À la première ouverture",
+  "ed.trend": "Tendance de la cellule la plus faible (onglet Batterie)",
+  "ed.trend_h": "vide = sans tendance",
+  "ed.language": "Langue",
+  "ed.lang_auto": "comme Home Assistant"
  },
  "es": {
   "load": "Cargando…",
@@ -817,7 +849,15 @@
   "pick.akku": "Batería",
   "pick.reiter": "Pestañas",
   "pick.desc": "Nuevo aspecto, los mismos datos que la tarjeta «{name}»",
-  "pick.akku_alt": "Celdas de batería"
+  "pick.akku_alt": "Celdas de batería",
+  "ed.yaml": "«{key}» solo se puede ajustar en el editor de código",
+  "ed.tabs": "Pestañas",
+  "ed.tabs_h": "Las pestañas nuevas van a su lugar habitual; los ajustes de las demás se mantienen.",
+  "ed.default": "Al abrir por primera vez",
+  "ed.trend": "Tendencia de la celda más débil (pestaña Batería)",
+  "ed.trend_h": "vacío = sin tendencia",
+  "ed.language": "Idioma",
+  "ed.lang_auto": "como Home Assistant"
  },
  "pt": {
   "load": "A carregar…",
@@ -981,7 +1021,15 @@
   "pick.akku": "Bateria",
   "pick.reiter": "Separadores",
   "pick.desc": "Novo aspeto, os mesmos dados do cartão «{name}»",
-  "pick.akku_alt": "Células da bateria"
+  "pick.akku_alt": "Células da bateria",
+  "ed.yaml": "«{key}» só se define no editor de código",
+  "ed.tabs": "Separadores",
+  "ed.tabs_h": "Os novos separadores vão para o seu lugar habitual; as definições dos outros mantêm-se.",
+  "ed.default": "Ao abrir pela primeira vez",
+  "ed.trend": "Tendência da célula mais fraca (separador Bateria)",
+  "ed.trend_h": "vazio = sem tendência",
+  "ed.language": "Idioma",
+  "ed.lang_auto": "como o Home Assistant"
  },
  "cs": {
   "load": "Načítání…",
@@ -1147,7 +1195,15 @@
   "pick.akku": "Baterie",
   "pick.reiter": "Záložky",
   "pick.desc": "Nový vzhled, stejná data jako karta „{name}“",
-  "pick.akku_alt": "Články baterie"
+  "pick.akku_alt": "Články baterie",
+  "ed.yaml": "„{key}“ lze nastavit jen v editoru kódu",
+  "ed.tabs": "Karty",
+  "ed.tabs_h": "Nové karty přijdou na své obvyklé místo, nastavení ostatních zůstanou.",
+  "ed.default": "Při prvním otevření",
+  "ed.trend": "Trend nejslabšího článku (karta Baterie)",
+  "ed.trend_h": "prázdné = bez trendu",
+  "ed.language": "Jazyk",
+  "ed.lang_auto": "jako Home Assistant"
  },
  "pl": {
   "load": "Ładowanie…",
@@ -1313,7 +1369,15 @@
   "pick.akku": "Bateria",
   "pick.reiter": "Zakładki",
   "pick.desc": "Nowy wygląd, te same dane co karta „{name}”",
-  "pick.akku_alt": "Ogniwa baterii"
+  "pick.akku_alt": "Ogniwa baterii",
+  "ed.yaml": "„{key}” można ustawić tylko w edytorze kodu",
+  "ed.tabs": "Zakładki",
+  "ed.tabs_h": "Nowe zakładki trafiają na swoje zwykłe miejsce, ustawienia pozostałych zostają.",
+  "ed.default": "Przy pierwszym otwarciu",
+  "ed.trend": "Trend najsłabszego ogniwa (zakładka Bateria)",
+  "ed.trend_h": "puste = bez trendu",
+  "ed.language": "Język",
+  "ed.lang_auto": "jak Home Assistant"
  },
  "sl": {
   "load": "Nalaganje…",
@@ -1481,7 +1545,15 @@
   "pick.akku": "Baterija",
   "pick.reiter": "Zavihki",
   "pick.desc": "Nov videz, enaki podatki kot kartica „{name}“",
-  "pick.akku_alt": "Celice baterije"
+  "pick.akku_alt": "Celice baterije",
+  "ed.yaml": "»{key}« je mogoče nastaviti le v urejevalniku kode",
+  "ed.tabs": "Zavihki",
+  "ed.tabs_h": "Novi zavihki pridejo na svoje običajno mesto, nastavitve drugih ostanejo.",
+  "ed.default": "Ob prvem odprtju",
+  "ed.trend": "Trend najšibkejše celice (zavihek Baterija)",
+  "ed.trend_h": "prazno = brez trenda",
+  "ed.language": "Jezik",
+  "ed.lang_auto": "kot Home Assistant"
  },
  "hr": {
   "load": "Učitavanje…",
@@ -1647,7 +1719,15 @@
   "pick.akku": "Baterija",
   "pick.reiter": "Jezičci",
   "pick.desc": "Novi izgled, isti podaci kao kartica „{name}”",
-  "pick.akku_alt": "Ćelije baterije"
+  "pick.akku_alt": "Ćelije baterije",
+  "ed.yaml": "„{key}” se može postaviti samo u uređivaču koda",
+  "ed.tabs": "Kartice",
+  "ed.tabs_h": "Nove kartice dolaze na svoje uobičajeno mjesto, postavke ostalih ostaju.",
+  "ed.default": "Pri prvom otvaranju",
+  "ed.trend": "Trend najslabije ćelije (kartica Baterija)",
+  "ed.trend_h": "prazno = bez trenda",
+  "ed.language": "Jezik",
+  "ed.lang_auto": "kao Home Assistant"
  },
  "sk": {
   "load": "Načítava sa…",
@@ -1813,7 +1893,15 @@
   "pick.akku": "Batéria",
   "pick.reiter": "Záložky",
   "pick.desc": "Nový vzhľad, rovnaké údaje ako karta „{name}“",
-  "pick.akku_alt": "Články batérie"
+  "pick.akku_alt": "Články batérie",
+  "ed.yaml": "„{key}“ sa dá nastaviť len v editore kódu",
+  "ed.tabs": "Karty",
+  "ed.tabs_h": "Nové karty prídu na svoje obvyklé miesto, nastavenia ostatných zostanú.",
+  "ed.default": "Pri prvom otvorení",
+  "ed.trend": "Trend najslabšieho článku (karta Batéria)",
+  "ed.trend_h": "prázdne = bez trendu",
+  "ed.language": "Jazyk",
+  "ed.lang_auto": "ako Home Assistant"
  },
  "nl": {
   "load": "Laden …",
@@ -1977,6 +2065,14 @@
   "pick.akku": "Batterij",
   "pick.reiter": "Tabbladen",
   "pick.desc": "Nieuw uiterlijk, dezelfde gegevens als de kaart “{name}”",
-  "pick.akku_alt": "Batterijcellen"
+  "pick.akku_alt": "Batterijcellen",
+  "ed.yaml": "„{key}” kan alleen in de code-editor worden ingesteld",
+  "ed.tabs": "Tabbladen",
+  "ed.tabs_h": "Nieuwe tabbladen komen op hun gewone plek; de instellingen van de andere blijven.",
+  "ed.default": "Bij eerste keer openen",
+  "ed.trend": "Trend van de zwakste cel (tabblad Batterij)",
+  "ed.trend_h": "leeg = geen trend",
+  "ed.language": "Taal",
+  "ed.lang_auto": "zoals Home Assistant"
  }
 }

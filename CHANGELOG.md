@@ -1,5 +1,40 @@
 # Änderungen
 
+## Karten ohne YAML einstellen (Akku-Zellen 0.33.0, Akku-Steuerung 0.36.0, PV-Auswertung Neo 0.11.0, Dashboard 0.4.0) · Paket 1.43.0
+Kein Neustart, keine Blueprints aktualisieren nötig. Das Formular gibt es ab Home Assistant 2024.11; ältere zeigen weiter YAML.
+
+- **Neu – Formular im Karten-Editor:** „Karte bearbeiten“ zeigt für drei Karten ein Formular statt nur YAML, ebenso
+  „Dashboard bearbeiten“ beim Dashboard „BYD Akku“:
+  - **Akku-Zellen** (auch der Reiter „Akku“ der neuen Ansicht): Überschrift, beobachtete Zellen, Trend (Sensor, Tage),
+    Gelb- und Rot-Schwelle, Startwerte für Skala, Min/Max und Ausgleich, Modul-SOC, Wiedergabe-Leiste, Akku-Info; unter
+    „Weitere Einstellungen“ Sprache, Zähler für „rein / raus“, Vorzeichen der Leistung, Tage im HA-Verlauf, Anfang der
+    Entitäts-IDs.
+  - **Akku-Steuerung** (auch der Reiter „Steuerung“): Ansicht (ausführlich, kompakt, Seite „Steuerung“, nur „Jetzt“),
+    Sprache, Nennkapazität, wer bedienen darf und welche Teile erscheinen (Lade-Bremse mit Kalibrierhilfe, Entlade-Bremse
+    und Sanftem Netzladen, Laden & Halten, Zeitplan, Vollladen, Reserve nachführen, Lastspitzen, Einspeisen,
+    Winter-Schonung, Ausgleichs-Halten, Eigenverbrauch, Rückblick); dazu C-Rate, Uhrzeit-Schätzung und die Hinweise
+    „Blueprints aktualisieren“ und „Einrichtung“.
+  - **Alles in einer Ansicht** (Reiter Neo): welche Reiter (neue kommen an ihren üblichen Platz), welcher beim ersten
+    Öffnen, Trend-Sensor im Reiter „Akku“, Sprache. „Steuerung“ ankreuzen trägt den Reiter ein wie „Karte hinzufügen“:
+    mit `control:` im Akku übernimmt er dessen Einstellungen, sonst kommen die Helfer der Akku-Steuerung hinein.
+  - **Dashboard „BYD Akku“** (Stift oben rechts): Titel, Reiter beim Öffnen (nur die, die es gibt), „Mit Akku-Steuerung“ (aus =
+    `steuerung: false`) und Nachkommastellen des Ladestands. `akku.control` und eigene Reiter bleiben YAML.
+- **Schreibt nur, was man ändert:** Alles andere in der YAML (Entitäten, eigene Helfer, Farben, Feineinstellungen, die
+  Einstellungen der Reiter) bleibt, wie es ist. Ein Teil mit eigenen Helfern behält sie beim Aus- und wieder Einschalten.
+- **Sonderfälle bleiben YAML:** Was das Formular nicht zeigen kann (z. B. feste Skala `scale: [3.0, 3.5]`, Reiter mit
+  fremden Karten oder doppelt), meldet Home Assistant als „Visueller Editor wird nicht unterstützt“ mit dem Grund; die
+  YAML geht wie bisher.
+- Beschriftungen in allen 12 Sprachen, in der Sprache von Home Assistant.
+- **Doku:** README, Anleitung/Guide (Karte einbauen, „Was erscheint wann“, Dashboard „BYD Akku“, Fehlersuche), PV-Karten,
+  Fronius-Anleitung.
+- **Stand der Prüfung:** im echten Browser mit Wegwerf-Home-Assistant 2024.11.3, 2025.8.0 und 2026.12.0: Das Formular
+  erscheint (Karten und Dashboard); Ändern und Speichern ergibt dieselbe YAML wie von Hand (gespeicherte Konfiguration zurückgelesen, auch
+  verschachtelte Werte, Zahlen und unbekannte Schlüssel); geleerte Felder verschwinden aus der YAML; Sonderfälle zeigen
+  YAML mit Grund; das Dashboard baut sich nach dem Speichern gleich mit den neuen Einstellungen. 65 Prüfungen der
+  Umrechnung ohne Browser. Die Prüfstände „Keine Automation“, „Einrichtung“ und
+  „Dashboard ohne Helfer“ mit den neuen Karten grün. **Nicht geprüft:** Home Assistant vor 2024.11 (dort YAML erwartet);
+  die Companion-App.
+
 ## Ausgleichs-Halten: Akku einmal ins Ausgleichsfenster fahren und dort halten (Akku-Steuerung 0.35.0) · Paket 1.42.0
 Kein Neustart nötig. Zwei neue Helfer (in der Karte „Helfer anlegen“ oder aus der Helfer-Datei), ein neuer Blueprint (nur
 wer ihn nutzen will, legt eine Automation daraus an). „Blueprints aktualisieren“ nur für den Wochenbericht nötig.

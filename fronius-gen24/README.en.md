@@ -767,7 +767,9 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    also if there are no helpers at all yet). Up to 0.18.0 it only added `mode_entity`, and the sliders, state of charge
    and charge brake were missing. If the helpers from step 1 are missing, the card shows a yellow box at the top from
    0.25.0 on, with the missing helpers and a link to this section; from 0.28.0 it offers admins right below to create
-   them. By hand:
+   them. From 1.43.0 (Home Assistant 2024.11 or newer) "Edit card" shows a form: view, language, rated capacity, who may
+   operate it and which parts appear. A part's own helpers are kept; everything else stays YAML (**Show code editor** in
+   the window). By hand:
    ```yaml
    type: custom:akku-steuerung-card
    mode_entity: input_select.akku_modus
