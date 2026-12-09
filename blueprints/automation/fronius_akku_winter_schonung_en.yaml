@@ -37,7 +37,7 @@ blueprint:
     (fronius_akku_laden_halten_en.yaml), the sensor sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml
     and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.44.3
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -324,7 +324,8 @@ variables:
   hoch: "{{ (soc is number and soc > max_soc | float(5) + 1) or (umin_ok and umin >= cell_voltage | float(3.0) + 0.02) }}"
   lange: "{{ m_a > 0 and jetzt - m_a >= low_hours | float(6) * 3600 }}"
   bereit: >-
-    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and states(memo_entity) not in ['unavailable', 'unknown'] }}
+    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off']
+       and expand(memo_entity) | count > 0 and states(memo_entity) != 'unavailable' }}
   frei: >-
     {{ (halten == 'on' or states(before_entity) | float(0) < 5) and states(reserve_entity) | is_number
        and states(mode_entity) not in ['unavailable', 'unknown'] }}

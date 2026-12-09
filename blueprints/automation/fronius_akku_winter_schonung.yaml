@@ -35,7 +35,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), den Sensor sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die
     Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.44.3
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -322,9 +322,11 @@ variables:
   tief: "{{ soc is number and soc <= max_soc | float(5) and umin_ok and umin < cell_voltage | float(3.0) }}"
   hoch: "{{ (soc is number and soc > max_soc | float(5) + 1) or (umin_ok and umin >= cell_voltage | float(3.0) + 0.02) }}"
   lange: "{{ m_a > 0 and jetzt - m_a >= low_hours | float(6) * 3600 }}"
-  # nach einem Neustart erst weitermachen, wenn die Helfer da sind
+  # nach einem Neustart erst weitermachen, wenn die Helfer da sind; ein frisch angelegter Merker steht auf „unknown“ –
+  # das gilt wie leer (bis 1.44.2 lief die Automation dann nie)
   bereit: >-
-    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and states(memo_entity) not in ['unavailable', 'unknown'] }}
+    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off']
+       and expand(memo_entity) | count > 0 and states(memo_entity) != 'unavailable' }}
   # Laden & Halten ist frei (hat seine Reserve zurückgestellt), Wechselrichter und Modus lesbar
   frei: >-
     {{ (halten == 'on' or states(before_entity) | float(0) < 5) and states(reserve_entity) | is_number

@@ -1,5 +1,35 @@
 # Änderungen
 
+## Ausgleichs-Halten und Winter-Schonung laufen auch mit frisch angelegtem Merker, Modul-Fenster springt nicht mehr (Akku-Zellen 0.33.2) · Paket 1.44.3
+Nach dem Update: in der Karte Akku-Steuerung **Blueprints aktualisieren** (nur wer Ausgleichs-Halten oder
+Winter-Schonung nutzt). Kein Neustart nötig.
+
+- **Behoben – Ausgleichs-Halten (seit 1.42.0) und Winter-Schonung (seit 1.26.0) liefen nie, solange ihr Merker noch
+  nie beschrieben war:** Ein neu angelegter Merker (`input_text.akku_ausgleich_merker`, `input_text.akku_winter_schonung_merker`)
+  hat keinen Wert und steht auf „unknown“. Beide Blueprints warteten darauf, dass der Merker einen Wert hat – geschrieben
+  wird er aber nur von ihnen selbst. Weder „Nur beobachten“ noch „Aktiv“ tat deshalb etwas, auch kein Logbuch-Eintrag.
+  Jetzt gilt ein Merker ohne Wert wie leer; gewartet wird nur noch, solange der Helfer fehlt oder „nicht verfügbar“ ist.
+  Ein `initial` am Helfer wäre keine Lösung: Er würde einen laufenden Durchgang bei jedem Neustart überschreiben.
+- **Stand der Prüfung:** Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3: mit frischem Merker zur Startzeit „würde starten“
+  im Logbuch (Ausgleichs-Halten) bzw. Zählung begonnen (Winter-Schonung); alter Stand 1.44.2 zum Vergleich: nichts.
+  Die bisherigen Abläufe des Ausgleichs-Haltens (beobachten, aussetzen, ganzer Durchgang, verfehlt, Hand, englisch) unverändert grün.
+- **Behoben – Modul-Fenster der Akku-Zellen (auch Reiter „Akku“ der neuen Ansicht): Zeitschieber rutschte weg.** Wählte
+  man im Modul-Fenster einen Tag, fehlte die Zeile „Min/Max des abgespielten Tags“ zuerst und kam erst beim ersten Ziehen
+  am Zeitschieber dazu – alles darunter, auch der Schieber, rückte um ihre Höhe nach unten. Chrome gleicht so etwas aus,
+  Safari und die Home-Assistant-App am iPhone nicht: Stand der Schieber unten im Fenster, war er danach weg und die
+  Ansicht schien hochzuspringen. Jetzt ist die Zeile sofort da (solange Min/Max noch lädt, hält sie ihren Platz), und
+  das Fenster hält beim Neuzeichnen das zuletzt berührte Teil (Zeitschieber, Tag-Leiste, Zellen) selbst an seiner
+  Stelle. Dazu: Ein Zeitpunkt ohne Werte des
+  Moduls zeigt den nächsten Zeitpunkt mit Werten (mit dessen Uhrzeit), statt das Fenster zu leeren und den Schieber
+  zu sperren; ein Modul ohne Werte lässt Schieber und Verlauf bedienbar; die Tag-Leiste wird nicht mehr bei jedem
+  Schritt neu gebaut.
+- **Stand der Prüfung (Modul-Fenster):** Testseite mit simulierten Daten in Chrome, Handybreite 375 px, Verankerung
+  des Browsers abgeschaltet (verhält sich wie Safari): Tag wählen, ziehen, Tag wechseln, „Letzte 24 h“, abspielen und
+  dabei scrollen, Zeitpunkte ohne Werte, Modul aus – der Zeitschieber bleibt auf dem Pixel stehen (alte Fassung im
+  echten Home Assistant bei 375 px Breite: 47 px Versatz), bleibt bedienbar, Scrollen beim Abspielen geht normal. Keine Fehler in der
+  Konsole. Dazu Safari im iPhone-Simulator (WebKit, 430 px breit, die Zeile ist dort einzeilig): alte Fassung schiebt den
+  Zeitschieber beim ersten Ziehen um 19 px weg, neue um 0 px. In der Home-Assistant-App selbst nicht nachgestellt.
+
 ## Akku-Steuerung: schmale Spalte (Akku-Steuerung 0.37.2) · Paket 1.44.2
 Nach dem Update: nichts tun.
 

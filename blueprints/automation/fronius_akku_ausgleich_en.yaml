@@ -51,7 +51,7 @@ blueprint:
     (fronius_akku_laden_halten_en.yaml), the key-figure sensors of the companion integration (lowest and highest cell
     voltage, spread) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.42.0
+  author: ha-byd-hvs-hvm-logger 1.44.3
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -452,7 +452,8 @@ variables:
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
   bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
   bereit: >-
-    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and states(memo_entity) not in ['unavailable', 'unknown'] }}
+    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off']
+       and expand(memo_entity) | count > 0 and states(memo_entity) != 'unavailable' }}
   laeuft: "{{ m_s in ['laden', 'senken', 'fenster', 'ende'] }}"
   bis_ts: >-
     {% set e = today_at(end_time) %}{% set d = jetzt + 21600 - as_timestamp(e) %}{% set k = ((d + 86399) // 86400) | int if d > 0 else 0 %}{{ as_timestamp(e + timedelta(days=k)) | int }}

@@ -48,7 +48,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), die Kennzahl-Sensoren der Begleit-Integration (tiefste und höchste Zellspannung,
     Spreizung) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.42.0
+  author: ha-byd-hvs-hvm-logger 1.44.3
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -451,9 +451,11 @@ variables:
   reserve: "{{ states(reserve_entity) | float(none) }}"
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
   bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
-  # nach einem Neustart erst weitermachen, wenn die Helfer da sind
+  # nach einem Neustart erst weitermachen, wenn die Helfer da sind; ein frisch angelegter Merker steht auf „unknown“ –
+  # das gilt wie leer (bis 1.44.2 lief die Automation dann nie)
   bereit: >-
-    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and states(memo_entity) not in ['unavailable', 'unknown'] }}
+    {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off']
+       and expand(memo_entity) | count > 0 and states(memo_entity) != 'unavailable' }}
   laeuft: "{{ m_s in ['laden', 'senken', 'fenster', 'ende'] }}"
   # Ende: die nächste Endzeit, die mindestens 6 Stunden nach jetzt liegt (ganze Tage dazu – bleibt bei Zeitumstellung auf der Uhrzeit)
   bis_ts: >-
