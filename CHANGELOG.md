@@ -1,5 +1,22 @@
 # Änderungen
 
+## Akku-Steuerung: Ziel-Ladestand neuer Helfer (Akku-Steuerung 0.36.1) · Paket 1.43.3
+Nach dem Update: nichts tun. Nur wer die Helfer schon angelegt hat (Karte oder Datei) und den Ziel-Ladestand nie verstellt
+hat: ihn einmal einstellen, z. B. auf 100 %.
+
+- **Behoben – „Laden aus Netz“ endete gleich wieder bei frisch angelegten Helfern:** Der Helfer „Akku Ziel-Ladestand“
+  hat keine Vorgabe, Home Assistant setzt einen neuen deshalb auf den kleinsten Wert 10 %. Lag der Ladestand darüber,
+  war das Ziel schon erreicht, und die Automation stellte gleich wieder auf „Automatik“. In der Karte selbst war
+  „Starten“ dann gesperrt (mit Hinweis), über andere Wege nicht. „Helfer anlegen“ setzt den Ziel-Ladestand jetzt nach
+  dem Anlegen einmal auf 100 % – als Wert, nicht als Vorgabe, er bleibt also auch nach einem Neustart, was man
+  einstellt. Kennt Home Assistant noch einen alten Wert über 10 % (Helfer kurz vorher entfernt), bleibt der. Für die
+  Helfer-Datei steht der Hinweis in der Einbau-Anleitung der Akku-Steuerung. Für „Entladen“ (Ziel unter dem Ladestand)
+  muss das Ziel wie bisher vor dem Start eingestellt werden – die Karte sperrt „Starten“ sonst. Von selbst startet
+  nichts mit diesem Wert: Vollladen, Zeitplan, Winter-Schonung und Ausgleichs-Halten setzen ihr eigenes Ziel.
+- **Stand der Prüfung:** Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3: alle 58 Helfer angelegt, Ziel-Ladestand 100 %,
+  auch nach Neustart, kein „initial“ im Speicher; entfernt bei 70 % und neu angelegt → 70 %; entfernt bei 10 % → 100 %;
+  außer dem einen Setzen kein weiterer Dienst-Aufruf beim Anlegen.
+
 ## Daten-Import: Temperaturen bei mehreren Türmen (Daten-Import 0.3.2) · Paket 1.43.2
 Nach dem Update: nichts tun. Wer schon Logger-Tage mit mehreren Türmen importiert hat: diesen Import auf der Karte
 „Rückgängig machen“ und neu importieren (gilt auch für 1.43.1).

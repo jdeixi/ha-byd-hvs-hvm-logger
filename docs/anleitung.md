@@ -1223,7 +1223,10 @@ Helfer selbst angelegt. Nur für Admins.
 Was man dazu wissen muss:
 
 - **Jeder neue Helfer beginnt mit der Vorgabe des Pakets:** alle Stufen auf „Aus“, der Modus auf „Automatik“, Schalter
-  aus, Zahlen auf dem Wert aus der Datei. Eingeschaltet wird dadurch nichts.
+  aus, Zahlen auf dem Wert aus der Datei. Eingeschaltet wird dadurch nichts. Ausnahme ab Paket 1.43.3: Der
+  **Ziel-Ladestand** beginnt bei 100 % statt beim kleinsten Wert 10 % – sonst endete „Laden aus Netz“ gleich wieder, weil
+  das Ziel schon erreicht wäre. Kennt Home Assistant noch einen alten Wert über 10 %, bleibt der. Für „Entladen“ das
+  Ziel vor dem Start unter den Ladestand stellen.
 - **Was die Karte anbietet:** alle Helfer des Pakets, die es in Home Assistant nicht gibt – auch die für Funktionen, die
   man (noch) nicht nutzt; ohne Haken bleiben sie weg. Nicht angeboten wird ein Helfer, dessen Aufgabe in der Karte ein
   eigener Helfer übernimmt (z. B. `power_entity: input_number.meine_leistung`).

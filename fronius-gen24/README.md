@@ -696,8 +696,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    homeassistant:
      packages: !include_dir_named packages
    ```
-   Konfiguration prüfen, Home Assistant neu starten. Die höchste Zellspannung liefert die Begleit-Integration ab 0.9.0;
-   ohne sie zusätzlich `helfer/byd_akku_zellen.yaml` einbauen.
+   Konfiguration prüfen, Home Assistant neu starten. Danach den **Ziel-Ladestand** einmal einstellen (z. B. 100 %): Ein
+   neuer Helfer aus der Datei steht auf dem kleinsten Wert 10 %, und „Laden aus Netz“ endete dann gleich wieder (Ziel
+   erreicht). „Helfer anlegen“ in der Karte setzt ab Paket 1.43.3 selbst 100 %. Die höchste Zellspannung liefert die
+   Begleit-Integration ab 0.9.0; ohne sie zusätzlich `helfer/byd_akku_zellen.yaml` einbauen.
 2. **Blueprints:** am einfachsten mit den Links **↗ importieren** in der Tabelle oben (oder unter Einstellungen →
    Automationen & Szenen → Blueprints → „Blueprint importieren“ die GitHub-Adresse der Datei angeben). Wer lieber
    kopiert: die Dateien nach `/config/blueprints/automation/ha-byd-hvs-hvm-logger/` legen. Bei **einem** Weg bleiben,

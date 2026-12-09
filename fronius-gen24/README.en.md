@@ -704,8 +704,11 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    homeassistant:
      packages: !include_dir_named packages
    ```
-   Check the configuration, restart Home Assistant. Use either this file or the German one, not both. The companion
-   integration (0.9.0 or later) provides the highest cell voltage; without it also install `helfer/byd_akku_zellen.yaml`.
+   Check the configuration, restart Home Assistant. Use either this file or the German one, not both. Then set the
+   **target state of charge** once (e.g. 100 %): a new helper from the file starts at the lowest value 10 %, and "Charge
+   from grid" would then end right away (target reached). "Create helpers" in the card sets 100 % itself from package
+   1.43.3. The companion integration (0.9.0 or later) provides the highest cell voltage; without it also install
+   `helfer/byd_akku_zellen.yaml`.
 2. **Blueprints:** the easiest way is the **↗ import** links in the table above (or under Settings → Automations &
    scenes → Blueprints → "Import blueprint" enter the file's GitHub address). If you prefer copying: put the `…_en.yaml`
    files into `/config/blueprints/automation/ha-byd-hvs-hvm-logger/`. Stick to **one** way, otherwise you get the

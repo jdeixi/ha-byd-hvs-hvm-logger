@@ -1249,7 +1249,10 @@ services → Helpers. Admins only.
 What you need to know:
 
 - **Every new helper starts with the package default:** all stages on "Off" (`Aus`), the mode on "Automatic"
-  (`Automatik`), switches off, numbers on the value from the file. Nothing is switched on by this.
+  (`Automatik`), switches off, numbers on the value from the file. Nothing is switched on by this. Exception from
+  package 1.43.3: the **target state of charge** starts at 100 % instead of the lowest value 10 % – otherwise "Charge from
+  grid" would end right away because the target would already be reached. If Home Assistant still knows an old value
+  above 10 %, that one stays. For "Discharge" set the target below the state of charge before starting.
 - **What the card offers:** all helpers of the package that do not exist in Home Assistant – including those for
   functions you do not use (yet); without a tick they stay away. A helper whose job is done by a helper of your own in
   the card (for example `power_entity: input_number.my_power`) is not offered.

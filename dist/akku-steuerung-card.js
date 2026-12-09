@@ -150,7 +150,7 @@ const AKS_YIELD = { zp: ["full"], full: ["hold"], res: ["charge", "hold", "dis",
 const AKS_USES = { zp: ["hold"], winter: ["hold"], balance: ["hold"], hold: ["charge"], full: ["charge"] }, AKS_SLOW = { gr: ["charge"], peaks: ["charge"] };
 const AKS_STG = ":is(.zseg, .fseg, .rseg, .bseg, .cseg)"; // Stufen-Knöpfe einer Funktion
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.36.0";
+const AKS_VERSION = "0.36.1";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -340,6 +340,25 @@ async function aksHelpKat(hass, name, ids) {
   } catch (err) { return null; }
 }
 const aksHelpKatSetzen = (hass, eid, kat) => hass.callWS({ type: "config/entity_registry/update", entity_id: eid, categories: { helpers: kat } }).then(() => true, () => false);
+// Startwerte beim Anlegen (ab 0.36.1, B-070): einmal per set_value gesetzt, nicht als „initial“ – sonst stünde der Helfer nach
+// jedem Neustart wieder darauf. Ohne Startwert stünde der Ziel-Ladestand auf dem kleinsten Wert (10 %), und „Laden aus Netz“
+// endete gleich wieder (Ziel erreicht). Nur, wenn Home Assistant keinen alten Wert wiederhergestellt hat.
+const AKS_HELP_START = { "input_number.akku_ziel_ladestand": 100 };
+async function aksHelpStart(hass, eid, cfg) {
+  for (let i = 0; i < 15; i++) {
+    let s = null;
+    try { s = (await hass.callWS({ type: "get_states" })).find((x) => x.entity_id === eid); } catch (e) { return false; }
+    if (s && s.state !== "unavailable" && s.state !== "unknown") {
+      if (!(Number(s.state) <= cfg.min)) return false; // alter Wert wiederhergestellt: so lassen
+      try {
+        await hass.callWS({ type: "call_service", domain: "input_number", service: "set_value", service_data: { entity_id: eid, value: AKS_HELP_START[eid] } });
+        return true;
+      } catch (e) { return false; }
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return false;
+}
 async function aksHelpCreate(hass, row, en) {
   const [eid, names, cfg] = row, dom = eid.split(".")[0], key = eid.split(".")[1], body = { ...cfg };
   delete body.initial;
@@ -359,6 +378,7 @@ async function aksHelpCreate(hass, row, en) {
     try { await hass.callWS({ type: dom + "/update", [dom + "_id"]: id, name: names[en ? 1 : 0], ...body }); err = null; break; }
     catch (e) { err = e; await new Promise((r) => setTimeout(r, 400)); }
   }
+  if ((!err || !fest) && AKS_HELP_START[eid] !== undefined) await aksHelpStart(hass, eid, cfg);
   if (!err) return { ok: true };
   if (!fest) return { ok: true, name: false }; // Zahl, Text, Zeit: brauchbar, heißt nur noch wie seine Kennung
   return { ok: false, step: "name", msg: aksErr(err), rest: !(await weg(id)) };
