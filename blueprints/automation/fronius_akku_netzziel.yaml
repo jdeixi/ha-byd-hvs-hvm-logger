@@ -32,7 +32,7 @@ blueprint:
     Braucht: fronius_modbus mit Web-Zugang (Kunden-Passwort), die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und
     die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.26.0
+  author: ha-byd-hvs-hvm-logger 1.44.7
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -353,6 +353,9 @@ actions:
           # Umstellen nicht angenommen: nächste Minute noch einmal
           - condition: template
             value_template: "{{ states(feed_target_entity) | is_number }}"
+          # Wert vor dem Schreiben – bleibt er stehen, ist das Schreiben gescheitert (1.44.7)
+          - variables:
+              vorher: "{{ states(feed_target_entity) | float(none) }}"
           - action: number.set_value
             continue_on_error: true
             target:
@@ -362,9 +365,14 @@ actions:
           - wait_template: "{{ is_state(optimisation_entity, 'manual') and (states(feed_target_entity) | float(999999) - soll) | abs <= 15 }}"
             timeout: "00:01:00"
             continue_on_timeout: true
-          # nimmt der Wechselrichter einen etwas anderen Wert, ist das in Ordnung; sonst nächste Minute noch einmal
+          # nimmt der Wechselrichter einen etwas anderen Wert, ist das in Ordnung; sonst beim nächsten freien Takt noch einmal.
+          # Nicht in Ordnung (1.44.7): ein harmloser Wert 0–200 W (der Parkwert 20 W – sonst hielte die Prüfung oben ihn
+          # drei Minuten später für „von Hand geändert“) oder ein Wert, der sich beim Schreiben nicht bewegt hat.
           - condition: template
-            value_template: "{{ states(feed_target_entity) | float(0) * soll > 0 }}"
+            value_template: >-
+              {% set w = states(feed_target_entity) | float(0) %}
+              {{ w * soll > 0 and ((w - soll) | abs <= 15
+                 or not (0 <= w <= 200 or (vorher is number and (w - vorher) | abs <= 15))) }}
           - action: input_text.set_value
             target:
               entity_id: !input memo_entity

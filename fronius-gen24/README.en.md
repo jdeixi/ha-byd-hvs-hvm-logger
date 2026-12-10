@@ -545,6 +545,10 @@ tariff this earns nothing, only with prices that are higher in the evening.
   have set your own target under "Self-consumption".
 - If you change self-consumption by hand while they are capping or feeding in, they pause after three minutes. They continue when you
   turn the stage on again.
+- After writing, they check the target value. If it does not move (for example it stays at 20 W) or the inverter does not accept
+  the command, they try again after about two minutes (from package 1.44.7). Only once the value is set does "feeds in …" or
+  "draws … from the grid" go to the logbook. If the inverter takes a slightly different value on the first write (e.g. 1,000
+  instead of 1,500 W), that counts.
 - **If Home Assistant fails, the value stays in the inverter.** When capping, the battery then keeps charging from the grid, in the
   worst case until it is full; when feeding in, it discharges down to the backup reserve. The fallback option of the Fronius
   integration does not help here. "Automatic" under "Self-consumption" in the card takes it back.

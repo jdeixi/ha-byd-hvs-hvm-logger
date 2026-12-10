@@ -1,5 +1,31 @@
 # Änderungen
 
+## Einspeisen: ein nicht angenommener Zielwert gilt nicht mehr als gesetzt (Akku-Steuerung 0.37.5) · Paket 1.44.7
+Nach dem Update: in der Karte Akku-Steuerung **Blueprints aktualisieren**. Kein Neustart nötig.
+
+- **Behoben – Einspeisen hielt einen gescheiterten Schreibbefehl für gelungen und setzte dann „von Hand“ aus:** Zum
+  Einspeisen stellt die Automation „Spitzen kappen und Einspeisen“ die Eigenverbrauchs-Optimierung auf „Eigener
+  Zielwert“ und schreibt die Ziel-Einspeisung (z. B. 1.500 W). Nahm der Wechselrichter den Wert nicht an, stand dort
+  noch der Parkwert 20 W – die Kontrolle danach prüfte aber nur das Vorzeichen, schrieb „speist 1500 W ein“ ins Logbuch,
+  und drei Minuten später hielt die Automation die 20 W für einen Eingriff von Hand: „setzt aus: Zielwert wurde von Hand
+  geändert“, pausiert bis zum nächsten Einschalten. Jetzt gilt ein Wert von 0 bis 200 W (der Parkwert) oder ein Wert,
+  der sich beim Schreiben nicht bewegt hat, als nicht gesetzt: Die Automation versucht es nach etwa zwei Minuten wieder,
+  und „speist … ein“ steht erst im Logbuch, wenn der Wert stimmt. Ebenso beim Spitzen kappen, wenn eine höhere Stufe
+  nicht angenommen wird (bisher blieb es dann still bei der alten Stufe). Nimmt der Wechselrichter beim ersten Schreiben
+  einen etwas anderen Wert (z. B. 1.000 statt 1.500 W), gilt das weiter als gesetzt. Grenze: Steht er schon auf so einem
+  begrenzten Wert und soll mehr bekommen (z. B. Leistung in der Karte erhöht), bewegt sich nichts – die Automation
+  schreibt dann ohne Meldung alle zwei Minuten neu. Ein solches Begrenzen wurde an keiner Anlage beobachtet.
+- **Stand der Prüfung:** Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3, Wechselrichter aus Helfern nachgebaut
+  (Ziel-Einspeisung behält ihren Wert über das Umschalten, einzelne Schreibbefehle gehen verloren, auf Wunsch nimmt er
+  höchstens 1.000 W). Alter Stand 1.44.6 zum Vergleich: Einspeisen vom Parkwert mit verlorenem ersten Befehl → „speist
+  1500 W ein“, dann „setzt aus: Zielwert wurde von Hand geändert“, bleibt bei 20 W; Leistung 1.500 → 1.000 W bzw.
+  Spitzen kappen Stufe 1 → 2 mit verlorenem Befehl → Logbuch meldet den neuen Wert, der alte bleibt stehen. Neu: in
+  allen drei Fällen nach einer Wiederholung der richtige Wert und genau eine Meldung; nimmt der Wechselrichter nur 1.000
+  W, bleibt es bei einem Schreibbefehl; Änderung von Hand auf 0 W pausiert wie bisher nach drei Minuten; gehen alle
+  Befehle verloren und wird die Stufe ausgeschaltet, steht er wieder auf „Automatisch“ ohne Warnung; Spitzen kappen vom
+  Parkwert wie bisher. Die Ablauf-Simulation (35 Abläufe, deutsch und englisch) grün. Nicht an einer echten Anlage
+  nachgestellt.
+
 ## Akku-Steuerung: Netz-Ladeleistung wird kontrolliert; Laden & Halten meldet nur noch einmal (Akku-Steuerung 0.37.4) · Paket 1.44.6
 Nach dem Update: in der Karte Akku-Steuerung **Blueprints aktualisieren**. Kein Neustart nötig.
 

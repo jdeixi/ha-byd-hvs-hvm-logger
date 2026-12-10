@@ -540,6 +540,10 @@ kommt. Bei einem festen Einspeisetarif bringt das kein Geld, nur mit Preisen, di
   benutzt oder du unter „Eigenverbrauch“ selbst einen Zielwert eingestellt hast.
 - Stellst du während des Kappens oder Einspeisens den Eigenverbrauch von Hand um, pausieren sie nach drei Minuten. Weiter geht es,
   wenn du die Stufe neu einschaltest.
+- Nach dem Schreiben kontrollieren sie den Zielwert. Bleibt er stehen (etwa auf 20 W) oder nimmt der Wechselrichter den Befehl
+  nicht an, versuchen sie es nach etwa zwei Minuten wieder (ab Paket 1.44.7). Erst wenn der Wert steht, kommt „speist … ein“ bzw.
+  „holt … aus dem Netz“ ins Logbuch. Nimmt der Wechselrichter beim ersten Schreiben einen etwas anderen Wert (z. B. 1.000 statt
+  1.500 W), gilt das.
 - **Fällt Home Assistant aus, bleibt der Wert im Wechselrichter stehen.** Beim Kappen lädt der Akku dann weiter aus dem Netz, im
   schlimmsten Fall bis er voll ist; beim Einspeisen entlädt er sich bis zur Notstromreserve. Die Rückfall-Option der
   Fronius-Integration hilft hier nicht. Zurück geht es in der Karte unter „Eigenverbrauch“ mit „Automatisch“.

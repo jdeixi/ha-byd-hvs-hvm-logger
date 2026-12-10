@@ -34,7 +34,7 @@ blueprint:
     Needs: fronius_modbus with web access (customer password), the automation “battery control”
     (fronius_akku_steuerung_en.yaml) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.26.0
+  author: ha-byd-hvs-hvm-logger 1.44.7
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -340,6 +340,8 @@ actions:
                 continue_on_timeout: true
           - condition: template
             value_template: "{{ states(feed_target_entity) | is_number }}"
+          - variables:
+              vorher: "{{ states(feed_target_entity) | float(none) }}"
           - action: number.set_value
             continue_on_error: true
             target:
@@ -350,7 +352,10 @@ actions:
             timeout: "00:01:00"
             continue_on_timeout: true
           - condition: template
-            value_template: "{{ states(feed_target_entity) | float(0) * soll > 0 }}"
+            value_template: >-
+              {% set w = states(feed_target_entity) | float(0) %}
+              {{ w * soll > 0 and ((w - soll) | abs <= 15
+                 or not (0 <= w <= 200 or (vorher is number and (w - vorher) | abs <= 15))) }}
           - action: input_text.set_value
             target:
               entity_id: !input memo_entity
