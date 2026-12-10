@@ -615,7 +615,9 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   what they need and what they give way to ([guide](docs/guide.md#own-page-control)). From 1.23.0 the **fine settings**
   of the automations (check time, powers, voltages, time windows …), which used to exist only in the automation, can be
   changed there as well. From 1.40.0 a function says "No automation – switches nothing" if its automation is missing,
-  off or unavailable (for admins), from 1.44.0 also if two automations of the same function are on (they switch twice). From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
+  off or unavailable (for admins), from 1.44.0 also if two automations of the same function are on (they switch twice). From
+  1.45.0 the **Reset everything** button at the bottom (for admins) ends whatever is running, sets every function on "Active" to
+  "Off" (except charge and discharge brake) and returns the inverter to automatic. From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
   inverter's state of charge in 0.1 % steps). From 1.26.0 the page starts with the **timeline**: state of charge of the
   last 12 hours and forecast for the next 24 with reserve, sun and "Coming up"; charge & hold can be planned in it by
   dragging the target and "hold until" with a finger. Next to it the settings at a glance (control mode, backup reserve,

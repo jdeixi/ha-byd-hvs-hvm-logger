@@ -808,6 +808,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    # review: { days: 10 }      # check-up at the top of the window (default with compact); review: false = off
    # layout: page              # own "Control" page with every function (from 0.18.0, instead of compact)
    # timeline: false           # hide the timeline at the top of the "Control" page (from 0.22.0)
+   # reset_all: false          # hide the "Reset everything" button at the bottom of the "Control" page (from 0.38.0)
    # winter care appears as soon as its helper exists (from 0.24.0; winter: false hides it)
    # balancing hold likewise (from 0.35.0; balance: false hides it)
    # soc_decimals: 1           # state of charge at the top with a decimal (from 0.20.0, 0–2, default 0); only useful
@@ -825,6 +826,12 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      shown to admins, from 0.30.0, see [Setup in the card](../docs/guide.md#setup-in-the-card)).
    - The "Reset" button of the card calls `script.reset_charging` if `reset_script` is missing – that script only exists if
      you create it yourself.
+   - **Reset everything** (from 0.38.0, only on the "Control" page, for admins): ends whatever is running, sets every
+     function on "Active" to "Off" (except charge and discharge brake) and returns the inverter to automatic. Every
+     function cleans up by itself; if the inverter is still stuck after 5 minutes, the card sets control mode and
+     optimisation to "auto" and calls the reset script (`reset_script`, otherwise `script.reset_charging`, only if it
+     exists) – never while a brake is intervening or during backup power. More in the
+     [guide](../docs/guide.md#own-page-control).
    - Optional for the line "Inverter: …": `storctl_entity`, `outwrte_entity`, `inwrte_entity` (sensors for StorCtl_Mod,
      OutWRte, InWRte) and `charge_entity` / `discharge_entity` (storage charge and discharge power). Without the two,
      the card (0.30.2 or later) takes the storage charge and discharge power sensors of fronius_modbus if there is

@@ -977,6 +977,17 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   stage helper also counts. In the compact view the chip says "⚠ No automation". On "Off" and without admin rights
   nothing changes. From 1.44.0 likewise if two or more automations from the function's blueprint are on for the same
   stage helper: **"Several automations on – switching twice"**, the hint names them (turn one off or delete it).
+- **Reset everything** (from 1.45.0, for admins): at the very bottom of the page. The button ends whatever is running
+  (charge from grid, charge & hold, feed-in …), sets every function on "Active" to "Off" and returns the inverter to
+  automatic. The **charge brake and the discharge brake stay** as they are (cell protection); if one is intervening right
+  now, that stays. "Observe" stays as well. The confirmation first shows what will be ended and switched. Then every
+  function cleans up by itself, just as when switched to "Off": the backup reserve goes back to its value from before,
+  never to a fixed value. This takes up to 5 minutes; the page shows what it is still waiting for. Then the card checks
+  the inverter. If it is still stuck, the card sets control mode and self-consumption to automatic itself and calls the
+  reset script if there is one (`reset_script`, otherwise `script.reset_charging`), as long as no brake is intervening.
+  The final check only runs while the page is open (also after a reload). The logbook of the battery control shows the
+  start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
+  times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button.
 - The battery tab then only shows what is happening at the bottom. Its buttons and the "Control" button at the top lead
   to the new page.
 

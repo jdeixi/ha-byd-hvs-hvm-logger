@@ -803,6 +803,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    # review: { days: 10 }      # Prüfstand oben im Fenster (ab 0.15.0, mit compact Standard); review: false = aus
    # layout: page              # eigene Seite „Steuerung“ mit allen Funktionen (ab 0.18.0, statt compact)
    # timeline: false           # Fahrplan oben auf der Seite „Steuerung“ ausblenden (ab 0.22.0)
+   # reset_all: false          # Knopf „Alles zurücksetzen“ unten auf der Seite „Steuerung“ ausblenden (ab 0.38.0)
    # Winter-Schonung erscheint, sobald ihr Helfer existiert (ab 0.24.0; winter: false blendet sie aus)
    # Ausgleichs-Halten ebenso (ab 0.35.0; balance: false blendet es aus)
    # soc_decimals: 1           # Ladestand oben mit Kommastelle (ab 0.20.0, 0–2, Standard 0); nur sinnvoll mit einem
@@ -821,6 +822,12 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      [Einrichtung in der Karte](../docs/anleitung.md#einrichtung-in-der-karte)).
    - Der Knopf „Zurücksetzen“ der Karte ruft `script.reset_charging` auf, wenn `reset_script` fehlt –
      dieses Skript gibt es nur, wenn man es selbst anlegt.
+   - **Alles zurücksetzen** (ab 0.38.0, nur auf der Seite „Steuerung“, für Admins): beendet, was läuft, stellt jede Funktion
+     auf „Aktiv“ auf „Aus“ (außer Lade- und Entlade-Bremse) und den Wechselrichter zurück auf Automatik. Jede Funktion
+     räumt selbst auf; hängt der Wechselrichter nach 5 Minuten noch, stellt die Karte Steuermodus und Optimierung auf
+     „auto“ und ruft das Rücksetz-Skript (`reset_script`, sonst `script.reset_charging`, nur wenn es das gibt) – nie,
+     solange eine Bremse eingreift oder Notstrom ist. Mehr in der
+     [Anleitung](../docs/anleitung.md#eigene-seite-steuerung).
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
      (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity` (Lade- und Entladeleistung
      des Speichers). Fehlen die beiden, nimmt die Karte ab 0.30.2 die Sensoren „Speicher Ladeleistung“ und „Speicher

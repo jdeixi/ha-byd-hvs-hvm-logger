@@ -948,6 +948,17 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   „Aus“ und ohne Admin-Recht bleibt alles wie bisher. Ab 1.44.0 ebenso, wenn zwei oder mehr Automationen aus dem
   Blueprint der Funktion am selben Stufen-Helfer eingeschaltet sind: **„Mehrere Automationen an – schalten doppelt“**,
   der Hinweis nennt sie (eine ausschalten oder löschen).
+- **Alles zurücksetzen** (ab 1.45.0, für Admins): Ganz unten auf der Seite. Der Knopf beendet, was gerade läuft (Laden
+  aus Netz, Laden & Halten, Einspeisen …), stellt jede Funktion auf „Aktiv“ auf „Aus“ und den Wechselrichter zurück auf
+  Automatik. Die **Lade- und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine gerade ein, bleibt das
+  so. „Nur beobachten“ bleibt auch. Die Rückfrage vorher zeigt, was beendet und umgestellt wird. Danach räumt jede
+  Funktion selbst auf, wie beim Schalten auf „Aus“: Die Notstromreserve kommt auf den Wert von vorher, nie auf einen
+  festen Wert. Das dauert bis zu 5 Minuten; die Seite zeigt, worauf sie noch wartet. Dann kontrolliert die Karte den
+  Wechselrichter. Hängt er noch, stellt sie Steuermodus und Eigenverbrauch selbst auf Automatik und ruft das
+  Rücksetz-Skript auf, falls es eines gibt (`reset_script`, sonst `script.reset_charging`), solange keine Bremse
+  eingreift. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen). Im Logbuch der Akku-Steuerung
+  stehen der Start mit den Stufen von vorher und das Ergebnis. Bei Notstrom ist der Knopf gesperrt. Feineinstellungen,
+  Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus.
 - Der Reiter „Akku“ zeigt dann unten nur noch, was gerade passiert. Seine Knöpfe und der Knopf „Steuerung“ oben führen
   auf die neue Seite.
 

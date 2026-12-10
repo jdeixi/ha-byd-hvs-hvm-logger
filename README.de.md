@@ -618,7 +618,9 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   Ab 1.23.0 lassen sich dort auch die **Feineinstellungen** der Automationen ändern (Prüfzeit, Leistungen, Spannungen,
   Zeitfenster …), die vorher nur in der Automation standen. Ab 1.40.0 steht bei einer Funktion „Keine Automation –
   schaltet nichts“, wenn ihre Automation fehlt, aus oder nicht verfügbar ist (für Admins), ab 1.44.0 auch, wenn zwei
-  Automationen derselben Funktion gleichzeitig an sind (sie schalten doppelt). Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
+  Automationen derselben Funktion gleichzeitig an sind (sie schalten doppelt). Ab 1.45.0 steht ganz unten der Knopf
+  **Alles zurücksetzen** (für Admins): beendet, was läuft, stellt jede Funktion auf „Aktiv“ auf „Aus“ (außer Lade- und
+  Entlade-Bremse) und den Wechselrichter zurück auf Automatik. Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
   (`soc_decimals: 1`, sinnvoll mit dem Ladestand des Wechselrichters in 0,1-%-Schritten). Ab 1.26.0 steht oben auf der
   Seite der **Fahrplan**: Ladestand der letzten 12 und Prognose der nächsten 24 Stunden mit Reserve, Sonne und „Demnächst“;
   Laden & Halten lässt sich darin planen, indem man Ziel und „Halten bis“ mit dem Finger zieht. Daneben die

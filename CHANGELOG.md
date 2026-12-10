@@ -1,5 +1,42 @@
 # Änderungen
 
+## Knopf „Alles zurücksetzen“ auf der Seite „Steuerung“ (Akku-Steuerung 0.38.0) · Paket 1.45.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart nötig.
+
+- **Neu – Alles zurücksetzen:** Ganz unten auf der Seite „Steuerung“ (für Admins) bringt ein Knopf Akku und
+  Wechselrichter in den Grundzustand. Was läuft, endet (Laden aus Netz, Laden & Halten, Zeitplan, Vollladen, Einspeisen,
+  Spitzen kappen, ein eigener Zielwert im Eigenverbrauch …). Jede Funktion auf „Aktiv“ geht auf „Aus“, der
+  Wechselrichter zurück auf Automatik. Die **Lade- und die Entlade-Bremse bleiben**, wie sie sind, denn sie schützen die
+  Zellen; greift eine gerade ein, bleibt das so. „Nur beobachten“ bleibt ebenfalls. Eine Rückfrage zeigt vorher, was
+  beendet und umgestellt wird.
+- **So arbeitet er:** Die Karte stellt nur die Helfer um (Stufen, Laden & Halten, Modus). Jede Funktion räumt dann auf
+  ihrem eigenen Weg auf, wie beim Schalten auf „Aus“. So geht die Notstromreserve auf den Wert von vorher, nie auf einen
+  festen Wert. Die Seite zeigt, worauf sie noch wartet, auch auf Automationen, die gerade noch aufräumen (Laden & Halten
+  stellt die Reserve z. B. erst 20 s nach dem Umschalten zurück). Läuft keine Funktion mehr, spätestens nach 5 Minuten,
+  kontrolliert die Karte den Wechselrichter: Steuermodus „auto“, Raten 100 %, Eigenverbrauch „Automatisch“. Hängt er
+  noch, schaltet sie liegengebliebene Eingriffs-Merker aus, stellt Steuermodus und Optimierung selbst auf „auto“ und ruft
+  das Rücksetz-Skript auf (`reset_script`, sonst `script.reset_charging`, nur wenn es das gibt). Das tut sie nie,
+  solange eine Bremse eingreift, und nie bei Notstrom: Dann ist der Knopf gesperrt, und Notstrom während des Wartens
+  bricht ohne Nachhelfen ab. Ins Logbuch der Akku-Steuerung kommen der Start (was lief, welche Stufen vorher wie
+  standen) und das Ergebnis („Zurückgesetzt“, „Zurückgesetzt · nachgeholfen: …“ oder „Achtung: Zurücksetzen
+  unvollständig …“).
+- **Unberührt:** Feineinstellungen, Zeitplan-Zeiten, Monatsspitzen, „zuletzt voll“, Schieberegler, Max-SoC und
+  SoC-Minimum, die Schalter „Aus dem Netz laden“ und „AC laden“ am Wechselrichter und die Automationen selbst (sie
+  bleiben eingeschaltet).
+- **Grenzen:** Die Endkontrolle läuft im Browser, solange die Seite offen ist (auch nach dem Neuladen, höchstens
+  10 Minuten nach dem Start). Wird die Seite vorher geschlossen, räumen die Funktionen trotzdem selbst auf; nur die
+  Kontrolle danach fehlt. Die alten Stufen stehen im Logbuch; einen Knopf „Stufen wiederherstellen“ gibt es noch nicht.
+  `reset_all: false` blendet den Knopf aus. Texte in allen 12 Sprachen.
+- **Stand der Prüfung:** geprüft im Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 im echten Browser, je 12 Fälle (88
+  Prüfungen): nichts läuft, kein Admin, Abbrechen, Handy-Breite; festgefahrener Wechselrichter mit und ohne
+  Steuerregister (sofort nachgeholfen); Nachhelfen reicht nicht (Skript fehlt → „nicht alles zurückgesetzt“); Einspeisen
+  läuft; Lade-Bremse greift ein und Entlade-Bremse greift ein (bleiben, nichts geschrieben); Laden & Halten lädt bzw.
+  hält (Reserve zurück auf den Wert von vorher, „Zurückgesetzt“ erst nach dem Aufräumen); Kalibrierhilfe ohne
+  Automation, Seite mitten im Warten neu geladen (nach 5 min nachgeholfen); Notstrom mitten im Warten (Abbruch ohne
+  Nachhelfen, Knopf gesperrt). Am Prüfstand liefen die Automationen von Akku-Steuerung, Laden & Halten, Lade-Bremse,
+  Einspeisen und Vollladen; die übrigen Stufen wurden nur umgestellt (ihr Aus-Weg ist unverändert). Nicht an einer
+  echten Anlage nachgestellt.
+
 ## Einspeisen: ein nicht angenommener Zielwert gilt nicht mehr als gesetzt (Akku-Steuerung 0.37.5) · Paket 1.44.7
 Nach dem Update: in der Karte Akku-Steuerung **Blueprints aktualisieren**. Kein Neustart nötig.
 
