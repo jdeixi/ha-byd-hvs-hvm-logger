@@ -39,7 +39,7 @@ blueprint:
     and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Test it before you use it for real (see
     fronius-gen24/README.en.md, section “Charge & hold”).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.44.6
+  author: ha-byd-hvs-hvm-logger 1.45.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -853,6 +853,11 @@ actions:
                   seconds: 20
           - if:
               - condition: template
+                value_template: "{{ trigger.id == 'aus' and is_state(hold_entity, 'on') }}"
+            then:
+              - stop: Charge & hold was switched on again
+          - if:
+              - condition: template
                 value_template: "{{ vorher >= 5 }}"
             then:
               - action: number.set_value
@@ -894,7 +899,7 @@ actions:
                 default: !input notify_actions
           - if:
               - condition: template
-                value_template: "{{ is_state(hold_entity, 'on') }}"
+                value_template: "{{ trigger.id != 'aus' and is_state(hold_entity, 'on') }}"
             then:
               - action: input_boolean.turn_off
                 target:
@@ -904,6 +909,13 @@ actions:
           - condition: trigger
             id: an
         sequence:
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(hold_entity, 'on') }}"
+            then:
+              - stop: Charge & hold is already off again
+          - variables:
+              vorher: "{{ states(before_entity) | float(0) }}"
           - if:
               - condition: template
                 value_template: "{{ bis_ts <= now().timestamp() + 300 }}"

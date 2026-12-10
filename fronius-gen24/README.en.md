@@ -145,6 +145,9 @@ rely on it (Safety, "Test charge & hold", step 3).
   "Charge from grid" is ended and the remembered backup reserve is written back. If that fails (inverter not reachable),
   the automation retries every 15 minutes and after every restart; the card shows "backup reserve still at … %" until then.
   After that it takes the inverter a few minutes to discharge again (in the test on a GEN24 10.0 ~3 min, rising slowly).
+- Switched on again while the end is still running (from package 1.45.1): the new start takes over, the remembered
+  value from before stays. Up to 1.45.0, off and on again (within about 20 s) could switch charge & hold off and leave
+  the reserve up.
 - "Hold until" is limited to 3 days at most (adjustable 1–14).
 - Every night at the same time: see "Schedule" below.
 - Why not "block discharging" (`block_discharging`) by default: the Fronius manual does not say how the Modbus storage

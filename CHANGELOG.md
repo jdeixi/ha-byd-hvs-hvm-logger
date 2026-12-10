@@ -1,5 +1,25 @@
 # Änderungen
 
+## Laden & Halten: Aus und gleich wieder Ein lässt die Reserve nicht mehr oben (Akku-Steuerung 0.38.1) · Paket 1.45.1
+Nach dem Update: in der Karte Akku-Steuerung **Blueprints aktualisieren**.
+
+- **Behoben – Laden & Halten aus und gleich wieder ein:** Wurde Laden & Halten ausgeschaltet und innerhalb von etwa
+  20 Sekunden wieder eingeschaltet (etwa nach „Alles zurücksetzen“ oder einem Fehlgriff), wartete der Ende-Lauf noch,
+  bevor er die Notstromreserve zurückstellt. Am Schluss schaltete er dann das neue Laden & Halten wieder aus. Der neue
+  Start lief trotzdem weiter, hob die Reserve an (z. B. auf 80 %) und merkte sich keinen Wert von vorher. Ergebnis:
+  Laden & Halten aus, Reserve oben, und auch der 15-Minuten-Takt konnte nichts mehr zurückstellen. Jetzt hört der
+  Ende-Lauf auf, sobald Laden & Halten wieder an ist; der neue Start übernimmt und kennt den Wert von vorher. Ein Start,
+  der in der Warteschlange stand, liest Schalter und Wert von vorher frisch und beginnt nicht, wenn Laden & Halten schon
+  wieder aus ist.
+- **Stand der Prüfung:** geprüft im Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3: Laden & Halten lädt aus dem Netz,
+  wird ausgeschaltet und 6 s später wieder eingeschaltet (Ladestand über dem Ziel) → hält bei 80 %, bleibt an, Wert von
+  vorher 5 %; danach aus → Reserve wieder 5 %. Alter Stand 1.45.0 im selben Ablauf: Laden & Halten aus, Reserve 80 %,
+  Wert von vorher 0. Dazu (2026.12.0): ausgeschaltet, während das Zurückschreiben scheitert (Ende-Lauf wartet 2 min),
+  nach 5 s wieder ein → neu bleibt es an und hält bei 50 %, alt war es aus und die Reserve blieb auf 50 %. Wie bisher
+  bestanden: Ende nach Zeit mit und ohne Zurückschreiben, Ausschalten von Hand und durch eine fremde Automation,
+  Neustart, Stromausfall, Nachholen im 15-Minuten-Takt (Prüfstand B-079), Halten über die Entladesperre samt Update von
+  1.31.1 (Prüfstand B-029) und „Alles zurücksetzen“ mit Laden & Halten. Nicht an einer echten Anlage nachgestellt.
+
 ## Knopf „Alles zurücksetzen“ auf der Seite „Steuerung“ (Akku-Steuerung 0.38.0) · Paket 1.45.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart nötig.
 

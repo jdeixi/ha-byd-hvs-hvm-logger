@@ -136,6 +136,9 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   die Automation alle 15 Minuten und nach jedem Neustart erneut; die Karte zeigt so lange
   „Notstromreserve steht noch auf … %“. Danach entlädt der Wechselrichter erst nach ein paar Minuten wieder (im Test
   an einem GEN24 10.0 ~3 min, langsam steigend).
+- Wieder eingeschaltet, während das Ende noch läuft (ab Paket 1.45.1): Der neue Start übernimmt, der gemerkte Wert
+  von vorher bleibt. Bis 1.45.0 konnte Aus und gleich wieder Ein (innerhalb von etwa 20 s) Laden & Halten ausschalten
+  und die Reserve oben lassen.
 - „Halten bis“ wird auf höchstens 3 Tage begrenzt (einstellbar 1–14).
 - Jede Nacht zur selben Uhrzeit: siehe „Zeitplan“ unten.
 - Warum in der Vorgabe nicht „Entladen sperren“ (`block_discharging`): Wie sich die Modbus-Speichersteuerung im

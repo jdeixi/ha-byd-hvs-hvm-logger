@@ -39,7 +39,7 @@ blueprint:
     (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
     Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.44.6
+  author: ha-byd-hvs-hvm-logger 1.45.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -906,6 +906,13 @@ actions:
                 continue_on_timeout: true
               - delay:
                   seconds: 20
+          # B-085: Während des Wartens wieder eingeschaltet → der neue Start übernimmt. „Vorher“ bleibt gemerkt, die Reserve
+          # stellt der Start selbst ein. (Sonst schaltete dieser Lauf den neuen Start am Ende wieder aus, und die Reserve blieb oben.)
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id == 'aus' and is_state(hold_entity, 'on') }}"
+            then:
+              - stop: Laden & Halten wurde wieder eingeschaltet
           - if:
               - condition: template
                 value_template: "{{ vorher >= 5 }}"
@@ -947,7 +954,7 @@ actions:
                 default: !input notify_actions
           - if:
               - condition: template
-                value_template: "{{ is_state(hold_entity, 'on') }}"
+                value_template: "{{ trigger.id != 'aus' and is_state(hold_entity, 'on') }}"
             then:
               - action: input_boolean.turn_off
                 target:
@@ -958,6 +965,14 @@ actions:
           - condition: trigger
             id: an
         sequence:
+          # B-085: Lief vorher ein anderer Lauf (Warteschlange), stammen die Variablen vom Auslösen – Schalter und „vorher“ frisch lesen
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(hold_entity, 'on') }}"
+            then:
+              - stop: Laden & Halten ist schon wieder aus
+          - variables:
+              vorher: "{{ states(before_entity) | float(0) }}"
           # Ende muss in der Zukunft liegen
           - if:
               - condition: template
