@@ -433,7 +433,7 @@
   "hist.jump_o": "oben (voll)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} Punkte)",
   "hist.jump_last": "Zuletzt leer am {date}: Das BMS zeigte noch {a} % und setzte auf {b} % ({v} Punkte; Ø der letzten fünf {m}).",
-  "hist.jump_none": "Keine Sprünge – sie kommen aus dem BMS-Log (Paketteil bmslog oder Begleit-Integration ab 0.3.0).",
+  "hist.jump_none": "Keine Sprünge und keine Feinkalibrierungen – sie kommen aus dem BMS-Log (Paketteil bmslog oder Begleit-Integration ab 0.3.0).",
   "hist.col_date": "Datum",
   "hist.col_dir": "Messung",
   "hist.col_pct": "der Nennkapazität",
@@ -525,7 +525,14 @@
   "ed.history_h": "wie lange der Recorder aufhebt (Standard 10)",
   "ed.prefix": "Anfang der Entitäts-IDs",
   "ed.prefix_h": "Standard byd",
-  "ed.yaml": "„{key}“ lässt sich nur im Code-Editor einstellen"
+  "ed.yaml": "„{key}“ lässt sich nur im Code-Editor einstellen",
+  "hist.fine_leg": "Feinkalibrierung (angezeigt − Ziel)",
+  "hist.fine_tip": "{date}: Feinkalibrierung – angezeigt {a} %, Ziel {b} % ({v} Punkte)",
+  "hist.fine_rest": "Nachführen endete bei {a} % (Ziel {b} %)",
+  "hist.fine_low": "binnen 24 h doch leer: {a} → {b} %",
+  "hist.fine_last": "Zuletzt Feinkalibrierung am {date}: angezeigt {a} % · Ziel {b} % ({v} Punkte; Ø der letzten fünf {m}).",
+  "hist.fine_note": "Feinkalibrierung: Bei kleinem Strom schätzt das BMS den Ladestand neu (Ziel) und führt die Anzeige langsam nach. Plus heißt wie bei „unten“: Es zeigte mehr, als drin war. Ein Hinweis, keine Messung der Kapazität – das Ziel stimmt nicht immer, manchmal folgt binnen eines Tages doch noch „leer“.",
+  "hist.jump_y2": "Sprung an den Enden und Abweichung bei Feinkalibrierung laut BMS (Prozentpunkte)"
  },
  "en": {
   "title": "Battery cells",
@@ -961,7 +968,7 @@
   "hist.jump_o": "top (full)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} points)",
   "hist.jump_last": "Last empty on {date}: the BMS still showed {a} % and set it to {b} % ({v} points; mean of the last five {m}).",
-  "hist.jump_none": "No jumps – they come from the BMS log (bmslog package part or companion integration 0.3.0 or later).",
+  "hist.jump_none": "No jumps and no fine calibrations – they come from the BMS log (bmslog package part or companion integration 0.3.0 or later).",
   "hist.col_date": "Date",
   "hist.col_dir": "Measurement",
   "hist.col_pct": "of nominal",
@@ -1053,7 +1060,14 @@
   "ed.history_h": "how long the recorder keeps data (default 10)",
   "ed.prefix": "Start of the entity IDs",
   "ed.prefix_h": "default byd",
-  "ed.yaml": "“{key}” can only be set in the code editor"
+  "ed.yaml": "“{key}” can only be set in the code editor",
+  "hist.fine_leg": "fine calibration (shown − target)",
+  "hist.fine_tip": "{date}: fine calibration – shown {a} %, target {b} % ({v} points)",
+  "hist.fine_rest": "catching up ended at {a} % (target {b} %)",
+  "hist.fine_low": "empty after all within 24 h: {a} → {b} %",
+  "hist.fine_last": "Last fine calibration on {date}: shown {a} % · target {b} % ({v} points; mean of the last five {m}).",
+  "hist.fine_note": "Fine calibration: at low current the BMS re-estimates the state of charge (target) and slowly moves the display towards it. Plus means, as for “bottom”: it showed more than was in the battery. A hint, not a measurement of the capacity – the target is not always right; sometimes “empty” still follows within a day.",
+  "hist.jump_y2": "Jump at the ends and deviation at fine calibration according to the BMS (percentage points)"
  },
  "it": {
   "title": "Celle batteria",
@@ -1489,7 +1503,7 @@
   "hist.jump_o": "in alto (piena)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} punti)",
   "hist.jump_last": "Ultima volta vuota il {date}: il BMS mostrava ancora {a} % e ha impostato {b} % ({v} punti; Ø degli ultimi cinque {m}).",
-  "hist.jump_none": "Nessun salto – provengono dal log del BMS (parte bmslog del pacchetto o integrazione di accompagnamento dalla 0.3.0).",
+  "hist.jump_none": "Nessun salto e nessuna calibrazione fine – provengono dal log del BMS (parte bmslog del pacchetto o integrazione di accompagnamento dalla 0.3.0).",
   "hist.col_date": "Data",
   "hist.col_dir": "Misura",
   "hist.col_pct": "della nominale",
@@ -1581,7 +1595,14 @@
   "ed.history_h": "quanto a lungo il recorder conserva i dati (predefinito 10)",
   "ed.prefix": "Inizio degli ID entità",
   "ed.prefix_h": "predefinito byd",
-  "ed.yaml": "«{key}» si può impostare solo nell'editor di codice"
+  "ed.yaml": "«{key}» si può impostare solo nell'editor di codice",
+  "hist.fine_leg": "calibrazione fine (mostrato − obiettivo)",
+  "hist.fine_tip": "{date}: calibrazione fine – mostrato {a} %, obiettivo {b} % ({v} punti)",
+  "hist.fine_rest": "allineamento terminato a {a} % (obiettivo {b} %)",
+  "hist.fine_low": "entro 24 h comunque vuota: {a} → {b} %",
+  "hist.fine_last": "Ultima calibrazione fine il {date}: mostrato {a} % · obiettivo {b} % ({v} punti; Ø degli ultimi cinque {m}).",
+  "hist.fine_note": "Calibrazione fine: con corrente bassa il BMS stima di nuovo lo stato di carica (obiettivo) e vi avvicina lentamente l'indicazione. Più significa, come per «in basso»: mostrava più di quanto c'era. Un'indicazione, non una misura della capacità – l'obiettivo non è sempre giusto; a volte entro un giorno arriva comunque «vuota».",
+  "hist.jump_y2": "Salto agli estremi e scostamento nella calibrazione fine secondo il BMS (punti percentuali)"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -2017,7 +2038,7 @@
   "hist.jump_o": "en haut (plein)",
   "hist.jump_tip": "{date} : {kind} {a} → {b} % ({v} points)",
   "hist.jump_last": "Dernière fois vide le {date} : le BMS affichait encore {a} % et l'a mis à {b} % ({v} points ; Ø des cinq derniers {m}).",
-  "hist.jump_none": "Aucun saut – ils viennent du journal du BMS (partie bmslog du paquet ou intégration d'accompagnement à partir de 0.3.0).",
+  "hist.jump_none": "Aucun saut ni étalonnage fin – ils viennent du journal du BMS (partie bmslog du paquet ou intégration d'accompagnement à partir de 0.3.0).",
   "hist.col_date": "Date",
   "hist.col_dir": "Mesure",
   "hist.col_pct": "de la nominale",
@@ -2109,7 +2130,14 @@
   "ed.history_h": "durée de conservation du recorder (10 par défaut)",
   "ed.prefix": "Début des ID d'entité",
   "ed.prefix_h": "byd par défaut",
-  "ed.yaml": "« {key} » ne se règle que dans l'éditeur de code"
+  "ed.yaml": "« {key} » ne se règle que dans l'éditeur de code",
+  "hist.fine_leg": "étalonnage fin (affiché − cible)",
+  "hist.fine_tip": "{date} : étalonnage fin – affiché {a} %, cible {b} % ({v} points)",
+  "hist.fine_rest": "rattrapage terminé à {a} % (cible {b} %)",
+  "hist.fine_low": "vide malgré tout en moins de 24 h : {a} → {b} %",
+  "hist.fine_last": "Dernier étalonnage fin le {date} : affiché {a} % · cible {b} % ({v} points ; Ø des cinq derniers {m}).",
+  "hist.fine_note": "Étalonnage fin : à faible courant, le BMS réestime l'état de charge (cible) et en rapproche lentement l'affichage. Plus signifie, comme pour « en bas » : il affichait plus qu'il n'y avait. Une indication, pas une mesure de la capacité – la cible n'est pas toujours juste ; parfois « vide » suit quand même dans la journée.",
+  "hist.jump_y2": "Saut aux extrémités et écart lors de l'étalonnage fin selon le BMS (points de pourcentage)"
  },
  "es": {
   "title": "Celdas de batería",
@@ -2545,7 +2573,7 @@
   "hist.jump_o": "arriba (llena)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} puntos)",
   "hist.jump_last": "Última vez vacía el {date}: el BMS aún mostraba {a} % y lo puso en {b} % ({v} puntos; Ø de los cinco últimos {m}).",
-  "hist.jump_none": "No hay saltos – vienen del registro del BMS (parte bmslog del paquete o integración complementaria desde 0.3.0).",
+  "hist.jump_none": "No hay saltos ni calibraciones finas – vienen del registro del BMS (parte bmslog del paquete o integración complementaria desde 0.3.0).",
   "hist.col_date": "Fecha",
   "hist.col_dir": "Medición",
   "hist.col_pct": "de la nominal",
@@ -2637,7 +2665,14 @@
   "ed.history_h": "cuánto guarda el recorder (10 por defecto)",
   "ed.prefix": "Inicio de los ID de entidad",
   "ed.prefix_h": "por defecto byd",
-  "ed.yaml": "«{key}» solo se puede ajustar en el editor de código"
+  "ed.yaml": "«{key}» solo se puede ajustar en el editor de código",
+  "hist.fine_leg": "calibración fina (mostrado − objetivo)",
+  "hist.fine_tip": "{date}: calibración fina – mostrado {a} %, objetivo {b} % ({v} puntos)",
+  "hist.fine_rest": "el ajuste terminó en {a} % (objetivo {b} %)",
+  "hist.fine_low": "en 24 h vacía de todos modos: {a} → {b} %",
+  "hist.fine_last": "Última calibración fina el {date}: mostrado {a} % · objetivo {b} % ({v} puntos; Ø de las cinco últimas {m}).",
+  "hist.fine_note": "Calibración fina: con corriente baja el BMS vuelve a estimar el estado de carga (objetivo) y acerca la indicación poco a poco. Más significa, como en «abajo»: mostraba más de lo que había. Una pista, no una medición de la capacidad: el objetivo no siempre acierta; a veces en un día llega igualmente «vacía».",
+  "hist.jump_y2": "Salto en los extremos y desviación en la calibración fina según el BMS (puntos porcentuales)"
  },
  "pt": {
   "title": "Células da bateria",
@@ -3073,7 +3108,7 @@
   "hist.jump_o": "em cima (cheia)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} pontos)",
   "hist.jump_last": "Última vez vazia em {date}: o BMS ainda mostrava {a} % e pôs {b} % ({v} pontos; Ø dos últimos cinco {m}).",
-  "hist.jump_none": "Sem saltos – vêm do registo do BMS (parte bmslog do pacote ou integração complementar a partir da 0.3.0).",
+  "hist.jump_none": "Sem saltos nem calibrações finas – vêm do registo do BMS (parte bmslog do pacote ou integração complementar a partir da 0.3.0).",
   "hist.col_date": "Data",
   "hist.col_dir": "Medição",
   "hist.col_pct": "da nominal",
@@ -3165,7 +3200,14 @@
   "ed.history_h": "quanto tempo o recorder guarda (predefinição 10)",
   "ed.prefix": "Início dos IDs de entidade",
   "ed.prefix_h": "predefinição byd",
-  "ed.yaml": "«{key}» só se define no editor de código"
+  "ed.yaml": "«{key}» só se define no editor de código",
+  "hist.fine_leg": "calibração fina (mostrado − alvo)",
+  "hist.fine_tip": "{date}: calibração fina – mostrado {a} %, alvo {b} % ({v} pontos)",
+  "hist.fine_rest": "o ajuste terminou em {a} % (alvo {b} %)",
+  "hist.fine_low": "em 24 h vazia afinal: {a} → {b} %",
+  "hist.fine_last": "Última calibração fina em {date}: mostrado {a} % · alvo {b} % ({v} pontos; Ø das últimas cinco {m}).",
+  "hist.fine_note": "Calibração fina: com corrente baixa o BMS volta a estimar o estado de carga (alvo) e aproxima a indicação devagar. Mais significa, como em «em baixo»: mostrava mais do que havia. Uma indicação, não uma medição da capacidade – o alvo nem sempre está certo; por vezes, num dia, chega mesmo assim a «vazia».",
+  "hist.jump_y2": "Salto nos extremos e desvio na calibração fina segundo o BMS (pontos percentuais)"
  },
  "cs": {
   "title": "Články baterie",
@@ -3617,7 +3659,7 @@
   "hist.jump_o": "nahoře (plná)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} bodů)",
   "hist.jump_last": "Naposledy prázdná {date}: BMS ještě ukazoval {a} % a nastavil {b} % ({v} bodů; Ø posledních pěti {m}).",
-  "hist.jump_none": "Žádné skoky – pocházejí z logu BMS (část balíčku bmslog nebo doprovodná integrace od 0.3.0).",
+  "hist.jump_none": "Žádné skoky ani jemné kalibrace – pocházejí z logu BMS (část balíčku bmslog nebo doprovodná integrace od 0.3.0).",
   "hist.col_date": "Datum",
   "hist.col_dir": "Měření",
   "hist.col_pct": "jmenovité",
@@ -3715,7 +3757,14 @@
   "ed.history_h": "jak dlouho recorder uchovává data (výchozí 10)",
   "ed.prefix": "Začátek ID entit",
   "ed.prefix_h": "výchozí byd",
-  "ed.yaml": "„{key}“ lze nastavit jen v editoru kódu"
+  "ed.yaml": "„{key}“ lze nastavit jen v editoru kódu",
+  "hist.fine_leg": "jemná kalibrace (zobrazeno − cíl)",
+  "hist.fine_tip": "{date}: jemná kalibrace – zobrazeno {a} %, cíl {b} % ({v} bodů)",
+  "hist.fine_rest": "dorovnání skončilo na {a} % (cíl {b} %)",
+  "hist.fine_low": "do 24 h přesto prázdná: {a} → {b} %",
+  "hist.fine_last": "Naposledy jemná kalibrace {date}: zobrazeno {a} % · cíl {b} % ({v} bodů; Ø posledních pěti {m}).",
+  "hist.fine_note": "Jemná kalibrace: při malém proudu BMS znovu odhadne stav nabití (cíl) a pomalu k němu posouvá zobrazení. Plus znamená jako u „dole“: ukazoval víc, než v baterii bylo. Jen vodítko, ne měření kapacity – cíl nesedí vždy; někdy do jednoho dne přesto přijde „prázdná“.",
+  "hist.jump_y2": "Skok na koncích a odchylka při jemné kalibraci podle BMS (procentní body)"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -4167,7 +4216,7 @@
   "hist.jump_o": "na górze (pełny)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} pkt)",
   "hist.jump_last": "Ostatnio pusty {date}: BMS pokazywał jeszcze {a} % i ustawił {b} % ({v} pkt; Ø ostatnich pięciu {m}).",
-  "hist.jump_none": "Brak skoków – pochodzą z logu BMS (część pakietu bmslog lub integracja towarzysząca od 0.3.0).",
+  "hist.jump_none": "Brak skoków i kalibracji dokładnych – pochodzą z logu BMS (część pakietu bmslog lub integracja towarzysząca od 0.3.0).",
   "hist.col_date": "Data",
   "hist.col_dir": "Pomiar",
   "hist.col_pct": "znamionowej",
@@ -4265,7 +4314,14 @@
   "ed.history_h": "jak długo recorder przechowuje dane (domyślnie 10)",
   "ed.prefix": "Początek ID encji",
   "ed.prefix_h": "domyślnie byd",
-  "ed.yaml": "„{key}” można ustawić tylko w edytorze kodu"
+  "ed.yaml": "„{key}” można ustawić tylko w edytorze kodu",
+  "hist.fine_leg": "kalibracja dokładna (pokazane − cel)",
+  "hist.fine_tip": "{date}: kalibracja dokładna – pokazane {a} %, cel {b} % ({v} pkt)",
+  "hist.fine_rest": "dociąganie zakończone przy {a} % (cel {b} %)",
+  "hist.fine_low": "w ciągu 24 h jednak pusty: {a} → {b} %",
+  "hist.fine_last": "Ostatnia kalibracja dokładna {date}: pokazane {a} % · cel {b} % ({v} pkt; Ø ostatnich pięciu {m}).",
+  "hist.fine_note": "Kalibracja dokładna: przy małym prądzie BMS na nowo szacuje stan naładowania (cel) i powoli zbliża do niego wskazanie. Plus oznacza, jak przy „na dole”: pokazywał więcej, niż było. Wskazówka, nie pomiar pojemności – cel nie zawsze jest trafny; czasem w ciągu dnia i tak przychodzi „pusty”.",
+  "hist.jump_y2": "Skok na końcach i odchylenie przy kalibracji dokładnej według BMS (punkty procentowe)"
  },
  "sl": {
   "title": "Celice baterije",
@@ -4717,7 +4773,7 @@
   "hist.jump_o": "zgoraj (polna)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} točk)",
   "hist.jump_last": "Nazadnje prazna {date}: BMS je še kazal {a} % in nastavil {b} % ({v} točk; Ø zadnjih petih {m}).",
-  "hist.jump_none": "Ni skokov – prihajajo iz dnevnika BMS (del paketa bmslog ali spremljevalna integracija od 0.3.0).",
+  "hist.jump_none": "Ni skokov in ni finih kalibracij – prihajajo iz dnevnika BMS (del paketa bmslog ali spremljevalna integracija od 0.3.0).",
   "hist.col_date": "Datum",
   "hist.col_dir": "Meritev",
   "hist.col_pct": "nazivne",
@@ -4815,7 +4871,14 @@
   "ed.history_h": "kako dolgo recorder hrani podatke (privzeto 10)",
   "ed.prefix": "Začetek ID-jev entitet",
   "ed.prefix_h": "privzeto byd",
-  "ed.yaml": "»{key}« je mogoče nastaviti le v urejevalniku kode"
+  "ed.yaml": "»{key}« je mogoče nastaviti le v urejevalniku kode",
+  "hist.fine_leg": "fina kalibracija (prikazano − cilj)",
+  "hist.fine_tip": "{date}: fina kalibracija – prikazano {a} %, cilj {b} % ({v} točk)",
+  "hist.fine_rest": "prilagajanje se je končalo pri {a} % (cilj {b} %)",
+  "hist.fine_low": "v 24 h vseeno prazna: {a} → {b} %",
+  "hist.fine_last": "Nazadnje fina kalibracija {date}: prikazano {a} % · cilj {b} % ({v} točk; Ø zadnjih petih {m}).",
+  "hist.fine_note": "Fina kalibracija: pri majhnem toku BMS na novo oceni stanje napolnjenosti (cilj) in prikaz počasi približuje. Plus pomeni kot pri »spodaj«: kazal je več, kot je bilo v bateriji. Namig, ne meritev zmogljivosti – cilj ni vedno pravi; včasih v enem dnevu vseeno pride »prazna«.",
+  "hist.jump_y2": "Skok na koncih in odstopanje pri fini kalibraciji po BMS (odstotne točke)"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -5259,7 +5322,7 @@
   "hist.jump_o": "gore (puna)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} bodova)",
   "hist.jump_last": "Zadnji put prazna {date}: BMS je još pokazivao {a} % i postavio {b} % ({v} bodova; Ø zadnjih pet {m}).",
-  "hist.jump_none": "Nema skokova – dolaze iz zapisnika BMS-a (dio paketa bmslog ili prateća integracija od 0.3.0).",
+  "hist.jump_none": "Nema skokova ni finih kalibracija – dolaze iz zapisnika BMS-a (dio paketa bmslog ili prateća integracija od 0.3.0).",
   "hist.col_date": "Datum",
   "hist.col_dir": "Mjerenje",
   "hist.col_pct": "nazivnog",
@@ -5354,7 +5417,14 @@
   "ed.history_h": "koliko dugo recorder čuva podatke (zadano 10)",
   "ed.prefix": "Početak ID-ova entiteta",
   "ed.prefix_h": "zadano byd",
-  "ed.yaml": "„{key}” se može postaviti samo u uređivaču koda"
+  "ed.yaml": "„{key}” se može postaviti samo u uređivaču koda",
+  "hist.fine_leg": "fina kalibracija (prikazano − cilj)",
+  "hist.fine_tip": "{date}: fina kalibracija – prikazano {a} %, cilj {b} % ({v} bodova)",
+  "hist.fine_rest": "usklađivanje je završilo na {a} % (cilj {b} %)",
+  "hist.fine_low": "u 24 h ipak prazna: {a} → {b} %",
+  "hist.fine_last": "Zadnja fina kalibracija {date}: prikazano {a} % · cilj {b} % ({v} bodova; Ø zadnjih pet {m}).",
+  "hist.fine_note": "Fina kalibracija: pri maloj struji BMS ponovno procjenjuje stanje napunjenosti (cilj) i polako mu približava prikaz. Plus znači kao kod „dolje”: pokazivao je više nego što je bilo. Naznaka, ne mjerenje kapaciteta – cilj nije uvijek točan; ponekad unutar jednog dana ipak dođe „prazna”.",
+  "hist.jump_y2": "Skok na krajevima i odstupanje pri finoj kalibraciji prema BMS-u (postotni bodovi)"
  },
  "sk": {
   "title": "Články batérie",
@@ -5806,7 +5876,7 @@
   "hist.jump_o": "hore (plná)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} bodov)",
   "hist.jump_last": "Naposledy prázdna {date}: BMS ešte ukazoval {a} % a nastavil {b} % ({v} bodov; Ø posledných piatich {m}).",
-  "hist.jump_none": "Žiadne skoky – pochádzajú z logu BMS (časť balíka bmslog alebo sprievodná integrácia od 0.3.0).",
+  "hist.jump_none": "Žiadne skoky ani jemné kalibrácie – pochádzajú z logu BMS (časť balíka bmslog alebo sprievodná integrácia od 0.3.0).",
   "hist.col_date": "Dátum",
   "hist.col_dir": "Meranie",
   "hist.col_pct": "menovitej",
@@ -5904,7 +5974,14 @@
   "ed.history_h": "ako dlho recorder uchováva údaje (predvolene 10)",
   "ed.prefix": "Začiatok ID entít",
   "ed.prefix_h": "predvolene byd",
-  "ed.yaml": "„{key}“ sa dá nastaviť len v editore kódu"
+  "ed.yaml": "„{key}“ sa dá nastaviť len v editore kódu",
+  "hist.fine_leg": "jemná kalibrácia (zobrazené − cieľ)",
+  "hist.fine_tip": "{date}: jemná kalibrácia – zobrazené {a} %, cieľ {b} % ({v} bodov)",
+  "hist.fine_rest": "dorovnanie skončilo na {a} % (cieľ {b} %)",
+  "hist.fine_low": "do 24 h predsa prázdna: {a} → {b} %",
+  "hist.fine_last": "Naposledy jemná kalibrácia {date}: zobrazené {a} % · cieľ {b} % ({v} bodov; Ø posledných piatich {m}).",
+  "hist.fine_note": "Jemná kalibrácia: pri malom prúde BMS znova odhadne stav nabitia (cieľ) a pomaly k nemu posúva zobrazenie. Plus znamená ako pri „dole“: ukazoval viac, než bolo v batérii. Len vodidlo, nie meranie kapacity – cieľ nie vždy sedí; niekedy do jedného dňa predsa príde „prázdna“.",
+  "hist.jump_y2": "Skok na koncoch a odchýlka pri jemnej kalibrácii podľa BMS (percentuálne body)"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -6340,7 +6417,7 @@
   "hist.jump_o": "boven (vol)",
   "hist.jump_tip": "{date}: {kind} {a} → {b} % ({v} punten)",
   "hist.jump_last": "Laatst leeg op {date}: het BMS toonde nog {a} % en zette hem op {b} % ({v} punten; Ø van de laatste vijf {m}).",
-  "hist.jump_none": "Geen sprongen – ze komen uit het BMS-log (pakketdeel bmslog of begeleidende integratie vanaf 0.3.0).",
+  "hist.jump_none": "Geen sprongen en geen fijne kalibraties – ze komen uit het BMS-log (pakketdeel bmslog of begeleidende integratie vanaf 0.3.0).",
   "hist.col_date": "Datum",
   "hist.col_dir": "Meting",
   "hist.col_pct": "van nominaal",
@@ -6432,6 +6509,13 @@
   "ed.history_h": "hoe lang de recorder bewaart (standaard 10)",
   "ed.prefix": "Begin van de entiteit-ID's",
   "ed.prefix_h": "standaard byd",
-  "ed.yaml": "„{key}” kan alleen in de code-editor worden ingesteld"
+  "ed.yaml": "„{key}” kan alleen in de code-editor worden ingesteld",
+  "hist.fine_leg": "fijne kalibratie (getoond − doel)",
+  "hist.fine_tip": "{date}: fijne kalibratie – getoond {a} %, doel {b} % ({v} punten)",
+  "hist.fine_rest": "bijsturen eindigde bij {a} % (doel {b} %)",
+  "hist.fine_low": "binnen 24 h toch leeg: {a} → {b} %",
+  "hist.fine_last": "Laatste fijne kalibratie op {date}: getoond {a} % · doel {b} % ({v} punten; Ø van de laatste vijf {m}).",
+  "hist.fine_note": "Fijne kalibratie: bij kleine stroom schat het BMS de laadtoestand opnieuw (doel) en brengt de weergave er langzaam naartoe. Plus betekent, zoals bij „onder”: het toonde meer dan er in zat. Een aanwijzing, geen meting van de capaciteit – het doel klopt niet altijd; soms volgt binnen een dag toch nog „leeg”.",
+  "hist.jump_y2": "Sprong aan de uiteinden en afwijking bij fijne kalibratie volgens het BMS (procentpunten)"
  }
 }

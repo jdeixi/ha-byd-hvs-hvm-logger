@@ -1,5 +1,24 @@
 # Änderungen
 
+## SOC-Feinkalibrierung in „Verlauf & Bericht“ (Akku-Zellen 0.34.0) · Paket 1.46.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart; die Begleit-Integration bleibt, wie sie ist.
+
+- **Neu – Feinkalibrierung im Teil „Kapazität“:** Das Diagramm „Sprung des Ladestands an den Enden“ zeigt jetzt auch die
+  SOC-Feinkalibrierungen des BMS (violett): angezeigt minus Ziel, mit Vorzeichen – plus heißt wie bei „unten“, das BMS
+  zeigte mehr, als drin war. Beim Überfahren: Datum, angezeigt → Ziel, wo das Nachführen endete („calibration stop“,
+  nur für die letzten 90 Tage im BMS-Log) und ob binnen 24 Stunden doch noch „leer“ kam. In der Zusammenfassung steht
+  die letzte Feinkalibrierung mit dem Schnitt der letzten fünf.
+- **Warum:** Ein gesunder Akku erreicht 1 % / 2,85 V selten, weil der Wechselrichter vorher beim Mindest-Ladestand
+  stoppt. Dann bleiben „Energie zwischen leer und voll“ und die roten Punkte „unten“ leer – Feinkalibrierungen kommen
+  aber regelmäßig. Sie sind ein Hinweis, keine Messung der Kapazität: Das Ziel stimmt nicht immer (manchmal folgt binnen
+  eines Tages doch noch „leer“). Das steht auch unter dem Diagramm.
+- **Daten:** aus der BMS-Ereignisliste, die die Karte schon lädt (Feinkalibrierungen über die ganze Laufzeit). Ohne
+  Feinkalibrierungen sieht der Teil aus wie bisher.
+- **Stand der Prüfung:** Testseite mit erfundenen Daten: Feinkalibrierungen mit Sprüngen, nur Feinkalibrierungen (Akku
+  nie leer), ohne Feinkalibrierungen, ganz ohne Daten, zwei Türme (Turm im Tooltip); dazu lokal eine echte
+  Ereignisliste aus Home Assistant (mehrere Jahre). Bilder 15 und 20 neu, Deutsch und Englisch. Nicht
+  im Wegwerf-Home-Assistant – die Karte liest nur Daten, die sie schon bekommt.
+
 ## Laden & Halten: Aus und gleich wieder Ein lässt die Reserve nicht mehr oben (Akku-Steuerung 0.38.1) · Paket 1.45.1
 Nach dem Update: in der Karte Akku-Steuerung **Blueprints aktualisieren**.
 

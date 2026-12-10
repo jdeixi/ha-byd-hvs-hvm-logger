@@ -598,8 +598,15 @@ changes after a firmware update can be read from the marks.
 - **Jump of the state of charge at the ends** (lower chart, from the BMS log): by how many percentage points was the
   BMS off when it detected "empty" (red) or "full" (green)? If it still shows e.g. 13 % with an empty battery and then
   sets 1 %, it assumes more energy than the weakest cell can deliver.
+- **Fine calibration** (purple in the same chart, from package 1.46.0): at low current the BMS re-estimates its state
+  of charge ("shown → target") and slowly moves the display towards it. Shown is "shown minus target" – plus means, as
+  for "bottom": it showed more than was in the battery. Useful for systems whose battery never gets fully empty (the
+  inverter stops at its minimum state of charge first): there the measurements above and the red dots stay empty, but
+  fine calibrations come regularly. A hint, not a measurement of the capacity – the target is not always right;
+  sometimes "empty" still follows within a day (shown when hovering the dot, as is where catching up ended).
 - Above it a summary: latest measurements in kWh and percent of the nominal capacity, energy per 100 % of the SOC
-  display, health according to the BMS, throughput in the period (≈ full cycles) and the latest jump at the bottom.
+  display, health according to the BMS, throughput in the period (≈ full cycles), the latest jump at the bottom and the
+  latest fine calibration.
 
 **Marks** in all charts: **FW** = firmware update, **SN** = serial number changed (module replaced?), **!** = fault
 reported by the BMS – from the BMS log (step 8). Small ticks at the bottom or top: empty or full according to the BMS.

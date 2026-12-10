@@ -607,8 +607,16 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
 - **Sprung des Ladestands an den Enden** (unteres Diagramm, aus dem BMS-Log): Wie viele Prozentpunkte lag das BMS
   daneben, als es „leer“ (rot) bzw. „voll“ (grün) erkannte? Zeigt es bei leerem Akku z. B. noch 13 % und setzt dann
   auf 1 %, rechnet es mit mehr Energie, als die schwächste Zelle hergibt.
+- **Feinkalibrierung** (violett im selben Diagramm, ab Paket 1.46.0): Bei kleinem Strom schätzt das BMS seinen
+  Ladestand neu („angezeigt → Ziel“) und führt die Anzeige langsam nach. Gezeigt wird angezeigt minus Ziel – plus heißt
+  wie bei „unten“: Es zeigte mehr, als drin war. Hilfreich bei Anlagen, deren Akku nie ganz leer wird (der
+  Wechselrichter stoppt vorher beim Mindest-Ladestand): Dort bleiben die Messungen oben und die roten Punkte leer, die
+  Feinkalibrierungen kommen aber regelmäßig. Ein Hinweis, keine Messung der Kapazität – das Ziel stimmt nicht immer;
+  manchmal folgt binnen eines Tages doch noch „leer“ (steht dann beim Überfahren des Punkts, ebenso, wo das Nachführen
+  endete).
 - Darüber eine Zusammenfassung: letzte Messungen in kWh und Prozent der Nennkapazität, Energie je 100 % der
-  SOC-Anzeige, Gesundheit laut BMS, Durchsatz im Zeitraum (≈ volle Zyklen) und der letzte Sprung unten.
+  SOC-Anzeige, Gesundheit laut BMS, Durchsatz im Zeitraum (≈ volle Zyklen), der letzte Sprung unten und die letzte
+  Feinkalibrierung.
 
 **Markierungen** in allen Diagrammen: **FW** = Firmware-Update, **SN** = Seriennummer geändert (Modul getauscht?),
 **!** = Fehler laut BMS – aus dem BMS-Log (Schritt 8). Kleine Striche unten bzw. oben: leer bzw. voll laut BMS.
