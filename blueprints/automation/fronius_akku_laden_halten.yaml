@@ -39,7 +39,7 @@ blueprint:
     (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
     Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.44.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -855,10 +855,14 @@ actions:
           - stop: Entladesperre geprüft
 
       # ---------- Beenden: Zeit abgelaufen, Schalter aus, Stromausfall, Entladen gewählt; Zurückschreiben nachholen ----------
+      # „aus“ zählt nur, wenn eine Person ausschaltet oder jemand vor „Halten bis“ (1.44.6, B-079): Nach Ablauf schaltet
+      # dieser Lauf (Zeit-Auslöser oder Neustart, ohne Eltern-Kontext) den Schalter selbst aus – misslang das Zurückschreiben,
+      # stünde sonst gleich ein zweites Ende mit zweiter Meldung an. Weiter versucht es der 15-Minuten-Takt („nachholen“).
       - conditions:
           - condition: template
             value_template: >-
-              {{ (trigger.id == 'aus' and vorher >= 5 and trigger.to_state.context.parent_id is none)
+              {{ (trigger.id == 'aus' and vorher >= 5 and trigger.to_state.context.parent_id is none
+                  and (trigger.to_state.context.user_id is not none or as_timestamp(trigger.to_state.last_changed) < bis_ts))
                  or (trigger.id == 'ende' and an)
                  or (trigger.id == 'bis' and an and bis_ts <= now().timestamp() + 60)
                  or (trigger.id == 'ausfall' and an)

@@ -65,6 +65,12 @@ the German ones. You can swap them at any time: create a new automation from the
   ends missed targets or end times. Notifications: "corrected" or "Warning … could not be set" (during a longer outage
   every 30 minutes at most, in the logbook every time). So in the worst case the battery charges a few minutes too long
   instead of up to 100 %.
+  From package 1.44.6 the same goes for the **grid charge or discharge power**: verified after writing, written up to
+  three times, and written again by the check every 5 minutes if it is at 0 W or above the set power while a mode is
+  running ("corrected" notification). Background: on 10 December 2026 only the write of the power failed when "charge
+  from grid" started (again "ModbusConnectionError", another automation was writing to the inverter at the same time) –
+  the inverter stayed on `charge_from_grid` with 0 W for hours and did not charge. Less than set is left as it is;
+  gentle grid charging and peak loads set that on purpose (never below 100 W).
   Writing the backup reserve (charge & hold, web access) also disturbs Modbus for a short time: on 1 December this made
   the return to `auto` fail, in the test on 2 December it got stuck for 70 s. From package 1.16.2, charge & hold
   therefore waits until the control mode is right (see there).

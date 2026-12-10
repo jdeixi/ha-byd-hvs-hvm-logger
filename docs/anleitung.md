@@ -971,9 +971,9 @@ Ohne die neue Ansicht zeigt `layout: page` in der `akku-steuerung-card` dieselbe
 2. **„Laden aus Netz“** antippen → die Karte zeigt, was passiert („Aus dem Netz laden mit 2,0 kW bis 90 %,
    spätestens nach 4 h …“) → **Starten**.
 3. Die Automation stellt bei Erreichen des Ziels oder nach der Höchstdauer selbst auf **Automatik** zurück.
-   Sie prüft dabei, ob der Wechselrichter den Befehl wirklich übernommen hat, wiederholt ihn notfalls und vergleicht
-   alle 5 Minuten Akku-Modus und Steuermodus – bleibt der Wechselrichter einmal hängen, stellt sie ihn zurück und
-   meldet das. „Jetzt beenden“ bricht ab. Die Zeile „Wechselrichter: …“ zeigt, was der Wechselrichter wirklich tut, mit
+   Sie prüft dabei, ob der Wechselrichter den Befehl wirklich übernommen hat (Steuermodus und Leistung), wiederholt
+   ihn notfalls und vergleicht alle 5 Minuten Akku-Modus, Steuermodus und Leistung – bleibt der Wechselrichter einmal
+   hängen oder steht er auf 0 W, stellt sie ihn richtig und meldet das. „Jetzt beenden“ bricht ab. Die Zeile „Wechselrichter: …“ zeigt, was der Wechselrichter wirklich tut, mit
    geschätzter Uhrzeit („voll ~18:40“).
 
 **Reicht der Akku heute Nacht?** Beim Entladen steht in derselben Zeile, wie lange der Akku reicht. Ab Karte 0.13.1

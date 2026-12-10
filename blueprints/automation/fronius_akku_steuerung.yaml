@@ -16,7 +16,10 @@ blueprint:
     der Steuermodus aber noch auf „Laden aus Netz“/„Entladen“ (oder umgekehrt auf „auto“, obwohl ein Modus läuft),
     stellt sie ihn richtig und meldet das. Ziel und Höchstdauer werden dabei mitgeprüft. Andere Steuermodi (Ladesperre,
     Lade-Bremse, Kalibrierhilfe) bleiben unberührt. Lässt sich der Steuermodus nicht setzen, kommt eine Warnung
-    (bei einem längeren Ausfall höchstens alle 30 Minuten, ins Logbuch jedes Mal).
+    (bei einem längeren Ausfall höchstens alle 30 Minuten, ins Logbuch jedes Mal). Ebenso die Netz-Lade- bzw.
+    Entladeleistung (ab Paket 1.44.6): Sie wird nach dem Schreiben kontrolliert und bis zu dreimal geschrieben; steht sie
+    bei laufendem Modus auf 0 W oder über der eingestellten Leistung, schreibt die Prüfung sie neu und meldet das.
+    Weniger bleibt stehen – das stellen „Sanftes Netzladen“ und „Lastspitzen“ absichtlich ein.
 
 
     Optional Sperre: Sind Benutzer-IDs eingetragen, nimmt die Automation Änderungen anderer Benutzer an Modus,
@@ -35,7 +38,7 @@ blueprint:
     über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
     Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.38.0
+  author: ha-byd-hvs-hvm-logger 1.44.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -366,35 +369,6 @@ actions:
               entity_id: !input end_entity
             data:
               timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
-      # Leistung im laufenden Modus übernehmen
-      - conditions:
-          - condition: trigger
-            id:
-              - leistung
-          - condition: state
-            entity_id: !input mode_entity
-            state: Laden aus Netz
-        sequence:
-          - action: number.set_value
-            continue_on_error: true
-            target:
-              entity_id: !input grid_charge_entity
-            data:
-              value: "{{ states(power_entity) | float(2000) | round(0) }}"
-      - conditions:
-          - condition: trigger
-            id:
-              - leistung
-          - condition: state
-            entity_id: !input mode_entity
-            state: Entladen
-        sequence:
-          - action: number.set_value
-            continue_on_error: true
-            target:
-              entity_id: !input grid_discharge_entity
-            data:
-              value: "{{ states(power_entity) | float(2000) | round(0) }}"
       # Ziel erreicht, Höchstdauer abgelaufen oder (Neustart, Prüfung) inzwischen abgelaufen → Automatik
       - conditions:
           - condition: trigger
@@ -529,33 +503,7 @@ actions:
               - condition: template
                 value_template: "{{ is_state(storage_mode_entity, soll) }}"
             then:
-              - choose:
-                  - conditions:
-                      - condition: template
-                        value_template: "{{ modus == 'Laden aus Netz' }}"
-                    sequence:
-                      - wait_template: "{{ states(grid_charge_entity) not in ['unavailable', 'unknown'] }}"
-                        timeout: "00:00:30"
-                        continue_on_timeout: true
-                      - action: number.set_value
-                        continue_on_error: true
-                        target:
-                          entity_id: !input grid_charge_entity
-                        data:
-                          value: "{{ states(power_entity) | float(2000) | round(0) }}"
-                  - conditions:
-                      - condition: template
-                        value_template: "{{ modus == 'Entladen' }}"
-                    sequence:
-                      - wait_template: "{{ states(grid_discharge_entity) not in ['unavailable', 'unknown'] }}"
-                        timeout: "00:00:30"
-                        continue_on_timeout: true
-                      - action: number.set_value
-                        continue_on_error: true
-                        target:
-                          entity_id: !input grid_discharge_entity
-                        data:
-                          value: "{{ states(power_entity) | float(2000) | round(0) }}"
+              # die Leistung schreibt ab 1.44.6 der Block „Leistung“ ganz unten (mit Kontrolle und Wiederholung)
               - if:
                   - condition: template
                     value_template: "{{ korrektur }}"
@@ -596,3 +544,110 @@ actions:
                 then:
                   - choose: []
                     default: !input notify_actions
+  # Leistung (ab 1.44.6, B-083): Netz-Lade- bzw. Entladeleistung schreiben – mit Kontrolle und bis zu 3 Versuchen.
+  # Nach einem Moduswechsel und einer geänderten Leistung immer; bei Prüfung und Neustart nur, wenn sie sichtbar nicht
+  # passt: 0 W (Schreiben gescheitert, der Wechselrichter lädt nicht – so am 10.12. nach einem Modbus-Fehler stundenlang)
+  # oder mehr als eingestellt. Weniger bleibt: das stellen „Sanftes Netzladen“ und „Lastspitzen“ absichtlich ein (nie
+  # unter 100 W). Nur wenn der Steuermodus schon passt – sonst ist die Zahl der Integration nicht verfügbar.
+  - variables:
+      l_modus: "{{ states(mode_entity) }}"
+      l_ent: "{{ grid_charge_entity if l_modus == 'Laden aus Netz' else grid_discharge_entity if l_modus == 'Entladen' else '' }}"
+      l_steuer: "{{ option_charge if l_modus == 'Laden aus Netz' else option_discharge if l_modus == 'Entladen' else '' }}"
+      # eingestellte Leistung, höchstens so viel, wie die Zahl der Integration annimmt
+      l_soll: >-
+        {% set p = states(power_entity) | float(2000) | round(0) %}{% set m = state_attr(l_ent, 'max') if l_ent else none %}
+        {{ ([p, m | float(p)] | min if m is number else p) | int }}
+      l_ist: "{{ states(l_ent) | float(none) if l_ent else none }}"
+      # passt: auf ±20 W (der Wechselrichter liest in Prozent gerundet zurück) oder zwischen 100 W und der eingestellten
+      l_passt: >-
+        {{ l_ist is number and ((l_ist - l_soll) | abs <= 20 or [l_soll, 100] | min <= l_ist <= [l_soll, 100] | max) }}
+      l_ruhig: >-
+        {{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
+           and states[power_entity] is not none and (now() - states[power_entity].last_changed).total_seconds() > 60 }}
+      # nicht passend heißt auch: noch nicht verfügbar (gleich nach einem vom Abgleich oben korrigierten Steuermodus)
+      l_korrektur: "{{ trigger.id in ['pruefung', 'start'] and l_ruhig and not l_passt }}"
+      # Steuermodus gerade erst (oben) korrigiert: dessen Meldung genügt, keine zweite über die Leistung
+      l_frisch: >-
+        {{ states[storage_mode_entity] is not none and (now() - states[storage_mode_entity].last_changed).total_seconds() < 90 }}
+  - if:
+      - condition: template
+        value_template: >-
+          {{ not gesperrt and l_ent != '' and is_state(storage_mode_entity, l_steuer)
+             and (trigger.id in ['modus', 'leistung'] or l_korrektur) }}
+    then:
+      - wait_template: "{{ states(l_ent) not in ['unavailable', 'unknown'] }}"
+        timeout: "00:00:30"
+        continue_on_timeout: true
+      # bis zu 3 Versuche: schreiben, bis 10 s warten, bis sie passt, sonst 10/20 s Pause
+      - repeat:
+          sequence:
+            - action: number.set_value
+              continue_on_error: true
+              target:
+                entity_id: "{{ l_ent }}"
+              data:
+                value: "{{ l_soll }}"
+            - wait_template: >-
+                {% set g = states(l_ent) | float(none) %}
+                {{ g is number and ((g - l_soll) | abs <= 20 or [l_soll, 100] | min <= g <= [l_soll, 100] | max) }}
+              timeout: "00:00:10"
+              continue_on_timeout: true
+            - if:
+                - condition: template
+                  value_template: >-
+                    {% set g = states(l_ent) | float(none) %}
+                    {{ not (g is number and ((g - l_soll) | abs <= 20 or [l_soll, 100] | min <= g <= [l_soll, 100] | max))
+                       and repeat.index < 3 }}
+              then:
+                - delay:
+                    seconds: "{{ repeat.index * 10 }}"
+          until:
+            - condition: template
+              value_template: >-
+                {% set g = states(l_ent) | float(none) %}
+                {{ (g is number and ((g - l_soll) | abs <= 20 or [l_soll, 100] | min <= g <= [l_soll, 100] | max))
+                   or repeat.index >= 3 }}
+      - variables:
+          l_neu: "{{ states(l_ent) | float(none) }}"
+          l_ok: >-
+            {{ l_neu is number and ((l_neu - l_soll) | abs <= 20 or [l_soll, 100] | min <= l_neu <= [l_soll, 100] | max) }}
+      - if:
+          - condition: template
+            value_template: "{{ l_ok and l_korrektur and not l_frisch and l_ist is number }}"
+        then:
+          - variables:
+              anlass: korrektur
+              title: Akku-Steuerung korrigiert
+              message: >-
+                Die {{ 'Netz-Ladeleistung' if l_modus == 'Laden aus Netz' else 'Netz-Entladeleistung' }} stand auf
+                {{ l_ist | round(0) | int }} W, eingestellt sind {{ l_soll }} W – neu geschrieben.
+          - action: logbook.log
+            data:
+              name: Akku-Steuerung
+              message: "{{ message }}"
+              entity_id: !input mode_entity
+          - choose: []
+            default: !input notify_actions
+      - if:
+          - condition: template
+            value_template: "{{ not l_ok }}"
+        then:
+          - variables:
+              anlass: fehler
+              title: Akku-Steuerung – Achtung
+              message: >-
+                Achtung: Die {{ 'Netz-Ladeleistung' if l_modus == 'Laden aus Netz' else 'Netz-Entladeleistung' }} ließ
+                sich nicht auf {{ l_soll }} W stellen (steht auf {{ states(l_ent) }} W, Akku-Modus „{{ l_modus }}“).
+                Die Automation versucht es alle 5 Minuten wieder.
+          - action: logbook.log
+            data:
+              name: Akku-Steuerung
+              message: "{{ message }}"
+              entity_id: !input mode_entity
+          # Meldung sofort; bei der Prüfung alle 5 min nur zur vollen und halben Stunde (ins Logbuch jedes Mal)
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
+            then:
+              - choose: []
+                default: !input notify_actions

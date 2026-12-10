@@ -999,8 +999,9 @@ Without the new view, `layout: page` in the `akku-steuerung-card` shows the same
 2. Tap **"Charge from grid"** → the card shows what will happen ("Charge from the grid at a requested 2.0 kW up to
    90 %, for at most 4 h …") → **Start**.
 3. The automation switches back to **Automatic** by itself when the target is reached or after the maximum duration.
-   It checks that the inverter really took the command, repeats it if needed and compares battery mode and storage
-   control mode every 5 minutes – if the inverter ever gets stuck, it switches it back and reports it. "Stop now"
+   It checks that the inverter really took the command (control mode and power), repeats it if needed and compares
+   battery mode, storage control mode and power every 5 minutes – if the inverter ever gets stuck or sits at 0 W, it
+   puts it right and reports it. "Stop now"
    cancels. The line "Inverter: …" shows what the inverter really does, with an estimated time
    ("full ~6:40 PM").
 

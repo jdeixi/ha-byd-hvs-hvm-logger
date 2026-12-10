@@ -1,5 +1,48 @@
 # Änderungen
 
+## Akku-Steuerung: Netz-Ladeleistung wird kontrolliert; Laden & Halten meldet nur noch einmal (Akku-Steuerung 0.37.4) · Paket 1.44.6
+Nach dem Update: in der Karte Akku-Steuerung **Blueprints aktualisieren**. Kein Neustart nötig.
+
+- **Behoben – „Laden aus Netz“ lud nach einem Modbus-Fehler stundenlang nicht:** Beim Start schreibt die
+  Akku-Steuerung erst den Steuermodus, dann die Netz-Ladeleistung. Scheiterte nur das zweite (Modbus-Fehler, etwa weil
+  im selben Moment eine andere Automation an den Wechselrichter schrieb), stand er auf „Laden aus Netz“ mit 0 W:
+  Akku-Modus und Steuermodus sahen richtig aus, der Akku lud aber nicht, bis die Höchstdauer ablief. Die Prüfung alle
+  5 Minuten verglich nur den Steuermodus. Jetzt wird auch die Leistung nach dem Schreiben kontrolliert und bis zu
+  dreimal geschrieben; die Prüfung alle 5 Minuten schreibt sie neu, wenn sie bei laufendem Modus auf 0 W oder über der
+  eingestellten Leistung steht, und meldet „Akku-Steuerung korrigiert“. Klappt es gar nicht, kommt eine Warnung.
+  Weniger als eingestellt bleibt stehen – das setzen „Sanftes Netzladen“ und „Lastspitzen“ absichtlich. Ebenso für
+  „Entladen“ (Netz-Entladeleistung).
+- **Stand der Prüfung (Akku-Steuerung):** Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3, Wechselrichter aus Helfern
+  nachgebaut (Netz-Ladeleistung nach jedem Wechsel des Steuermodus 0 W, einzelne Schreibbefehle gehen verloren). Alter
+  Stand 1.44.5 zum Vergleich: geht der eine Schreibbefehl beim Start verloren, bleibt es bei 0 W, ohne Meldung und ohne
+  Nachholen – wie in der Nacht zum 10.12. an einer echten Anlage. Neu: ein verlorener Schreibbefehl → nach 20 s 1500 W,
+  keine Warnung; alle verloren → eine Warnung, danach schreibt die Prüfung beim nächsten 5-Minuten-Takt 1500 W (Meldung
+  „stand auf 0 W“); 800 W (weniger) bleiben ohne Meldung stehen; 3000 W (mehr) → zurück auf 1500 W mit Meldung; Leistung
+  1500 → 1000 W mit verlorenem ersten Befehl → 1000 W; fällt der Wechselrichter mitten im Laden von selbst auf „auto“
+  zurück, stellt die Prüfung Steuermodus und Leistung im selben Durchgang wieder her, eine Meldung (wie bisher);
+  „Automatik“ und „Entladen“ unverändert. Der ganze Durchgang des Ausgleichs-Haltens (nutzt die Akku-Steuerung) grün.
+  Nicht an einer echten Anlage nachgestellt; die Netz-Ladeleistung wurde am 10.12. dort von Hand nachgesetzt.
+- **Behoben – Laden & Halten meldete ein misslungenes Zurückschreiben der Notstromreserve doppelt:** Lief die Zeit
+  „Halten bis“ ab und nahm der Wechselrichter die alte Notstromreserve nicht an, kam die Meldung „Beendet (Zeit
+  abgelaufen), aber die Notstromreserve steht noch auf … %“ und zwei Minuten später eine zweite, mit einem zweiten
+  Schreibversuch. Ebenso, wenn die Zeit ablief, während Home Assistant neu startete. Ursache: Die Automation schaltet
+  nach dem Ende den Schalter selbst aus, und weil ihr Lauf von der Uhrzeit bzw. vom Start ausgelöst war, sah das wie ein
+  Ausschalten von Hand aus – das Ende lief ein zweites Mal. Jetzt zählt das
+  Ausschalten nur, wenn eine Person ausschaltet oder jemand vor „Halten bis“. Weiter versucht es wie bisher der
+  15-Minuten-Takt (Meldung „nachträglich wieder auf … % gestellt“). Am Akku war nichts falsch, nur die Meldung doppelt.
+- Gleich geblieben: Ausschalten von Hand (Karte, App), Ausschalten durch eine eigene Automation vor „Halten bis“,
+  Stromausfall und der Weg über die Entladesperre. Schaltet eine Automation
+  den Schalter erst nach „Halten bis“ aus (etwa Ausgleichs-Halten, wenn Laden & Halten nicht reagiert), stellt der
+  15-Minuten-Takt die Reserve zurück.
+- **Stand der Prüfung (Laden & Halten):** Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 (Wechselrichter aus Helfern
+  nachgebaut, Notstromreserve nimmt beim Ende nichts an), gezählt im Logbuch und in den Spuren der Automation. Alter
+  Stand 1.44.5 zum Vergleich: Zeit abgelaufen → zwei Läufe im Ende, zwei Meldungen (zweite „Beendet (ausgeschaltet),
+  aber …“), nach einem Neustart über das Ende hinweg ebenso. Neu: ein Lauf, eine Meldung; der 15-Minuten-Takt stellt die
+  Reserve zurück, sobald sie wieder angenommen wird („nachträglich“, eine Meldung). Unverändert grün: Ende nach Zeit mit
+  gelungenem Zurückschreiben, Ausschalten von Hand, Ausschalten durch eine fremde Automation mit Zeit-Auslöser vor dem
+  Ende, Stromausfall mit misslungenem Zurückschreiben (eine Meldung, schon vorher), Halten über die Entladesperre (Ende
+  nach Zeit und Ausschalten) und der ganze Durchgang des Ausgleichs-Haltens. Nicht an einer echten Anlage nachgestellt.
+
 ## Modul-Fenster: Zeitschieber bleibt beim ersten Tag wirklich sichtbar (Akku-Zellen 0.33.4) · Paket 1.44.5
 Nur die Karte Akku-Zellen ändert sich; Blueprints und Helfer bleiben wie in 1.44.3. Kein Neustart nötig.
 

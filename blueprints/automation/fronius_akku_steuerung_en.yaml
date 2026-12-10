@@ -17,7 +17,10 @@ blueprint:
     control mode is still “charge from grid”/“discharge” (or the other way round “auto” although a mode is running),
     it corrects it and reports it. Target and maximum duration are checked as well. Other control modes (charge block,
     charge brake, calibration aid) are left alone. If the control mode cannot be set, there is a warning (during a
-    longer outage every 30 minutes at most, in the logbook every time).
+    longer outage every 30 minutes at most, in the logbook every time). The same goes for the grid charge or discharge
+    power (from package 1.44.6): it is verified after writing and written up to three times; if it is at 0 W or above
+    the set power while a mode is running, the check writes it again and reports it. Less is left as it is – “gentle
+    grid charging” and “peak loads” set that on purpose.
 
 
     Optional lock: if user IDs are entered, the automation takes back changes by other users to mode, power, target,
@@ -38,7 +41,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.38.0
+  author: ha-byd-hvs-hvm-logger 1.44.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -376,34 +379,6 @@ actions:
       - conditions:
           - condition: trigger
             id:
-              - leistung
-          - condition: state
-            entity_id: !input mode_entity
-            state: Laden aus Netz
-        sequence:
-          - action: number.set_value
-            continue_on_error: true
-            target:
-              entity_id: !input grid_charge_entity
-            data:
-              value: "{{ states(power_entity) | float(2000) | round(0) }}"
-      - conditions:
-          - condition: trigger
-            id:
-              - leistung
-          - condition: state
-            entity_id: !input mode_entity
-            state: Entladen
-        sequence:
-          - action: number.set_value
-            continue_on_error: true
-            target:
-              entity_id: !input grid_discharge_entity
-            data:
-              value: "{{ states(power_entity) | float(2000) | round(0) }}"
-      - conditions:
-          - condition: trigger
-            id:
               - ziel
               - ende
               - start
@@ -528,33 +503,6 @@ actions:
               - condition: template
                 value_template: "{{ is_state(storage_mode_entity, soll) }}"
             then:
-              - choose:
-                  - conditions:
-                      - condition: template
-                        value_template: "{{ modus == 'Laden aus Netz' }}"
-                    sequence:
-                      - wait_template: "{{ states(grid_charge_entity) not in ['unavailable', 'unknown'] }}"
-                        timeout: "00:00:30"
-                        continue_on_timeout: true
-                      - action: number.set_value
-                        continue_on_error: true
-                        target:
-                          entity_id: !input grid_charge_entity
-                        data:
-                          value: "{{ states(power_entity) | float(2000) | round(0) }}"
-                  - conditions:
-                      - condition: template
-                        value_template: "{{ modus == 'Entladen' }}"
-                    sequence:
-                      - wait_template: "{{ states(grid_discharge_entity) not in ['unavailable', 'unknown'] }}"
-                        timeout: "00:00:30"
-                        continue_on_timeout: true
-                      - action: number.set_value
-                        continue_on_error: true
-                        target:
-                          entity_id: !input grid_discharge_entity
-                        data:
-                          value: "{{ states(power_entity) | float(2000) | round(0) }}"
               - if:
                   - condition: template
                     value_template: "{{ korrektur }}"
@@ -599,3 +547,99 @@ actions:
                 then:
                   - choose: []
                     default: !input notify_actions
+  - variables:
+      l_modus: "{{ states(mode_entity) }}"
+      l_ent: "{{ grid_charge_entity if l_modus == 'Laden aus Netz' else grid_discharge_entity if l_modus == 'Entladen' else '' }}"
+      l_steuer: "{{ option_charge if l_modus == 'Laden aus Netz' else option_discharge if l_modus == 'Entladen' else '' }}"
+      l_soll: >-
+        {% set p = states(power_entity) | float(2000) | round(0) %}{% set m = state_attr(l_ent, 'max') if l_ent else none %}
+        {{ ([p, m | float(p)] | min if m is number else p) | int }}
+      l_ist: "{{ states(l_ent) | float(none) if l_ent else none }}"
+      l_passt: >-
+        {{ l_ist is number and ((l_ist - l_soll) | abs <= 20 or [l_soll, 100] | min <= l_ist <= [l_soll, 100] | max) }}
+      l_ruhig: >-
+        {{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
+           and states[power_entity] is not none and (now() - states[power_entity].last_changed).total_seconds() > 60 }}
+      l_korrektur: "{{ trigger.id in ['pruefung', 'start'] and l_ruhig and not l_passt }}"
+      l_frisch: >-
+        {{ states[storage_mode_entity] is not none and (now() - states[storage_mode_entity].last_changed).total_seconds() < 90 }}
+  - if:
+      - condition: template
+        value_template: >-
+          {{ not gesperrt and l_ent != '' and is_state(storage_mode_entity, l_steuer)
+             and (trigger.id in ['modus', 'leistung'] or l_korrektur) }}
+    then:
+      - wait_template: "{{ states(l_ent) not in ['unavailable', 'unknown'] }}"
+        timeout: "00:00:30"
+        continue_on_timeout: true
+      - repeat:
+          sequence:
+            - action: number.set_value
+              continue_on_error: true
+              target:
+                entity_id: "{{ l_ent }}"
+              data:
+                value: "{{ l_soll }}"
+            - wait_template: >-
+                {% set g = states(l_ent) | float(none) %}
+                {{ g is number and ((g - l_soll) | abs <= 20 or [l_soll, 100] | min <= g <= [l_soll, 100] | max) }}
+              timeout: "00:00:10"
+              continue_on_timeout: true
+            - if:
+                - condition: template
+                  value_template: >-
+                    {% set g = states(l_ent) | float(none) %}
+                    {{ not (g is number and ((g - l_soll) | abs <= 20 or [l_soll, 100] | min <= g <= [l_soll, 100] | max))
+                       and repeat.index < 3 }}
+              then:
+                - delay:
+                    seconds: "{{ repeat.index * 10 }}"
+          until:
+            - condition: template
+              value_template: >-
+                {% set g = states(l_ent) | float(none) %}
+                {{ (g is number and ((g - l_soll) | abs <= 20 or [l_soll, 100] | min <= g <= [l_soll, 100] | max))
+                   or repeat.index >= 3 }}
+      - variables:
+          l_neu: "{{ states(l_ent) | float(none) }}"
+          l_ok: >-
+            {{ l_neu is number and ((l_neu - l_soll) | abs <= 20 or [l_soll, 100] | min <= l_neu <= [l_soll, 100] | max) }}
+      - if:
+          - condition: template
+            value_template: "{{ l_ok and l_korrektur and not l_frisch and l_ist is number }}"
+        then:
+          - variables:
+              anlass: korrektur
+              title: Battery control corrected
+              message: >-
+                The {{ 'grid charge power' if l_modus == 'Laden aus Netz' else 'grid discharge power' }} was {{ l_ist
+                | round(0) | int }} W, the setting is {{ l_soll }} W – written again.
+          - action: logbook.log
+            data:
+              name: Battery control
+              message: "{{ message }}"
+              entity_id: !input mode_entity
+          - choose: []
+            default: !input notify_actions
+      - if:
+          - condition: template
+            value_template: "{{ not l_ok }}"
+        then:
+          - variables:
+              anlass: fehler
+              title: Battery control – warning
+              message: >-
+                Warning: the {{ 'grid charge power' if l_modus == 'Laden aus Netz' else 'grid discharge power' }}
+                could not be set to {{ l_soll }} W (it is {{ states(l_ent) }} W, battery mode “{{ l_modus }}”). The
+                automation retries every 5 minutes.
+          - action: logbook.log
+            data:
+              name: Battery control
+              message: "{{ message }}"
+              entity_id: !input mode_entity
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
+            then:
+              - choose: []
+                default: !input notify_actions

@@ -53,6 +53,12 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   Lade-Bremse, `discharge_limit` der Kalibrierhilfe) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
   „korrigiert“ bzw. „Achtung … ließ sich nicht stellen“ (bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch
   jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %.
+  Ab Paket 1.44.6 ebenso die **Netz-Lade- bzw. Entladeleistung**: nach dem Schreiben kontrolliert, bis zu dreimal
+  geschrieben und bei der Prüfung alle 5 Minuten neu geschrieben, wenn sie bei laufendem Modus auf 0 W oder über der
+  eingestellten Leistung steht (Meldung „korrigiert“). Hintergrund: Am 10.12.2026 scheiterte beim Start von „Laden aus
+  Netz“ nur das Schreiben der Leistung (wieder „ModbusConnectionError“, gleichzeitig schrieb eine andere Automation an
+  den Wechselrichter) – er stand stundenlang auf `charge_from_grid` mit 0 W und lud nicht. Weniger als eingestellt
+  bleibt stehen; das setzen „Sanftes Netzladen“ und „Lastspitzen“ absichtlich (nie unter 100 W).
   Auch das Schreiben der Notstromreserve (Laden & Halten, Web-Zugang) stört Modbus kurz: Am 01.12. schlug so das
   Zurückstellen auf `auto` fehl, im Test am 02.12. hing es 70 s. Laden & Halten wartet deshalb ab Paket 1.16.2, bis
   der Steuermodus passt (siehe dort).
