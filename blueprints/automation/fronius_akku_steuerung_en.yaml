@@ -17,10 +17,12 @@ blueprint:
     control mode is still “charge from grid”/“discharge” (or the other way round “auto” although a mode is running),
     it corrects it and reports it. Target and maximum duration are checked as well. Other control modes (charge block,
     charge brake, calibration aid) are left alone. If the control mode cannot be set, there is a warning (during a
-    longer outage every 30 minutes at most, in the logbook every time). The same goes for the grid charge or discharge
-    power (from package 1.44.6): it is verified after writing and written up to three times; if it is at 0 W or above
-    the set power while a mode is running, the check writes it again and reports it. Less is left as it is – “gentle
-    grid charging” and “peak loads” set that on purpose.
+    longer outage every 30 minutes at most, in the logbook every time). If it is back at the old value right after a
+    correction (within 1 minute), there is a warning as well (from package 1.47.0): usually a second program is then
+    writing to the inverter via Modbus; the fronius_modbus log gives hints. The same goes for the grid charge or
+    discharge power (from package 1.44.6): it is verified after writing and written up to three times; if it is at 0 W
+    or above the set power while a mode is running, the check writes it again and reports it. Less is left as it is –
+    “gentle grid charging” and “peak loads” set that on purpose.
 
 
     Optional lock: if user IDs are entered, the automation takes back changes by other users to mode, power, target,
@@ -41,7 +43,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.44.6
+  author: ha-byd-hvs-hvm-logger 1.47.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -458,6 +460,17 @@ actions:
                 'back to automatic.' }}
           - choose: []
             default: !input notify_actions
+  - variables:
+      rf_modus: "{{ states(mode_entity) }}"
+      rf_vorher: "{{ states(storage_mode_entity) }}"
+      rf_soll: "{{ {'Automatik': option_auto, 'Laden aus Netz': option_charge, 'Entladen': option_discharge}.get(rf_modus, '') }}"
+      rf_start: "{{ now().timestamp() }}"
+      rf_melden: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
+      rf_korrektur: >-
+        {{ trigger.id in ['pruefung', 'start'] and not gesperrt and rf_soll != ''
+           and states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
+           and ((rf_modus == 'Automatik' and rf_vorher in [option_charge, option_discharge])
+                or (rf_modus in ['Laden aus Netz', 'Entladen'] and rf_vorher == option_auto)) }}
   - if:
       - condition: template
         value_template: "{{ trigger.id in ['modus', 'pruefung', 'start'] and not gesperrt }}"
@@ -547,6 +560,8 @@ actions:
                 then:
                   - choose: []
                     default: !input notify_actions
+  - variables:
+      rf_gesetzt: "{{ rf_korrektur and is_state(storage_mode_entity, rf_soll) }}"
   - variables:
       l_modus: "{{ states(mode_entity) }}"
       l_ent: "{{ grid_charge_entity if l_modus == 'Laden aus Netz' else grid_discharge_entity if l_modus == 'Entladen' else '' }}"
@@ -640,6 +655,39 @@ actions:
           - if:
               - condition: template
                 value_template: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
+            then:
+              - choose: []
+                default: !input notify_actions
+  - if:
+      - condition: template
+        value_template: >-
+          {{ rf_gesetzt and is_state(mode_entity, rf_modus) }}
+    then:
+      - wait_template: "{{ not is_state(storage_mode_entity, rf_soll) or not is_state(mode_entity, rf_modus) }}"
+        timeout: "{{ [60 - (now().timestamp() - rf_start | float(0)), 1] | max | round(0) | int }}"
+        continue_on_timeout: true
+      - if:
+          - condition: template
+            value_template: >-
+              {{ is_state(mode_entity, rf_modus) and is_state(storage_mode_entity, rf_vorher) }}
+        then:
+          - variables:
+              anlass: fehler
+              title: Battery control – warning
+              message: >-
+                Warning: right after the correction the storage control mode was back at “{{ rf_vorher }}” (it had
+                been set to “{{ rf_soll }}”, battery mode “{{ rf_modus }}”). Usually a second program is then writing
+                to the inverter via Modbus – another Modbus tool, a second integration or an automation. Only one of
+                them may control the storage. The fronius_modbus log gives hints (Settings → System → Logs). The
+                automation sets it right again at every check (every 5 minutes).
+          - action: logbook.log
+            data:
+              name: Battery control
+              message: "{{ message }}"
+              entity_id: !input mode_entity
+          - if:
+              - condition: template
+                value_template: "{{ rf_melden }}"
             then:
               - choose: []
                 default: !input notify_actions

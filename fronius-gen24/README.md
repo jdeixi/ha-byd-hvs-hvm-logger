@@ -53,6 +53,12 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   Lade-Bremse, `discharge_limit` der Kalibrierhilfe) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
   „korrigiert“ bzw. „Achtung … ließ sich nicht stellen“ (bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch
   jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %.
+  Ab Paket 1.47.0: Steht der Steuermodus **gleich nach einer Korrektur** (bis 1 Minute) wieder auf dem alten Wert, kommt
+  zusätzlich „Achtung: Der Speicher-Steuermodus stand gleich nach der Korrektur wieder auf …“ – meist schreibt dann ein
+  zweites Programm über Modbus dazwischen (siehe „Nur eine Steuerung über Modbus“ unten); Hinweise gibt das Protokoll von
+  fronius_modbus. Als Meldung bei der Prüfung nur zur vollen und halben Stunde, im Logbuch jedes Mal. Hintergrund: Bei
+  einem Nutzer fiel `charge_from_grid` nach jeder Korrektur nach 9 s auf `auto` zurück; es kam nur alle 5 Minuten
+  „korrigiert“.
   Ab Paket 1.44.6 ebenso die **Netz-Lade- bzw. Entladeleistung**: nach dem Schreiben kontrolliert, bis zu dreimal
   geschrieben und bei der Prüfung alle 5 Minuten neu geschrieben, wenn sie bei laufendem Modus auf 0 W oder über der
   eingestellten Leistung steht (Meldung „korrigiert“). Hintergrund: Am 10.12.2026 scheiterte beim Start von „Laden aus
@@ -1111,7 +1117,8 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
 - **Nur eine Steuerung über Modbus:** Keine zweite Steuerung über Modbus gleichzeitig laufen lassen, z. B. die
   Ladeleistungsbegrenzung des BYD-Loggers oder die Akku-Steuerung von evcc. Sie schreiben dieselben Einstellungen des
   Wechselrichters wie fronius_modbus und überschreiben sich sonst gegenseitig. Dasselbe gilt für einen Zeitplan im
-  Wechselrichter (Zeitabhängige Batteriesteuerung).
+  Wechselrichter (Zeitabhängige Batteriesteuerung). Ab Paket 1.47.0 warnt die Akku-Steuerung, wenn der Steuermodus
+  gleich nach ihrer Korrektur wieder zurückfällt.
 - **Entladen ins Netz** kann der Wechselrichter ablehnen (er fällt dann z. B. auf `pv_charge_limit` zurück).
   In dem Fall „Entladen“ in der Karte mit `modes` ausblenden.
 - Die Lade-Bremse greift nur im Akku-Modus „Automatik“. Während „Laden aus Netz“ oder „Entladen“ bremst sie nicht;

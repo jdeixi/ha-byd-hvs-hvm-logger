@@ -1,5 +1,33 @@
 # Änderungen
 
+## Akku-Steuerung: Hinweis, wenn der Steuermodus gleich nach einer Korrektur zurückfällt (Blueprint, Akku-Steuerung 0.38.3) · Paket 1.47.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints älter als das
+Paket“). Keine Helfer, kein Neustart. Die Karte selbst ist unverändert; 0.38.3 bringt nur den neuen Blueprint-Stand mit.
+
+- **Neu – Warnung bei Rückfall:** Steht der Speicher-Steuermodus gleich nach einer Korrektur der 5-Minuten-Prüfung
+  (bis 1 Minute) wieder auf dem alten Wert, kommt zusätzlich „Akku-Steuerung – Achtung: Der Speicher-Steuermodus stand
+  gleich nach der Korrektur wieder auf …“. Meist schreibt dann ein zweites Programm über Modbus in den Wechselrichter
+  (ein anderes Modbus-Tool, eine zweite Integration oder Automation); die Meldung nennt das und das Protokoll von
+  fronius_modbus. Als Meldung bei der Prüfung nur zur vollen und halben Stunde, im Logbuch jedes Mal; sie ersetzt die
+  „korrigiert“-Meldung nicht. Hintergrund: Bei einem Nutzer fiel `charge_from_grid` nach jeder Korrektur nach 9 s auf
+  `auto` zurück, und es kam nur alle 5 Minuten „korrigiert“ – Ursache war ein zweites Modbus-Programm.
+- **Was nicht zählt:** Nur der genaue Rückfall auf den alten Wert. Wechselt der Akku-Modus oder setzt eine andere
+  Automation einen anderen Steuermodus (Bremsen, Ladesperre, Laden & Halten), endet das Beobachten sofort ohne Hinweis.
+  Erkannt wird ein Rückfall innerhalb einer Minute – fällt er später zurück, bleibt es bei „korrigiert“ alle 5 Minuten.
+  Greift die Korrektur gar nicht, bleibt es bei der Warnung „ließ sich nicht stellen“ (auch wenn der Steuermodus dabei
+  kurz „nicht verfügbar“ war).
+  Die Meldung „korrigiert“ über die Netz-Lade-/Entladeleistung ist unverändert.
+- **Nebenwirkung:** Nach einer Korrektur bleibt der Lauf bis zu 60 s offen (Beobachten). Ein Moduswechsel in dieser Zeit
+  beendet das sofort; andere Auslöser warten so lange (Korrekturen sind selten).
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 mit einem nachgestellten zweiten Programm,
+  das den Steuermodus 9 s nach jedem Wechsel zurückschreibt: Hinweis in beiden Richtungen („Laden aus Netz“ → `auto`,
+  „Automatik“ → `charge_from_grid`) im Logbuch, als Meldung nur zur vollen/halben Stunde; einmaliger Rückfall: nur
+  „korrigiert“, der Lauf endet 60 s nach der Prüfung; Moduswechsel während des Beobachtens: sofort umgesetzt, kein
+  Hinweis; `block_discharging` (wie Laden & Halten) während des Beobachtens: kein Hinweis; alle Schreibversuche
+  scheitern, der Steuermodus ist dabei kurz „nicht verfügbar“: nur „ließ sich nicht stellen“. Die Fälle zur
+  Netz-Ladeleistung (Paket 1.44.6) bestehen weiter. Mit dem Blueprint aus 1.46.1 kommt kein Hinweis. An einer echten
+  Anlage nicht geprüft (der Wechselrichter war nur nachgebaut).
+
 ## „Alles zurücksetzen“ nicht mit der Integration „Fronius Battery Manager“ (Akku-Steuerung 0.38.2) · Paket 1.46.1
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

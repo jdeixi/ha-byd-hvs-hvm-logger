@@ -16,7 +16,9 @@ blueprint:
     der Steuermodus aber noch auf „Laden aus Netz“/„Entladen“ (oder umgekehrt auf „auto“, obwohl ein Modus läuft),
     stellt sie ihn richtig und meldet das. Ziel und Höchstdauer werden dabei mitgeprüft. Andere Steuermodi (Ladesperre,
     Lade-Bremse, Kalibrierhilfe) bleiben unberührt. Lässt sich der Steuermodus nicht setzen, kommt eine Warnung
-    (bei einem längeren Ausfall höchstens alle 30 Minuten, ins Logbuch jedes Mal). Ebenso die Netz-Lade- bzw.
+    (bei einem längeren Ausfall höchstens alle 30 Minuten, ins Logbuch jedes Mal). Steht er gleich nach einer Korrektur
+    (bis 1 Minute) wieder auf dem alten Wert, warnt sie ebenso (ab Paket 1.47.0): Meist schreibt dann ein zweites Programm
+    über Modbus in den Wechselrichter; Hinweise gibt das Protokoll von fronius_modbus. Ebenso die Netz-Lade- bzw.
     Entladeleistung (ab Paket 1.44.6): Sie wird nach dem Schreiben kontrolliert und bis zu dreimal geschrieben; steht sie
     bei laufendem Modus auf 0 W oder über der eingestellten Leistung, schreibt die Prüfung sie neu und meldet das.
     Weniger bleibt stehen – das stellen „Sanftes Netzladen“ und „Lastspitzen“ absichtlich ein.
@@ -38,7 +40,7 @@ blueprint:
     über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
     Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.44.6
+  author: ha-byd-hvs-hvm-logger 1.47.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -452,6 +454,20 @@ actions:
                 {{ 'Akku-Modus zurück auf Automatik, das Entladen bleibt für Laden & Halten gesperrt.' if direkt_gesperrt else 'zurück auf Automatik.' }}
           - choose: []
             default: !input notify_actions
+  # B-073 (1.47.0): Stand vor dem Abgleich, für den Rückfall-Hinweis ganz unten. Hier oben auf der obersten Ebene, weil
+  # Variablen aus verschachtelten Zweigen in älteren Home-Assistant-Versionen außen nicht sichtbar sind.
+  # rf_korrektur ist dieselbe Bedingung wie „korrektur“ im Abgleich.
+  - variables:
+      rf_modus: "{{ states(mode_entity) }}"
+      rf_vorher: "{{ states(storage_mode_entity) }}"
+      rf_soll: "{{ {'Automatik': option_auto, 'Laden aus Netz': option_charge, 'Entladen': option_discharge}.get(rf_modus, '') }}"
+      rf_start: "{{ now().timestamp() }}"
+      rf_melden: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
+      rf_korrektur: >-
+        {{ trigger.id in ['pruefung', 'start'] and not gesperrt and rf_soll != ''
+           and states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
+           and ((rf_modus == 'Automatik' and rf_vorher in [option_charge, option_discharge])
+                or (rf_modus in ['Laden aus Netz', 'Entladen'] and rf_vorher == option_auto)) }}
   # Abgleich: Speicher-Steuermodus passend zum Akku-Modus setzen – mit Kontrolle und Wiederholung.
   # Nach einem Moduswechsel immer; bei Prüfung und Neustart nur, wenn er sichtbar nicht passt (und der Akku-Modus
   # seit 2 Minuten steht). Andere Steuermodi (Sperren, Begrenzungen anderer Automationen) bleiben unberührt.
@@ -544,6 +560,12 @@ actions:
                 then:
                   - choose: []
                     default: !input notify_actions
+  # B-073: Hat die Korrektur oben gegriffen? Nur dann gilt ein Wechsel zurück auf den alten Wert unten als Rückfall – sonst
+  # (alle Versuche gescheitert, der Steuermodus war dabei vielleicht kurz „nicht verfügbar“) bleibt es bei der Warnung
+  # „ließ sich nicht stellen“. Fällt er schon während der eigenen Aktionen nach „auto“ (3 s + Aktionen) zurück, zählt das
+  # hier nicht – dann bleibt es bei „korrigiert“.
+  - variables:
+      rf_gesetzt: "{{ rf_korrektur and is_state(storage_mode_entity, rf_soll) }}"
   # Leistung (ab 1.44.6, B-083): Netz-Lade- bzw. Entladeleistung schreiben – mit Kontrolle und bis zu 3 Versuchen.
   # Nach einem Moduswechsel und einer geänderten Leistung immer; bei Prüfung und Neustart nur, wenn sie sichtbar nicht
   # passt: 0 W (Schreiben gescheitert, der Wechselrichter lädt nicht – so am 10.12. nach einem Modbus-Fehler stundenlang)
@@ -648,6 +670,45 @@ actions:
           - if:
               - condition: template
                 value_template: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
+            then:
+              - choose: []
+                default: !input notify_actions
+  # B-073 (1.47.0): Steht der Steuermodus gleich nach einer Korrektur wieder auf dem alten Wert (bei einem Nutzer fiel
+  # charge_from_grid nach 9 s auf auto zurück, Ursache war ein zweites Modbus-Programm), hilft die „korrigiert“-Meldung
+  # alle 5 Minuten nicht weiter. Bis 60 s nach Beginn dieses Laufs beobachten; Schluss, sobald der Akku-Modus wechselt
+  # oder der Steuermodus nicht mehr auf dem gesetzten Wert steht. Nur der genaue Rückfall zählt – andere Steuermodi setzen
+  # Bremsen, Ladesperre und Laden & Halten. Ging die Korrektur gar nicht durch, warnt schon der Abgleich oben (rf_gesetzt).
+  - if:
+      - condition: template
+        value_template: >-
+          {{ rf_gesetzt and is_state(mode_entity, rf_modus) }}
+    then:
+      - wait_template: "{{ not is_state(storage_mode_entity, rf_soll) or not is_state(mode_entity, rf_modus) }}"
+        timeout: "{{ [60 - (now().timestamp() - rf_start | float(0)), 1] | max | round(0) | int }}"
+        continue_on_timeout: true
+      - if:
+          - condition: template
+            value_template: >-
+              {{ is_state(mode_entity, rf_modus) and is_state(storage_mode_entity, rf_vorher) }}
+        then:
+          - variables:
+              anlass: fehler
+              title: Akku-Steuerung – Achtung
+              message: >-
+                Achtung: Der Speicher-Steuermodus stand gleich nach der Korrektur wieder auf „{{ rf_vorher }}“ (gesetzt war
+                „{{ rf_soll }}“, Akku-Modus „{{ rf_modus }}“). Meist schreibt dann ein zweites Programm über Modbus in den
+                Wechselrichter – ein anderes Modbus-Tool, eine zweite Integration oder eine Automation. Den Speicher darf nur
+                eines steuern. Hinweise gibt das Protokoll von fronius_modbus (Einstellungen → System → Protokolle). Die
+                Automation stellt ihn bei jeder Prüfung (alle 5 Minuten) wieder richtig.
+          - action: logbook.log
+            data:
+              name: Akku-Steuerung
+              message: "{{ message }}"
+              entity_id: !input mode_entity
+          # Meldung sofort; bei der Prüfung alle 5 min nur zur vollen und halben Stunde (ins Logbuch jedes Mal)
+          - if:
+              - condition: template
+                value_template: "{{ rf_melden }}"
             then:
               - choose: []
                 default: !input notify_actions

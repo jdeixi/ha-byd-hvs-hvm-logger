@@ -65,6 +65,11 @@ the German ones. You can swap them at any time: create a new automation from the
   ends missed targets or end times. Notifications: "corrected" or "Warning … could not be set" (during a longer outage
   every 30 minutes at most, in the logbook every time). So in the worst case the battery charges a few minutes too long
   instead of up to 100 %.
+  From package 1.47.0: if the control mode is back at the old value **right after a correction** (within 1 minute), there
+  is also "Warning: right after the correction the storage control mode was back at …" – usually a second program is
+  then writing via Modbus in between (see "Only one control via Modbus" below); the fronius_modbus log gives hints. As a
+  notification at the check only on the hour and half hour, in the logbook every time. Background: for one user
+  `charge_from_grid` fell back to `auto` 9 s after every correction; all that came was "corrected" every 5 minutes.
   From package 1.44.6 the same goes for the **grid charge or discharge power**: verified after writing, written up to
   three times, and written again by the check every 5 minutes if it is at 0 W or above the set power while a mode is
   running ("corrected" notification). Background: on 10 December 2026 only the write of the power failed when "charge
@@ -1108,6 +1113,7 @@ default.
 - **Only one control via Modbus:** do not run a second control via Modbus at the same time, e.g. the charge power
   limit of the BYD-Logger or the battery control of evcc. They write the same inverter settings as fronius_modbus and
   would otherwise overwrite each other. The same applies to a schedule in the inverter (time-dependent battery control).
+  From package 1.47.0 the battery control warns when the control mode falls back right after its correction.
 - The inverter may refuse **discharging to the grid** (it then falls back to e.g. `pv_charge_limit`). In that case hide
   "Discharge" in the card with `modes`.
 - The charge brake only acts in the battery mode "Automatic". During "Charge from grid" or "Discharge" it does not brake; when
