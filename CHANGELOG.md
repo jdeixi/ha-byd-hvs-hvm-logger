@@ -1,5 +1,17 @@
 # Änderungen
 
+## „Alles zurücksetzen“ nicht mit der Integration „Fronius Battery Manager“ (Akku-Steuerung 0.38.2) · Paket 1.46.1
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Geändert – Knopf „Alles zurücksetzen“ bei 2.0:** Ist die Integration „Fronius Battery Manager“ (Domain
+  `fronius_battery_manager`, die künftige 2.0) eingerichtet, zeigt die Seite „Steuerung“ den Knopf nicht mehr. Grund:
+  Mit ihr steuern keine Blueprint-Automationen; der Knopf sähe nicht, ob sie noch aufräumt, und könnte zu früh am
+  Wechselrichter nachhelfen. Dort kommt das Zurücksetzen aus der Integration selbst. Ein Start, der noch aus einer
+  offenen Seite stammt, endet dann ohne Nachhelfen. Ohne diese Integration ändert sich nichts.
+- **Stand der Prüfung:** geprüft im Wegwerf-Home-Assistant 2026.12.0 (alle 13 Fälle des Knopfs, darunter der neue: mit
+  einer Entität der Integration verborgen, ein Start ändert nichts, ohne sie wieder sichtbar) und 2024.11.3 (der neue
+  Fall und „kein Admin“). Die Integration selbst war dabei nur nachgestellt (eine Entität mit ihrer Domain).
+
 ## SOC-Feinkalibrierung in „Verlauf & Bericht“ (Akku-Zellen 0.34.0) · Paket 1.46.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart; die Begleit-Integration bleibt, wie sie ist.
 

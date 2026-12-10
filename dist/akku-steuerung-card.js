@@ -150,7 +150,7 @@ const AKS_YIELD = { zp: ["full"], full: ["hold"], res: ["charge", "hold", "dis",
 const AKS_USES = { zp: ["hold"], winter: ["hold"], balance: ["hold"], hold: ["charge"], full: ["charge"] }, AKS_SLOW = { gr: ["charge"], peaks: ["charge"] };
 const AKS_STG = ":is(.zseg, .fseg, .rseg, .bseg, .cseg)"; // Stufen-Knöpfe einer Funktion
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.38.1";
+const AKS_VERSION = "0.38.2";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -2588,7 +2588,7 @@ class AkkuSteuerungCard extends HTMLElement {
     if (pg.querySelector(".pfp")) this._fpEvents(pg.querySelector(".pfp"));
     const rs = pg.querySelector(".prs"); // B-084
     if (rs) {
-      rs.querySelector(".rsb").addEventListener("click", () => { if (this._readOnly() || AKS_RS.run || this._rsBackup()) return; this._rsAsk = true; this._buzz("light"); this._update(); });
+      rs.querySelector(".rsb").addEventListener("click", () => { if (this._readOnly() || AKS_RS.run || this._rsBackup() || this._rs20()) return; this._rsAsk = true; this._buzz("light"); this._update(); });
       rs.querySelector(".rsno").addEventListener("click", () => { this._rsAsk = false; this._update(); });
       rs.querySelector(".rsgo").addEventListener("click", () => { if (this._rsAsk) { this._buzz("medium"); this._rsStart(); } });
     }
@@ -3892,7 +3892,7 @@ class AkkuSteuerungCard extends HTMLElement {
   async _rsStart() {
     const c = this._config, mode = (this._s(c.mode_entity) || {}).state;
     this._rsAsk = false;
-    if (this._readOnly() || AKS_RS.run || this._rsBackup()) { this._update(); return; }
+    if (this._readOnly() || AKS_RS.run || this._rsBackup() || this._rs20()) { this._update(); return; }
     const run = this._rsRun(), stages = this._rsStages(), eig = run.includes("eig"), lock = this._rsLock(), inv = this._rsInv(), none = this._t("rs.none");
     const was = [...run.map((k) => this._rsName(k)), ...(lock && !run.includes("hold") ? [this._t("rs.w_lock", { name: this._fnName("hold") })] : []), ...(inv ? [this._t("rs.w_inv")] : [])];
     const st = Object.keys(AKS_FN).map((k) => [k, this._fnStage(k)]).filter(([k, s]) => s && s.v && this._pane(k)).map(([k, s]) => `${this._fnName(k)} ${this._tv("stage.", s.v)}`);
@@ -3915,6 +3915,7 @@ class AkkuSteuerungCard extends HTMLElement {
   async _rsStep() {
     const R = AKS_RS.run;
     if (!R || R.busy || !this._hass) return;
+    if (this._rs20()) { AKS_RS.run = null; aksRsSave(); this._update(); return; } // B-087: mit 2.0 nicht weiter nachhelfen
     R.busy = true;
     try {
       const now = Date.now();
@@ -3961,10 +3962,18 @@ class AkkuSteuerungCard extends HTMLElement {
     AKS_RS.last = { me: R ? R.me : this._config.mode_entity, at: Date.now(), key, s };
     this._rsLog(this._t({ done: "rs.log_done", helped: "rs.log_helped", fail: "rs.log_fail", backup: "rs.log_backup" }[key], { list: s }));
   }
+  // B-087: Mit der Integration „Fronius Battery Manager“ (2.0, Domain fronius_battery_manager) steuern keine Blueprint-Automationen –
+  // der Knopf sähe nicht, ob 2.0 noch aufräumt (_rsBusy), und könnte zu früh nachhelfen. Dort kommt das Zurücksetzen aus der Integration.
+  _rs20() {
+    const E = this._hass && this._hass.entities;
+    if (!E) return false;
+    if (this._r20E !== E) { this._r20E = E; this._r20 = Object.values(E).some((e) => e && e.platform === "fronius_battery_manager"); }
+    return this._r20;
+  }
   _rsRender() {
     const r = this.shadowRoot, box = r.querySelector(".prs"), c = this._config;
     if (!box) return;
-    box.hidden = this._readOnly() || !this._s(c.mode_entity);
+    box.hidden = this._readOnly() || !this._s(c.mode_entity) || this._rs20();
     if (box.hidden) return;
     const R = AKS_RS.run && AKS_RS.run.me === c.mode_entity ? AKS_RS.run : null, L = !R && AKS_RS.last && AKS_RS.last.me === c.mode_entity && Date.now() - AKS_RS.last.at < 1800e3 ? AKS_RS.last : null, bk = this._rsBackup();
     if (R || bk) this._rsAsk = false;

@@ -994,7 +994,8 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   reset script if there is one (`reset_script`, otherwise `script.reset_charging`), as long as no brake is intervening.
   The final check only runs while the page is open (also after a reload). The logbook of the battery control shows the
   start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
-  times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button.
+  times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it is
+  also hidden when the "Fronius Battery Manager" integration (2.0) is set up – there the integration resets by itself.
 - The battery tab then only shows what is happening at the bottom. Its buttons and the "Control" button at the top lead
   to the new page.
 

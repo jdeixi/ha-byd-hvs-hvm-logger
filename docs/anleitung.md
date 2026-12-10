@@ -966,7 +966,9 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   Rücksetz-Skript auf, falls es eines gibt (`reset_script`, sonst `script.reset_charging`), solange keine Bremse
   eingreift. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen). Im Logbuch der Akku-Steuerung
   stehen der Start mit den Stufen von vorher und das Ergebnis. Bei Notstrom ist der Knopf gesperrt. Feineinstellungen,
-  Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus.
+  Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus;
+  ab 1.46.1 fehlt er auch, wenn die Integration „Fronius Battery Manager“ (2.0) eingerichtet ist – dort setzt die
+  Integration selbst zurück.
 - Der Reiter „Akku“ zeigt dann unten nur noch, was gerade passiert. Seine Knöpfe und der Knopf „Steuerung“ oben führen
   auf die neue Seite.
 

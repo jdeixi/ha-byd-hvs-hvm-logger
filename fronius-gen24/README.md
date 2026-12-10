@@ -829,8 +829,8 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      auf „Aktiv“ auf „Aus“ (außer Lade- und Entlade-Bremse) und den Wechselrichter zurück auf Automatik. Jede Funktion
      räumt selbst auf; hängt der Wechselrichter nach 5 Minuten noch, stellt die Karte Steuermodus und Optimierung auf
      „auto“ und ruft das Rücksetz-Skript (`reset_script`, sonst `script.reset_charging`, nur wenn es das gibt) – nie,
-     solange eine Bremse eingreift oder Notstrom ist. Mehr in der
-     [Anleitung](../docs/anleitung.md#eigene-seite-steuerung).
+     solange eine Bremse eingreift oder Notstrom ist. Ab 0.38.2 ausgeblendet, wenn die Integration „Fronius Battery
+     Manager“ (2.0) eingerichtet ist. Mehr in der [Anleitung](../docs/anleitung.md#eigene-seite-steuerung).
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
      (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity` (Lade- und Entladeleistung
      des Speichers). Fehlen die beiden, nimmt die Karte ab 0.30.2 die Sensoren „Speicher Ladeleistung“ und „Speicher

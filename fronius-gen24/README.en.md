@@ -833,8 +833,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      function on "Active" to "Off" (except charge and discharge brake) and returns the inverter to automatic. Every
      function cleans up by itself; if the inverter is still stuck after 5 minutes, the card sets control mode and
      optimisation to "auto" and calls the reset script (`reset_script`, otherwise `script.reset_charging`, only if it
-     exists) – never while a brake is intervening or during backup power. More in the
-     [guide](../docs/guide.md#own-page-control).
+     exists) – never while a brake is intervening or during backup power. From 0.38.2 hidden when the "Fronius Battery
+     Manager" integration (2.0) is set up. More in the [guide](../docs/guide.md#own-page-control).
    - Optional for the line "Inverter: …": `storctl_entity`, `outwrte_entity`, `inwrte_entity` (sensors for StorCtl_Mod,
      OutWRte, InWRte) and `charge_entity` / `discharge_entity` (storage charge and discharge power). Without the two,
      the card (0.30.2 or later) takes the storage charge and discharge power sensors of fronius_modbus if there is
