@@ -541,7 +541,13 @@
   "kpi.eta_months": "Monate, in denen mehr herauskam als hinein – mehr, als ein voller Akku hergibt: {list}.",
   "kpi.eta_months_ok": "Dort stimmt die Langzeitstatistik nicht; der Wirkungsgrad ist darum unsicher – ohne diese Monate geschätzt {eta}. Prüfen unter Einstellungen → Werkzeuge → Statistik (ältere Versionen: Entwicklerwerkzeuge → Statistik).",
   "ver.pkg": "Paket {v}",
-  "ver.stale": "Paket {neu} ist installiert, dieser Browser führt aber noch {alt} aus seinem Zwischenspeicher aus. Die neue Fassung ist jetzt geholt: Seite neu laden. Zeigt „Akku-Info“ danach noch {alt}: Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App „Frontend-Cache zurücksetzen“."
+  "ver.stale": "Paket {neu} ist installiert, dieser Browser führt aber noch {alt} aus seinem Zwischenspeicher aus. Die neue Fassung ist jetzt geholt: Seite neu laden. Zeigt „Akku-Info“ danach noch {alt}: Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App „Frontend-Cache zurücksetzen“.",
+  "bms.p.14": "14 Tage",
+  "hist.cell_first_n": "Beginn (Median {d})",
+  "hist.cell_last_n": "zuletzt (Median {d})",
+  "hist.cell_first_none": "Beginn",
+  "hist.cell_short": "Im Zeitraum sind nur {n} Tage – die Tabelle vergleicht deshalb Anfang und Ende (Median: {d}).",
+  "hist.cell_one": "Im Zeitraum ist nur ein Tag – es gibt noch nichts zu vergleichen."
  },
  "en": {
   "title": "Battery cells",
@@ -1085,7 +1091,13 @@
   "kpi.eta_months": "Months in which more came out than went in – more than a full battery can give: {list}.",
   "kpi.eta_months_ok": "The long-term statistics are wrong there, so the efficiency is uncertain – without these months an estimated {eta}. Check under Settings → Tools → Statistics (older versions: Developer tools → Statistics).",
   "ver.pkg": "Package {v}",
-  "ver.stale": "Package {neu} is installed, but this browser still runs {alt} from its cache. The new version has now been fetched: reload the page. If “Battery info” still shows {alt} afterwards: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), otherwise clear the browser cache; in the companion app “Reset frontend cache”."
+  "ver.stale": "Package {neu} is installed, but this browser still runs {alt} from its cache. The new version has now been fetched: reload the page. If “Battery info” still shows {alt} afterwards: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), otherwise clear the browser cache; in the companion app “Reset frontend cache”.",
+  "bms.p.14": "14 days",
+  "hist.cell_first_n": "start (median of {d})",
+  "hist.cell_last_n": "latest (median of {d})",
+  "hist.cell_first_none": "start",
+  "hist.cell_short": "Only {n} days in this period – so the table compares start and end (median: {d}).",
+  "hist.cell_one": "Only one day in this period – nothing to compare yet."
  },
  "it": {
   "title": "Celle batteria",
@@ -1629,7 +1641,13 @@
   "kpi.eta_months": "Mesi in cui è uscita più energia di quanta ne sia entrata – più di quanto possa dare una batteria piena: {list}.",
   "kpi.eta_months_ok": "Lì le statistiche a lungo termine non sono corrette, quindi il rendimento è incerto – senza questi mesi circa {eta}. Verifica in Impostazioni → Strumenti → Statistiche (versioni precedenti: Strumenti per sviluppatori → Statistiche).",
   "ver.pkg": "Pacchetto {v}",
-  "ver.stale": "È installato il pacchetto {neu}, ma questo browser esegue ancora {alt} dalla sua cache. La nuova versione è stata appena scaricata: ricarica la pagina. Se poi «Info batteria» mostra ancora {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), altrimenti svuota la cache del browser; nell'app companion «Reset frontend cache»."
+  "ver.stale": "È installato il pacchetto {neu}, ma questo browser esegue ancora {alt} dalla sua cache. La nuova versione è stata appena scaricata: ricarica la pagina. Se poi «Info batteria» mostra ancora {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), altrimenti svuota la cache del browser; nell'app companion «Reset frontend cache».",
+  "bms.p.14": "14 giorni",
+  "hist.cell_first_n": "inizio (mediana {d})",
+  "hist.cell_last_n": "ultimo (mediana {d})",
+  "hist.cell_first_none": "inizio",
+  "hist.cell_short": "Nel periodo ci sono solo {n} giorni – la tabella confronta quindi inizio e fine (mediana: {d}).",
+  "hist.cell_one": "Nel periodo c'è un solo giorno – non c'è ancora nulla da confrontare."
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -2173,7 +2191,13 @@
   "kpi.eta_months": "Mois où il est sorti plus qu'entré – plus qu'une batterie pleine ne peut fournir : {list}.",
   "kpi.eta_months_ok": "Les statistiques à long terme y sont fausses, le rendement est donc incertain – sans ces mois, environ {eta}. Vérifier sous Paramètres → Outils → Statistiques (anciennes versions : Outils de développement → Statistiques).",
   "ver.pkg": "Paquet {v}",
-  "ver.stale": "Le paquet {neu} est installé, mais ce navigateur exécute encore {alt} depuis son cache. La nouvelle version vient d'être récupérée : rechargez la page. Si « Infos batterie » affiche encore {alt} ensuite : Ctrl+F5 (Mac : Cmd+Maj+R, Safari : Option+Cmd+R), sinon videz le cache du navigateur ; dans l'application compagnon « Reset frontend cache »."
+  "ver.stale": "Le paquet {neu} est installé, mais ce navigateur exécute encore {alt} depuis son cache. La nouvelle version vient d'être récupérée : rechargez la page. Si « Infos batterie » affiche encore {alt} ensuite : Ctrl+F5 (Mac : Cmd+Maj+R, Safari : Option+Cmd+R), sinon videz le cache du navigateur ; dans l'application compagnon « Reset frontend cache ».",
+  "bms.p.14": "14 jours",
+  "hist.cell_first_n": "début (médiane {d})",
+  "hist.cell_last_n": "dernier (médiane {d})",
+  "hist.cell_first_none": "début",
+  "hist.cell_short": "Seulement {n} jours dans la période – le tableau compare donc le début et la fin (médiane : {d}).",
+  "hist.cell_one": "Un seul jour dans la période – rien à comparer pour l'instant."
  },
  "es": {
   "title": "Celdas de batería",
@@ -2717,7 +2741,13 @@
   "kpi.eta_months": "Meses en los que salió más de lo que entró – más de lo que puede dar una batería llena: {list}.",
   "kpi.eta_months_ok": "Ahí las estadísticas a largo plazo no son correctas, por eso el rendimiento es incierto – sin estos meses, aprox. {eta}. Revisar en Configuración → Herramientas → Estadísticas (versiones anteriores: Herramientas para desarrolladores → Estadísticas).",
   "ver.pkg": "Paquete {v}",
-  "ver.stale": "Está instalado el paquete {neu}, pero este navegador aún ejecuta {alt} desde su caché. La nueva versión ya se ha descargado: recarga la página. Si «Info batería» sigue mostrando {alt}: Ctrl+F5 (Mac: Cmd+Mayús+R, Safari: Option+Cmd+R); si no, vacía la caché del navegador; en la app companion «Reset frontend cache»."
+  "ver.stale": "Está instalado el paquete {neu}, pero este navegador aún ejecuta {alt} desde su caché. La nueva versión ya se ha descargado: recarga la página. Si «Info batería» sigue mostrando {alt}: Ctrl+F5 (Mac: Cmd+Mayús+R, Safari: Option+Cmd+R); si no, vacía la caché del navegador; en la app companion «Reset frontend cache».",
+  "bms.p.14": "14 días",
+  "hist.cell_first_n": "inicio (mediana {d})",
+  "hist.cell_last_n": "último (mediana {d})",
+  "hist.cell_first_none": "inicio",
+  "hist.cell_short": "Solo hay {n} días en el periodo – por eso la tabla compara el inicio y el final (mediana: {d}).",
+  "hist.cell_one": "Solo hay un día en el periodo – todavía no hay nada que comparar."
  },
  "pt": {
   "title": "Células da bateria",
@@ -3261,7 +3291,13 @@
   "kpi.eta_months": "Meses em que saiu mais do que entrou – mais do que uma bateria cheia consegue dar: {list}.",
   "kpi.eta_months_ok": "Aí as estatísticas de longo prazo não estão certas, por isso o rendimento é incerto – sem estes meses, cerca de {eta}. Verificar em Configuração → Ferramentas → Estatísticas (versões anteriores: Ferramentas de programação → Estatísticas).",
   "ver.pkg": "Pacote {v}",
-  "ver.stale": "O pacote {neu} está instalado, mas este navegador ainda executa {alt} a partir da cache. A nova versão já foi obtida: recarregue a página. Se «Info bateria» ainda mostrar {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); caso contrário, limpe a cache do navegador; na app companion «Reset frontend cache»."
+  "ver.stale": "O pacote {neu} está instalado, mas este navegador ainda executa {alt} a partir da cache. A nova versão já foi obtida: recarregue a página. Se «Info bateria» ainda mostrar {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); caso contrário, limpe a cache do navegador; na app companion «Reset frontend cache».",
+  "bms.p.14": "14 dias",
+  "hist.cell_first_n": "início (mediana {d})",
+  "hist.cell_last_n": "último (mediana {d})",
+  "hist.cell_first_none": "início",
+  "hist.cell_short": "Só há {n} dias no período – por isso a tabela compara o início e o fim (mediana: {d}).",
+  "hist.cell_one": "Só há um dia no período – ainda não há nada para comparar."
  },
  "cs": {
   "title": "Články baterie",
@@ -3827,7 +3863,13 @@
   "kpi.eta_months": "Měsíce, kdy víc vyšlo než vešlo – víc, než může dát plná baterie: {list}.",
   "kpi.eta_months_ok": "Dlouhodobé statistiky tam nesedí, účinnost je proto nejistá – bez těchto měsíců odhadem {eta}. Zkontrolujte v Nastavení → Nástroje → Statistiky (starší verze: Nástroje pro vývojáře → Statistiky).",
   "ver.pkg": "Balíček {v}",
-  "ver.stale": "Je nainstalován balíček {neu}, ale tento prohlížeč stále spouští {alt} z mezipaměti. Nová verze je teď stažená: načtěte stránku znovu. Ukazuje-li „Info baterie“ potom stále {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), jinak vymažte mezipaměť prohlížeče; v aplikaci Companion „Reset frontend cache“."
+  "ver.stale": "Je nainstalován balíček {neu}, ale tento prohlížeč stále spouští {alt} z mezipaměti. Nová verze je teď stažená: načtěte stránku znovu. Ukazuje-li „Info baterie“ potom stále {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), jinak vymažte mezipaměť prohlížeče; v aplikaci Companion „Reset frontend cache“.",
+  "bms.p.14": "14 dní",
+  "hist.cell_first_n": "začátek (medián: {d})",
+  "hist.cell_last_n": "naposledy (medián: {d})",
+  "hist.cell_first_none": "začátek",
+  "hist.cell_short": "Počet dní v období: {n} – tabulka proto porovnává začátek a konec (medián: {d}).",
+  "hist.cell_one": "V období je jen jeden den – zatím není co porovnávat."
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -4393,7 +4435,13 @@
   "kpi.eta_months": "Miesiące, w których więcej wyszło niż weszło – więcej, niż może oddać pełna bateria: {list}.",
   "kpi.eta_months_ok": "Statystyki długoterminowe są tam błędne, dlatego sprawność jest niepewna – bez tych miesięcy szacunkowo {eta}. Sprawdź w Ustawienia → Narzędzia → Statystyki (starsze wersje: Narzędzia deweloperskie → Statystyki).",
   "ver.pkg": "Pakiet {v}",
-  "ver.stale": "Zainstalowano pakiet {neu}, ale ta przeglądarka nadal uruchamia {alt} z pamięci podręcznej. Nowa wersja została już pobrana: przeładuj stronę. Jeśli „Info bateria” nadal pokazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), w przeciwnym razie wyczyść pamięć podręczną przeglądarki; w aplikacji Companion „Reset frontend cache”."
+  "ver.stale": "Zainstalowano pakiet {neu}, ale ta przeglądarka nadal uruchamia {alt} z pamięci podręcznej. Nowa wersja została już pobrana: przeładuj stronę. Jeśli „Info bateria” nadal pokazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), w przeciwnym razie wyczyść pamięć podręczną przeglądarki; w aplikacji Companion „Reset frontend cache”.",
+  "bms.p.14": "14 dni",
+  "hist.cell_first_n": "początek (mediana: {d})",
+  "hist.cell_last_n": "ostatnio (mediana: {d})",
+  "hist.cell_first_none": "początek",
+  "hist.cell_short": "Liczba dni w okresie: {n} – tabela porównuje więc początek i koniec (mediana: {d}).",
+  "hist.cell_one": "W okresie jest tylko jeden dzień – na razie nie ma czego porównać."
  },
  "sl": {
   "title": "Celice baterije",
@@ -4959,7 +5007,13 @@
   "kpi.eta_months": "Meseci, ko je več šlo ven kot noter – več, kot lahko da polna baterija: {list}.",
   "kpi.eta_months_ok": "Tam dolgoročna statistika ni pravilna, zato je izkoristek negotov – brez teh mesecev ocenjeno {eta}. Preverite v Nastavitve → Orodja → Statistics (starejše različice: Orodja za razvijalce → Statistika).",
   "ver.pkg": "Paket {v}",
-  "ver.stale": "Nameščen je paket {neu}, ta brskalnik pa še izvaja {alt} iz predpomnilnika. Nova različica je zdaj prenesena: znova naložite stran. Če »Info baterija« nato še kaže {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sicer izpraznite predpomnilnik brskalnika; v aplikaciji Companion »Reset frontend cache«."
+  "ver.stale": "Nameščen je paket {neu}, ta brskalnik pa še izvaja {alt} iz predpomnilnika. Nova različica je zdaj prenesena: znova naložite stran. Če »Info baterija« nato še kaže {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sicer izpraznite predpomnilnik brskalnika; v aplikaciji Companion »Reset frontend cache«.",
+  "bms.p.14": "14 dni",
+  "hist.cell_first_n": "začetek (mediana: {d})",
+  "hist.cell_last_n": "nazadnje (mediana: {d})",
+  "hist.cell_first_none": "začetek",
+  "hist.cell_short": "Število dni v obdobju: {n} – tabela zato primerja začetek in konec (mediana: {d}).",
+  "hist.cell_one": "V obdobju je le en dan – zaenkrat ni česa primerjati."
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -5514,7 +5568,13 @@
   "kpi.eta_months": "Mjeseci u kojima je više izašlo nego ušlo – više nego što puna baterija može dati: {list}.",
   "kpi.eta_months_ok": "Ondje dugoročna statistika nije točna, pa je učinkovitost nesigurna – bez tih mjeseci procjena {eta}. Provjerite u Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
   "ver.pkg": "Paket {v}",
-  "ver.stale": "Instaliran je paket {neu}, ali ovaj preglednik još izvodi {alt} iz predmemorije. Nova verzija je sada preuzeta: ponovno učitajte stranicu. Ako „Info baterija” i dalje pokazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), inače očistite predmemoriju preglednika; u aplikaciji Companion „Reset frontend cache”."
+  "ver.stale": "Instaliran je paket {neu}, ali ovaj preglednik još izvodi {alt} iz predmemorije. Nova verzija je sada preuzeta: ponovno učitajte stranicu. Ako „Info baterija” i dalje pokazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), inače očistite predmemoriju preglednika; u aplikaciji Companion „Reset frontend cache”.",
+  "bms.p.14": "14 dana",
+  "hist.cell_first_n": "početak (medijan: {d})",
+  "hist.cell_last_n": "zadnje (medijan: {d})",
+  "hist.cell_first_none": "početak",
+  "hist.cell_short": "Broj dana u razdoblju: {n} – tablica zato uspoređuje početak i kraj (medijan: {d}).",
+  "hist.cell_one": "U razdoblju je samo jedan dan – još nema što usporediti."
  },
  "sk": {
   "title": "Články batérie",
@@ -6080,7 +6140,13 @@
   "kpi.eta_months": "Mesiace, keď viac vyšlo ako vošlo – viac, než môže dať plná batéria: {list}.",
   "kpi.eta_months_ok": "Dlhodobé štatistiky tam nesedia, účinnosť je preto neistá – bez týchto mesiacov odhadom {eta}. Skontrolujte v Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistiky).",
   "ver.pkg": "Balík {v}",
-  "ver.stale": "Je nainštalovaný balík {neu}, ale tento prehliadač stále spúšťa {alt} z vyrovnávacej pamäte. Nová verzia je teraz stiahnutá: načítajte stránku znova. Ak „Info batéria“ potom stále ukazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), inak vymažte vyrovnávaciu pamäť prehliadača; v aplikácii Companion „Reset frontend cache“."
+  "ver.stale": "Je nainštalovaný balík {neu}, ale tento prehliadač stále spúšťa {alt} z vyrovnávacej pamäte. Nová verzia je teraz stiahnutá: načítajte stránku znova. Ak „Info batéria“ potom stále ukazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), inak vymažte vyrovnávaciu pamäť prehliadača; v aplikácii Companion „Reset frontend cache“.",
+  "bms.p.14": "14 dní",
+  "hist.cell_first_n": "začiatok (medián: {d})",
+  "hist.cell_last_n": "naposledy (medián: {d})",
+  "hist.cell_first_none": "začiatok",
+  "hist.cell_short": "Počet dní v období: {n} – tabuľka preto porovnáva začiatok a koniec (medián: {d}).",
+  "hist.cell_one": "V období je len jeden deň – zatiaľ nie je čo porovnávať."
  },
  "nl": {
   "title": "Batterijcellen",
@@ -6624,6 +6690,12 @@
   "kpi.eta_months": "Maanden waarin er meer uit kwam dan erin ging – meer dan een volle batterij kan leveren: {list}.",
   "kpi.eta_months_ok": "Daar kloppen de langetermijnstatistieken niet, dus het rendement is onzeker – zonder deze maanden naar schatting {eta}. Controleer onder Instellingen → Hulpmiddelen → Statistieken (oudere versies: Ontwikkelhulpmiddelen → Statistieken).",
   "ver.pkg": "Pakket {v}",
-  "ver.stale": "Pakket {neu} is geïnstalleerd, maar deze browser voert nog {alt} uit zijn cache uit. De nieuwe versie is nu opgehaald: laad de pagina opnieuw. Toont „Batterij-info” daarna nog {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), anders de browsercache wissen; in de companion-app „Reset frontend cache”."
+  "ver.stale": "Pakket {neu} is geïnstalleerd, maar deze browser voert nog {alt} uit zijn cache uit. De nieuwe versie is nu opgehaald: laad de pagina opnieuw. Toont „Batterij-info” daarna nog {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), anders de browsercache wissen; in de companion-app „Reset frontend cache”.",
+  "bms.p.14": "14 dagen",
+  "hist.cell_first_n": "begin (mediaan {d})",
+  "hist.cell_last_n": "laatst (mediaan {d})",
+  "hist.cell_first_none": "begin",
+  "hist.cell_short": "Slechts {n} dagen in deze periode – de tabel vergelijkt daarom begin en einde (mediaan: {d}).",
+  "hist.cell_one": "Slechts één dag in deze periode – er valt nog niets te vergelijken."
  }
 }

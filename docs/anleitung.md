@@ -571,8 +571,8 @@ Ausblenden: `retrofit: false`.
 ![Verlauf & Bericht](bilder/de/13-verlauf-bericht.png)
 
 Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“** (braucht das Tagesarchiv, Schritt 7). Oben vier Ansichten:
-**Module**, **Zellen**, **Ausgleich** und **Kapazität**; Zeitraum 30, 90, 365 Tage oder alles, bei mehreren Türmen per
-Reiter.
+**Module**, **Zellen**, **Ausgleich** und **Kapazität**; Zeitraum 7, 14, 30, 90, 365 Tage oder alles (7 und 14 ab
+Akku-Zellen 0.37.0), bei mehreren Türmen per Reiter.
 
 **Module**
 
@@ -590,7 +590,9 @@ Für ein Modul (Standard: das schwächste) der Abstand **jeder Zelle** zum Media
 Tages – so sieht man, welche Zellen nachlassen und seit wann. Standardmäßig nur **Tage, an denen der Ladestand bis 10 %
 fiel**: Je tiefer der Ladestand, desto größer die Abstände, nur solche Tage sind vergleichbar („alle Tage“ schaltet um).
 Farbig die vier schwächsten Zellen, grau die übrigen; die Tabelle vergleicht je Zelle den Median der ersten und der
-letzten 7 Tage. Der Zustandsbericht enthält das für das schwächste Modul jedes Turms. Braucht das Archiv-Skript ab 1.3.0.
+letzten 7 Tage. Sind weniger als 14 Tage im Zeitraum (etwa bei 7 oder 14 Tagen), werden Anfang und Ende gleich lang und
+ohne Überschneidung verglichen – die Spaltenköpfe und ein Hinweis nennen die Zahl der Tage; bei nur einem Tag gibt es
+keinen Vergleich. Der Zustandsbericht enthält das für das schwächste Modul jedes Turms. Braucht das Archiv-Skript ab 1.3.0.
 
 **Ausgleich**
 
@@ -598,7 +600,8 @@ letzten 7 Tage. Der Zustandsbericht enthält das für das schwächste Modul jede
 
 Beim Ausgleich (Balancing) entlädt das BMS einzelne Zellen über Widerstände – die, die höher stehen als die übrigen.
 Das Diagramm zeigt je Modul, wie viele **Minuten am Tag** seine Zellen im Schnitt ausgeglichen wurden (gleitend über
-7 Tage), die Tabelle den Schnitt, an wie vielen Tagen überhaupt und wie viele Zellen. **Ein Modul, das kaum
+7 Tage – auch über den Beginn des Zeitraums hinaus, ab 0.37.0), die Tabelle den Schnitt, an wie vielen Tagen
+überhaupt und wie viele Zellen. **Ein Modul, das kaum
 ausgeglichen wird, während die anderen viel ausgeglichen werden, steht tiefer als die übrigen** – die Karte weist
 dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lässt sich an den Markierungen ablesen.
 
@@ -660,7 +663,7 @@ Nur mit Schritt 8: Knopf **„BMS-Log“** oben rechts in der Karte.
 - **Oben:** letzte SOC-Feinkalibrierung (angezeigter Ladestand und Ziel, Anzahl in 30 Tagen), letzter Fehler,
   Abweichung der Akku-Uhr, letzter Lesevorgang.
 - **Filter:** Alle, Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System – die Zahl dahinter ist die Anzahl im
-  Zeitraum. **Zeitraum:** 7, 30, 90 Tage oder alles.
+  Zeitraum. **Zeitraum:** 7, 14, 30, 90 Tage oder alles.
 - **Liste** nach Tagen: Uhrzeit, Ereignis, dazu SOC, Spannung, Strom (− = Laden), tiefste–höchste Zelle,
   Temperaturen. Einen Eintrag antippen zeigt die Rohbytes.
 - **Lesen:** Mit der Begleit-Integration wird das Log im eingestellten Abstand gelesen (Standard alle 3 h, Auswahl

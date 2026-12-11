@@ -1,5 +1,28 @@
 # Änderungen
 
+## Akku-Zellen: Zeitraum 7 und 14 Tage in „Verlauf & Bericht“ und im BMS-Log (Akku-Zellen 0.37.0) · Paket 1.50.0
+Nach dem Update: Seite neu laden. Steht in „Akku-Info“ ganz unten danach nicht „Akku-Zellen 0.37.0“: Strg+F5 (Mac:
+Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App „Frontend-Cache zurücksetzen“.
+Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Neu – 7 und 14 Tage:** „Verlauf & Bericht“ (Module, Zellen, Ausgleich, Kapazität) hat jetzt die Zeiträume 7, 14,
+  30, 90, 365 Tage und alles; das BMS-Log 7, 14, 30, 90 Tage und alles. So lassen sich die letzten Tage genauer ansehen,
+  z. B. nach einem Vollladen oder einer Feinkalibrierung. Vorgabe bleibt 90 Tage. Am Handy passen die sechs Zeiträume
+  in eine Zeile (Deutsch; in längeren Sprachen bricht „alle“ in die zweite).
+- **Genauer – Zellen bei wenigen Tagen:** Die Tabelle vergleicht je Zelle den Median der ersten und der letzten 7 Tage.
+  Bei weniger als 14 Tagen überschnitten sich beide – bei 7 Tagen waren es dieselben, jede Zelle zeigte „Änderung 0“.
+  Jetzt sind Anfang und Ende gleich lang ohne Überschneidung (z. B. je 2 Tage bei 5 Tagen); Spaltenköpfe und ein
+  Hinweis nennen die Zahl. Bei einem Tag gibt es keinen Vergleich („–“). Ab 14 Tagen bleibt alles wie bisher.
+- **Genauer – Ausgleich:** Das gleitende Mittel über 7 Tage nimmt jetzt auch die Tage vor dem Zeitraum mit. Bisher
+  begann jede Kurve mit dem Wert eines einzelnen Tages (bei 30 und 90 Tagen ändern sich nur die ersten 6 Punkte; die
+  Tabelle bleibt gleich).
+- **Genauer – Kapazität:** „Im Zeitraum entnommen … ≈ … volle Zyklen“ unter 10 Zyklen mit einer Kommastelle (bei 7 Tagen
+  sonst oft „≈ 0“ oder „≈ 1 volle Zyklen“).
+- Fehlt ein Median (Zelle ohne Wert), steht „–“ statt „– mV“ bzw. „null mV“ im kopierten Text.
+- Geprüft auf der Testseite mit einem erfundenen Archiv bis gestern (voll, 13 Tage, 2 Tage, 1 Tag, leer; „Tage bis
+  10 %“ an und aus): keine Fehlwerte; 30/90/365/alles gleich wie 0.36.0 bis auf die ersten 6 Ausgleich-Punkte;
+  Zustandsbericht (HTML und Text) und Hauptansicht unverändert; Handy 375 px.
+
 ## Akku-Steuerung: Kachel „Steuermodus“ zeigt die Entladesperre von Laden & Halten auch ohne Register-Sensoren (Akku-Steuerung 0.38.5) · Paket 1.49.1
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

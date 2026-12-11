@@ -560,8 +560,8 @@ Hide it with `retrofit: false`.
 ![History & report](bilder/en/13-history-report.png)
 
 At the bottom of the "Battery info" window: **"History & report …"** (needs the daily archive, step 7). Four views at
-the top: **Modules**, **Cells**, **Balancing** and **Capacity**; period 30, 90, 365 days or all, with several towers via
-tabs.
+the top: **Modules**, **Cells**, **Balancing** and **Capacity**; period 7, 14, 30, 90, 365 days or all (7 and 14 from
+battery cells 0.37.0), with several towers via tabs.
 
 **Modules**
 
@@ -579,7 +579,9 @@ tabs.
 For one module (by default the weakest) the distance of **every cell** from its tower's median at the lowest SOC of the
 day – so you see which cells are getting weaker and since when. By default only **days on which the SOC fell to 10 %**:
 the lower the SOC, the larger the distances, so only those days are comparable ("all days" switches). In colour the four
-weakest cells, grey the others; the table compares the median of the first and the last 7 days per cell. The condition
+weakest cells, grey the others; the table compares the median of the first and the last 7 days per cell. With fewer
+than 14 days in the period (for example with 7 or 14 days), start and end are compared over the same number of days
+without overlap – the column headers and a note give the number of days; with a single day there is no comparison. The condition
 report contains this for the weakest module of each tower. Needs the archive script 1.3.0 or later.
 
 **Balancing**
@@ -587,7 +589,8 @@ report contains this for the weakest module of each tower. Needs the archive scr
 ![Balancing](bilder/en/14-history-balancing.png)
 
 When balancing, the BMS discharges individual cells through resistors – the ones that are higher than the rest. The
-chart shows per module how many **minutes per day** its cells were balanced on average (rolling over 7 days); the table
+chart shows per module how many **minutes per day** its cells were balanced on average (rolling over 7 days – also
+beyond the start of the period, from 0.37.0); the table
 shows the average, on how many days there was any balancing and how many cells. **A module that is hardly balanced
 while the others are balanced a lot is lower than the rest** – the card then points this out. Whether balancing
 changes after a firmware update can be read from the marks.
@@ -647,7 +650,7 @@ Only with step 8: the **"BMS log"** button at the top right of the card.
 - **Top:** last SOC fine calibration (shown state of charge and target, the number in 30 days), last fault, offset of the battery
   clock, last read.
 - **Filters:** All, Calibration, Charge/discharge, Balancing, Faults, System – the number is the count in the period.
-  **Period:** 7, 30, 90 days or all.
+  **Period:** 7, 14, 30, 90 days or all.
 - **List** by day: time, event, plus SOC, voltage, current (− = charging), lowest–highest cell, temperatures. Tap an
   entry to see the raw bytes.
 - **Reading:** with the companion integration the log is read at the chosen interval (default every 3 h, select

@@ -302,7 +302,7 @@ trend:
   GEN24 (Laden & Halten + Ladesperre, Schritt 8) zusätzlich **„Anfahren und halten“**: Akku auf das Ziel bringen und
   bis zum Einbau dort halten – nach unten über die Notstromreserve, nach oben über eine Ladesperre (Modbus; fällt HA
   aus, bleibt sie stehen – ungetestet, erst testen).
-- **Verlauf & Bericht** (im Fenster „Akku-Info“, braucht das Tagesarchiv, Schritt 7), drei Ansichten mit 30/90/365
+- **Verlauf & Bericht** (im Fenster „Akku-Info“, braucht das Tagesarchiv, Schritt 7), drei Ansichten mit 7/14/30/90/365
   Tagen oder allem:
   - **Module:** je Tag der Abstand jedes Moduls zum Median seines Turms beim tiefsten Ladestand des Tages – Ø der
     Modulzellen und seine tiefste Zelle; dort zeigen sich schwache Module und Zellen. Tabelle Beginn → zuletzt →
@@ -322,7 +322,7 @@ trend:
     öffnen und für Installateur oder BYD als PDF drucken; dazu „Als Text kopieren“.
 - **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a und der Begleit-Integration): Ereignislog des Akkus in einem Fenster – oben letzte
   SOC-Feinkalibrierung, letzter Fehler, Abweichung der Akku-Uhr, letzter Lesevorgang; darunter die Ereignisse nach
-  Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/30/90 Tage, alles).
+  Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/14/30/90 Tage, alles).
   Eintrag antippen zeigt die Rohbytes. Umschalter **„Monate“**: je Monat Feinkalibrierungen (Grobkalibrierungen in eigener Spalte, wenn es welche gab), Sprünge des Ladestands
   unten/oben (Anzahl · Ø Punkte), Ausgleich (Ø Minuten je Zelle und Tag aus dem Tagesarchiv), Fehler,
   Firmware-Updates und Einschalten – über das ganze Log.

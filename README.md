@@ -302,7 +302,7 @@ trend:
   comparison. With a Fronius GEN24 (charge & hold + charge block, step 8) additionally **"bring to target and hold"**:
   bring the battery to the target and hold it there until the installation – from below via the backup reserve, from
   above via a charge block (Modbus; if HA fails it stays in place – untested, test it first).
-- **History & report** (in the "Battery info" window, needs the daily archive, step 7), three views with 30/90/365
+- **History & report** (in the "Battery info" window, needs the daily archive, step 7), three views with 7/14/30/90/365
   days or all:
   - **Modules:** for every day, the distance of each module from its tower's median at the lowest SOC of the day –
     average of the module cells and its lowest cell; there weak modules and cells show. Table start → latest → change.
@@ -322,7 +322,7 @@ trend:
     installer or BYD; also "copy as text".
 - **BMS log** (button at the top right, only with step 8a and the companion integration): the battery's event log in a
   window – at the top the last SOC fine calibration, last error, deviation of the battery clock, last read; below it the
-  events by day, filterable (calibration, charge/discharge, balancing, errors, system) and by period (7/30/90 days, all).
+  events by day, filterable (calibration, charge/discharge, balancing, errors, system) and by period (7/14/30/90 days, all).
   Tap an entry to see the raw bytes. Switch **"Months"**: per month fine calibrations (rough calibrations in a column of their own, if there were any), state-of-charge jumps at the
   bottom/top (count · avg. points), balancing (avg. minutes per cell and day from the daily archive), faults, firmware
   updates and power-ons – over the whole log.
