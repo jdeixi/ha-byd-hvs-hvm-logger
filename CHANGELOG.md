@@ -1,5 +1,16 @@
 # Änderungen
 
+## Akku-Zellen: Zeile „Ausgleich“ passt auch in schmale Modulkästen (Akku-Zellen 0.38.1) · Paket 1.51.1
+Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.38.1“: Strg+F5 bzw. Browser-Cache
+leeren). Keine Blueprints, keine Helfer, kein Neustart, die Integration bleibt 1.2.0.
+
+- **Besser lesbar – nur mit aktiviertem Sensor „Ausgleich aufgeholt (experimentell)“:** Bei fünf Modulen nebeneinander
+  in der Ansicht „Neu“ stand „Ausgl…“. Die Marke „exp.“ steht jetzt klein hochgestellt am Wort statt in einem Rahmen,
+  die Abstände sind etwas enger; „Ausgleich“, „exp.“, „30 T“ und der Wert passen ganz hinein. In langen Sprachen
+  (Italienisch, Polnisch, Kroatisch, Slowakisch) kann das Wort in den schmalsten Kästen noch gekürzt werden; Wert und
+  Marke bleiben immer sichtbar, der Tooltip zeigt alles.
+- Ohne den Sensor ändert sich nichts.
+
 ## Akku-Zellen: „Ausgleich 30 T“ je Modul – experimentell, ab Werk aus (Akku-Zellen 0.38.0, Begleit-Integration 1.2.0) · Paket 1.51.0
 Nach dem Update: Seite neu laden. Steht in „Akku-Info“ ganz unten danach nicht „Akku-Zellen 0.38.0“: Strg+F5 (Mac:
 Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App „Frontend-Cache zurücksetzen“.
