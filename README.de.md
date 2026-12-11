@@ -290,8 +290,9 @@ trend:
   Spanne „gleichauf“. **Gemessen** beim Laden an der kleinen Stufe der Zellspannung bei etwa 60 % (die Integration
   lernt dafür den Widerstand je Zelle selbst aus Stromsprüngen), dazwischen mit den Ausgleichsminuten weitergerechnet.
   Solange noch nichts gemessen ist, steht dort „lernt 47/100“ (Stromsprünge) oder „wartet“ (auf ein Laden durch etwa
-  60 % mit höchstens 6 A); nach 6 Wochen ohne Messung „zu alt“. Der Tooltip und das Modul-Fenster nennen Messtag,
-  Messwert und Spanne. Nur an einer HVS geprüft. Der Sensor „Rückstand je Modul (experimentell)“ ist ab Werk
+  60 % mit höchstens 6 A); nach 6 Wochen ohne Messung „zu alt“. Ab 1.52.1 steht auch ohne Ergebnis etwas da: „noch
+  offen“ (erster Lauf steht aus, etwa 3 Minuten nach dem Einschalten), „rechnet …“, „Fehler“ oder „keine Daten“, mit
+  dem Grund im Tooltip. Der Tooltip und das Modul-Fenster nennen Messtag, Messwert und Spanne. Nur an einer HVS geprüft. Der Sensor „Rückstand je Modul (experimentell)“ ist ab Werk
   **deaktiviert** und wird wie oben aktiviert; erst dann lernt die Integration (stündlich, aus dem Recorder).
 - **Skala** (Knopf unten): Auto (zeigt kleinste Unterschiede), Tag (fest beim Abspielen), 3,00–3,50 V,
   2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse;

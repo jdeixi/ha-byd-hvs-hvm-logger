@@ -257,8 +257,10 @@ Karte Akku-Zellen in jedem Modulkasten eine Zeile „Ausgleich“ mit der Marke 
 je Modul (experimentell)“ ist ab Werk deaktiviert und wird genauso aktiviert. Ab dann lernt die Integration den
 Widerstand jeder Zelle aus Stromsprüngen (stündlich, aus dem Recorder) und misst beim nächsten Laden durch etwa 60 %
 mit höchstens 6 A. Im Modulkasten steht eine Zeile „Rückstand“ mit der Marke „exp.“: erst „lernt 47/100“, dann
-„wartet“, nach einer Messung z. B. „1,0 Ah ±0,5“ (weniger Ladung als der Median der Module) oder „gleichauf“. Nur an
-einer HVS geprüft (README, Akku-Zellen).
+„wartet“, nach einer Messung z. B. „1,0 Ah ±0,5“ (weniger Ladung als der Median der Module) oder „gleichauf“. Direkt
+nach dem Einschalten steht etwa 3 Minuten „noch offen“, während des ersten Laufs „rechnet …“ (ab Paket 1.52.1,
+„rechnet“ mit Begleit-Integration 1.3.1); „Fehler“ oder „keine Daten“ erklärt der Tooltip. Am Handy: Modul antippen,
+im Modul-Fenster das ⓘ der Kachel „Rückstand“. Nur an einer HVS geprüft (README, Akku-Zellen).
 
 ## 7. Ältere Daten und Tagesarchiv (optional)
 

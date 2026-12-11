@@ -290,8 +290,10 @@ trend:
   range "on par". **Measured** while charging at the small step of the cell voltage at about 60 % (for that the
   integration learns the resistance per cell by itself from current steps), carried forward with the balancing minutes
   in between. Before the first measurement it shows "learning 47/100" (current steps) or "waiting" (for a charge
-  through about 60 % at no more than 6 A); after 6 weeks without a measurement "too old". The tooltip and the module
-  window give the date, the measured value and the range. Tested on one HVS only. The sensor "Module lag
+  through about 60 % at no more than 6 A); after 6 weeks without a measurement "too old". From 1.52.1 it also shows
+  something without a result: "pending" (first run still due, about 3 minutes after enabling), "computing …", "error"
+  or "no data", with the reason in the tooltip. The tooltip and the module window give the date, the measured value
+  and the range. Tested on one HVS only. The sensor "Module lag
   (experimental)" is **disabled** by default and is enabled as above; only then does the integration start learning
   (hourly, from the recorder).
 - **Scale** (button at the bottom): Auto (shows the smallest differences), Day (fixed during playback), 3.00–3.50 V,

@@ -252,8 +252,10 @@ calculated from the balancing minutes in the daily archive, not a measurement (R
 lag (experimental)" is disabled by default as well and is enabled the same way. From then on the integration learns
 the resistance of every cell from current steps (hourly, from the recorder) and measures on the next charge through
 about 60 % at no more than 6 A. The module box shows a line "Lag" with the mark "exp.": first "learning 47/100", then
-"waiting", after a measurement e.g. "1.0 Ah ±0.5" (less charge than the median of the modules) or "on par". Tested on
-one HVS only (README, Akku-Zellen).
+"waiting", after a measurement e.g. "1.0 Ah ±0.5" (less charge than the median of the modules) or "on par". Right
+after enabling it shows "pending" for about 3 minutes and "computing …" during the first run (package 1.52.1 or
+later, "computing" with companion integration 1.3.1); the tooltip explains "error" or "no data". On a phone: tap the
+module, then the ⓘ of the "Lag" tile in the module window. Tested on one HVS only (README, Akku-Zellen).
 
 ## 7. Older data and daily archive (optional)
 

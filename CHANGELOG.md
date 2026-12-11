@@ -1,5 +1,19 @@
 # Änderungen
 
+## Akku-Zellen: „Rückstand“ zeigt auch ohne Ergebnis etwas, mehrere Türme richtig zugeordnet (Akku-Zellen 0.39.1, Begleit-Integration 1.3.1) · Paket 1.52.1
+Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.39.1“: Strg+F5 bzw. Browser-Cache
+leeren). Keine Blueprints, keine Helfer. Für die Gründe im Tooltip: Begleit-Integration 1.3.1 und danach HA neu starten.
+
+- **Behoben – nur mit aktiviertem Sensor „Rückstand je Modul (experimentell)“:** War der Sensor aktiv, hatte aber
+  noch kein Ergebnis, zeigte die Karte gar nichts – keine Zeile im Modulkasten, keine Kachel im Modul-Fenster. Man
+  konnte nicht sehen, ob er wartet, rechnet oder ob etwas schiefging. Jetzt steht dort „noch offen“ (erster Lauf steht
+  aus, etwa 3 Minuten nach dem Einschalten), „rechnet …“, „Fehler“ oder „keine Daten“; der Tooltip nennt den Grund
+  (z. B. ein Modul ohne Zellwerte in der letzten Stunde) und den letzten Lauf. „noch offen“ und „Fehler“ gehen schon
+  mit der Begleit-Integration 1.3.0, „rechnet …“ und die Gründe erst ab 1.3.1.
+- **Behoben – mehrere Türme:** Fehlte einem Turm das Ergebnis, konnten die Werte des nächsten Turms am falschen Turm
+  stehen (die Integration reihte nur die Türme mit Ergebnis, die Karte nahm die Stelle Turm − 1). Ab Integration 1.3.1
+  nennt der Sensor die Turmnummer je Stelle (`tuerme`), die Karte ordnet danach zu.
+
 ## Akku-Zellen: „Rückstand“ je Modul – gemessen beim Laden, experimentell, ab Werk aus (Akku-Zellen 0.39.0, Begleit-Integration 1.3.0) · Paket 1.52.0
 Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.39.0“: Strg+F5 bzw. Browser-Cache
 leeren). Keine Blueprints, keine Helfer. Für die neue Zeile: Begleit-Integration 1.3.0 und danach HA neu starten.
