@@ -1,7 +1,7 @@
 # Änderungen
 
 ## Akku-Zellen: Version in „Akku-Info“, Hinweis bei alter Fassung im Browser, Prüfung je Monat; genauer „leer/voll“ (Akku-Zellen 0.36.0, Akku-Bilanz 0.5.0) · Paket 1.49.0
-Nach dem Update: Seite neu laden. Steht in Akku-Zellen ganz unten in „Akku-Info“ danach nicht „Paket 1.49.0“:
+Nach dem Update: Seite neu laden. Steht in Akku-Zellen ganz unten in „Akku-Info“ danach nicht „Akku-Zellen 0.36.0“:
 Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App: Einstellungen →
 Companion App → Fehlerbehebung → *Frontend-Cache zurücksetzen*. Keine Blueprints, keine Helfer, kein Neustart.
 
