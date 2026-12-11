@@ -11,7 +11,8 @@ leeren), dann den Bericht neu herunterladen. Keine Blueprints, keine Helfer, kei
   45 Tagen im Bericht keine Werte beim Überfahren der Linien. Beim Drucken unsichtbar.
 - **Neu – Farbhinweis:** gelbe und rote Felder der Tagestabelle nennen beim Überfahren ihre Schwelle
   (`warn_mv` / `alarm_mv`).
-- Unter „Erstellt am“ steht ein Tipp dazu (nicht im Druck). Die Karte selbst bleibt wie 0.39.1.
+- Unter „Erstellt am“ steht ein Tipp dazu (nicht im Druck). Öffnet ein Programm den Bericht ohne Skripte (etwa eine
+  Mail-Vorschau), fehlen Tipp und Kästchen, die Punkte zeigen ihre Werte wie bisher. Die Karte selbst bleibt wie 0.39.1.
 
 ## Akku-Zellen: „Rückstand“ zeigt auch ohne Ergebnis etwas, mehrere Türme richtig zugeordnet (Akku-Zellen 0.39.1, Begleit-Integration 1.3.1) · Paket 1.52.1
 Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.39.1“: Strg+F5 bzw. Browser-Cache

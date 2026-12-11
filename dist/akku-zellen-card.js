@@ -154,8 +154,10 @@ function azT(lang, key, vars) {
 
 const azEsc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // B-099: Werte-Kästchen im Zustandsbericht (eigenständiges Skript in der HTML-Datei). Maus: folgt dem Zeiger, Handy: Tippen.
-// Inhalt nur über textContent – eigene Markierungen sind Text des Nutzers.
+// Inhalt nur über textContent – eigene Markierungen sind Text des Nutzers. Der Tipp oben erscheint erst mit dem Skript; die
+// <title> in den Diagrammen (Ersatz ohne Skript) entfernt es, sonst kämen sie doppelt zum Kästchen.
 const AZ_XH_JS = `(function(){var B=document.createElement("div");B.className="xhb";document.body.appendChild(B);var cur=null;
+var H=document.querySelector(".xht");if(H)H.hidden=false;var T=document.querySelectorAll("svg[data-xh] title");for(var q=0;q<T.length;q++)T[q].parentNode.removeChild(T[q]);
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function hide(){B.style.display="none";if(cur){var l=cur.querySelector(".xhl");if(l)l.style.display="none"}cur=null}
 function show(svg,ev){var D=svg.__xh||(svg.__xh=JSON.parse(svg.getAttribute("data-xh"))),m=svg.getScreenCTM();if(!m||!D.d.length)return;
@@ -3175,8 +3177,8 @@ Object.assign(AkkuZellenCard.prototype, {
         if (dot === "none") continue;
         const vis = dot === "always" || S.days.length <= 45;
         if (!vis && opts.print) continue; // im Bericht keine unsichtbaren Punkte zum Überfahren
-        // im Bericht zeigt das Werte-Kästchen (B-099) alles – ein Titel je Punkt käme doppelt
-        pts += `<circle cx="${x}" cy="${y}" r="${dot === "always" ? 3.4 : vis ? 2.2 : 4}" fill="${col}" fill-opacity="${vis ? 1 : 0}">${opts.print ? "" : `<title>${azEsc(S.tip(e, m, v))}</title>`}</circle>`;
+        // im Bericht entfernt das Skript des Werte-Kästchens (B-099) diese Titel; ohne Skript (Mail-Vorschau) bleiben sie
+        pts += `<circle cx="${x}" cy="${y}" r="${dot === "always" ? 3.4 : vis ? 2.2 : 4}" fill="${col}" fill-opacity="${vis ? 1 : 0}"><title>${azEsc(S.tip(e, m, v))}</title></circle>`;
       }
       if (line && line !== "none") lines += `<path d="${d.trim()}" fill="none" stroke="${col}" stroke-width="${S.width ? S.width(m) : 1.8}"${S.alpha ? ` stroke-opacity="${S.alpha(m)}"` : ""} stroke-linejoin="round"${line === "dash" ? ' stroke-dasharray="6 4"' : ""}/>`;
       lines += pts;
@@ -3609,7 +3611,7 @@ svg[data-xh]{cursor:crosshair;touch-action:pan-y}.xhl{stroke:#777;stroke-width:1
 .xhb b{display:block;margin-bottom:3px}.xhb .r{display:flex;gap:6px;align-items:baseline;padding:0 3px;border-radius:3px}.xhb .r i{align-self:center}.xhb .r i{width:8px;height:8px;border-radius:50%;flex:none}
 .xhb .r span:last-child{margin-left:auto;padding-left:10px;white-space:nowrap;font-variant-numeric:tabular-nums}.xhb .warn{background:#fff3cd}.xhb .bad{background:#fde2e1}.xhb .min{font-weight:600}.xhb .mk{color:#6d4c41;margin-top:3px;white-space:normal}
 @media print{body{margin:0}h2{break-after:avoid}table,svg{break-inside:avoid}.np,.xhb,.xhl{display:none!important}}</style></head><body>
-<h1>${esc(title)}</h1><p class="meta">${esc(this._t("rep.created", { t: now.toLocaleString(L, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) }))} · ${esc(this._t("rf.c_full"))}: ${esc(full)}</p><p class="meta np">${esc(this._t("rep.xh_hint"))}</p>
+<h1>${esc(title)}</h1><p class="meta">${esc(this._t("rep.created", { t: now.toLocaleString(L, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) }))} · ${esc(this._t("rf.c_full"))}: ${esc(full)}</p><p class="meta np xht" hidden>${esc(this._t("rep.xh_hint"))}</p>
 <h2>${esc(this._t("rep.now"))}</h2>${now1}${mods}
 <h2>${esc(this._t("rep.hist"))}</h2><p>${esc(this._t("hist.intro"))}</p>${hist}
 ${cells}${bal}${cap}${marks}${trend}${bms}
