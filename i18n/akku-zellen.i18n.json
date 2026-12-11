@@ -532,7 +532,12 @@
   "hist.fine_low": "binnen 24 h doch leer: {a} → {b} %",
   "hist.fine_last": "Zuletzt Feinkalibrierung am {date}: angezeigt {a} % · Ziel {b} % ({v} Punkte; Ø der letzten fünf {m}).",
   "hist.fine_note": "Feinkalibrierung: Bei kleinem Strom schätzt das BMS den Ladestand neu (Ziel) und führt die Anzeige langsam nach. Plus heißt wie bei „unten“: Es zeigte mehr, als drin war. Ein Hinweis, keine Messung der Kapazität – das Ziel stimmt nicht immer, manchmal folgt binnen eines Tages doch noch „leer“.",
-  "hist.jump_y2": "Sprung an den Enden und Abweichung bei Feinkalibrierung laut BMS (Prozentpunkte)"
+  "hist.jump_y2": "Sprung an den Enden und Abweichung bei Feinkalibrierung laut BMS (Prozentpunkte)",
+  "kpi.eta_bad_sub": "Statistik prüfen",
+  "kpi.eta_young_sub": "noch zu wenig Daten",
+  "kpi.eta_bad_tip": "Mehr raus als rein: {o} kWh entladen, aber nur {c} kWh geladen (seit {d}) – so viel kann der Akku nicht abgeben, auch wenn er zu Beginn voll war. Meist fehlt ein Stück der Langzeitstatistik oder ein Zähler wurde gewechselt. Prüfen unter Einstellungen → Werkzeuge → Statistik (ältere Versionen: Entwicklerwerkzeuge → Statistik).",
+  "kpi.eta_young_tip": "{o} kWh entladen und {c} kWh geladen (seit {d}): Der Akku war beim Beginn der Statistik geladen. Der Wirkungsgrad sagt erst nach weiteren Ladungen etwas aus.",
+  "kpi.tot_meter": "Zählerstand der Sensoren: {c} / {o} kWh, {eta} %"
  },
  "en": {
   "title": "Battery cells",
@@ -1067,7 +1072,12 @@
   "hist.fine_low": "empty after all within 24 h: {a} → {b} %",
   "hist.fine_last": "Last fine calibration on {date}: shown {a} % · target {b} % ({v} points; mean of the last five {m}).",
   "hist.fine_note": "Fine calibration: at low current the BMS re-estimates the state of charge (target) and slowly moves the display towards it. Plus means, as for “bottom”: it showed more than was in the battery. A hint, not a measurement of the capacity – the target is not always right; sometimes “empty” still follows within a day.",
-  "hist.jump_y2": "Jump at the ends and deviation at fine calibration according to the BMS (percentage points)"
+  "hist.jump_y2": "Jump at the ends and deviation at fine calibration according to the BMS (percentage points)",
+  "kpi.eta_bad_sub": "check statistics",
+  "kpi.eta_young_sub": "not enough data yet",
+  "kpi.eta_bad_tip": "More out than in: {o} kWh discharged but only {c} kWh charged (since {d}) – the battery cannot deliver that much, even if it was full at the start. Usually a piece of the long-term statistics is missing or a meter was replaced. Check under Settings → Tools → Statistics (older versions: Developer tools → Statistics).",
+  "kpi.eta_young_tip": "{o} kWh discharged and {c} kWh charged (since {d}): the battery was charged when the statistics started. The efficiency only means something after more charging.",
+  "kpi.tot_meter": "Meter reading of the sensors: {c} / {o} kWh, {eta} %"
  },
  "it": {
   "title": "Celle batteria",
@@ -1602,7 +1612,12 @@
   "hist.fine_low": "entro 24 h comunque vuota: {a} → {b} %",
   "hist.fine_last": "Ultima calibrazione fine il {date}: mostrato {a} % · obiettivo {b} % ({v} punti; Ø degli ultimi cinque {m}).",
   "hist.fine_note": "Calibrazione fine: con corrente bassa il BMS stima di nuovo lo stato di carica (obiettivo) e vi avvicina lentamente l'indicazione. Più significa, come per «in basso»: mostrava più di quanto c'era. Un'indicazione, non una misura della capacità – l'obiettivo non è sempre giusto; a volte entro un giorno arriva comunque «vuota».",
-  "hist.jump_y2": "Salto agli estremi e scostamento nella calibrazione fine secondo il BMS (punti percentuali)"
+  "hist.jump_y2": "Salto agli estremi e scostamento nella calibrazione fine secondo il BMS (punti percentuali)",
+  "kpi.eta_bad_sub": "controlla le statistiche",
+  "kpi.eta_young_sub": "ancora pochi dati",
+  "kpi.eta_bad_tip": "Più energia in uscita che in entrata: {o} kWh scaricati ma solo {c} kWh caricati (dal {d}) – la batteria non può erogare così tanto, nemmeno se all'inizio era piena. Di solito manca una parte delle statistiche a lungo termine oppure è stato sostituito un contatore. Verifica in Impostazioni → Strumenti → Statistiche (versioni precedenti: Strumenti per sviluppatori → Statistiche).",
+  "kpi.eta_young_tip": "{o} kWh scaricati e {c} kWh caricati (dal {d}): all'inizio delle statistiche la batteria era carica. Il rendimento diventa significativo solo dopo altre ricariche.",
+  "kpi.tot_meter": "Lettura dei contatori: {c} / {o} kWh, {eta} %"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -2137,7 +2152,12 @@
   "hist.fine_low": "vide malgré tout en moins de 24 h : {a} → {b} %",
   "hist.fine_last": "Dernier étalonnage fin le {date} : affiché {a} % · cible {b} % ({v} points ; Ø des cinq derniers {m}).",
   "hist.fine_note": "Étalonnage fin : à faible courant, le BMS réestime l'état de charge (cible) et en rapproche lentement l'affichage. Plus signifie, comme pour « en bas » : il affichait plus qu'il n'y avait. Une indication, pas une mesure de la capacité – la cible n'est pas toujours juste ; parfois « vide » suit quand même dans la journée.",
-  "hist.jump_y2": "Saut aux extrémités et écart lors de l'étalonnage fin selon le BMS (points de pourcentage)"
+  "hist.jump_y2": "Saut aux extrémités et écart lors de l'étalonnage fin selon le BMS (points de pourcentage)",
+  "kpi.eta_bad_sub": "vérifier les statistiques",
+  "kpi.eta_young_sub": "pas encore assez de données",
+  "kpi.eta_bad_tip": "Plus de sortie que d'entrée : {o} kWh déchargés mais seulement {c} kWh chargés (depuis {d}) – la batterie ne peut pas fournir autant, même si elle était pleine au départ. En général, il manque une partie des statistiques à long terme ou un compteur a été remplacé. Vérifier sous Paramètres → Outils → Statistiques (anciennes versions : Outils de développement → Statistiques).",
+  "kpi.eta_young_tip": "{o} kWh déchargés et {c} kWh chargés (depuis {d}) : la batterie était chargée au début des statistiques. Le rendement ne devient parlant qu'après d'autres charges.",
+  "kpi.tot_meter": "Index des capteurs : {c} / {o} kWh, {eta} %"
  },
  "es": {
   "title": "Celdas de batería",
@@ -2672,7 +2692,12 @@
   "hist.fine_low": "en 24 h vacía de todos modos: {a} → {b} %",
   "hist.fine_last": "Última calibración fina el {date}: mostrado {a} % · objetivo {b} % ({v} puntos; Ø de las cinco últimas {m}).",
   "hist.fine_note": "Calibración fina: con corriente baja el BMS vuelve a estimar el estado de carga (objetivo) y acerca la indicación poco a poco. Más significa, como en «abajo»: mostraba más de lo que había. Una pista, no una medición de la capacidad: el objetivo no siempre acierta; a veces en un día llega igualmente «vacía».",
-  "hist.jump_y2": "Salto en los extremos y desviación en la calibración fina según el BMS (puntos porcentuales)"
+  "hist.jump_y2": "Salto en los extremos y desviación en la calibración fina según el BMS (puntos porcentuales)",
+  "kpi.eta_bad_sub": "revisar estadísticas",
+  "kpi.eta_young_sub": "aún pocos datos",
+  "kpi.eta_bad_tip": "Más salida que entrada: {o} kWh descargados pero solo {c} kWh cargados (desde {d}) – la batería no puede entregar tanto, aunque estuviera llena al principio. Normalmente falta una parte de las estadísticas a largo plazo o se cambió un contador. Revisar en Configuración → Herramientas → Estadísticas (versiones anteriores: Herramientas para desarrolladores → Estadísticas).",
+  "kpi.eta_young_tip": "{o} kWh descargados y {c} kWh cargados (desde {d}): la batería estaba cargada al empezar las estadísticas. El rendimiento solo es significativo tras más cargas.",
+  "kpi.tot_meter": "Lectura de los sensores: {c} / {o} kWh, {eta} %"
  },
  "pt": {
   "title": "Células da bateria",
@@ -3207,7 +3232,12 @@
   "hist.fine_low": "em 24 h vazia afinal: {a} → {b} %",
   "hist.fine_last": "Última calibração fina em {date}: mostrado {a} % · alvo {b} % ({v} pontos; Ø das últimas cinco {m}).",
   "hist.fine_note": "Calibração fina: com corrente baixa o BMS volta a estimar o estado de carga (alvo) e aproxima a indicação devagar. Mais significa, como em «em baixo»: mostrava mais do que havia. Uma indicação, não uma medição da capacidade – o alvo nem sempre está certo; por vezes, num dia, chega mesmo assim a «vazia».",
-  "hist.jump_y2": "Salto nos extremos e desvio na calibração fina segundo o BMS (pontos percentuais)"
+  "hist.jump_y2": "Salto nos extremos e desvio na calibração fina segundo o BMS (pontos percentuais)",
+  "kpi.eta_bad_sub": "verificar estatísticas",
+  "kpi.eta_young_sub": "ainda poucos dados",
+  "kpi.eta_bad_tip": "Mais saída do que entrada: {o} kWh descarregados mas apenas {c} kWh carregados (desde {d}) – a bateria não consegue fornecer tanto, mesmo que estivesse cheia no início. Normalmente falta uma parte das estatísticas de longo prazo ou um contador foi trocado. Verificar em Configuração → Ferramentas → Estatísticas (versões anteriores: Ferramentas de programação → Estatísticas).",
+  "kpi.eta_young_tip": "{o} kWh descarregados e {c} kWh carregados (desde {d}): a bateria estava carregada no início das estatísticas. O rendimento só é significativo após mais cargas.",
+  "kpi.tot_meter": "Leitura dos sensores: {c} / {o} kWh, {eta} %"
  },
  "cs": {
   "title": "Články baterie",
@@ -3764,7 +3794,12 @@
   "hist.fine_low": "do 24 h přesto prázdná: {a} → {b} %",
   "hist.fine_last": "Naposledy jemná kalibrace {date}: zobrazeno {a} % · cíl {b} % ({v} bodů; Ø posledních pěti {m}).",
   "hist.fine_note": "Jemná kalibrace: při malém proudu BMS znovu odhadne stav nabití (cíl) a pomalu k němu posouvá zobrazení. Plus znamená jako u „dole“: ukazoval víc, než v baterii bylo. Jen vodítko, ne měření kapacity – cíl nesedí vždy; někdy do jednoho dne přesto přijde „prázdná“.",
-  "hist.jump_y2": "Skok na koncích a odchylka při jemné kalibraci podle BMS (procentní body)"
+  "hist.jump_y2": "Skok na koncích a odchylka při jemné kalibraci podle BMS (procentní body)",
+  "kpi.eta_bad_sub": "zkontrolovat statistiky",
+  "kpi.eta_young_sub": "zatím málo dat",
+  "kpi.eta_bad_tip": "Víc ven než dovnitř: vybito {o} kWh, ale nabito jen {c} kWh (od {d}) – tolik baterie dodat nemůže, ani kdyby byla na začátku plná. Obvykle chybí část dlouhodobých statistik nebo byl vyměněn měřič. Zkontrolujte v Nastavení → Nástroje → Statistiky (starší verze: Nástroje pro vývojáře → Statistiky).",
+  "kpi.eta_young_tip": "Vybito {o} kWh a nabito {c} kWh (od {d}): baterie byla na začátku statistik nabitá. Účinnost bude vypovídající až po dalších nabíjeních.",
+  "kpi.tot_meter": "Stav měřičů senzorů: {c} / {o} kWh, {eta} %"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -4321,7 +4356,12 @@
   "hist.fine_low": "w ciągu 24 h jednak pusty: {a} → {b} %",
   "hist.fine_last": "Ostatnia kalibracja dokładna {date}: pokazane {a} % · cel {b} % ({v} pkt; Ø ostatnich pięciu {m}).",
   "hist.fine_note": "Kalibracja dokładna: przy małym prądzie BMS na nowo szacuje stan naładowania (cel) i powoli zbliża do niego wskazanie. Plus oznacza, jak przy „na dole”: pokazywał więcej, niż było. Wskazówka, nie pomiar pojemności – cel nie zawsze jest trafny; czasem w ciągu dnia i tak przychodzi „pusty”.",
-  "hist.jump_y2": "Skok na końcach i odchylenie przy kalibracji dokładnej według BMS (punkty procentowe)"
+  "hist.jump_y2": "Skok na końcach i odchylenie przy kalibracji dokładnej według BMS (punkty procentowe)",
+  "kpi.eta_bad_sub": "sprawdź statystyki",
+  "kpi.eta_young_sub": "jeszcze za mało danych",
+  "kpi.eta_bad_tip": "Więcej wyszło niż weszło: rozładowano {o} kWh, a naładowano tylko {c} kWh (od {d}) – bateria nie może oddać tyle, nawet jeśli na początku była pełna. Zwykle brakuje części statystyk długoterminowych albo wymieniono licznik. Sprawdź w Ustawienia → Narzędzia → Statystyki (starsze wersje: Narzędzia deweloperskie → Statystyki).",
+  "kpi.eta_young_tip": "Rozładowano {o} kWh i naładowano {c} kWh (od {d}): na początku statystyk bateria była naładowana. Sprawność nabierze znaczenia dopiero po kolejnych ładowaniach.",
+  "kpi.tot_meter": "Stan liczników czujników: {c} / {o} kWh, {eta} %"
  },
  "sl": {
   "title": "Celice baterije",
@@ -4878,7 +4918,12 @@
   "hist.fine_low": "v 24 h vseeno prazna: {a} → {b} %",
   "hist.fine_last": "Nazadnje fina kalibracija {date}: prikazano {a} % · cilj {b} % ({v} točk; Ø zadnjih petih {m}).",
   "hist.fine_note": "Fina kalibracija: pri majhnem toku BMS na novo oceni stanje napolnjenosti (cilj) in prikaz počasi približuje. Plus pomeni kot pri »spodaj«: kazal je več, kot je bilo v bateriji. Namig, ne meritev zmogljivosti – cilj ni vedno pravi; včasih v enem dnevu vseeno pride »prazna«.",
-  "hist.jump_y2": "Skok na koncih in odstopanje pri fini kalibraciji po BMS (odstotne točke)"
+  "hist.jump_y2": "Skok na koncih in odstopanje pri fini kalibraciji po BMS (odstotne točke)",
+  "kpi.eta_bad_sub": "preverite statistiko",
+  "kpi.eta_young_sub": "še premalo podatkov",
+  "kpi.eta_bad_tip": "Več ven kot noter: izpraznjeno {o} kWh, napolnjeno pa le {c} kWh (od {d}) – toliko baterija ne more oddati, tudi če je bila na začetku polna. Običajno manjka del dolgoročne statistike ali pa je bil zamenjan števec. Preverite v Nastavitve → Orodja → Statistics (starejše različice: Orodja za razvijalce → Statistika).",
+  "kpi.eta_young_tip": "Izpraznjeno {o} kWh in napolnjeno {c} kWh (od {d}): baterija je bila ob začetku statistike napolnjena. Izkoristek postane povedan šele po nadaljnjih polnjenjih.",
+  "kpi.tot_meter": "Stanje števcev senzorjev: {c} / {o} kWh, {eta} %"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -5424,7 +5469,12 @@
   "hist.fine_low": "u 24 h ipak prazna: {a} → {b} %",
   "hist.fine_last": "Zadnja fina kalibracija {date}: prikazano {a} % · cilj {b} % ({v} bodova; Ø zadnjih pet {m}).",
   "hist.fine_note": "Fina kalibracija: pri maloj struji BMS ponovno procjenjuje stanje napunjenosti (cilj) i polako mu približava prikaz. Plus znači kao kod „dolje”: pokazivao je više nego što je bilo. Naznaka, ne mjerenje kapaciteta – cilj nije uvijek točan; ponekad unutar jednog dana ipak dođe „prazna”.",
-  "hist.jump_y2": "Skok na krajevima i odstupanje pri finoj kalibraciji prema BMS-u (postotni bodovi)"
+  "hist.jump_y2": "Skok na krajevima i odstupanje pri finoj kalibraciji prema BMS-u (postotni bodovi)",
+  "kpi.eta_bad_sub": "provjerite statistiku",
+  "kpi.eta_young_sub": "još premalo podataka",
+  "kpi.eta_bad_tip": "Više van nego unutra: ispražnjeno {o} kWh, a napunjeno samo {c} kWh (od {d}) – toliko baterija ne može predati, čak ni ako je na početku bila puna. Obično nedostaje dio dugoročne statistike ili je zamijenjeno brojilo. Provjerite u Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
+  "kpi.eta_young_tip": "Ispražnjeno {o} kWh i napunjeno {c} kWh (od {d}): baterija je na početku statistike bila napunjena. Učinkovitost postaje smislena tek nakon daljnjih punjenja.",
+  "kpi.tot_meter": "Stanje brojila senzora: {c} / {o} kWh, {eta} %"
  },
  "sk": {
   "title": "Články batérie",
@@ -5981,7 +6031,12 @@
   "hist.fine_low": "do 24 h predsa prázdna: {a} → {b} %",
   "hist.fine_last": "Naposledy jemná kalibrácia {date}: zobrazené {a} % · cieľ {b} % ({v} bodov; Ø posledných piatich {m}).",
   "hist.fine_note": "Jemná kalibrácia: pri malom prúde BMS znova odhadne stav nabitia (cieľ) a pomaly k nemu posúva zobrazenie. Plus znamená ako pri „dole“: ukazoval viac, než bolo v batérii. Len vodidlo, nie meranie kapacity – cieľ nie vždy sedí; niekedy do jedného dňa predsa príde „prázdna“.",
-  "hist.jump_y2": "Skok na koncoch a odchýlka pri jemnej kalibrácii podľa BMS (percentuálne body)"
+  "hist.jump_y2": "Skok na koncoch a odchýlka pri jemnej kalibrácii podľa BMS (percentuálne body)",
+  "kpi.eta_bad_sub": "skontrolovať štatistiky",
+  "kpi.eta_young_sub": "zatiaľ málo údajov",
+  "kpi.eta_bad_tip": "Viac von ako dnu: vybité {o} kWh, ale nabité len {c} kWh (od {d}) – toľko batéria dodať nemôže, ani keby bola na začiatku plná. Zvyčajne chýba časť dlhodobých štatistík alebo bol vymenený merač. Skontrolujte v Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistiky).",
+  "kpi.eta_young_tip": "Vybité {o} kWh a nabité {c} kWh (od {d}): batéria bola na začiatku štatistík nabitá. Účinnosť bude vypovedať až po ďalších nabíjaniach.",
+  "kpi.tot_meter": "Stav meračov senzorov: {c} / {o} kWh, {eta} %"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -6516,6 +6571,11 @@
   "hist.fine_low": "binnen 24 h toch leeg: {a} → {b} %",
   "hist.fine_last": "Laatste fijne kalibratie op {date}: getoond {a} % · doel {b} % ({v} punten; Ø van de laatste vijf {m}).",
   "hist.fine_note": "Fijne kalibratie: bij kleine stroom schat het BMS de laadtoestand opnieuw (doel) en brengt de weergave er langzaam naartoe. Plus betekent, zoals bij „onder”: het toonde meer dan er in zat. Een aanwijzing, geen meting van de capaciteit – het doel klopt niet altijd; soms volgt binnen een dag toch nog „leeg”.",
-  "hist.jump_y2": "Sprong aan de uiteinden en afwijking bij fijne kalibratie volgens het BMS (procentpunten)"
+  "hist.jump_y2": "Sprong aan de uiteinden en afwijking bij fijne kalibratie volgens het BMS (procentpunten)",
+  "kpi.eta_bad_sub": "statistieken controleren",
+  "kpi.eta_young_sub": "nog te weinig gegevens",
+  "kpi.eta_bad_tip": "Meer eruit dan erin: {o} kWh ontladen maar slechts {c} kWh geladen (sinds {d}) – zoveel kan de batterij niet leveren, ook niet als hij aan het begin vol was. Meestal ontbreekt een stuk van de langetermijnstatistieken of is een meter vervangen. Controleer onder Instellingen → Hulpmiddelen → Statistieken (oudere versies: Ontwikkelhulpmiddelen → Statistieken).",
+  "kpi.eta_young_tip": "{o} kWh ontladen en {c} kWh geladen (sinds {d}): de batterij was geladen toen de statistieken begonnen. Het rendement zegt pas iets na meer laadbeurten.",
+  "kpi.tot_meter": "Meterstand van de sensoren: {c} / {o} kWh, {eta} %"
  }
 }

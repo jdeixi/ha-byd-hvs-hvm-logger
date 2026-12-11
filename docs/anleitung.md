@@ -39,7 +39,13 @@ Assistant im Dunkelmodus.</sub>
   der Wirkungsgrad. Die BMU misst bei kleiner Last zu wenig Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit
   `totals: bmu`). Ohne Akku in den Energie-Einstellungen kommt alles aus den Zählern der BMU – „gesamt“ ist dann die
   Summe über die ganze Laufzeit des Akkus („12.345“ sind 12 345 kWh). Gibt es zu den Zählern keine Statistik, steht nur
-  die Summe da, mit „gesamt“ dahinter.
+  die Summe da, mit „gesamt“ dahinter. Steht über die ganze Summe **mehr raus als rein**, zeigt „Wirkungsgrad“ „–“
+  statt eines Werts über 100 % (ab Akku-Zellen 0.35.0): Lässt sich das Mehr damit erklären, dass der Akku beim Beginn
+  der Statistik voll war (raus − 97 % von rein höchstens ein voller Akku), steht „noch zu wenig Daten“ – das gibt sich mit
+  weiteren Ladungen. Sonst kann die Statistik nicht stimmen („Statistik prüfen“, Kachel gelb): Meist fehlt ein Stück der
+  Langzeitstatistik oder ein Zähler wurde gewechselt. Die Erklärung steht im ⓘ und in „Akku-Info“ unter der Tabelle,
+  dazu der Zählerstand der Sensoren, wenn sie länger zählen als die Statistik. Nachsehen unter Einstellungen → Werkzeuge → Statistik (ältere Versionen:
+  Entwicklerwerkzeuge → Statistik).
 - **Trend der schwächsten Zelle** über Wochen und Monate, **Detailansicht** je Modul mit 24-h-Verlauf,
   **Tag abspielen** wie ein Video mit Tagesgrafik, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
 - **Verlauf & Bericht:** Module beim tiefsten Ladestand über Monate, Ausgleich je Modul, **nutzbare Kapazität**
@@ -708,6 +714,7 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   Wirkungsgrad – aus denselben Akku-Zählern der Energie-Einstellungen wie die Monatswerte darunter und die Kacheln der
   Akku-Zellen-Karte. Die Werte der BMU stehen als Hinweis darunter: Sie misst bei kleiner Last zu wenig Strom (an einer
   HVS 12,8 kWh 81,7 % statt rund 92 % Wirkungsgrad). Mit `totals: bmu` stehen oben wie bisher die BMU-Zähler.
+  Mehr raus als rein: Wirkungsgrad „–“ mit Hinweis unter der Tabelle, wie in der Akku-Zellen-Karte (ab Akku-Bilanz 0.4.0).
 - Je Monat: Zyklen, Energie, Wirkungsgrad, gemessene **nutzbare Kapazität** (aus dem Tagesarchiv, entnommen /
   geladen), Gesundheit (SoH) und die **Zwangsnachladungen** – die Zahl über dem Balken. Eine Zwangsnachladung: Der
   Ladestand fiel mehr als einen Punkt unter den Mindest-Ladestand des Wechselrichters, und der lud aus dem Netz bis

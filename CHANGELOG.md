@@ -1,5 +1,35 @@
 # Änderungen
 
+## Akku-Zellen und Akku-Bilanz: „–“ und Hinweis statt Wirkungsgrad über 100 %, wenn mehr raus als rein (Akku-Zellen 0.35.0, Akku-Bilanz 0.4.0) · Paket 1.48.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Geändert:** Zeigen die Akku-Zähler der Energie-Einstellungen über die ganze Statistik mehr raus als rein, stand
+  bisher ein Wirkungsgrad über 100 % da – ohne Erklärung. Jetzt steht „–“ und ein Hinweis:
+  - **Mehr, als ein zu Beginn voller Akku erklärt:** „Statistik prüfen“, Kachel gelb. Das kann kein Akku; meist fehlt
+    ein Stück der Langzeitstatistik oder ein Zähler wurde gewechselt. Die Erklärung mit beiden Summen und dem Weg zur
+    Statistik-Seite (Einstellungen → Werkzeuge → Statistik, ältere Versionen: Entwicklerwerkzeuge → Statistik) steht im ⓘ
+    der Kacheln „rein / raus“ und „Wirkungsgrad“ (am Handy durch Antippen) und in „Akku-Info“ als Absatz unter der
+    Tabelle (auch im kopierten Text). Sind die beiden Sensoren
+    Lebensdauer-Zähler (`total_increasing`, Wh/kWh/MWh), die mindestens so viel zählen wie die Statistik, steht ihr
+    Zählerstand mit Wirkungsgrad dabei.
+  - **Sonst:** „noch zu wenig Daten“ – der Akku war beim Beginn der Statistik geladen; das gibt sich mit weiteren
+    Ladungen.
+  - **Akku-Bilanz, Reiter „Lebenslauf“:** dasselbe für die Kachel „Wirkungsgrad“; die Erklärung steht als erster
+    Hinweis unter der Tabelle.
+- **Grenze:** „Statistik prüfen“, wenn raus − 97 % von rein mehr als ein voller Akku ist (er war zu Beginn höchstens
+  voll, und Laden + Entladen kosten mindestens 3 %). So landet auch eine lange Statistik mit nur wenig mehr raus als rein
+  dort und nicht bei „noch zu wenig Daten“. Ein voller Akku = Nennkapazität aus Typ und Modulen (Akku-Bilanz auch
+  `capacity_kwh`); ist sie unbekannt, 30 kWh.
+- **Was gleich bleibt:** Ist rein ≥ raus, ist alles wie bisher. Die Summen in „rein / raus“, die Monatswerte und
+  `totals: bmu` sind unverändert. Die Karte berichtigt keine Statistik – das geht nur in Home Assistant.
+- **Stand der Prüfung:** Testseiten mit erfundenen Zahlen. Akku-Zellen: Statistik mit Lücke (Hinweis, gelb, mit
+  Zählerstand), dieselbe mit Tageszählern (ohne Zählerstand), junge Statistik („noch zu wenig Daten“), lange Statistik
+  mit nur 5 kWh mehr raus („Statistik prüfen“), normal (Wert wie bisher), `totals: bmu` (BMU-Wert wie bisher).
+  Akku-Bilanz: Lücke, jung, knapp, normal. Gegen den bisherigen Stand: Hauptansicht der Akku-Zellen-Karte gleich
+  (`dev/akku-zellen-vergleich.mjs`), Akku-Bilanz in allen Tariffällen gleich (`dev/akku-bilanz-gleich.mjs`). Handy
+  (375 px, Deutsch und Französisch): Kachel, ⓘ durch Antippen und „Akku-Info“ – nichts abgeschnitten. Nicht an einer
+  echten Anlage mit lückenhafter Statistik gesehen.
+
 ## Laden & Halten: Entladesperre gleich nach dem Lösen der Lade-Bremse wieder setzen (Blueprint, Akku-Steuerung 0.38.4) · Paket 1.47.1
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints älter als das
 Paket“). Keine Helfer, kein Neustart. Die Karte selbst ist unverändert; 0.38.4 bringt nur den neuen Blueprint-Stand mit.

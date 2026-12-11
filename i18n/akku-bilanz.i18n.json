@@ -111,7 +111,11 @@
   "fit.tab_h": "Je Monat",
   "fit.note": "Leer/voll aus dem Tagesminimum bzw. -maximum des Ladestands (Statistik ab {d}). Tageshub = Maximum − Minimum eines Tages; ungenutzt = der Rest bis 100 %.",
   "card.name": "Akku-Bilanz",
-  "card.desc": "Was der Akku bringt (€), sein Lebenslauf und ob er zur Anlage passt – aus der Energie-Statistik"
+  "card.desc": "Was der Akku bringt (€), sein Lebenslauf und ob er zur Anlage passt – aus der Energie-Statistik",
+  "life.eta_bad_sub": "Statistik prüfen",
+  "life.eta_young_sub": "noch zu wenig Daten",
+  "life.note_eta_bad": "Wirkungsgrad „–“: Mehr raus als rein: {o} kWh entladen, aber nur {c} kWh geladen (seit {d}) – so viel kann der Akku nicht abgeben, auch wenn er zu Beginn voll war. Meist fehlt ein Stück der Langzeitstatistik oder ein Zähler wurde gewechselt. Prüfen unter Einstellungen → Werkzeuge → Statistik (ältere Versionen: Entwicklerwerkzeuge → Statistik).",
+  "life.note_eta_young": "Wirkungsgrad „–“: {o} kWh entladen und {c} kWh geladen (seit {d}): Der Akku war beim Beginn der Statistik geladen. Der Wirkungsgrad sagt erst nach weiteren Ladungen etwas aus."
  },
  "en": {
   "title": "Battery balance",
@@ -225,7 +229,11 @@
   "fit.tab_h": "Per month",
   "fit.note": "Empty/full from the daily minimum or maximum of the state of charge (statistics from {d}). Daily swing = maximum − minimum of a day; unused = the rest up to 100 %.",
   "card.name": "Battery balance",
-  "card.desc": "What the battery earns (€), its life story and whether it suits the system – from the energy statistics"
+  "card.desc": "What the battery earns (€), its life story and whether it suits the system – from the energy statistics",
+  "life.eta_bad_sub": "check statistics",
+  "life.eta_young_sub": "not enough data yet",
+  "life.note_eta_bad": "Efficiency “–”: More out than in: {o} kWh discharged but only {c} kWh charged (since {d}) – the battery cannot deliver that much, even if it was full at the start. Usually a piece of the long-term statistics is missing or a meter was replaced. Check under Settings → Tools → Statistics (older versions: Developer tools → Statistics).",
+  "life.note_eta_young": "Efficiency “–”: {o} kWh discharged and {c} kWh charged (since {d}): the battery was charged when the statistics started. The efficiency only means something after more charging."
  },
  "it": {
   "title": "Bilancio batteria",
@@ -339,7 +347,11 @@
   "fit.tab_h": "Per mese",
   "fit.note": "Vuota/piena dal minimo o massimo giornaliero dello stato di carica (statistiche dal {d}). Escursione = massimo − minimo di un giorno; inutilizzata = il resto fino al 100 %.",
   "card.name": "Bilancio batteria",
-  "card.desc": "Quanto rende la batteria (€), la sua storia e se è adatta all'impianto – dalle statistiche energetiche"
+  "card.desc": "Quanto rende la batteria (€), la sua storia e se è adatta all'impianto – dalle statistiche energetiche",
+  "life.eta_bad_sub": "controlla le statistiche",
+  "life.eta_young_sub": "ancora pochi dati",
+  "life.note_eta_bad": "Rendimento «–»: Più energia in uscita che in entrata: {o} kWh scaricati ma solo {c} kWh caricati (dal {d}) – la batteria non può erogare così tanto, nemmeno se all'inizio era piena. Di solito manca una parte delle statistiche a lungo termine oppure è stato sostituito un contatore. Verifica in Impostazioni → Strumenti → Statistiche (versioni precedenti: Strumenti per sviluppatori → Statistiche).",
+  "life.note_eta_young": "Rendimento «–»: {o} kWh scaricati e {c} kWh caricati (dal {d}): all'inizio delle statistiche la batteria era carica. Il rendimento diventa significativo solo dopo altre ricariche."
  },
  "fr": {
   "title": "Bilan batterie",
@@ -453,7 +465,11 @@
   "fit.tab_h": "Par mois",
   "fit.note": "Vide/pleine d'après le minimum ou maximum journalier de l'état de charge (statistiques depuis {d}). Amplitude = maximum − minimum d'un jour ; inutilisé = le reste jusqu'à 100 %.",
   "card.name": "Bilan batterie",
-  "card.desc": "Ce que rapporte la batterie (€), son historique et si elle convient à l'installation – depuis les statistiques d'énergie"
+  "card.desc": "Ce que rapporte la batterie (€), son historique et si elle convient à l'installation – depuis les statistiques d'énergie",
+  "life.eta_bad_sub": "vérifier les statistiques",
+  "life.eta_young_sub": "pas encore assez de données",
+  "life.note_eta_bad": "Rendement « – » : Plus de sortie que d'entrée : {o} kWh déchargés mais seulement {c} kWh chargés (depuis {d}) – la batterie ne peut pas fournir autant, même si elle était pleine au départ. En général, il manque une partie des statistiques à long terme ou un compteur a été remplacé. Vérifier sous Paramètres → Outils → Statistiques (anciennes versions : Outils de développement → Statistiques).",
+  "life.note_eta_young": "Rendement « – » : {o} kWh déchargés et {c} kWh chargés (depuis {d}) : la batterie était chargée au début des statistiques. Le rendement ne devient parlant qu'après d'autres charges."
  },
  "es": {
   "title": "Balance de la batería",
@@ -567,7 +583,11 @@
   "fit.tab_h": "Por mes",
   "fit.note": "Vacía/llena según el mínimo o máximo diario del estado de carga (estadísticas desde {d}). Recorrido = máximo − mínimo de un día; sin usar = el resto hasta el 100 %.",
   "card.name": "Balance de la batería",
-  "card.desc": "Lo que aporta la batería (€), su historial y si encaja con la instalación – a partir de las estadísticas de energía"
+  "card.desc": "Lo que aporta la batería (€), su historial y si encaja con la instalación – a partir de las estadísticas de energía",
+  "life.eta_bad_sub": "revisar estadísticas",
+  "life.eta_young_sub": "aún pocos datos",
+  "life.note_eta_bad": "Rendimiento «–»: Más salida que entrada: {o} kWh descargados pero solo {c} kWh cargados (desde {d}) – la batería no puede entregar tanto, aunque estuviera llena al principio. Normalmente falta una parte de las estadísticas a largo plazo o se cambió un contador. Revisar en Configuración → Herramientas → Estadísticas (versiones anteriores: Herramientas para desarrolladores → Estadísticas).",
+  "life.note_eta_young": "Rendimiento «–»: {o} kWh descargados y {c} kWh cargados (desde {d}): la batería estaba cargada al empezar las estadísticas. El rendimiento solo es significativo tras más cargas."
  },
  "pt": {
   "title": "Balanço da bateria",
@@ -681,7 +701,11 @@
   "fit.tab_h": "Por mês",
   "fit.note": "Vazia/cheia a partir do mínimo ou máximo diário do estado de carga (estatísticas desde {d}). Amplitude = máximo − mínimo de um dia; não usado = o resto até 100 %.",
   "card.name": "Balanço da bateria",
-  "card.desc": "O que a bateria rende (€), o seu historial e se se adequa à instalação – a partir das estatísticas de energia"
+  "card.desc": "O que a bateria rende (€), o seu historial e se se adequa à instalação – a partir das estatísticas de energia",
+  "life.eta_bad_sub": "verificar estatísticas",
+  "life.eta_young_sub": "ainda poucos dados",
+  "life.note_eta_bad": "Rendimento «–»: Mais saída do que entrada: {o} kWh descarregados mas apenas {c} kWh carregados (desde {d}) – a bateria não consegue fornecer tanto, mesmo que estivesse cheia no início. Normalmente falta uma parte das estatísticas de longo prazo ou um contador foi trocado. Verificar em Configuração → Ferramentas → Estatísticas (versões anteriores: Ferramentas de programação → Estatísticas).",
+  "life.note_eta_young": "Rendimento «–»: {o} kWh descarregados e {c} kWh carregados (desde {d}): a bateria estava carregada no início das estatísticas. O rendimento só é significativo após mais cargas."
  },
  "cs": {
   "title": "Bilance baterie",
@@ -799,7 +823,11 @@
   "fit.tab_h": "Po měsících",
   "fit.note": "Prázdná/plná podle denního minima či maxima stavu nabití (statistiky od {d}). Denní zdvih = maximum − minimum dne; nevyužito = zbytek do 100 %.",
   "card.name": "Bilance baterie",
-  "card.desc": "Co baterie přináší (€), její životopis a zda se hodí k elektrárně – ze statistiky energie"
+  "card.desc": "Co baterie přináší (€), její životopis a zda se hodí k elektrárně – ze statistiky energie",
+  "life.eta_bad_sub": "zkontrolovat statistiky",
+  "life.eta_young_sub": "zatím málo dat",
+  "life.note_eta_bad": "Účinnost „–“: Víc ven než dovnitř: vybito {o} kWh, ale nabito jen {c} kWh (od {d}) – tolik baterie dodat nemůže, ani kdyby byla na začátku plná. Obvykle chybí část dlouhodobých statistik nebo byl vyměněn měřič. Zkontrolujte v Nastavení → Nástroje → Statistiky (starší verze: Nástroje pro vývojáře → Statistiky).",
+  "life.note_eta_young": "Účinnost „–“: Vybito {o} kWh a nabito {c} kWh (od {d}): baterie byla na začátku statistik nabitá. Účinnost bude vypovídající až po dalších nabíjeních."
  },
  "pl": {
   "title": "Bilans baterii",
@@ -917,7 +945,11 @@
   "fit.tab_h": "Według miesięcy",
   "fit.note": "Pusta/pełna wg dziennego minimum lub maksimum stanu naładowania (statystyki od {d}). Dzienny zakres = maksimum − minimum dnia; niewykorzystane = reszta do 100 %.",
   "card.name": "Bilans baterii",
-  "card.desc": "Ile daje bateria (€), jej historia i czy pasuje do instalacji – ze statystyk energii"
+  "card.desc": "Ile daje bateria (€), jej historia i czy pasuje do instalacji – ze statystyk energii",
+  "life.eta_bad_sub": "sprawdź statystyki",
+  "life.eta_young_sub": "jeszcze za mało danych",
+  "life.note_eta_bad": "Sprawność „–”: Więcej wyszło niż weszło: rozładowano {o} kWh, a naładowano tylko {c} kWh (od {d}) – bateria nie może oddać tyle, nawet jeśli na początku była pełna. Zwykle brakuje części statystyk długoterminowych albo wymieniono licznik. Sprawdź w Ustawienia → Narzędzia → Statystyki (starsze wersje: Narzędzia deweloperskie → Statystyki).",
+  "life.note_eta_young": "Sprawność „–”: Rozładowano {o} kWh i naładowano {c} kWh (od {d}): na początku statystyk bateria była naładowana. Sprawność nabierze znaczenia dopiero po kolejnych ładowaniach."
  },
  "sl": {
   "title": "Bilanca baterije",
@@ -1035,7 +1067,11 @@
   "fit.tab_h": "Po mesecih",
   "fit.note": "Prazna/polna po dnevnem minimumu oz. maksimumu stanja napolnjenosti (statistika od {d}). Dnevni hod = maksimum − minimum dneva; neizkoriščeno = ostanek do 100 %.",
   "card.name": "Bilanca baterije",
-  "card.desc": "Kaj prinaša baterija (€), njen življenjepis in ali ustreza sistemu – iz energijske statistike"
+  "card.desc": "Kaj prinaša baterija (€), njen življenjepis in ali ustreza sistemu – iz energijske statistike",
+  "life.eta_bad_sub": "preverite statistiko",
+  "life.eta_young_sub": "še premalo podatkov",
+  "life.note_eta_bad": "Izkoristek »–«: Več ven kot noter: izpraznjeno {o} kWh, napolnjeno pa le {c} kWh (od {d}) – toliko baterija ne more oddati, tudi če je bila na začetku polna. Običajno manjka del dolgoročne statistike ali pa je bil zamenjan števec. Preverite v Nastavitve → Orodja → Statistics (starejše različice: Orodja za razvijalce → Statistika).",
+  "life.note_eta_young": "Izkoristek »–«: Izpraznjeno {o} kWh in napolnjeno {c} kWh (od {d}): baterija je bila ob začetku statistike napolnjena. Izkoristek postane povedan šele po nadaljnjih polnjenjih."
  },
  "hr": {
   "title": "Bilanca baterije",
@@ -1151,7 +1187,11 @@
   "fit.tab_h": "Po mjesecima",
   "fit.note": "Prazna/puna prema dnevnom minimumu odnosno maksimumu stanja napunjenosti (statistika od {d}). Dnevni hod = maksimum − minimum dana; neiskorišteno = ostatak do 100 %.",
   "card.name": "Bilanca baterije",
-  "card.desc": "Što baterija donosi (€), njezin životopis i odgovara li sustavu – iz statistike energije"
+  "card.desc": "Što baterija donosi (€), njezin životopis i odgovara li sustavu – iz statistike energije",
+  "life.eta_bad_sub": "provjerite statistiku",
+  "life.eta_young_sub": "još premalo podataka",
+  "life.note_eta_bad": "Učinkovitost „–”: Više van nego unutra: ispražnjeno {o} kWh, a napunjeno samo {c} kWh (od {d}) – toliko baterija ne može predati, čak ni ako je na početku bila puna. Obično nedostaje dio dugoročne statistike ili je zamijenjeno brojilo. Provjerite u Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
+  "life.note_eta_young": "Učinkovitost „–”: Ispražnjeno {o} kWh i napunjeno {c} kWh (od {d}): baterija je na početku statistike bila napunjena. Učinkovitost postaje smislena tek nakon daljnjih punjenja."
  },
  "sk": {
   "title": "Bilancia batérie",
@@ -1269,7 +1309,11 @@
   "fit.tab_h": "Po mesiacoch",
   "fit.note": "Prázdna/plná podľa denného minima či maxima stavu nabitia (štatistiky od {d}). Denný zdvih = maximum − minimum dňa; nevyužité = zvyšok do 100 %.",
   "card.name": "Bilancia batérie",
-  "card.desc": "Čo batéria prináša (€), jej životopis a či sa hodí k elektrárni – zo štatistiky energie"
+  "card.desc": "Čo batéria prináša (€), jej životopis a či sa hodí k elektrárni – zo štatistiky energie",
+  "life.eta_bad_sub": "skontrolovať štatistiky",
+  "life.eta_young_sub": "zatiaľ málo údajov",
+  "life.note_eta_bad": "Účinnosť „–“: Viac von ako dnu: vybité {o} kWh, ale nabité len {c} kWh (od {d}) – toľko batéria dodať nemôže, ani keby bola na začiatku plná. Zvyčajne chýba časť dlhodobých štatistík alebo bol vymenený merač. Skontrolujte v Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistiky).",
+  "life.note_eta_young": "Účinnosť „–“: Vybité {o} kWh a nabité {c} kWh (od {d}): batéria bola na začiatku štatistík nabitá. Účinnosť bude vypovedať až po ďalších nabíjaniach."
  },
  "nl": {
   "title": "Batterijbalans",
@@ -1383,6 +1427,10 @@
   "fit.tab_h": "Per maand",
   "fit.note": "Leeg/vol uit het dagminimum of -maximum van de laadtoestand (statistieken vanaf {d}). Dagslag = maximum − minimum van een dag; ongebruikt = de rest tot 100 %.",
   "card.name": "Batterijbalans",
-  "card.desc": "Wat de batterij oplevert (€), haar levensloop en of ze bij de installatie past – uit de energiestatistieken"
+  "card.desc": "Wat de batterij oplevert (€), haar levensloop en of ze bij de installatie past – uit de energiestatistieken",
+  "life.eta_bad_sub": "statistieken controleren",
+  "life.eta_young_sub": "nog te weinig gegevens",
+  "life.note_eta_bad": "Rendement „–”: Meer eruit dan erin: {o} kWh ontladen maar slechts {c} kWh geladen (sinds {d}) – zoveel kan de batterij niet leveren, ook niet als hij aan het begin vol was. Meestal ontbreekt een stuk van de langetermijnstatistieken of is een meter vervangen. Controleer onder Instellingen → Hulpmiddelen → Statistieken (oudere versies: Ontwikkelhulpmiddelen → Statistieken).",
+  "life.note_eta_young": "Rendement „–”: {o} kWh ontladen en {c} kWh geladen (sinds {d}): de batterij was geladen toen de statistieken begonnen. Het rendement zegt pas iets na meer laadbeurten."
  }
 }

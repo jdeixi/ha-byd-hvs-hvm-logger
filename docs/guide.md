@@ -39,7 +39,12 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   measures too little current at low load, its counters are in "Battery info" (as before with `totals: bmu`). Without a
   battery in the energy settings everything comes from the BMU counters – "total" is then the sum over the battery's
   whole lifetime ("12,345" is 12 345 kWh). If there are no statistics for the meters, only the sum is shown, followed
-  by "total".
+  by "total". If the whole sum shows **more out than in**, "Efficiency" shows "–" instead of a value above 100 % (from
+  battery cells 0.35.0): if a battery that was full when the statistics started explains the surplus (out − 97 % of in
+  at most one full battery), it shows "not enough data yet" – that sorts itself out with more charging. Otherwise the
+  statistics cannot be right ("check statistics", tile in yellow): usually a piece of the long-term statistics is
+  missing or a meter was replaced. The explanation is in the ⓘ and in "Battery info" below the table, plus the meter
+  reading of the sensors if they count longer than the statistics. Look under Settings → Tools → Statistics (older versions: Developer tools → Statistics).
 - **Weakest cell trend** over weeks and months, a **detail view** per module with 24 h history, **play back a day**
   like a video with a daily chart, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
 - **History & report:** modules at the lowest SOC over months, balancing per module, **usable capacity** between
@@ -694,6 +699,7 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   and the efficiency – from the same battery meters of the energy settings as the monthly values below and the key
   figures of the battery cells card. The BMU values follow as a note: it measures too little current at low load (on an
   HVS 12.8 kWh 81.7 % instead of about 92 % efficiency). With `totals: bmu` the BMU counters are at the top as before.
+  More out than in: efficiency "–" with a note below the table, as in the battery cells card (from battery balance 0.4.0).
 - Per month: cycles, energy, efficiency, measured **usable capacity** (from the daily archive, out / in), health (SoH)
   and the **forced recharges** – the number above the bar. A forced recharge: the state of charge fell more than one
   point below the inverter's minimum and it charged from the grid back up to it (a GEN24 with ~415 W, 20–30 min,
