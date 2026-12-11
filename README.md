@@ -238,6 +238,7 @@ trend:
 | `scale` | `auto` | scale of the cell bars: `auto`, `day` (fixed to the played-back day) or `[3.0, 3.5]` (volts); also switchable in the card |
 | `guides` | `[2.8]` + charge brake | guide lines with a fixed scale (volts); `false` = none |
 | `soc_estimate` | `true` | show the estimated module SOC (see below); `false` = off |
+| `balance_gain` | `true` | experimental (from 1.51.0): line "Balancing ‹exp.› 30 d +1.8 Ah" in each module box, only when its sensor is enabled (see below); `false` = hide anyway |
 | `minmax` | `off` | min/max per cell like the BYD-Logger: bar red up to the lowest value, yellow up to now, green up to the highest value; `today` (since midnight), `24h`; also switchable in the scale menu (there also "since reset"); applies in the detail view too |
 | `info` | `true` | "Battery info" button at the top right: all values like the BMS table of the BYD-Logger, one column per tower, modules per tower; `false` = off |
 | `retrofit` | `true` | "Add a module …" button in the "Battery info" window: shows whether the battery is in the BYD window for a new module (25–35 %); with the Fronius helpers also "bring to target and hold" (admins). `false` = off, `{ control: false }` = without the control part; other helpers with `{ hold, flag, marker, until, target, before, mode }` |
@@ -275,6 +276,14 @@ trend:
   (module average − median) ÷ slope of the rest voltage – only at rest (at least 10 min without charging/discharging)
   and only below 10 % (≈ 6 mV per %) or above 95 % (≈ 3 mV per %). In between, the rest voltage of LFP is so flat
   (3.25–3.29 V between 15 and 90 %) that no estimate is possible; the card then states the reason.
+- **Experimental – line "Balancing ‹exp.› 30 d …"** (from 1.51.0, needs the companion integration 1.2.0 or later and the
+  daily archive): how much a module caught up with its tower's median through balancing in 30 days (+) or was
+  balanced more (−), in Ah; the tooltip and the module window also show 7 and 90 days. Calculated from the balancing
+  minutes in the daily archive × 66 mA (measured on one HVS, ±15 %; not measured on HVM) – not a measurement, and it
+  does not tell where a module stands. The sensor "Balancing caught up (experimental)" is **disabled** by default;
+  only after enabling it (Settings → Devices & services → BYD HVS/HVM Logger → Entities → click the sensor → ⚙ →
+  **Enable**, it appears after 30 seconds) the line
+  appears. Without it the card stays as before; while playing back a day the line is off.
 - **Scale** (button at the bottom): Auto (shows the smallest differences), Day (fixed during playback), 3.00–3.50 V,
   2.70–3.75 V or a custom range with a dual slider. With a fixed scale there are guide lines at 2.80 V and at the start
   of the charge brake; the top and bottom of the bars show the scale limits in volts (not cell values).

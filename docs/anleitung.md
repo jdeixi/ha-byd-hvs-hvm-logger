@@ -247,6 +247,12 @@ importieren und daraus eine Automation erstellen. Sie prüft einmal am Tag (Stan
 Gemeldet werden nur Werte der letzten 45 Tage (einstellbar). Jede Schwelle lässt sich ändern oder mit 0 abschalten. Die vorgegebenen Sensoren passen zu HA auf Deutsch; in anderen
 Sprachen die drei Sensoren der Integration „BYD HVS/HVM Logger“ auswählen.
 
+**Experimentell – Ausgleich je Modul** (Begleit-Integration ab 1.2.0, Paket ab 1.51.0): Der Sensor „Ausgleich
+aufgeholt (experimentell)“ ist ab Werk deaktiviert. Wer ihn ausprobieren will: Einstellungen → Geräte & Dienste →
+BYD HVS/HVM Logger → Entitäten → Sensor anklicken → ⚙ → **Aktivieren**. Nach etwa 30 Sekunden zeigt die
+Karte Akku-Zellen in jedem Modulkasten eine Zeile „Ausgleich“ mit der Marke „exp.“ und dem Wert für 30 Tage
+(z. B. „30 T +1,8 Ah“): gerechnet aus den Ausgleichsminuten im Tagesarchiv, keine Messung (README, Akku-Zellen). Wieder ausschalten: dort ⚙ → „Aktiviert“ aus → Aktualisieren.
+
 ## 7. Ältere Daten und Tagesarchiv (optional)
 
 - **„Tag abspielen“ für mehr als 10 Tage:** Der HA-Verlauf hält meist nur 10 Tage. Das Tagesarchiv sichert jede Nacht

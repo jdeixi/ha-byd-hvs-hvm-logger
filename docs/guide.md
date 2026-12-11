@@ -242,6 +242,12 @@ an automation from it. It checks once a day (default 09:00) and notifies at most
 Only values from the last 45 days (adjustable) are reported. Every threshold can be changed or turned off with 0. The default sensors match HA in English; in other languages pick
 the three sensors of the "BYD HVS/HVM Logger" integration.
 
+**Experimental – balancing per module** (companion integration 1.2.0 or later, package 1.51.0 or later): the sensor
+"Balancing caught up (experimental)" is disabled by default. To try it: Settings → Devices & services → BYD HVS/HVM
+Logger → Entities → click the sensor → ⚙ → **Enable**. After about 30 seconds the Akku-Zellen card shows
+a line "Balancing" with the mark "exp." and the value for 30 days (e.g. "30 d +1.8 Ah") in every module box:
+calculated from the balancing minutes in the daily archive, not a measurement (README, Akku-Zellen). To turn it off again: ⚙ → switch off "Enabled" → Update.
+
 ## 7. Older data and daily archive (optional)
 
 - **"Play back a day" for more than 10 days:** the HA history usually keeps only 10 days. The daily archive saves the

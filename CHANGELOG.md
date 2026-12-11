@@ -1,5 +1,28 @@
 # Änderungen
 
+## Akku-Zellen: „Ausgleich 30 T“ je Modul – experimentell, ab Werk aus (Akku-Zellen 0.38.0, Begleit-Integration 1.2.0) · Paket 1.51.0
+Nach dem Update: Seite neu laden. Steht in „Akku-Info“ ganz unten danach nicht „Akku-Zellen 0.38.0“: Strg+F5 (Mac:
+Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App „Frontend-Cache zurücksetzen“.
+Keine Blueprints, keine Helfer. Für die neue Zeile: Begleit-Integration 1.2.0 und danach HA neu starten.
+
+- **Neu, experimentell – Ausgleich je Modul:** Die Begleit-Integration (ab 1.2.0) hat einen Sensor „Ausgleich aufgeholt
+  (experimentell)“. Er rechnet aus den Ausgleichsminuten im Tagesarchiv, wie viel ein Modul in 7, 30 und 90 Tagen
+  gegenüber dem Median seines Turms durch den Ausgleich aufgeholt hat (+) bzw. mehr ausgeglichen wurde (−), in Ah
+  (Minuten × 66 mA). Das ist keine Messung und sagt nicht, wo ein Modul steht – nur, wie stark der Ausgleich an ihm
+  gearbeitet hat. Der Sensor ist **ab Werk deaktiviert**; wer ihn ausprobieren will, aktiviert ihn bewusst
+  (Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → Entitäten → Sensor anklicken → ⚙ → Aktivieren). Er legt keine Langzeitstatistik an.
+- Ist er aktiviert, zeigt die Karte Akku-Zellen in jedem Modulkasten eine Zeile „Ausgleich“ mit der Marke „exp.“ und
+  dem Wert für 30 Tage (z. B. „30 T +1,8 Ah“; in schmalen Kästen wird nur das Wort gekürzt). Der Tooltip nennt 7/30/90 Tage, die gezählten Tage und wie gerechnet wird. Im Modul-Fenster gibt es dazu eine Kachel.
+  Beim Abspielen eines Tages ist die Zeile aus (der Wert gilt für heute). `balance_gain: false` (auch im Formular: „Ausgleich je Modul (experimentell)“) blendet sie trotzdem aus.
+- Ohne den Sensor (oder deaktiviert, nicht verfügbar) bleibt die Karte genau wie 0.37.0.
+- Importierte Logger-Tage, an denen der Ausgleich nur teilweise mitgeschrieben wurde (letztes Modul 0, die anderen
+  viel), zählen nicht mit; ebenso Tage mit anderer Modulzahl im Turm. Mehrere Türme: jeder gegen seinen eigenen Median.
+- Geprüft: 16 Tests der Rechnung mit erfundenen Tagen; Wegwerf-HA 2026.12.0 und 2024.11.3 mit erfundenem Archiv – ab
+  Werk deaktiviert, in der Oberfläche über ⚙ → Aktivieren eingeschaltet, Werte wie gerechnet, nach dem Neustart
+  unverändert, Diagnose, Start ohne Archiv („unbekannt“), Karte mit dem echten Sensor, hassfest ohne Fehler;
+  Testseite mit und ohne Sensor (1 und 3 Türme, HVS/HVM, Handy, 12 Sprachen, Abspielen); Hauptansicht ohne Sensor
+  gleich wie 0.37.0.
+
 ## Akku-Zellen: Zeitraum 7 und 14 Tage in „Verlauf & Bericht“ und im BMS-Log (Akku-Zellen 0.37.0) · Paket 1.50.0
 Nach dem Update: Seite neu laden. Steht in „Akku-Info“ ganz unten danach nicht „Akku-Zellen 0.37.0“: Strg+F5 (Mac:
 Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App „Frontend-Cache zurücksetzen“.

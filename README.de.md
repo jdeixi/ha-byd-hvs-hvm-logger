@@ -239,6 +239,7 @@ trend:
 | `scale` | `auto` | Skala der Zellbalken: `auto`, `day` (fest auf den abgespielten Tag) oder `[3.0, 3.5]` (Volt); auch in der Karte umschaltbar |
 | `guides` | `[2.8]` + Lade-Bremse | Hilfslinien bei fester Skala (Volt); `false` = keine |
 | `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
+| `balance_gain` | `true` | experimentell (ab 1.51.0): Zeile „Ausgleich ‹exp.› 30 T +1,8 Ah“ im Modulkasten, nur wenn der Sensor dazu aktiviert ist (siehe unten); `false` = trotzdem ausblenden |
 | `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“); gilt auch in der Detailansicht |
 | `info` | `true` | Knopf „Akku-Info“ oben rechts: alle Werte wie in der BMS-Tabelle des BYD-Loggers, je Turm eine Spalte, Module je Turm; `false` = aus |
 | `retrofit` | `true` | Knopf „Modul nachrüsten …“ im Fenster „Akku-Info“: zeigt, ob der Akku im BYD-Fenster für ein neues Modul steht (25–35 %); mit den Fronius-Helfern dazu „Anfahren und halten“ (Admins). `false` = aus, `{ control: false }` = ohne Steuerteil; andere Helfer mit `{ hold, flag, marker, until, target, before, mode }` |
@@ -275,6 +276,14 @@ trend:
   (Modul-Ø − Median) ÷ Steigung der Ruhespannung – nur in Ruhe (mind. 10 min ohne Laden/Entladen) und nur
   unter 10 % (≈ 6 mV je %) bzw. über 95 % (≈ 3 mV je %). Dazwischen ist die Ruhespannung von LFP so flach
   (3,25–3,29 V zwischen 15 und 90 %), dass keine Schätzung möglich ist; die Karte nennt dann den Grund.
+- **Experimentell – Zeile „Ausgleich ‹exp.› 30 T …“** (ab 1.51.0, braucht die Begleit-Integration ab 1.2.0 und das
+  Tagesarchiv): wie viel ein Modul in 30 Tagen durch den Ausgleich gegenüber dem Median seines Turms aufgeholt hat
+  (+) bzw. mehr ausgeglichen wurde (−), in Ah; Tooltip und Modul-Fenster zeigen auch 7 und 90 Tage. Gerechnet aus den
+  Ausgleichsminuten im Tagesarchiv × 66 mA (an einer HVS gemessen, ±15 %; bei HVM nicht gemessen) – keine Messung,
+  und wo ein Modul steht, sagt es nicht. Der Sensor „Ausgleich aufgeholt (experimentell)“ ist ab Werk **deaktiviert**;
+  erst wer ihn aktiviert (Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → Entitäten → Sensor anklicken → ⚙ →
+  **Aktivieren**, nach 30 Sekunden ist er da),
+  bekommt die Zeile. Ohne ihn bleibt die Karte wie bisher; beim Abspielen eines Tages ist die Zeile aus.
 - **Skala** (Knopf unten): Auto (zeigt kleinste Unterschiede), Tag (fest beim Abspielen), 3,00–3,50 V,
   2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse;
   oben und unten an den Balken stehen die Grenzen der Skala in Volt (keine Zellwerte).
