@@ -338,7 +338,8 @@ trend:
     (`history_marks`); rote Punkte unten = Zwangsnachladungen aus dem Netz (`forced`).
   - **Zustandsbericht:** eine HTML-Datei mit aktuellen Werten, Modulen, den Diagrammen und Tabellen aller drei
     Ansichten, den Markierungen, dem Trend der schwächsten Zelle und der Zusammenfassung des BMS-Logs – im Browser
-    öffnen und für Installateur oder BYD als PDF drucken; dazu „Als Text kopieren“.
+    öffnen und für Installateur oder BYD als PDF drucken; dazu „Als Text kopieren“. Im Bericht zeigt ein Kästchen
+    beim Überfahren der Diagramme (am Handy: antippen) alle Werte des Tages; gelbe/rote Felder nennen ihre Schwelle.
 - **BMS-Log** (Knopf oben rechts, nur mit Schritt 8a und der Begleit-Integration): Ereignislog des Akkus in einem Fenster – oben letzte
   SOC-Feinkalibrierung, letzter Fehler, Abweichung der Akku-Uhr, letzter Lesevorgang; darunter die Ereignisse nach
   Tagen, filterbar (Kalibrierung, Laden/Entladen, Ausgleich, Fehler, System) und nach Zeitraum (7/14/30/90 Tage, alles).

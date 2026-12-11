@@ -1,5 +1,18 @@
 # Änderungen
 
+## Akku-Zellen: Werte beim Überfahren im Zustandsbericht (Akku-Zellen 0.40.0) · Paket 1.53.0
+Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.40.0“: Strg+F5 bzw. Browser-Cache
+leeren), dann den Bericht neu herunterladen. Keine Blueprints, keine Helfer, keine neue Begleit-Integration.
+
+- **Neu – Zustandsbericht (HTML):** Mit der Maus über ein Diagramm fahren (am Handy antippen) – eine senkrechte Linie
+  springt auf den nächsten Tag, ein Kästchen zeigt alle Werte dieses Tages: Datum, Ladestand, je Modul bzw. bei den
+  Zellen die vier schwächsten (der schwächste fett, über der Warn-/Alarmschwelle gelb/rot), Ausgleich, Kapazität,
+  Sprünge, Feinkalibrierung, Trend und die Markierungen des Tages. Geht für jeden Zeitraum – bisher gab es bei mehr als
+  45 Tagen im Bericht keine Werte beim Überfahren der Linien. Beim Drucken unsichtbar.
+- **Neu – Farbhinweis:** gelbe und rote Felder der Tagestabelle nennen beim Überfahren ihre Schwelle
+  (`warn_mv` / `alarm_mv`).
+- Unter „Erstellt am“ steht ein Tipp dazu (nicht im Druck). Die Karte selbst bleibt wie 0.39.1.
+
 ## Akku-Zellen: „Rückstand“ zeigt auch ohne Ergebnis etwas, mehrere Türme richtig zugeordnet (Akku-Zellen 0.39.1, Begleit-Integration 1.3.1) · Paket 1.52.1
 Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.39.1“: Strg+F5 bzw. Browser-Cache
 leeren). Keine Blueprints, keine Helfer. Für die Gründe im Tooltip: Begleit-Integration 1.3.1 und danach HA neu starten.
