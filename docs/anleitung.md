@@ -1036,7 +1036,9 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 > ohne Home Assistant löst sie niemand. Für angekündigte Abschaltungen deshalb weiter die Notstromreserve nehmen.
 > Braucht den Blueprint „Laden & Halten“ ab Paket 1.33.0 und den neuen Helfer (die Karte bietet „Helfer anlegen“ an).
 > Ab Paket 1.38.0 setzt die Akku-Steuerung die Sperre am Ende des Ladens gleich selbst – der Akku entlädt dazwischen
-> nicht mehr kurz (dafür „Blueprints aktualisieren“). Einzelheiten in der [Fronius-Anleitung](../fronius-gen24/README.md).
+> nicht mehr kurz (dafür „Blueprints aktualisieren“). Greift die Lade-Bremse ein, ist die Sperre so lange aufgehoben;
+> ab Paket 1.47.1 setzt Laden & Halten sie 10 Sekunden nach dem Lösen der Bremse wieder, vorher erst bei der nächsten
+> 5-Minuten-Prüfung. Einzelheiten in der [Fronius-Anleitung](../fronius-gen24/README.md).
 
 <img src="bilder/de/38-halten-entladesperre.png" width="420" alt="Laden & Halten hält über die Entladesperre, darunter die Feineinstellung">
 

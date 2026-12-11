@@ -201,7 +201,11 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
 - **Rückfallzeit, die niemand erneuert:** Ist die Fronius-Integration deaktiviert und steht ihre Stunde noch im
   Wechselrichter, hebt er die Sperre 60 Minuten nach dem Schreiben auf. Die Automation setzt sie innerhalb von
   5 Minuten neu; in dieser Zeit kann der Akku entladen.
-- **Zusammenspiel:** Die Lade-Bremse geht vor: Solange sie eingreift, wartet Laden & Halten und sperrt danach wieder.
+- **Zusammenspiel:** Die Lade-Bremse geht vor: Solange sie eingreift (`pv_charge_limit`), ist die Entladesperre
+  aufgehoben und Laden & Halten wartet. Löst sie sich, sperrt Laden & Halten ab Paket 1.47.1 nach 10 Sekunden wieder
+  (Logbuch „Lade-Bremse gelöst – Entladesperre wieder gesetzt“, keine Meldung); vorher erst bei der nächsten
+  5-Minuten-Prüfung, bis dahin durfte der Akku entladen. Wurde der Akku-Modus in den 2 Minuten davor gewechselt, bleibt
+  es bei der 5-Minuten-Prüfung.
   Die Ladesperre (Modul nachrüsten) verträgt sich nicht damit, beide Sperren stehen im selben Steuermodus: Ist ihr
   Schalter beim Start an, hält Laden & Halten wie bisher über die Notstromreserve. Die Kalibrierhilfe pausiert
   während Laden & Halten ohnehin. Die Akku-Steuerung lässt die Sperre bei ihrer Prüfung unberührt; am Ende von

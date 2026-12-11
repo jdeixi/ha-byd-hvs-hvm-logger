@@ -1061,8 +1061,9 @@ forecast it calculates as before with the current power.
 > block has not been tested, and without Home Assistant nobody releases it. So keep using the backup reserve for
 > announced outages. Needs the "charge & hold" blueprint from package 1.33.0 and the new helper (the card offers
 > "Create helpers"). From package 1.38.0 the battery control sets the block itself at the end of charging – the battery
-> no longer discharges briefly in between (press "Update blueprints" for this). Details in the
-> [Fronius guide](../fronius-gen24/README.en.md).
+> no longer discharges briefly in between (press "Update blueprints" for this). While the charge brake intervenes, the
+> block is lifted; from package 1.47.1 charge & hold sets it again 10 seconds after the brake releases, before only at the
+> next 5-minute check. Details in the [Fronius guide](../fronius-gen24/README.en.md).
 
 <img src="bilder/en/38-hold-discharge-block.png" width="420" alt="Charge & hold holding via the discharge block, with the fine setting below">
 

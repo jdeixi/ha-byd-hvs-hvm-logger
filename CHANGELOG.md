@@ -1,5 +1,36 @@
 # Änderungen
 
+## Laden & Halten: Entladesperre gleich nach dem Lösen der Lade-Bremse wieder setzen (Blueprint, Akku-Steuerung 0.38.4) · Paket 1.47.1
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints älter als das
+Paket“). Keine Helfer, kein Neustart. Die Karte selbst ist unverändert; 0.38.4 bringt nur den neuen Blueprint-Stand mit.
+
+- **Geändert – nur bei „Halten über Entladesperre“:** Greift beim Halten die Lade-Bremse ein (höchste Zelle hoch, die
+  Sonne lädt kräftig), stellt sie den Speicher-Steuermodus auf `pv_charge_limit` – die Entladesperre ist so lange
+  aufgehoben, die Bremse hat Vorrang (wie bisher). Löst sich die Bremse (z. B. eine Wolke, Laden unter 50 W), schreibt
+  sie `auto` zurück. Bisher setzte Laden & Halten die Sperre erst bei der nächsten 5-Minuten-Prüfung wieder; bis dahin
+  durfte der Akku entladen. Jetzt setzt es sie 10 Sekunden, nachdem der Merker der Bremse ausgegangen ist. Im Logbuch
+  steht „Lade-Bremse gelöst – Entladesperre wieder gesetzt“; eine Meldung kommt dafür nicht. Scheitert das Setzen, gilt
+  dasselbe wie bei der 5-Minuten-Prüfung (Warnung zur vollen und halben Stunde, neuer Versuch alle 5 Minuten).
+- **Warum 10 Sekunden:** Die Bremse führt beim Lösen nach `auto` noch ihre eigenen Aktionen aus (z. B. ein Skript, das
+  die Lade-/Entladeraten zurücksetzt). Laufen die ohne Warten, höben sie eine sofort gesetzte Sperre wieder auf. Greift
+  die Bremse in den 10 Sekunden wieder ein, passiert nichts.
+- **Was gleich bleibt:** Halten über die Notstromreserve (Vorgabe) ist nicht betroffen, ebenso das Ende von „Laden aus
+  Netz“ und das Halten auf 100 % (dort greift die Bremse nicht ein). Wurde der Akku-Modus in den letzten 2 Minuten
+  gewechselt, wartet Laden & Halten wie bisher, bis die Akku-Steuerung fertig ist; dann setzt die nächste
+  5-Minuten-Prüfung die Sperre. Läuft kein Halten über die Entladesperre, löst das Lösen der Bremse nichts aus.
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 mit der Lade-Bremse aus dem Paket und
+  nachgebautem Wechselrichter; das Rücksetz-Skript der Bremse lief dabei ohne Warten und schrieb 4 s später `auto`.
+  Halten über die Entladesperre, Bremse greift zweimal ein und löst sich: Sperre jeweils 9,9–10,2 s nach dem Lösen
+  wieder gesetzt und 30 s später noch da, zwei Logbuch-Einträge, keine Meldung – auch nicht, als das Neusetzen in die
+  Minuten nach der halben Stunde fiel, in denen die 5-Minuten-Prüfung melden würde. Ohne Halten löst das Lösen der Bremse
+  nichts aus; wird das Halten während des Eingriffs ausgeschaltet, kommt danach keine Sperre. Mit dem Blueprint aus
+  1.47.0 kam die Sperre erst mit der 5-Minuten-Prüfung (114 s und 235 s nach dem Lösen). Die bisherigen Prüfungen zum
+  Halten über die Entladesperre (samt Paket 1.38.0) bestehen weiter, ebenso „Alles zurücksetzen“ mit Laden & Halten
+  (nur 2026.12.0). Dabei zeigte sich die Grenze: Löst sich die Bremse weniger als 2 Minuten nach einem Moduswechsel,
+  setzt erst die 5-Minuten-Prüfung die Sperre. Nicht eigens geprüft: ein Schreibfehler beim Neusetzen nach dem Lösen
+  (gleicher Weg wie bei der 5-Minuten-Prüfung) und eigene Aktionen der Bremse, die länger als 10 s brauchen (heben sie
+  die Sperre wieder auf, setzt sie wie bisher die 5-Minuten-Prüfung). An einer echten Anlage nicht geprüft.
+
 ## Akku-Steuerung: Hinweis, wenn der Steuermodus gleich nach einer Korrektur zurückfällt (Blueprint, Akku-Steuerung 0.38.3) · Paket 1.47.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints älter als das
 Paket“). Keine Helfer, kein Neustart. Die Karte selbst ist unverändert; 0.38.3 bringt nur den neuen Blueprint-Stand mit.

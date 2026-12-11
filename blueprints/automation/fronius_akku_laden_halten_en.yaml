@@ -26,12 +26,14 @@ blueprint:
     fronius_modbus: discharging 0 %, charging free). This also works above 95 %, writes nothing via the web access and
     holds the state of charge that is there at that moment (no target as a lower limit; sun and grid charging may
     still charge). The automation checks the block every 5 minutes, sets it again if it is gone, and releases it at
-    the end and verifies that. WARNING: the Fronius manual does not say how the block behaves in backup operation, and
-    it has not been tested – in the worst case the battery is full and the house is dark. If sensors for a power
-    outage are entered, the automation releases the block immediately. fronius_modbus sets no fallback time: if Home
-    Assistant is no longer running in a power outage, the block stays (with the fallback option of the Fronius
-    integration the inverter should lift it after one hour – that has only been measured for grid charging). For
-    announced shutdowns therefore keep using the backup reserve until the backup power test has been done.
+    the end and verifies that. If the charge brake steps in, it waits; once the brake releases, it sets the block
+    again after 10 seconds (from package 1.47.1; before, only at the next 5-minute check). WARNING: the Fronius manual
+    does not say how the block behaves in backup operation, and it has not been tested – in the worst case the battery
+    is full and the house is dark. If sensors for a power outage are entered, the automation releases the block
+    immediately. fronius_modbus sets no fallback time: if Home Assistant is no longer running in a power outage, the
+    block stays (with the fallback option of the Fronius integration the inverter should lift it after one hour – that
+    has only been measured for grid charging). For announced shutdowns therefore keep using the backup reserve until
+    the backup power test has been done.
 
 
     Requirements: backup power (PV Point or Full Backup) set up at the inverter; fronius_modbus with web access (only
@@ -39,7 +41,7 @@ blueprint:
     and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Test it before you use it for real (see
     fronius-gen24/README.en.md, section “Charge & hold”).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.45.1
+  author: ha-byd-hvs-hvm-logger 1.47.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -105,7 +107,8 @@ blueprint:
           name: Flag “charge brake is intervening”
           description: >-
             Flag of the “charge brake” automation. While it is on, charge & hold does not set the discharge block (the
-            charge brake protects the cells and has priority); afterwards it blocks again.
+            charge brake protects the cells and has priority). When it turns off, it blocks again after 10 seconds
+            (from package 1.47.1).
           default: input_boolean.akku_bremse_eingriff
           selector:
             entity:
@@ -305,6 +308,7 @@ trigger_variables:
   t_block: !input option_block
   t_power: !input power_entity
   t_sign: !input power_positive
+  t_brake: !input brake_active_entity
 
 variables:
   hold_entity: !input hold_entity
@@ -415,6 +419,11 @@ triggers:
          and (p if t_sign == 'discharge' else 0 - p) > 150 }}
     for:
       minutes: 5
+  - trigger: template
+    id: bremse_frei
+    value_template: "{{ t_brake not in ['', none] and is_state(t_brake, 'off') }}"
+    for:
+      seconds: 10
   - trigger: state
     entity_id: !input mode_entity
     to: Entladen
@@ -425,7 +434,7 @@ triggers:
 
 conditions:
   - condition: template
-    value_template: "{{ trigger.id not in ['abgleich', 'entlaedt', 'ausfall_sofort', 'entladen'] or merker_an }}"
+    value_template: "{{ trigger.id not in ['abgleich', 'entlaedt', 'ausfall_sofort', 'entladen', 'bremse_frei'] or merker_an }}"
 
 actions:
   - choose:
@@ -582,7 +591,7 @@ actions:
                       entity_id: !input block_marker_entity
               - if:
                   - condition: template
-                    value_template: "{{ frei or trigger.id != 'abgleich' or now().minute % 30 < 5 }}"
+                    value_template: "{{ frei or trigger.id not in ['abgleich', 'bremse_frei'] or now().minute % 30 < 5 }}"
                 then:
                   - variables:
                       anlass: "{{ 'ende' if frei else 'fehler' }}"
@@ -783,11 +792,15 @@ actions:
                   entity_id: !input hold_entity
                   message: >-
                     {% if fall == 'entlaedt' %}battery discharges despite the discharge block ({{ states(power_entity)
-                    }} W) – block written again {%- elif ok %}discharge block set again (control mode was “{{ ist }}”)
-                    {%- else %}discharge block not set (control mode “{{ states(storage_mode_entity) }}”){% endif %}
+                    }} W) – block written again {%- elif ok and trigger.id == 'bremse_frei' %}charge brake released –
+                    discharge block set again (control mode was “{{ ist }}”) {%- elif ok %}discharge block set again
+                    (control mode was “{{ ist }}”) {%- else %}discharge block not set (control mode “{{
+                    states(storage_mode_entity) }}”){% endif %}
           - if:
               - condition: template
-                value_template: "{{ frisch or fall == 'entlaedt' or trigger.id != 'abgleich' or now().minute % 30 < 5 }}"
+                value_template: >-
+                  {{ frisch or fall == 'entlaedt' or trigger.id not in ['abgleich', 'bremse_frei']
+                     or (now().minute % 30 < 5 and not (ok and trigger.id == 'bremse_frei')) }}
             then:
               - variables:
                   anlass: "{{ 'halten' if ok and fall != 'entlaedt' else 'fehler' }}"

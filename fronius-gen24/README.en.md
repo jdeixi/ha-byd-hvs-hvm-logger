@@ -208,8 +208,11 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
 - **A fallback time nobody renews:** if the Fronius integration is disabled and its hour is still in the inverter, the
   inverter lifts the block 60 minutes after it was written. The automation sets it again within 5 minutes; the battery can
   discharge during that time.
-- **Interplay:** the charge brake comes first: while it intervenes, charge & hold waits and blocks again afterwards. The
-  charge block (adding a module) does not go together with it, both blocks live in the same control mode: if its switch is
+- **Interplay:** the charge brake comes first: while it intervenes (`pv_charge_limit`), the discharge block is lifted and
+  charge & hold waits. Once the brake releases, charge & hold blocks again after 10 seconds from package 1.47.1 (logbook
+  "charge brake released – discharge block set again", no notification); before, only at the next 5-minute check, and the
+  battery could discharge until then. If the battery mode was changed in the 2 minutes before, it stays with the 5-minute
+  check. The charge block (adding a module) does not go together with it, both blocks live in the same control mode: if its switch is
   on at the start, charge & hold holds via the backup reserve as before. The calibration aid pauses during charge & hold
   anyway. The battery control leaves the block alone at its check; at the end of "Charge from grid" it sets it itself
   from package 1.38.0 (see "Sequence").

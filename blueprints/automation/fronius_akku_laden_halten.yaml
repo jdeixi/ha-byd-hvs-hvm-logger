@@ -26,6 +26,8 @@ blueprint:
     von fronius_modbus: Entladen 0 %, Laden frei). Das geht auch über 95 %, schreibt nichts über den Web-Zugang und
     hält den Ladestand, der gerade da ist (kein Ziel als Untergrenze; Sonne und Netzladen dürfen weiter laden). Die
     Automation prüft die Sperre alle 5 Minuten, setzt sie neu, wenn sie weg ist, und löst sie am Ende mit Kontrolle.
+    Greift die Lade-Bremse ein, wartet sie; löst sich die Bremse, setzt sie die Sperre nach 10 Sekunden wieder (ab
+    Paket 1.47.1, vorher erst bei der nächsten 5-Minuten-Prüfung).
     ACHTUNG: Wie sich die Sperre im Notstrombetrieb verhält, steht nicht in der Fronius-Anleitung und ist nicht
     getestet – schlimmstenfalls ist der Akku voll und das Haus dunkel. Sind Sensoren für den Stromausfall
     eingetragen, löst die Automation die Sperre sofort. fronius_modbus setzt keine Rückfallzeit: Läuft Home Assistant
@@ -39,7 +41,7 @@ blueprint:
     (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
     Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.45.1
+  author: ha-byd-hvs-hvm-logger 1.47.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -105,7 +107,8 @@ blueprint:
           name: Merker „Lade-Bremse greift ein“
           description: >-
             Merker der Automation „Lade-Bremse“. Solange er an ist, setzt Laden & Halten die Entladesperre nicht (die
-            Lade-Bremse schützt die Zellen und hat Vorrang); danach sperrt es wieder.
+            Lade-Bremse schützt die Zellen und hat Vorrang). Geht er aus, sperrt es nach 10 Sekunden wieder (ab Paket
+            1.47.1).
           default: input_boolean.akku_bremse_eingriff
           selector:
             entity:
@@ -307,6 +310,7 @@ trigger_variables:
   t_block: !input option_block
   t_power: !input power_entity
   t_sign: !input power_positive
+  t_brake: !input brake_active_entity
 
 variables:
   hold_entity: !input hold_entity
@@ -426,6 +430,15 @@ triggers:
          and (p if t_sign == 'discharge' else 0 - p) > 150 }}
     for:
       minutes: 5
+  # Lade-Bremse gelöst (ihr Merker ist aus): Sperre gleich neu setzen, nicht erst im 5-Minuten-Takt (ab 1.47.1, B-088).
+  # 10 s Abstand: Die Bremse schreibt beim Lösen „auto“ und führt ihre release_actions aus – laufen die ohne Warten
+  # (script.turn_on), höben sie eine sofort gesetzte Sperre wieder auf. Greift die Bremse in den 10 s wieder ein, kommt
+  # nichts. Läuft dabei kein Halten über die Entladesperre, endet der Lauf an der Bedingung (Merker aus).
+  - trigger: template
+    id: bremse_frei
+    value_template: "{{ t_brake not in ['', none] and is_state(t_brake, 'off') }}"
+    for:
+      seconds: 10
   # „Entladen“ von Hand gewählt: beendet das Halten über die Entladesperre
   - trigger: state
     entity_id: !input mode_entity
@@ -439,7 +452,7 @@ triggers:
 # stünde alle 5 Minuten „ausgelöst“ im Logbuch.
 conditions:
   - condition: template
-    value_template: "{{ trigger.id not in ['abgleich', 'entlaedt', 'ausfall_sofort', 'entladen'] or merker_an }}"
+    value_template: "{{ trigger.id not in ['abgleich', 'entlaedt', 'ausfall_sofort', 'entladen', 'bremse_frei'] or merker_an }}"
 
 actions:
   - choose:
@@ -619,7 +632,7 @@ actions:
               # melden: das Ende einmal; misslungenes Lösen sofort, im 5-Minuten-Takt nur zur vollen und halben Stunde
               - if:
                   - condition: template
-                    value_template: "{{ frei or trigger.id != 'abgleich' or now().minute % 30 < 5 }}"
+                    value_template: "{{ frei or trigger.id not in ['abgleich', 'bremse_frei'] or now().minute % 30 < 5 }}"
                 then:
                   - variables:
                       anlass: "{{ 'ende' if frei else 'fehler' }}"
@@ -830,12 +843,16 @@ actions:
                   entity_id: !input hold_entity
                   message: >-
                     {% if fall == 'entlaedt' %}Akku entlädt trotz Entladesperre ({{ states(power_entity) }} W) – Sperre neu geschrieben
+                    {%- elif ok and trigger.id == 'bremse_frei' %}Lade-Bremse gelöst – Entladesperre wieder gesetzt (Steuermodus stand auf „{{ ist }}“)
                     {%- elif ok %}Entladesperre neu gesetzt (Steuermodus stand auf „{{ ist }}“)
                     {%- else %}Entladesperre nicht gesetzt (Steuermodus „{{ states(storage_mode_entity) }}“){% endif %}
-          # melden: Start und Halten immer; im Abgleich nur zur vollen und halben Stunde (ins Logbuch jedes Mal)
+          # melden: Start und Halten immer; im Abgleich nur zur vollen und halben Stunde (ins Logbuch jedes Mal); nach dem
+          # Lösen der Lade-Bremse nur, wenn die Sperre nicht gesetzt werden konnte – und dann wie im Abgleich (ab 1.47.1)
           - if:
               - condition: template
-                value_template: "{{ frisch or fall == 'entlaedt' or trigger.id != 'abgleich' or now().minute % 30 < 5 }}"
+                value_template: >-
+                  {{ frisch or fall == 'entlaedt' or trigger.id not in ['abgleich', 'bremse_frei']
+                     or (now().minute % 30 < 5 and not (ok and trigger.id == 'bremse_frei')) }}
             then:
               - variables:
                   anlass: "{{ 'halten' if ok and fall != 'entlaedt' else 'fehler' }}"
