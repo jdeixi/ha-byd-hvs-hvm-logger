@@ -426,7 +426,7 @@
   "hist.cap_thru": "Im Zeitraum entnommen: {v} kWh ≈ {c} volle Zyklen.",
   "hist.cap_src_wr": "Energie aus den Akku-Zählern des Wechselrichters ({n} von {m} Tagen) – laut BMS wären es {p} % weniger.",
   "hist.cap_src_bms": "Energie laut BMS (byd_hvs). Das BMS kann bei kleiner Last zu wenig Strom melden (gemessen an einer HVS 12,8) – genauer sind die Akku-Zähler des Wechselrichters (Begleit-Integration ab 0.5.0).",
-  "hist.cap_none": "Noch keine Messung im Zeitraum: Dafür braucht es einmal leer (BMS setzt auf 1 %) und danach voll (100 %) – oder umgekehrt – mit vollständigen Archivtagen dazwischen und kaum Energie in der Gegenrichtung.",
+  "hist.cap_none": "Noch keine Messung im Zeitraum: Dafür braucht es einmal leer (tiefste Zelle ≤ 2,865 V unter 30 % oder Ladestand ≤ 2 % – dort setzt das BMS auf 1 %) und danach voll (höchste Zelle ≥ 3,64 V oder Ladestand ≥ 99,5 %) – oder umgekehrt – mit vollständigen Archivtagen dazwischen und kaum Energie in der Gegenrichtung.",
   "hist.cap_y": "Energie zwischen leer und voll (kWh)",
   "hist.jump_y": "Sprung des Ladestands an den Enden laut BMS (Prozentpunkte)",
   "hist.jump_u": "unten (leer)",
@@ -537,7 +537,11 @@
   "kpi.eta_young_sub": "noch zu wenig Daten",
   "kpi.eta_bad_tip": "Mehr raus als rein: {o} kWh entladen, aber nur {c} kWh geladen (seit {d}) – so viel kann der Akku nicht abgeben, auch wenn er zu Beginn voll war. Meist fehlt ein Stück der Langzeitstatistik oder ein Zähler wurde gewechselt. Prüfen unter Einstellungen → Werkzeuge → Statistik (ältere Versionen: Entwicklerwerkzeuge → Statistik).",
   "kpi.eta_young_tip": "{o} kWh entladen und {c} kWh geladen (seit {d}): Der Akku war beim Beginn der Statistik geladen. Der Wirkungsgrad sagt erst nach weiteren Ladungen etwas aus.",
-  "kpi.tot_meter": "Zählerstand der Sensoren: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Zählerstand der Sensoren: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Monate, in denen mehr herauskam als hinein – mehr, als ein voller Akku hergibt: {list}.",
+  "kpi.eta_months_ok": "Dort stimmt die Langzeitstatistik nicht; der Wirkungsgrad ist darum unsicher – ohne diese Monate geschätzt {eta}. Prüfen unter Einstellungen → Werkzeuge → Statistik (ältere Versionen: Entwicklerwerkzeuge → Statistik).",
+  "ver.pkg": "Paket {v}",
+  "ver.stale": "Paket {neu} ist installiert, dieser Browser führt aber noch {alt} aus seinem Zwischenspeicher aus. Die neue Fassung ist jetzt geholt: Seite neu laden. Zeigt „Akku-Info“ danach noch {alt}: Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App „Frontend-Cache zurücksetzen“."
  },
  "en": {
   "title": "Battery cells",
@@ -966,7 +970,7 @@
   "hist.cap_thru": "Discharged in this period: {v} kWh ≈ {c} full cycles.",
   "hist.cap_src_wr": "Energy from the inverter's battery counters ({n} of {m} days) – according to the BMS it would be {p} % less.",
   "hist.cap_src_bms": "Energy according to the BMS (byd_hvs). The BMS can report too little current at low load (measured on an HVS 12.8) – the inverter's battery counters are more accurate (companion integration 0.5.0 or later).",
-  "hist.cap_none": "No measurement in this period yet: it needs the battery empty once (BMS sets 1 %) and then full (100 %) – or the other way round – with complete archive days in between and hardly any energy in the opposite direction.",
+  "hist.cap_none": "No measurement in this period yet: it needs the battery empty once (lowest cell ≤ 2.865 V below 30 % or SOC ≤ 2 % – where the BMS sets 1 %) and then full (highest cell ≥ 3.64 V or SOC ≥ 99.5 %) – or the other way round – with complete archive days in between and hardly any energy in the opposite direction.",
   "hist.cap_y": "Energy between empty and full (kWh)",
   "hist.jump_y": "Jump of the state of charge at the ends according to the BMS (percentage points)",
   "hist.jump_u": "bottom (empty)",
@@ -1077,7 +1081,11 @@
   "kpi.eta_young_sub": "not enough data yet",
   "kpi.eta_bad_tip": "More out than in: {o} kWh discharged but only {c} kWh charged (since {d}) – the battery cannot deliver that much, even if it was full at the start. Usually a piece of the long-term statistics is missing or a meter was replaced. Check under Settings → Tools → Statistics (older versions: Developer tools → Statistics).",
   "kpi.eta_young_tip": "{o} kWh discharged and {c} kWh charged (since {d}): the battery was charged when the statistics started. The efficiency only means something after more charging.",
-  "kpi.tot_meter": "Meter reading of the sensors: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Meter reading of the sensors: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Months in which more came out than went in – more than a full battery can give: {list}.",
+  "kpi.eta_months_ok": "The long-term statistics are wrong there, so the efficiency is uncertain – without these months an estimated {eta}. Check under Settings → Tools → Statistics (older versions: Developer tools → Statistics).",
+  "ver.pkg": "Package {v}",
+  "ver.stale": "Package {neu} is installed, but this browser still runs {alt} from its cache. The new version has now been fetched: reload the page. If “Battery info” still shows {alt} afterwards: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), otherwise clear the browser cache; in the companion app “Reset frontend cache”."
  },
  "it": {
   "title": "Celle batteria",
@@ -1506,7 +1514,7 @@
   "hist.cap_thru": "Prelevati nel periodo: {v} kWh ≈ {c} cicli completi.",
   "hist.cap_src_wr": "Energia dai contatori della batteria dell'inverter ({n} di {m} giorni) – secondo il BMS sarebbe il {p} % in meno.",
   "hist.cap_src_bms": "Energia secondo il BMS (byd_hvs). Con carico basso il BMS può misurare troppa poca corrente (misurato su una HVS 12,8) – più precisi sono i contatori della batteria dell'inverter (integrazione complementare dalla 0.5.0).",
-  "hist.cap_none": "Ancora nessuna misura nel periodo: serve che la batteria sia una volta vuota (il BMS imposta 1 %) e poi piena (100 %) – o viceversa – con giorni d'archivio completi in mezzo e quasi nessuna energia nella direzione opposta.",
+  "hist.cap_none": "Ancora nessuna misura nel periodo: serve che la batteria sia una volta vuota (cella minima ≤ 2,865 V sotto il 30 % o SOC ≤ 2 % – lì il BMS imposta 1 %) e poi piena (cella massima ≥ 3,64 V o SOC ≥ 99,5 %) – o viceversa – con giorni d'archivio completi in mezzo e quasi nessuna energia nella direzione opposta.",
   "hist.cap_y": "Energia tra vuota e piena (kWh)",
   "hist.jump_y": "Salto dello stato di carica agli estremi secondo il BMS (punti percentuali)",
   "hist.jump_u": "in basso (vuota)",
@@ -1617,7 +1625,11 @@
   "kpi.eta_young_sub": "ancora pochi dati",
   "kpi.eta_bad_tip": "Più energia in uscita che in entrata: {o} kWh scaricati ma solo {c} kWh caricati (dal {d}) – la batteria non può erogare così tanto, nemmeno se all'inizio era piena. Di solito manca una parte delle statistiche a lungo termine oppure è stato sostituito un contatore. Verifica in Impostazioni → Strumenti → Statistiche (versioni precedenti: Strumenti per sviluppatori → Statistiche).",
   "kpi.eta_young_tip": "{o} kWh scaricati e {c} kWh caricati (dal {d}): all'inizio delle statistiche la batteria era carica. Il rendimento diventa significativo solo dopo altre ricariche.",
-  "kpi.tot_meter": "Lettura dei contatori: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Lettura dei contatori: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Mesi in cui è uscita più energia di quanta ne sia entrata – più di quanto possa dare una batteria piena: {list}.",
+  "kpi.eta_months_ok": "Lì le statistiche a lungo termine non sono corrette, quindi il rendimento è incerto – senza questi mesi circa {eta}. Verifica in Impostazioni → Strumenti → Statistiche (versioni precedenti: Strumenti per sviluppatori → Statistiche).",
+  "ver.pkg": "Pacchetto {v}",
+  "ver.stale": "È installato il pacchetto {neu}, ma questo browser esegue ancora {alt} dalla sua cache. La nuova versione è stata appena scaricata: ricarica la pagina. Se poi «Info batteria» mostra ancora {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), altrimenti svuota la cache del browser; nell'app companion «Reset frontend cache»."
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -2046,7 +2058,7 @@
   "hist.cap_thru": "Prélevé sur la période : {v} kWh ≈ {c} cycles complets.",
   "hist.cap_src_wr": "Énergie issue des compteurs de batterie de l'onduleur ({n} jours sur {m}) – selon le BMS, ce serait {p} % de moins.",
   "hist.cap_src_bms": "Énergie selon le BMS (byd_hvs). À faible charge, le BMS peut mesurer un courant trop faible (mesuré sur une HVS 12,8) – les compteurs de batterie de l'onduleur sont plus précis (intégration complémentaire 0.5.0 ou plus).",
-  "hist.cap_none": "Pas encore de mesure sur la période : il faut que la batterie soit une fois vide (le BMS met 1 %) puis pleine (100 %) – ou l'inverse – avec des jours d'archive complets entre les deux et presque pas d'énergie dans le sens opposé.",
+  "hist.cap_none": "Pas encore de mesure sur la période : il faut que la batterie soit une fois vide (cellule basse ≤ 2,865 V sous 30 % ou SOC ≤ 2 % – le BMS y met 1 %) puis pleine (cellule haute ≥ 3,64 V ou SOC ≥ 99,5 %) – ou l'inverse – avec des jours d'archive complets entre les deux et presque pas d'énergie dans le sens opposé.",
   "hist.cap_y": "Énergie entre vide et plein (kWh)",
   "hist.jump_y": "Saut de l'état de charge aux extrémités selon le BMS (points de pourcentage)",
   "hist.jump_u": "en bas (vide)",
@@ -2157,7 +2169,11 @@
   "kpi.eta_young_sub": "pas encore assez de données",
   "kpi.eta_bad_tip": "Plus de sortie que d'entrée : {o} kWh déchargés mais seulement {c} kWh chargés (depuis {d}) – la batterie ne peut pas fournir autant, même si elle était pleine au départ. En général, il manque une partie des statistiques à long terme ou un compteur a été remplacé. Vérifier sous Paramètres → Outils → Statistiques (anciennes versions : Outils de développement → Statistiques).",
   "kpi.eta_young_tip": "{o} kWh déchargés et {c} kWh chargés (depuis {d}) : la batterie était chargée au début des statistiques. Le rendement ne devient parlant qu'après d'autres charges.",
-  "kpi.tot_meter": "Index des capteurs : {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Index des capteurs : {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Mois où il est sorti plus qu'entré – plus qu'une batterie pleine ne peut fournir : {list}.",
+  "kpi.eta_months_ok": "Les statistiques à long terme y sont fausses, le rendement est donc incertain – sans ces mois, environ {eta}. Vérifier sous Paramètres → Outils → Statistiques (anciennes versions : Outils de développement → Statistiques).",
+  "ver.pkg": "Paquet {v}",
+  "ver.stale": "Le paquet {neu} est installé, mais ce navigateur exécute encore {alt} depuis son cache. La nouvelle version vient d'être récupérée : rechargez la page. Si « Infos batterie » affiche encore {alt} ensuite : Ctrl+F5 (Mac : Cmd+Maj+R, Safari : Option+Cmd+R), sinon videz le cache du navigateur ; dans l'application compagnon « Reset frontend cache »."
  },
  "es": {
   "title": "Celdas de batería",
@@ -2586,7 +2602,7 @@
   "hist.cap_thru": "Extraído en el periodo: {v} kWh ≈ {c} ciclos completos.",
   "hist.cap_src_wr": "Energía de los contadores de batería del inversor ({n} de {m} días) – según el BMS sería un {p} % menos.",
   "hist.cap_src_bms": "Energía según el BMS (byd_hvs). Con poca carga, el BMS puede medir una corriente demasiado baja (medido en una HVS 12,8) – los contadores de batería del inversor son más precisos (integración complementaria 0.5.0 o posterior).",
-  "hist.cap_none": "Aún no hay medición en el periodo: hace falta que la batería esté una vez vacía (el BMS pone 1 %) y después llena (100 %) – o al revés – con días de archivo completos entre medias y casi nada de energía en la dirección contraria.",
+  "hist.cap_none": "Aún no hay medición en el periodo: hace falta que la batería esté una vez vacía (celda mínima ≤ 2,865 V por debajo del 30 % o SOC ≤ 2 % – ahí el BMS pone 1 %) y después llena (celda máxima ≥ 3,64 V o SOC ≥ 99,5 %) – o al revés – con días de archivo completos entre medias y casi nada de energía en la dirección contraria.",
   "hist.cap_y": "Energía entre vacía y llena (kWh)",
   "hist.jump_y": "Salto del estado de carga en los extremos según el BMS (puntos porcentuales)",
   "hist.jump_u": "abajo (vacía)",
@@ -2697,7 +2713,11 @@
   "kpi.eta_young_sub": "aún pocos datos",
   "kpi.eta_bad_tip": "Más salida que entrada: {o} kWh descargados pero solo {c} kWh cargados (desde {d}) – la batería no puede entregar tanto, aunque estuviera llena al principio. Normalmente falta una parte de las estadísticas a largo plazo o se cambió un contador. Revisar en Configuración → Herramientas → Estadísticas (versiones anteriores: Herramientas para desarrolladores → Estadísticas).",
   "kpi.eta_young_tip": "{o} kWh descargados y {c} kWh cargados (desde {d}): la batería estaba cargada al empezar las estadísticas. El rendimiento solo es significativo tras más cargas.",
-  "kpi.tot_meter": "Lectura de los sensores: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Lectura de los sensores: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Meses en los que salió más de lo que entró – más de lo que puede dar una batería llena: {list}.",
+  "kpi.eta_months_ok": "Ahí las estadísticas a largo plazo no son correctas, por eso el rendimiento es incierto – sin estos meses, aprox. {eta}. Revisar en Configuración → Herramientas → Estadísticas (versiones anteriores: Herramientas para desarrolladores → Estadísticas).",
+  "ver.pkg": "Paquete {v}",
+  "ver.stale": "Está instalado el paquete {neu}, pero este navegador aún ejecuta {alt} desde su caché. La nueva versión ya se ha descargado: recarga la página. Si «Info batería» sigue mostrando {alt}: Ctrl+F5 (Mac: Cmd+Mayús+R, Safari: Option+Cmd+R); si no, vacía la caché del navegador; en la app companion «Reset frontend cache»."
  },
  "pt": {
   "title": "Células da bateria",
@@ -3126,7 +3146,7 @@
   "hist.cap_thru": "Retirado no período: {v} kWh ≈ {c} ciclos completos.",
   "hist.cap_src_wr": "Energia dos contadores da bateria do inversor ({n} de {m} dias) – segundo o BMS seria {p} % menos.",
   "hist.cap_src_bms": "Energia segundo o BMS (byd_hvs). Com carga baixa, o BMS pode medir corrente a menos (medido numa HVS 12,8) – os contadores da bateria do inversor são mais precisos (integração complementar 0.5.0 ou superior).",
-  "hist.cap_none": "Ainda sem medição no período: é preciso que a bateria fique uma vez vazia (o BMS põe 1 %) e depois cheia (100 %) – ou o contrário – com dias de arquivo completos pelo meio e quase nenhuma energia no sentido oposto.",
+  "hist.cap_none": "Ainda sem medição no período: é preciso que a bateria fique uma vez vazia (célula mínima ≤ 2,865 V abaixo de 30 % ou SOC ≤ 2 % – aí o BMS põe 1 %) e depois cheia (célula máxima ≥ 3,64 V ou SOC ≥ 99,5 %) – ou o contrário – com dias de arquivo completos pelo meio e quase nenhuma energia no sentido oposto.",
   "hist.cap_y": "Energia entre vazia e cheia (kWh)",
   "hist.jump_y": "Salto do estado de carga nos extremos segundo o BMS (pontos percentuais)",
   "hist.jump_u": "em baixo (vazia)",
@@ -3237,7 +3257,11 @@
   "kpi.eta_young_sub": "ainda poucos dados",
   "kpi.eta_bad_tip": "Mais saída do que entrada: {o} kWh descarregados mas apenas {c} kWh carregados (desde {d}) – a bateria não consegue fornecer tanto, mesmo que estivesse cheia no início. Normalmente falta uma parte das estatísticas de longo prazo ou um contador foi trocado. Verificar em Configuração → Ferramentas → Estatísticas (versões anteriores: Ferramentas de programação → Estatísticas).",
   "kpi.eta_young_tip": "{o} kWh descarregados e {c} kWh carregados (desde {d}): a bateria estava carregada no início das estatísticas. O rendimento só é significativo após mais cargas.",
-  "kpi.tot_meter": "Leitura dos sensores: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Leitura dos sensores: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Meses em que saiu mais do que entrou – mais do que uma bateria cheia consegue dar: {list}.",
+  "kpi.eta_months_ok": "Aí as estatísticas de longo prazo não estão certas, por isso o rendimento é incerto – sem estes meses, cerca de {eta}. Verificar em Configuração → Ferramentas → Estatísticas (versões anteriores: Ferramentas de programação → Estatísticas).",
+  "ver.pkg": "Pacote {v}",
+  "ver.stale": "O pacote {neu} está instalado, mas este navegador ainda executa {alt} a partir da cache. A nova versão já foi obtida: recarregue a página. Se «Info bateria» ainda mostrar {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); caso contrário, limpe a cache do navegador; na app companion «Reset frontend cache»."
  },
  "cs": {
   "title": "Články baterie",
@@ -3682,7 +3706,7 @@
   "hist.cap_thru": "Odebráno v období: {v} kWh ≈ {c} plných cyklů.",
   "hist.cap_src_wr": "Energie z čítačů baterie ve střídači ({n} z {m} dnů) – podle BMS by to bylo o {p} % méně.",
   "hist.cap_src_bms": "Energie podle BMS (byd_hvs). Při malé zátěži může BMS měřit příliš malý proud (změřeno na HVS 12,8) – přesnější jsou čítače baterie ve střídači (doprovodná integrace od 0.5.0).",
-  "hist.cap_none": "V období zatím žádné měření: baterie musí být jednou prázdná (BMS nastaví 1 %) a potom plná (100 %) – nebo obráceně – s úplnými dny archivu mezi tím a téměř žádnou energií v opačném směru.",
+  "hist.cap_none": "V období zatím žádné měření: baterie musí být jednou prázdná (nejnižší článek ≤ 2,865 V pod 30 % nebo SOC ≤ 2 % – tam BMS nastaví 1 %) a potom plná (nejvyšší článek ≥ 3,64 V nebo SOC ≥ 99,5 %) – nebo obráceně – s úplnými dny archivu mezi tím a téměř žádnou energií v opačném směru.",
   "hist.cap_y": "Energie mezi prázdnou a plnou (kWh)",
   "hist.jump_y": "Skok stavu nabití na koncích podle BMS (procentní body)",
   "hist.jump_u": "dole (prázdná)",
@@ -3799,7 +3823,11 @@
   "kpi.eta_young_sub": "zatím málo dat",
   "kpi.eta_bad_tip": "Víc ven než dovnitř: vybito {o} kWh, ale nabito jen {c} kWh (od {d}) – tolik baterie dodat nemůže, ani kdyby byla na začátku plná. Obvykle chybí část dlouhodobých statistik nebo byl vyměněn měřič. Zkontrolujte v Nastavení → Nástroje → Statistiky (starší verze: Nástroje pro vývojáře → Statistiky).",
   "kpi.eta_young_tip": "Vybito {o} kWh a nabito {c} kWh (od {d}): baterie byla na začátku statistik nabitá. Účinnost bude vypovídající až po dalších nabíjeních.",
-  "kpi.tot_meter": "Stav měřičů senzorů: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Stav měřičů senzorů: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Měsíce, kdy víc vyšlo než vešlo – víc, než může dát plná baterie: {list}.",
+  "kpi.eta_months_ok": "Dlouhodobé statistiky tam nesedí, účinnost je proto nejistá – bez těchto měsíců odhadem {eta}. Zkontrolujte v Nastavení → Nástroje → Statistiky (starší verze: Nástroje pro vývojáře → Statistiky).",
+  "ver.pkg": "Balíček {v}",
+  "ver.stale": "Je nainstalován balíček {neu}, ale tento prohlížeč stále spouští {alt} z mezipaměti. Nová verze je teď stažená: načtěte stránku znovu. Ukazuje-li „Info baterie“ potom stále {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), jinak vymažte mezipaměť prohlížeče; v aplikaci Companion „Reset frontend cache“."
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -4244,7 +4272,7 @@
   "hist.cap_thru": "Pobrano w okresie: {v} kWh ≈ {c} pełnych cykli.",
   "hist.cap_src_wr": "Energia z liczników baterii falownika ({n} z {m} dni) – według BMS byłoby o {p} % mniej.",
   "hist.cap_src_bms": "Energia według BMS (byd_hvs). Przy małym obciążeniu BMS może mierzyć za mały prąd (zmierzone na HVS 12,8) – dokładniejsze są liczniki baterii falownika (integracja towarzysząca od 0.5.0).",
-  "hist.cap_none": "Brak pomiaru w okresie: akumulator musi być raz pusty (BMS ustawia 1 %), a potem pełny (100 %) – lub odwrotnie – z pełnymi dniami archiwum pomiędzy i prawie bez energii w przeciwnym kierunku.",
+  "hist.cap_none": "Brak pomiaru w okresie: akumulator musi być raz pusty (najniższe ogniwo ≤ 2,865 V poniżej 30 % lub SOC ≤ 2 % – wtedy BMS ustawia 1 %), a potem pełny (najwyższe ogniwo ≥ 3,64 V lub SOC ≥ 99,5 %) – lub odwrotnie – z pełnymi dniami archiwum pomiędzy i prawie bez energii w przeciwnym kierunku.",
   "hist.cap_y": "Energia między pustym a pełnym (kWh)",
   "hist.jump_y": "Skok stanu naładowania na końcach według BMS (punkty procentowe)",
   "hist.jump_u": "na dole (pusty)",
@@ -4361,7 +4389,11 @@
   "kpi.eta_young_sub": "jeszcze za mało danych",
   "kpi.eta_bad_tip": "Więcej wyszło niż weszło: rozładowano {o} kWh, a naładowano tylko {c} kWh (od {d}) – bateria nie może oddać tyle, nawet jeśli na początku była pełna. Zwykle brakuje części statystyk długoterminowych albo wymieniono licznik. Sprawdź w Ustawienia → Narzędzia → Statystyki (starsze wersje: Narzędzia deweloperskie → Statystyki).",
   "kpi.eta_young_tip": "Rozładowano {o} kWh i naładowano {c} kWh (od {d}): na początku statystyk bateria była naładowana. Sprawność nabierze znaczenia dopiero po kolejnych ładowaniach.",
-  "kpi.tot_meter": "Stan liczników czujników: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Stan liczników czujników: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Miesiące, w których więcej wyszło niż weszło – więcej, niż może oddać pełna bateria: {list}.",
+  "kpi.eta_months_ok": "Statystyki długoterminowe są tam błędne, dlatego sprawność jest niepewna – bez tych miesięcy szacunkowo {eta}. Sprawdź w Ustawienia → Narzędzia → Statystyki (starsze wersje: Narzędzia deweloperskie → Statystyki).",
+  "ver.pkg": "Pakiet {v}",
+  "ver.stale": "Zainstalowano pakiet {neu}, ale ta przeglądarka nadal uruchamia {alt} z pamięci podręcznej. Nowa wersja została już pobrana: przeładuj stronę. Jeśli „Info bateria” nadal pokazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), w przeciwnym razie wyczyść pamięć podręczną przeglądarki; w aplikacji Companion „Reset frontend cache”."
  },
  "sl": {
   "title": "Celice baterije",
@@ -4806,7 +4838,7 @@
   "hist.cap_thru": "Odvzeto v obdobju: {v} kWh ≈ {c} polnih ciklov.",
   "hist.cap_src_wr": "Energija iz števcev baterije v razsmerniku ({n} od {m} dni) – po BMS bi bilo {p} % manj.",
   "hist.cap_src_bms": "Energija po BMS (byd_hvs). Pri majhni obremenitvi lahko BMS izmeri premajhen tok (izmerjeno na HVS 12,8) – natančnejši so števci baterije v razsmerniku (spremljevalna integracija od 0.5.0).",
-  "hist.cap_none": "V obdobju še ni meritve: baterija mora biti enkrat prazna (BMS nastavi 1 %) in nato polna (100 %) – ali obratno – z vmes popolnimi dnevi arhiva in skoraj brez energije v nasprotni smeri.",
+  "hist.cap_none": "V obdobju še ni meritve: baterija mora biti enkrat prazna (najnižja celica ≤ 2,865 V pod 30 % ali SOC ≤ 2 % – tam BMS nastavi 1 %) in nato polna (najvišja celica ≥ 3,64 V ali SOC ≥ 99,5 %) – ali obratno – z vmes popolnimi dnevi arhiva in skoraj brez energije v nasprotni smeri.",
   "hist.cap_y": "Energija med prazno in polno (kWh)",
   "hist.jump_y": "Skok stanja napolnjenosti na koncih po BMS (odstotne točke)",
   "hist.jump_u": "spodaj (prazna)",
@@ -4923,7 +4955,11 @@
   "kpi.eta_young_sub": "še premalo podatkov",
   "kpi.eta_bad_tip": "Več ven kot noter: izpraznjeno {o} kWh, napolnjeno pa le {c} kWh (od {d}) – toliko baterija ne more oddati, tudi če je bila na začetku polna. Običajno manjka del dolgoročne statistike ali pa je bil zamenjan števec. Preverite v Nastavitve → Orodja → Statistics (starejše različice: Orodja za razvijalce → Statistika).",
   "kpi.eta_young_tip": "Izpraznjeno {o} kWh in napolnjeno {c} kWh (od {d}): baterija je bila ob začetku statistike napolnjena. Izkoristek postane povedan šele po nadaljnjih polnjenjih.",
-  "kpi.tot_meter": "Stanje števcev senzorjev: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Stanje števcev senzorjev: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Meseci, ko je več šlo ven kot noter – več, kot lahko da polna baterija: {list}.",
+  "kpi.eta_months_ok": "Tam dolgoročna statistika ni pravilna, zato je izkoristek negotov – brez teh mesecev ocenjeno {eta}. Preverite v Nastavitve → Orodja → Statistics (starejše različice: Orodja za razvijalce → Statistika).",
+  "ver.pkg": "Paket {v}",
+  "ver.stale": "Nameščen je paket {neu}, ta brskalnik pa še izvaja {alt} iz predpomnilnika. Nova različica je zdaj prenesena: znova naložite stran. Če »Info baterija« nato še kaže {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sicer izpraznite predpomnilnik brskalnika; v aplikaciji Companion »Reset frontend cache«."
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -5360,7 +5396,7 @@
   "hist.cap_thru": "Uzeto u razdoblju: {v} kWh ≈ {c} punih ciklusa.",
   "hist.cap_src_wr": "Energija iz brojila baterije u izmjenjivaču ({n} od {m} dana) – prema BMS-u bilo bi {p} % manje.",
   "hist.cap_src_bms": "Energija prema BMS-u (byd_hvs). Pri malom opterećenju BMS može mjeriti premalu struju (izmjereno na HVS 12,8) – točnija su brojila baterije u izmjenjivaču (prateća integracija od 0.5.0).",
-  "hist.cap_none": "Još nema mjerenja u razdoblju: baterija mora jednom biti prazna (BMS postavlja 1 %) i zatim puna (100 %) – ili obrnuto – s potpunim danima arhiva između i gotovo bez energije u suprotnom smjeru.",
+  "hist.cap_none": "Još nema mjerenja u razdoblju: baterija mora jednom biti prazna (najniža ćelija ≤ 2,865 V ispod 30 % ili SOC ≤ 2 % – tada BMS postavlja 1 %) i zatim puna (najviša ćelija ≥ 3,64 V ili SOC ≥ 99,5 %) – ili obrnuto – s potpunim danima arhiva između i gotovo bez energije u suprotnom smjeru.",
   "hist.cap_y": "Energija između prazne i pune (kWh)",
   "hist.jump_y": "Skok stanja napunjenosti na krajevima prema BMS-u (postotni bodovi)",
   "hist.jump_u": "dolje (prazna)",
@@ -5474,7 +5510,11 @@
   "kpi.eta_young_sub": "još premalo podataka",
   "kpi.eta_bad_tip": "Više van nego unutra: ispražnjeno {o} kWh, a napunjeno samo {c} kWh (od {d}) – toliko baterija ne može predati, čak ni ako je na početku bila puna. Obično nedostaje dio dugoročne statistike ili je zamijenjeno brojilo. Provjerite u Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
   "kpi.eta_young_tip": "Ispražnjeno {o} kWh i napunjeno {c} kWh (od {d}): baterija je na početku statistike bila napunjena. Učinkovitost postaje smislena tek nakon daljnjih punjenja.",
-  "kpi.tot_meter": "Stanje brojila senzora: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Stanje brojila senzora: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Mjeseci u kojima je više izašlo nego ušlo – više nego što puna baterija može dati: {list}.",
+  "kpi.eta_months_ok": "Ondje dugoročna statistika nije točna, pa je učinkovitost nesigurna – bez tih mjeseci procjena {eta}. Provjerite u Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
+  "ver.pkg": "Paket {v}",
+  "ver.stale": "Instaliran je paket {neu}, ali ovaj preglednik još izvodi {alt} iz predmemorije. Nova verzija je sada preuzeta: ponovno učitajte stranicu. Ako „Info baterija” i dalje pokazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), inače očistite predmemoriju preglednika; u aplikaciji Companion „Reset frontend cache”."
  },
  "sk": {
   "title": "Články batérie",
@@ -5919,7 +5959,7 @@
   "hist.cap_thru": "Odobraté v období: {v} kWh ≈ {c} plných cyklov.",
   "hist.cap_src_wr": "Energia z počítadiel batérie v meniči ({n} z {m} dní) – podľa BMS by to bolo o {p} % menej.",
   "hist.cap_src_bms": "Energia podľa BMS (byd_hvs). Pri malom zaťažení môže BMS merať príliš malý prúd (namerané na HVS 12,8) – presnejšie sú počítadlá batérie v meniči (sprievodná integrácia od 0.5.0).",
-  "hist.cap_none": "V období zatiaľ žiadne meranie: batéria musí byť raz prázdna (BMS nastaví 1 %) a potom plná (100 %) – alebo naopak – s úplnými dňami archívu medzi tým a takmer žiadnou energiou v opačnom smere.",
+  "hist.cap_none": "V období zatiaľ žiadne meranie: batéria musí byť raz prázdna (najnižší článok ≤ 2,865 V pod 30 % alebo SOC ≤ 2 % – tam BMS nastaví 1 %) a potom plná (najvyšší článok ≥ 3,64 V alebo SOC ≥ 99,5 %) – alebo naopak – s úplnými dňami archívu medzi tým a takmer žiadnou energiou v opačnom smere.",
   "hist.cap_y": "Energia medzi prázdnou a plnou (kWh)",
   "hist.jump_y": "Skok stavu nabitia na koncoch podľa BMS (percentuálne body)",
   "hist.jump_u": "dole (prázdna)",
@@ -6036,7 +6076,11 @@
   "kpi.eta_young_sub": "zatiaľ málo údajov",
   "kpi.eta_bad_tip": "Viac von ako dnu: vybité {o} kWh, ale nabité len {c} kWh (od {d}) – toľko batéria dodať nemôže, ani keby bola na začiatku plná. Zvyčajne chýba časť dlhodobých štatistík alebo bol vymenený merač. Skontrolujte v Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistiky).",
   "kpi.eta_young_tip": "Vybité {o} kWh a nabité {c} kWh (od {d}): batéria bola na začiatku štatistík nabitá. Účinnosť bude vypovedať až po ďalších nabíjaniach.",
-  "kpi.tot_meter": "Stav meračov senzorov: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Stav meračov senzorov: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Mesiace, keď viac vyšlo ako vošlo – viac, než môže dať plná batéria: {list}.",
+  "kpi.eta_months_ok": "Dlhodobé štatistiky tam nesedia, účinnosť je preto neistá – bez týchto mesiacov odhadom {eta}. Skontrolujte v Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistiky).",
+  "ver.pkg": "Balík {v}",
+  "ver.stale": "Je nainštalovaný balík {neu}, ale tento prehliadač stále spúšťa {alt} z vyrovnávacej pamäte. Nová verzia je teraz stiahnutá: načítajte stránku znova. Ak „Info batéria“ potom stále ukazuje {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), inak vymažte vyrovnávaciu pamäť prehliadača; v aplikácii Companion „Reset frontend cache“."
  },
  "nl": {
   "title": "Batterijcellen",
@@ -6465,7 +6509,7 @@
   "hist.cap_thru": "Onttrokken in deze periode: {v} kWh ≈ {c} volledige cycli.",
   "hist.cap_src_wr": "Energie uit de batterijtellers van de omvormer ({n} van {m} dagen) – volgens het BMS zou het {p} % minder zijn.",
   "hist.cap_src_bms": "Energie volgens het BMS (byd_hvs). Bij lage belasting kan het BMS te weinig stroom meten (gemeten aan een HVS 12,8) – de batterijtellers van de omvormer zijn nauwkeuriger (begeleidende integratie vanaf 0.5.0).",
-  "hist.cap_none": "Nog geen meting in deze periode: daarvoor moet de accu één keer leeg zijn (BMS zet 1 %) en daarna vol (100 %) – of omgekeerd – met volledige archiefdagen ertussen en nauwelijks energie in de tegenrichting.",
+  "hist.cap_none": "Nog geen meting in deze periode: daarvoor moet de accu één keer leeg zijn (laagste cel ≤ 2,865 V onder 30 % of SOC ≤ 2 % – daar zet het BMS 1 %) en daarna vol (hoogste cel ≥ 3,64 V of SOC ≥ 99,5 %) – of omgekeerd – met volledige archiefdagen ertussen en nauwelijks energie in de tegenrichting.",
   "hist.cap_y": "Energie tussen leeg en vol (kWh)",
   "hist.jump_y": "Sprong van de laadtoestand aan de uiteinden volgens het BMS (procentpunten)",
   "hist.jump_u": "onder (leeg)",
@@ -6576,6 +6620,10 @@
   "kpi.eta_young_sub": "nog te weinig gegevens",
   "kpi.eta_bad_tip": "Meer eruit dan erin: {o} kWh ontladen maar slechts {c} kWh geladen (sinds {d}) – zoveel kan de batterij niet leveren, ook niet als hij aan het begin vol was. Meestal ontbreekt een stuk van de langetermijnstatistieken of is een meter vervangen. Controleer onder Instellingen → Hulpmiddelen → Statistieken (oudere versies: Ontwikkelhulpmiddelen → Statistieken).",
   "kpi.eta_young_tip": "{o} kWh ontladen en {c} kWh geladen (sinds {d}): de batterij was geladen toen de statistieken begonnen. Het rendement zegt pas iets na meer laadbeurten.",
-  "kpi.tot_meter": "Meterstand van de sensoren: {c} / {o} kWh, {eta} %"
+  "kpi.tot_meter": "Meterstand van de sensoren: {c} / {o} kWh, {eta} %",
+  "kpi.eta_months": "Maanden waarin er meer uit kwam dan erin ging – meer dan een volle batterij kan leveren: {list}.",
+  "kpi.eta_months_ok": "Daar kloppen de langetermijnstatistieken niet, dus het rendement is onzeker – zonder deze maanden naar schatting {eta}. Controleer onder Instellingen → Hulpmiddelen → Statistieken (oudere versies: Ontwikkelhulpmiddelen → Statistieken).",
+  "ver.pkg": "Pakket {v}",
+  "ver.stale": "Pakket {neu} is geïnstalleerd, maar deze browser voert nog {alt} uit zijn cache uit. De nieuwe versie is nu opgehaald: laad de pagina opnieuw. Toont „Batterij-info” daarna nog {alt}: Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), anders de browsercache wissen; in de companion-app „Reset frontend cache”."
  }
 }

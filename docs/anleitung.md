@@ -45,7 +45,10 @@ Assistant im Dunkelmodus.</sub>
   weiteren Ladungen. Sonst kann die Statistik nicht stimmen („Statistik prüfen“, Kachel gelb): Meist fehlt ein Stück der
   Langzeitstatistik oder ein Zähler wurde gewechselt. Die Erklärung steht im ⓘ und in „Akku-Info“ unter der Tabelle,
   dazu der Zählerstand der Sensoren, wenn sie länger zählen als die Statistik. Nachsehen unter Einstellungen → Werkzeuge → Statistik (ältere Versionen:
-  Entwicklerwerkzeuge → Statistik).
+  Entwicklerwerkzeuge → Statistik). Ab Akku-Zellen 0.36.0 wird zusätzlich **jeder Monat** geprüft: Kam in einem Monat
+  mehr heraus als hinein – um mehr als einen vollen Akku –, kann die Statistik dort nicht stimmen, auch wenn die Summe
+  stimmig aussieht. Dann bleibt der Wert stehen, die Kachel wird gelb, und der Hinweis nennt diese Monate mit einem
+  geschätzten Wirkungsgrad ohne sie.
 - **Trend der schwächsten Zelle** über Wochen und Monate, **Detailansicht** je Modul mit 24-h-Verlauf,
   **Tag abspielen** wie ein Video mit Tagesgrafik, **Min/Max je Zelle** wie im BYD-Logger, **BMS-Ereignislog** in einem Fenster.
 - **Verlauf & Bericht:** Module beim tiefsten Ladestand über Monate, Ausgleich je Modul, **nutzbare Kapazität**
@@ -521,7 +524,9 @@ Energie geladen/entladen und Wirkungsgrad (aus den Energie-Einstellungen, darunt
 Zellen im Ausgleich, Firmware, Parameter-Tabelle (PT) und Status. Bei mehreren Türmen gibt es je Turm
 eine Spalte und „Gesamt“. Darunter die **Module** (bis 8 je Turm, bei mehreren Türmen per Reiter BMS 1 | 2 | 3) mit
 Modulspannung, Umin/Umax, Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC – das schwächste Modul ist gelb bzw. rot
-markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z. B. für einen Forumsbeitrag.
+markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z. B. für einen Forumsbeitrag. Ganz unten
+steht, welche Fassung der Browser gerade ausführt – „Akku-Zellen 0.36.0 · Paket 1.49.0“ (das Paket nur, wenn es über
+die eine Paket-Ressource geladen wird); dieselbe Zeile steht am Ende des kopierten Textes.
 
 ## Modul nachrüsten oder tauschen
 
@@ -603,7 +608,9 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
 
 - **Gemessen:** die Energie, die zwischen **leer** und **voll** wirklich in den Akku hinein- bzw. aus ihm herausging.
   Leer heißt: Die tiefste Zelle erreicht ≈ 2,85 V – dort setzt das BMS seinen Ladestand auf 1 %. Voll heißt: Die
-  höchste Zelle erreicht ≈ 3,65 V – dort setzt es ihn auf 100 %. Blau = geladen leer → voll, orange = entnommen
+  höchste Zelle erreicht ≈ 3,65 V – dort setzt es ihn auf 100 %. Genau zählt das Archiv als leer: tiefste Zelle
+  ≤ 2,865 V bei unter 30 % oder Ladestand ≤ 2 %; als voll: höchste Zelle ≥ 3,64 V (ab 70 %) oder Ladestand ≥ 99,5 %.
+  Blau = geladen leer → voll, orange = entnommen
   voll → leer. Eine Messung entsteht, wenn auf „leer“ ein „voll“ folgt (oder umgekehrt), alle Archivtage dazwischen
   vollständig sind und kaum Energie in die Gegenrichtung floss. Im Sommer wird der Akku selten leer – dann gibt es
   wenige Messungen.
@@ -714,7 +721,8 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   Wirkungsgrad – aus denselben Akku-Zählern der Energie-Einstellungen wie die Monatswerte darunter und die Kacheln der
   Akku-Zellen-Karte. Die Werte der BMU stehen als Hinweis darunter: Sie misst bei kleiner Last zu wenig Strom (an einer
   HVS 12,8 kWh 81,7 % statt rund 92 % Wirkungsgrad). Mit `totals: bmu` stehen oben wie bisher die BMU-Zähler.
-  Mehr raus als rein: Wirkungsgrad „–“ mit Hinweis unter der Tabelle, wie in der Akku-Zellen-Karte (ab Akku-Bilanz 0.4.0).
+  Mehr raus als rein: Wirkungsgrad „–“ mit Hinweis unter der Tabelle, wie in der Akku-Zellen-Karte (ab Akku-Bilanz 0.4.0);
+  ab 0.5.0 nennt der Hinweis auch einzelne Monate, in denen mehr herauskam als hinein – um mehr als einen vollen Akku.
 - Je Monat: Zyklen, Energie, Wirkungsgrad, gemessene **nutzbare Kapazität** (aus dem Tagesarchiv, entnommen /
   geladen), Gesundheit (SoH) und die **Zwangsnachladungen** – die Zahl über dem Balken. Eine Zwangsnachladung: Der
   Ladestand fiel mehr als einen Punkt unter den Mindest-Ladestand des Wechselrichters, und der lud aus dem Netz bis
@@ -1164,7 +1172,7 @@ Update zu tun ist:
 
 | erste Zeile | was zu tun ist |
 |---|---|
-| **Nach dem Update: nichts tun** | Seite neu laden (App: Einstellungen → Companion App → Fehlerbehebung → *Frontend-Cache zurücksetzen*). Fertig. |
+| **Nach dem Update: nichts tun** | Seite neu laden. Zeigt Akku-Zellen ganz unten in „Akku-Info“ danach noch die alte Version: Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; App: Einstellungen → Companion App → Fehlerbehebung → *Frontend-Cache zurücksetzen*. Fertig. |
 | **Nach dem Update: Blueprints aktualisieren drücken** | Als Admin in der Akku-Steuerung „Blueprints älter als das Paket“ → **Ansehen** → **Aktualisieren** ([so geht es](#blueprints-aktualisieren-in-der-karte)). |
 | **Nach dem Update: Helfer anlegen drücken** | Als Admin in der Akku-Steuerung „Helfer des Pakets fehlen“ → **Ansehen** → **Anlegen** ([so geht es](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei neu kopieren und neu starten. |
 | **Nach dem Update: HA neu starten** | Einstellungen → System → ⏻ oben rechts → **Home Assistant neu starten**. Meist bei der Begleit-Integration. |
@@ -1181,7 +1189,7 @@ bleibt auf dem alten Stand, bis man es selbst erneuert.
 
 | Teil | kommt mit dem Update? | so wird er aktuell |
 |---|---|---|
-| **Karten** (dieses Paket) | ja | Update im Marketplace installieren, dann die Seite neu laden (App: Frontend-Cache zurücksetzen). Deine Karten-Einstellungen bleiben. |
+| **Karten** (dieses Paket) | ja | Update im Marketplace installieren, dann die Seite neu laden – der Marketplace ändert die Adresse der Ressource, das genügt meist. Von Hand eingetragen: die Zahl nach `?v=` in der Ressource erhöhen. Zeigt sich noch die alte Fassung: siehe Fehlerbehebung „Neue Funktion fehlt nach Update“. Deine Karten-Einstellungen bleiben. |
 | **Begleit-Integration** | ja, als eigenes Update | Update im Marketplace installieren, dann Home Assistant neu starten. |
 | **Blueprints** | **nein** – die Karte bietet es an | Mit der Karte **Akku-Steuerung** (ab 0.27.0): Ist ein Blueprint in Home Assistant älter als im Paket, zeigt sie Admins „Blueprints älter als das Paket“ → **Ansehen** → **Aktualisieren** – siehe [Blueprints aktualisieren in der Karte](#blueprints-aktualisieren-in-der-karte). Ohne die Karte wie bisher: über einen Link importiert: Einstellungen → Automationen & Szenen → Blueprints ([↗ öffnen](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ beim Blueprint → **Blueprint erneut importieren**. Von Hand kopiert: die Datei neu kopieren (überschreiben), dann Entwicklerwerkzeuge → YAML → „Automationen“ neu laden. Die Automationen behalten ihre Eingaben. |
 | **Helfer** (`helfer/byd_akku_zellen.yaml`, `fronius-gen24/akku_steuerung_helfer.yaml`) | **nein** – die Karte bietet es an | Helfer der Akku-Steuerung: Fehlt einer, zeigt die Karte **Akku-Steuerung** (ab 0.28.0) Admins „Helfer des Pakets fehlen“ → **Ansehen** → **Anlegen** – siehe [Helfer anlegen in der Karte](#helfer-anlegen-in-der-karte). Wer die Helfer aus der YAML-Datei hat, bleibt bei der Datei: neu nach `/config/packages/` kopieren → Konfiguration prüfen → Home Assistant neu starten. Bestehende Werte bleiben. |
@@ -1408,7 +1416,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Akku-Steuerung zeigt „… 2 Automationen sind gleichzeitig an …“ oder eine Funktion „Mehrere Automationen an – schalten doppelt“ | Zwei Automationen aus demselben Blueprint sind an (z. B. vom Assistenten und von Hand angelegt) und schalten dasselbe doppelt. Eine davon ausschalten oder löschen: Knopf **Automationen** bzw. Einstellungen → Automationen & Szenen. |
 | Akku-Steuerung zeigt „Helfer des Pakets fehlen“ | Als Admin: **Ansehen** → **Anlegen** ([Helfer anlegen in der Karte](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei aus dem Paket neu kopieren und neu starten. Nicht gewünscht: ✕ oder `helpers: false`. Steht im Fenster „gibt es schon, ist aber deaktiviert“: den Helfer unter Einstellungen → Geräte & Dienste → Entitäten wieder aktivieren. |
 | „Die Blueprint-Datei des Pakets ließ sich nicht laden“ | Neben der Karte fehlt `ha-byd-hvs-hvm-logger-blueprints.js`. Über den Marketplace: das Paket neu herunterladen. Von Hand kopiert: alle Dateien aus `dist/` kopieren, auch diese. Dann noch einmal „Aktualisieren“. |
-| Neue Funktion fehlt nach Update | Wie oben: Seite neu laden bzw. Frontend-Cache zurücksetzen (der Marketplace hängt eine neue Version an die Adresse an). |
+| Neue Funktion fehlt nach Update | Welche Version der Browser ausführt, steht in Akku-Zellen ganz unten in „Akku-Info“ („Akku-Zellen 0.36.0 · Paket 1.49.0“). Ist sie alt: Seite neu laden, dann Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); hilft das nicht, den Browser-Cache leeren („Bilder und Dateien im Cache“) bzw. in der App den Frontend-Cache zurücksetzen. Von Hand eingetragene Ressource: die Zahl nach `?v=` erhöhen – unter gleicher Adresse behielt der Browser im Versuch die alte Fassung sogar über Strg+F5 hinaus. Ab Paket 1.49.0 zeigt Akku-Zellen selbst einen gelben Hinweis, wenn auf dem Server schon eine neuere Paket-Version liegt, und holt sie dabei – dann genügt ein normales Neuladen (nur, wenn das Paket über seine eine Ressource geladen wird). |
 | Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
 | Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). Gibt es `sensor.akku_schwachste_zelle_abweichung` gar nicht: Begleit-Integration ab 0.9.0 einrichten oder Schritt 5. Ist er „nicht verfügbar“ und unter Einstellungen → Reparaturen steht „Kennzahl-Sensoren liefern nichts mehr“: den Sensor dort wie beschrieben löschen. Sind in byd_hvs die Sensoren „Modules“ oder „Towers“ deaktiviert: aktivieren (die Begleit-Integration ab 1.0.1 rechnet auch ohne sie und nennt sie unter „Reparaturen“). |

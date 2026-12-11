@@ -45,6 +45,9 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   statistics cannot be right ("check statistics", tile in yellow): usually a piece of the long-term statistics is
   missing or a meter was replaced. The explanation is in the ⓘ and in "Battery info" below the table, plus the meter
   reading of the sensors if they count longer than the statistics. Look under Settings → Tools → Statistics (older versions: Developer tools → Statistics).
+  From battery cells 0.36.0 **every month** is checked as well: if more came out than went in during a month – by more
+  than a full battery – the statistics cannot be right there, even if the sum looks plausible. The value then stays,
+  the tile turns yellow and the note names these months with an estimated efficiency without them.
 - **Weakest cell trend** over weeks and months, a **detail view** per module with 24 h history, **play back a day**
   like a video with a daily chart, **min/max per cell** as in the BYD-Logger, and the **BMS event log** in a window.
 - **History & report:** modules at the lowest SOC over months, balancing per module, **usable capacity** between
@@ -512,7 +515,9 @@ temperatures, energy charged/discharged and efficiency (from the energy settings
 per tower), cells balancing, firmware, parameter table (PT) and status. With several towers there is
 one column per tower plus "Total". Below it the **modules** (up to 8 per tower; with several towers via tabs
 BMS 1 | 2 | 3) with module voltage, Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC – the weakest module
-is highlighted. **"Copy as text"** puts the table on the clipboard, e.g. for a forum post.
+is highlighted. **"Copy as text"** puts the table on the clipboard, e.g. for a forum post. At the very bottom it says
+which version the browser is running – "Battery cells 0.36.0 · Package 1.49.0" (the package only when it is loaded
+through its single package resource); the same line ends the copied text.
 
 ## Add or replace a module
 
@@ -593,7 +598,9 @@ changes after a firmware update can be read from the marks.
 
 - **Measured:** the energy that really went into or came out of the battery between **empty** and **full**. Empty means:
   the lowest cell reaches ≈ 2.85 V – that is where the BMS sets its state of charge to 1 %. Full means: the highest cell
-  reaches ≈ 3.65 V – there it sets it to 100 %. Blue = charged empty → full, orange = discharged full → empty. A
+  reaches ≈ 3.65 V – there it sets it to 100 %. Precisely, the archive counts as empty: lowest cell ≤ 2.865 V below
+  30 % or state of charge ≤ 2 %; as full: highest cell ≥ 3.64 V (from 70 %) or state of charge ≥ 99.5 %.
+  Blue = charged empty → full, orange = discharged full → empty. A
   measurement is made when "empty" is followed by "full" (or the other way round), all archive days in between are
   complete and hardly any energy flowed in the opposite direction. In summer the battery is rarely empty – then there
   are few measurements.
@@ -699,7 +706,8 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   and the efficiency – from the same battery meters of the energy settings as the monthly values below and the key
   figures of the battery cells card. The BMU values follow as a note: it measures too little current at low load (on an
   HVS 12.8 kWh 81.7 % instead of about 92 % efficiency). With `totals: bmu` the BMU counters are at the top as before.
-  More out than in: efficiency "–" with a note below the table, as in the battery cells card (from battery balance 0.4.0).
+  More out than in: efficiency "–" with a note below the table, as in the battery cells card (from battery balance 0.4.0);
+  from 0.5.0 the note also names single months in which more came out than went in – by more than a full battery.
 - Per month: cycles, energy, efficiency, measured **usable capacity** (from the daily archive, out / in), health (SoH)
   and the **forced recharges** – the number above the bar. A forced recharge: the state of charge fell more than one
   point below the inverter's minimum and it charged from the grid back up to it (a GEN24 with ~415 W, 20–30 min,
@@ -1188,7 +1196,7 @@ English. It says what to do after the update:
 
 | first line | what to do |
 |---|---|
-| **After the update: nothing to do** | Reload the page (app: Settings → Companion app → Troubleshooting → *Reset frontend cache*). Done. |
+| **After the update: nothing to do** | Reload the page. If Battery cells still shows the old version at the very bottom of "Battery info": Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), otherwise clear the browser cache; app: Settings → Companion app → Troubleshooting → *Reset frontend cache*. Done. |
 | **After the update: press "Update blueprints"** | As an admin, in the battery control card "Blueprints older than the package" → **Show** → **Update** ([how to](#updating-blueprints-in-the-card)). |
 | **After the update: press "Create helpers"** | As an admin, in the battery control card "Helpers of the package missing" → **Show** → **Create** ([how to](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file again and restart. |
 | **After the update: restart HA** | Settings → System → ⏻ top right → **Restart Home Assistant**. Mostly for the companion integration. |
@@ -1205,7 +1213,7 @@ version until you renew it yourself.
 
 | Part | comes with the update? | how to bring it up to date |
 |---|---|---|
-| **Cards** (this package) | yes | Install the update in the Marketplace, then reload the page (app: reset the frontend cache). Your card settings stay. |
+| **Cards** (this package) | yes | Install the update in the Marketplace, then reload the page – the Marketplace changes the address of the resource, that is usually enough. Entered by hand: raise the number after `?v=` in the resource. If the old version still shows: see troubleshooting "New feature missing after an update". Your card settings stay. |
 | **Companion integration** | yes, as its own update | Install the update in the Marketplace, then restart Home Assistant. |
 | **Blueprints** | **no** – the card offers it | With the **battery control** card (from 0.27.0): if a blueprint in Home Assistant is older than in the package, it shows admins "Blueprints older than the package" → **Show** → **Update** – see [Updating blueprints in the card](#updating-blueprints-in-the-card). Without the card as before: imported via a link: Settings → Automations & scenes → Blueprints ([↗ open](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ next to the blueprint → **Re-import blueprint**. Copied by hand: copy the file again (overwrite), then Developer tools → YAML → reload "Automations". The automations keep their inputs. |
 | **Helpers** (`helfer/byd_akku_zellen.yaml`, `fronius-gen24/akku_steuerung_helfer_en.yaml`) | **no** – the card offers it | Helpers of the battery control: if one is missing, the **battery control** card (from 0.28.0) shows admins "Helpers of the package missing" → **Show** → **Create** – see [Creating helpers in the card](#creating-helpers-in-the-card). If your helpers come from the YAML file, stay with the file: copy it to `/config/packages/` again → check the configuration → restart Home Assistant. Existing values stay. |
@@ -1429,7 +1437,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Notification "Battery control – warning: right after the correction the storage control mode was back at …" or "corrected" every 5 minutes | Usually a second program is writing to the inverter via Modbus, e.g. another Modbus tool, the charge power limit of the BYD-Logger or evcc. Only one of them may control the storage: switch the other one off. The fronius_modbus log gives hints (Settings → System → Logs). The hint exists from package 1.47.0 (update the blueprint). |
 | The battery control shows "Helpers of the package missing" | As an admin: **Show** → **Create** ([Creating helpers in the card](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file from the package again and restart. Not wanted: ✕ or `helpers: false`. If the window says "already exists but is disabled": enable the helper again under Settings → Devices & services → Entities. |
 | "The package's blueprint file could not be loaded" | `ha-byd-hvs-hvm-logger-blueprints.js` is missing next to the card. Via the Marketplace: download the package again. Copied by hand: copy all files from `dist/`, including this one. Then press "Update" again. |
-| New feature missing after an update | As above: reload the page or reset the frontend cache (the Marketplace appends the new version to the address). |
+| New feature missing after an update | Which version the browser runs is shown at the very bottom of "Battery info" in Battery cells ("Battery cells 0.36.0 · Package 1.49.0"). If it is old: reload the page, then Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); if that does not help, clear the browser cache ("cached images and files") or reset the frontend cache in the app. Resource entered by hand: raise the number after `?v=` – under the same address the browser kept the old version in a test even past Ctrl+F5. From package 1.49.0 on, Battery cells shows a yellow hint itself when the server already has a newer package version, and fetches it at the same time – then a normal reload is enough (only when the package is loaded through its single resource). |
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
 | Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the data import (step 7). If `sensor.akku_schwachste_zelle_abweichung` does not exist at all: set up the companion integration from 0.9.0, or do step 5. If it is "unavailable" and Settings → Repairs shows "Key-figure sensors no longer deliver values": delete the sensor as described there. If the byd_hvs sensors "Modules" or "Towers" are disabled: enable them (the companion integration from 1.0.1 works without them and lists them under Repairs). |

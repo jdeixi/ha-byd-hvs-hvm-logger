@@ -1,5 +1,48 @@
 # Änderungen
 
+## Akku-Zellen: Version in „Akku-Info“, Hinweis bei alter Fassung im Browser, Prüfung je Monat; genauer „leer/voll“ (Akku-Zellen 0.36.0, Akku-Bilanz 0.5.0) · Paket 1.49.0
+Nach dem Update: Seite neu laden. Steht in Akku-Zellen ganz unten in „Akku-Info“ danach nicht „Paket 1.49.0“:
+Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App: Einstellungen →
+Companion App → Fehlerbehebung → *Frontend-Cache zurücksetzen*. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Neu – welche Fassung läuft:** Ganz unten in „Akku-Info“ steht „Akku-Zellen 0.36.0 · Paket 1.49.0“, dieselbe Zeile
+  am Ende des kopierten Textes. Die Paket-Version meldet die Lade-Datei des Pakets (`ha-byd-hvs-hvm-logger.js`); wer die
+  Karten einzeln einbindet, sieht nur die Kartenversion.
+- **Neu – Hinweis bei alter Fassung:** Akku-Zellen holt die Lade-Datei einmal je Seite am Zwischenspeicher vorbei.
+  Liegt auf dem Server schon eine neuere Paket-Version als die, die der Browser ausführt, steht oben in der Karte ein
+  gelber Hinweis mit beiden Versionen. Dabei liegt die neue Fassung schon im Zwischenspeicher – ein normales Neuladen
+  genügt; der Hinweis nennt, was danach hilft, falls nicht (Strg+F5, Browser-Cache leeren, in der App den Frontend-Cache
+  zurücksetzen). Ist die Lade-Datei nicht erreichbar oder nicht im Spiel (Karten einzeln eingebunden), gibt es keinen
+  Hinweis und keine Fehlermeldung. **Wichtig:** Der Hinweis hilft erst ab dem nächsten Update – ein Browser, der noch
+  eine ältere Fassung im Zwischenspeicher hat, kennt ihn nicht. Für dieses Update: siehe „Nach dem Update“ oben.
+- **Neu – Prüfung je Monat:** Bisher prüfte die Karte nur die Summe über die ganze Statistik (seit 0.35.0). Jetzt auch
+  jeden Monat: Kam in einem Monat mehr heraus als hinein – um mehr als einen vollen Akku –, kann die Statistik dort
+  nicht stimmen (mehr als den Inhalt zu Monatsbeginn kann der Akku nicht abgeben). Sieht die Summe stimmig aus, bleibt
+  der Wirkungsgrad stehen, die Kachel wird gelb („Statistik prüfen“), und der Hinweis nennt diese Monate mit einem
+  geschätzten Wirkungsgrad ohne sie (im ⓘ höchstens sechs Monate, in „Akku-Info“ alle). Ist schon die Summe unmöglich,
+  nennt der bisherige Hinweis die Monate dazu. Akku-Bilanz, Reiter „Lebenslauf“: dasselbe im Hinweis unter der Tabelle.
+  Die Grenze ist bewusst ohne Wirkungsgrad gerechnet (raus − rein > ein voller Akku) – das geht bei keinem Akku, auch
+  nicht bei sehr gutem Wirkungsgrad.
+- **Genauer:** „Noch keine Messung im Zeitraum“ (Verlauf, nutzbare Kapazität) nennt jetzt die Grenzen, die das Archiv
+  wirklich verwendet: leer = tiefste Zelle ≤ 2,865 V unter 30 % oder Ladestand ≤ 2 %, voll = höchste Zelle ≥ 3,64 V oder
+  Ladestand ≥ 99,5 %. Bisher stand nur „BMS setzt auf 1 %“ – das stimmt nicht immer. Die Anleitung nennt dieselben
+  Grenzen.
+- **Anleitung:** „Nach dem Update“, die Update-Tabelle und die Fehlerbehebung „Neue Funktion fehlt nach Update“ sagen
+  jetzt, wo die Version steht und was der Reihe nach hilft: neu laden, Strg+F5 (Tasten je Browser), Browser-Cache leeren
+  bzw. in der App den Frontend-Cache zurücksetzen; bei selbst eingetragener Ressource die Zahl nach `?v=` erhöhen.
+- **Stand der Prüfung:** Testseiten mit erfundenen Zahlen: zwei unmögliche Monate bei stimmiger Summe (Wert bleibt,
+  gelb, Monate genannt), Lücke über ein Jahr (bisheriger Hinweis plus Monatsliste, im ⓘ gekürzt), junge Statistik,
+  knapp, normal; Akku-Bilanz ebenso. Hinweis „alte Fassung“: Server neuer (Hinweis), gleich, älter, nicht erreichbar und
+  ohne Lade-Datei (kein Hinweis). Gegen den bisherigen Stand: Hauptansicht der Akku-Zellen-Karte gleich
+  (`dev/akku-zellen-vergleich.mjs`), Akku-Bilanz in allen Tariffällen gleich (`dev/akku-bilanz-gleich.mjs`). Handy
+  (375 px, Französisch): Hinweis, „Akku-Info“ mit Monatsliste und Versionszeile – nichts abgeschnitten. **Wegwerf-HA
+  2026.12.0** (`dev/b089/pruefstand.sh`, Chrome mit Zwischenspeicher, Paket unter `/local`): 1.48.0 unter fester Adresse
+  durch 1.49.0 überschrieben – F5, erneuter Aufruf und Strg+F5 zeigten weiter 1.48.0, erst Cache leeren brachte 1.49.0.
+  Danach neuere Lade-Datei unter gleicher Adresse: Hinweis erscheint, ein normales Neuladen bringt die neue Fassung,
+  Hinweis weg. Neue Adresse wie beim Marketplace: neue Fassung schon mit F5, kein Hinweis. Keine Fehlermeldung in der
+  Konsole. Grenzen: Chrome ohne Fenster, Neuladen per Skript ausgelöst; nicht geprüft mit Marketplace/HACS, Safari und
+  Companion-App.
+
 ## Akku-Zellen und Akku-Bilanz: „–“ und Hinweis statt Wirkungsgrad über 100 %, wenn mehr raus als rein (Akku-Zellen 0.35.0, Akku-Bilanz 0.4.0) · Paket 1.48.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
