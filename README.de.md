@@ -302,7 +302,7 @@ trend:
   GEN24 (Laden & Halten + Ladesperre, Schritt 8) zusätzlich **„Anfahren und halten“**: Akku auf das Ziel bringen und
   bis zum Einbau dort halten – nach unten über die Notstromreserve, nach oben über eine Ladesperre (Modbus; fällt HA
   aus, bleibt sie stehen – ungetestet, erst testen).
-- **Verlauf & Bericht** (im Fenster „Akku-Info“, braucht das Tagesarchiv, Schritt 7), drei Ansichten mit 7/14/30/90/365
+- **Verlauf & Bericht** (im Fenster „Akku-Info“, braucht das Tagesarchiv, Schritt 7), vier Ansichten mit 7/14/30/90/365
   Tagen oder allem:
   - **Module:** je Tag der Abstand jedes Moduls zum Median seines Turms beim tiefsten Ladestand des Tages – Ø der
     Modulzellen und seine tiefste Zelle; dort zeigen sich schwache Module und Zellen. Tabelle Beginn → zuletzt →
