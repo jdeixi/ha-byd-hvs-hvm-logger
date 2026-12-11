@@ -218,7 +218,10 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   from package 1.38.0 (see "Sequence").
 - **In the card:** status "holding at … % until … · discharging blocked, charging stays possible"; on the page the tile
   "Control mode" says "Discharging blocked" with charge & hold, and the inverter line does not report the block as outside
-  control. The notes about the 95 % ceiling are not shown. The timeline still calculates as with the backup reserve (a lower
+  control. Whether the block is in place, the card reads from the three optional register sensors, otherwise (card
+  0.38.5 or later) from the storage control mode of fronius_modbus (`block_discharging`, only if there is exactly one);
+  if it knows neither, the block counts as set 4 minutes after the start. Status, tile and header show the same – up to
+  0.38.4 the tile said "Automatic" without the register sensors. The notes about the 95 % ceiling are not shown. The timeline still calculates as with the backup reserve (a lower
   limit); in reality the battery stays at the highest level reached.
 - **Status:** played through in the simulation (`dev/akku-steuerung/test_laden_halten.py`) and on the test bench, not yet on
   a real system. The same goes for the direct switch at the target (1.38.0): simulation (also `test_blueprint.py`) and test

@@ -1,5 +1,20 @@
 # Änderungen
 
+## Akku-Steuerung: Kachel „Steuermodus“ zeigt die Entladesperre von Laden & Halten auch ohne Register-Sensoren (Akku-Steuerung 0.38.5) · Paket 1.49.1
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Behoben – nur bei „Halten über Entladesperre“:** Ohne die drei optionalen Register-Sensoren (`storctl_entity`,
+  `outwrte_entity`, `inwrte_entity`) stand oben „Der Akku hält … – Das Entladen ist gesperrt“, in der Kachel
+  „Steuermodus“ daneben aber „Automatik / Wechselrichter selbst“. Kopf und Status nahmen den Merker von Laden & Halten,
+  die Kachel nur die Register. Jetzt entscheiden Status, Kopf und Kachel gemeinsam.
+- **Woher die Karte die Sperre kennt:** zuerst wie bisher aus den drei Register-Sensoren. Fehlen sie, aus dem
+  Speicher-Steuermodus von fronius_modbus – nur, wenn es genau einen gibt und seine Auswahl `block_discharging` kennt
+  (wie der Blueprint Laden & Halten). Weiß die Karte es so nicht (keiner, mehrere oder nicht verfügbar), gilt die
+  Sperre wie bisher im Status 4 Minuten nach dem Start als gesetzt.
+- **Geändert ohne Register-Sensoren:** Steht der Speicher-Steuermodus nach 4 Minuten nicht auf `block_discharging`,
+  zeigt der Status jetzt „an, aber das Entladen ist gerade nicht gesperrt – neuer Versuch innerhalb von 5 min“ statt
+  „hält“ – wie schon bisher mit den Register-Sensoren. Mit den Register-Sensoren ändert sich nichts.
+
 ## Akku-Zellen: Version in „Akku-Info“, Hinweis bei alter Fassung im Browser, Prüfung je Monat; genauer „leer/voll“ (Akku-Zellen 0.36.0, Akku-Bilanz 0.5.0) · Paket 1.49.0
 Nach dem Update: Seite neu laden. Steht in Akku-Zellen ganz unten in „Akku-Info“ danach nicht „Akku-Zellen 0.36.0“:
 Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R), sonst den Browser-Cache leeren; in der Companion-App: Einstellungen →

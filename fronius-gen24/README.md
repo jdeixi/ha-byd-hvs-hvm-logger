@@ -212,7 +212,10 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
   „Laden aus Netz“ setzt sie sie ab Paket 1.38.0 selbst (siehe „Ablauf“).
 - **In der Karte:** Status „hält bei … % bis … · Entladen gesperrt, Laden bleibt frei“; auf der Seite steht in
   der Kachel „Steuermodus“ „Entladen gesperrt“ mit Laden & Halten, und die Zeile zum Wechselrichter meldet die Sperre
-  nicht als Eingriff von außen. Die Hinweise zur Obergrenze 95 % entfallen. Der Fahrplan rechnet weiter wie mit der
+  nicht als Eingriff von außen. Ob die Sperre steht, liest die Karte aus den drei optionalen Register-Sensoren, sonst
+  (ab Karte 0.38.5) aus dem Speicher-Steuermodus von fronius_modbus (`block_discharging`, nur wenn es genau einen
+  gibt); kennt sie keins von beiden, gilt die Sperre 4 Minuten nach dem Start als gesetzt. Status, Kachel und Kopf
+  zeigen dabei dasselbe – bis 0.38.4 stand in der Kachel ohne die Register-Sensoren „Automatik“. Die Hinweise zur Obergrenze 95 % entfallen. Der Fahrplan rechnet weiter wie mit der
   Notstromreserve (Untergrenze); tatsächlich bleibt der Akku auf dem höchsten erreichten Stand.
 - **Stand:** durchgespielt in der Simulation (`dev/akku-steuerung/test_laden_halten.py`) und am Prüfstand, an einer
   echten Anlage noch nicht. Der direkte Wechsel am Ziel (1.38.0) ebenso: Simulation (auch `test_blueprint.py`) und

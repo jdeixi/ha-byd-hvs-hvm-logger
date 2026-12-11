@@ -1070,7 +1070,8 @@ forecast it calculates as before with the current power.
 > **Optional: hold via discharge block** (from package 1.33.0, off by default): in the fine settings of charge & hold
 > you can switch on "Hold via discharge block (Modbus)". The automation then blocks discharging through fronius_modbus
 > instead of raising the backup reserve. This also works above 95 %; it holds whatever level the battery has, and
-> charging stays possible. The card shows "holding at … % · discharging blocked, charging stays possible".
+> charging stays possible. The card shows "holding at … % · discharging blocked, charging stays possible", the tile
+> "Control mode" "Discharging blocked" (card 0.38.5 or later also without the optional register sensors).
 > **Caution:** step 5 does not apply then – whether the inverter releases the battery in a power outage despite the
 > block has not been tested, and without Home Assistant nobody releases it. So keep using the backup reserve for
 > announced outages. Needs the "charge & hold" blueprint from package 1.33.0 and the new helper (the card offers

@@ -1046,7 +1046,8 @@ rechnet sie wie bisher mit der jetzigen Leistung.
 > **Wahlweise: Halten über Entladesperre** (ab Paket 1.33.0, Vorgabe aus): In den Feineinstellungen von Laden & Halten
 > lässt sich „Halten über Entladesperre (Modbus)“ einschalten. Dann sperrt die Automation das Entladen über
 > fronius_modbus, statt die Notstromreserve anzuheben. Das geht auch über 95 %; gehalten wird der Stand, der gerade da
-> ist, Laden bleibt frei. Die Karte zeigt „hält bei … % · Entladen gesperrt, Laden bleibt frei“. **Achtung:** Punkt 5
+> ist, Laden bleibt frei. Die Karte zeigt „hält bei … % · Entladen gesperrt, Laden bleibt frei“, die Kachel
+> „Steuermodus“ „Entladen gesperrt“ (ab Karte 0.38.5 auch ohne die optionalen Register-Sensoren). **Achtung:** Punkt 5
 > gilt dann nicht – ob der Wechselrichter den Akku bei Stromausfall trotz Sperre freigibt, ist nicht getestet, und
 > ohne Home Assistant löst sie niemand. Für angekündigte Abschaltungen deshalb weiter die Notstromreserve nehmen.
 > Braucht den Blueprint „Laden & Halten“ ab Paket 1.33.0 und den neuen Helfer (die Karte bietet „Helfer anlegen“ an).
