@@ -170,7 +170,7 @@ danach „custom element doesn't exist“ meldet: Einstellungen → Dashboards �
 `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`. Wer HACS schon nutzt: Das Update auf 2026.11 übernimmt
 alles von selbst in den Marketplace.
 
-**Von Hand:** alle Dateien aus `dist/` nach `/config/www/ha-byd-hvs-hvm-logger/` kopieren und als Ressource
+**Von Hand:** alle Dateien aus `dist/` (ab 1.53.0 hängen sie auch einzeln an jedem Release) nach `/config/www/ha-byd-hvs-hvm-logger/` kopieren und als Ressource
 `/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1` (JavaScript-Modul) eintragen; die Zahl nach `?v=`
 bei jedem Update erhöhen, damit Browser und App die neue Fassung laden.
 

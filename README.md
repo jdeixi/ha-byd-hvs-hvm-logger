@@ -170,7 +170,7 @@ resource itself. Only if the card then reports "custom element doesn't exist": S
 `/hacsfiles/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js`. If you already use HACS, the update to 2026.11 moves
 everything to the Marketplace by itself.
 
-**Manually:** copy all files from `dist/` to `/config/www/ha-byd-hvs-hvm-logger/` and add the resource
+**Manually:** copy all files from `dist/` (from 1.53.0 they are also attached to every release) to `/config/www/ha-byd-hvs-hvm-logger/` and add the resource
 `/local/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?v=1` (JavaScript module); raise the number after `?v=`
 with every update so browsers and the app load the new version.
 
