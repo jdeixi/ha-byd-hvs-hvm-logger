@@ -253,6 +253,13 @@ BYD HVS/HVM Logger → Entitäten → Sensor anklicken → ⚙ → **Aktivieren*
 Karte Akku-Zellen in jedem Modulkasten eine Zeile „Ausgleich“ mit der Marke „exp.“ und dem Wert für 30 Tage
 (z. B. „30 T +1,8 Ah“): gerechnet aus den Ausgleichsminuten im Tagesarchiv, keine Messung (README, Akku-Zellen). Wieder ausschalten: dort ⚙ → „Aktiviert“ aus → Aktualisieren.
 
+**Experimentell – Rückstand je Modul** (Begleit-Integration ab 1.3.0, Paket ab 1.52.0): Auch der Sensor „Rückstand
+je Modul (experimentell)“ ist ab Werk deaktiviert und wird genauso aktiviert. Ab dann lernt die Integration den
+Widerstand jeder Zelle aus Stromsprüngen (stündlich, aus dem Recorder) und misst beim nächsten Laden durch etwa 60 %
+mit höchstens 6 A. Im Modulkasten steht eine Zeile „Rückstand“ mit der Marke „exp.“: erst „lernt 47/100“, dann
+„wartet“, nach einer Messung z. B. „1,0 Ah ±0,5“ (weniger Ladung als der Median der Module) oder „gleichauf“. Nur an
+einer HVS geprüft (README, Akku-Zellen).
+
 ## 7. Ältere Daten und Tagesarchiv (optional)
 
 - **„Tag abspielen“ für mehr als 10 Tage:** Der HA-Verlauf hält meist nur 10 Tage. Das Tagesarchiv sichert jede Nacht

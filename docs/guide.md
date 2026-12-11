@@ -248,6 +248,13 @@ Logger → Entities → click the sensor → ⚙ → **Enable**. After about 30 
 a line "Balancing" with the mark "exp." and the value for 30 days (e.g. "30 d +1.8 Ah") in every module box:
 calculated from the balancing minutes in the daily archive, not a measurement (README, Akku-Zellen). To turn it off again: ⚙ → switch off "Enabled" → Update.
 
+**Experimental – lag per module** (companion integration 1.3.0 or later, package 1.52.0 or later): the sensor "Module
+lag (experimental)" is disabled by default as well and is enabled the same way. From then on the integration learns
+the resistance of every cell from current steps (hourly, from the recorder) and measures on the next charge through
+about 60 % at no more than 6 A. The module box shows a line "Lag" with the mark "exp.": first "learning 47/100", then
+"waiting", after a measurement e.g. "1.0 Ah ±0.5" (less charge than the median of the modules) or "on par". Tested on
+one HVS only (README, Akku-Zellen).
+
 ## 7. Older data and daily archive (optional)
 
 - **"Play back a day" for more than 10 days:** the HA history usually keeps only 10 days. The daily archive saves the

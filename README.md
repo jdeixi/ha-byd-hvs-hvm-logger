@@ -239,6 +239,7 @@ trend:
 | `guides` | `[2.8]` + charge brake | guide lines with a fixed scale (volts); `false` = none |
 | `soc_estimate` | `true` | show the estimated module SOC (see below); `false` = off |
 | `balance_gain` | `true` | experimental (from 1.51.0): line "Balancing ‹exp.› 30 d +1.8 Ah" in each module box, only when its sensor is enabled (see below); `false` = hide anyway |
+| `module_lag` | `true` | experimental (from 1.52.0): line "Lag ‹exp.› 1.0 Ah ±0.5" in each module box, only when the sensor "Module lag (experimental)" is enabled (see below); `false` = hide anyway |
 | `minmax` | `off` | min/max per cell like the BYD-Logger: bar red up to the lowest value, yellow up to now, green up to the highest value; `today` (since midnight), `24h`; also switchable in the scale menu (there also "since reset"); applies in the detail view too |
 | `info` | `true` | "Battery info" button at the top right: all values like the BMS table of the BYD-Logger, one column per tower, modules per tower; `false` = off |
 | `retrofit` | `true` | "Add a module …" button in the "Battery info" window: shows whether the battery is in the BYD window for a new module (25–35 %); with the Fronius helpers also "bring to target and hold" (admins). `false` = off, `{ control: false }` = without the control part; other helpers with `{ hold, flag, marker, until, target, before, mode }` |
@@ -284,6 +285,15 @@ trend:
   only after enabling it (Settings → Devices & services → BYD HVS/HVM Logger → Entities → click the sensor → ⚙ →
   **Enable**, it appears after 30 seconds) the line
   appears. Without it the card stays as before; while playing back a day the line is off.
+- **Experimental – line "Lag ‹exp.› …"** (from 1.52.0, needs the companion integration 1.3.0 or later): how much less
+  charge a module holds than the median of the modules in its tower, with a range – e.g. "1.0 Ah ±0.5", within the
+  range "on par". **Measured** while charging at the small step of the cell voltage at about 60 % (for that the
+  integration learns the resistance per cell by itself from current steps), carried forward with the balancing minutes
+  in between. Before the first measurement it shows "learning 47/100" (current steps) or "waiting" (for a charge
+  through about 60 % at no more than 6 A); after 6 weeks without a measurement "too old". The tooltip and the module
+  window give the date, the measured value and the range. Tested on one HVS only. The sensor "Module lag
+  (experimental)" is **disabled** by default and is enabled as above; only then does the integration start learning
+  (hourly, from the recorder).
 - **Scale** (button at the bottom): Auto (shows the smallest differences), Day (fixed during playback), 3.00–3.50 V,
   2.70–3.75 V or a custom range with a dual slider. With a fixed scale there are guide lines at 2.80 V and at the start
   of the charge brake; the top and bottom of the bars show the scale limits in volts (not cell values).

@@ -240,6 +240,7 @@ trend:
 | `guides` | `[2.8]` + Lade-Bremse | Hilfslinien bei fester Skala (Volt); `false` = keine |
 | `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
 | `balance_gain` | `true` | experimentell (ab 1.51.0): Zeile „Ausgleich ‹exp.› 30 T +1,8 Ah“ im Modulkasten, nur wenn der Sensor dazu aktiviert ist (siehe unten); `false` = trotzdem ausblenden |
+| `module_lag` | `true` | experimentell (ab 1.52.0): Zeile „Rückstand ‹exp.› 1,0 Ah ±0,5“ im Modulkasten, nur wenn der Sensor „Rückstand je Modul (experimentell)“ aktiviert ist (siehe unten); `false` = trotzdem ausblenden |
 | `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“); gilt auch in der Detailansicht |
 | `info` | `true` | Knopf „Akku-Info“ oben rechts: alle Werte wie in der BMS-Tabelle des BYD-Loggers, je Turm eine Spalte, Module je Turm; `false` = aus |
 | `retrofit` | `true` | Knopf „Modul nachrüsten …“ im Fenster „Akku-Info“: zeigt, ob der Akku im BYD-Fenster für ein neues Modul steht (25–35 %); mit den Fronius-Helfern dazu „Anfahren und halten“ (Admins). `false` = aus, `{ control: false }` = ohne Steuerteil; andere Helfer mit `{ hold, flag, marker, until, target, before, mode }` |
@@ -284,6 +285,14 @@ trend:
   erst wer ihn aktiviert (Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → Entitäten → Sensor anklicken → ⚙ →
   **Aktivieren**, nach 30 Sekunden ist er da),
   bekommt die Zeile. Ohne ihn bleibt die Karte wie bisher; beim Abspielen eines Tages ist die Zeile aus.
+- **Experimentell – Zeile „Rückstand ‹exp.› …“** (ab 1.52.0, braucht die Begleit-Integration ab 1.3.0): wie viel
+  Ladung ein Modul weniger hat als der Median der Module seines Turms, mit Spanne – z. B. „1,0 Ah ±0,5“, innerhalb der
+  Spanne „gleichauf“. **Gemessen** beim Laden an der kleinen Stufe der Zellspannung bei etwa 60 % (die Integration
+  lernt dafür den Widerstand je Zelle selbst aus Stromsprüngen), dazwischen mit den Ausgleichsminuten weitergerechnet.
+  Solange noch nichts gemessen ist, steht dort „lernt 47/100“ (Stromsprünge) oder „wartet“ (auf ein Laden durch etwa
+  60 % mit höchstens 6 A); nach 6 Wochen ohne Messung „zu alt“. Der Tooltip und das Modul-Fenster nennen Messtag,
+  Messwert und Spanne. Nur an einer HVS geprüft. Der Sensor „Rückstand je Modul (experimentell)“ ist ab Werk
+  **deaktiviert** und wird wie oben aktiviert; erst dann lernt die Integration (stündlich, aus dem Recorder).
 - **Skala** (Knopf unten): Auto (zeigt kleinste Unterschiede), Tag (fest beim Abspielen), 3,00–3,50 V,
   2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse;
   oben und unten an den Balken stehen die Grenzen der Skala in Volt (keine Zellwerte).

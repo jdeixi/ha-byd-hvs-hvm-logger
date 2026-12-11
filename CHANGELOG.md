@@ -1,5 +1,28 @@
 # Änderungen
 
+## Akku-Zellen: „Rückstand“ je Modul – gemessen beim Laden, experimentell, ab Werk aus (Akku-Zellen 0.39.0, Begleit-Integration 1.3.0) · Paket 1.52.0
+Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.39.0“: Strg+F5 bzw. Browser-Cache
+leeren). Keine Blueprints, keine Helfer. Für die neue Zeile: Begleit-Integration 1.3.0 und danach HA neu starten.
+
+- **Neu, experimentell – wo ein Modul steht:** Die Begleit-Integration (ab 1.3.0) hat einen Sensor „Rückstand je Modul
+  (experimentell)“. Er sagt, wie viel Ladung ein Modul weniger hat als der Median der Module seines Turms, in Ah mit
+  Spanne. Gemessen wird beim Laden: Jede Zelle kreuzt bei etwa 60 % eine kleine Stufe in der Spannung; kreuzen die
+  Zellen eines Moduls sie später, fehlt ihnen Ladung. Dafür lernt die Integration zuerst den Widerstand jeder Zelle
+  aus Stromsprüngen (ab 100 Sprüngen; beim ersten Mal aus bis zu 10 Tagen, die der Recorder noch hält). Zwischen zwei Messungen rechnet sie mit den Ausgleichsminuten
+  weiter, die Spanne wächst mit jedem Tag; nach 6 Wochen ohne Messung gibt es keine Zahl mehr. Gemessen wird nur bis
+  6 A Ladestrom – wer nie so sanft durch 60 % lädt, bekommt keine Messung („wartet“, der Tooltip nennt den Grund).
+- Der Sensor ist **ab Werk deaktiviert** und rechnet nur, solange er aktiviert ist (Einstellungen → Geräte & Dienste →
+  BYD HVS/HVM Logger → Entitäten → Sensor anklicken → ⚙ → Aktivieren). Er legt keine Langzeitstatistik an.
+- Ist er aktiviert, zeigt die Karte Akku-Zellen in jedem Modulkasten eine Zeile „Rückstand“ mit der Marke „exp.“:
+  „lernt 47/100“, „wartet“, nach einer Messung z. B. „1,0 Ah ±0,5“ oder „gleichauf“ (innerhalb der Spanne), später
+  „zu alt“ oder „unbekannt“ (nach einer Lücke von über 2 Stunden in den Daten). Gerechnete Werte (seit der Messung
+  weitergeführt) sind etwas blasser. Der Tooltip erklärt Messung, Spanne und Status; im Modul-Fenster gibt es dazu
+  eine Kachel. Beim Abspielen eines Tages ist die Zeile aus; `module_lag: false` (auch im Formular: „Rückstand je Modul
+  (experimentell)“) blendet sie trotzdem aus.
+- Ohne den Sensor (oder deaktiviert, nicht verfügbar) bleibt die Karte genau wie 0.38.1.
+- **Nur an einer HVS geprüft**, beim Laden aus dem Netz mit weniger als 5 A im Winter. HVM, stärkerer Strom und Sommer sind
+  ungeprüft.
+
 ## Akku-Zellen: Zeile „Ausgleich“ passt auch in schmale Modulkästen (Akku-Zellen 0.38.1) · Paket 1.51.1
 Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.38.1“: Strg+F5 bzw. Browser-Cache
 leeren). Keine Blueprints, keine Helfer, kein Neustart, die Integration bleibt 1.2.0.
