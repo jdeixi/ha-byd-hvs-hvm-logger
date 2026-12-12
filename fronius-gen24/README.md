@@ -790,8 +790,9 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    eintragen.
    Die Lade-Grenze ist optional: Automation aus `fronius_akku_lade_grenze.yaml`; Pflicht sind „Speicher-Steuermodus“ und
    „PV-Ladebegrenzung“ (dieselben wie bei der Lade-Bremse), für die Ausfall-Erkennung dieselben Sensoren wie bei Laden &
-   Halten. Sie steht nach dem Anlegen auf „Aus“. Wer die Lade-Bremse nutzt, aktualisiert auch deren Blueprint (ab Paket
-   1.53.0 gibt sie beim Lösen an die Lade-Grenze zurück).
+   Halten. Sie steht nach dem Anlegen auf „Aus“. Ab Paket 1.53.0 (Akku-Steuerung 0.41.0) legt sie auch die Karte an
+   (Einrichtung, wie oben). Wer die Lade-Bremse nutzt, aktualisiert auch deren Blueprint (ab Paket 1.53.0 gibt sie beim
+   Lösen an die Lade-Grenze zurück).
    Sanftes Netzladen ist optional: Automation aus `fronius_akku_netzladen_sanft.yaml`; Pflicht sind dort
    „Speicher-Steuermodus“ und „Netz-Ladeleistung“ von fronius_modbus (dieselben wie bei der Akku-Steuerung), dazu den
    **Leistungs-Helfer der Akku-Steuerung** eintragen (Vorgabe `input_number.akku_ladeleistung`).
@@ -854,7 +855,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    # reset_all: false          # Knopf „Alles zurücksetzen“ unten auf der Seite „Steuerung“ ausblenden (ab 0.38.0)
    # Winter-Schonung erscheint, sobald ihr Helfer existiert (ab 0.24.0; winter: false blendet sie aus)
    # Ausgleichs-Halten ebenso (ab 0.35.0; balance: false blendet es aus)
-   # Lade-Grenze ebenso (ab 0.40.0; charge_cap: false blendet sie aus)
+   # Lade-Grenze ebenso (ab 0.41.0; charge_cap: false blendet sie aus)
    # soc_decimals: 1           # Ladestand oben mit Kommastelle (ab 0.20.0, 0–2, Standard 0); nur sinnvoll mit einem
                                # soc_entity in 0,1-%-Schritten (Wechselrichter), byd_hvs liefert ganze Prozent
    reset_script: script.akku_raten_zuruecksetzen   # nur wenn selbst angelegt, siehe „Raten zurücksetzen“
@@ -898,7 +899,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    - **Ausgleichs-Halten** (ab 0.35.0) erscheint unter „Zellschutz“, sobald `input_select.akku_ausgleich` existiert;
      `balance: false` blendet es aus, `balance: { mode, memo }` setzt andere Entitäten. Fehlt die Automation „Laden &
      Halten“, steht dort „Keine Automation – schaltet nichts“.
-   - **Lade-Grenze** (ab 0.40.0) erscheint unter „Zellschutz“, sobald `input_select.akku_lade_grenze` existiert: Regler
+   - **Lade-Grenze** (ab 0.41.0) erscheint unter „Zellschutz“, sobald `input_select.akku_lade_grenze` existiert: Regler
      „Höchstens“, Schalter „Immer begrenzen“ und Regler „Ab Ladestand“; `charge_cap: false` blendet sie aus,
      `charge_cap: { mode, values, memo }` setzt andere Helfer. Begrenzt sie gerade, steht im Kopf „Das Laden ist
      begrenzt“ und in der Kachel „Steuermodus“ „Laden höchstens …“ – nicht „von außen gesteuert“.

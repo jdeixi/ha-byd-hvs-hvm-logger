@@ -366,7 +366,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    Grundlagen – **Akku-Steuerung** und **Laden & Halten** – kann ab Akku-Steuerung 0.30.0 die Karte anlegen, samt
    Automation: Karte aufs Dashboard (Punkt 4), Helfer anlegen (Punkt 1), dann als Admin
    **„Einrichtung: Die Automation fehlt für …“ → Ansehen** ([Einrichtung in der Karte](#einrichtung-in-der-karte)).
-   Für diese beiden entfallen dann dieser und der nächste Punkt. Wer die Dateien
+   Für diese beiden entfallen dann dieser und der nächste Punkt – ab Akku-Steuerung 0.41.0 (Paket 1.53.0) auch für
+   die **Lade-Grenze**. Wer die Dateien
    schon von Hand kopiert hat, bleibt dabei – sonst gibt es den Blueprint zweimal (siehe
    [Updates](#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht)):
    - `fronius_akku_steuerung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung.yaml) – Laden aus dem Netz mit Leistung, Ziel und Endzeit (**Grundlage für alles**)
@@ -374,7 +375,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    - `fronius_akku_lade_bremse.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse.yaml) – Lade-Bremse (braucht den Sensor „höchste Zellspannung“ aus Schritt 5)
    - `fronius_akku_lade_grenze.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_grenze.yaml) – Lade-Grenze, ab 1.53.0: höchste
      Ladeleistung des Akkus beim Laden aus PV (Speicher-Steuermodus und PV-Ladebegrenzung wie bei der Lade-Bremse
-     eintragen; steht nach dem Anlegen auf „Aus“)
+     eintragen; steht nach dem Anlegen auf „Aus“; ab Paket 1.53.0 legt sie auch die Karte an)
    - `fronius_akku_kalibrierhilfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe.yaml) – Kalibrierhilfe
    - `fronius_akku_ladesperre.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre.yaml) – Ladesperre für „Modul nachrüsten“ (braucht Laden & Halten)
    - `fronius_akku_vollladen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen.yaml) – Vollladen-Wächter (Leistungs-Helfer der Akku-Steuerung eintragen)
@@ -1340,15 +1341,18 @@ Was man dazu wissen muss:
 
 Die Karte stellt nur Helfer ein; am Wechselrichter schaltet erst eine Automation aus dem Blueprint des Pakets. Ab
 Akku-Steuerung 0.30.0 (Paket 1.33.0) legt die Karte die Automationen der beiden Grundfunktionen selbst an:
-**Akku-Steuerung** (Laden aus dem Netz – die Grundlage für alles) und **Laden & Halten**. Nur für Admins.
+**Akku-Steuerung** (Laden aus dem Netz – die Grundlage für alles) und **Laden & Halten**. Ab Akku-Steuerung 0.41.0
+(Paket 1.53.0) auch die der **Lade-Grenze** (höchste Ladeleistung aus PV). Nur für Admins.
 
-1. Fehlt eine der beiden Automationen, zeigt die Karte die Zeile **„Einrichtung: Die Automation fehlt für …“** – dort,
+1. Fehlt eine dieser Automationen, zeigt die Karte die Zeile **„Einrichtung: Die Automation fehlt für …“** – dort,
    wo auch „Helfer des Pakets fehlen“ steht. Sie erscheint erst, wenn die Helfer da sind und fronius_modbus
-   eingerichtet ist (die Karte sucht eine Auswahl mit den Optionen `auto` und `charge_from_grid`).
+   eingerichtet ist (die Karte sucht eine Auswahl mit den Optionen `auto` und `charge_from_grid`). Die Lade-Grenze
+   nennt die Zeile erst, wenn ihre Stufe nicht auf „Aus“ steht – im Fenster steht sie immer.
 2. **Ansehen** → Schritt 1 zeigt, was es schon gibt und was fehlt. Was es schon gibt, bietet die Karte nicht an – auch
    nicht, wenn die Automation ausgeschaltet, nicht verfügbar oder deaktiviert ist.
 3. Schritt 2: die Entitäten des Wechselrichters – Speicher-Steuermodus, Netz-Ladeleistung, Netz-Entladeleistung, für
-   Laden & Halten die Notstromreserve und wahlweise ein Notstrom-Sensor. Die Karte schlägt vor, was sie an der
+   Laden & Halten die Notstromreserve, für die Lade-Grenze die PV-Ladebegrenzung, für beide wahlweise ein
+   Notstrom-Sensor. Die Karte schlägt vor, was sie an der
    Integration fronius_modbus erkennt. **Bitte prüfen** – unter einer Auswahl steht, welche Automationen die Entität
    schon benutzen.
 4. Schritt 3: die Vorschau – welche Blueprint-Datei angelegt wird (falls sie fehlt: unter
@@ -1358,7 +1362,8 @@ Akku-Steuerung 0.30.0 (Paket 1.33.0) legt die Karte die Automationen der beiden 
    Helfer. **Einschalten …** ist ein eigener Schritt mit Rückfrage: Sie zeigt, worauf der Speicher-Steuermodus gerade
    steht. Steht der Akku-Modus auf „Automatik“ und der Wechselrichter auf Laden aus dem Netz oder Entladen ins Netz,
    stellt die Automation ihn binnen 5 Minuten auf `auto` zurück. Die Automation für **Laden & Halten** ist sofort
-   bereit, tut aber nichts, solange Laden & Halten aus ist.
+   bereit, tut aber nichts, solange Laden & Halten aus ist. Die Automation der **Lade-Grenze** entsteht eingeschaltet:
+   Auf „Aus“ tut sie nichts, auf „Beobachten“ schreibt sie nur ins Logbuch, in den Wechselrichter erst auf „Aktiv“.
 
 <img src="bilder/de/39-einrichtung.png" width="420" alt="Fenster „Einrichtung“, Schritt 3: die Vorschau">
 
@@ -1374,8 +1379,9 @@ Was man dazu wissen muss:
   eine weitere dazukommt.
 - **Wann sie nichts anlegt** (das Fenster nennt den Grund): Helfer fehlen (Knopf „Helfer anlegen …“), die
   Blueprint-Datei ist älter als das Paket (Knopf „Blueprints aktualisieren …“), der Akku-Modus steht nicht auf
-  „Automatik“, Laden & Halten läuft, der Helfer „Reserve vorher“ ist noch gefüllt oder ein Eingriffs-Merker ist an.
-  Solche Reste räumte eine neue Automation sofort auf und schriebe dabei in den Wechselrichter.
+  „Automatik“, Laden & Halten läuft, der Helfer „Reserve vorher“ ist noch gefüllt oder ein Eingriffs-Merker ist an;
+  bei der Lade-Grenze: Sie steht auf „Aktiv“ oder ihr Merker sagt, dass sie gerade begrenzt. Solche Reste räumte eine
+  neue Automation sofort auf und schriebe dabei in den Wechselrichter. Aus denselben Gründen entfernt die Karte nichts.
 - **Karte und Automation benutzen dieselben Helfer:** Stehen in der Karte eigene Helfer (z. B.
   `power_entity: input_number.meine_leistung`), trägt die Karte sie in die Automation ein.
 - **Sprache:** Läuft die Karte englisch, nimmt sie die englischen Blueprints.
@@ -1419,7 +1425,7 @@ Am besten in dieser Reihenfolge. Jeder Schritt geht auch für sich.
    des Wechselrichters auf `auto` steht und die Notstromreserve ihren gewohnten Wert hat. Sonst bleibt der
    Wechselrichter so, wie ihn die letzte Automation gelassen hat.
 2. **Automationen löschen:** Einstellungen → Automationen & Szenen → jede Automation
-   aus einem Blueprint des Pakets → ⋮ → **Löschen**. Die beiden aus der Einrichtung löscht auch die Karte
+   aus einem Blueprint des Pakets → ⋮ → **Löschen**. Die aus der Einrichtung löscht auch die Karte
    („Alles wieder entfernen …“ im Fenster [Einrichtung](#einrichtung-in-der-karte)).
 3. **Blueprints löschen:** Einstellungen → Automationen & Szenen → Blueprints ([↗ öffnen](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ →
    **Blueprint löschen**. Das geht erst, wenn keine Automation mehr daran hängt.

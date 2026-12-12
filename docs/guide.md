@@ -360,7 +360,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    control** and **charge & hold** – can be created by the card from battery control card 0.30.0, automation included:
    card on the dashboard (item 4), create the helpers (item 1), then as an admin
    **"Setup: the automation is missing for …" → Show** ([Setup in the card](#setup-in-the-card)). For these two, this
-   item and the next one are then not needed. If you already copied the
+   item and the next one are then not needed – from battery control card 0.41.0 (package 1.53.0) also for the
+   **charge limit**. If you already copied the
    files by hand, stay with that – otherwise you get the blueprint twice (see
    [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not)):
    - `fronius_akku_steuerung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung_en.yaml) – charge from the grid with power, target and end time (**the basis for the rest**)
@@ -368,7 +369,7 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    - `fronius_akku_lade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse_en.yaml) – charge brake (needs the "highest cell voltage" sensor from step 5)
    - `fronius_akku_lade_grenze_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_grenze_en.yaml) – charge limit, from 1.53.0:
      highest charging power of the battery when charging from PV (enter storage control mode and PV charge limit as for the
-     charge brake; it is "Off" after creation)
+     charge brake; it is "Off" after creation; from package 1.53.0 the card creates it too)
    - `fronius_akku_kalibrierhilfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe_en.yaml) – calibration aid
    - `fronius_akku_ladesperre_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre_en.yaml) – charge block for "Add a module" (needs charge & hold)
    - `fronius_akku_vollladen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen_en.yaml) – full-charge guard (enter the power helper of the battery control)
@@ -1364,15 +1365,18 @@ What you need to know:
 
 The card only sets helpers; at the inverter nothing switches until an automation from the package's blueprint does it.
 From battery control card 0.30.0 (package 1.33.0) the card creates the automations of the two basic functions itself:
-**battery control** (charge from the grid – the basis for the rest) and **charge & hold**. Admins only.
+**battery control** (charge from the grid – the basis for the rest) and **charge & hold**. From battery control card
+0.41.0 (package 1.53.0) also the one for the **charge limit** (highest charging power from PV). Admins only.
 
-1. If one of the two automations is missing, the card shows the line **"Setup: the automation is missing for …"** – in
+1. If one of these automations is missing, the card shows the line **"Setup: the automation is missing for …"** – in
    the same place as "Helpers of the package missing". It only appears once the helpers exist and fronius_modbus is set
-   up (the card looks for a select with the options `auto` and `charge_from_grid`).
+   up (the card looks for a select with the options `auto` and `charge_from_grid`). The line only names the charge
+   limit once its stage is not "Off" – in the window it is always listed.
 2. **Show** → step 1 lists what already exists and what is missing. What exists is not offered – not even when the
    automation is switched off, unavailable or disabled.
 3. Step 2: the entities of the inverter – storage control mode, grid charging power, grid discharging power, for
-   charge & hold the backup reserve and optionally a backup sensor. The card suggests what it recognises from the
+   charge & hold the backup reserve, for the charge limit the PV charge limit, for both optionally a backup sensor.
+   The card suggests what it recognises from the
    fronius_modbus integration. **Please check** – below a select the card names the automations that already use the
    entity.
 4. Step 3: the preview – which blueprint file is created (if it is missing: under `blueprints/automation/jdeixi/`,
@@ -1382,7 +1386,9 @@ From battery control card 0.30.0 (package 1.33.0) the card creates the automatio
    change the helper. **Switch on …** is a separate step with a confirmation that shows what the storage control mode
    is on right now. If the battery mode is on "Automatic" and the inverter is on charging from the grid or discharging
    to the grid, the automation sets it back to `auto` within 5 minutes. The automation for **charge & hold** is ready
-   at once but does nothing as long as charge & hold is off.
+   at once but does nothing as long as charge & hold is off. The automation for the **charge limit** is created
+   switched on: on "Off" it does nothing, on "Observe" it only writes to the logbook, and it only writes to the
+   inverter on "Active".
 
 <img src="bilder/en/39-setup.png" width="420" alt="Window &quot;Setup&quot;, step 3: the preview">
 
@@ -1397,8 +1403,9 @@ What you need to know:
   with its own mode helper does not. ✕ hides the line until another one is added.
 - **When it creates nothing** (the window names the reason): helpers are missing (button "Create helpers …"), the
   blueprint file is older than the package (button "Update blueprints …"), the battery mode is not on "Automatic",
-  charge & hold is running, the helper "reserve before" is still filled or an intervention marker is on. A new
-  automation would clean up such leftovers at once – and write to the inverter while doing so.
+  charge & hold is running, the helper "reserve before" is still filled or an intervention marker is on; for the charge
+  limit: it is on "Active" or its marker says it is limiting right now. A new automation would clean up such leftovers
+  at once – and write to the inverter while doing so. For the same reasons the card removes nothing.
 - **Card and automation use the same helpers:** if the card has its own helpers (e.g.
   `power_entity: input_number.my_power`), the card enters them in the automation.
 - **Language:** a card running in English uses the English blueprints (`…_en.yaml`), otherwise the German ones.
@@ -1441,7 +1448,7 @@ Best in this order. Each step also works on its own.
    mode is `auto` and the backup reserve has its usual value. Otherwise the inverter stays the way the last automation
    left it.
 2. **Delete the automations:** Settings → Automations & scenes → every automation made from
-   a blueprint of the package → ⋮ → **Delete**. The two from the setup can also be deleted by the card ("Remove
+   a blueprint of the package → ⋮ → **Delete**. The ones from the setup can also be deleted by the card ("Remove
    everything again …" in the [setup](#setup-in-the-card) window).
 3. **Delete the blueprints:** Settings → Automations & scenes → Blueprints ([↗ open](https://my.home-assistant.io/redirect/blueprints/)) → ⋮ →
    **Delete blueprint**. This only works once no automation uses it.

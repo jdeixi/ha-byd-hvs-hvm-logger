@@ -794,8 +794,9 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      the same state of charge as for charge & hold and the same sensors for detecting an outage.
    - **Charge limit** (optional): `fronius_akku_lade_grenze_en.yaml`; required are "Storage Control Mode" and "PV charge
      limit" (the same as for the charge brake); enter the same sensors as for charge & hold for detecting an outage. It is
-     "Off" after creation. If you use the charge brake, update its blueprint too (from package 1.53.0 it hands back to the
-     charge limit when releasing).
+     "Off" after creation. From package 1.53.0 (battery control card 0.41.0) the card creates it too (setup, as above).
+     If you use the charge brake, update its blueprint too (from package 1.53.0 it hands back to the charge limit when
+     releasing).
    - **Gentle grid charging** (optional): `fronius_akku_netzladen_sanft_en.yaml`; required are "Storage Control Mode" and
      "Grid charge power" of fronius_modbus (the same as in the battery control); also enter the **power helper of the battery
      control** (default `input_number.akku_ladeleistung`).
@@ -857,7 +858,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    # reset_all: false          # hide the "Reset everything" button at the bottom of the "Control" page (from 0.38.0)
    # winter care appears as soon as its helper exists (from 0.24.0; winter: false hides it)
    # balancing hold likewise (from 0.35.0; balance: false hides it)
-   # charge limit likewise (from 0.40.0; charge_cap: false hides it)
+   # charge limit likewise (from 0.41.0; charge_cap: false hides it)
    # soc_decimals: 1           # state of charge at the top with a decimal (from 0.20.0, 0–2, default 0); only useful
                                # with a soc_entity in 0.1 % steps (inverter), byd_hvs reports whole percent
    reset_script: script.akku_raten_zuruecksetzen   # only if you created it, see "Reset the rates"
@@ -899,7 +900,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - **Balancing hold** (from 0.35.0) appears under "Cell protection" as soon as `input_select.akku_ausgleich` exists;
      `balance: false` hides it, `balance: { mode, memo }` sets other entities. If the "charge & hold" automation is missing,
      it shows "No automation – switches nothing".
-   - **Charge limit** (from 0.40.0) appears under "Cell protection" as soon as `input_select.akku_lade_grenze` exists:
+   - **Charge limit** (from 0.41.0) appears under "Cell protection" as soon as `input_select.akku_lade_grenze` exists:
      slider "At most", switch "Always limit" and slider "From SOC"; `charge_cap: false` hides it,
      `charge_cap: { mode, values, memo }` sets other helpers. While it is limiting, the header says "Charging is limited"
      and the "Control mode" tile "Charging at most …" – not "controlled from outside".

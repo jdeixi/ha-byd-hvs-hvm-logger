@@ -775,7 +775,14 @@
   "charge_cap.st_would": "würde gerade auf {p} begrenzen",
   "charge_cap.st_fail": "Wechselrichter ließ sich nicht stellen (siehe Logbuch)",
   "inv.cap": "Wechselrichter: Lade-Grenze aktiv (Laden bis {p})",
-  "now.cap": "Das Laden ist begrenzt"
+  "now.cap": "Das Laden ist begrenzt",
+  "setup.role.r7": "PV-Ladebegrenzung",
+  "setup.why.cap_on": "Die Lade-Grenze steht auf „Aktiv“. Erst auf „Aus“ oder „Beobachten“ stellen.",
+  "setup.why.cap_memo": "Der Merker „{name}“ zeigt: Die Lade-Grenze begrenzt gerade oder ist nicht aufgeräumt. Erst die Stufe auf „Aus“ stellen – gibt es keine Automation, den Speicher-Steuermodus prüfen und den Merker von Hand leeren.",
+  "setup.note.cap": "Die Automation für {name} ist danach eingeschaltet. In den Wechselrichter schreibt sie erst auf der Stufe „Aktiv“ – „Beobachten“ schreibt nur ins Logbuch.",
+  "setup.prev.start.cap": "Start: eingeschaltet – schreibt erst auf der Stufe „Aktiv“ in den Wechselrichter",
+  "setup.ent.nobackup.cap": "Ohne Notstrom-Sensor erkennt die Lade-Grenze keinen Stromausfall. Du kannst ihn später in der Automation eintragen.",
+  "setup.ent.err.options.cap": "Diese Auswahl kennt die Option „pv_charge_limit“ (PV-Ladebegrenzung) nicht – die Lade-Grenze braucht sie."
  },
  "en": {
   "title": "Battery control",
@@ -1553,7 +1560,14 @@
   "charge_cap.st_would": "would limit to {p} right now",
   "charge_cap.st_fail": "the inverter could not be set (see logbook)",
   "inv.cap": "Inverter: charge limit active (charging up to {p})",
-  "now.cap": "Charging is limited"
+  "now.cap": "Charging is limited",
+  "setup.role.r7": "PV charge limit",
+  "setup.why.cap_on": "The charge limit is set to \"Active\". Set it to \"Off\" or \"Observe\" first.",
+  "setup.why.cap_memo": "The marker \"{name}\" shows that the charge limit is limiting right now or was not cleaned up. Set its level to \"Off\" first – if there is no automation, check the storage control mode and clear the marker by hand.",
+  "setup.note.cap": "The automation for {name} is switched on afterwards. It only writes to the inverter on the level \"Active\" – \"Observe\" just writes to the logbook.",
+  "setup.prev.start.cap": "Start: switched on – only writes to the inverter on the level \"Active\"",
+  "setup.ent.nobackup.cap": "Without a backup sensor, the charge limit does not notice a power outage. You can enter it in the automation later.",
+  "setup.ent.err.options.cap": "This select does not know the option \"pv_charge_limit\" (PV charge limit) – the charge limit needs it."
  },
  "it": {
   "title": "Controllo batteria",
@@ -2331,7 +2345,14 @@
   "charge_cap.st_would": "limiterebbe ora a {p}",
   "charge_cap.st_fail": "l'inverter non si è lasciato impostare (vedi registro)",
   "inv.cap": "Inverter: limite di carica attivo (carica fino a {p})",
-  "now.cap": "La carica è limitata"
+  "now.cap": "La carica è limitata",
+  "setup.role.r7": "Limite di carica FV",
+  "setup.why.cap_on": "Il limite di carica è su «Attivo». Prima impostalo su «Spento» o «Osserva».",
+  "setup.why.cap_memo": "Il marcatore «{name}» indica che il limite di carica sta limitando o non è stato ripulito. Prima imposta il livello su «Spento» – se non c'è un'automazione, controlla la modalità di controllo dell'accumulo e svuota il marcatore a mano.",
+  "setup.note.cap": "L'automazione per {name} sarà poi accesa. Scrive nell'inverter solo al livello «Attivo» – «Osserva» scrive solo nel registro.",
+  "setup.prev.start.cap": "Avvio: acceso – scrive nell'inverter solo al livello «Attivo»",
+  "setup.ent.nobackup.cap": "Senza sensore di emergenza, il limite di carica non rileva un blackout. Puoi inserirlo più tardi nell'automazione.",
+  "setup.ent.err.options.cap": "Questa selezione non conosce l'opzione «pv_charge_limit» (limite di carica FV) – il limite di carica ne ha bisogno."
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3109,7 +3130,14 @@
   "charge_cap.st_would": "limiterait en ce moment à {p}",
   "charge_cap.st_fail": "l'onduleur n'a pas pu être réglé (voir le journal)",
   "inv.cap": "Onduleur : limite de charge active (charge jusqu'à {p})",
-  "now.cap": "La charge est limitée"
+  "now.cap": "La charge est limitée",
+  "setup.role.r7": "Limite de charge PV",
+  "setup.why.cap_on": "La limite de charge est sur « Actif ». Passez-la d'abord sur « Désactivé » ou « Observation ».",
+  "setup.why.cap_memo": "Le marqueur « {name} » indique que la limite de charge limite en ce moment ou n'a pas été nettoyée. Passez d'abord le niveau sur « Désactivé » – s'il n'y a pas d'automatisation, vérifiez le mode de commande du stockage et videz le marqueur à la main.",
+  "setup.note.cap": "L'automatisation pour {name} est ensuite activée. Elle n'écrit dans l'onduleur qu'au niveau « Actif » – « Observation » écrit seulement dans le journal.",
+  "setup.prev.start.cap": "Démarrage : activée – n'écrit dans l'onduleur qu'au niveau « Actif »",
+  "setup.ent.nobackup.cap": "Sans capteur de secours, la limite de charge ne détecte aucune coupure. Vous pouvez le renseigner plus tard dans l'automatisation.",
+  "setup.ent.err.options.cap": "Cette sélection ne connaît pas l'option « pv_charge_limit » (limite de charge PV) – la limite de charge en a besoin."
  },
  "es": {
   "title": "Control de batería",
@@ -3887,7 +3915,14 @@
   "charge_cap.st_would": "limitaría ahora a {p}",
   "charge_cap.st_fail": "no se pudo ajustar el inversor (ver registro)",
   "inv.cap": "Inversor: límite de carga activo (carga hasta {p})",
-  "now.cap": "La carga está limitada"
+  "now.cap": "La carga está limitada",
+  "setup.role.r7": "Límite de carga FV",
+  "setup.why.cap_on": "El límite de carga está en «Activo». Primero ponlo en «Apagado» o «Observar».",
+  "setup.why.cap_memo": "El marcador «{name}» indica que el límite de carga está limitando o no se ha limpiado. Primero pon el nivel en «Apagado»; si no hay automatización, revisa el modo de control del almacenamiento y vacía el marcador a mano.",
+  "setup.note.cap": "La automatización para {name} queda encendida. Solo escribe en el inversor en el nivel «Activo»; «Observar» solo escribe en el registro.",
+  "setup.prev.start.cap": "Inicio: encendida – solo escribe en el inversor en el nivel «Activo»",
+  "setup.ent.nobackup.cap": "Sin sensor de emergencia, el límite de carga no detecta un apagón. Puedes indicarlo más tarde en la automatización.",
+  "setup.ent.err.options.cap": "Esta selección no conoce la opción «pv_charge_limit» (límite de carga FV); el límite de carga la necesita."
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -4665,7 +4700,14 @@
   "charge_cap.st_would": "limitaria agora a {p}",
   "charge_cap.st_fail": "não foi possível ajustar o inversor (ver registo)",
   "inv.cap": "Inversor: limite de carga ativo (carga até {p})",
-  "now.cap": "A carga está limitada"
+  "now.cap": "A carga está limitada",
+  "setup.role.r7": "Limite de carga FV",
+  "setup.why.cap_on": "O limite de carga está em «Ativo». Primeiro coloque-o em «Desligado» ou «Observar».",
+  "setup.why.cap_memo": "O marcador «{name}» indica que o limite de carga está a limitar ou não foi limpo. Primeiro coloque o nível em «Desligado» – se não houver automação, verifique o modo de controlo do armazenamento e esvazie o marcador à mão.",
+  "setup.note.cap": "A automação para {name} fica depois ligada. Só escreve no inversor no nível «Ativo» – «Observar» escreve apenas no registo.",
+  "setup.prev.start.cap": "Início: ligada – só escreve no inversor no nível «Ativo»",
+  "setup.ent.nobackup.cap": "Sem sensor de emergência, o limite de carga não deteta uma falha de energia. Pode indicá-lo mais tarde na automação.",
+  "setup.ent.err.options.cap": "Esta seleção não conhece a opção «pv_charge_limit» (limite de carga FV) – o limite de carga precisa dela."
  },
  "cs": {
   "title": "Řízení baterie",
@@ -5479,7 +5521,14 @@
   "charge_cap.st_would": "právě by omezoval na {p}",
   "charge_cap.st_fail": "střídač se nepodařilo nastavit (viz deník)",
   "inv.cap": "Střídač: limit nabíjení aktivní (nabíjení až {p})",
-  "now.cap": "Nabíjení je omezené"
+  "now.cap": "Nabíjení je omezené",
+  "setup.role.r7": "Omezení nabíjení z FV",
+  "setup.why.cap_on": "Limit nabíjení je na „Aktivní“. Nejdřív ho přepněte na „Vypnuto“ nebo „Sledovat“.",
+  "setup.why.cap_memo": "Značka „{name}“ ukazuje, že limit nabíjení právě omezuje nebo nebyl uklizen. Nejdřív přepněte stupeň na „Vypnuto“ – pokud automatizace chybí, zkontrolujte režim řízení úložiště a značku vyprázdněte ručně.",
+  "setup.note.cap": "Automatizace pro {name} bude potom zapnutá. Do střídače zapisuje až na stupni „Aktivní“ – „Sledovat“ zapisuje jen do deníku.",
+  "setup.prev.start.cap": "Start: zapnuto – do střídače zapisuje až na stupni „Aktivní“",
+  "setup.ent.nobackup.cap": "Bez senzoru záložního napájení limit nabíjení nepozná výpadek proudu. Můžete ho později zadat v automatizaci.",
+  "setup.ent.err.options.cap": "Tento výběr nezná volbu „pv_charge_limit“ (omezení nabíjení z FV) – limit nabíjení ji potřebuje."
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -6293,7 +6342,14 @@
   "charge_cap.st_would": "ograniczałby teraz do {p}",
   "charge_cap.st_fail": "nie udało się ustawić falownika (patrz dziennik)",
   "inv.cap": "Falownik: limit ładowania aktywny (ładowanie do {p})",
-  "now.cap": "Ładowanie jest ograniczone"
+  "now.cap": "Ładowanie jest ograniczone",
+  "setup.role.r7": "Limit ładowania z PV",
+  "setup.why.cap_on": "Limit ładowania jest ustawiony na „Aktywny”. Najpierw ustaw „Wyłączony” lub „Obserwuj”.",
+  "setup.why.cap_memo": "Znacznik „{name}” pokazuje, że limit ładowania właśnie ogranicza albo nie został posprzątany. Najpierw ustaw poziom na „Wyłączony” – jeśli brak automatyzacji, sprawdź tryb sterowania magazynem i wyczyść znacznik ręcznie.",
+  "setup.note.cap": "Automatyzacja dla {name} będzie potem włączona. Do falownika zapisuje dopiero na poziomie „Aktywny” – „Obserwuj” zapisuje tylko do dziennika.",
+  "setup.prev.start.cap": "Start: włączona – do falownika zapisuje dopiero na poziomie „Aktywny”",
+  "setup.ent.nobackup.cap": "Bez czujnika zasilania awaryjnego limit ładowania nie rozpozna awarii zasilania. Możesz go później wpisać w automatyzacji.",
+  "setup.ent.err.options.cap": "Ten wybór nie zna opcji „pv_charge_limit” (limit ładowania z PV) – limit ładowania jej potrzebuje."
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -7107,7 +7163,14 @@
   "charge_cap.st_would": "trenutno bi omejila na {p}",
   "charge_cap.st_fail": "razsmernika ni bilo mogoče nastaviti (glej dnevnik)",
   "inv.cap": "Razsmernik: meja polnjenja aktivna (polnjenje do {p})",
-  "now.cap": "Polnjenje je omejeno"
+  "now.cap": "Polnjenje je omejeno",
+  "setup.role.r7": "Omejitev polnjenja iz FE",
+  "setup.why.cap_on": "Meja polnjenja je na »Aktivno«. Najprej jo nastavite na »Izklopljeno« ali »Opazuj«.",
+  "setup.why.cap_memo": "Oznaka »{name}« kaže, da meja polnjenja ravno omejuje ali ni pospravljena. Najprej nastavite stopnjo na »Izklopljeno« – če avtomatizacije ni, preverite način krmiljenja hranilnika in oznako izpraznite ročno.",
+  "setup.note.cap": "Avtomatizacija za {name} bo nato vklopljena. V razsmernik piše šele na stopnji »Aktivno« – »Opazuj« piše le v dnevnik.",
+  "setup.prev.start.cap": "Zagon: vklopljeno – v razsmernik piše šele na stopnji »Aktivno«",
+  "setup.ent.nobackup.cap": "Brez senzorja rezervnega napajanja meja polnjenja ne zazna izpada elektrike. Pozneje ga lahko vpišete v avtomatizaciji.",
+  "setup.ent.err.options.cap": "Ta izbira ne pozna možnosti »pv_charge_limit« (omejitev polnjenja iz FE) – meja polnjenja jo potrebuje."
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -7903,7 +7966,14 @@
   "charge_cap.st_would": "upravo bi ograničila na {p}",
   "charge_cap.st_fail": "izmjenjivač se nije dao postaviti (vidi dnevnik)",
   "inv.cap": "Izmjenjivač: granica punjenja aktivna (punjenje do {p})",
-  "now.cap": "Punjenje je ograničeno"
+  "now.cap": "Punjenje je ograničeno",
+  "setup.role.r7": "Ograničenje punjenja iz FN",
+  "setup.why.cap_on": "Granica punjenja je na „Aktivno”. Najprije je postavite na „Isključeno” ili „Promatraj”.",
+  "setup.why.cap_memo": "Oznaka „{name}” pokazuje da granica punjenja upravo ograničava ili nije počišćena. Najprije postavite razinu na „Isključeno” – ako nema automatizacije, provjerite način upravljanja spremnikom i ručno ispraznite oznaku.",
+  "setup.note.cap": "Automatizacija za {name} zatim je uključena. U izmjenjivač piše tek na razini „Aktivno” – „Promatraj” piše samo u dnevnik.",
+  "setup.prev.start.cap": "Početak: uključeno – u izmjenjivač piše tek na razini „Aktivno”",
+  "setup.ent.nobackup.cap": "Bez senzora rezervnog napajanja granica punjenja ne prepoznaje nestanak struje. Možete ga kasnije upisati u automatizaciji.",
+  "setup.ent.err.options.cap": "Ovaj odabir ne poznaje opciju „pv_charge_limit” (ograničenje punjenja iz FN) – granica punjenja je treba."
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -8717,7 +8787,14 @@
   "charge_cap.st_would": "práve by obmedzoval na {p}",
   "charge_cap.st_fail": "menič sa nepodarilo nastaviť (pozri denník)",
   "inv.cap": "Menič: limit nabíjania aktívny (nabíjanie až {p})",
-  "now.cap": "Nabíjanie je obmedzené"
+  "now.cap": "Nabíjanie je obmedzené",
+  "setup.role.r7": "Obmedzenie nabíjania z FV",
+  "setup.why.cap_on": "Limit nabíjania je na „Aktívne“. Najprv ho prepnite na „Vypnuté“ alebo „Sledovať“.",
+  "setup.why.cap_memo": "Značka „{name}“ ukazuje, že limit nabíjania práve obmedzuje alebo nebol uprataný. Najprv prepnite stupeň na „Vypnuté“ – ak automatizácia chýba, skontrolujte režim riadenia úložiska a značku vyprázdnite ručne.",
+  "setup.note.cap": "Automatizácia pre {name} bude potom zapnutá. Do striedača zapisuje až na stupni „Aktívne“ – „Sledovať“ zapisuje len do denníka.",
+  "setup.prev.start.cap": "Štart: zapnuté – do striedača zapisuje až na stupni „Aktívne“",
+  "setup.ent.nobackup.cap": "Bez senzora záložného napájania limit nabíjania nerozpozná výpadok prúdu. Môžete ho neskôr zadať v automatizácii.",
+  "setup.ent.err.options.cap": "Tento výber nepozná voľbu „pv_charge_limit“ (obmedzenie nabíjania z FV) – limit nabíjania ju potrebuje."
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -9495,6 +9572,13 @@
   "charge_cap.st_would": "zou nu tot {p} beperken",
   "charge_cap.st_fail": "de omvormer kon niet worden ingesteld (zie logboek)",
   "inv.cap": "Omvormer: laadgrens actief (laden tot {p})",
-  "now.cap": "Het laden is beperkt"
+  "now.cap": "Het laden is beperkt",
+  "setup.role.r7": "PV-laadbegrenzing",
+  "setup.why.cap_on": "De laadgrens staat op „Actief”. Zet hem eerst op „Uit” of „Observeren”.",
+  "setup.why.cap_memo": "De markering „{name}” laat zien dat de laadgrens nu begrenst of niet is opgeruimd. Zet het niveau eerst op „Uit” – is er geen automatisering, controleer dan de opslagregelmodus en maak de markering met de hand leeg.",
+  "setup.note.cap": "De automatisering voor {name} staat daarna aan. Ze schrijft pas op het niveau „Actief” naar de omvormer – „Observeren” schrijft alleen in het logboek.",
+  "setup.prev.start.cap": "Start: aan – schrijft pas op het niveau „Actief” naar de omvormer",
+  "setup.ent.nobackup.cap": "Zonder noodstroomsensor merkt de laadgrens geen stroomstoring op. Je kunt hem later in de automatisering invullen.",
+  "setup.ent.err.options.cap": "Deze selectie kent de optie „pv_charge_limit” (PV-laadbegrenzing) niet – de laadgrens heeft die nodig."
  }
 }

@@ -202,7 +202,8 @@ neu starten). Vor
 starten.
 
 Marketplace und HACS installieren nur die Karten. Kennzahl-Sensoren, Tagesarchiv und BMS-Log bringt die Begleit-Integration
-mit; Helfer und die beiden Grund-Automationen der Akku-Steuerung legt ab Paket 1.33.0 die Karte an (siehe Fronius-Teil).
+mit; Helfer und die beiden Grund-Automationen der Akku-Steuerung legt ab Paket 1.33.0 die Karte an, die der Lade-Grenze
+ab 1.53.0 (siehe Fronius-Teil).
 Der Rest (übrige Blueprints, Importer, der Weg ohne Integration) kommt aus diesem Repository, wie in den folgenden
 Schritten beschrieben; Blueprints lassen sich unter
 Einstellungen → Automationen & Szenen → Blueprints → „Blueprint importieren“ direkt über die GitHub-Adresse der

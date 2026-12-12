@@ -1,10 +1,11 @@
 # Änderungen
 
-## Akku-Steuerung: Lade-Grenze – höchste Ladeleistung des Akkus; Akku-Zellen: Werte beim Überfahren im Zustandsbericht und im Fenster „Verlauf & Bericht“ (Akku-Steuerung 0.40.0, Akku-Zellen 0.41.0, Blueprints Lade-Grenze, Lade-Bremse, Wochenbericht) · Paket 1.53.0
+## Akku-Steuerung: Lade-Grenze – höchste Ladeleistung des Akkus; Akku-Zellen: Werte beim Überfahren im Zustandsbericht und im Fenster „Verlauf & Bericht“ (Akku-Steuerung 0.41.0, Akku-Zellen 0.41.0, Blueprints Lade-Grenze, Lade-Bremse, Wochenbericht) · Paket 1.53.0
 Kein Neustart, keine neue Begleit-Integration. Drei neue Helfer (in der Karte „Helfer anlegen“ oder aus der
-Helfer-Datei), ein neuer Blueprint (nur wer ihn nutzen will, legt eine Automation daraus an). Wer die Lade-Bremse oder
+Helfer-Datei), ein neuer Blueprint (nur wer ihn nutzen will, legt eine Automation daraus an – von Hand oder in der Karte über
+„Einrichtung“). Wer die Lade-Bremse oder
 den Wochenbericht nutzt: „Blueprints aktualisieren“ – die Lade-Bremse gibt danach beim Lösen an die Lade-Grenze zurück.
-Danach Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Steuerung 0.40.0“ und „Akku-Zellen 0.41.0“: Strg+F5 bzw.
+Danach Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Steuerung 0.41.0“ und „Akku-Zellen 0.41.0“: Strg+F5 bzw.
 Browser-Cache leeren) und den Zustandsbericht neu herunterladen.
 
 - **Neu – Lade-Grenze** (Blueprint `fronius_akku_lade_grenze.yaml`, englisch `…_en.yaml`): Der Akku lädt aus PV höchstens
@@ -22,20 +23,28 @@ Browser-Cache leeren) und den Zustandsbericht neu herunterladen.
   merkt sie sich das jetzt auch, wenn der Steuermodus schon auf „PV-Ladebegrenzung“ steht; beim Lösen gibt sie an die
   Lade-Grenze zurück (Begrenzung auf deren Wert, Steuermodus bleibt, keine eigenen Aktionen). Ohne Lade-Grenze ändert
   sich nichts. Zwei neue, optionale Eingaben (Stufe und Merker der Lade-Grenze) mit Vorgaben aus der Helfer-Datei.
-- **Karte (Akku-Steuerung 0.40.0):** Lade-Grenze unter „Zellschutz“, sobald `input_select.akku_lade_grenze` existiert
+- **Karte (Akku-Steuerung 0.41.0):** Lade-Grenze unter „Zellschutz“, sobald `input_select.akku_lade_grenze` existiert
   (`charge_cap: false` blendet sie aus): Regler „Höchstens“ (0,5–10 kW), Schalter „Immer begrenzen“, Regler „Ab
   Ladestand“ (20–95 %), Status („begrenzt gerade auf 5 kW“, „bereit – …“, „wartet – die Lade-Bremse greift ein“,
   „würde gerade … begrenzen“). Begrenzt sie, steht im Kopf „Das Laden ist begrenzt“, in der Zeile „Wechselrichter“
   „Lade-Grenze aktiv“ und in der Kachel „Steuermodus“ „Laden höchstens …“ – nicht mehr „von außen gesteuert“.
   „Alles zurücksetzen“ lässt sie wie die Bremsen stehen und schreibt dann nichts an den Wechselrichter. Kartenformular,
   Kompaktansicht, Seite „Steuerung“ und Prüfstand kennen sie; Texte in allen 12 Sprachen.
+- **Neu – Einrichtung legt die Lade-Grenze an** (Akku-Steuerung 0.41.0): Das Fenster „Einrichtung“ bietet Admins auch
+  die Automation der Lade-Grenze an – mit der neuen Auswahl „PV-Ladebegrenzung“ (an fronius_modbus erkannt), wahlweise
+  dem Notstrom-Sensor und denselben Helfern wie die Karte. Sie entsteht eingeschaltet: auf „Aus“ tut sie nichts, auf
+  „Beobachten“ schreibt sie nur ins Logbuch, in den Wechselrichter erst auf „Aktiv“. Steht die Lade-Grenze auf „Aktiv“
+  oder sagt ihr Merker, dass sie gerade begrenzt, legt die Karte nichts an und entfernt nichts – der erste Lauf schriebe
+  sonst in den Wechselrichter. Die Zeile „Einrichtung: Die Automation fehlt für …“ nennt sie erst, wenn ihre Stufe nicht
+  auf „Aus“ steht. Der Speicher-Steuermodus muss dafür die Option `pv_charge_limit` kennen. Texte in allen 12 Sprachen.
 - **Wochenbericht:** Die Stufe der Lade-Grenze steht in der Standardliste der beobachteten Stufen (nach „Blueprints
   aktualisieren“; wer die Liste selbst gesetzt hat, ergänzt sie).
 - **Helfer:** `input_select.akku_lade_grenze` (Stufe), `input_text.akku_lade_grenze_werte` (Grenze, Startwert, immer)
   und `input_text.akku_lade_grenze_merker` in der Helfer-Datei und in „Helfer anlegen“ – jetzt 61 Helfer.
 - **Doku:** README, Fronius-Anleitung (neuer Abschnitt, Voraussetzungen, Einrichtung, Test, Karten-Einstellungen,
-  Lade-Bremse), Anleitung und Guide; Bilder der Akku-Steuerung (Karte, Kompaktansicht, Prüfstand, Seite „Steuerung“,
-  Blueprints aktualisieren, Helfer anlegen) neu, Deutsch und Englisch.
+  Lade-Bremse), Anleitung und Guide (auch „Einrichtung in der Karte“); Bilder der Akku-Steuerung (Karte,
+  Kompaktansicht, Prüfstand, Seite „Steuerung“, Blueprints aktualisieren, Helfer anlegen, Einrichtung) neu, Deutsch und
+  Englisch.
 - **Neu – Zustandsbericht (HTML):** Mit der Maus über ein Diagramm fahren (am Handy antippen) – eine senkrechte Linie
   springt auf den nächsten Tag, ein Kästchen zeigt alle Werte dieses Tages: Datum, Ladestand, je Modul bzw. bei den
   Zellen die vier schwächsten (der schwächste fett, über der Warn-/Alarmschwelle gelb/rot), Ausgleich, Kapazität,

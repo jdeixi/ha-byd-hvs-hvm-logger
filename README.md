@@ -201,8 +201,8 @@ then offers to set it up; by hand: Settings → Devices & services → Add integ
 same address, type **Integration** → download → restart HA.
 
 The Marketplace and HACS only install the cards. Key-figure sensors, daily archive and BMS log come with the companion
-integration; helpers and the two basic automations of the battery control are created by the card from package 1.33.0
-(see the Fronius part). The rest (other blueprints, importer, the way without the integration) comes from this
+integration; helpers and the two basic automations of the battery control are created by the card from package 1.33.0,
+the charge limit's from 1.53.0 (see the Fronius part). The rest (other blueprints, importer, the way without the integration) comes from this
 repository as described in the following steps; blueprints can be fetched directly via the
 file's GitHub address under Settings → Automations & scenes → Blueprints → "Import blueprint" – or with the **↗ import**
 links on this page. What an update brings along and what it does not:
