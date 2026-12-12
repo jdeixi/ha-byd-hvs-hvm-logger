@@ -993,9 +993,13 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   übernommene Automation am Stufen-Helfer zählt auch. In der Kompaktansicht zeigt der Chip „⚠ Keine Automation“. Auf
   „Aus“ und ohne Admin-Recht bleibt alles wie bisher. Ab 1.44.0 ebenso, wenn zwei oder mehr Automationen aus dem
   Blueprint der Funktion am selben Stufen-Helfer eingeschaltet sind: **„Mehrere Automationen an – schalten doppelt“**,
-  der Hinweis nennt sie (eine ausschalten oder löschen). Ab 1.53.0 fehlt „Keine Automation“ (auch „aus“ und „nicht
-  verfügbar“), wenn die Integration „Fronius Battery Manager“ (2.0) eingerichtet ist – dort steuert die Integration
-  selbst, die alte Automation soll aus sein. „Mehrere Automationen an“ bleibt.
+  der Hinweis nennt sie (eine ausschalten oder löschen). Ab 1.53.0 mit der Integration „Fronius Battery Manager“ (2.0):
+  Dort steuert 2.0 selbst, die alte Automation soll aus sein – „Keine Automation“ ist dann kein Fehler. Die Karte fragt
+  2.0, was es je Funktion tut, und meldet nur, was nicht passt: **„In 2.0 aus – schaltet nichts“**, **„2.0 beobachtet
+  nur – alte Automation an“** (die alte ausschalten), **„2.0 auf Beobachten – schaltet nicht“** (Karte „Aktiv“, Menü von
+  2.0 „Beobachten“), „2.0 nicht bereit“ (eine nötige Entität fehlt), „2.0 nicht geladen“ und „2.0 liest anderen
+  Helfer“. Der Hinweis nennt den Weg (Einstellungen → Geräte & Dienste → Fronius Battery Manager → Konfigurieren).
+  Antwortet 2.0 nicht (ältere Fassung), meldet die Karte unter 2.0 nur „Mehrere Automationen an“.
 - **Alles zurücksetzen** (ab 1.45.0, für Admins): Ganz unten auf der Seite. Der Knopf beendet, was gerade läuft (Laden
   aus Netz, Laden & Halten, Einspeisen …), stellt jede Funktion auf „Aktiv“ auf „Aus“ und den Wechselrichter zurück auf
   Automatik. Die **Lade- und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine gerade ein, bleibt das
