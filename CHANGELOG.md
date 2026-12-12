@@ -1,5 +1,15 @@
 # Änderungen
 
+## Akku-Steuerung: mit 2.0 keine „Einrichtung“ mehr (Akku-Steuerung 0.41.1) · Paket 1.53.1
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Behoben – nur mit der Integration „Fronius Battery Manager“ (2.0):** Die Karte zeigte dort die Zeile „Einrichtung:
+  Die Automation fehlt für …“ und bot an, Automationen aus den Blueprints dieses Pakets anzulegen. 2.0 steuert diese
+  Funktionen selbst; eine solche Automation sieht es als alte Automation und schaltet dann nur noch auf Beobachten.
+  Jetzt gibt es mit 2.0 weder die Zeile noch das Fenster „Einrichtung“. Ohne 2.0 ändert sich nichts.
+- **Geändert – beim Start von Home Assistant:** Solange HA noch startet, fragt die Einrichtung nicht nach fehlenden
+  Automationen (wie schon „Keine Automation“ ab 1.53.0) – Automationen und Integrationen laden dann womöglich noch.
+
 ## Akku-Steuerung: Lade-Grenze – höchste Ladeleistung des Akkus; Akku-Zellen: Werte beim Überfahren im Zustandsbericht und im Fenster „Verlauf & Bericht“ (Akku-Steuerung 0.41.0, Akku-Zellen 0.41.0, Blueprints Lade-Grenze, Lade-Bremse, Wochenbericht) · Paket 1.53.0
 Kein Neustart, keine neue Begleit-Integration. Drei neue Helfer (in der Karte „Helfer anlegen“ oder aus der
 Helfer-Datei), ein neuer Blueprint (nur wer ihn nutzen will, legt eine Automation daraus an – von Hand oder in der Karte über

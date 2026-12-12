@@ -1033,7 +1033,8 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   required entity is missing), "2.0 not loaded" and "2.0 reads another helper". The hint names the way (Settings →
   Devices & services → Fronius Battery Manager → Configure). If 2.0 does not answer (older version), the card only
   reports "Several automations on" under 2.0. From 1.53.0 the card reports none of this while HA is still starting
-  (automations and integrations are still loading then).
+  (automations and integrations are still loading then). From 1.53.1 the line "Setup: the automation is missing …"
+  no longer appears with 2.0.
 - **Reset everything** (from 1.45.0, for admins): at the very bottom of the page. The button ends whatever is running
   (charge from grid, charge & hold, feed-in …), sets every function on "Active" to "Off" and returns the inverter to
   automatic. The **charge brake, the charge limit and the discharge brake stay** as they are (cell protection); if one
@@ -1366,7 +1367,9 @@ What you need to know:
 The card only sets helpers; at the inverter nothing switches until an automation from the package's blueprint does it.
 From battery control card 0.30.0 (package 1.33.0) the card creates the automations of the two basic functions itself:
 **battery control** (charge from the grid – the basis for the rest) and **charge & hold**. From battery control card
-0.41.0 (package 1.53.0) also the one for the **charge limit** (highest charging power from PV). Admins only.
+0.41.0 (package 1.53.0) also the one for the **charge limit** (highest charging power from PV). Admins only. With
+the "Fronius Battery Manager" integration (2.0) there is no setup from battery control card 0.41.1 (package 1.53.1)
+– there 2.0 controls the functions by itself.
 
 1. If one of these automations is missing, the card shows the line **"Setup: the automation is missing for …"** – in
    the same place as "Helpers of the package missing". It only appears once the helpers exist and fronius_modbus is set

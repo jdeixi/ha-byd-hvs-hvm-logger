@@ -1005,7 +1005,8 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   2.0 „Beobachten“), „2.0 nicht bereit“ (eine nötige Entität fehlt), „2.0 nicht geladen“ und „2.0 liest anderen
   Helfer“. Der Hinweis nennt den Weg (Einstellungen → Geräte & Dienste → Fronius Battery Manager → Konfigurieren).
   Antwortet 2.0 nicht (ältere Fassung), meldet die Karte unter 2.0 nur „Mehrere Automationen an“. Ab 1.53.0 meldet
-  die Karte nichts davon, solange HA noch startet (Automationen und Integrationen laden dann noch).
+  die Karte nichts davon, solange HA noch startet (Automationen und Integrationen laden dann noch). Die Zeile
+  „Einrichtung: Die Automation fehlt …“ gibt es mit 2.0 ab 1.53.1 nicht mehr.
 - **Alles zurücksetzen** (ab 1.45.0, für Admins): Ganz unten auf der Seite. Der Knopf beendet, was gerade läuft (Laden
   aus Netz, Laden & Halten, Einspeisen …), stellt jede Funktion auf „Aktiv“ auf „Aus“ und den Wechselrichter zurück auf
   Automatik. Die **Lade-Bremse, die Lade-Grenze und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine
@@ -1342,7 +1343,9 @@ Was man dazu wissen muss:
 Die Karte stellt nur Helfer ein; am Wechselrichter schaltet erst eine Automation aus dem Blueprint des Pakets. Ab
 Akku-Steuerung 0.30.0 (Paket 1.33.0) legt die Karte die Automationen der beiden Grundfunktionen selbst an:
 **Akku-Steuerung** (Laden aus dem Netz – die Grundlage für alles) und **Laden & Halten**. Ab Akku-Steuerung 0.41.0
-(Paket 1.53.0) auch die der **Lade-Grenze** (höchste Ladeleistung aus PV). Nur für Admins.
+(Paket 1.53.0) auch die der **Lade-Grenze** (höchste Ladeleistung aus PV). Nur für Admins. Mit der Integration
+„Fronius Battery Manager“ (2.0) gibt es die Einrichtung ab Akku-Steuerung 0.41.1 (Paket 1.53.1) nicht – dort steuert
+2.0 die Funktionen selbst.
 
 1. Fehlt eine dieser Automationen, zeigt die Karte die Zeile **„Einrichtung: Die Automation fehlt für …“** – dort,
    wo auch „Helfer des Pakets fehlen“ steht. Sie erscheint erst, wenn die Helfer da sind und fronius_modbus
