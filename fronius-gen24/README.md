@@ -869,7 +869,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      Admins, siehe [Helfer anlegen in der Karte](../docs/anleitung.md#helfer-anlegen-in-der-karte)).
    - `setup: false` schaltet die Zeile „Einrichtung: Die Automation fehlt für …“ und das Fenster „Einrichtung“ ab
      (sonst für Admins, ab 0.30.0, siehe
-     [Einrichtung in der Karte](../docs/anleitung.md#einrichtung-in-der-karte)).
+     [Einrichtung in der Karte](../docs/anleitung.md#einrichtung-in-der-karte); mit 2.0 ab 0.41.1 ohnehin aus).
    - Der Knopf „Zurücksetzen“ der Karte ruft `script.reset_charging` auf, wenn `reset_script` fehlt –
      dieses Skript gibt es nur, wenn man es selbst anlegt.
    - **Alles zurücksetzen** (ab 0.38.0, nur auf der Seite „Steuerung“, für Admins): beendet, was läuft, stellt jede Funktion

@@ -6,7 +6,10 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 - **Behoben – nur mit der Integration „Fronius Battery Manager“ (2.0):** Die Karte zeigte dort die Zeile „Einrichtung:
   Die Automation fehlt für …“ und bot an, Automationen aus den Blueprints dieses Pakets anzulegen. 2.0 steuert diese
   Funktionen selbst; eine solche Automation sieht es als alte Automation und schaltet dann nur noch auf Beobachten.
-  Jetzt gibt es mit 2.0 weder die Zeile noch das Fenster „Einrichtung“. Ohne 2.0 ändert sich nichts.
+  Jetzt gibt es mit 2.0 weder die Zeile noch das Fenster „Einrichtung“ – auch nicht deren Hinweise „… ist noch
+  ausgeschaltet“ und „Mehrere Automationen an“ (was der Status einer Funktion unter 2.0 meldet, bleibt wie ab 1.53.0).
+  Wer dort früher über das Fenster Automationen angelegt hat, löscht sie unter Einstellungen → Automationen & Szenen.
+  Ohne 2.0 ändert sich nichts.
 - **Geändert – beim Start von Home Assistant:** Solange HA noch startet, fragt die Einrichtung nicht nach fehlenden
   Automationen (wie schon „Keine Automation“ ab 1.53.0) – Automationen und Integrationen laden dann womöglich noch.
 

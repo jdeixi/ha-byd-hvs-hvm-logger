@@ -1391,7 +1391,8 @@ Was man dazu wissen muss:
 - **Sprache:** Läuft die Karte englisch, nimmt sie die englischen Blueprints.
 - **Alles wieder entfernen …** (auf der letzten Seite) löscht nur die Automationen, die der Assistent angelegt hat –
   unter denselben Bedingungen wie beim Anlegen. Helfer und Blueprint-Dateien bleiben. Löschen kann man die
-  Automationen auch unter Einstellungen → Automationen & Szenen.
+  Automationen auch unter Einstellungen → Automationen & Szenen (mit 2.0 ab 0.41.1 nur dort – das Fenster gibt es
+  dann nicht).
 - **Alle anderen Automationen** (Vollladen, Bremsen, Zeitplan …) legt man wie bisher aus ihren Blueprints an
   ([Schritt 9](#9-fronius-gen24-optional)). Die Tests an der Anlage ersetzt der Assistent nicht.
 - Abschalten: `setup: false` in der Karte. In `layout: now` gibt es die Zeile nicht.

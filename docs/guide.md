@@ -1415,7 +1415,7 @@ What you need to know:
 - **Language:** a card running in English uses the English blueprints (`…_en.yaml`), otherwise the German ones.
 - **Remove everything again …** (on the last page) deletes only the automations the assistant created – under the same
   conditions as creating. Helpers and blueprint files stay. You can also delete the automations under Settings →
-  Automations & scenes.
+  Automations & scenes (with 2.0 from 0.41.1 only there – the window does not exist then).
 - **All other automations** (full charge, brakes, schedule …) are created from their blueprints as before
   ([step 9](#9-fronius-gen24-optional)). The assistant does not replace the tests at the system.
 - Switch it off: `setup: false` in the card. In `layout: now` the line does not appear.

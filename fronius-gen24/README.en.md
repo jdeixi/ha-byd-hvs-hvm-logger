@@ -871,7 +871,8 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - `helpers: false` switches off the line "Helpers of the package missing" and the window "Create helpers" (otherwise
      shown to admins, see [Creating helpers in the card](../docs/guide.md#creating-helpers-in-the-card)).
    - `setup: false` switches off the line "Setup: the automation is missing for …" and the window "Setup" (otherwise
-     shown to admins, from 0.30.0, see [Setup in the card](../docs/guide.md#setup-in-the-card)).
+     shown to admins, from 0.30.0, see [Setup in the card](../docs/guide.md#setup-in-the-card); with 2.0 from 0.41.1
+     always off).
    - The "Reset" button of the card calls `script.reset_charging` if `reset_script` is missing – that script only exists if
      you create it yourself.
    - **Reset everything** (from 0.38.0, only on the "Control" page, for admins): ends whatever is running, sets every
