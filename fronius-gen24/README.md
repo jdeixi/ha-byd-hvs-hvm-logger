@@ -1,8 +1,8 @@
-# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Reserve nachführen, Zeitplan, Lastspitzen, Einspeisen, Winter-Schonung, Ausgleichs-Halten, Wochenbericht und Knöpfe in Meldungen
+# Fronius GEN24 + BYD: Akku-Steuerung, Laden & Halten, Ladesperre, Vollladen, Lade-Bremse, Lade-Grenze, Kalibrierhilfe, Entlade-Bremse, Sanftes Netzladen, Reserve nachführen, Zeitplan, Lastspitzen, Einspeisen, Winter-Schonung, Ausgleichs-Halten, Wochenbericht und Knöpfe in Meldungen
 
 *English: [README.en.md](README.en.md)*
 
-Fünfzehn Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
+Sechzehn Automation-Blueprints und ein Helfer-Paket für eine BYD Battery-Box Premium HVS/HVM am Fronius GEN24 Plus.
 Sie passen zur Karte `custom:akku-steuerung-card`.
 
 | Teil | Datei | wofür |
@@ -13,6 +13,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Ladesperre (Modul nachrüsten) | `blueprints/automation/fronius_akku_ladesperre.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre.yaml) | sperrt während Laden & Halten zusätzlich das Laden, damit der Ladestand beim Ziel bleibt – gestartet aus der Akku-Zellen-Karte („Akku-Info“ → „Modul nachrüsten …“); **ungetestet** |
 | Vollladen-Wächter | `blueprints/automation/fronius_akku_vollladen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen.yaml) | sorgt dafür, dass der Akku regelmäßig einmal voll wird (Standard spätestens alle 14 Tage): erinnert oder lädt nachts oder tagsüber aus dem Netz auf 100 % |
 | Lade-Bremse | `blueprints/automation/fronius_akku_lade_bremse.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse.yaml) | Zellschutz: senkt die PV-Ladeleistung, wenn die höchste Zelle zu hoch steigt |
+| Lade-Grenze | `blueprints/automation/fronius_akku_lade_grenze.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_grenze.yaml) | höchste Ladeleistung des Akkus beim Laden aus PV (z. B. 5 kW), ab einem Ladestand oder immer; was der Akku darüber nicht nimmt, geht ins Netz (ab Paket 1.53.0) |
 | Sanftes Netzladen | `blueprints/automation/fronius_akku_netzladen_sanft.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft.yaml) | senkt beim Laden aus dem Netz die Leistung in zwei Stufen, bevor die höchste Zelle am Ende steil ansteigt; Nutzen noch nicht belegt |
 | Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe.yaml) | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
 | Entlade-Bremse | `blueprints/automation/fronius_akku_entlade_bremse.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_entlade_bremse.yaml) | Schutz einer schwachen Zelle: hebt am Entladeende die Notstromreserve an, wenn die tiefste Zelle unter die Schwelle fällt |
@@ -320,6 +321,32 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
 - Stufen: „Aus“, „Nur beobachten“ (nur Logbuch, kein Eingriff) und „Aktiv“. Jeder Schritt steht im Logbuch bei
   der Entität „Akku Lade-Bremse“ (mit Zellname wie `M4.16`, Spannung, Ladeleistung, Ladestand).
 - Wird der Wechselrichter von außen umgestellt, setzt sich die Bremse zurück.
+- Mit der Lade-Grenze (ab Paket 1.53.0): Begrenzt sie gerade, gibt die Bremse beim Lösen an sie zurück – PV-Ladebegrenzung
+  auf die Grenze, der Steuermodus bleibt `pv_charge_limit`, keine eigenen Aktionen.
+
+**Lade-Grenze (höchste Ladeleistung des Akkus, ab Paket 1.53.0)**
+
+- Der Akku lädt aus PV höchstens mit der eingestellten Leistung (Standard 5 kW) – ab einem Ladestand (Standard 80 %)
+  oder mit „Immer begrenzen“ bei jedem Ladestand. Was er darüber nicht nimmt, geht ins Netz.
+- Alle 30 s (zur Sekunde 15 und 45, nicht gleichzeitig mit der Lade-Bremse): Lädt der Akku mit mindestens 80 % der
+  Grenze, stellt die Automation den Speicher-Steuermodus auf `pv_charge_limit` und die PV-Ladebegrenzung auf die Grenze.
+  fronius_modbus setzt die Begrenzung beim Wählen erst aufs Maximum; die Automation schreibt danach die Grenze.
+- Gelöst wird, wenn der Akku 2 Minuten nicht mehr lädt, der Ladestand 3 Punkte unter den Startwert fällt, bei
+  Stromausfall oder Stufe „Aus“: PV-Ladebegrenzung aufs Maximum, Steuermodus zurück auf `auto`, danach optional eigene
+  Aktionen (z. B. Raten zurücksetzen). Nachts und beim Entladen steht der Wechselrichter also auf `auto` – Kalibrierhilfe,
+  Spitzen kappen und Einspeisen brauchen das.
+- Nur im Akku-Modus „Automatik“ und nur fürs Laden aus PV. Laden aus dem Netz, Entladen, Ladesperre und Kalibrierhilfe
+  haben Vorrang; danach greift die Grenze von selbst wieder. Hält Laden & Halten über die Entladesperre
+  (`block_discharging`), bleibt die Grenze in der PV-Ladebegrenzung stehen – fronius_modbus lässt die Zahl dort zu; an
+  einer echten Anlage noch nicht ausprobiert.
+- Die Lade-Bremse hat Vorrang: Greift sie ein, schreibt die Lade-Grenze nichts; beim Lösen gibt die Bremse an sie
+  zurück (Lade-Bremse ab Paket 1.53.0). Eine ältere oder selbst geschriebene Bremse stellt beim Lösen auf `auto` – dann
+  greift die Grenze im nächsten Takt wieder, sobald der Akku nahe an ihr lädt.
+- Jeder Schreibbefehl wird geprüft und bis zu dreimal wiederholt. Scheitert er trotzdem, steht „Achtung …“ im Logbuch und
+  es kommt eine Meldung – höchstens alle 30 Minuten; der nächste Takt versucht es wieder.
+- Stufen: „Aus“, „Nur beobachten“ (Logbuch „würde die Ladeleistung auf … begrenzen“ und „würde lösen“) und „Aktiv“.
+  Grenze, Startwert und „Immer begrenzen“ stellt die Karte ein (Helfer `input_text.akku_lade_grenze_werte`,
+  `{"p": 5000, "s": 80, "a": 0}`). Jeder Schritt steht im Logbuch bei „Akku Lade-Grenze“.
 
 **Lade-Bremse · Kalibrierhilfe (SOC-Feinkalibrierung)**
 
@@ -693,6 +720,7 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
 - Für Lade-Bremse und Sanftes Netzladen der Sensor `sensor.akku_hochste_zellspannung`, für Kalibrierhilfe und Entlade-Bremse
   `sensor.akku_tiefste_zellspannung` – beide legt die Begleit-Integration ab 0.9.0 selbst an (ohne sie: `helfer/byd_akku_zellen.yaml`,
   siehe [Anleitung Schritt 5](../docs/anleitung.md#5-kennzahl-sensoren)).
+- Für die Lade-Grenze „Speicher-Steuermodus“ und „PV-Ladebegrenzung“ von fronius_modbus (dieselben wie bei der Lade-Bremse).
 - Für die Entlade-Bremse und Reserve nachführen wie bei Laden & Halten die Zahl „Notstromreserve“ (fronius_modbus mit
   Web-Zugang).
 - Für die Kalibrierhilfe zusätzlich die Modi `discharge_limit` und `auto` sowie die Zahl „Entladebegrenzung“ von
@@ -760,6 +788,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    Die Entlade-Bremse ist optional: Automation aus `fronius_akku_entlade_bremse.yaml`, Pflicht ist dort nur die Zahl
    „Notstromreserve“; als Ladestand denselben wie bei Laden & Halten und für die Ausfall-Erkennung dieselben Sensoren
    eintragen.
+   Die Lade-Grenze ist optional: Automation aus `fronius_akku_lade_grenze.yaml`; Pflicht sind „Speicher-Steuermodus“ und
+   „PV-Ladebegrenzung“ (dieselben wie bei der Lade-Bremse), für die Ausfall-Erkennung dieselben Sensoren wie bei Laden &
+   Halten. Sie steht nach dem Anlegen auf „Aus“. Wer die Lade-Bremse nutzt, aktualisiert auch deren Blueprint (ab Paket
+   1.53.0 gibt sie beim Lösen an die Lade-Grenze zurück).
    Sanftes Netzladen ist optional: Automation aus `fronius_akku_netzladen_sanft.yaml`; Pflicht sind dort
    „Speicher-Steuermodus“ und „Netz-Ladeleistung“ von fronius_modbus (dieselben wie bei der Akku-Steuerung), dazu den
    **Leistungs-Helfer der Akku-Steuerung** eintragen (Vorgabe `input_number.akku_ladeleistung`).
@@ -781,7 +813,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    Wochenbericht (`akku_wochenbericht.yaml`) und Knöpfe in Meldungen (`akku_knoepfe.yaml`) sind optional. Beim
    Wochenbericht die Meldung und, falls vorhanden, einen Preis-Sensor eintragen; bei den Knöpfen die Personen, die sie
    benutzen dürfen.
-4. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen
+4. **Lade-Bremse, Lade-Grenze, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen
    zuerst auf „Nur beobachten“** stellen (siehe Sicherheit).
    Die Winter-Schonung erst nach „Nur beobachten“ und einer Antwort des Herstellers auf „Aktiv“ stellen, das
    Ausgleichs-Halten erst nach einigen Tagen „Nur beobachten“.
@@ -822,6 +854,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    # reset_all: false          # Knopf „Alles zurücksetzen“ unten auf der Seite „Steuerung“ ausblenden (ab 0.38.0)
    # Winter-Schonung erscheint, sobald ihr Helfer existiert (ab 0.24.0; winter: false blendet sie aus)
    # Ausgleichs-Halten ebenso (ab 0.35.0; balance: false blendet es aus)
+   # Lade-Grenze ebenso (ab 0.40.0; charge_cap: false blendet sie aus)
    # soc_decimals: 1           # Ladestand oben mit Kommastelle (ab 0.20.0, 0–2, Standard 0); nur sinnvoll mit einem
                                # soc_entity in 0,1-%-Schritten (Wechselrichter), byd_hvs liefert ganze Prozent
    reset_script: script.akku_raten_zuruecksetzen   # nur wenn selbst angelegt, siehe „Raten zurücksetzen“
@@ -839,10 +872,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    - Der Knopf „Zurücksetzen“ der Karte ruft `script.reset_charging` auf, wenn `reset_script` fehlt –
      dieses Skript gibt es nur, wenn man es selbst anlegt.
    - **Alles zurücksetzen** (ab 0.38.0, nur auf der Seite „Steuerung“, für Admins): beendet, was läuft, stellt jede Funktion
-     auf „Aktiv“ auf „Aus“ (außer Lade- und Entlade-Bremse) und den Wechselrichter zurück auf Automatik. Jede Funktion
+     auf „Aktiv“ auf „Aus“ (außer Lade-Bremse, Lade-Grenze und Entlade-Bremse) und den Wechselrichter zurück auf Automatik. Jede Funktion
      räumt selbst auf; hängt der Wechselrichter nach 5 Minuten noch, stellt die Karte Steuermodus und Optimierung auf
      „auto“ und ruft das Rücksetz-Skript (`reset_script`, sonst `script.reset_charging`, nur wenn es das gibt) – nie,
-     solange eine Bremse eingreift oder Notstrom ist. Ab 0.38.2 ausgeblendet, wenn die Integration „Fronius Battery
+     solange eine Bremse eingreift, die Lade-Grenze begrenzt oder Notstrom ist. Ab 0.38.2 ausgeblendet, wenn die Integration „Fronius Battery
      Manager“ (2.0) eingerichtet ist. Mehr in der [Anleitung](../docs/anleitung.md#eigene-seite-steuerung).
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
      (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity` (Lade- und Entladeleistung
@@ -865,6 +898,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    - **Ausgleichs-Halten** (ab 0.35.0) erscheint unter „Zellschutz“, sobald `input_select.akku_ausgleich` existiert;
      `balance: false` blendet es aus, `balance: { mode, memo }` setzt andere Entitäten. Fehlt die Automation „Laden &
      Halten“, steht dort „Keine Automation – schaltet nichts“.
+   - **Lade-Grenze** (ab 0.40.0) erscheint unter „Zellschutz“, sobald `input_select.akku_lade_grenze` existiert: Regler
+     „Höchstens“, Schalter „Immer begrenzen“ und Regler „Ab Ladestand“; `charge_cap: false` blendet sie aus,
+     `charge_cap: { mode, values, memo }` setzt andere Helfer. Begrenzt sie gerade, steht im Kopf „Das Laden ist
+     begrenzt“ und in der Kachel „Steuermodus“ „Laden höchstens …“ – nicht „von außen gesteuert“.
    - **Zeitplan** (ab 0.16.0) erscheint, sobald `input_select.akku_zeitplan` existiert; `schedule: false` blendet den Teil
      aus, `schedule: { mode, plan, memo }` setzt andere Helfer.
    - **Eigenverbrauch** (ab 0.16.0) erscheint mit `compact: true`, wenn fronius_modbus die Auswahl „Eigenverbrauchs-Optimierung“
@@ -1190,6 +1227,10 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   sie laden würde. Für „Aktiv“ eine Antwort des Herstellers abwarten. Zum Probelauf die Schwelle in den Feineinstellungen
   kurz über die tiefste Zelle stellen und „So lange tief“ auf 1 Stunde, während der Akku fast leer ist: Laden & Halten muss
   starten, auf 10 % laden und halten; danach Ziel und Notstromreserve wieder wie vorher. Danach die Werte zurückstellen.
+- **Lade-Grenze testen:** zuerst einige sonnige Tage „Nur beobachten“ und das Logbuch („Akku Lade-Grenze“) ansehen.
+  Für „Aktiv“ an einem sonnigen Vormittag, der Akku unter 100 %: Lädt er mit mehr als 80 % der Grenze, muss der
+  Speicher-Steuermodus auf `pv_charge_limit` stehen und die PV-Ladebegrenzung auf der Grenze, der Akku lädt höchstens so
+  viel. Lädt er 2 Minuten nicht mehr (abends), muss der Steuermodus wieder auf `auto` stehen.
 - **Ausgleichs-Halten testen:** zuerst einige Tage „Nur beobachten“ und das Logbuch („Akku Ausgleichs-Halten“) ansehen:
   Zur Startzeit steht dort „würde starten …“ oder „würde aussetzen: …“. Für einen Durchgang „Aktiv“ wählen, wenn der
   Akku am Nachmittag unter 45 % liegt und bis zum nächsten Mittag niemand Laden & Halten braucht. Danach steht die Stufe

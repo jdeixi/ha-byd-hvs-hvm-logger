@@ -1,0 +1,618 @@
+blueprint:
+  name: Fronius GEN24 + BYD – Lade-Grenze (höchste Ladeleistung)
+  description: >-
+    Der Akku lädt höchstens mit der eingestellten Leistung (Standard 5 kW) – ab einem Ladestand (Standard 80 %) oder
+    immer. Was er darüber nicht nimmt, geht ins Netz. Gilt nur für das Laden aus PV im Akku-Modus „Automatik“;
+    beim Laden aus dem Netz zählt die Netz-Ladeleistung der Akku-Steuerung.
+
+
+    So arbeitet sie: Lädt der Akku mit mindestens 80 % der Grenze, stellt die Automation den Speicher-Steuermodus auf
+    „PV-Ladebegrenzung“ und schreibt die Grenze. Lädt er 2 Minuten nicht mehr, fällt der Ladestand 3 Punkte unter den
+    Startwert oder gibt es einen Stromausfall, stellt sie die Begrenzung auf das Maximum und den Steuermodus zurück auf
+    „auto“. Nachts und beim Entladen steht der Wechselrichter also auf „auto“ – Kalibrierhilfe und Einspeisen brauchen
+    das. Während Laden & Halten das Entladen sperrt, bleibt die Grenze in der PV-Ladebegrenzung stehen. Andere Modi
+    (Laden aus Netz, Entladen, Ladesperre, Kalibrierhilfe) haben Vorrang; danach greift die Grenze von selbst wieder.
+    Die Lade-Bremse hat Vorrang: Greift sie ein, schreibt diese Automation nichts. Geprüft wird alle 30 s (zur Sekunde
+    15 und 45, nicht gleichzeitig mit der Lade-Bremse); jeder Schreibbefehl wird kontrolliert und bis zu dreimal
+    wiederholt.
+
+
+    Stufen (Helfer „Akku Lade-Grenze“): „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch, wann sie begrenzen würde)
+    und „Aktiv“. Grenze, Startwert und „immer“ stehen im Helfer „Akku Lade-Grenze Werte“ (die Karte Akku-Steuerung
+    stellt sie ein). Zuerst einige sonnige Tage mit „Nur beobachten“ laufen lassen.
+
+
+    Braucht: Fronius GEN24 Plus mit der HACS-Integration fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet),
+    BYD Battery-Box HVS/HVM über die HACS-Integration byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: ha-byd-hvs-hvm-logger 1.53.0
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: Ladestand (%)
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        power_entity:
+          name: Akku-Leistung (W)
+          description: "+ = Entladen, − = Laden (wie byd_hvs liefert). Die Ladeleistung ist der negative Teil."
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        cap_mode_entity:
+          name: Stufe der Lade-Grenze
+          description: "Eingabe-Auswahl mit den Optionen „Aus“, „Nur beobachten“, „Aktiv“. Im Logbuch stehen die Einträge bei dieser Entität."
+          default: input_select.akku_lade_grenze
+          selector:
+            entity:
+              domain: input_select
+        cap_values_entity:
+          name: Werte der Lade-Grenze
+          description: "Text-Helfer mit {\"p\": Grenze in W, \"s\": ab Ladestand in %, \"a\": 1 = immer}. Ohne Eintrag gelten 5000 W ab 80 %."
+          default: input_text.akku_lade_grenze_werte
+          selector:
+            entity:
+              domain: input_text
+        cap_memo_entity:
+          name: Merker der Lade-Grenze
+          description: Wird von dieser Automation geschrieben (ob sie den Wechselrichter gerade begrenzt). Die Lade-Bremse liest ihn beim Lösen.
+          default: input_text.akku_lade_grenze_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Akku-Modus der Steuerung
+          description: "Begrenzt wird nur, solange dieser Helfer auf „Automatik“ steht."
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        brake_active_entity:
+          name: Merker „Lade-Bremse greift ein“
+          description: Solange er an ist, schreibt diese Automation nichts (die Lade-Bremse hat Vorrang).
+          default: input_boolean.akku_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        brake_mode_entity:
+          name: Stufe der Lade-Bremse
+          description: "Steht sie auf „Aktiv“ und hat die Lade-Bremse eine Grenze gesetzt, wartet diese Automation ebenfalls."
+          default: input_select.akku_lade_bremse
+          selector:
+            entity:
+              domain: input_select
+        brake_limit_entity:
+          name: Aktuelle Grenze der Lade-Bremse (W)
+          default: input_number.akku_bremse_grenze
+          selector:
+            entity:
+              domain: input_number
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Speicher-Steuermodus
+          description: Auswahl-Entität der Integration fronius_modbus (z. B. „… Speicher-Steuermodus“).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        pv_limit_entity:
+          name: PV-Ladebegrenzung
+          description: >-
+            Zahl-Entität der Integration fronius_modbus (z. B. „… PV-Ladebegrenzung“). fronius_modbus lässt sie nur in
+            „PV-Ladebegrenzung“ und „Entladen sperren“ zu; beim Wählen von „PV-Ladebegrenzung“ steht sie erst auf dem Maximum.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        option_auto:
+          name: Option „Automatik“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: auto
+          selector:
+            text:
+        option_pv_limit:
+          name: Option „PV-Ladebegrenzung“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: pv_charge_limit
+          selector:
+            text:
+        option_block:
+          name: Option „Entladen sperren“ des Steuermodus
+          description: "Damit hält Laden & Halten über die Entladesperre. Nur ändern, wenn die Integration andere Optionsnamen liefert."
+          default: block_discharging
+          selector:
+            text:
+    notstrom:
+      name: Stromausfall
+      icon: mdi:transmission-tower-off
+      collapsed: true
+      input:
+        backup_entities:
+          name: Stromausfall erkennen – Schalt-Sensoren (optional)
+          description: >-
+            Binärsensoren, die im Notstrombetrieb „an“ sind, z. B. „Backup-Modus“ der Fronius-Integration. Bei Stromausfall
+            begrenzt diese Automation nicht (überschüssige PV könnte nicht ins Netz und würde abgeregelt).
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Stromausfall erkennen – Netzstatus (optional)
+          description: >-
+            Sensoren, die im Notstrombetrieb „off_grid“ oder „off_grid_operating“ melden, z. B. „Netzstatus“ von fronius_modbus.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    nach_freigabe:
+      name: Nach dem Lösen
+      icon: mdi:restore
+      collapsed: true
+      input:
+        release_actions:
+          name: Zusätzliche Aktionen nach dem Lösen
+          description: >-
+            Laufen 3 s nach dem Zurückschalten auf „auto“. Beim GEN24 z. B. ein Skript, das die Lade-/Entladeraten
+            (InWRte/OutWRte) auf 100 % zurücksetzt, falls sie hängen bleiben.
+          default: []
+          selector:
+            action: {}
+        notify_actions:
+          name: Meldung, wenn sich der Wechselrichter nicht stellen lässt
+          description: "Verfügbar: {{ title }} und {{ message }}. Höchstens alle 30 Minuten."
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_lade_grenze
+          selector:
+            action: {}
+
+mode: single
+max_exceeded: silent
+trace:
+  stored_traces: 20
+
+triggers:
+  # zur Sekunde 15 und 45: nie gleichzeitig mit der Lade-Bremse (Sekunde 0 und 30) am Modbus
+  - trigger: time_pattern
+    seconds: "15"
+    id: takt
+  - trigger: time_pattern
+    seconds: "45"
+    id: takt
+  - trigger: state
+    entity_id:
+      - !input cap_mode_entity
+      - !input cap_values_entity
+      - !input mode_entity
+    to: null
+    id: einstellung
+  # eine andere Funktion hat den Steuermodus umgestellt (z. B. zurück auf „auto“ oder auf „Entladen sperren“)
+  - trigger: state
+    entity_id: !input storage_mode_entity
+    to: null
+    for:
+      seconds: 10
+    id: wr
+  - trigger: state
+    entity_id: !input brake_active_entity
+    to: "off"
+    for:
+      seconds: 10
+    id: bremse_frei
+  - trigger: homeassistant
+    event: start
+    id: start
+
+variables:
+  soc_entity: !input soc_entity
+  power_entity: !input power_entity
+  cap_mode_entity: !input cap_mode_entity
+  cap_values_entity: !input cap_values_entity
+  cap_memo_entity: !input cap_memo_entity
+  mode_entity: !input mode_entity
+  brake_active_entity: !input brake_active_entity
+  brake_mode_entity: !input brake_mode_entity
+  brake_limit_entity: !input brake_limit_entity
+  storage_mode_entity: !input storage_mode_entity
+  pv_limit_entity: !input pv_limit_entity
+  option_auto: !input option_auto
+  option_pv_limit: !input option_pv_limit
+  option_block: !input option_block
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  stufe: "{{ states(cap_mode_entity) }}"
+  merker: >-
+    {% set t = states(cap_memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+
+conditions:
+  # im Takt nur, wenn es etwas zu tun gibt (Stufe nicht „Aus“ oder der Merker ist noch nicht leer)
+  - condition: template
+    value_template: "{{ trigger.id != 'takt' or stufe not in ['Aus', 'unavailable', 'unknown'] or merker.get('s', '') != '' }}"
+
+actions:
+  - variables:
+      werte: >-
+        {% set t = states(cap_values_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+      wr: "{{ states(storage_mode_entity) }}"
+      zahl: "{{ states(pv_limit_entity) | float(-1) }}"
+      zahl_da: "{{ states(pv_limit_entity) | is_number }}"
+      # Maximum der Zahl nur, solange sie verfügbar ist (sonst kann es fehlen oder veraltet sein); beim Begrenzen wird nach
+      # dem Wählen noch einmal auf das dann gültige Maximum gekürzt
+      maxw: "{{ (state_attr(pv_limit_entity, 'max') | float(12800)) if zahl_da else 12800 }}"
+      # Grenze: mindestens 100 W, höchstens das Maximum der Zahl (0 W lehnt fronius_modbus beim Entladen-Sperren ab)
+      p: "{{ [[werte.get('p', 5000) | float(5000), 100] | max, maxw] | min | round(0) }}"
+      ab: "{{ [[werte.get('s', 80) | float(80), 0] | max, 100] | min }}"
+      immer: "{{ werte.get('a', 0) | int(0) == 1 }}"
+      soc: "{{ states(soc_entity) | float(-1) }}"
+      laden: "{{ [0, 0 - (states(power_entity) | float(0))] | max | round(0) }}"
+      automatik: "{{ is_state(mode_entity, 'Automatik') }}"
+      notstrom: >-
+        {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+           or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+      bremse: >-
+        {{ is_state(brake_active_entity, 'on')
+           or (is_state(brake_mode_entity, 'Aktiv') and states(brake_limit_entity) | float(0) > 0) }}
+      jetzt: "{{ now().timestamp() | int }}"
+      m_s: "{{ merker.get('s', '') }}"
+      m_q: "{{ merker.get('q', 0) | int(0) }}"
+      m_f: "{{ merker.get('f', 0) | int(0) }}"
+      # die eigene Grenze: Merker „an“ – oder der Wechselrichter steht auf PV-Ladebegrenzung, ohne dass die Lade-Bremse
+      # eingreift (dann hat ein früherer Lauf gewählt und konnte den Merker nicht mehr schreiben)
+      eigen: >-
+        {{ m_s == 'an' or (stufe == 'Aktiv' and wr == option_pv_limit and automatik and not is_state(brake_active_entity, 'on')) }}
+      # Ladestand-Bedingung; einmal begrenzt, erst 3 Punkte unter dem Startwert lösen
+      soc_ok: "{{ immer or (soc >= 0 and soc >= ab - (3 if eigen else 0)) }}"
+      soll: "{{ stufe == 'Aktiv' and automatik and not notstrom and soc_ok }}"
+      p_txt: "{{ ((p / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW"
+      lage: >-
+        lädt {{ ((laden / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW · Ladestand {{ soc | round(0) | int }} %
+      loesen: >-
+        {%- if stufe != 'Aktiv' -%}Stufe „{{ stufe }}“
+        {%- elif notstrom -%}Stromausfall
+        {%- elif not soc_ok -%}Ladestand unter {{ (ab - 3) | round(0) | int }} %
+        {%- elif m_q > 0 and jetzt - m_q >= 120 -%}lädt nicht mehr
+        {%- endif -%}
+      warnen: "{{ jetzt - m_f >= 1800 }}"
+  - choose:
+      # 1) Die Lade-Bremse greift ein: Sie hat Vorrang, ihre Grenze liegt tiefer. Nichts schreiben – beim Lösen gibt sie den
+      #    Wechselrichter an diese Grenze zurück (Lade-Bremse ab Paket 1.53.0), sonst setzt der nächste Takt sie neu.
+      - conditions:
+          - condition: template
+            value_template: "{{ bremse and wr == option_pv_limit }}"
+        sequence:
+          - stop: Die Lade-Bremse greift ein
+      # 2) Lösen: eigene Grenze im Wechselrichter, aber nicht mehr gewollt. Bei einem anderen Akku-Modus schreibt gleich die
+      #    Akku-Steuerung – dann nichts schreiben, nur den Merker leeren (unten).
+      - conditions:
+          - condition: template
+            value_template: "{{ eigen and wr == option_pv_limit and automatik and loesen != '' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ zahl_da }}"
+            then:
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: !input pv_limit_entity
+                data:
+                  value: "{{ maxw }}"
+              - delay:
+                  seconds: 3
+          - repeat:
+              sequence:
+                - action: select.select_option
+                  continue_on_error: true
+                  target:
+                    entity_id: !input storage_mode_entity
+                  data:
+                    option: !input option_auto
+                - wait_template: "{{ is_state(storage_mode_entity, option_auto) }}"
+                  timeout: "00:00:10"
+                  continue_on_timeout: true
+                - if:
+                    - condition: template
+                      value_template: "{{ not is_state(storage_mode_entity, option_auto) and repeat.index < 3 }}"
+                  then:
+                    - delay:
+                        seconds: "{{ repeat.index * 10 }}"
+              until:
+                - condition: template
+                  value_template: "{{ is_state(storage_mode_entity, option_auto) or repeat.index >= 3 }}"
+          - if:
+              - condition: template
+                value_template: "{{ is_state(storage_mode_entity, option_auto) }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input cap_memo_entity
+                data:
+                  value: ""
+              - action: logbook.log
+                data:
+                  name: Akku Lade-Grenze
+                  entity_id: !input cap_mode_entity
+                  message: "gelöst ({{ loesen }}) · {{ lage }}"
+              - delay:
+                  seconds: 3
+              - choose: []
+                default: !input release_actions
+            else:
+              - variables:
+                  title: Akku – Lade-Grenze
+                  message: >-
+                    Achtung: Der Speicher-Steuermodus ließ sich nicht zurück auf „{{ option_auto }}“ stellen (steht auf
+                    „{{ states(storage_mode_entity) }}“). Der Akku lädt weiter höchstens mit der Grenze. Neuer Versuch im nächsten Takt.
+              - action: input_text.set_value
+                target:
+                  entity_id: !input cap_memo_entity
+                data:
+                  value: "{{ dict(merker, s='an', f=(jetzt if warnen else m_f)) | to_json }}"
+              # Logbuch und Meldung höchstens alle 30 Minuten (der nächste Takt versucht es still wieder)
+              - if:
+                  - condition: template
+                    value_template: "{{ warnen }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Akku Lade-Grenze
+                      entity_id: !input cap_mode_entity
+                      message: "{{ message }}"
+                  - choose: []
+                    default: !input notify_actions
+      # 3) Eigene Grenze steht: Leerlauf merken (für „lädt nicht mehr“) und die Zahl nachprüfen (±60 W)
+      - conditions:
+          - condition: template
+            value_template: "{{ eigen and wr == option_pv_limit }}"
+        sequence:
+          - variables:
+              q_neu: "{{ (m_q if m_q > 0 else jetzt) if laden < 50 else 0 }}"
+              nachstellen: "{{ automatik and zahl_da and (zahl - p) | abs > 60 }}"
+          - if:
+              - condition: template
+                value_template: "{{ nachstellen }}"
+            then:
+              - repeat:
+                  sequence:
+                    - action: number.set_value
+                      continue_on_error: true
+                      target:
+                        entity_id: !input pv_limit_entity
+                      data:
+                        value: "{{ p }}"
+                    - wait_template: "{{ (states(pv_limit_entity) | float(-1) - p) | abs <= 60 }}"
+                      timeout: "00:00:10"
+                      continue_on_timeout: true
+                  until:
+                    - condition: template
+                      value_template: "{{ (states(pv_limit_entity) | float(-1) - p) | abs <= 60 or repeat.index >= 3 }}"
+          - variables:
+              ok: "{{ not nachstellen or (states(pv_limit_entity) | float(-1) - p) | abs <= 60 }}"
+              f_neu: "{{ ((jetzt if warnen else m_f) if not ok else 0) | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ nachstellen and (ok or warnen) }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Lade-Grenze
+                  entity_id: !input cap_mode_entity
+                  message: >-
+                    {%- if ok and merker.get('w', p) | int(0) != p | int(0) -%}begrenzt die Ladeleistung jetzt auf {{ p_txt }} (geändert) · {{ lage }}
+                    {%- elif ok -%}PV-Ladebegrenzung stand auf {{ zahl | round(0) | int }} W – auf {{ p_txt }} nachgestellt
+                    {%- else -%}Achtung: Die PV-Ladebegrenzung ließ sich nicht auf {{ p_txt }} stellen (steht auf {{ states(pv_limit_entity) }}){%- endif -%}
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ m_s != 'an' or q_neu != m_q or f_neu != m_f or merker.get('w', p) | int(0) != p | int(0) or merker.get('g', '') != '' }}
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input cap_memo_entity
+                data:
+                  value: >-
+                    {% set m = {'s': 'an', 'w': p | int, 't': merker.get('t', jetzt)} %}{% if q_neu > 0 %}{% set m = dict(m, q=q_neu) %}{% endif %}{% if f_neu > 0 %}{% set m = dict(m, f=f_neu) %}{% endif %}{{ m | to_json }}
+      # 4) Laden & Halten sperrt das Entladen: Die Grenze bleibt in der PV-Ladebegrenzung stehen (fronius_modbus lässt die Zahl
+      #    dort zu). Nicht mehr gewollt: zurück auf das Maximum – das Entladen bleibt gesperrt.
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ wr == option_block and zahl_da
+                 and ((soll and (zahl - p) | abs > 60) or (not soll and m_s == 'an' and zahl < maxw - 60)) }}
+        sequence:
+          - variables:
+              ziel: "{{ p if soll else maxw }}"
+          - repeat:
+              sequence:
+                - action: number.set_value
+                  continue_on_error: true
+                  target:
+                    entity_id: !input pv_limit_entity
+                  data:
+                    value: "{{ ziel }}"
+                - wait_template: "{{ (states(pv_limit_entity) | float(-1) - ziel) | abs <= 60 }}"
+                  timeout: "00:00:10"
+                  continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: "{{ (states(pv_limit_entity) | float(-1) - ziel) | abs <= 60 or repeat.index >= 3 }}"
+          - variables:
+              ok: "{{ (states(pv_limit_entity) | float(-1) - ziel) | abs <= 60 }}"
+              f_neu: "{{ ((jetzt if warnen else m_f) if not ok else 0) | int }}"
+          - action: input_text.set_value
+            target:
+              entity_id: !input cap_memo_entity
+            data:
+              value: >-
+                {% if soll %}{% set m = {'s': 'an', 'w': p | int, 't': merker.get('t', jetzt), 'g': 'halten'} %}{% if f_neu > 0 %}{% set m = dict(m, f=f_neu) %}{% endif %}{{ m | to_json }}{% elif f_neu > 0 %}{{ {'f': f_neu} | to_json }}{% endif %}
+          - condition: template
+            value_template: "{{ ok or warnen }}"
+          - action: logbook.log
+            data:
+              name: Akku Lade-Grenze
+              entity_id: !input cap_mode_entity
+              message: >-
+                {%- if not ok -%}Achtung: Die PV-Ladebegrenzung ließ sich nicht auf {{ ziel | int }} W stellen (steht auf {{ states(pv_limit_entity) }})
+                {%- elif soll -%}begrenzt die Ladeleistung auf {{ p_txt }}, während Laden & Halten das Entladen sperrt · {{ lage }}
+                {%- else -%}gelöst ({{ loesen if loesen != '' else 'anderer Akku-Modus' }}) – Laden & Halten sperrt weiter das Entladen{%- endif -%}
+      # 5) Begrenzen: Wechselrichter auf „auto“, Akku lädt mit mindestens 80 % der Grenze. Merker zuerst (scheitert danach ein
+      #    Schreibbefehl, gehört der Wechselrichter trotzdem dieser Automation und wird im nächsten Takt nachgestellt bzw. gelöst).
+      - conditions:
+          - condition: template
+            value_template: "{{ wr == option_auto and soll and not bremse and laden >= 0.8 * p }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input cap_memo_entity
+            data:
+              value: "{{ {'s': 'an', 'w': p | int, 't': jetzt} | to_json }}"
+          - repeat:
+              sequence:
+                - action: select.select_option
+                  continue_on_error: true
+                  target:
+                    entity_id: !input storage_mode_entity
+                  data:
+                    option: !input option_pv_limit
+                - wait_template: "{{ is_state(storage_mode_entity, option_pv_limit) }}"
+                  timeout: "00:00:10"
+                  continue_on_timeout: true
+                - if:
+                    - condition: template
+                      value_template: "{{ not is_state(storage_mode_entity, option_pv_limit) and repeat.index < 3 }}"
+                  then:
+                    - delay:
+                        seconds: "{{ repeat.index * 10 }}"
+              until:
+                - condition: template
+                  value_template: "{{ is_state(storage_mode_entity, option_pv_limit) or repeat.index >= 3 }}"
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(storage_mode_entity, option_pv_limit) }}"
+            then:
+              - variables:
+                  title: Akku – Lade-Grenze
+                  message: >-
+                    Achtung: Der Speicher-Steuermodus ließ sich nicht auf „{{ option_pv_limit }}“ stellen (steht auf
+                    „{{ states(storage_mode_entity) }}“) – der Akku lädt ohne Grenze. Neuer Versuch im nächsten Takt.
+              - action: input_text.set_value
+                target:
+                  entity_id: !input cap_memo_entity
+                data:
+                  value: "{{ {'f': (jetzt if warnen else m_f)} | to_json if (warnen or m_f > 0) else '' }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ warnen }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Akku Lade-Grenze
+                      entity_id: !input cap_mode_entity
+                      message: "{{ message }}"
+                  - choose: []
+                    default: !input notify_actions
+              - stop: Steuermodus ließ sich nicht stellen
+          # fronius_modbus setzt beim Wählen die Begrenzung auf das Maximum und lässt die Zahl erst danach zu
+          - wait_template: "{{ states(pv_limit_entity) | is_number }}"
+            timeout: "00:00:10"
+            continue_on_timeout: true
+          - variables:
+              pw: "{{ [p, state_attr(pv_limit_entity, 'max') | float(p)] | min | round(0) }}"
+              pw_txt: "{{ ((pw / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW"
+          - repeat:
+              sequence:
+                - action: number.set_value
+                  continue_on_error: true
+                  target:
+                    entity_id: !input pv_limit_entity
+                  data:
+                    value: "{{ pw }}"
+                - wait_template: "{{ (states(pv_limit_entity) | float(-1) - pw) | abs <= 60 }}"
+                  timeout: "00:00:10"
+                  continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: "{{ (states(pv_limit_entity) | float(-1) - pw) | abs <= 60 or repeat.index >= 3 }}"
+          - action: logbook.log
+            data:
+              name: Akku Lade-Grenze
+              entity_id: !input cap_mode_entity
+              message: >-
+                {%- if (states(pv_limit_entity) | float(-1) - pw) | abs <= 60 -%}begrenzt die Ladeleistung auf {{ pw_txt }} · {{ lage }}
+                {%- else -%}Achtung: Die PV-Ladebegrenzung ließ sich nicht auf {{ pw_txt }} stellen (steht auf {{ states(pv_limit_entity) }}) – neuer Versuch im nächsten Takt{%- endif -%}
+      # 6) Nur beobachten: ins Logbuch, wann die Grenze greifen würde (Merker b = würde gerade begrenzen)
+      - conditions:
+          - condition: template
+            value_template: "{{ stufe == 'Nur beobachten' }}"
+        sequence:
+          - variables:
+              wuerde: >-
+                {%- set an = merker.get('b', 0) | int(0) == 1 -%}
+                {{ automatik and not notstrom and (immer or (soc >= 0 and soc >= ab - (3 if an else 0)))
+                   and laden >= (0.8 * p if an else p + 100) }}
+          - if:
+              - condition: template
+                value_template: "{{ m_s != 'beob' or (merker.get('b', 0) | int(0) == 1) != wuerde }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input cap_memo_entity
+                data:
+                  value: "{{ {'s': 'beob', 'b': 1 if wuerde else 0, 'w': p | int, 't': jetzt} | to_json }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ m_s == 'beob' or wuerde }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Akku Lade-Grenze
+                      entity_id: !input cap_mode_entity
+                      message: >-
+                        {{ 'würde die Ladeleistung auf ' ~ p_txt ~ ' begrenzen (nur beobachtet)' if wuerde else 'würde lösen (nur beobachtet)' }} · {{ lage }}
+    # 7) sonst: Merker aufräumen – Stufe „Aus“, oder eine andere Funktion hat den Wechselrichter übernommen
+    default:
+      - if:
+          - condition: template
+            value_template: >-
+              {{ (stufe == 'Aus' and m_s != '')
+                 or (m_s == 'an' and wr not in [option_pv_limit, option_block, 'unavailable', 'unknown'])
+                 or (m_s == 'beob' and stufe != 'Nur beobachten') }}
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: !input cap_memo_entity
+            data:
+              value: ""
+          - if:
+              - condition: template
+                value_template: "{{ m_s == 'an' }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Lade-Grenze
+                  entity_id: !input cap_mode_entity
+                  message: >-
+                    {{ 'Pause: Speicher-Steuermodus steht auf „' ~ wr ~ '“' if wr != option_auto else 'Wechselrichter steht wieder auf „' ~ option_auto ~ '“ – die Grenze greift wieder, sobald der Akku nahe an ihr lädt' }}

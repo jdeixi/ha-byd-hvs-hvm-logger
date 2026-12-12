@@ -5,8 +5,8 @@
 # fronius_akku_vollladen.yaml (Vollladen-Wächter), fronius_akku_entlade_bremse.yaml (Entlade-Bremse) und
 # fronius_akku_netzladen_sanft.yaml (Sanftes Netzladen), akku_reserve_nachfuehren.yaml (Reserve nachführen) sowie
 # fronius_akku_zeitplan.yaml (Zeitplan), fronius_akku_winter_schonung.yaml (Winter-Schonung), fronius_akku_lastspitzen.yaml
-# (Lastspitzen), fronius_akku_netzziel.yaml (Spitzen kappen und Einspeisen) und fronius_akku_ausgleich.yaml
-# (Ausgleichs-Halten)
+# (Lastspitzen), fronius_akku_netzziel.yaml (Spitzen kappen und Einspeisen), fronius_akku_ausgleich.yaml
+# (Ausgleichs-Halten) und fronius_akku_lade_grenze.yaml (Lade-Grenze)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
 # Einbau als Paket:
@@ -128,6 +128,16 @@ input_select:
   akku_kalibrierhilfe:
     name: Akku Kalibrierhilfe
     icon: mdi:battery-sync-outline
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
+  # Lade-Grenze (fronius_akku_lade_grenze.yaml): Aus / Nur beobachten / Aktiv – der Akku lädt höchstens mit der eingestellten
+  # Leistung, ab einem Ladestand oder immer
+  akku_lade_grenze:
+    name: Akku Lade-Grenze
+    icon: mdi:speedometer-medium
     options:
       - Aus
       - Nur beobachten
@@ -422,6 +432,18 @@ input_text:
     name: Akku Netzziel Merker
     icon: mdi:note-text-outline
     max: 160
+
+  # Lade-Grenze: Grenze in W, ab Ladestand in %, immer (JSON, schreibt die Karte; leer = 5000 W ab 80 %)
+  akku_lade_grenze_werte:
+    name: Akku Lade-Grenze Werte
+    icon: mdi:tune-variant
+    max: 120
+
+  # Lade-Grenze: ob sie den Wechselrichter gerade begrenzt (JSON, schreibt die Automation)
+  akku_lade_grenze_merker:
+    name: Akku Lade-Grenze Merker
+    icon: mdi:note-text-outline
+    max: 120
 
 input_boolean:
   # Entlade-Bremse: an, solange sie die Notstromreserve angehoben hat

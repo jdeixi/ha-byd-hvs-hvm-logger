@@ -372,6 +372,9 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    - `fronius_akku_steuerung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung.yaml) – Laden aus dem Netz mit Leistung, Ziel und Endzeit (**Grundlage für alles**)
    - `fronius_akku_laden_halten.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_laden_halten.yaml) – Laden & Halten
    - `fronius_akku_lade_bremse.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse.yaml) – Lade-Bremse (braucht den Sensor „höchste Zellspannung“ aus Schritt 5)
+   - `fronius_akku_lade_grenze.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_grenze.yaml) – Lade-Grenze, ab 1.53.0: höchste
+     Ladeleistung des Akkus beim Laden aus PV (Speicher-Steuermodus und PV-Ladebegrenzung wie bei der Lade-Bremse
+     eintragen; steht nach dem Anlegen auf „Aus“)
    - `fronius_akku_kalibrierhilfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe.yaml) – Kalibrierhilfe
    - `fronius_akku_ladesperre.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre.yaml) – Ladesperre für „Modul nachrüsten“ (braucht Laden & Halten)
    - `fronius_akku_vollladen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen.yaml) – Vollladen-Wächter (Leistungs-Helfer der Akku-Steuerung eintragen)
@@ -414,7 +417,7 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
+5. **Lade-Bremse, Lade-Grenze, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
    tun würden. Erst dann „Aktiv“.
 6. **Laden & Halten vor dem Ernstfall testen** – die drei Tests stehen in der Fronius-Anleitung (Halten ohne Laden,
    Laden und Halten, Stromausfall). Voraussetzung ist eingerichteter **Notstrom** am Wechselrichter und
@@ -1003,8 +1006,8 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   die Karte nichts davon, solange HA noch startet (Automationen und Integrationen laden dann noch).
 - **Alles zurücksetzen** (ab 1.45.0, für Admins): Ganz unten auf der Seite. Der Knopf beendet, was gerade läuft (Laden
   aus Netz, Laden & Halten, Einspeisen …), stellt jede Funktion auf „Aktiv“ auf „Aus“ und den Wechselrichter zurück auf
-  Automatik. Die **Lade- und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine gerade ein, bleibt das
-  so. „Nur beobachten“ bleibt auch. Die Rückfrage vorher zeigt, was beendet und umgestellt wird. Danach räumt jede
+  Automatik. Die **Lade-Bremse, die Lade-Grenze und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine
+  gerade ein, bleibt das so. „Nur beobachten“ bleibt auch. Die Rückfrage vorher zeigt, was beendet und umgestellt wird. Danach räumt jede
   Funktion selbst auf, wie beim Schalten auf „Aus“: Die Notstromreserve kommt auf den Wert von vorher, nie auf einen
   festen Wert. Das dauert bis zu 5 Minuten; die Seite zeigt, worauf sie noch wartet. Dann kontrolliert die Karte den
   Wechselrichter. Hängt er noch, stellt sie Steuermodus und Eigenverbrauch selbst auf Automatik und ruft das
@@ -1165,6 +1168,15 @@ rechnet sie wie bisher mit der jetzigen Leistung.
   HA die PV-Ladeleistung in 20-%-Schritten (nie unter „Mindestens“) und gibt sie unter „Freigabe unter“ wieder frei.
 - In „Beobachten“ steht nur im Logbuch, was sie tun würde. „Letzte Eingriffe“ unten zeigt die Einträge.
 
+**Lade-Grenze** (ab 1.53.0)
+
+- Stufen **Aus / Beobachten / Aktiv**. Der Akku lädt aus PV höchstens mit „Höchstens“ (Standard 5 kW) – ab „Ab
+  Ladestand“ (Standard 80 %) oder mit „Immer begrenzen“ bei jedem Ladestand. Was er darüber nicht nimmt, geht ins Netz.
+- HA stellt den Wechselrichter dafür auf „PV-Ladebegrenzung“, sobald der Akku nahe an der Grenze lädt, und zurück auf
+  „auto“, wenn er 2 Minuten nicht mehr lädt. Die Lade-Bremse hat Vorrang und gibt danach an die Grenze zurück.
+- Begrenzt sie gerade, steht im Status „begrenzt gerade auf 5 kW“ und oben „Das Laden ist begrenzt“. Beim Laden aus dem
+  Netz gilt die Netz-Ladeleistung, nicht die Grenze. Einzelheiten in der Fronius-Anleitung.
+
 **Sanftes Netzladen**
 
 - Die Lade-Bremse wirkt nur in „Automatik“. Beim Laden aus dem Netz senkt stattdessen Sanftes Netzladen die
@@ -1274,7 +1286,7 @@ Was man dazu wissen muss:
 
 Die Akku-Steuerung braucht Helfer (Modus, Leistung, Ziel, die Stufen der Funktionen …). Bisher kamen sie nur aus der
 Datei `fronius-gen24/akku_steuerung_helfer.yaml` – kopieren, prüfen, neu starten, und bei jeder Version mit neuen
-Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 58 Helfer mit denselben
+Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 61 Helfer mit denselben
 Entitäts-IDs, Grenzen und Vorgaben wie in der Datei – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
 Helfer selbst angelegt. Nur für Admins.
 
@@ -1464,6 +1476,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | „Laden & Halten“: Meldung „Achtung: Die Notstromreserve wurde nicht auf … % gesetzt“ | Der Akku wird dann nicht gehalten. Bei einem Wert über 95 % nimmt der Wechselrichter ihn womöglich nicht an: Mit dem Blueprint ab Paket 1.30.0 kommt das nur vor, wenn die „Höchste Notstromreserve“ angehoben wurde – dann wieder auf 95 % stellen. Mit einem älteren Blueprint: neu importieren. Sonst den Web-Zugang von fronius_modbus prüfen (Benutzer/Passwort) und ob der Wechselrichter erreichbar ist. Die Automation versucht es alle 15 Minuten wieder. |
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
+| Lade-Grenze greift nicht | Sie greift erst, wenn der Akku mit mindestens 80 % der Grenze lädt, nur im Akku-Modus „Automatik“, nur auf Stufe „Aktiv“ und ohne „Immer begrenzen“ erst ab dem eingestellten Ladestand. Greift die Lade-Bremse ein, wartet sie. |
 | Zeitplan: „wartet – läuft die Automation …?“ | Gibt es die Automation aus `fronius_akku_zeitplan.yaml` und ist sie eingeschaltet? Ist dort die „Notstromreserve“ eingetragen und gerade lesbar (fronius_modbus mit Web-Zugang)? |
 | Teil „Lastspitzen“ oder „Einspeisen“ fehlt | Er erscheint, sobald `input_select.akku_lastspitzen` bzw. `input_select.akku_einspeisen` existiert. Als Admin in der Karte „Helfer des Pakets fehlen“ → **Ansehen** → **Anlegen** ([so geht es](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei neu kopieren und Home Assistant neu starten. |
 | Lastspitzen: keine Balken | Gibt es die Automation aus `fronius_akku_lastspitzen.yaml` und ist sie eingeschaltet? Der erste Wert kommt nach der ersten vollen Viertelstunde. |

@@ -124,6 +124,16 @@ input_select:
       - Nur beobachten
       - Aktiv
 
+  # Charge limit (fronius_akku_lade_grenze_en.yaml): off / observe only / active – the battery charges at most with the set
+  # power, from a state of charge on or always
+  akku_lade_grenze:
+    name: Battery charge limit
+    icon: mdi:speedometer-medium
+    options:
+      - Aus
+      - Nur beobachten
+      - Aktiv
+
   # Full-charge guard: off / remind only / active (charges from the grid to 100 % at night if needed)
   akku_vollladen:
     name: Battery full charge
@@ -412,6 +422,18 @@ input_text:
     name: Battery grid target memory
     icon: mdi:note-text-outline
     max: 160
+
+  # Charge limit: limit in W, from state of charge in %, always (JSON, written by the card; empty = 5000 W from 80 %)
+  akku_lade_grenze_werte:
+    name: Battery charge limit settings
+    icon: mdi:tune-variant
+    max: 120
+
+  # Charge limit: whether it is limiting the inverter right now (JSON, written by the automation)
+  akku_lade_grenze_merker:
+    name: Battery charge limit memory
+    icon: mdi:note-text-outline
+    max: 120
 
 input_boolean:
   # Discharge brake: on while it has raised the backup reserve

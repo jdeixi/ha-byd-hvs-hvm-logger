@@ -22,7 +22,7 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   Home Assistant – in the browser, with a preview and undo
 - optional for **Fronius GEN24**: battery control (charge from the grid with target and end time), charge & hold (e.g.
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
-  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid), follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid), schedule (charge & hold at fixed times), peak loads (show and lower the highest quarter-hour of the month), feed-in (from the battery at fixed times) winter care (does not let a weak cell sit almost empty for long) and balancing hold (takes the battery once into a window in which the BMS balances a lagging module); plus a weekly report and buttons in push notifications
+  module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), charge limit (highest charging power from PV), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid), follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid), schedule (charge & hold at fixed times), peak loads (show and lower the highest quarter-hour of the month), feed-in (from the battery at fixed times) winter care (does not let a weak cell sit almost empty for long) and balancing hold (takes the battery once into a window in which the BMS balances a lagging module); plus a weekly report and buttons in push notifications
 - plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
 - a **new view** with everything in one card (statistics, heatmap, solar forecast, battery) and a **New | Classic** switch;
   with battery control also a **Control** tab that shows every function, its settings and how they depend on each other
@@ -134,7 +134,7 @@ an update is said, from 1.35.2, in the first line of every release text ([After 
 | Data import | card `daten-import-card` (for the BYD-Logger also as a script: `importer/byd_log_import.py`) | BYD-Logger day logs and Solar.web exports → long-term statistics and daily archive (step 6) |
 | Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning; optionally also every poll as daily logs in the BYD-Logger format (companion integration 0.7.0 or later, step 7) |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
-| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*_en.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, calibration aid, discharge brake, gentle grid charging, schedule, peak loads, feed-in, winter care, balancing hold (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren_en.yaml), any inverter with its minimum state of charge as a number); weekly report and buttons in notifications (`akku_wochenbericht_en.yaml`, `akku_knoepfe_en.yaml`) |
+| Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*_en.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, charge limit, calibration aid, discharge brake, gentle grid charging, schedule, peak loads, feed-in, winter care, balancing hold (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren_en.yaml), any inverter with its minimum state of charge as a number); weekly report and buttons in notifications (`akku_wochenbericht_en.yaml`, `akku_knoepfe_en.yaml`) |
 | PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook; the new view is described in the [guide](docs/guide.md#everything-in-one-view-new--classic) |
 
 Guides and blueprints are in English and German: the English blueprints end in `_en.yaml` and work exactly like the German
@@ -640,7 +640,7 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   off or unavailable (for admins; from 1.53.0 with the "Fronius Battery Manager"
   integration it shows instead what 2.0 does per function, e.g. "Off in 2.0"), from 1.44.0 also if two automations of the same function are on (they switch twice). From
   1.45.0 the **Reset everything** button at the bottom (for admins) ends whatever is running, sets every function on "Active" to
-  "Off" (except charge and discharge brake) and returns the inverter to automatic. From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
+  "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic. From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
   inverter's state of charge in 0.1 % steps). From 1.26.0 the page starts with the **timeline**: state of charge of the
   last 12 hours and forecast for the next 24 with reserve, sun and "Coming up"; charge & hold can be planned in it by
   dragging the target and "hold until" with a finger. Next to it the settings at a glance (control mode, backup reserve,
@@ -675,6 +675,10 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
 - **Charge brake** (blueprint `fronius_akku_lade_bremse_en.yaml`): when the highest cell reaches the start value while
   charging (e.g. 3.45 V), HA lowers the PV charging power in 20 % steps, never below a minimum power – like the charging
   power limitation of the BYD-Logger. Test with "observe only" first.
+- **Charge limit** (blueprint `fronius_akku_lade_grenze_en.yaml`, optional, from 1.53.0): the battery charges from PV at
+  most with the set power (e.g. 5 kW), from a state of charge on or always; what it does not take above that goes to the
+  grid. HA sets the inverter to "PV charge limit" for this only while the battery charges close to the limit. The charge
+  brake takes precedence. Test with "observe only" first.
 - **Calibration aid** (part of the charge brake, blueprint `fronius_akku_kalibrierhilfe_en.yaml`, optional): at night with
   a low SOC it limits discharging to a few hundred watts so the BMS can do its **SOC fine calibration** ("SOC
   calibration fine"), and remembers the last complete run. It favours the calibration, it cannot force it, and whether
@@ -859,6 +863,8 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
   sequences, including Modbus outages. `test_vollladen.py` checks when the full-charge guard starts counting ("last full"),
   skipping and the advance notice; `test_winter_schonung.py`, `test_wochenbericht.py` and `test_knoepfe.py` play through
   the blueprints of 1.26.0, `test_ausgleich.py` the balancing hold (1.42.0).
+  The charge limit (1.53.0) ran in a test Home Assistant (2026.12 and 2024.11) with a simulated inverter (control mode,
+  PV charge limit, lost writes), not yet on a real system.
 - English blueprints: checked automatically against the German ones and, for battery control, charge & hold, the schedule, peak loads, the
   full-charge guard, winter care, the balancing hold, the weekly report and the buttons, in the simulation; not yet tested in a running Home Assistant. Feedback welcome.
 - New view: in use on one system (HVS, 1 tower); HVM with 3 towers, other languages and the 12-hour clock tested with the

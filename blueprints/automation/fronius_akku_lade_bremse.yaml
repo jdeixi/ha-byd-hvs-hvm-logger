@@ -7,6 +7,8 @@ blueprint:
     Unter dem Freigabewert (Standard 3,37 V), bei vollem Akku (≥ 99,5 %), ohne Ladung oder wenn der Akku-Modus
     nicht „Automatik“ ist, wird gelöst: PV-Ladebegrenzung auf die Freigabeleistung, Speicher-Steuermodus zurück auf „auto“.
     Wird der Wechselrichter anderweitig umgestellt, setzt sich die Bremse zurück. Jeder Schritt steht im Logbuch.
+    Mit der Lade-Grenze (ab Paket 1.53.0): Begrenzt sie gerade, gibt die Bremse beim Lösen an sie zurück – PV-Ladebegrenzung
+    auf die Grenze, der Steuermodus bleibt auf „PV-Ladebegrenzung“.
 
 
     Stufen (Helfer „Akku Lade-Bremse“): „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch, greift nicht ein) und „Aktiv“.
@@ -22,7 +24,7 @@ blueprint:
     unter 100 % hängen. Dann unter „Zusätzliche Aktionen nach dem Lösen“ ein Skript eintragen, das die Raten
     wieder auf 100 % setzt (z. B. per modbus.write_register, siehe README).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.26.0
+  author: ha-byd-hvs-hvm-logger 1.53.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -116,6 +118,19 @@ blueprint:
           selector:
             entity:
               domain: input_select
+        cap_mode_entity:
+          name: Stufe der Lade-Grenze (optional)
+          description: "Steht sie auf „Aktiv“ und begrenzt die Lade-Grenze gerade (Merker), gibt die Bremse beim Lösen an sie zurück."
+          default: input_select.akku_lade_grenze
+          selector:
+            entity:
+              domain: input_select
+        cap_memo_entity:
+          name: Merker der Lade-Grenze (optional)
+          default: input_text.akku_lade_grenze_merker
+          selector:
+            entity:
+              domain: input_text
     wechselrichter:
       name: Wechselrichter (fronius_modbus)
       icon: mdi:solar-power-variant
@@ -192,7 +207,10 @@ variables:
   brake_limit_entity: !input brake_limit_entity
   brake_active_entity: !input brake_active_entity
   mode_entity: !input mode_entity
+  cap_mode_entity: !input cap_mode_entity
+  cap_memo_entity: !input cap_memo_entity
   storage_mode_entity: !input storage_mode_entity
+  pv_limit_entity: !input pv_limit_entity
   option_auto: !input option_auto
   option_pv_limit: !input option_pv_limit
 
@@ -230,6 +248,10 @@ actions:
       zellen: "{{ states(cells_per_module_entity) | int(0) }}"
       zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
       neu: "{{ [minp, (((grenze if grenze > 0 else laden) * 0.8) / 100) | round(0) * 100] | max }}"
+      # Lade-Grenze (ab Paket 1.53.0): begrenzt sie gerade, ihre Grenze in W, sonst 0
+      grenze_lg: >-
+        {% set t = states(cap_memo_entity) %}{% set m = (t | from_json) if t.startswith('{') else {} %}
+        {{ (m.get('w', 0) | int(0)) if m.get('s', '') == 'an' and is_state(cap_mode_entity, 'Aktiv') else 0 }}
   - choose:
       # lösen
       - conditions:
@@ -242,23 +264,35 @@ actions:
               - condition: template
                 value_template: "{{ eingriff and automatik and wr == option_pv_limit }}"
             then:
-              - action: number.set_value
-                target:
-                  entity_id: !input pv_limit_entity
-                data:
-                  value: !input release_power
-                continue_on_error: true
-              - delay:
-                  seconds: 3
-              - action: select.select_option
-                target:
-                  entity_id: !input storage_mode_entity
-                data:
-                  option: !input option_auto
-              - delay:
-                  seconds: 3
-              - choose: []
-                default: !input release_actions
+              - if:
+                  - condition: template
+                    value_template: "{{ grenze_lg > 0 }}"
+                then:
+                  # an die Lade-Grenze zurückgeben: Steuermodus bleibt, Begrenzung auf ihre Grenze
+                  - action: number.set_value
+                    target:
+                      entity_id: !input pv_limit_entity
+                    data:
+                      value: "{{ [grenze_lg, state_attr(pv_limit_entity, 'max') | float(grenze_lg)] | min }}"
+                    continue_on_error: true
+                else:
+                  - action: number.set_value
+                    target:
+                      entity_id: !input pv_limit_entity
+                    data:
+                      value: !input release_power
+                    continue_on_error: true
+                  - delay:
+                      seconds: 3
+                  - action: select.select_option
+                    target:
+                      entity_id: !input storage_mode_entity
+                    data:
+                      option: !input option_auto
+                  - delay:
+                      seconds: 3
+                  - choose: []
+                    default: !input release_actions
           - action: input_boolean.turn_off
             target:
               entity_id: !input brake_active_entity
@@ -271,7 +305,9 @@ actions:
             data:
               name: Akku Lade-Bremse
               entity_id: !input brake_mode_entity
-              message: "gelöst ({{ grund }}) · höchste Zelle {{ zelle }} {{ '%.3f' | format(umax) }} V · Ladestand {{ soc | round(0) }} %"
+              message: >-
+                gelöst ({{ grund }}) · höchste Zelle {{ zelle }} {{ '%.3f' | format(umax) }} V · Ladestand {{ soc | round(0) }} %{{
+                ' · zurück an die Lade-Grenze (' ~ ((grenze_lg / 1000) | round(1) | string).replace('.', ',').replace(',0', '') ~ ' kW)' if grenze_lg > 0 and eingriff and automatik and wr == option_pv_limit else '' }}
       # bremsen (oder weiter bremsen)
       - conditions:
           - condition: template
@@ -300,6 +336,15 @@ actions:
                       entity_id: !input brake_active_entity
                   - delay:
                       seconds: 2
+              # steht der Steuermodus schon auf PV-Ladebegrenzung (z. B. von der Lade-Grenze): Merker trotzdem setzen –
+              # sonst gibt die Bremse beim Lösen nicht frei und die Lade-Grenze sähe keinen Eingriff (ab Paket 1.53.0)
+              - if:
+                  - condition: template
+                    value_template: "{{ wr == option_pv_limit and not eingriff }}"
+                then:
+                  - action: input_boolean.turn_on
+                    target:
+                      entity_id: !input brake_active_entity
               - action: number.set_value
                 target:
                   entity_id: !input pv_limit_entity

@@ -1,8 +1,8 @@
-# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, calibration aid, discharge brake, gentle grid charging, follow-down reserve, schedule, peak loads, feed-in, winter care, balancing hold, weekly report and buttons in notifications
+# Fronius GEN24 + BYD: battery control, charge & hold, charge block, full charge, charge brake, charge limit, calibration aid, discharge brake, gentle grid charging, follow-down reserve, schedule, peak loads, feed-in, winter care, balancing hold, weekly report and buttons in notifications
 
 *Deutsch: [README.md](README.md)*
 
-Fifteen automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
+Sixteen automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
 They go with the card `custom:akku-steuerung-card`.
 
 | Part | File | What for |
@@ -13,6 +13,7 @@ They go with the card `custom:akku-steuerung-card`.
 | Charge block (adding a module) | `blueprints/automation/fronius_akku_ladesperre_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre_en.yaml) | additionally blocks charging during charge & hold so the state of charge stays at the target – started from the battery cells card ("Battery info" → "Add a module …"); **untested** |
 | Full-charge guard | `blueprints/automation/fronius_akku_vollladen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen_en.yaml) | makes sure the battery gets full regularly (default at least every 14 days): reminds you or charges from the grid to 100 % at night or during the day |
 | Charge brake | `blueprints/automation/fronius_akku_lade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse_en.yaml) | cell protection: lowers the PV charging power when the highest cell gets too high |
+| Charge limit | `blueprints/automation/fronius_akku_lade_grenze_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_grenze_en.yaml) | highest charging power of the battery when charging from PV (e.g. 5 kW), from a state of charge on or always; what the battery does not take above that goes to the grid (from package 1.53.0) |
 | Gentle grid charging | `blueprints/automation/fronius_akku_netzladen_sanft_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft_en.yaml) | lowers the power in two steps when charging from the grid, before the highest cell rises steeply at the end; benefit not proven yet |
 | Charge brake · calibration aid | `blueprints/automation/fronius_akku_kalibrierhilfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe_en.yaml) | favours the SOC fine calibration of the BMS: limits discharging at night when the state of charge is low |
 | Discharge brake | `blueprints/automation/fronius_akku_entlade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_entlade_bremse_en.yaml) | protects a weak cell: raises the backup reserve at the end of discharging when the lowest cell drops below the threshold |
@@ -324,6 +325,32 @@ guard from `fronius_akku_vollladen_en.yaml`:
 - Stages: "Off", "Observe" (logbook only, no intervention) and "Active". Every step is in the logbook at the entity
   "Battery charge brake" (with cell name such as `M4.16`, voltage, charging power, state of charge).
 - If the inverter is changed from outside, the brake resets itself.
+- With the charge limit (from package 1.53.0): if it is limiting right now, the brake hands back to it when releasing – PV
+  charge limit to the limit, the control mode stays `pv_charge_limit`, no own actions.
+
+**Charge limit (highest charging power of the battery, from package 1.53.0)**
+
+- The battery charges from PV at most with the set power (default 5 kW) – from a state of charge on (default 80 %) or,
+  with "Always limit", at any state of charge. What it does not take above that goes to the grid.
+- Every 30 s (at second 15 and 45, not at the same time as the charge brake): when the battery charges with at least 80 %
+  of the limit, the automation sets the storage control mode to `pv_charge_limit` and the PV charge limit to the limit.
+  fronius_modbus first sets the limit to the maximum when the mode is selected; the automation then writes the limit.
+- It releases when the battery has not charged for 2 minutes, when the state of charge falls 3 points below the start
+  value, during a power outage or at stage "Off": PV charge limit to the maximum, control mode back to `auto`, then
+  optionally your own actions (e.g. reset the rates). So at night and while discharging the inverter is on `auto` – the
+  calibration aid, capping peaks and feed-in need that.
+- Only in the battery mode "Automatic" and only for charging from PV. Charging from the grid, discharging, the charge block
+  and the calibration aid take precedence; afterwards the limit applies again by itself. While charge & hold holds via the
+  discharge block (`block_discharging`), the limit stays in the PV charge limit – fronius_modbus allows the number there;
+  not yet tried on a real system.
+- The charge brake takes precedence: while it intervenes, the charge limit writes nothing; when releasing, the brake hands
+  back to it (charge brake from package 1.53.0). An older or self-written brake sets `auto` when releasing – then the limit
+  applies again in the next cycle as soon as the battery charges close to it.
+- Every write is checked and repeated up to three times. If it still fails, "Warning …" is written to the logbook and a
+  notification is sent – at most every 30 minutes; the next cycle tries again.
+- Stages: "Off", "Observe" (logbook "would limit charging power to …" and "would release") and "Active". Limit, start value
+  and "Always limit" are set in the card (helper `input_text.akku_lade_grenze_werte`, `{"p": 5000, "s": 80, "a": 0}`).
+  Every step is in the logbook at "Battery charge limit".
 
 **Charge brake · calibration aid (SOC fine calibration)**
 
@@ -700,6 +727,7 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
   calibration aid and the discharge brake `sensor.akku_tiefste_zellspannung` (lowest cell voltage) – the companion
   integration creates both from 0.9.0 (without it: `helfer/byd_akku_zellen.yaml`, see
   [guide step 5](../docs/guide.md#5-key-figure-sensors)).
+- For the charge limit, "Storage Control Mode" and "PV charge limit" of fronius_modbus (the same as for the charge brake).
 - For the discharge brake and follow-down reserve, as for charge & hold, the number "Backup reserve" (fronius_modbus with web
   access).
 - For the calibration aid also the modes `discharge_limit` and `auto` and the number "Discharge limit" of fronius_modbus.
@@ -764,6 +792,10 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      uses** (default `input_number.akku_ladeleistung`). Start with the stage "Remind".
    - **Discharge brake** (optional): `fronius_akku_entlade_bremse_en.yaml`; only the number "Backup reserve" is required; use
      the same state of charge as for charge & hold and the same sensors for detecting an outage.
+   - **Charge limit** (optional): `fronius_akku_lade_grenze_en.yaml`; required are "Storage Control Mode" and "PV charge
+     limit" (the same as for the charge brake); enter the same sensors as for charge & hold for detecting an outage. It is
+     "Off" after creation. If you use the charge brake, update its blueprint too (from package 1.53.0 it hands back to the
+     charge limit when releasing).
    - **Gentle grid charging** (optional): `fronius_akku_netzladen_sanft_en.yaml`; required are "Storage Control Mode" and
      "Grid charge power" of fronius_modbus (the same as in the battery control); also enter the **power helper of the battery
      control** (default `input_number.akku_ladeleistung`).
@@ -782,7 +814,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      is required (the same as for charge & hold); enter the same sensors for detecting an outage. It is "Off" after creation.
    - **Weekly report** (`akku_wochenbericht_en.yaml`) and **buttons in notifications** (`akku_knoepfe_en.yaml`) are optional.
      For the weekly report enter the message and, if you have one, a price sensor; for the buttons the people who may use them.
-4. Set **charge brake, gentle grid charging, calibration aid, discharge brake, follow-down reserve, schedule, peak loads and feed-in to
+4. Set **charge brake, charge limit, gentle grid charging, calibration aid, discharge brake, follow-down reserve, schedule, peak loads and feed-in to
    "Observe" first**
    (see Safety).
    Switch winter care to "Active" only after "Observe" and an answer from the manufacturer, the balancing hold only after
@@ -825,6 +857,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    # reset_all: false          # hide the "Reset everything" button at the bottom of the "Control" page (from 0.38.0)
    # winter care appears as soon as its helper exists (from 0.24.0; winter: false hides it)
    # balancing hold likewise (from 0.35.0; balance: false hides it)
+   # charge limit likewise (from 0.40.0; charge_cap: false hides it)
    # soc_decimals: 1           # state of charge at the top with a decimal (from 0.20.0, 0–2, default 0); only useful
                                # with a soc_entity in 0.1 % steps (inverter), byd_hvs reports whole percent
    reset_script: script.akku_raten_zuruecksetzen   # only if you created it, see "Reset the rates"
@@ -841,10 +874,10 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - The "Reset" button of the card calls `script.reset_charging` if `reset_script` is missing – that script only exists if
      you create it yourself.
    - **Reset everything** (from 0.38.0, only on the "Control" page, for admins): ends whatever is running, sets every
-     function on "Active" to "Off" (except charge and discharge brake) and returns the inverter to automatic. Every
+     function on "Active" to "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic. Every
      function cleans up by itself; if the inverter is still stuck after 5 minutes, the card sets control mode and
      optimisation to "auto" and calls the reset script (`reset_script`, otherwise `script.reset_charging`, only if it
-     exists) – never while a brake is intervening or during backup power. From 0.38.2 hidden when the "Fronius Battery
+     exists) – never while a brake is intervening, the charge limit is limiting or during backup power. From 0.38.2 hidden when the "Fronius Battery
      Manager" integration (2.0) is set up. More in the [guide](../docs/guide.md#own-page-control).
    - Optional for the line "Inverter: …": `storctl_entity`, `outwrte_entity`, `inwrte_entity` (sensors for StorCtl_Mod,
      OutWRte, InWRte) and `charge_entity` / `discharge_entity` (storage charge and discharge power). Without the two,
@@ -866,6 +899,10 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    - **Balancing hold** (from 0.35.0) appears under "Cell protection" as soon as `input_select.akku_ausgleich` exists;
      `balance: false` hides it, `balance: { mode, memo }` sets other entities. If the "charge & hold" automation is missing,
      it shows "No automation – switches nothing".
+   - **Charge limit** (from 0.40.0) appears under "Cell protection" as soon as `input_select.akku_lade_grenze` exists:
+     slider "At most", switch "Always limit" and slider "From SOC"; `charge_cap: false` hides it,
+     `charge_cap: { mode, values, memo }` sets other helpers. While it is limiting, the header says "Charging is limited"
+     and the "Control mode" tile "Charging at most …" – not "controlled from outside".
    - **Schedule** (from 0.16.0) appears as soon as `input_select.akku_zeitplan` exists; `schedule: false` hides the part,
      `schedule: { mode, plan, memo }` sets other helpers.
    - **Self-consumption** (from 0.16.0) appears with `compact: true` if fronius_modbus has the select "Self-consumption
@@ -1180,6 +1217,10 @@ default.
   would charge. For "Active" wait for an answer from the manufacturer. For a trial run, set the threshold in the fine
   settings just above the lowest cell and "Low for" to 1 hour while the battery is almost empty: charge & hold must start,
   charge to 10 % and hold; afterwards target and backup reserve are back as before. Then set the values back.
+- **Test the charge limit:** first a few sunny days on "Observe" and look at the logbook ("Battery charge limit"). For
+  "Active" on a sunny morning with the battery below 100 %: when it charges with more than 80 % of the limit, the storage
+  control mode must be `pv_charge_limit` and the PV charge limit at the limit; the battery charges at most that much. When
+  it has not charged for 2 minutes (evening), the control mode must be back on `auto`.
 - **Test the balancing hold:** first a few days on "Observe" and look at the logbook ("Battery balancing hold"): at the
   start time it says "would start …" or "would skip: …". For one run choose "Active" when the battery is below 45 % in the
   afternoon and nobody needs charge & hold until the next noon. Afterwards the stage is back on "Observe", target and backup

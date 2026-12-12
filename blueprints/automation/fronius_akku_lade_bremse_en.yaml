@@ -7,7 +7,9 @@ blueprint:
     s (rounded to 100 W), never below the minimum power (default 1.8 kW). Below the release value (default 3.37 V),
     with a full battery (≥ 99.5 %), when not charging or when the battery mode is not “Automatik” (automatic), it
     releases: PV charge limit to the release power, storage control mode back to “auto”. If something else changes the
-    inverter, the brake resets itself. Every step is written to the logbook.
+    inverter, the brake resets itself. Every step is written to the logbook. With the charge limit (from package
+    1.53.0): if it is limiting right now, the brake hands back to it when releasing – PV charge limit to the limit,
+    the control mode stays on “PV charge limit”.
 
 
     Stages (helper “Battery charge brake”): “Aus” (off), “Nur beobachten” (observe only – writes to the logbook, does
@@ -24,7 +26,7 @@ blueprint:
     100 %. In that case enter a script under “Additional actions after releasing” that sets the rates back to 100 %
     (e.g. with modbus.write_register, see the guide).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.26.0
+  author: ha-byd-hvs-hvm-logger 1.53.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -120,6 +122,21 @@ blueprint:
           selector:
             entity:
               domain: input_select
+        cap_mode_entity:
+          name: Stage of the charge limit (optional)
+          description: >-
+            If it is set to “Aktiv” (active) and the charge limit is limiting right now (memory), the brake hands back
+            to it when releasing.
+          default: input_select.akku_lade_grenze
+          selector:
+            entity:
+              domain: input_select
+        cap_memo_entity:
+          name: Memory of the charge limit (optional)
+          default: input_text.akku_lade_grenze_merker
+          selector:
+            entity:
+              domain: input_text
     wechselrichter:
       name: Inverter (fronius_modbus)
       icon: mdi:solar-power-variant
@@ -195,7 +212,10 @@ variables:
   brake_limit_entity: !input brake_limit_entity
   brake_active_entity: !input brake_active_entity
   mode_entity: !input mode_entity
+  cap_mode_entity: !input cap_mode_entity
+  cap_memo_entity: !input cap_memo_entity
   storage_mode_entity: !input storage_mode_entity
+  pv_limit_entity: !input pv_limit_entity
   option_auto: !input option_auto
   option_pv_limit: !input option_pv_limit
 
@@ -233,6 +253,9 @@ actions:
       zellen: "{{ states(cells_per_module_entity) | int(0) }}"
       zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
       neu: "{{ [minp, (((grenze if grenze > 0 else laden) * 0.8) / 100) | round(0) * 100] | max }}"
+      grenze_lg: >-
+        {% set t = states(cap_memo_entity) %}{% set m = (t | from_json) if t.startswith('{') else {} %}
+        {{ (m.get('w', 0) | int(0)) if m.get('s', '') == 'an' and is_state(cap_mode_entity, 'Aktiv') else 0 }}
   - choose:
       - conditions:
           - condition: template
@@ -247,23 +270,34 @@ actions:
               - condition: template
                 value_template: "{{ eingriff and automatik and wr == option_pv_limit }}"
             then:
-              - action: number.set_value
-                target:
-                  entity_id: !input pv_limit_entity
-                data:
-                  value: !input release_power
-                continue_on_error: true
-              - delay:
-                  seconds: 3
-              - action: select.select_option
-                target:
-                  entity_id: !input storage_mode_entity
-                data:
-                  option: !input option_auto
-              - delay:
-                  seconds: 3
-              - choose: []
-                default: !input release_actions
+              - if:
+                  - condition: template
+                    value_template: "{{ grenze_lg > 0 }}"
+                then:
+                  - action: number.set_value
+                    target:
+                      entity_id: !input pv_limit_entity
+                    data:
+                      value: "{{ [grenze_lg, state_attr(pv_limit_entity, 'max') | float(grenze_lg)] | min }}"
+                    continue_on_error: true
+                else:
+                  - action: number.set_value
+                    target:
+                      entity_id: !input pv_limit_entity
+                    data:
+                      value: !input release_power
+                    continue_on_error: true
+                  - delay:
+                      seconds: 3
+                  - action: select.select_option
+                    target:
+                      entity_id: !input storage_mode_entity
+                    data:
+                      option: !input option_auto
+                  - delay:
+                      seconds: 3
+                  - choose: []
+                    default: !input release_actions
           - action: input_boolean.turn_off
             target:
               entity_id: !input brake_active_entity
@@ -278,7 +312,9 @@ actions:
               entity_id: !input brake_mode_entity
               message: >-
                 released ({{ grund }}) · highest cell {{ zelle }} {{ '%.3f' | format(umax) }} V · state of charge {{
-                soc | round(0) }} %
+                soc | round(0) }} %{{ ' · back to the charge limit (' ~ ((grenze_lg / 1000) | round(1) |
+                string).replace('.0', '') ~ ' kW)' if grenze_lg > 0 and eingriff and automatik and wr ==
+                option_pv_limit else '' }}
       - conditions:
           - condition: template
             value_template: "{{ stufe != 'Aus' and automatik and umax >= start_v and laden > minp and soc < 99.5 and neu < (grenze if grenze > 0 else 99999) - 50 }}"
@@ -306,6 +342,13 @@ actions:
                       entity_id: !input brake_active_entity
                   - delay:
                       seconds: 2
+              - if:
+                  - condition: template
+                    value_template: "{{ wr == option_pv_limit and not eingriff }}"
+                then:
+                  - action: input_boolean.turn_on
+                    target:
+                      entity_id: !input brake_active_entity
               - action: number.set_value
                 target:
                   entity_id: !input pv_limit_entity

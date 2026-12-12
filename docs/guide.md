@@ -366,6 +366,9 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    - `fronius_akku_steuerung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_steuerung_en.yaml) – charge from the grid with power, target and end time (**the basis for the rest**)
    - `fronius_akku_laden_halten_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_laden_halten_en.yaml) – charge & hold
    - `fronius_akku_lade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_bremse_en.yaml) – charge brake (needs the "highest cell voltage" sensor from step 5)
+   - `fronius_akku_lade_grenze_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lade_grenze_en.yaml) – charge limit, from 1.53.0:
+     highest charging power of the battery when charging from PV (enter storage control mode and PV charge limit as for the
+     charge brake; it is "Off" after creation)
    - `fronius_akku_kalibrierhilfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe_en.yaml) – calibration aid
    - `fronius_akku_ladesperre_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ladesperre_en.yaml) – charge block for "Add a module" (needs charge & hold)
    - `fronius_akku_vollladen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_vollladen_en.yaml) – full-charge guard (enter the power helper of the battery control)
@@ -409,7 +412,7 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
    brake: true
    modes: [Automatik, Laden aus Netz]
    ```
-5. **Set the charge brake, gentle grid charging, the calibration aid, the discharge brake, the follow-down reserve, the schedule, peak loads and feed-in to "Observe" first** and check the logbook for a few days to see
+5. **Set the charge brake, the charge limit, gentle grid charging, the calibration aid, the discharge brake, the follow-down reserve, the schedule, peak loads and feed-in to "Observe" first** and check the logbook for a few days to see
    what they would do. Only then switch to "Active".
 6. **Test charge & hold before you rely on it** – the three tests are in the Fronius guide (hold without charging,
    charge and hold, power outage). It requires **backup power** configured on the inverter and fronius_modbus **with
@@ -1031,8 +1034,8 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   (automations and integrations are still loading then).
 - **Reset everything** (from 1.45.0, for admins): at the very bottom of the page. The button ends whatever is running
   (charge from grid, charge & hold, feed-in …), sets every function on "Active" to "Off" and returns the inverter to
-  automatic. The **charge brake and the discharge brake stay** as they are (cell protection); if one is intervening right
-  now, that stays. "Observe" stays as well. The confirmation first shows what will be ended and switched. Then every
+  automatic. The **charge brake, the charge limit and the discharge brake stay** as they are (cell protection); if one
+  is intervening right now, that stays. "Observe" stays as well. The confirmation first shows what will be ended and switched. Then every
   function cleans up by itself, just as when switched to "Off": the backup reserve goes back to its value from before,
   never to a fixed value. This takes up to 5 minutes; the page shows what it is still waiting for. Then the card checks
   the inverter. If it is still stuck, the card sets control mode and self-consumption to automatic itself and calls the
@@ -1189,6 +1192,15 @@ forecast it calculates as before with the current power.
   lowers the PV charging power in 20 % steps (never below "Min. power") and releases it below "Release below".
 - In "Observe" it only writes to the logbook what it would do. "Recent interventions" at the bottom lists the entries.
 
+**Charge limit** (from 1.53.0)
+
+- Stages **Off / Observe / Active**. The battery charges from PV at most with "At most" (default 5 kW) – from "From SOC"
+  (default 80 %) or, with "Always limit", at any state of charge. What it does not take above that goes to the grid.
+- For this, HA sets the inverter to "PV charge limit" as soon as the battery charges close to the limit, and back to
+  "auto" when it has not charged for 2 minutes. The charge brake takes precedence and hands back to the limit afterwards.
+- While it is limiting, the status says "limiting to 5 kW right now" and the header "Charging is limited". When charging
+  from the grid, the grid charging power applies, not the limit. Details in the Fronius guide.
+
 **Gentle grid charging**
 
 - The charge brake only works in "Automatic". When charging from the grid, gentle grid charging lowers the grid charging
@@ -1297,7 +1309,7 @@ What you need to know:
 
 The battery control needs helpers (mode, power, target, the stages of the functions …). So far they only came from the
 file `fronius-gen24/akku_steuerung_helfer_en.yaml` – copy, check, restart, and again with every version that brings new
-helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 58 helpers with the same
+helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 61 helpers with the same
 entity IDs, limits and defaults as in the file – just as if you had created them yourself under Settings → Devices &
 services → Helpers. Admins only.
 
@@ -1486,6 +1498,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Charge & hold: notification "Warning: the backup reserve was not set to … %" | The battery is then not held. With a value above 95 % the inverter may not accept it: with the blueprint from package 1.30.0 this only happens if the "Highest backup reserve" was raised – set it back to 95 %. With an older blueprint: import it again. Otherwise check the web access of fronius_modbus (user/password) and whether the inverter can be reached. The automation retries every 15 minutes. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |
+| Charge limit does not act | It only acts once the battery charges with at least 80 % of the limit, only in battery mode "Automatic", only at stage "Active" and, without "Always limit", only from the set state of charge. While the charge brake intervenes, it waits. |
 | Schedule: "waiting – is the … automation running …?" | Does the automation from `fronius_akku_zeitplan_en.yaml` exist and is it switched on? Is the backup reserve entered there and readable right now (fronius_modbus with web access)? |
 | "Peak loads" or "Feed-in" part is missing | It appears as soon as `input_select.akku_lastspitzen` or `input_select.akku_einspeisen` exists. As an admin, in the card "Helpers of the package missing" → **Show** → **Create** ([how to](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file again and restart Home Assistant. |
 | Peak loads: no bars | Does the automation from `fronius_akku_lastspitzen_en.yaml` exist and is it switched on? The first value comes after the first full quarter-hour. |
