@@ -1020,7 +1020,10 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   Blueprints). The same applies if the automation is off or unavailable. A self-written or taken-over automation on the
   stage helper also counts. In the compact view the chip says "⚠ No automation". On "Off" and without admin rights
   nothing changes. From 1.44.0 likewise if two or more automations from the function's blueprint are on for the same
-  stage helper: **"Several automations on – switching twice"**, the hint names them (turn one off or delete it).
+  stage helper: **"Several automations on – switching twice"**, the hint names them (turn one off or delete it). From
+  1.53.0 "No automation" (also "off" and "unavailable") is not shown when the "Fronius Battery Manager" integration
+  (2.0) is set up – there the integration controls by itself and the old automation should be off. "Several
+  automations on" stays.
 - **Reset everything** (from 1.45.0, for admins): at the very bottom of the page. The button ends whatever is running
   (charge from grid, charge & hold, feed-in …), sets every function on "Active" to "Off" and returns the inverter to
   automatic. The **charge brake and the discharge brake stay** as they are (cell protection); if one is intervening right

@@ -993,7 +993,9 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   übernommene Automation am Stufen-Helfer zählt auch. In der Kompaktansicht zeigt der Chip „⚠ Keine Automation“. Auf
   „Aus“ und ohne Admin-Recht bleibt alles wie bisher. Ab 1.44.0 ebenso, wenn zwei oder mehr Automationen aus dem
   Blueprint der Funktion am selben Stufen-Helfer eingeschaltet sind: **„Mehrere Automationen an – schalten doppelt“**,
-  der Hinweis nennt sie (eine ausschalten oder löschen).
+  der Hinweis nennt sie (eine ausschalten oder löschen). Ab 1.53.0 fehlt „Keine Automation“ (auch „aus“ und „nicht
+  verfügbar“), wenn die Integration „Fronius Battery Manager“ (2.0) eingerichtet ist – dort steuert die Integration
+  selbst, die alte Automation soll aus sein. „Mehrere Automationen an“ bleibt.
 - **Alles zurücksetzen** (ab 1.45.0, für Admins): Ganz unten auf der Seite. Der Knopf beendet, was gerade läuft (Laden
   aus Netz, Laden & Halten, Einspeisen …), stellt jede Funktion auf „Aktiv“ auf „Aus“ und den Wechselrichter zurück auf
   Automatik. Die **Lade- und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine gerade ein, bleibt das

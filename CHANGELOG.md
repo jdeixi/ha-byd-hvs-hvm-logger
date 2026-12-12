@@ -1,6 +1,6 @@
 # Änderungen
 
-## Akku-Zellen: Werte beim Überfahren im Zustandsbericht (Akku-Zellen 0.40.0) · Paket 1.53.0
+## Akku-Zellen: Werte beim Überfahren im Zustandsbericht (Akku-Zellen 0.40.0, Akku-Steuerung 0.38.6) · Paket 1.53.0
 Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.40.0“: Strg+F5 bzw. Browser-Cache
 leeren), dann den Bericht neu herunterladen. Keine Blueprints, keine Helfer, keine neue Begleit-Integration.
 
@@ -16,6 +16,10 @@ leeren), dann den Bericht neu herunterladen. Keine Blueprints, keine Helfer, kei
 - **Neu – Release-Anhänge:** Ab 1.53.0 hängen alle Dateien aus `dist/` einzeln an jedem Release; der Marketplace lädt
   sie von dort und zeigt eine Download-Zahl. Für Nutzer ändert sich nichts. Zur Begleit-Integration gehört ab 1.3.2
   `byd_hvs_logger.zip`.
+- **Geändert – Akku-Steuerung mit 2.0:** Ist die Integration „Fronius Battery Manager“ (2.0) eingerichtet, steht bei
+  einer Funktion nicht mehr „Keine Automation – schaltet nichts“, „Automation ist aus“ oder „nicht verfügbar“ samt Rat
+  „Einschalten“. Dort steuert die Integration selbst und die alte Automation soll aus sein – eingeschaltet ließe sie 2.0
+  nur beobachten. „Mehrere Automationen an“ bleibt. Ohne 2.0 ändert sich nichts.
 
 ## Akku-Zellen: „Rückstand“ zeigt auch ohne Ergebnis etwas, mehrere Türme richtig zugeordnet (Akku-Zellen 0.39.1, Begleit-Integration 1.3.1) · Paket 1.52.1
 Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.39.1“: Strg+F5 bzw. Browser-Cache
