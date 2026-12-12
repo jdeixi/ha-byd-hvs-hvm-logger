@@ -462,7 +462,7 @@ const aksAutoAll = () => { for (const k of AKS_AUTO.cards) if (k.isConnected) { 
    Keine Antwort, Fehler (unknown_command, solange 2.0 nicht eingerichtet ist) oder v ≠ 1: wie 0.38.6 (Variante 1 –
    „Keine Automation“ & Co. nicht melden). Ein Abo je Seite für alle Karten; nach einem Fehler erst in 10 min wieder.
    „geladen: false“ kommt beim Neuladen des Eintrags kurz – erst nach 15 s gilt es, bis dahin der letzte Stand. */
-const AKS_FBM = { conn: null, gen: 0, unsub: null, busy: false, failAt: 0, res: null, last: null, falseAt: 0, cards: new Set(), lis: new WeakSet() };
+const AKS_FBM = { conn: null, gen: 0, unsub: null, busy: false, failAt: 0, failComp: null, holdUntil: 0, res: null, last: null, falseAt: 0, cards: new Set(), lis: new WeakSet() };
 const AKS_FBM_WAIT = 15e3;
 const aksFbmAll = () => { for (const k of AKS_FBM.cards) if (k.isConnected) { if (k._hass) k.hass = k._hass; } else AKS_FBM.cards.delete(k); };
 const aksFbmOk = (m) => (m && m.v === 1 && typeof m.geladen === "boolean" && m.funktionen && typeof m.funktionen === "object" ? m : null);
@@ -482,10 +482,16 @@ function aksFbmStart(hass) {
     if (typeof conn.addEventListener === "function" && !AKS_FBM.lis.has(conn)) { // je Verbindung nur einmal
       AKS_FBM.lis.add(conn);
       conn.addEventListener("disconnected", () => { if (AKS_FBM.conn === conn) { AKS_FBM.res = null; AKS_FBM.last = null; aksFbmAll(); } });
-      conn.addEventListener("ready", () => { if (AKS_FBM.conn === conn) { aksFbmStop(true); AKS_FBM.failAt = 0; aksFbmAll(); } });
+      // erst 3 s nach „ready“ neu abonnieren: das Frontend meldet seine alten Abos dann noch mit den alten Kennungen ab, und
+      // HA ≤ 2024.x löscht dabei auch ein neues Abo mit derselben Kennung (Fund Tab 2.0, 12.12., HA 2024.11.3)
+      conn.addEventListener("ready", () => { if (AKS_FBM.conn === conn) { aksFbmStop(true); AKS_FBM.failAt = 0; AKS_FBM.holdUntil = Date.now() + 3e3; setTimeout(aksFbmAll, 3.1e3); aksFbmAll(); } });
     }
   }
-  if (AKS_FBM.unsub || AKS_FBM.busy || (AKS_FBM.failAt && Date.now() - AKS_FBM.failAt < 600e3)) return;
+  // nach einem Fehler (unknown_command: 2.0 noch nicht geladen) gleich wieder, sobald HA eine andere Liste der geladenen
+  // Integrationen schickt (component_loaded, Auffrischen nach dem Verbinden) – sonst erst in 10 min
+  const comp = hass.config && hass.config.components;
+  if (AKS_FBM.failAt && comp !== AKS_FBM.failComp) AKS_FBM.failAt = 0;
+  if (AKS_FBM.unsub || AKS_FBM.busy || Date.now() < AKS_FBM.holdUntil || (AKS_FBM.failAt && Date.now() - AKS_FBM.failAt < 600e3)) return;
   const gen = ++AKS_FBM.gen;
   AKS_FBM.busy = true;
   conn.subscribeMessage((m) => {
@@ -500,7 +506,7 @@ function aksFbmStart(hass) {
     AKS_FBM.busy = false; AKS_FBM.unsub = u;
   }, () => {
     if (gen !== AKS_FBM.gen) return;
-    AKS_FBM.busy = false; AKS_FBM.res = null; AKS_FBM.last = null; AKS_FBM.failAt = Date.now(); aksFbmAll();
+    AKS_FBM.busy = false; AKS_FBM.res = null; AKS_FBM.last = null; AKS_FBM.failAt = Date.now(); AKS_FBM.failComp = comp; aksFbmAll();
   });
 }
 // Stand für die Anzeige: null = Variante 1; „geladen: false“ erst nach 15 s, bis dahin der letzte geladene Stand
