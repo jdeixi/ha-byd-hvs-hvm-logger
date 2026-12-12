@@ -34,7 +34,8 @@ Browser-Cache leeren) und den Zustandsbericht neu herunterladen.
 - **Helfer:** `input_select.akku_lade_grenze` (Stufe), `input_text.akku_lade_grenze_werte` (Grenze, Startwert, immer)
   und `input_text.akku_lade_grenze_merker` in der Helfer-Datei und in „Helfer anlegen“ – jetzt 61 Helfer.
 - **Doku:** README, Fronius-Anleitung (neuer Abschnitt, Voraussetzungen, Einrichtung, Test, Karten-Einstellungen,
-  Lade-Bremse), Anleitung und Guide.
+  Lade-Bremse), Anleitung und Guide; Bilder der Akku-Steuerung (Karte, Kompaktansicht, Prüfstand, Seite „Steuerung“,
+  Blueprints aktualisieren, Helfer anlegen) neu, Deutsch und Englisch.
 - **Neu – Zustandsbericht (HTML):** Mit der Maus über ein Diagramm fahren (am Handy antippen) – eine senkrechte Linie
   springt auf den nächsten Tag, ein Kästchen zeigt alle Werte dieses Tages: Datum, Ladestand, je Modul bzw. bei den
   Zellen die vier schwächsten (der schwächste fett, über der Warn-/Alarmschwelle gelb/rot), Ausgleich, Kapazität,

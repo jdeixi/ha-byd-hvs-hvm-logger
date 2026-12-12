@@ -2,7 +2,7 @@
 
 *Deutsch: [README.md](README.md)*
 
-Sixteen automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
+Seventeen automation blueprints and a helper package for a BYD Battery-Box Premium HVS/HVM on a Fronius GEN24 Plus.
 They go with the card `custom:akku-steuerung-card`.
 
 | Part | File | What for |
