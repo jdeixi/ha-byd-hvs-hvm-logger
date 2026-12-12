@@ -23,6 +23,8 @@ leeren), dann den Bericht neu herunterladen. Keine Blueprints, keine Helfer, kei
   schaltet nichts“, „2.0 beobachtet nur – alte Automation an“, „2.0 auf Beobachten – schaltet nicht“, „2.0 nicht
   bereit“, „2.0 nicht geladen“, „2.0 liest anderen Helfer“ – mit Hinweis, wo man es ändert. Antwortet 2.0 nicht
   (ältere Fassung), bleibt nur „Mehrere Automationen an“. Ohne 2.0 ändert sich nichts.
+- **Geändert – Akku-Steuerung beim Start von HA:** Solange HA noch startet, meldet die Karte weder „Keine Automation“
+  noch „Mehrere Automationen an“ – Automationen und Integrationen laden dann noch, die Meldung wäre oft falsch.
 
 ## Akku-Zellen: „Rückstand“ zeigt auch ohne Ergebnis etwas, mehrere Türme richtig zugeordnet (Akku-Zellen 0.39.1, Begleit-Integration 1.3.1) · Paket 1.52.1
 Nach dem Update: Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Zellen 0.39.1“: Strg+F5 bzw. Browser-Cache

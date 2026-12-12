@@ -999,7 +999,8 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   nur – alte Automation an“** (die alte ausschalten), **„2.0 auf Beobachten – schaltet nicht“** (Karte „Aktiv“, Menü von
   2.0 „Beobachten“), „2.0 nicht bereit“ (eine nötige Entität fehlt), „2.0 nicht geladen“ und „2.0 liest anderen
   Helfer“. Der Hinweis nennt den Weg (Einstellungen → Geräte & Dienste → Fronius Battery Manager → Konfigurieren).
-  Antwortet 2.0 nicht (ältere Fassung), meldet die Karte unter 2.0 nur „Mehrere Automationen an“.
+  Antwortet 2.0 nicht (ältere Fassung), meldet die Karte unter 2.0 nur „Mehrere Automationen an“. Ab 1.53.0 meldet
+  die Karte nichts davon, solange HA noch startet (Automationen und Integrationen laden dann noch).
 - **Alles zurücksetzen** (ab 1.45.0, für Admins): Ganz unten auf der Seite. Der Knopf beendet, was gerade läuft (Laden
   aus Netz, Laden & Halten, Einspeisen …), stellt jede Funktion auf „Aktiv“ auf „Aus“ und den Wechselrichter zurück auf
   Automatik. Die **Lade- und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine gerade ein, bleibt das

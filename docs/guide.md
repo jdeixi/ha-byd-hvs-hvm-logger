@@ -1027,7 +1027,8 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   old one off), **"2.0 set to observe – does not switch"** (card "Active", 2.0 menu "Observe"), "2.0 not ready" (a
   required entity is missing), "2.0 not loaded" and "2.0 reads another helper". The hint names the way (Settings →
   Devices & services → Fronius Battery Manager → Configure). If 2.0 does not answer (older version), the card only
-  reports "Several automations on" under 2.0.
+  reports "Several automations on" under 2.0. From 1.53.0 the card reports none of this while HA is still starting
+  (automations and integrations are still loading then).
 - **Reset everything** (from 1.45.0, for admins): at the very bottom of the page. The button ends whatever is running
   (charge from grid, charge & hold, feed-in …), sets every function on "Active" to "Off" and returns the inverter to
   automatic. The **charge brake and the discharge brake stay** as they are (cell protection); if one is intervening right

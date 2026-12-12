@@ -3265,6 +3265,7 @@ class AkkuSteuerungCard extends HTMLElement {
   _autoCheck() {
     const h = this._hass;
     if (h && this._fineOk() && this._fbm20()) { AKS_FBM.cards.add(this); aksFbmStart(h); } // B-101 Teil 2
+    if (this._haStarting()) return; // B-063 erst, wenn HA läuft – sonst zählt die Abfrage Automationen, die noch laden
     if (!h || !this._fineOk() || AKS_AUTO.busy || AKS_SETUP.run || AKS_BP.run || AKS_HELP.run) return;
     AKS_AUTO.cards.add(this);
     const n = Object.keys(h.states).filter((id) => id.startsWith("automation.")).length, helpers = Object.keys(AKS_AUTO_BP).map((k) => this._fnStage(k)).filter(Boolean).map((s) => s.id);
@@ -3288,7 +3289,7 @@ class AkkuSteuerungCard extends HTMLElement {
   // Fehlt eine Funktion in der Antwort, gilt für sie die Prüfung wie ohne 2.0.
   _autoState(k) {
     const R = AKS_AUTO.res, s = this._fnStage(k), st = (this._hass || {}).states || {};
-    if (!s || !s.v || s.v === "Aus" || s.v === "–" || !this._fineOk()) return null;
+    if (!s || !s.v || s.v === "Aus" || s.v === "–" || !this._fineOk() || this._haStarting()) return null;
     const need = [AKS_AUTO_BP[k], ...(k === "peaks" && this._xVal("peaks").ka ? [AKS_AUTO_BP.feed_in] : []), ...(AKS_AUTO_NEED[k] || [])];
     const z = this._fbm20(), F = z ? aksFbmRes() : null, nm = (b) => (R && R.name[b]) || b, done = new Set(), cut = {};
     // Name der Funktion für die Hinweise zu 2.0 (die 1.x-Blueprints sind dort oft schon gelöscht)
@@ -3324,6 +3325,9 @@ class AkkuSteuerungCard extends HTMLElement {
   // _rs20). Nicht über die Entitäten: ein im Betrieb deaktivierter Eintrag hat keine mehr in hass.entities, die Integration
   // bleibt aber bis zum Neustart geladen und meldet „geladen: false“ → „2.0 nicht geladen“ statt des 1.x-Rats „Anlegen“.
   // War der Eintrag schon beim Start von HA aus, fehlt die Integration in components → Prüfung wie ohne 2.0.
+  // HA startet noch (hass.config.state ≠ RUNNING): Automationen und Integrationen fehlen womöglich noch – nichts melden.
+  // HA schickt beim Übergang auf RUNNING core_config_updated, das Frontend frischt hass.config dann auf.
+  _haStarting() { const c = this._hass && this._hass.config; return !!(c && c.state && c.state !== "RUNNING"); }
   _fbm20() {
     const c = this._hass && this._hass.config && this._hass.config.components;
     return Array.isArray(c) ? c.includes("fronius_battery_manager") : this._rs20();
