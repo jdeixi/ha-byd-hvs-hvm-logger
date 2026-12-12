@@ -669,10 +669,11 @@ aller drei Ansichten mit Tabellen, den Markierungen, dem Trend der schwächsten 
 BMS-Logs. Im Browser öffnen und als PDF drucken – z. B. für den Installateur oder eine Reklamation bei BYD. „Als Text
 kopieren“ legt das Wichtigste als Text in die Zwischenablage.
 
-Im geöffneten Bericht (ab Akku-Zellen 0.40.0): **mit der Maus über ein Diagramm fahren** (am Handy antippen) – eine
+In den Diagrammen des Fensters (ab Akku-Zellen 0.41.0) und im geöffneten Bericht (ab 0.40.0): **mit der Maus über ein
+Diagramm fahren** (am Handy antippen) – eine
 senkrechte Linie springt auf den nächsten Tag, ein Kästchen zeigt alle Werte dieses Tages: Datum, Ladestand, je Modul
 bzw. Zelle der Wert (der schwächste fett, über der Warn- bzw. Alarmschwelle gelb bzw. rot) und Markierungen des Tages.
-Gelbe und rote Tabellenfelder nennen beim Überfahren ihre Schwelle. Beim Drucken bleibt davon nichts sichtbar.
+Im Bericht nennen gelbe und rote Tabellenfelder beim Überfahren ihre Schwelle. Beim Drucken bleibt davon nichts sichtbar.
 
 Die Kennzahlen schreibt das Archiv-Skript jede Nacht – für „Ausgleich“ und „Kapazität“ ab Version 1.2.0; ältere Tage
 rechnet es nach und nach (bis zu 25 s je Lauf) aus den Tagesdateien nach. Ausblenden: `history: false`.

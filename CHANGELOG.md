@@ -1,10 +1,10 @@
 # Änderungen
 
-## Akku-Steuerung: Lade-Grenze – höchste Ladeleistung des Akkus; Akku-Zellen: Werte beim Überfahren im Zustandsbericht (Akku-Steuerung 0.40.0, Akku-Zellen 0.40.0, Blueprints Lade-Grenze, Lade-Bremse, Wochenbericht) · Paket 1.53.0
+## Akku-Steuerung: Lade-Grenze – höchste Ladeleistung des Akkus; Akku-Zellen: Werte beim Überfahren im Zustandsbericht und im Fenster „Verlauf & Bericht“ (Akku-Steuerung 0.40.0, Akku-Zellen 0.41.0, Blueprints Lade-Grenze, Lade-Bremse, Wochenbericht) · Paket 1.53.0
 Kein Neustart, keine neue Begleit-Integration. Drei neue Helfer (in der Karte „Helfer anlegen“ oder aus der
 Helfer-Datei), ein neuer Blueprint (nur wer ihn nutzen will, legt eine Automation daraus an). Wer die Lade-Bremse oder
 den Wochenbericht nutzt: „Blueprints aktualisieren“ – die Lade-Bremse gibt danach beim Lösen an die Lade-Grenze zurück.
-Danach Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Steuerung 0.40.0“ und „Akku-Zellen 0.40.0“: Strg+F5 bzw.
+Danach Seite neu laden (steht in „Akku-Info“ unten nicht „Akku-Steuerung 0.40.0“ und „Akku-Zellen 0.41.0“: Strg+F5 bzw.
 Browser-Cache leeren) und den Zustandsbericht neu herunterladen.
 
 - **Neu – Lade-Grenze** (Blueprint `fronius_akku_lade_grenze.yaml`, englisch `…_en.yaml`): Der Akku lädt aus PV höchstens
@@ -44,7 +44,11 @@ Browser-Cache leeren) und den Zustandsbericht neu herunterladen.
 - **Neu – Farbhinweis:** gelbe und rote Felder der Tagestabelle nennen beim Überfahren ihre Schwelle
   (`warn_mv` / `alarm_mv`).
 - Unter „Erstellt am“ steht ein Tipp dazu (nicht im Druck). Öffnet ein Programm den Bericht ohne Skripte (etwa eine
-  Mail-Vorschau), fehlen Tipp und Kästchen, die Punkte zeigen ihre Werte wie bisher. Die Karte selbst bleibt wie 0.39.1.
+  Mail-Vorschau), fehlen Tipp und Kästchen, die Punkte zeigen ihre Werte wie bisher.
+- **Neu – Kästchen auch im Fenster „Verlauf & Bericht“** (Akku-Zellen 0.41.0): Dieselben Werte zeigen jetzt die
+  Diagramme im Fenster selbst – Module, Zellen, Ausgleich, Kapazität und Sprünge –, ohne erst den Bericht
+  herunterzuladen. Maus: Linie und Kästchen folgen dem Zeiger; Handy: antippen, Tippen daneben oder Scrollen blendet es
+  aus. Farben aus dem Home-Assistant-Thema (hell und dunkel).
 - **Neu – Release-Anhänge:** Ab 1.53.0 hängen alle Dateien aus `dist/` einzeln an jedem Release; der Marketplace lädt
   sie von dort und zeigt eine Download-Zahl. Für Nutzer ändert sich nichts. Zur Begleit-Integration gehört ab 1.3.2
   `byd_hvs_logger.zip`.
