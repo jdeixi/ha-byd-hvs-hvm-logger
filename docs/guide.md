@@ -1371,7 +1371,8 @@ From battery control card 0.30.0 (package 1.33.0) the card creates the automatio
 1. If one of these automations is missing, the card shows the line **"Setup: the automation is missing for …"** – in
    the same place as "Helpers of the package missing". It only appears once the helpers exist and fronius_modbus is set
    up (the card looks for a select with the options `auto` and `charge_from_grid`). The line only names the charge
-   limit once its stage is not "Off" – in the window it is always listed.
+   limit once its stage is not "Off" – in the window it is always listed, but on "Off" it is not preselected (one tick
+   is enough).
 2. **Show** → step 1 lists what already exists and what is missing. What exists is not offered – not even when the
    automation is switched off, unavailable or disabled.
 3. Step 2: the entities of the inverter – storage control mode, grid charging power, grid discharging power, for

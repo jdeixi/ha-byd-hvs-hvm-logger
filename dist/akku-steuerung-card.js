@@ -434,7 +434,7 @@ const AKS_SETUP_OPT_FN = { charge_cap: ["pv_charge_limit"] }; // …und diese, w
 // Woran eine Automation der Funktion auch ohne den Dateinamen des Blueprints zu erkennen ist (Datei umbenannt, Blueprint
 // „übernommen“): Sie hängt an diesem Helfer [Eingabe] und hat diese Variablen
 const AKS_SETUP_FP = { steuerung: ["mode_entity", ["storage_mode_entity", "grid_discharge_entity", "option_charge"]], hold: ["hold_entity", ["hold_entity", "reserve_entity", "before_entity"]],
-  charge_cap: ["cap_mode_entity", ["cap_mode_entity", "cap_memo_entity", "pv_limit_entity"]] };
+  charge_cap: ["cap_mode_entity", ["cap_mode_entity", "cap_values_entity", "pv_limit_entity"]] }; // cap_values_entity: nur die Lade-Grenze (die Lade-Bremse kennt Stufe und Merker auch)
 // für alle Karten der Seite gemeinsam: run = es wird gerade angelegt/entfernt; scans = je Konfiguration eine Abfrage je 10 min
 const AKS_SETUP = { run: false, scans: {}, cards: new Set() };
 /* B-063 (0.34.0): Gibt es zur Funktion überhaupt eine Automation? Ohne sie schaltet die Stufe nichts – dann steht statt „bereit“
@@ -3521,6 +3521,9 @@ class AkkuSteuerungCard extends HTMLElement {
   _setupEn() { return aksLang(this._config, this._hass) !== "de"; }
   _setupFns() { const c = this._config; return AKS_SETUP_FN.filter((f) => (f.k !== "hold" || c.hold) && (f.k !== "charge_cap" || c.charge_cap)); }
   _setupName(k) { return this._t(k === "hold" ? "hold.title" : k === "charge_cap" ? "charge_cap.title" : "title"); }
+  // B-104: Die Lade-Grenze ist eine Wahl, keine Grundfunktion – steht ihre Stufe auf „Aus“ (oder fehlt der Helfer), ist sie im
+  // Fenster nicht vorausgewählt, die Zeile nennt sie nicht und das Fenster öffnet trotzdem auf der Abschluss-Seite
+  _setupWahl(f) { const c = this._config, s = f.k === "charge_cap" && c.charge_cap && this._hass.states[c.charge_cap.mode]; return f.k === "charge_cap" && (!s || s.state === "Aus"); }
   // je Sprache und je Helfer-Belegung der Karte eine Abfrage (Karten mit gleicher Konfiguration teilen sie sich)
   _setupSig() { const c = this._config; return [this._setupEn() ? "en" : "de", ...AKS_SETUP_FN.map((f) => aksSetupCfg(f, c).find((x) => x[0] === AKS_SETUP_FP[f.k][0])[1])].join("|"); }
   _setupCheck(force) {
@@ -3551,7 +3554,7 @@ class AkkuSteuerungCard extends HTMLElement {
     if (!z || !z.r.wr) return "";
     const st = this._hass.states, c = this._config;
     // Lade-Grenze (B-104): eine Wahl, keine Grundfunktion – die Zeile erst, wenn ihre Stufe nicht „Aus“ steht (im Fenster immer)
-    const m = z.miss.filter((f) => !aksSetupWhy(f, c, st).some((w) => w[0] === "missing") && (f.k !== "charge_cap" || (st[c.charge_cap.mode] || {}).state !== "Aus")).map((f) => f.k), o = z.off.map((f) => f.k);
+    const m = z.miss.filter((f) => !aksSetupWhy(f, c, st).some((w) => w[0] === "missing") && !this._setupWahl(f)).map((f) => f.k), o = z.off.map((f) => f.k);
     const d = z.dup.map((x) => [x.k, ...x.ids].join("~")); // mit den Automationen: kommt eine dazu, erscheint der Hinweis wieder
     // „|d:…“ nur, wenn doppelt – sonst bliebe ein früher ausgeblendeter Hinweis nach dem Update nicht ausgeblendet
     return m.length || o.length || d.length ? `m:${m.join(",")}|o:${o.join(",")}` + (d.length ? `|d:${d.join(",")}` : "") : "";
@@ -3603,8 +3606,8 @@ class AkkuSteuerungCard extends HTMLElement {
     await this._setupCheck(true);
     if (this._setup !== s) return;
     const z = this._setupState();
-    s.page = !z ? "err" : page || (!z.miss.length && z.own.length ? "end" : "list");
-    if (z && s.page === "list") { const can = this._setupInfo().filter((x) => x.can).map((x) => x.fn.k); s.sel = new Set(s.sel ? can.filter((k) => s.sel.has(k)) : can); }
+    s.page = !z ? "err" : page || (!z.miss.filter((f) => !this._setupWahl(f)).length && z.own.length ? "end" : "list");
+    if (z && s.page === "list") { const can = this._setupInfo().filter((x) => x.can).map((x) => x.fn), ks = can.map((f) => f.k); s.sel = new Set(s.sel ? ks.filter((k) => s.sel.has(k)) : can.filter((f) => !this._setupWahl(f)).map((f) => f.k)); }
     this._setupDraw();
   }
   // je Funktion dieser Karte: gibt es sie (there), was spricht gegen das Anlegen (why), darf sie angelegt werden (can)

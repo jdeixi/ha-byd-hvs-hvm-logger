@@ -1347,7 +1347,8 @@ Akku-Steuerung 0.30.0 (Paket 1.33.0) legt die Karte die Automationen der beiden 
 1. Fehlt eine dieser Automationen, zeigt die Karte die Zeile **„Einrichtung: Die Automation fehlt für …“** – dort,
    wo auch „Helfer des Pakets fehlen“ steht. Sie erscheint erst, wenn die Helfer da sind und fronius_modbus
    eingerichtet ist (die Karte sucht eine Auswahl mit den Optionen `auto` und `charge_from_grid`). Die Lade-Grenze
-   nennt die Zeile erst, wenn ihre Stufe nicht auf „Aus“ steht – im Fenster steht sie immer.
+   nennt die Zeile erst, wenn ihre Stufe nicht auf „Aus“ steht – im Fenster steht sie immer, auf „Aus“ aber nicht
+   vorausgewählt (ein Haken genügt).
 2. **Ansehen** → Schritt 1 zeigt, was es schon gibt und was fehlt. Was es schon gibt, bietet die Karte nicht an – auch
    nicht, wenn die Automation ausgeschaltet, nicht verfügbar oder deaktiviert ist.
 3. Schritt 2: die Entitäten des Wechselrichters – Speicher-Steuermodus, Netz-Ladeleistung, Netz-Entladeleistung, für

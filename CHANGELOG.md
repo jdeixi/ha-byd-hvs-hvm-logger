@@ -35,8 +35,9 @@ Browser-Cache leeren) und den Zustandsbericht neu herunterladen.
   dem Notstrom-Sensor und denselben Helfern wie die Karte. Sie entsteht eingeschaltet: auf „Aus“ tut sie nichts, auf
   „Beobachten“ schreibt sie nur ins Logbuch, in den Wechselrichter erst auf „Aktiv“. Steht die Lade-Grenze auf „Aktiv“
   oder sagt ihr Merker, dass sie gerade begrenzt, legt die Karte nichts an und entfernt nichts – der erste Lauf schriebe
-  sonst in den Wechselrichter. Die Zeile „Einrichtung: Die Automation fehlt für …“ nennt sie erst, wenn ihre Stufe nicht
-  auf „Aus“ steht. Der Speicher-Steuermodus muss dafür die Option `pv_charge_limit` kennen. Texte in allen 12 Sprachen.
+  sonst in den Wechselrichter. Sie ist eine Wahl, keine Grundfunktion: Steht ihre Stufe auf „Aus“, nennt die Zeile
+  „Einrichtung: Die Automation fehlt für …“ sie nicht und im Fenster ist sie nicht vorausgewählt. Der
+  Speicher-Steuermodus muss dafür die Option `pv_charge_limit` kennen. Texte in allen 12 Sprachen.
 - **Wochenbericht:** Die Stufe der Lade-Grenze steht in der Standardliste der beobachteten Stufen (nach „Blueprints
   aktualisieren“; wer die Liste selbst gesetzt hat, ergänzt sie).
 - **Helfer:** `input_select.akku_lade_grenze` (Stufe), `input_text.akku_lade_grenze_werte` (Grenze, Startwert, immer)
