@@ -670,6 +670,10 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
   voll → leer. Eine Messung entsteht, wenn auf „leer“ ein „voll“ folgt (oder umgekehrt), alle Archivtage dazwischen
   vollständig sind und kaum Energie in die Gegenrichtung floss. Im Sommer wird der Akku selten leer – dann gibt es
   wenige Messungen.
+- **Noch keine Messung?** Den Akku einmal ganz leer fahren – am besten mit kleinem, gleichmäßigem Strom (≈ 0,2 C, bei
+  12,8 kWh etwa 2,6 kW), bis das BMS auf 1 % springt – und danach ohne Unterbrechung voll laden (oder umgekehrt).
+  Stoppt der Wechselrichter vorher an seinem Mindest-Ladestand oder an der Notstromreserve, entsteht kein Leer-Punkt;
+  wer sie dafür senkt, stellt sie danach wieder zurück. Ab Akku-Zellen 0.43.1 steht das auch in der Karte.
 - **Zum Vergleich:** die Nennkapazität (Akkutyp × Modulzahl) und gestrichelt die Energie, die beim Entladen je 100 %
   der SOC-Anzeige herauskam (zwischen 30 und 95 %, Mittel über 30 Tage) – stimmt die Anzeige, liegt sie bei der
   nutzbaren Kapazität. Dazu in der Zusammenfassung die Gesundheit (SoH) laut BMS.

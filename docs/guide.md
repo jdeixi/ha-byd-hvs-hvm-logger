@@ -659,6 +659,10 @@ changes after a firmware update can be read from the marks.
   measurement is made when "empty" is followed by "full" (or the other way round), all archive days in between are
   complete and hardly any energy flowed in the opposite direction. In summer the battery is rarely empty – then there
   are few measurements.
+- **No measurement yet?** Run the battery fully empty once – ideally with a small, steady current (≈ 0.2 C, about
+  2.6 kW for 12.8 kWh) until the BMS jumps to 1 % – and then charge it to full without interruption (or the other way
+  round). If the inverter stops earlier at its minimum state of charge or at the backup reserve, there is no empty
+  point; if you lower them for this, set them back afterwards. From battery cells 0.43.1 the card says this too.
 - **For comparison:** the nominal capacity (battery type × number of modules) and, dashed, the energy that came out
   per 100 % of the SOC display when discharging (between 30 and 95 %, mean over 30 days) – if the display is right, it
   is close to the usable capacity. The summary also shows the health (SoH) according to the BMS.

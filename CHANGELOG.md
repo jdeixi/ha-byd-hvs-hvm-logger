@@ -1,5 +1,18 @@
 # Änderungen
 
+## Akku-Zellen: Hinweis, wie eine Kapazitätsmessung zustande kommt (Akku-Zellen 0.43.1) · Paket 1.55.1
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Neu – „Verlauf & Bericht“ → Kapazität:** Steht dort „Noch keine Messung im Zeitraum“, erklärt die Karte darunter
+  den Weg dorthin: den Akku einmal ganz leer fahren – am besten mit kleinem, gleichmäßigem Strom (≈ 0,2 C, mit der
+  Leistung für die eigene Nennkapazität) –, bis das BMS auf 1 % springt, und danach ohne Unterbrechung voll laden.
+  Stoppt der Wechselrichter vorher an Mindest-Ladestand oder Notstromreserve, entsteht kein Leer-Punkt. Gilt auch im
+  Zustandsbericht. Neue Texte in allen 12 Sprachen; Anleitung/Guide ergänzt.
+- **Geprüft – alte Akku-Zellen läuft trotz Update:** Ist eine ältere Akku-Zellen-Datei vor der Lade-Datei eingebunden
+  (zweite Ressource), läuft die alte Fassung, und sie kennt den Knopf „Paket“ noch nicht. Die Akku-Steuerung zeigt
+  dann „Paket“ mit orangem Punkt; das Fenster meldet Akku-Zellen als „mehrfach geladen … Ressourcen prüfen“. Kein
+  neuer Code nötig, am Prüfstand nachgestellt.
+
 ## Akku-Zellen und Akku-Steuerung: Knopf „Paket“ für die Fehlersuche (Akku-Zellen 0.43.0, Akku-Steuerung 0.42.0) · Paket 1.55.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
