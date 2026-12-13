@@ -7,9 +7,11 @@ Nach dem Update: Seite neu laden und den Zustandsbericht neu herunterladen. Kein
   Bildunterschriften der Diagramme und der Trend. Mit der Maus darüberfahren oder am Handy antippen: Ein Kästchen erklärt
   den Begriff in 1–2 Sätzen, z. B. was der Median ist, was „leer“ und „voll“ bei der Kapazität bedeuten oder was das BMS
   beim Ausgleich tut.
-- **Neu – Zustandsbericht:** Jede Zahl in den Tabellen erklärt sich genauso, mit Modul bzw. Zelle und Tag als
-  Überschrift. Im Verlauf z. B. „Modul 3 · 05.12.26: Tiefste Zelle 42 mV unter dem Median des Turms, beim tiefsten
-  Ladestand des Tages (11 %). Gelb: 30 mV oder mehr unter dem Median des Turms (Warnschwelle)“.
+- **Neu – Zustandsbericht:** Die Zahlen in den Zeilen und Spalten dieser Begriffe erklären sich genauso, mit Modul bzw.
+  Zelle und Tag als Überschrift. Im Verlauf z. B. „Modul 3 · 05.12.26: Tiefste Zelle 75 mV unter dem Median des Turms,
+  beim tiefsten Ladestand des Tages (11 %). Gelb: 60 mV oder mehr unter dem Median des Turms (Warnschwelle)“. Ohne
+  Erklärung bleiben Werte, die für sich sprechen oder die das BMS nicht näher beschreibt (Seriennummer, Spannung,
+  Strom, Leistung, Temperatur Akku).
 - Am Handy: nochmal tippen, daneben tippen oder scrollen blendet das Kästchen aus; Scrollen, das auf einer Tabelle
   beginnt, zeigt nichts. Das Kästchen bleibt im sichtbaren Ausschnitt, auch wenn die Seite breiter ist als der
   Bildschirm (gilt jetzt auch für das Kästchen der Diagramme). Beim Drucken bleibt nichts davon sichtbar, auch die
