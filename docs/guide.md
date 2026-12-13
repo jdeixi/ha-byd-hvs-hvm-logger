@@ -658,8 +658,8 @@ views with tables, the marks, the trend of the weakest cell and the BMS log summ
 it as PDF – e.g. for your installer or a warranty claim with BYD. "Copy as text" puts the essentials on the clipboard.
 
 In the charts of the window (Akku-Zellen 0.41.0 or later) and in the opened report (0.40.0 or later): **move the mouse
-over a chart** (tap on a phone) – a vertical line
-snaps to the nearest day and a box shows all values of that day: date, state of charge, the value of each module or
+over a chart** (on a phone tap it or, from Akku-Zellen 0.41.1, slide a finger sideways across it; the box then sits
+above your finger and stays after you lift it until you tap elsewhere or scroll) – a vertical line snaps to the nearest day and a box shows all values of that day: date, state of charge, the value of each module or
 cell (the weakest in bold, yellow or red above the warning or alarm threshold) and the marks of that day. In the report, yellow
 and red table cells name their threshold on hover. None of this shows when printing.
 

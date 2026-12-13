@@ -341,7 +341,7 @@ trend:
   - **Condition report:** one HTML file with current values, modules, the charts and tables of all three views, the
     marks, the trend of the weakest cell and the BMS log summary – open it in the browser and print it as PDF for your
     installer or BYD; also "copy as text". In the window and in the report, a box shows all values of the day when you
-    move over a chart (tap on a phone); in the report, yellow/red cells name their threshold.
+    move over a chart (on a phone: tap or slide a finger sideways); in the report, yellow/red cells name their threshold.
 - **BMS log** (button at the top right, only with step 8a and the companion integration): the battery's event log in a
   window – at the top the last SOC fine calibration, last error, deviation of the battery clock, last read; below it the
   events by day, filterable (calibration, charge/discharge, balancing, errors, system) and by period (7/14/30/90 days, all).

@@ -671,8 +671,8 @@ BMS-Logs. Im Browser öffnen und als PDF drucken – z. B. für den Installateur
 kopieren“ legt das Wichtigste als Text in die Zwischenablage.
 
 In den Diagrammen des Fensters (ab Akku-Zellen 0.41.0) und im geöffneten Bericht (ab 0.40.0): **mit der Maus über ein
-Diagramm fahren** (am Handy antippen) – eine
-senkrechte Linie springt auf den nächsten Tag, ein Kästchen zeigt alle Werte dieses Tages: Datum, Ladestand, je Modul
+Diagramm fahren** (am Handy antippen oder ab Akku-Zellen 0.41.1 mit dem Finger seitlich darüberwischen; das Kästchen
+steht dann über dem Finger und bleibt nach dem Loslassen, bis man daneben tippt oder scrollt) – eine senkrechte Linie springt auf den nächsten Tag, ein Kästchen zeigt alle Werte dieses Tages: Datum, Ladestand, je Modul
 bzw. Zelle der Wert (der schwächste fett, über der Warn- bzw. Alarmschwelle gelb bzw. rot) und Markierungen des Tages.
 Im Bericht nennen gelbe und rote Tabellenfelder beim Überfahren ihre Schwelle. Beim Drucken bleibt davon nichts sichtbar.
 
