@@ -673,7 +673,8 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
 - **Noch keine Messung?** Den Akku einmal ganz leer fahren – am besten mit kleinem, gleichmäßigem Strom (≈ 0,2 C, bei
   12,8 kWh etwa 2,6 kW), bis das BMS auf 1 % springt – und danach ohne Unterbrechung voll laden (oder umgekehrt).
   Stoppt der Wechselrichter vorher an seinem Mindest-Ladestand oder an der Notstromreserve, entsteht kein Leer-Punkt;
-  wer sie dafür senkt, stellt sie danach wieder zurück. Ab Akku-Zellen 0.43.1 steht das auch in der Karte.
+  wer sie dafür senkt, stellt sie danach wieder zurück. Ab Akku-Zellen 0.43.1 steht das auch in der Karte. Schritt für
+  Schritt: [Kapazität messen](#kapazität-messen-test-von-hand).
 - **Zum Vergleich:** die Nennkapazität (Akkutyp × Modulzahl) und gestrichelt die Energie, die beim Entladen je 100 %
   der SOC-Anzeige herauskam (zwischen 30 und 95 %, Mittel über 30 Tage) – stimmt die Anzeige, liegt sie bei der
   nutzbaren Kapazität. Dazu in der Zusammenfassung die Gesundheit (SoH) laut BMS.
@@ -719,6 +720,50 @@ Schwelle). Nochmal tippen, daneben tippen oder scrollen blendet es aus. Beim Dru
 
 Die Kennzahlen schreibt das Archiv-Skript jede Nacht – für „Ausgleich“ und „Kapazität“ ab Version 1.2.0; ältere Tage
 rechnet es nach und nach (bis zu 25 s je Lauf) aus den Tagesdateien nach. Ausblenden: `history: false`.
+
+### Kapazität messen (Test von Hand)
+
+Für eine Messung unter „Kapazität“ muss der Akku einmal von voll bis leer und wieder voll. Im Alltag passiert das
+selten. So geht es gezielt, mit ≈ 0,2 C (Nennkapazität in kWh × 0,2 = Leistung in kW, bei 12,8 kWh etwa 2,6 kW) –
+jede Richtung dauert dann etwa 5 Stunden. Erprobt einmal an einem Fronius GEN24 mit zwei HVS-Türmen; HVM, drei Türme
+und andere Wechselrichter sind ungeprüft.
+
+**Vorher bedenken**
+
+- Der Test tut absichtlich, was die Entlade-Bremse sonst verhindert: Die schwächste Zelle geht unter Last bis
+  ≈ 2,85 V, erst dann setzt das BMS auf 1 %. Das BMS schützt sich dabei selbst; im BMS-Log kann eine Warnung
+  „Cells UnderVoltage“ stehen. **Nicht bei einem Akku mit auffälligem Modul** (gelbe oder rote Werte, offene
+  Reklamation) – dann vorher mit dem Installateur klären.
+- Am Ende ist der Akku leer, für Notstrom bleibt nichts. Nicht vor angekündigten Abschaltungen oder Unwettern.
+- Was das Haus beim Entladen nicht braucht, geht ins Netz.
+- „Entladen“ in der Akku-Steuerung taugt dafür nicht: Es endet beim Ziel-Ladestand (mindestens 10 %), und manche
+  Wechselrichter nehmen das Entladen ins Netz gar nicht an.
+
+**Schritte (Fronius GEN24)**
+
+1. **Voll laden** – mit PV oder in der Akku-Steuerung mit „Laden aus Netz“, Ziel 100 %. Voll ist er, wenn das BMS
+   100 % zeigt.
+2. **Automatiken pausieren:** notieren, welche Funktionen der Akku-Steuerung auf „Aktiv“ stehen, und sie für den Test
+   auf „Nur beobachten“ stellen. Vor allem die **Entlade-Bremse** (hebt sonst kurz vor leer die Notstromreserve an)
+   und die **Kalibrierhilfe** (begrenzt sonst die Entladeleistung), ebenso Reserve nachführen, Winter-Schonung,
+   Zeitplan, Vollladen, Ausgleichs-Halten, Lastspitzen und Einspeisen. Laden & Halten darf nicht laufen. Nur
+   Sanftes Netzladen darf auf „Aktiv“ bleiben – es bremst in Schritt 6 kurz vor voll.
+3. **Regel im Wechselrichter anlegen:** in der Fronius-Oberfläche unter Energiemanagement → Batteriemanagement
+   (zeitabhängige Batteriesteuerung) eine Regel **„Min. Entladeleistung“** mit ≈ 0,2 C, ab jetzt für etwa 6 Stunden.
+   „Min.“ erzwingt die Leistung, „Max.“ würde nur begrenzen; über Mitternacht braucht es zwei Einträge. Sonst gilt:
+   kein Zeitplan im Wechselrichter neben der Steuerung über Modbus
+   ([Fronius-Anleitung](../fronius-gen24/README.md#sicherheit)) – diese Regel ist die Ausnahme, nur für diese Entladung.
+4. **Leer abwarten:** Die Karte zeigt „entlädt … (0,20 C)“. Leer ist der Akku, wenn das BMS auf 1 % springt; danach
+   lädt der Wechselrichter meist kurz aus dem Netz nach (roter Punkt „Zwangsnachladung“). Hört er vorher an seinem
+   Mindest-Ladestand oder an der Notstromreserve auf, entsteht kein Leer-Punkt. Deshalb von voll starten, dann reicht
+   es meist; eine höhere Notstromreserve für den Test senken.
+5. **Regel löschen** – gleich, nicht erst morgen: Sie läuft ohne Home Assistant und entlädt sonst jeden Tag wieder.
+6. **Gleich wieder voll laden:** „Laden aus Netz“ mit ≈ 0,2 C, Ziel 100 %, „Höchstens“ lang genug (z. B. 8 h).
+   Gemessen wird nur, wenn „voll“ innerhalb von 7 Tagen auf „leer“ folgt, dazwischen höchstens 15 % der Energie in
+   die Gegenrichtung fließen und das Tagesarchiv alle Tage dazwischen vollständig hat – sofort laden ist am sichersten.
+7. **Zurückstellen:** die Stufen aus Schritt 2 wie vorher, eine gesenkte Notstromreserve auch.
+8. **Ergebnis am Tag danach** (das Archiv rechnet nachts) unter „Verlauf & Bericht“ → Kapazität: orange = entnommen
+   voll → leer, blau = geladen leer → voll.
 
 ## BMS-Log ansehen
 

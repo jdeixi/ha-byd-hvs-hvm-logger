@@ -8,6 +8,12 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   Leistung für die eigene Nennkapazität) –, bis das BMS auf 1 % springt, und danach ohne Unterbrechung voll laden.
   Stoppt der Wechselrichter vorher an Mindest-Ladestand oder Notstromreserve, entsteht kein Leer-Punkt. Gilt auch im
   Zustandsbericht. Neue Texte in allen 12 Sprachen; Anleitung/Guide ergänzt.
+- **Neu – Anleitung „Kapazität messen (Test von Hand)“** (Anleitung/Guide, unter „Verlauf & Bericht“): Schritt für
+  Schritt mit Fronius GEN24 – voll laden, Automatiken für den Test auf „Nur beobachten“, mit einer Regel
+  „Min. Entladeleistung“ im Wechselrichter bei ≈ 0,2 C bis leer entladen, Regel gleich löschen, sofort wieder voll
+  laden, Stufen zurückstellen. Dazu, wann man es besser lässt (auffälliges Modul, Notstrom). Die Fronius-Anleitung
+  nennt diese Regel als einzige Ausnahme zu „kein Zeitplan im Wechselrichter“. Einmal an einer Anlage mit zwei
+  HVS-Türmen erprobt.
 - **Geprüft – alte Akku-Zellen läuft trotz Update:** Ist eine ältere Akku-Zellen-Datei vor der Lade-Datei eingebunden
   (zweite Ressource), läuft die alte Fassung, und sie kennt den Knopf „Paket“ noch nicht. Die Akku-Steuerung zeigt
   dann „Paket“ mit orangem Punkt; das Fenster meldet Akku-Zellen als „mehrfach geladen … Ressourcen prüfen“. Kein

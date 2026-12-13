@@ -662,7 +662,8 @@ changes after a firmware update can be read from the marks.
 - **No measurement yet?** Run the battery fully empty once – ideally with a small, steady current (≈ 0.2 C, about
   2.6 kW for 12.8 kWh) until the BMS jumps to 1 % – and then charge it to full without interruption (or the other way
   round). If the inverter stops earlier at its minimum state of charge or at the backup reserve, there is no empty
-  point; if you lower them for this, set them back afterwards. From battery cells 0.43.1 the card says this too.
+  point; if you lower them for this, set them back afterwards. From battery cells 0.43.1 the card says this too. Step
+  by step: [Measuring capacity](#measuring-capacity-manual-test).
 - **For comparison:** the nominal capacity (battery type × number of modules) and, dashed, the energy that came out
   per 100 % of the SOC display when discharging (between 30 and 95 %, mean over 30 days) – if the display is right, it
   is close to the usable capacity. The summary also shows the health (SoH) according to the BMS.
@@ -705,6 +706,51 @@ elsewhere or scroll to hide it. None of this shows when printing.
 
 The archive script writes the figures every night – for "Balancing" and "Capacity" from version 1.2.0; it fills in
 older days bit by bit from the daily files (up to 25 s per run). Hide it with `history: false`.
+
+### Measuring capacity (manual test)
+
+For a measurement under "Capacity" the battery has to go from full to empty and back to full once. In everyday use
+that rarely happens. This is how to do it on purpose, at ≈ 0.2 C (nominal capacity in kWh × 0.2 = power in kW, about
+2.6 kW for 12.8 kWh) – each direction then takes about 5 hours. Tried once on a Fronius GEN24 with two HVS towers; HVM,
+three towers and other inverters are untested.
+
+**Before you start**
+
+- The test deliberately does what the discharge brake otherwise prevents: the weakest cell goes down to ≈ 2.85 V under
+  load, only then does the BMS set 1 %. The BMS protects itself; the BMS log may show a warning "Cells UnderVoltage".
+  **Not with a battery that has a conspicuous module** (yellow or red values, an open warranty claim) – clear it with
+  your installer first.
+- At the end the battery is empty, nothing is left for backup power. Not before announced outages or storms.
+- What the house does not need while discharging goes to the grid.
+- "Discharge" in the battery control is no use for this: it ends at the target SOC (at least 10 %), and some inverters
+  do not accept discharging to the grid at all.
+
+**Steps (Fronius GEN24)**
+
+1. **Charge to full** – with PV or with "Charge from grid" in the battery control, target 100 %. It is full when the BMS
+   shows 100 %.
+2. **Pause the automations:** note which functions of the battery control are on "Active" and set them to "Observe" for
+   the test. Above all the **discharge brake** (otherwise raises the backup reserve shortly before empty) and the
+   **calibration aid** (otherwise limits the discharge power), likewise the follow-down reserve, winter care, the
+   schedule, full charge, balancing hold, peak loads and feed-in. Charge & hold must not be running. Only gentle grid
+   charging may stay on "Active" – it slows down shortly before full in step 6.
+3. **Add a rule in the inverter:** in the Fronius web interface under energy management → battery management
+   (time-dependent battery control), a rule for the **minimum discharge power** (German interface: „Min.
+   Entladeleistung“) at ≈ 0.2 C, from now for about 6 hours. "Min." forces the power, "Max." would only limit it; across
+   midnight it needs two entries. Otherwise the rule is: no schedule in the inverter next to the control via Modbus
+   ([Fronius guide](../fronius-gen24/README.en.md#safety)) – this rule is the exception, only for this discharge.
+4. **Wait for empty:** the card shows "discharging … (0.20 C)". The battery is empty when the BMS jumps to 1 %; after that
+   the inverter usually recharges briefly from the grid (red dot "forced recharge"). If it stops earlier at its minimum
+   state of charge or at the backup reserve, there is no empty point. So start from full, then it is usually enough;
+   lower a higher backup reserve for the test.
+5. **Delete the rule** – right away, not tomorrow: it runs without Home Assistant and would otherwise discharge again
+   every day.
+6. **Charge to full again right away:** "Charge from grid" at ≈ 0.2 C, target 100 %, "Max. duration" long enough (e.g.
+   8 h). A measurement is only made if "full" follows "empty" within 7 days, at most 15 % of the energy flows the
+   other way in between and the daily archive has all days in between complete – charging right away is safest.
+7. **Set back:** the stages from step 2 as before, and a lowered backup reserve too.
+8. **Result the next day** (the archive calculates at night) under "History & report" → Capacity: orange = discharged
+   full → empty, blue = charged empty → full.
 
 ## Viewing the BMS log
 

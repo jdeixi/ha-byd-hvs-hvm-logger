@@ -1162,8 +1162,9 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
 - **Nur eine Steuerung über Modbus:** Keine zweite Steuerung über Modbus gleichzeitig laufen lassen, z. B. die
   Ladeleistungsbegrenzung des BYD-Loggers oder die Akku-Steuerung von evcc. Sie schreiben dieselben Einstellungen des
   Wechselrichters wie fronius_modbus und überschreiben sich sonst gegenseitig. Dasselbe gilt für einen Zeitplan im
-  Wechselrichter (Zeitabhängige Batteriesteuerung). Ab Paket 1.47.0 warnt die Akku-Steuerung, wenn der Steuermodus
-  gleich nach ihrer Korrektur wieder zurückfällt.
+  Wechselrichter (Zeitabhängige Batteriesteuerung) – Ausnahme: der
+  [Kapazitätstest von Hand](../docs/anleitung.md#kapazität-messen-test-von-hand), nur für dessen Entladung. Ab Paket
+  1.47.0 warnt die Akku-Steuerung, wenn der Steuermodus gleich nach ihrer Korrektur wieder zurückfällt.
 - **Entladen ins Netz** kann der Wechselrichter ablehnen (er fällt dann z. B. auf `pv_charge_limit` zurück).
   In dem Fall „Entladen“ in der Karte mit `modes` ausblenden.
 - Die Lade-Bremse greift nur im Akku-Modus „Automatik“. Während „Laden aus Netz“ oder „Entladen“ bremst sie nicht;

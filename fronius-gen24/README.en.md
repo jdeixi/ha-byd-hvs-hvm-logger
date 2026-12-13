@@ -1157,7 +1157,8 @@ default.
   after 5 minutes at the latest it must be `auto` again, with the notification "Battery control corrected".
 - **Only one control via Modbus:** do not run a second control via Modbus at the same time, e.g. the charge power
   limit of the BYD-Logger or the battery control of evcc. They write the same inverter settings as fronius_modbus and
-  would otherwise overwrite each other. The same applies to a schedule in the inverter (time-dependent battery control).
+  would otherwise overwrite each other. The same applies to a schedule in the inverter (time-dependent battery control) –
+  exception: the [manual capacity test](../docs/guide.md#measuring-capacity-manual-test), only for its discharge.
   From package 1.47.0 the battery control warns when the control mode falls back right after its correction.
 - The inverter may refuse **discharging to the grid** (it then falls back to e.g. `pv_charge_limit`). In that case hide
   "Discharge" in the card with `modes`.
