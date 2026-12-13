@@ -10,7 +10,8 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
 - **Battery cells card:** every single cell per module, module voltage and SOC, balancing, trend of the weakest cell,
   detail view with 24 h history, play back whole days (with a day chart like the BYD-Logger), selectable scale,
   min/max per cell, battery info (BMS table), BMS event log, module history with a condition report (for your installer
-  or BYD) and a helper for adding or replacing a module (with a Fronius GEN24 also "bring to target and hold")
+  or BYD), a helper for adding or replacing a module (with a Fronius GEN24 also "bring to target and hold") and the
+  "Package" button for troubleshooting (all cards with their version in the browser and on the server)
 - **Battery balance card:** what the battery earns in euros (per month and year), its lifetime (cycles, efficiency,
   usable capacity, SoH, forced recharges from the grid) and whether it fits the system (days empty/full, calculation
   with a different size) – from the HA energy statistics, also for other batteries; with time-of-use or hourly
@@ -242,6 +243,7 @@ trend:
 | `module_lag` | `true` | experimental (from 1.52.0): line "Lag ‹exp.› 1.0 Ah ±0.5" in each module box, only when the sensor "Module lag (experimental)" is enabled (see below); `false` = hide anyway |
 | `minmax` | `off` | min/max per cell like the BYD-Logger: bar red up to the lowest value, yellow up to now, green up to the highest value; `today` (since midnight), `24h`; also switchable in the scale menu (there also "since reset"); applies in the detail view too |
 | `info` | `true` | "Battery info" button at the top right: all values like the BMS table of the BYD-Logger, one column per tower, modules per tower; `false` = off |
+| `paket` | `true` | "Package" button at the far right (from 1.55.0): all cards of the package with the version in the browser and on the server, integrations, environment, "Copy for troubleshooting"; orange dot when something doesn't match; `false` = off |
 | `retrofit` | `true` | "Add a module …" button in the "Battery info" window: shows whether the battery is in the BYD window for a new module (25–35 %); with the Fronius helpers also "bring to target and hold" (admins). `false` = off, `{ control: false }` = without the control part; other helpers with `{ hold, flag, marker, until, target, before, mode }` |
 | `history` | `true` | "History & report …" button in the "Battery info" window: modules and cells at the lowest SOC, balancing and usable capacity (from the daily archive) and a condition report as an HTML file; `false` = off |
 | `history_marks` | – | your own marks in "History & report", e.g. `[{ date: 2026-12-05, text: Module 1 replaced }]`; firmware updates, serial number changes and faults come from the BMS log |
@@ -317,6 +319,11 @@ trend:
   Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC (only where the voltage is meaningful); with several
   towers via tabs. "Copy as text" puts everything on the clipboard, e.g. for a forum. If the companion integration is
   missing, admins see a yellow note at the bottom with a link to the guide (from 1.29.0).
+- **Package** (button at the far right, from 1.55.0): all cards of the package and the blueprints with the version in the
+  browser and on the server and a status (up to date, outdated, not added, loaded more than once), the integrations
+  byd_hvs and companion integration with their version, the environment (HA version, language, browser, admin, loader
+  file or single resources, battery type) and "Copy for troubleshooting" – without serial number, addresses, names and
+  entity IDs. An orange dot on the button shows that something doesn't match.
 - **Add or replace a module** (in the "Battery info" window): shows whether the battery is in the window BYD requires
   for a new module (25–35 %, modules within 5 %), how far there is still to discharge/charge, whether it is at rest,
   when it was last fully charged, and the module voltages – optionally with the measured voltage of the new module for

@@ -10,7 +10,8 @@ Akku-Überwachung für Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
 - **Akku-Zellen-Karte:** jede einzelne Zelle je Modul, Modulspannung und SOC, Ausgleich, Trend der schwächsten
   Zelle, Detailansicht mit 24-h-Verlauf, ganze Tage abspielen (mit Tagesgrafik wie im BYD-Logger), wählbare Skala,
   Min/Max je Zelle, Akku-Info (BMS-Tabelle), BMS-Ereignislog, Modul-Verlauf mit Zustandsbericht (für Installateur oder
-  BYD) und eine Hilfe zum Modul-Nachrüsten (mit Fronius GEN24 auch „Anfahren und halten“)
+  BYD), eine Hilfe zum Modul-Nachrüsten (mit Fronius GEN24 auch „Anfahren und halten“) und den Knopf „Paket“ für die
+  Fehlersuche (alle Karten mit Version im Browser und auf dem Server)
 - **Akku-Bilanz-Karte:** was der Akku in Euro bringt (je Monat und Jahr), sein Lebenslauf (Zyklen, Wirkungsgrad,
   nutzbare Kapazität, SoH, Zwangsnachladungen aus dem Netz) und ob er zur Anlage passt (Tage leer/voll, Rechnung mit
   anderer Größe) – aus der Energie-Statistik von HA, auch für andere Akkus; bei Hoch-/Niedertarif oder Stundenpreisen
@@ -244,6 +245,7 @@ trend:
 | `module_lag` | `true` | experimentell (ab 1.52.0): Zeile „Rückstand ‹exp.› 1,0 Ah ±0,5“ im Modulkasten, nur wenn der Sensor „Rückstand je Modul (experimentell)“ aktiviert ist (siehe unten); `false` = trotzdem ausblenden |
 | `minmax` | `off` | Min/Max je Zelle wie im BYD-Logger: Balken rot bis zum Tiefstwert, gelb bis jetzt, grün bis zum Höchstwert; `today` (seit Mitternacht), `24h`; auch im Skala-Menü umschaltbar (dort zusätzlich „Seit Zurücksetzen“); gilt auch in der Detailansicht |
 | `info` | `true` | Knopf „Akku-Info“ oben rechts: alle Werte wie in der BMS-Tabelle des BYD-Loggers, je Turm eine Spalte, Module je Turm; `false` = aus |
+| `paket` | `true` | Knopf „Paket“ ganz rechts (ab 1.55.0): alle Karten des Pakets mit Version im Browser und auf dem Server, Integrationen, Umgebung, „Für Fehlersuche kopieren“; oranger Punkt, wenn etwas nicht passt; `false` = aus |
 | `retrofit` | `true` | Knopf „Modul nachrüsten …“ im Fenster „Akku-Info“: zeigt, ob der Akku im BYD-Fenster für ein neues Modul steht (25–35 %); mit den Fronius-Helfern dazu „Anfahren und halten“ (Admins). `false` = aus, `{ control: false }` = ohne Steuerteil; andere Helfer mit `{ hold, flag, marker, until, target, before, mode }` |
 | `history` | `true` | Knopf „Verlauf & Bericht …“ im Fenster „Akku-Info“: Module und Zellen beim tiefsten Ladestand, Ausgleich und nutzbare Kapazität (aus dem Tagesarchiv) und ein Zustandsbericht als HTML-Datei; `false` = aus |
 | `history_marks` | – | eigene Markierungen in „Verlauf & Bericht“, z. B. `[{ date: 2026-12-05, text: Modul 1 getauscht }]`; Firmware-Updates, Seriennummer und Fehler kommen aus dem BMS-Log |
@@ -316,6 +318,11 @@ trend:
   Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
   per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum. Fehlt die
   Begleit-Integration, steht unten für Admins ein gelber Hinweis mit Link auf die Anleitung (ab 1.29.0).
+- **Paket** (Knopf ganz rechts, ab 1.55.0): alle Karten des Pakets und die Blueprints mit Version im Browser und auf dem
+  Server und Status (aktuell, alt, nicht eingebunden, mehrfach geladen), die Integrationen byd_hvs und Begleit-Integration
+  mit Version, die Umgebung (HA-Version, Sprache, Browser, Admin, Lade-Datei oder einzelne Ressourcen, Akku-Typ) und
+  „Für Fehlersuche kopieren“ – ohne Seriennummer, Adressen, Namen und Entitäts-IDs. Ein oranger Punkt am Knopf zeigt,
+  dass etwas nicht passt.
 - **Modul nachrüsten oder tauschen** (im Fenster „Akku-Info“): zeigt, ob der Akku im Fenster steht, das BYD für ein
   neues Modul verlangt (25–35 %, Module ±5 %), wie weit noch zu entladen/laden ist, ob in Ruhe, wann zuletzt voll
   geladen, und die Modulspannungen – auf Wunsch mit der gemessenen Spannung des neuen Moduls als Vergleich. Mit Fronius

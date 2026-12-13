@@ -547,6 +547,34 @@ markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z.
 steht, welche Fassung der Browser gerade ausführt – „Akku-Zellen 0.36.0 · Paket 1.49.0“ (das Paket nur, wenn es über
 die eine Paket-Ressource geladen wird); dieselbe Zeile steht am Ende des kopierten Textes.
 
+## Paket
+
+![Paket](bilder/de/41-paket.png)
+
+Knopf **„Paket“** ganz rechts in der Leiste von Akku-Zellen (in der Neo-Ansicht rechts neben „Steuerung“, ab Paket
+1.55.0): für die Fehlersuche alles auf einen Blick.
+
+- **Karten:** alle Karten des Pakets und die Blueprints, je mit kurzem Inhalt, der Version, die der Browser gerade
+  ausführt, und der Version auf dem Server. Die Markierung neben dem Namen sagt, welcher Knopf eine Karte braucht
+  (Bilanz, Steuerung). Status: *aktuell*; *alt – Seite neu laden* (der Browser führt eine ältere Fassung aus seinem
+  Zwischenspeicher aus); *nicht eingebunden* (die Karte ist nicht geladen – bei Daten-Import oder Reiter oft gewollt);
+  *mehrfach geladen* (das Paket ist zweimal eingetragen, z. B. die Lade-Datei und eine alte einzelne Ressource – dann
+  läuft die zuerst geladene Fassung, auch wenn sie älter ist; den überzähligen Eintrag unter Einstellungen →
+  Dashboards → ⋮ → Ressourcen löschen). Karten von vor Paket 1.55.0 melden keine Version („läuft, meldet keine
+  Version“).
+- Die **Version auf dem Server** kommt aus der Lade-Datei des Pakets; sind die Karten einzeln eingebunden, liest das
+  Fenster den Anfang jeder Datei. Ob die **Blueprints** in Home Assistant aktuell sind, sieht nur ein Admin (wie
+  „Blueprints aktualisieren“ in der Akku-Steuerung).
+- **Integrationen:** byd_hvs (nötig) und die Begleit-Integration mit Version und ob sie eingerichtet sind; „… verfügbar“
+  steht nur da, wenn der Marketplace ein Update anzeigt.
+- **Umgebung:** Home-Assistant-Version, Sprache, Browser oder App, Admin, wie die Karten geladen werden, Akku-Typ mit
+  Türmen und Modulen.
+- **„Für Fehlersuche kopieren“** legt alles als Text in die Zwischenablage – ohne Seriennummer, Adressen, Namen und
+  Entitäts-IDs, darf so ins Forum, in eine PN oder ein GitHub-Issue. Daneben **„Seite neu laden“**.
+- Ein **oranger Punkt** am Knopf erscheint nur, wenn etwas nicht passt. Was nur übers Netz geht (Integrationen,
+  Blueprints, Dateianfänge), prüft das Fenster erst beim Öffnen – der Punkt kann also auch erst danach kommen.
+  `paket: false` blendet den Knopf aus.
+
 ## Modul nachrüsten oder tauschen
 
 ![Modul nachrüsten oder tauschen](bilder/de/12-modul-nachruesten.png)
@@ -1474,7 +1502,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Akku-Steuerung zeigt „… 2 Automationen sind gleichzeitig an …“ oder eine Funktion „Mehrere Automationen an – schalten doppelt“ | Zwei Automationen aus demselben Blueprint sind an (z. B. vom Assistenten und von Hand angelegt) und schalten dasselbe doppelt. Eine davon ausschalten oder löschen: Knopf **Automationen** bzw. Einstellungen → Automationen & Szenen. |
 | Akku-Steuerung zeigt „Helfer des Pakets fehlen“ | Als Admin: **Ansehen** → **Anlegen** ([Helfer anlegen in der Karte](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei aus dem Paket neu kopieren und neu starten. Nicht gewünscht: ✕ oder `helpers: false`. Steht im Fenster „gibt es schon, ist aber deaktiviert“: den Helfer unter Einstellungen → Geräte & Dienste → Entitäten wieder aktivieren. |
 | „Die Blueprint-Datei des Pakets ließ sich nicht laden“ | Neben der Karte fehlt `ha-byd-hvs-hvm-logger-blueprints.js`. Über den Marketplace: das Paket neu herunterladen. Von Hand kopiert: alle Dateien aus `dist/` kopieren, auch diese. Dann noch einmal „Aktualisieren“. |
-| Neue Funktion fehlt nach Update | Welche Version der Browser ausführt, steht in Akku-Zellen ganz unten in „Akku-Info“ („Akku-Zellen 0.36.0 · Paket 1.49.0“; fehlt die Zeile ganz, ist die Karte älter als 0.36.0). Ist sie alt: Seite neu laden, dann Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); hilft das nicht, den Browser-Cache leeren („Bilder und Dateien im Cache“) bzw. in der App den Frontend-Cache zurücksetzen. Von Hand eingetragene Ressource: die Zahl nach `?v=` erhöhen – unter gleicher Adresse behielt der Browser im Versuch die alte Fassung sogar über Strg+F5 hinaus. Ab Paket 1.49.0 zeigt Akku-Zellen selbst einen gelben Hinweis, wenn auf dem Server schon eine neuere Paket-Version liegt, und holt sie dabei – dann genügt ein normales Neuladen (nur, wenn das Paket über seine eine Ressource geladen wird). |
+| Neue Funktion fehlt nach Update | Welche Version der Browser ausführt, steht in Akku-Zellen ganz unten in „Akku-Info“ („Akku-Zellen 0.36.0 · Paket 1.49.0“; fehlt die Zeile ganz, ist die Karte älter als 0.36.0). Ist sie alt: Seite neu laden, dann Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); hilft das nicht, den Browser-Cache leeren („Bilder und Dateien im Cache“) bzw. in der App den Frontend-Cache zurücksetzen. Von Hand eingetragene Ressource: die Zahl nach `?v=` erhöhen – unter gleicher Adresse behielt der Browser im Versuch die alte Fassung sogar über Strg+F5 hinaus. Ab Paket 1.49.0 zeigt Akku-Zellen selbst einen gelben Hinweis, wenn auf dem Server schon eine neuere Paket-Version liegt, und holt sie dabei – dann genügt ein normales Neuladen (nur, wenn das Paket über seine eine Ressource geladen wird). Ab Paket 1.55.0 zeigt der Knopf **„Paket“** in Akku-Zellen jede Karte mit Version im Browser und auf dem Server; steht dort „mehrfach geladen“, ist das Paket zweimal eingetragen – den überzähligen Eintrag in den Ressourcen löschen. |
 | Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
 | Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). Gibt es `sensor.akku_schwachste_zelle_abweichung` gar nicht: Begleit-Integration ab 0.9.0 einrichten oder Schritt 5. Ist er „nicht verfügbar“ und unter Einstellungen → Reparaturen steht „Kennzahl-Sensoren liefern nichts mehr“: den Sensor dort wie beschrieben löschen. Sind in byd_hvs die Sensoren „Modules“ oder „Towers“ deaktiviert: aktivieren (die Begleit-Integration ab 1.0.1 rechnet auch ohne sie und nennt sie unter „Reparaturen“). |

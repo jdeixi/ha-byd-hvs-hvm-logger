@@ -156,7 +156,7 @@ const AKS_USES = { zp: ["hold"], winter: ["hold"], balance: ["hold"], hold: ["ch
 const AKS_STG = ":is(.zseg, .fseg, .rseg, .bseg, .cseg)"; // Stufen-Knöpfe einer Funktion
 const AKS_XRUN = ["winter", "balance", "charge_cap"]; // Funktionen der x-Familie, die „läuft“ aus ihrem Merker lesen (nicht aus dem Zielwert am Zähler)
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.41.1";
+const AKS_VERSION = "0.41.2";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -4749,6 +4749,10 @@ class AkkuSteuerungEditor extends HTMLElement {
   }
 }
 
+// B-110: laufende Fassung melden (Fenster „Paket“ in Akku-Zellen). Die zuerst geladene Fassung definiert die Karte und
+// trägt sich als v ein; jede weitere Kopie (zweite Ressource, alte Datei) kommt nur in die Liste alle.
+// bp: Blueprints des Pakets mit ihrem Stand – daraus zählt Akku-Zellen, welche in HA älter sind.
+try { const K = (globalThis.HA_BYD_KARTEN = globalThis.HA_BYD_KARTEN || {}), e = (K["akku-steuerung"] = K["akku-steuerung"] || { alle: [] }); e.alle.push(AKS_VERSION); if (!customElements.get("akku-steuerung-card")) { e.v = AKS_VERSION; e.bp = AKS_BLUEPRINTS; } } catch (e) { /* ohne globalThis/customElements */ }
 if (!customElements.get("akku-steuerung-card")) {
   customElements.define("akku-steuerung-card", AkkuSteuerungCard);
   if (!customElements.get("akku-steuerung-card-editor")) customElements.define("akku-steuerung-card-editor", AkkuSteuerungEditor);

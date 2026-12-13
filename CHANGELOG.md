@@ -1,5 +1,30 @@
 # Änderungen
 
+## Akku-Zellen: Knopf „Paket“ für die Fehlersuche (Akku-Zellen 0.43.0) · Paket 1.55.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Neu – Akku-Zellen:** Knopf **„Paket“** ganz rechts in der Leiste (in der Neo-Ansicht rechts neben „Steuerung“).
+  Das Fenster zeigt alle Karten des Pakets und die Blueprints mit kurzem Inhalt, der Version, die der Browser
+  ausführt, der Version auf dem Server und einem Status: aktuell, alt – Seite neu laden, nicht eingebunden oder
+  mehrfach geladen. Darunter die Integrationen byd_hvs und die Begleit-Integration (Version, eingerichtet;
+  „neuere Version verfügbar“ nur mit der Update-Anzeige des Marketplace) und die Umgebung: Home-Assistant-Version,
+  Sprache, Browser oder App, Admin, wie die Karten geladen werden, Akku-Typ mit Türmen und Modulen. Die Version auf dem
+  Server kommt aus der Lade-Datei des Pakets; bei einzeln eingebundenen Karten liest das Fenster den Kopf der Datei.
+  Ob die Blueprints aktuell sind, sieht nur ein Admin.
+- **„Für Fehlersuche kopieren“** legt alles als Text in die Zwischenablage – ohne Seriennummer, Adressen, Namen und
+  Entitäts-IDs, darf so in Forum, PN oder GitHub. Daneben „Seite neu laden“.
+- Ein **oranger Punkt** am Knopf erscheint nur, wenn etwas nicht passt: eine Karte doppelt geladen (zweite Ressource
+  oder alte Datei – dann läuft die zuerst geladene Fassung, auch wenn eine neuere da ist), eine alte Fassung im
+  Browser, eine fehlende Integration, ein Update der Integrationen (Marketplace) oder ältere Blueprints. Karten, die
+  nicht eingebunden sind, zählen nicht. Was nur übers Netz geht, prüft das Fenster erst beim Öffnen.
+- **Geändert – alle anderen Karten** (Akku-Steuerung 0.41.2, Akku-Bilanz 0.5.1, PV-Statistik 0.7.3, MPPT-Heatmap
+  0.8.4, Sonnen-Vorschau 0.4.2, Reiter 0.3.1, PV-Auswertung Neo 0.11.1, Daten-Import 0.3.4, Dashboard „BYD Akku“
+  0.4.1): Jede meldet beim Laden ihre Version, sonst ändert sich nichts. Karten von vor Paket 1.55.0 stehen im Fenster
+  als „läuft, meldet keine Version“. In der Neo-Ansicht ist „Paket“ der letzte Knopf der Leiste.
+- Option `paket: false` blendet den Knopf aus (auch im Formular).
+- Doku: README (Option `paket`), Anleitung/Guide neuer Abschnitt „Paket“ mit Bild 41, Fehlersuche „Neue Funktion fehlt
+  nach Update“ verweist auf den Knopf.
+
 ## Akku-Zellen: Zustandsbericht erklärt Begriffe und Zahlen (Akku-Zellen 0.42.0) · Paket 1.54.0
 Nach dem Update: Seite neu laden und den Zustandsbericht neu herunterladen. Keine Blueprints, keine Helfer, kein Neustart.
 
