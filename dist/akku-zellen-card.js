@@ -3692,7 +3692,7 @@ Object.assign(AkkuZellenCard.prototype, {
 <style>body{font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#222;background:#fff;max-width:900px;margin:24px auto;padding:0 16px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}h3{font-size:14px;margin:16px 0 6px}
 table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0;font-size:12.5px}th,td{border-bottom:1px solid #e5e5e5;padding:3px 8px;text-align:left;white-space:nowrap}th{font-weight:500;color:#555}td.warn{background:#fff3cd}td.bad{background:#fde2e1}small{color:#777}
 .meta{color:#555}.cap{margin:14px 0 4px;color:#555}.leg span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:12px}.leg i{width:12px;height:3px;display:inline-block}footer{margin-top:30px;color:#777;font-size:12px;border-top:1px solid #ddd;padding-top:8px}
-svg[data-xh]{cursor:crosshair;touch-action:pan-y}.xhl{stroke:#777;stroke-width:1;stroke-dasharray:3 2;pointer-events:none}td[title]{cursor:help}
+svg[data-xh]{cursor:crosshair;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.xhl{stroke:#777;stroke-width:1;stroke-dasharray:3 2;pointer-events:none}td[title]{cursor:help}
 .xhb{position:absolute;display:none;z-index:9;pointer-events:none;background:#fff;border:1px solid #bbb;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:6px 8px;font-size:12px;line-height:1.35;max-width:300px}
 .xhb b{display:block;margin-bottom:3px}.xhb .r{display:flex;gap:6px;align-items:baseline;padding:0 3px;border-radius:3px}.xhb .r i{align-self:center}.xhb .r i{width:8px;height:8px;border-radius:50%;flex:none}
 .xhb .r span:last-child{margin-left:auto;padding-left:10px;white-space:nowrap;font-variant-numeric:tabular-nums}.xhb .warn{background:#fff3cd}.xhb .bad{background:#fde2e1}.xhb .min{font-weight:600}.xhb .mk{color:#6d4c41;margin-top:3px;white-space:normal}
@@ -3982,7 +3982,7 @@ dialog.infod { width: min(980px, 96vw); }
 
 const AZ_HIST_CSS = `
 dialog.histd { width: min(980px, 96vw); }
-dialog.azd svg[data-xh] { cursor: crosshair; touch-action: pan-y; }
+dialog.azd svg[data-xh] { cursor: crosshair; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } /* B-106: Halten am Handy markiert sonst die Achsenbeschriftung */
 dialog.azd .xhl { stroke: var(--secondary-text-color, #777); stroke-width: 1; stroke-dasharray: 3 2; pointer-events: none; }
 dialog.azd .xhb { position: fixed; display: none; z-index: 9; pointer-events: none; box-sizing: border-box; max-width: min(300px, calc(100vw - 8px)); padding: 6px 8px; font-size: 12px; line-height: 1.35; background: var(--card-background-color, #fff); color: var(--primary-text-color); border: 1px solid var(--divider-color, #bbb); border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
 .xhb b { display: block; margin-bottom: 3px; }

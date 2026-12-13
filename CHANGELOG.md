@@ -7,7 +7,8 @@ kein Neustart.
 - **Behoben – Handy:** Im Fenster „Verlauf & Bericht“ und im Zustandsbericht zeigte das Werte-Kästchen am Handy nur beim
   Antippen etwas – mit dem Finger seitlich über ein Diagramm wischen tat nichts. Jetzt wandern Linie und Kästchen mit dem
   Finger von Tag zu Tag. Das Kästchen steht dann über dem Finger statt darunter und bleibt nach dem Loslassen stehen;
-  Tippen daneben oder Scrollen blendet es aus. Senkrecht wischen scrollt wie bisher. Mit der Maus ändert sich nichts.
+  Tippen daneben oder Scrollen blendet es aus. Senkrecht wischen scrollt wie bisher. Erst halten, dann ziehen markiert
+  keine Achsenbeschriftung mehr. Mit der Maus ändert sich nichts.
 
 ## Akku-Steuerung: mit 2.0 keine „Einrichtung“ mehr (Akku-Steuerung 0.41.1) · Paket 1.53.1
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
