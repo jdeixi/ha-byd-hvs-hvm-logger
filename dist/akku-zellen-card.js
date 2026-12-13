@@ -3861,7 +3861,7 @@ Object.assign(AkkuZellenCard.prototype, {
       d.addEventListener("click", (ev) => { if (ev.target === d) d.close(); });
       // die Karte selbst: ohne eigenen Titel und Rahmen (der steht im Fenster)
       const el = document.createElement(P.tag);
-      el.setConfig({ ...(this._config.language && !cfg.language ? { language: this._config.language } : {}), ...cfg, type: `custom:${P.tag}`, title: cfg.title || false });
+      el.setConfig({ ...(this._config.language && !cfg.language ? { language: this._config.language } : {}), ...cfg, type: `custom:${P.tag}`, title: cfg.title || false, ...(P.tag === "akku-steuerung-card" ? { paket: false } : {}) }); // Knopf „Paket“ hat die Karte selbst
       el.style.setProperty("--ha-card-box-shadow", "none"); el.style.setProperty("--ha-card-border-width", "0");
       d.querySelector(".dbody").appendChild(el);
       X = this._pops[kind] = { d, el, lng: this._lng || "de" };
@@ -3877,7 +3877,7 @@ Object.assign(AkkuZellenCard.prototype, {
 // (eine ältere läuft „ohne Versionsangabe“); need = wofür Akku-Zellen sie braucht.
 const AZ_PK_CARDS = [
   { k: "akku-zellen", tag: "akku-zellen-card", ab: "0.43.0", need: "self" },
-  { k: "akku-steuerung", tag: "akku-steuerung-card", ab: "0.41.2", need: "steuerung" },
+  { k: "akku-steuerung", tag: "akku-steuerung-card", ab: "0.42.0", need: "steuerung" },
   { k: "akku-bilanz", tag: "akku-bilanz-card", ab: "0.5.1", need: "bilanz" },
   { k: "pv-auswertung-neo", tag: "reiter-neo-card-editor", ab: "0.11.1" },
   { k: "pv-statistik", tag: "pv-statistik-card", ab: "0.7.3" },
@@ -4100,7 +4100,10 @@ Object.assign(AkkuZellenCard.prototype, {
     const n = [...C, B, ...I].filter((r) => r.st === "warn").length;
     d.querySelector(".dtl").innerHTML = `${this._e("pk.title")}${L ? `<span class="pkv">${this._e("ver.pkg", { v: L.paket })}</span>` : ""}`;
     const st = (r) => `<span class="pks ${r.st}">${r.st === "ok" ? "✓ " : r.st === "warn" ? "⚠ " : ""}${this._e(r.t, r.x)}</span>`;
-    const need = (r) => (r.need === "self" ? this._t("pk.need_self") : r.need ? this._t("pk.need_btn", { b: this._t(`pop.${r.need}`) }) : "");
+    // „diese Karte“ = die Karte, in der das Fenster offen ist (Akku-Zellen oder Akku-Steuerung); Akku-Zellen trägt das Fenster
+    const self = this._pkSelf || "akku-zellen";
+    const need = (r) => (r.k === self ? this._t("pk.need_self") : r.need === "self" ? this._t("pk.need_btn", { b: this._t("pk.btn") })
+      : r.need ? this._t("pk.need_btn", { b: this._t(`pop.${r.need}`) }) : "");
     const v = (x) => azEsc(x == null ? "–" : x === "?" ? this._t("pk.v_unk") : x);
     const crow = (r) => `<tr class="${r.st}"><td><b>${this._e(`pk.n.${r.k}`)}</b>${need(r) ? `<span class="pkneed">${azEsc(need(r))}</span>` : ""}<small>${this._e(`pk.d.${r.k}`)}</small></td>`
       + `<td class="pkvv">${v(r.bv)}</td><td class="pkvv">${v(r.sv)}</td><td>${st(r)}</td></tr>`;
@@ -4426,6 +4429,33 @@ dialog.bmsd { width: min(860px, 96vw); }
 /* B-094: sechs Zeiträume (7 … 365 Tage, alle) passen auf dem Handy in eine Zeile */
 @media (max-width: 440px) { .bseg button { padding: 5px 6.5px; } }
 `;
+
+// B-110: Fenster „Paket“ auch für die Akku-Steuerung – dieselbe Logik und dieselben Texte wie hier. Das Element zeichnet keine
+// Karte (keine Abfragen, kein Takt), es hält nur das Fenster. Die Akku-Steuerung legt es unsichtbar neben ihre Karte:
+//   el.setConfig({ prefix, language }); el.hass = hass; el.punkte() → Zahl für den orangen Punkt; el.oeffnen();
+//   Ereignis "pk-punkt", sobald neue Daten da sind (Punkt neu zeichnen)
+class AzPaketFenster extends AkkuZellenCard {
+  setConfig(c) { const { self, ...r } = c || {}; this._pkSelf = self || "akku-steuerung"; super.setConfig({ ...r, type: "custom:akku-zellen-card" }); }
+  set hass(h) {
+    const neu = !this._hass;
+    this._hass = h; this._lng = azLang(this._config, h);
+    if (neu) this._draw();
+    if (this._pdlg && this._pdlg.open) { clearTimeout(this._pT); this._pT = setTimeout(() => this._renderPk(), 800); }
+  }
+  get hass() { return this._hass; }
+  _draw() {
+    if (!this.shadowRoot) return;
+    if (!this._pkCss) { this._pkCss = true; this.shadowRoot.innerHTML = `<style>${AZ_CSS}${AZ_DLG_CSS}${AZ_BMS_CSS}${AZ_INFO_CSS}${AZ_PK_CSS}</style>`; }
+    if (!this._staleAsked && this._hass) { this._staleAsked = true; const p = azStaleCheck(); if (p) p.then(() => { this._pkNAt = 0; this._draw(); }); }
+    this.dispatchEvent(new Event("pk-punkt"));
+  }
+  connectedCallback() { /* kein Takt, kein resize */ }
+  disconnectedCallback() { /* nichts zu beenden */ }
+  punkte() { try { return this._config && this._hass ? this._pkIssues() : 0; } catch (e) { return 0; } }
+  text(k, v) { return this._t(k, v); }
+  oeffnen() { this._draw(); this._openPk(); }
+}
+if (!customElements.get("byd-paket-fenster")) customElements.define("byd-paket-fenster", AzPaketFenster);
 
 // B-110: laufende Fassung melden (Fenster „Paket“). Die zuerst geladene Fassung definiert die Karte und trägt sich als v ein;
 // jede weitere Kopie (zweite Ressource, alte Datei) kommt nur in die Liste alle.

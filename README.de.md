@@ -318,7 +318,7 @@ trend:
   Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
   per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum. Fehlt die
   Begleit-Integration, steht unten für Admins ein gelber Hinweis mit Link auf die Anleitung (ab 1.29.0).
-- **Paket** (Knopf ganz rechts, ab 1.55.0): alle Karten des Pakets und die Blueprints mit Version im Browser und auf dem
+- **Paket** (Knopf ganz rechts, auch oben rechts in der Akku-Steuerung, ab 1.55.0): alle Karten des Pakets und die Blueprints mit Version im Browser und auf dem
   Server und Status (aktuell, alt, nicht eingebunden, mehrfach geladen), die Integrationen byd_hvs und Begleit-Integration
   mit Version, die Umgebung (HA-Version, Sprache, Browser, Admin, Lade-Datei oder einzelne Ressourcen, Akku-Typ) und
   „Für Fehlersuche kopieren“ – ohne Seriennummer, Adressen, Namen und Entitäts-IDs. Ein oranger Punkt am Knopf zeigt,

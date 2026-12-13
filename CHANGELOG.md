@@ -1,6 +1,6 @@
 # Änderungen
 
-## Akku-Zellen: Knopf „Paket“ für die Fehlersuche (Akku-Zellen 0.43.0) · Paket 1.55.0
+## Akku-Zellen und Akku-Steuerung: Knopf „Paket“ für die Fehlersuche (Akku-Zellen 0.43.0, Akku-Steuerung 0.42.0) · Paket 1.55.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
 - **Neu – Akku-Zellen:** Knopf **„Paket“** ganz rechts in der Leiste (in der Neo-Ansicht rechts neben „Steuerung“).
@@ -17,13 +17,18 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   oder alte Datei – dann läuft die zuerst geladene Fassung, auch wenn eine neuere da ist), eine alte Fassung im
   Browser, eine fehlende Integration, ein Update der Integrationen (Marketplace) oder ältere Blueprints. Karten, die
   nicht eingebunden sind, zählen nicht. Was nur übers Netz geht, prüft das Fenster erst beim Öffnen.
-- **Geändert – alle anderen Karten** (Akku-Steuerung 0.41.2, Akku-Bilanz 0.5.1, PV-Statistik 0.7.3, MPPT-Heatmap
+- **Geändert – alle anderen Karten** (Akku-Bilanz 0.5.1, PV-Statistik 0.7.3, MPPT-Heatmap
   0.8.4, Sonnen-Vorschau 0.4.2, Reiter 0.3.1, PV-Auswertung Neo 0.11.1, Daten-Import 0.3.4, Dashboard „BYD Akku“
   0.4.1): Jede meldet beim Laden ihre Version, sonst ändert sich nichts. Karten von vor Paket 1.55.0 stehen im Fenster
   als „läuft, meldet keine Version“. In der Neo-Ansicht ist „Paket“ der letzte Knopf der Leiste.
 - Option `paket: false` blendet den Knopf aus (auch im Formular).
+- **Neu – Akku-Steuerung 0.42.0:** derselbe Knopf **„Paket“** oben rechts im Kopf, neben dem Modus (Seitenansicht: neben
+  der Überschrift), mit demselben
+  Fenster und denselben Prüfungen (Fenster und Texte kommen aus der Akku-Zellen-Karte; ohne sie kein Knopf). Wo die
+  Steuerung eingebettet ist – Fenster „Steuerung“ in Akku-Zellen, Neo-Ansicht –, hat ihn nur die Leiste darüber.
+  `paket: false` blendet ihn aus (im Formular unter „Weitere Einstellungen“).
 - Doku: README (Option `paket`), Anleitung/Guide neuer Abschnitt „Paket“ mit Bild 41, Fehlersuche „Neue Funktion fehlt
-  nach Update“ verweist auf den Knopf.
+  nach Update“ verweist auf den Knopf; Bilder 01, 03, 04, 07, 08, 09, 10, 21, 24, 33 und 38 mit dem neuen Knopf.
 
 ## Akku-Zellen: Zustandsbericht erklärt Begriffe und Zahlen (Akku-Zellen 0.42.0) · Paket 1.54.0
 Nach dem Update: Seite neu laden und den Zustandsbericht neu herunterladen. Keine Blueprints, keine Helfer, kein Neustart.

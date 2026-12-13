@@ -319,7 +319,7 @@ trend:
   Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC (only where the voltage is meaningful); with several
   towers via tabs. "Copy as text" puts everything on the clipboard, e.g. for a forum. If the companion integration is
   missing, admins see a yellow note at the bottom with a link to the guide (from 1.29.0).
-- **Package** (button at the far right, from 1.55.0): all cards of the package and the blueprints with the version in the
+- **Package** (button at the far right, also at the top right of the battery control, from 1.55.0): all cards of the package and the blueprints with the version in the
   browser and on the server and a status (up to date, outdated, not added, loaded more than once), the integrations
   byd_hvs and companion integration with their version, the environment (HA version, language, browser, admin, loader
   file or single resources, battery type) and "Copy for troubleshooting" – without serial number, addresses, names and

@@ -326,7 +326,7 @@ const Akku = (Base) => class extends Base {
   set hass(h) {
     this.toggleAttribute("dark", !!(h && h.themes && h.themes.darkMode)); super.hass = h;
     const c = this._config.control;
-    if (c && !this._ctl && customElements.get("akku-steuerung-neo-card")) { this._ctl = document.createElement("akku-steuerung-neo-card"); this._ctl.slot = "ctl"; this._ctl.setConfig({ language: this._config.language, ...(this._config.soc_decimals != null ? { soc_decimals: this._config.soc_decimals } : {}), ...c, type: "custom:akku-steuerung-neo-card", ...(c.page ? { layout: "now" } : { compact: true }) }); this.appendChild(this._ctl); }
+    if (c && !this._ctl && customElements.get("akku-steuerung-neo-card")) { this._ctl = document.createElement("akku-steuerung-neo-card"); this._ctl.slot = "ctl"; this._ctl.setConfig({ language: this._config.language, ...(this._config.soc_decimals != null ? { soc_decimals: this._config.soc_decimals } : {}), ...c, type: "custom:akku-steuerung-neo-card", paket: false, ...(c.page ? { layout: "now" } : { compact: true }) }); this.appendChild(this._ctl); } // Knopf „Paket“ hat die Leiste
     if (this._ctl) this._ctl.hass = h;
     this._hload();
   }

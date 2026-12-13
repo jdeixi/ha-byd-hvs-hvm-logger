@@ -782,7 +782,8 @@
   "setup.note.cap": "Die Automation für {name} ist danach eingeschaltet. In den Wechselrichter schreibt sie erst auf der Stufe „Aktiv“ – „Beobachten“ schreibt nur ins Logbuch.",
   "setup.prev.start.cap": "Start: eingeschaltet – schreibt erst auf der Stufe „Aktiv“ in den Wechselrichter",
   "setup.ent.nobackup.cap": "Ohne Notstrom-Sensor erkennt die Lade-Grenze keinen Stromausfall. Du kannst ihn später in der Automation eintragen.",
-  "setup.ent.err.options.cap": "Diese Auswahl kennt die Option „pv_charge_limit“ (PV-Ladebegrenzung) nicht – die Lade-Grenze braucht sie."
+  "setup.ent.err.options.cap": "Diese Auswahl kennt die Option „pv_charge_limit“ (PV-Ladebegrenzung) nicht – die Lade-Grenze braucht sie.",
+  "ed.paket": "Knopf „Paket“"
  },
  "en": {
   "title": "Battery control",
@@ -1567,7 +1568,8 @@
   "setup.note.cap": "The automation for {name} is switched on afterwards. It only writes to the inverter on the level \"Active\" – \"Observe\" just writes to the logbook.",
   "setup.prev.start.cap": "Start: switched on – only writes to the inverter on the level \"Active\"",
   "setup.ent.nobackup.cap": "Without a backup sensor, the charge limit does not notice a power outage. You can enter it in the automation later.",
-  "setup.ent.err.options.cap": "This select does not know the option \"pv_charge_limit\" (PV charge limit) – the charge limit needs it."
+  "setup.ent.err.options.cap": "This select does not know the option \"pv_charge_limit\" (PV charge limit) – the charge limit needs it.",
+  "ed.paket": "“Package” button"
  },
  "it": {
   "title": "Controllo batteria",
@@ -2352,7 +2354,8 @@
   "setup.note.cap": "L'automazione per {name} sarà poi accesa. Scrive nell'inverter solo al livello «Attivo» – «Osserva» scrive solo nel registro.",
   "setup.prev.start.cap": "Avvio: acceso – scrive nell'inverter solo al livello «Attivo»",
   "setup.ent.nobackup.cap": "Senza sensore di emergenza, il limite di carica non rileva un blackout. Puoi inserirlo più tardi nell'automazione.",
-  "setup.ent.err.options.cap": "Questa selezione non conosce l'opzione «pv_charge_limit» (limite di carica FV) – il limite di carica ne ha bisogno."
+  "setup.ent.err.options.cap": "Questa selezione non conosce l'opzione «pv_charge_limit» (limite di carica FV) – il limite di carica ne ha bisogno.",
+  "ed.paket": "Pulsante «Pacchetto»"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3137,7 +3140,8 @@
   "setup.note.cap": "L'automatisation pour {name} est ensuite activée. Elle n'écrit dans l'onduleur qu'au niveau « Actif » – « Observation » écrit seulement dans le journal.",
   "setup.prev.start.cap": "Démarrage : activée – n'écrit dans l'onduleur qu'au niveau « Actif »",
   "setup.ent.nobackup.cap": "Sans capteur de secours, la limite de charge ne détecte aucune coupure. Vous pouvez le renseigner plus tard dans l'automatisation.",
-  "setup.ent.err.options.cap": "Cette sélection ne connaît pas l'option « pv_charge_limit » (limite de charge PV) – la limite de charge en a besoin."
+  "setup.ent.err.options.cap": "Cette sélection ne connaît pas l'option « pv_charge_limit » (limite de charge PV) – la limite de charge en a besoin.",
+  "ed.paket": "Bouton « Paquet »"
  },
  "es": {
   "title": "Control de batería",
@@ -3922,7 +3926,8 @@
   "setup.note.cap": "La automatización para {name} queda encendida. Solo escribe en el inversor en el nivel «Activo»; «Observar» solo escribe en el registro.",
   "setup.prev.start.cap": "Inicio: encendida – solo escribe en el inversor en el nivel «Activo»",
   "setup.ent.nobackup.cap": "Sin sensor de emergencia, el límite de carga no detecta un apagón. Puedes indicarlo más tarde en la automatización.",
-  "setup.ent.err.options.cap": "Esta selección no conoce la opción «pv_charge_limit» (límite de carga FV); el límite de carga la necesita."
+  "setup.ent.err.options.cap": "Esta selección no conoce la opción «pv_charge_limit» (límite de carga FV); el límite de carga la necesita.",
+  "ed.paket": "Botón «Paquete»"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -4707,7 +4712,8 @@
   "setup.note.cap": "A automação para {name} fica depois ligada. Só escreve no inversor no nível «Ativo» – «Observar» escreve apenas no registo.",
   "setup.prev.start.cap": "Início: ligada – só escreve no inversor no nível «Ativo»",
   "setup.ent.nobackup.cap": "Sem sensor de emergência, o limite de carga não deteta uma falha de energia. Pode indicá-lo mais tarde na automação.",
-  "setup.ent.err.options.cap": "Esta seleção não conhece a opção «pv_charge_limit» (limite de carga FV) – o limite de carga precisa dela."
+  "setup.ent.err.options.cap": "Esta seleção não conhece a opção «pv_charge_limit» (limite de carga FV) – o limite de carga precisa dela.",
+  "ed.paket": "Botão «Pacote»"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -5528,7 +5534,8 @@
   "setup.note.cap": "Automatizace pro {name} bude potom zapnutá. Do střídače zapisuje až na stupni „Aktivní“ – „Sledovat“ zapisuje jen do deníku.",
   "setup.prev.start.cap": "Start: zapnuto – do střídače zapisuje až na stupni „Aktivní“",
   "setup.ent.nobackup.cap": "Bez senzoru záložního napájení limit nabíjení nepozná výpadek proudu. Můžete ho později zadat v automatizaci.",
-  "setup.ent.err.options.cap": "Tento výběr nezná volbu „pv_charge_limit“ (omezení nabíjení z FV) – limit nabíjení ji potřebuje."
+  "setup.ent.err.options.cap": "Tento výběr nezná volbu „pv_charge_limit“ (omezení nabíjení z FV) – limit nabíjení ji potřebuje.",
+  "ed.paket": "Tlačítko „Balíček“"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -6349,7 +6356,8 @@
   "setup.note.cap": "Automatyzacja dla {name} będzie potem włączona. Do falownika zapisuje dopiero na poziomie „Aktywny” – „Obserwuj” zapisuje tylko do dziennika.",
   "setup.prev.start.cap": "Start: włączona – do falownika zapisuje dopiero na poziomie „Aktywny”",
   "setup.ent.nobackup.cap": "Bez czujnika zasilania awaryjnego limit ładowania nie rozpozna awarii zasilania. Możesz go później wpisać w automatyzacji.",
-  "setup.ent.err.options.cap": "Ten wybór nie zna opcji „pv_charge_limit” (limit ładowania z PV) – limit ładowania jej potrzebuje."
+  "setup.ent.err.options.cap": "Ten wybór nie zna opcji „pv_charge_limit” (limit ładowania z PV) – limit ładowania jej potrzebuje.",
+  "ed.paket": "Przycisk „Pakiet”"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -7170,7 +7178,8 @@
   "setup.note.cap": "Avtomatizacija za {name} bo nato vklopljena. V razsmernik piše šele na stopnji »Aktivno« – »Opazuj« piše le v dnevnik.",
   "setup.prev.start.cap": "Zagon: vklopljeno – v razsmernik piše šele na stopnji »Aktivno«",
   "setup.ent.nobackup.cap": "Brez senzorja rezervnega napajanja meja polnjenja ne zazna izpada elektrike. Pozneje ga lahko vpišete v avtomatizaciji.",
-  "setup.ent.err.options.cap": "Ta izbira ne pozna možnosti »pv_charge_limit« (omejitev polnjenja iz FE) – meja polnjenja jo potrebuje."
+  "setup.ent.err.options.cap": "Ta izbira ne pozna možnosti »pv_charge_limit« (omejitev polnjenja iz FE) – meja polnjenja jo potrebuje.",
+  "ed.paket": "Gumb »Paket«"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -7973,7 +7982,8 @@
   "setup.note.cap": "Automatizacija za {name} zatim je uključena. U izmjenjivač piše tek na razini „Aktivno” – „Promatraj” piše samo u dnevnik.",
   "setup.prev.start.cap": "Početak: uključeno – u izmjenjivač piše tek na razini „Aktivno”",
   "setup.ent.nobackup.cap": "Bez senzora rezervnog napajanja granica punjenja ne prepoznaje nestanak struje. Možete ga kasnije upisati u automatizaciji.",
-  "setup.ent.err.options.cap": "Ovaj odabir ne poznaje opciju „pv_charge_limit” (ograničenje punjenja iz FN) – granica punjenja je treba."
+  "setup.ent.err.options.cap": "Ovaj odabir ne poznaje opciju „pv_charge_limit” (ograničenje punjenja iz FN) – granica punjenja je treba.",
+  "ed.paket": "Gumb „Paket“"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -8794,7 +8804,8 @@
   "setup.note.cap": "Automatizácia pre {name} bude potom zapnutá. Do striedača zapisuje až na stupni „Aktívne“ – „Sledovať“ zapisuje len do denníka.",
   "setup.prev.start.cap": "Štart: zapnuté – do striedača zapisuje až na stupni „Aktívne“",
   "setup.ent.nobackup.cap": "Bez senzora záložného napájania limit nabíjania nerozpozná výpadok prúdu. Môžete ho neskôr zadať v automatizácii.",
-  "setup.ent.err.options.cap": "Tento výber nepozná voľbu „pv_charge_limit“ (obmedzenie nabíjania z FV) – limit nabíjania ju potrebuje."
+  "setup.ent.err.options.cap": "Tento výber nepozná voľbu „pv_charge_limit“ (obmedzenie nabíjania z FV) – limit nabíjania ju potrebuje.",
+  "ed.paket": "Tlačidlo „Balík“"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -9579,6 +9590,7 @@
   "setup.note.cap": "De automatisering voor {name} staat daarna aan. Ze schrijft pas op het niveau „Actief” naar de omvormer – „Observeren” schrijft alleen in het logboek.",
   "setup.prev.start.cap": "Start: aan – schrijft pas op het niveau „Actief” naar de omvormer",
   "setup.ent.nobackup.cap": "Zonder noodstroomsensor merkt de laadgrens geen stroomstoring op. Je kunt hem later in de automatisering invullen.",
-  "setup.ent.err.options.cap": "Deze selectie kent de optie „pv_charge_limit” (PV-laadbegrenzing) niet – de laadgrens heeft die nodig."
+  "setup.ent.err.options.cap": "Deze selectie kent de optie „pv_charge_limit” (PV-laadbegrenzing) niet – de laadgrens heeft die nodig.",
+  "ed.paket": "Knop ‘Pakket’"
  }
 }

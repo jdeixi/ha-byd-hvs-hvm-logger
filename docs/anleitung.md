@@ -551,8 +551,8 @@ die eine Paket-Ressource geladen wird); dieselbe Zeile steht am Ende des kopiert
 
 ![Paket](bilder/de/41-paket.png)
 
-Knopf **„Paket“** ganz rechts in der Leiste von Akku-Zellen (in der Neo-Ansicht rechts neben „Steuerung“, ab Paket
-1.55.0): für die Fehlersuche alles auf einen Blick.
+Knopf **„Paket“** ganz rechts in der Leiste von Akku-Zellen (in der Neo-Ansicht rechts neben „Steuerung“) und oben
+rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf einen Blick.
 
 - **Karten:** alle Karten des Pakets und die Blueprints, je mit kurzem Inhalt, der Version, die der Browser gerade
   ausführt, und der Version auf dem Server. Die Markierung neben dem Namen sagt, welcher Knopf eine Karte braucht
@@ -574,6 +574,12 @@ Knopf **„Paket“** ganz rechts in der Leiste von Akku-Zellen (in der Neo-Ansi
 - Ein **oranger Punkt** am Knopf erscheint nur, wenn etwas nicht passt. Was nur übers Netz geht (Integrationen,
   Blueprints, Dateianfänge), prüft das Fenster erst beim Öffnen – der Punkt kann also auch erst danach kommen.
   `paket: false` blendet den Knopf aus.
+- In der **Akku-Steuerung** sitzt der Knopf oben rechts im Kopf, neben dem Modus (in der Seitenansicht `layout: page`
+  oben rechts neben der Überschrift), und öffnet dasselbe Fenster mit
+  denselben Prüfungen („diese Karte“ steht dann bei der Akku-Steuerung). Fenster und Texte kommen aus der
+  Akku-Zellen-Karte: Ist sie nicht geladen, gibt es den Knopf dort nicht. Wo die Steuerung eingebettet ist (Fenster
+  „Steuerung“ in Akku-Zellen, Neo-Ansicht), hat nur die Leiste darüber den Knopf. Abschalten: `paket: false` in der
+  Akku-Steuerung (im Formular unter „Weitere Einstellungen“).
 
 ## Modul nachrüsten oder tauschen
 

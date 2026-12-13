@@ -542,8 +542,8 @@ through its single package resource); the same line ends the copied text.
 
 ![Package](bilder/en/41-package.png)
 
-The **"Package"** button at the far right of the Battery cells bar (in the Neo view to the right of "Control", from
-package 1.55.0): everything for troubleshooting at a glance.
+The **"Package"** button at the far right of the Battery cells bar (in the Neo view to the right of "Control") and at
+the top right of the battery control, from package 1.55.0: everything for troubleshooting at a glance.
 
 - **Cards:** all cards of the package and the blueprints, each with a short description, the version the browser is
   running right now and the version on the server. The tag next to the name says which button needs a card (Balance,
@@ -564,6 +564,12 @@ package 1.55.0): everything for troubleshooting at a glance.
 - An **orange dot** on the button only shows when something doesn't match. What needs the network (integrations,
   blueprints, file beginnings) is only checked when the window opens – so the dot may only appear after that.
   `paket: false` hides the button.
+- In the **battery control** the button sits at the top right of the header, next to the mode (in the page view
+  `layout: page` at the top right next to the heading), and opens the same
+  window with the same checks ("this card" is then shown at the battery control). Window and texts come from the
+  Battery cells card: if it is not loaded, there is no button there. Where the control is embedded ("Control" window in
+  Battery cells, Neo view), only the bar above it has the button. Switch it off: `paket: false` in the battery control
+  (in the form under "More settings").
 
 ## Add or replace a module
 
