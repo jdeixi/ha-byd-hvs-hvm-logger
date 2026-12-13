@@ -711,7 +711,7 @@ older days bit by bit from the daily files (up to 25 s per run). Hide it with `h
 
 For a measurement under "Capacity" the battery has to go from full to empty and back to full once. In everyday use
 that rarely happens. This is how to do it on purpose, at ≈ 0.2 C (nominal capacity in kWh × 0.2 = power in kW, about
-2.6 kW for 12.8 kWh) – each direction then takes about 5 hours. Tried once on a Fronius GEN24 with two HVS towers; HVM,
+2.6 kW for 12.8 kWh) – each direction then takes about 5 hours. Tried once on a Fronius system with two HVS towers; HVM,
 three towers and other inverters are untested.
 
 **Before you start**
@@ -732,8 +732,9 @@ three towers and other inverters are untested.
 2. **Pause the automations:** note which functions of the battery control are on "Active" and set them to "Observe" for
    the test. Above all the **discharge brake** (otherwise raises the backup reserve shortly before empty) and the
    **calibration aid** (otherwise limits the discharge power), likewise the follow-down reserve, winter care, the
-   schedule, full charge, balancing hold, peak loads and feed-in. Charge & hold must not be running. Only gentle grid
-   charging may stay on "Active" – it slows down shortly before full in step 6.
+   schedule, full charge, balancing hold, peak loads and feed-in. Charge & hold must not be running. The charge brake,
+   the charge limit and gentle grid charging stay as they are: the first two only act when charging from PV, gentle
+   grid charging slows down shortly before full in step 6.
 3. **Add a rule in the inverter:** in the Fronius web interface under energy management → battery management
    (time-dependent battery control), a rule for the **minimum discharge power** (German interface: „Min.
    Entladeleistung“) at ≈ 0.2 C, from now for about 6 hours. "Min." forces the power, "Max." would only limit it; across
@@ -748,7 +749,7 @@ three towers and other inverters are untested.
 6. **Charge to full again right away:** "Charge from grid" at ≈ 0.2 C, target 100 %, "Max. duration" long enough (e.g.
    8 h). A measurement is only made if "full" follows "empty" within 7 days, at most 15 % of the energy flows the
    other way in between and the daily archive has all days in between complete – charging right away is safest.
-7. **Set back:** the stages from step 2 as before, and a lowered backup reserve too.
+7. **Set back once the battery is full again:** the stages from step 2 as before, and a lowered backup reserve too.
 8. **Result the next day** (the archive calculates at night) under "History & report" → Capacity: orange = discharged
    full → empty, blue = charged empty → full.
 

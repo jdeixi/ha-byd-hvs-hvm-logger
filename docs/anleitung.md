@@ -725,8 +725,8 @@ rechnet es nach und nach (bis zu 25 s je Lauf) aus den Tagesdateien nach. Ausble
 
 Für eine Messung unter „Kapazität“ muss der Akku einmal von voll bis leer und wieder voll. Im Alltag passiert das
 selten. So geht es gezielt, mit ≈ 0,2 C (Nennkapazität in kWh × 0,2 = Leistung in kW, bei 12,8 kWh etwa 2,6 kW) –
-jede Richtung dauert dann etwa 5 Stunden. Erprobt einmal an einem Fronius GEN24 mit zwei HVS-Türmen; HVM, drei Türme
-und andere Wechselrichter sind ungeprüft.
+jede Richtung dauert dann etwa 5 Stunden. Erprobt einmal an einer Fronius-Anlage mit zwei HVS-Türmen; HVM, drei
+Türme und andere Wechselrichter sind ungeprüft.
 
 **Vorher bedenken**
 
@@ -746,8 +746,9 @@ und andere Wechselrichter sind ungeprüft.
 2. **Automatiken pausieren:** notieren, welche Funktionen der Akku-Steuerung auf „Aktiv“ stehen, und sie für den Test
    auf „Nur beobachten“ stellen. Vor allem die **Entlade-Bremse** (hebt sonst kurz vor leer die Notstromreserve an)
    und die **Kalibrierhilfe** (begrenzt sonst die Entladeleistung), ebenso Reserve nachführen, Winter-Schonung,
-   Zeitplan, Vollladen, Ausgleichs-Halten, Lastspitzen und Einspeisen. Laden & Halten darf nicht laufen. Nur
-   Sanftes Netzladen darf auf „Aktiv“ bleiben – es bremst in Schritt 6 kurz vor voll.
+   Zeitplan, Vollladen, Ausgleichs-Halten, Lastspitzen und Einspeisen. Laden & Halten darf nicht laufen.
+   Lade-Bremse, Lade-Grenze und Sanftes Netzladen bleiben, wie sie sind: Die ersten beiden greifen nur beim Laden aus
+   PV ein, Sanftes Netzladen bremst in Schritt 6 kurz vor voll.
 3. **Regel im Wechselrichter anlegen:** in der Fronius-Oberfläche unter Energiemanagement → Batteriemanagement
    (zeitabhängige Batteriesteuerung) eine Regel **„Min. Entladeleistung“** mit ≈ 0,2 C, ab jetzt für etwa 6 Stunden.
    „Min.“ erzwingt die Leistung, „Max.“ würde nur begrenzen; über Mitternacht braucht es zwei Einträge. Sonst gilt:
@@ -761,7 +762,8 @@ und andere Wechselrichter sind ungeprüft.
 6. **Gleich wieder voll laden:** „Laden aus Netz“ mit ≈ 0,2 C, Ziel 100 %, „Höchstens“ lang genug (z. B. 8 h).
    Gemessen wird nur, wenn „voll“ innerhalb von 7 Tagen auf „leer“ folgt, dazwischen höchstens 15 % der Energie in
    die Gegenrichtung fließen und das Tagesarchiv alle Tage dazwischen vollständig hat – sofort laden ist am sichersten.
-7. **Zurückstellen:** die Stufen aus Schritt 2 wie vorher, eine gesenkte Notstromreserve auch.
+7. **Zurückstellen, sobald der Akku wieder voll ist:** die Stufen aus Schritt 2 wie vorher, eine gesenkte
+   Notstromreserve auch.
 8. **Ergebnis am Tag danach** (das Archiv rechnet nachts) unter „Verlauf & Bericht“ → Kapazität: orange = entnommen
    voll → leer, blau = geladen leer → voll.
 
