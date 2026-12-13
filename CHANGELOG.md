@@ -1,5 +1,20 @@
 # Änderungen
 
+## Akku-Zellen: Zustandsbericht erklärt Begriffe und Zahlen (Akku-Zellen 0.42.0) · Paket 1.54.0
+Nach dem Update: Seite neu laden und den Zustandsbericht neu herunterladen. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Neu – Zustandsbericht:** Begriffe sind gepunktet unterstrichen – Zeilen- und Spaltenköpfe der Tabellen,
+  Bildunterschriften der Diagramme und der Trend. Mit der Maus darüberfahren oder am Handy antippen: Ein Kästchen erklärt
+  den Begriff in 1–2 Sätzen, z. B. was der Median ist, was „leer“ und „voll“ bei der Kapazität bedeuten oder was das BMS
+  beim Ausgleich tut.
+- **Neu – Zustandsbericht:** Jede Zahl in den Tabellen erklärt sich genauso, mit Modul bzw. Zelle und Tag als
+  Überschrift. Im Verlauf z. B. „Modul 3 · 05.12.26: Tiefste Zelle 42 mV unter dem Median des Turms, beim tiefsten
+  Ladestand des Tages (11 %). Gelb: 30 mV oder mehr unter dem Median des Turms (Warnschwelle)“.
+- Am Handy: nochmal tippen, daneben tippen oder scrollen blendet das Kästchen aus; Scrollen, das auf einer Tabelle
+  beginnt, zeigt nichts. Das Kästchen bleibt im sichtbaren Ausschnitt, auch wenn die Seite breiter ist als der
+  Bildschirm (gilt jetzt auch für das Kästchen der Diagramme). Beim Drucken bleibt nichts davon sichtbar, auch die
+  Unterstreichung nicht. Das Fenster „Verlauf & Bericht“ bleibt unverändert.
+
 ## Akku-Zellen: Werte-Kästchen am Handy auch beim Wischen (Akku-Zellen 0.41.1) · Paket 1.53.2
 Nach dem Update: Seite neu laden; für den Bericht den Zustandsbericht neu herunterladen. Keine Blueprints, keine Helfer,
 kein Neustart.

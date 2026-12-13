@@ -674,7 +674,10 @@ In den Diagrammen des Fensters (ab Akku-Zellen 0.41.0) und im geöffneten Berich
 Diagramm fahren** (am Handy antippen oder ab Akku-Zellen 0.41.1 mit dem Finger seitlich darüberwischen; das Kästchen
 steht dann über dem Finger und bleibt nach dem Loslassen, bis man daneben tippt oder scrollt) – eine senkrechte Linie springt auf den nächsten Tag, ein Kästchen zeigt alle Werte dieses Tages: Datum, Ladestand, je Modul
 bzw. Zelle der Wert (der schwächste fett, über der Warn- bzw. Alarmschwelle gelb bzw. rot) und Markierungen des Tages.
-Im Bericht nennen gelbe und rote Tabellenfelder beim Überfahren ihre Schwelle. Beim Drucken bleibt davon nichts sichtbar.
+Im Bericht (ab Akku-Zellen 0.42.0) erklären sich außerdem **gepunktet unterstrichene Begriffe** – Tabellenköpfe,
+Bildunterschriften, Trend – und **jede Zahl in den Tabellen** auf dieselbe Weise: überfahren oder antippen, ein Kästchen
+nennt in 1–2 Sätzen, was gemeint ist (bei Zahlen mit Modul bzw. Zelle und Tag; gelbe und rote Felder nennen dazu ihre
+Schwelle). Nochmal tippen, daneben tippen oder scrollen blendet es aus. Beim Drucken bleibt davon nichts sichtbar.
 
 Die Kennzahlen schreibt das Archiv-Skript jede Nacht – für „Ausgleich“ und „Kapazität“ ab Version 1.2.0; ältere Tage
 rechnet es nach und nach (bis zu 25 s je Lauf) aus den Tagesdateien nach. Ausblenden: `history: false`.

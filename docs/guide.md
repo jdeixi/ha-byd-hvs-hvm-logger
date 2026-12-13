@@ -660,8 +660,11 @@ it as PDF – e.g. for your installer or a warranty claim with BYD. "Copy as tex
 In the charts of the window (Akku-Zellen 0.41.0 or later) and in the opened report (0.40.0 or later): **move the mouse
 over a chart** (on a phone tap it or, from Akku-Zellen 0.41.1, slide a finger sideways across it; the box then sits
 above your finger and stays after you lift it until you tap elsewhere or scroll) – a vertical line snaps to the nearest day and a box shows all values of that day: date, state of charge, the value of each module or
-cell (the weakest in bold, yellow or red above the warning or alarm threshold) and the marks of that day. In the report, yellow
-and red table cells name their threshold on hover. None of this shows when printing.
+cell (the weakest in bold, yellow or red above the warning or alarm threshold) and the marks of that day. In the report
+(Akku-Zellen 0.42.0 or later), **terms with a dotted underline** – table headings, chart captions, the trend – and **every
+number in the tables** also explain themselves the same way: hover or tap, and a box says in 1–2 sentences what is meant
+(for numbers with the module or cell and the day; yellow and red cells also name their threshold). Tap again, tap
+elsewhere or scroll to hide it. None of this shows when printing.
 
 The archive script writes the figures every night – for "Balancing" and "Capacity" from version 1.2.0; it fills in
 older days bit by bit from the daily files (up to 25 s per run). Hide it with `history: false`.
