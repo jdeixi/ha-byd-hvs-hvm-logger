@@ -7,12 +7,12 @@ Manager (2.0) ändert sich in der Akku-Steuerung nichts.
 Akku-Zellen, „Verlauf & Bericht“ → Kapazität und Kachel „rein / raus“ (Fragen aus dem Forum):
 
 - **kWh netto und brutto:** Die Tabelle der Messungen zeigt neben netto (ohne Gegenrichtung) jetzt auch **brutto** = alles
-  ab Lade- bzw. Entladebeginn (netto + Gegenrichtung). Das passt zu „rein“ bzw. „raus“ der Zähler über dieselbe Zeit.
+  ab Lade- bzw. Entladebeginn (netto + Gegenrichtung; letzte Spalte, „der Nennkapazität“ bezieht sich weiter auf netto). Das passt zu „rein“ bzw. „raus“ der Zähler über dieselbe Zeit.
 - **SOC-Spalte klarer:** „SOC laut BMS“ heißt jetzt **„SOC-Anzeige (vor Korrektur)“** – „7 → 100 %“ ist der Ladestand, den das
   BMS beim Erkennen von leer bzw. voll zeigte, nicht „von 7 % geladen“. Kennt das BMS-Log den Sprung an diesem Ende, steht
   darunter **„korrigiert 1 → 100 %“** (darauf setzte das BMS gleich danach).
 - **Kachel mit denselben Zählern wie die Kapazität:** Ohne Akku in den Energie-Einstellungen (und ohne `battery:`) nimmt die
-  Kachel „rein / raus“ (und „Wirkungsgrad“, „Akku-Info“, Tageswert) die Akku-Zähler aus den Optionen der Begleit-Integration
+  Kachel „rein / raus“ (und „Wirkungsgrad“, „Akku-Info“, Tageswert, „Zyklen“) die Akku-Zähler aus den Optionen der Begleit-Integration
   („Akku geladen/entladen – Energiezähler“) statt der BMU – dieselben, mit denen die Kapazität rechnet. Sie gelten ab dem
   ersten Nachtlauf des Archivs mit dieser Option. Rechnen Kachel und Kapazität trotzdem mit verschiedenen Zählern (z. B.
   andere Zähler in den Energie-Einstellungen), sagt es die Zusammenfassung der Kapazität.

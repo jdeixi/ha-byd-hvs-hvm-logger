@@ -461,7 +461,7 @@
    "one": "{n} Zyklus",
    "other": "{n} Zyklen"
   },
-  "hist.cyc_none": "Keine Stundenwerte der Akku-Zähler – „Zyklen“ braucht einen Akku in den Energie-Einstellungen (oder battery: in der Karte), zu dem Home Assistant Statistik führt.",
+  "hist.cyc_none": "Keine Stundenwerte der Akku-Zähler – „Zyklen“ braucht einen Akku in den Energie-Einstellungen (oder battery: in der Karte bzw. Akku-Zähler in den Optionen der Begleit-Integration), zu dem Home Assistant Statistik führt.",
   "hist.cyc_short": "Im Zeitraum ist noch kein Zyklus abgeschlossen – das tut erst der nächste Tiefpunkt, nach dem wieder genug geladen wurde.",
   "hist.cyc_sum_n": "{n} abgeschlossen, im Schnitt {h} h je Zyklus",
   "hist.cyc_sum_e": "Je Zyklus im Schnitt rein {c} kWh, raus {d} kWh",
@@ -1266,7 +1266,7 @@
    "one": "{n} cycle",
    "other": "{n} cycles"
   },
-  "hist.cyc_none": "No hourly values of the battery meters – “Cycles” needs a battery in the energy settings (or battery: in the card) for which Home Assistant keeps statistics.",
+  "hist.cyc_none": "No hourly values of the battery meters – “Cycles” needs a battery in the energy settings (or battery: in the card, or battery meters in the companion integration's options) for which Home Assistant keeps statistics.",
   "hist.cyc_short": "No cycle has finished in this period yet – that only happens at the next low point after enough charging.",
   "hist.cyc_sum_n": "{n} finished, on average {h} h per cycle",
   "hist.cyc_sum_e": "Per cycle on average in {c} kWh, out {d} kWh",
@@ -2071,7 +2071,7 @@
    "one": "{n} ciclo",
    "other": "{n} cicli"
   },
-  "hist.cyc_none": "Nessun valore orario dei contatori della batteria – «Cicli» richiede una batteria nelle impostazioni energia (o battery: nella scheda) di cui Home Assistant tiene le statistiche.",
+  "hist.cyc_none": "Nessun valore orario dei contatori della batteria – «Cicli» richiede una batteria nelle impostazioni energia (o battery: nella scheda, o contatori batteria nelle opzioni dell'integrazione complementare) di cui Home Assistant tiene le statistiche.",
   "hist.cyc_short": "Nel periodo non si è ancora concluso alcun ciclo – succede solo al prossimo punto minimo dopo una carica sufficiente.",
   "hist.cyc_sum_n": "{n} conclusi, in media {h} h per ciclo",
   "hist.cyc_sum_e": "Per ciclo in media entrano {c} kWh, escono {d} kWh",
@@ -2876,7 +2876,7 @@
    "one": "{n} cycle",
    "other": "{n} cycles"
   },
-  "hist.cyc_none": "Pas de valeurs horaires des compteurs de la batterie – « Cycles » nécessite une batterie dans les paramètres énergie (ou battery: dans la carte) pour laquelle Home Assistant tient des statistiques.",
+  "hist.cyc_none": "Pas de valeurs horaires des compteurs de la batterie – « Cycles » nécessite une batterie dans les paramètres énergie (ou battery: dans la carte, ou des compteurs de batterie dans les options de l'intégration complémentaire) pour laquelle Home Assistant tient des statistiques.",
   "hist.cyc_short": "Aucun cycle n’est encore terminé sur la période – cela n’arrive qu’au prochain point bas après une charge suffisante.",
   "hist.cyc_sum_n": "{n} terminés, en moyenne {h} h par cycle",
   "hist.cyc_sum_e": "Par cycle en moyenne entrée {c} kWh, sortie {d} kWh",
@@ -3681,7 +3681,7 @@
    "one": "{n} ciclo",
    "other": "{n} ciclos"
   },
-  "hist.cyc_none": "No hay valores horarios de los contadores de la batería – «Ciclos» necesita una batería en los ajustes de energía (o battery: en la tarjeta) de la que Home Assistant guarde estadísticas.",
+  "hist.cyc_none": "No hay valores horarios de los contadores de la batería – «Ciclos» necesita una batería en los ajustes de energía (o battery: en la tarjeta, o contadores de batería en las opciones de la integración complementaria) de la que Home Assistant guarde estadísticas.",
   "hist.cyc_short": "En el periodo aún no ha terminado ningún ciclo – eso solo ocurre en el siguiente punto mínimo tras una carga suficiente.",
   "hist.cyc_sum_n": "{n} terminados, de media {h} h por ciclo",
   "hist.cyc_sum_e": "Por ciclo de media entra {c} kWh, sale {d} kWh",
@@ -4486,7 +4486,7 @@
    "one": "{n} ciclo",
    "other": "{n} ciclos"
   },
-  "hist.cyc_none": "Sem valores horários dos contadores da bateria – «Ciclos» precisa de uma bateria nas definições de energia (ou battery: no cartão) da qual o Home Assistant guarde estatísticas.",
+  "hist.cyc_none": "Sem valores horários dos contadores da bateria – «Ciclos» precisa de uma bateria nas definições de energia (ou battery: no cartão, ou contadores da bateria nas opções da integração complementar) da qual o Home Assistant guarde estatísticas.",
   "hist.cyc_short": "Ainda nenhum ciclo terminou no período – isso só acontece no próximo ponto mínimo após carga suficiente.",
   "hist.cyc_sum_n": "{n} terminados, em média {h} h por ciclo",
   "hist.cyc_sum_e": "Por ciclo em média entra {c} kWh, sai {d} kWh",
@@ -5309,7 +5309,7 @@
    "many": "{n} cyklu",
    "other": "{n} cyklů"
   },
-  "hist.cyc_none": "Žádné hodinové hodnoty počítadel baterie – „Cykly“ potřebují baterii v nastavení energie (nebo battery: v kartě), pro kterou Home Assistant vede statistiku.",
+  "hist.cyc_none": "Žádné hodinové hodnoty počítadel baterie – „Cykly“ potřebují baterii v nastavení energie (nebo battery: v kartě, případně počítadla baterie v možnostech doprovodné integrace), pro kterou Home Assistant vede statistiku.",
   "hist.cyc_short": "V období ještě neskončil žádný cyklus – to se stane až v dalším minimu po dostatečném nabití.",
   "hist.cyc_sum_n": "{n} dokončeno, v průměru {h} h na cyklus",
   "hist.cyc_sum_e": "Na cyklus v průměru dovnitř {c} kWh, ven {d} kWh",
@@ -6141,7 +6141,7 @@
    "many": "{n} cykli",
    "other": "{n} cyklu"
   },
-  "hist.cyc_none": "Brak wartości godzinowych liczników baterii – „Cykle” wymagają baterii w ustawieniach energii (lub battery: w karcie), dla której Home Assistant prowadzi statystyki.",
+  "hist.cyc_none": "Brak wartości godzinowych liczników baterii – „Cykle” wymagają baterii w ustawieniach energii (lub battery: w karcie albo liczników baterii w opcjach integracji towarzyszącej), dla której Home Assistant prowadzi statystyki.",
   "hist.cyc_short": "W tym okresie nie zakończył się jeszcze żaden cykl – dzieje się to dopiero w następnym minimum po wystarczającym ładowaniu.",
   "hist.cyc_sum_n": "{n} zakończonych, średnio {h} h na cykl",
   "hist.cyc_sum_e": "Na cykl średnio we {c} kWh, wy {d} kWh",
@@ -6973,7 +6973,7 @@
    "few": "{n} cikli",
    "other": "{n} ciklov"
   },
-  "hist.cyc_none": "Ni urnih vrednosti števcev baterije – »Cikli« potrebujejo baterijo v nastavitvah energije (ali battery: v kartici), za katero Home Assistant vodi statistiko.",
+  "hist.cyc_none": "Ni urnih vrednosti števcev baterije – »Cikli« potrebujejo baterijo v nastavitvah energije (ali battery: v kartici oziroma števce baterije v možnostih spremljevalne integracije), za katero Home Assistant vodi statistiko.",
   "hist.cyc_short": "V obdobju se še noben cikel ni končal – to se zgodi šele ob naslednji najnižji točki po zadostnem polnjenju.",
   "hist.cyc_sum_n": "{n} končanih, povprečno {h} h na cikel",
   "hist.cyc_sum_e": "Na cikel povprečno noter {c} kWh, ven {d} kWh",
@@ -7799,7 +7799,7 @@
    "few": "{n} ciklusa",
    "other": "{n} ciklusa"
   },
-  "hist.cyc_none": "Nema satnih vrijednosti brojila baterije – „Ciklusi” trebaju bateriju u postavkama energije (ili battery: u kartici) za koju Home Assistant vodi statistiku.",
+  "hist.cyc_none": "Nema satnih vrijednosti brojila baterije – „Ciklusi” trebaju bateriju u postavkama energije (ili battery: u kartici odnosno brojila baterije u opcijama prateće integracije) za koju Home Assistant vodi statistiku.",
   "hist.cyc_short": "U razdoblju još nije završio nijedan ciklus – to se događa tek na sljedećoj najnižoj točki nakon dovoljnog punjenja.",
   "hist.cyc_sum_n": "{n} završeno, prosječno {h} h po ciklusu",
   "hist.cyc_sum_e": "Po ciklusu prosječno unutra {c} kWh, van {d} kWh",
@@ -8628,7 +8628,7 @@
    "many": "{n} cyklu",
    "other": "{n} cyklov"
   },
-  "hist.cyc_none": "Žiadne hodinové hodnoty počítadiel batérie – „Cykly“ potrebujú batériu v nastaveniach energie (alebo battery: v karte), pre ktorú Home Assistant vedie štatistiku.",
+  "hist.cyc_none": "Žiadne hodinové hodnoty počítadiel batérie – „Cykly“ potrebujú batériu v nastaveniach energie (alebo battery: v karte, prípadne počítadlá batérie v možnostiach sprievodnej integrácie), pre ktorú Home Assistant vedie štatistiku.",
   "hist.cyc_short": "V období sa ešte neskončil žiadny cyklus – to sa stane až v ďalšom minime po dostatočnom nabití.",
   "hist.cyc_sum_n": "{n} dokončených, priemerne {h} h na cyklus",
   "hist.cyc_sum_e": "Na cyklus priemerne dnu {c} kWh, von {d} kWh",
@@ -9442,7 +9442,7 @@
    "one": "{n} cyclus",
    "other": "{n} cycli"
   },
-  "hist.cyc_none": "Geen uurwaarden van de batterijtellers – „Cycli” heeft een batterij in de energie-instellingen nodig (of battery: in de kaart) waarvan Home Assistant statistieken bijhoudt.",
+  "hist.cyc_none": "Geen uurwaarden van de batterijtellers – „Cycli” heeft een batterij in de energie-instellingen nodig (of battery: in de kaart, of batterijtellers in de opties van de begeleidende integratie) waarvan Home Assistant statistieken bijhoudt.",
   "hist.cyc_short": "In deze periode is nog geen cyclus afgesloten – dat gebeurt pas bij het volgende dieptepunt na genoeg laden.",
   "hist.cyc_sum_n": "{n} afgesloten, gemiddeld {h} u per cyclus",
   "hist.cyc_sum_e": "Per cyclus gemiddeld in {c} kWh, uit {d} kWh",

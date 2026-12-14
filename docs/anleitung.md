@@ -732,7 +732,7 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
   Nennkapazität geladen und wieder entnommen worden sein (bei 12,8 kWh 2,6 kWh) – eine Wolke am Nachmittag, kurzes
   Netzladen oder Stillstand zerteilen ihn darum nicht. Im Sommer dauert ein Zyklus meist etwa einen Tag, im Winter oft
   mehrere. Gerechnet wird aus den Stundenwerten derselben Akku-Zähler wie „rein / raus“ (Energie-Einstellungen,
-  `battery:` oder BMU) – das Tagesarchiv braucht es dafür nicht. Damit ein Zyklus am Anfang des Zeitraums gleich
+  `battery:`, ab 0.49.0 die der Begleit-Integration, sonst BMU) – das Tagesarchiv braucht es dafür nicht. Damit ein Zyklus am Anfang des Zeitraums gleich
   herauskommt wie mitten darin, rechnet die Karte 14 Tage davor mit.
 - **Tabelle:** je Zyklus Anfang, Dauer, rein, raus, Wirkungsgrad, Ladestand am Anfang → Ende und das Ende; oben der
   laufende (kursiv). Zeitraum 7, 14, 30, 90 oder 365 Tage; die Tabelle zeigt die letzten 60, die Zusammenfassung

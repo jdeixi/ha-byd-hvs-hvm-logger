@@ -720,7 +720,7 @@ changes after a firmware update can be read from the marks.
   capacity must have been charged and taken out again (2.6 kWh at 12.8 kWh) – a cloud in the afternoon, a short charge
   from the grid or a standstill therefore do not split it. In summer a cycle usually lasts about a day, in winter often
   several. It is calculated from the hourly values of the same battery meters as "in / out" (energy settings,
-  `battery:` or BMU) – the daily archive is not needed. So that a cycle at the start of the period comes out the same as
+  `battery:`, from 0.49.0 those of the companion integration, otherwise BMU) – the daily archive is not needed. So that a cycle at the start of the period comes out the same as
   one in the middle, the card also calculates the 14 days before.
 - **Table:** per cycle start, duration, in, out, efficiency, SOC at start → end and the end; the running one at the top
   (italic). Period 7, 14, 30, 90 or 365 days; the table shows the last 60, the summary counts all.
