@@ -1149,8 +1149,9 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   Zeitplan, Bremsen, Lade-Grenze …); der Kasten nennt, was gerade läuft oder auf „Aktiv“ steht. Oben in „Was gerade
   passiert“ steht „Handbetrieb bis 16:00 – …“ mit „Beenden“. Braucht den Helfer „Akku Handbetrieb bis“ („Helfer
   anlegen“) und den Blueprint Akku-Steuerung ab 1.56.0 („Blueprints aktualisieren“; mit einem älteren sagt der Kasten
-  das und sperrt die Knöpfe). „Alles zurücksetzen“ beendet ihn; mit 2.0 gibt es ihn nicht. `manual_entity: false`
-  blendet ihn aus.
+  das und sperrt die Knöpfe). „Alles zurücksetzen“ beendet ihn. `manual_entity: false` blendet ihn aus. **Mit 2.0**
+  (ab 1.57.0): Der Kasten erscheint, sobald 2.0 meldet, welchen Helfer es liest (dann setzt die Karte genau diesen;
+  `manual_entity` gilt dort nicht); ältere Fassungen von 2.0 können keinen Handbetrieb, dann bleibt der Kasten weg.
 - **Alles zurücksetzen** (ab 1.45.0, für Admins): Ganz unten auf der Seite. Der Knopf beendet, was gerade läuft (Laden
   aus Netz, Laden & Halten, Einspeisen …), stellt jede Funktion auf „Aktiv“ auf „Aus“ und den Wechselrichter zurück auf
   Automatik. Die **Lade-Bremse, die Lade-Grenze und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine

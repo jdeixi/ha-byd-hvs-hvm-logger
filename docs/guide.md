@@ -1175,7 +1175,9 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   brakes, charge limit …); the box names what is running or set to "Active". At the top of "What's happening" it says
   "Manual mode until 16:00 – …" with "End". Needs the helper "Battery manual mode until" ("Create helpers") and the
   battery control blueprint from 1.56.0 ("Update blueprints"; with an older one the box says so and locks the
-  buttons). "Reset everything" ends it; with 2.0 it doesn't exist. `manual_entity: false` hides it.
+  buttons). "Reset everything" ends it. `manual_entity: false` hides it. **With 2.0** (from 1.57.0): the box appears
+  as soon as 2.0 reports which helper it reads (the card then sets exactly that one; `manual_entity` doesn't apply
+  there); older versions of 2.0 can't do manual mode, then the box stays hidden.
 - **Reset everything** (from 1.45.0, for admins): at the very bottom of the page. The button ends whatever is running
   (charge from grid, charge & hold, feed-in …), sets every function on "Active" to "Off" and returns the inverter to
   automatic. The **charge brake, the charge limit and the discharge brake stay** as they are (cell protection); if one

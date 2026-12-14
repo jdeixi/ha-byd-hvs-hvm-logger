@@ -801,7 +801,9 @@
   "byd.miss_dis": "Der Ladestand-Sensor ist in Home Assistant ausgeschaltet – bei byd_hvs unter Entitäten einschalten.",
   "byd.miss_id": "Erwartet als {id}. Heißt er bei dir anders, in der Karte unter {opt} eintragen.",
   "byd.miss_user": "{opt} {id} liefert keinen Wert – Schreibweise prüfen.",
-  "byd.link": "Fehlersuche"
+  "byd.link": "Fehlersuche",
+  "hand.sub20": "Zum Probieren von Hand, z. B. direkt in fronius_modbus: So lange stellt die Akku-Steuerung von 2.0 (Fronius Battery Manager) Steuermodus und Leistung des Wechselrichters nicht zurück. Endet von selbst.",
+  "hand.off20": "Aus – die Akku-Steuerung von 2.0 stellt zurück, was nicht zum Akku-Modus passt."
  },
  "en": {
   "title": "Battery control",
@@ -1605,7 +1607,9 @@
   "byd.miss_dis": "The state of charge sensor is disabled in Home Assistant – enable it under byd_hvs → Entities.",
   "byd.miss_id": "Expected as {id}. If it is named differently on your system, set {opt} in the card.",
   "byd.miss_user": "{opt} {id} returns no value – check the spelling.",
-  "byd.link": "Troubleshooting"
+  "byd.link": "Troubleshooting",
+  "hand.sub20": "For trying things by hand, e.g. directly in fronius_modbus: until then the battery control of 2.0 (Fronius Battery Manager) does not reset the inverter's control mode and power. Ends by itself.",
+  "hand.off20": "Off – the battery control of 2.0 resets what doesn't match the battery mode."
  },
  "it": {
   "title": "Controllo batteria",
@@ -2407,9 +2411,11 @@
   "rs.i_hand": "Modalità manuale: viene terminata",
   "byd.miss": "Nessuno stato di carica da byd_hvs.",
   "byd.miss_dis": "Il sensore dello stato di carica è disattivato in Home Assistant – attivalo in byd_hvs → Entità.",
-  "byd.miss_id": "Previsto come {id}. Se da te ha un altro nome, indicalo nella scheda in {opt}",
+  "byd.miss_id": "Previsto come {id}. Se da te ha un altro nome, imposta {opt} nella scheda.",
   "byd.miss_user": "{opt} {id} non fornisce alcun valore – controlla l'ortografia.",
-  "byd.link": "Risoluzione dei problemi"
+  "byd.link": "Risoluzione dei problemi",
+  "hand.sub20": "Per provare a mano, ad es. direttamente in fronius_modbus: fino ad allora il Controllo batteria di 2.0 (Fronius Battery Manager) non ripristina modalità di controllo e potenza dell'inverter. Termina da sola.",
+  "hand.off20": "Spento – il Controllo batteria di 2.0 ripristina ciò che non corrisponde alla modalità batteria."
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3211,9 +3217,11 @@
   "rs.i_hand": "Mode manuel : sera terminé",
   "byd.miss": "Aucun état de charge de byd_hvs.",
   "byd.miss_dis": "Le capteur d'état de charge est désactivé dans Home Assistant – activez-le dans byd_hvs → Entités.",
-  "byd.miss_id": "Attendu sous {id}. S'il porte un autre nom chez toi, indique-le dans la carte sous {opt}",
+  "byd.miss_id": "Attendu sous {id}. S'il porte un autre nom chez toi, renseigne {opt} dans la carte.",
   "byd.miss_user": "{opt} {id} ne fournit aucune valeur – vérifie l'orthographe.",
-  "byd.link": "Dépannage"
+  "byd.link": "Dépannage",
+  "hand.sub20": "Pour essayer à la main, p. ex. directement dans fronius_modbus : jusque-là, le Pilotage batterie de 2.0 (Fronius Battery Manager) ne rétablit pas le mode de contrôle ni la puissance de l'onduleur. Se termine de lui-même.",
+  "hand.off20": "Désactivé – le Pilotage batterie de 2.0 rétablit ce qui ne correspond pas au mode batterie."
  },
  "es": {
   "title": "Control de batería",
@@ -4015,9 +4023,11 @@
   "rs.i_hand": "Modo manual: se termina",
   "byd.miss": "Sin estado de carga de byd_hvs.",
   "byd.miss_dis": "El sensor del estado de carga está desactivado en Home Assistant: actívalo en byd_hvs → Entidades.",
-  "byd.miss_id": "Se esperaba como {id}. Si en tu caso se llama distinto, indícalo en la tarjeta en {opt}",
+  "byd.miss_id": "Se esperaba como {id}. Si en tu caso se llama distinto, indica {opt} en la tarjeta.",
   "byd.miss_user": "{opt} {id} no da ningún valor – revisa cómo está escrito.",
-  "byd.link": "Solución de problemas"
+  "byd.link": "Solución de problemas",
+  "hand.sub20": "Para probar a mano, p. ej. directamente en fronius_modbus: hasta entonces el Control de batería de 2.0 (Fronius Battery Manager) no restablece el modo de control ni la potencia del inversor. Termina solo.",
+  "hand.off20": "Apagado – el Control de batería de 2.0 restablece lo que no coincide con el modo de batería."
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -4819,9 +4829,11 @@
   "rs.i_hand": "Modo manual: será terminado",
   "byd.miss": "Sem estado de carga do byd_hvs.",
   "byd.miss_dis": "O sensor do estado de carga está desativado no Home Assistant – ative-o em byd_hvs → Entidades.",
-  "byd.miss_id": "Esperado como {id}. Se no teu caso tiver outro nome, indica-o no cartão em {opt}",
+  "byd.miss_id": "Esperado como {id}. Se no teu caso tiver outro nome, define {opt} no cartão.",
   "byd.miss_user": "{opt} {id} não devolve nenhum valor – verifica a grafia.",
-  "byd.link": "Resolução de problemas"
+  "byd.link": "Resolução de problemas",
+  "hand.sub20": "Para experimentar à mão, p. ex. diretamente no fronius_modbus: até lá a Gestão da bateria do 2.0 (Fronius Battery Manager) não repõe o modo de controlo nem a potência do inversor. Termina sozinho.",
+  "hand.off20": "Desligado – a Gestão da bateria do 2.0 repõe o que não corresponde ao modo da bateria."
  },
  "cs": {
   "title": "Řízení baterie",
@@ -5659,9 +5671,11 @@
   "rs.i_hand": "Ruční režim: bude ukončen",
   "byd.miss": "Žádný stav nabití z byd_hvs.",
   "byd.miss_dis": "Senzor stavu nabití je v Home Assistantu vypnutý – zapněte ho u byd_hvs → Entity.",
-  "byd.miss_id": "Očekáváno jako {id}. Pokud se u tebe jmenuje jinak, zadej ho v kartě pod {opt}",
+  "byd.miss_id": "Očekáváno jako {id}. Pokud se u tebe jmenuje jinak, nastav {opt} v kartě.",
   "byd.miss_user": "{opt} {id} nevrací žádnou hodnotu – zkontroluj zápis.",
-  "byd.link": "Řešení problémů"
+  "byd.link": "Řešení problémů",
+  "hand.sub20": "Pro ruční zkoušení, např. přímo ve fronius_modbus: do té doby Řízení baterie ve 2.0 (Fronius Battery Manager) nevrací režim řízení ani výkon střídače. Skončí sám.",
+  "hand.off20": "Vypnuto – Řízení baterie ve 2.0 vrací, co neodpovídá režimu baterie."
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -6499,9 +6513,11 @@
   "rs.i_hand": "Tryb ręczny: zostanie zakończony",
   "byd.miss": "Brak stanu naładowania z byd_hvs.",
   "byd.miss_dis": "Czujnik stanu naładowania jest wyłączony w Home Assistant – włącz go w byd_hvs → Encje.",
-  "byd.miss_id": "Oczekiwano jako {id}. Jeśli u ciebie nazywa się inaczej, wpisz go w karcie w {opt}",
+  "byd.miss_id": "Oczekiwano jako {id}. Jeśli u ciebie nazywa się inaczej, ustaw {opt} w karcie.",
   "byd.miss_user": "{opt} {id} nie zwraca wartości – sprawdź pisownię.",
-  "byd.link": "Rozwiązywanie problemów"
+  "byd.link": "Rozwiązywanie problemów",
+  "hand.sub20": "Do prób ręcznych, np. bezpośrednio w fronius_modbus: do tego czasu Sterowanie baterią w 2.0 (Fronius Battery Manager) nie przywraca trybu sterowania ani mocy falownika. Kończy się sam.",
+  "hand.off20": "Wyłączony – Sterowanie baterią w 2.0 przywraca to, co nie pasuje do trybu baterii."
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -7339,9 +7355,11 @@
   "rs.i_hand": "Ročni način: bo končan",
   "byd.miss": "Ni stanja napolnjenosti iz byd_hvs.",
   "byd.miss_dis": "Senzor stanja napolnjenosti je v Home Assistantu izklopljen – vklopite ga pri byd_hvs → Entitete.",
-  "byd.miss_id": "Pričakovano kot {id}. Če se pri tebi imenuje drugače, ga vnesi v kartico pod {opt}",
+  "byd.miss_id": "Pričakovano kot {id}. Če se pri tebi imenuje drugače, nastavi {opt} v kartici.",
   "byd.miss_user": "{opt} {id} ne vrača vrednosti – preveri zapis.",
-  "byd.link": "Odpravljanje težav"
+  "byd.link": "Odpravljanje težav",
+  "hand.sub20": "Za ročno preizkušanje, npr. neposredno v fronius_modbus: do takrat Upravljanje baterije v 2.0 (Fronius Battery Manager) ne vrača načina krmiljenja in moči razsmernika. Konča se sam.",
+  "hand.off20": "Izklopljeno – Upravljanje baterije v 2.0 vrne, kar se ne ujema z načinom baterije."
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -8161,9 +8179,11 @@
   "rs.i_hand": "Ručni način: bit će završen",
   "byd.miss": "Nema stanja napunjenosti iz byd_hvs.",
   "byd.miss_dis": "Senzor stanja napunjenosti isključen je u Home Assistantu – uključite ga kod byd_hvs → Entiteti.",
-  "byd.miss_id": "Očekivano kao {id}. Ako se kod tebe zove drukčije, upiši ga u karticu pod {opt}",
+  "byd.miss_id": "Očekivano kao {id}. Ako se kod tebe zove drukčije, postavi {opt} u kartici.",
   "byd.miss_user": "{opt} {id} ne vraća vrijednost – provjeri pravopis.",
-  "byd.link": "Rješavanje problema"
+  "byd.link": "Rješavanje problema",
+  "hand.sub20": "Za ručno isprobavanje, npr. izravno u fronius_modbus: do tada Upravljanje baterijom u 2.0 (Fronius Battery Manager) ne vraća način upravljanja ni snagu izmjenjivača. Završava sam.",
+  "hand.off20": "Isključeno – Upravljanje baterijom u 2.0 vraća ono što ne odgovara načinu baterije."
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -9001,9 +9021,11 @@
   "rs.i_hand": "Ručný režim: bude ukončený",
   "byd.miss": "Žiadny stav nabitia z byd_hvs.",
   "byd.miss_dis": "Senzor stavu nabitia je v Home Assistante vypnutý – zapnite ho pri byd_hvs → Entity.",
-  "byd.miss_id": "Očakávané ako {id}. Ak sa u teba volá inak, zadaj ho v karte pod {opt}",
+  "byd.miss_id": "Očakávané ako {id}. Ak sa u teba volá inak, nastav {opt} v karte.",
   "byd.miss_user": "{opt} {id} nevracia žiadnu hodnotu – skontroluj zápis.",
-  "byd.link": "Riešenie problémov"
+  "byd.link": "Riešenie problémov",
+  "hand.sub20": "Na ručné skúšanie, napr. priamo vo fronius_modbus: dovtedy Riadenie batérie v 2.0 (Fronius Battery Manager) nevracia režim riadenia ani výkon meniča. Skončí sám.",
+  "hand.off20": "Vypnuté – Riadenie batérie v 2.0 vracia, čo nezodpovedá režimu batérie."
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -9805,8 +9827,10 @@
   "rs.i_hand": "Handbediening: wordt beëindigd",
   "byd.miss": "Geen laadtoestand van byd_hvs.",
   "byd.miss_dis": "De laadtoestand-sensor is in Home Assistant uitgeschakeld – schakel hem in bij byd_hvs → Entiteiten.",
-  "byd.miss_id": "Verwacht als {id}. Heet hij bij jou anders, vul hem dan in de kaart in onder {opt}",
+  "byd.miss_id": "Verwacht als {id}. Heet hij bij jou anders, stel dan {opt} in de kaart in.",
   "byd.miss_user": "{opt} {id} geeft geen waarde – controleer de schrijfwijze.",
-  "byd.link": "Probleemoplossing"
+  "byd.link": "Probleemoplossing",
+  "hand.sub20": "Om met de hand te proberen, bijv. direct in fronius_modbus: tot dan zet de Batterijbesturing van 2.0 (Fronius Battery Manager) de stuurmodus en het vermogen van de omvormer niet terug. Stopt vanzelf.",
+  "hand.off20": "Uit – de Batterijbesturing van 2.0 zet terug wat niet bij de batterijmodus past."
  }
 }
