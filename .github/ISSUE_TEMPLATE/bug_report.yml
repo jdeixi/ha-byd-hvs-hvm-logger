@@ -1,0 +1,114 @@
+name: Bug report
+description: Something does not work or shows wrong values. English or German is fine.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The more of the fields below you fill in, the faster the cause can be found.
+        English or German is fine. Before you start: the [Troubleshooting](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/docs/guide.md#troubleshooting) section of the guide covers the most common problems.
+
+        **Please hide serial numbers** (battery, BMU, inverter) in screenshots and pasted text. Entity IDs are not needed.
+  - type: input
+    id: package_version
+    attributes:
+      label: Package version
+      description: Shown in the "Package" window of the Battery cells or Battery control card (top right button "Package").
+      placeholder: "e.g. 1.56.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: card
+    attributes:
+      label: Affected part
+      multiple: true
+      options:
+        - Battery cells (akku-zellen-card)
+        - Battery control (akku-steuerung-card)
+        - Battery balance (akku-bilanz-card)
+        - PV analysis Neo (pv-auswertung-neo-card)
+        - PV statistics (pv-statistik-card)
+        - MPPT heatmap (mppt-heatmap-card)
+        - Sun preview (sonnen-vorschau-card)
+        - Tabs (reiter-card)
+        - BYD battery dashboard (byd-akku-dashboard-card)
+        - Data import (daten-import-card)
+        - Blueprints / automations
+        - Helpers ("Create helpers")
+        - Companion integration (BMS log, daily archive)
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happens?
+      description: What did you expect, and what do you see instead? Since when (after an update)?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Optional – what you clicked or changed before it happened.
+      placeholder: |
+        1. Open the dashboard …
+        2. Press …
+  - type: textarea
+    id: troubleshooting
+    attributes:
+      label: Text from "Copy for troubleshooting"
+      description: |
+        In the Battery cells or Battery control card: button "Package" → "Copy for troubleshooting", then paste here.
+        It contains versions and what was found – no entity IDs and no serial numbers. Please check it before posting.
+      render: text
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Settings → About.
+      placeholder: "e.g. 2026.12.2"
+    validations:
+      required: true
+  - type: input
+    id: byd_hvs_version
+    attributes:
+      label: byd_hvs version
+      description: Settings → Devices & services → BYD HVS Battery (or HACS).
+      placeholder: "e.g. 0.5.1"
+  - type: input
+    id: companion
+    attributes:
+      label: Companion integration
+      description: '"BYD HVS/HVM Logger" (or "Fronius Battery Manager" for 2.0) – installed? Which version? Leave empty if not installed.'
+      placeholder: "e.g. BYD HVS/HVM Logger 1.3.1"
+  - type: dropdown
+    id: battery
+    attributes:
+      label: Battery type
+      options:
+        - BYD HVS
+        - BYD HVM
+        - BYD LVS
+        - Other / not sure
+  - type: dropdown
+    id: towers
+    attributes:
+      label: Number of towers
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - Not sure
+  - type: input
+    id: inverter
+    attributes:
+      label: Inverter
+      description: Only if the problem concerns battery control or the blueprints.
+      placeholder: "e.g. Fronius GEN24 Plus 10.0, fronius_modbus 0.x"
+  - type: markdown
+    attributes:
+      value: |
+        Screenshots help a lot – please cover serial numbers before uploading.

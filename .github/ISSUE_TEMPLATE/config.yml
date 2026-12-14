@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Guide (English)
+    url: https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/docs/guide.md
+    about: Installation, all cards and troubleshooting.
+  - name: Anleitung (Deutsch)
+    url: https://github.com/jdeixi/ha-byd-hvs-hvm-logger/blob/main/docs/anleitung.md
+    about: Einbau, alle Karten und Fehlersuche.
