@@ -1,5 +1,22 @@
 # Änderungen
 
+## Akku-Steuerung nimmt unter 2.0 die Helfer, die 2.0 liest (Akku-Steuerung 0.46.0) · Paket 1.58.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne die Integration Fronius Battery
+Manager (2.0) ändert sich nichts.
+
+- **Helfer aus 2.0:** 2.0 liest die Helfer über Rollen; Vorgabe sind die Helfer dieses Pakets. Weicht eine Rolle ab
+  (z. B. ein eigener Helfer für die Ladeleistung), meldet 2.0 das der Karte, und die Akku-Steuerung zeigt und setzt genau
+  diesen Helfer – bei allen Funktionen, auch gegen die Angaben in der Kartenkonfiguration (nur `false` = Funktion aus
+  bleibt). Bisher schrieb die Karte dann den Vorgabe-Helfer, den 2.0 nicht liest. „Helfer anlegen“ bietet ersetzte
+  Vorgabe-Helfer nicht mehr an. Ältere Fassungen von 2.0 melden das nicht – dann gilt die Kartenkonfiguration wie bisher.
+- **Neuer Hinweis „2.0 liest hier mehrere Helfer“:** Zeigen in 2.0 mehrere Rollen mit derselben Vorgabe auf verschiedene
+  Helfer (z. B. die Stufe von „Sanftes Netzladen“ bei Vollladen und Netzladen sanft), nimmt die Karte die Vorgabe und
+  nennt sie; gleich stellen in 2.0 unter Konfigurieren.
+- **Sensoren unter 2.0:** Tiefste und höchste Zellspannung sucht die Karte über die Sensoren von 2.0, wenn es die üblichen
+  IDs nicht gibt; die letzte Kalibrierung zuerst dort (2.0 legt sie unter einer anderen ID an).
+- Die Meldung von 2.0 gibt es nur für Admins. Für andere Benutzer gilt die Kartenkonfiguration; ab Werk ist die Karte für
+  sie nur lesend (`admin_only`).
+
 ## Akku-Bilanz und Akku-Steuerung finden die Sensoren von byd_hvs auch unter anderer ID (Akku-Bilanz 0.6.0, Akku-Steuerung 0.45.0, Akku-Zellen 0.48.0) · Paket 1.57.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

@@ -1171,6 +1171,13 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   reports "Several automations on" under 2.0. From 1.53.0 the card reports none of this while HA is still starting
   (automations and integrations are still loading then). From 1.53.1 the line "Setup: the automation is missing …"
   no longer appears with 2.0.
+  From 1.58.0 (battery control 0.46.0) the card uses, under 2.0, **the helpers 2.0 reads** for every function – 2.0
+  reports where a role differs from the default (e.g. your own helper for the charge power). This also applies against
+  the settings in the card configuration; only "false" (function off) stays. If several roles with the same default
+  point to different helpers in 2.0, the card uses the default and reports **"2.0 reads several helpers here"**. This
+  report exists only for admins: for other users the card configuration applies (by default the card is read-only for
+  them anyway, `admin_only`). Under 2.0 the card also finds the lowest and highest cell voltage and the last
+  calibration through the integration's sensors.
 - **Manual mode** (from 1.56.0, for admins): a box above "Reset everything" with "1 h", "4 h" and "End". Until then the
   battery control automation does not reset the storage control mode and the grid charge/discharge power, even if they
   don't match the battery mode – for trying things by hand, e.g. directly in fronius_modbus. Otherwise it checks every

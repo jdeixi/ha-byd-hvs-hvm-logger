@@ -1145,6 +1145,13 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   Antwortet 2.0 nicht (ältere Fassung), meldet die Karte unter 2.0 nur „Mehrere Automationen an“. Ab 1.53.0 meldet
   die Karte nichts davon, solange HA noch startet (Automationen und Integrationen laden dann noch). Die Zeile
   „Einrichtung: Die Automation fehlt …“ gibt es mit 2.0 ab 1.53.1 nicht mehr.
+  Ab 1.58.0 (Akku-Steuerung 0.46.0) nimmt die Karte unter 2.0 für jede Funktion **die Helfer, die 2.0 liest** – 2.0
+  meldet, wo eine Rolle von der Vorgabe abweicht (z. B. eigener Helfer für die Ladeleistung). Das gilt auch gegen die
+  Angaben in der Kartenkonfiguration; nur „false“ (Funktion aus) bleibt. Zeigen in 2.0 mehrere Rollen mit derselben
+  Vorgabe auf verschiedene Helfer, nimmt die Karte die Vorgabe und meldet **„2.0 liest hier mehrere Helfer“**. Die
+  Meldung gibt es nur für Admins: Für andere Benutzer gilt die Kartenkonfiguration (ab Werk ist die Karte für sie ohnehin
+  nur lesend, `admin_only`). Tiefste und höchste Zellspannung und die letzte Kalibrierung findet die Karte unter 2.0
+  auch über die Sensoren der Integration.
 - **Handbetrieb** (ab 1.56.0, für Admins): Kasten über „Alles zurücksetzen“ mit „1 h“, „4 h“ und „Beenden“. So lange
   stellt die Automation Akku-Steuerung den Speicher-Steuermodus und die Netz-Lade-/Entladeleistung nicht zurück, auch
   wenn sie nicht zum Akku-Modus passen – zum Probieren von Hand, z. B. direkt in fronius_modbus. Sonst prüft sie alle
