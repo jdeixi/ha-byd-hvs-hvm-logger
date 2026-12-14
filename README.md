@@ -346,7 +346,8 @@ trend:
   - **Marks** in all charts: firmware update, serial number changed, fault (BMS log) and your own (`history_marks`);
     red dots at the bottom = forced recharges from the grid (`forced`).
   - **Condition report:** one HTML file with current values, modules, the charts and tables of all three views, the
-    marks, the trend of the weakest cell and the BMS log summary – open it in the browser and print it as PDF for your
+    cell ranking per module (which cells were most often the lowest or highest),
+    the marks, the trend of the weakest cell and the BMS log summary – open it in the browser and print it as PDF for your
     installer or BYD; also "copy as text". In the window and in the report, a box shows all values of the day when you
     move over a chart (on a phone: tap or slide a finger sideways); in the report, terms with a dotted underline and the
     table numbers in their rows and columns also explain themselves (hover or tap).

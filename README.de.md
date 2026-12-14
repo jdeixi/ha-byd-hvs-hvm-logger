@@ -345,7 +345,8 @@ trend:
   - **Markierungen** in allen Diagrammen: Firmware-Update, Seriennummer geändert, Fehler (BMS-Log) und eigene
     (`history_marks`); rote Punkte unten = Zwangsnachladungen aus dem Netz (`forced`).
   - **Zustandsbericht:** eine HTML-Datei mit aktuellen Werten, Modulen, den Diagrammen und Tabellen aller drei
-    Ansichten, den Markierungen, dem Trend der schwächsten Zelle und der Zusammenfassung des BMS-Logs – im Browser
+    Ansichten, der Zell-Rangliste je Modul (welche Zellen am häufigsten die tiefste bzw. höchste waren),
+    den Markierungen, dem Trend der schwächsten Zelle und der Zusammenfassung des BMS-Logs – im Browser
     öffnen und für Installateur oder BYD als PDF drucken; dazu „Als Text kopieren“. Im Fenster und im Bericht zeigt
     ein Kästchen beim Überfahren der Diagramme (am Handy: antippen oder mit dem Finger seitlich wischen) alle Werte des Tages; im Bericht erklären
     sich außerdem gepunktet unterstrichene Begriffe und die Tabellenzahlen in ihren Zeilen und Spalten (Überfahren oder Antippen).

@@ -572,8 +572,8 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
 - **Sensoren von byd_hvs** (ab Paket 1.56.0): welche Sensoren die Karte für Ladestand, Leistung, Spannung,
   Temperatur, Gesundheit, Zähler, Firmware usw. nutzt – *gefunden*, *unter anderer ID gefunden* (die ID steht gekürzt
   daneben), *eigene Angabe (entities:)*, *ausgeschaltet*, *da, liefert nichts* oder *nicht gefunden*. Fehlt ein Wert
-  der Kacheln oben, wird die Zeile orange; *ausgeschaltet* bleibt grau (kann gewollt sein). Siehe
-  [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt).
+  der Kacheln oben, wird die Zeile orange; *ausgeschaltet* bleibt grau (kann gewollt sein). Ist alles gefunden, steht
+  dort nur „✓ alle 16 gefunden“ zum Aufklappen. Siehe [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt).
 - **„Für Fehlersuche kopieren“** legt alles als Text in die Zwischenablage – ohne Seriennummer, Adressen, Namen und
   Entitäts-IDs, darf so ins Forum, in eine PN oder ein GitHub-Issue. Daneben **„Seite neu laden“**.
 - Ein **oranger Punkt** am Knopf erscheint nur, wenn etwas nicht passt. Was nur übers Netz geht (Integrationen,
@@ -652,6 +652,14 @@ letzten 7 Tage. Sind weniger als 14 Tage im Zeitraum (etwa bei 7 oder 14 Tagen),
 ohne Überschneidung verglichen – die Spaltenköpfe und ein Hinweis nennen die Zahl der Tage; bei nur einem Tag gibt es
 keinen Vergleich. Der Zustandsbericht enthält das für das schwächste Modul jedes Turms. Braucht das Archiv-Skript ab 1.3.0.
 
+Dazu im Zustandsbericht (ab Paket 1.56.0) die **Zell-Rangliste** für alle Module: je Modul die drei Zellen, die an
+denselben Tagen am häufigsten die tiefste bzw. die höchste Spannung im Modul hatten, mit der Zahl der Tage (z. B.
+„M1.15 84×“). Bei Gleichstand zählt der Tag für jede dieser Zellen. Ist fast immer dieselbe Zelle die tiefste, ist sie
+die schwächste des Moduls – für eine Reklamation brauchbar; wechselt es von Tag zu Tag, ist das unauffällig. „Höchste“
+gilt beim tiefsten Ladestand, nicht beim Volladen.
+
+![Zell-Rangliste](bilder/de/42-zell-rangliste.png)
+
 **Ausgleich**
 
 ![Ausgleich](bilder/de/14-verlauf-ausgleich.png)
@@ -710,7 +718,8 @@ history_marks:
 ```
 
 **Zustandsbericht:** „Bericht herunterladen (HTML)“ erzeugt eine Datei mit aktuellen Werten, Modulen, den Diagrammen
-aller drei Ansichten mit Tabellen, den Markierungen, dem Trend der schwächsten Zelle und der Zusammenfassung des
+aller drei Ansichten mit Tabellen, der Zell-Rangliste je Modul, den Markierungen, dem Trend der schwächsten Zelle
+und der Zusammenfassung des
 BMS-Logs. Im Browser öffnen und als PDF drucken – z. B. für den Installateur oder eine Reklamation bei BYD. „Als Text
 kopieren“ legt das Wichtigste als Text in die Zwischenablage.
 

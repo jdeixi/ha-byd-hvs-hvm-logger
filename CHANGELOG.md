@@ -1,6 +1,6 @@
 # Änderungen
 
-## Akku-Zellen: Kacheln finden die Sensoren von byd_hvs auch unter anderer ID (Akku-Zellen 0.44.0) · Paket 1.56.0
+## Akku-Zellen: Kacheln finden die Sensoren von byd_hvs auch unter anderer ID, Zell-Rangliste im Zustandsbericht (Akku-Zellen 0.44.0, 0.45.0) · Paket 1.56.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
 - **Behoben – Kacheln oben leer, obwohl die Zellen da sind** (GitHub-Issue #3): Die Karte las Ladestand, Leistung,
@@ -14,10 +14,17 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   unter `entities:` angeben, mit den Schlüsseln). Dazu ein Link zu byd_hvs und zur Anleitung.
 - **Neu – Fenster „Paket“, Abschnitt „Sensoren von byd_hvs“:** je Sensor *gefunden*, *unter anderer ID gefunden*
   (ID gekürzt, ohne Seriennummer), *eigene Angabe (entities:)*, *ausgeschaltet*, *da, liefert nichts* oder *nicht
-  gefunden*; fehlt ein Wert der Kacheln, wird die Zeile orange. „Für Fehlersuche kopieren“ nimmt den Status mit,
+  gefunden*; fehlt ein Wert der Kacheln, wird die Zeile orange. Ist alles gefunden, ist der Abschnitt eine Zeile
+  („✓ alle 16 gefunden“) zum Aufklappen. „Für Fehlersuche kopieren“ nimmt den Status mit,
   ohne Entitäts-IDs. Neue Texte in allen 12 Sprachen; Anleitung/Guide (Fehlersuche, Paket) und README ergänzt.
 - **Nicht geändert:** Die Modul-Sensoren (`sensor.byd_tower_1_module_1` …) sucht die Karte weiter unter den festen
   IDs – heißen sie anders, `prefix:` oder `towers:` / `modules:` setzen.
+- **Neu – Zustandsbericht, Zell-Rangliste** (Akku-Zellen 0.45.0): für alle Module je die drei Zellen, die am
+  häufigsten die tiefste bzw. die höchste Spannung im Modul hatten, mit der Zahl der Tage (z. B. „M1.15 84×“) –
+  beim tiefsten Ladestand des Tages, an denselben Tagen wie „Schwächste Zellen“ (Ladestand bis 10 %, sonst alle mit
+  Hinweis). Gleichstand zählt für jede beteiligte Zelle. Auch in „Als Text kopieren“; Köpfe und Werte erklären sich
+  wie die übrigen Tabellen. Aus dem Tagesarchiv der Begleit-Integration, keine neue Integration nötig. 12 Sprachen,
+  Anleitung/Guide ergänzt.
 
 ## Akku-Zellen: Hinweis, wie eine Kapazitätsmessung zustande kommt (Akku-Zellen 0.43.1) · Paket 1.55.1
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.

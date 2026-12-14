@@ -562,7 +562,8 @@ the top right of the battery control, from package 1.55.0: everything for troubl
 - **Sensors from byd_hvs** (from package 1.56.0): which sensors the card uses for SOC, power, voltage, temperature,
   health, counters, firmware etc. – *found*, *found under another ID* (the ID is shown shortened next to it), *own
   setting (entities:)*, *disabled*, *exists, no value* or *not found*. If a value of the tiles at the top is missing,
-  the line turns orange; *disabled* stays grey (may be intended). See [Troubleshooting](#troubleshooting).
+  the line turns orange; *disabled* stays grey (may be intended). If everything is found, it only shows "✓ all 16
+  found", which you can expand. See [Troubleshooting](#troubleshooting).
 - **"Copy for troubleshooting"** puts everything on the clipboard as text – without serial number, addresses, names and
   entity IDs, fine for a forum, a private message or a GitHub issue. Next to it **"Reload page"**.
 - An **orange dot** on the button only shows when something doesn't match. What needs the network (integrations,
@@ -640,6 +641,14 @@ than 14 days in the period (for example with 7 or 14 days), start and end are co
 without overlap – the column headers and a note give the number of days; with a single day there is no comparison. The condition
 report contains this for the weakest module of each tower. Needs the archive script 1.3.0 or later.
 
+The condition report also has a **cell ranking** for all modules (from package 1.56.0): for each module the three cells
+that most often had the lowest or the highest voltage in the module on the same days, with the number of days (e.g.
+"M1.15 84×"). On a tie the day counts for each of these cells. If it is almost always the same cell at the bottom, it is
+the weakest of the module – useful for a warranty claim; if it changes from day to day, that is unremarkable.
+"Highest" applies at the lowest SOC, not when fully charged.
+
+![Cell ranking](bilder/en/42-cell-ranking.png)
+
 **Balancing**
 
 ![Balancing](bilder/en/14-history-balancing.png)
@@ -696,7 +705,8 @@ history_marks:
 ```
 
 **Condition report:** "Download report (HTML)" creates a file with current values, modules, the charts of all three
-views with tables, the marks, the trend of the weakest cell and the BMS log summary. Open it in the browser and print
+views with tables, the cell ranking per module,
+the marks, the trend of the weakest cell and the BMS log summary. Open it in the browser and print
 it as PDF – e.g. for your installer or a warranty claim with BYD. "Copy as text" puts the essentials on the clipboard.
 
 In the charts of the window (Akku-Zellen 0.41.0 or later) and in the opened report (0.40.0 or later): **move the mouse
