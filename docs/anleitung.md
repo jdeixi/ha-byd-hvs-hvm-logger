@@ -37,8 +37,9 @@ Assistant im Dunkelmodus.</sub>
   der Tag-Leiste den gewählten Tag (aus der Statistik von Home Assistant). Klein darunter steht „gesamt“: die Summe aus
   den Akku-Zählern der Energie-Einstellungen über die ganze Statistik (seit wann, steht in der Erklärung); daraus kommt auch
   der Wirkungsgrad. Die BMU misst bei kleiner Last zu wenig Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit
-  `totals: bmu`). Ohne Akku in den Energie-Einstellungen kommt alles aus den Zählern der BMU – „gesamt“ ist dann die
-  Summe über die ganze Laufzeit des Akkus („12.345“ sind 12 345 kWh). Gibt es zu den Zählern keine Statistik, steht nur
+  `totals: bmu`). Ohne Akku in den Energie-Einstellungen nimmt die Karte ab 0.49.0 die Akku-Zähler aus den Optionen der
+  Begleit-Integration (dieselben wie für die Kapazität); gibt es die auch nicht, kommt alles aus den Zählern der BMU –
+  „gesamt“ ist dann die Summe über die ganze Laufzeit des Akkus („12.345“ sind 12 345 kWh). Gibt es zu den Zählern keine Statistik, steht nur
   die Summe da, mit „gesamt“ dahinter. Mit `energy_period: cycle` (ab Akku-Zellen 0.46.0; im Formular unter „Weitere“:
   „„rein / raus“ zählt“ → „je Zyklus“) zeigt die Kachel groß statt des Tages den **letzten abgeschlossenen Zyklus** –
   von Tiefpunkt zu Tiefpunkt, siehe [Verlauf & Bericht](#verlauf--bericht) → Zyklen –, klein den laufenden; beim Abspielen
@@ -692,6 +693,15 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
   voll → leer. Eine Messung entsteht, wenn auf „leer“ ein „voll“ folgt (oder umgekehrt), alle Archivtage dazwischen
   vollständig sind und kaum Energie in die Gegenrichtung floss. Im Sommer wird der Akku selten leer – dann gibt es
   wenige Messungen.
+- **Tabelle der Messungen** (ab Akku-Zellen 0.49.0): **kWh netto** = gemessene Energie ohne die Gegenrichtung,
+  **kWh brutto** = alles ab Lade- bzw. Entladebeginn (netto + Gegenrichtung) – das passt zu „rein“ bzw. „raus“ der Zähler
+  über dieselbe Zeit. **SOC-Anzeige (vor Korrektur)** ist der Ladestand, den das BMS zeigte, als leer bzw. voll erkannt
+  wurde – z. B. „7 → 100 %“ heißt nicht „von 7 % geladen“. Kennt das BMS-Log den Sprung an diesem Ende, steht darunter
+  „korrigiert 1 → 100 %“: Darauf setzte das BMS gleich danach, von dort ging es los.
+- **Gleiche Zähler wie die Kachel:** Die Kapazität rechnet mit den Akku-Zählern aus den Optionen der Begleit-Integration
+  (sonst mit dem BMS), die Kachel „rein / raus“ mit den Akku-Zählern der Energie-Einstellungen. Ohne Akku in den
+  Energie-Einstellungen nimmt die Kachel ab 0.49.0 die Zähler der Begleit-Integration (vorher die BMU). Rechnen beide
+  trotzdem mit verschiedenen Zählern, sagt es die Zusammenfassung.
 - **Noch keine Messung?** Den Akku einmal ganz leer fahren – am besten mit kleinem, gleichmäßigem Strom (≈ 0,2 C, bei
   12,8 kWh etwa 2,6 kW), bis das BMS auf 1 % springt – und danach ohne Unterbrechung voll laden (oder umgekehrt).
   Stoppt der Wechselrichter vorher an seinem Mindest-Ladestand oder an der Notstromreserve, entsteht kein Leer-Punkt;

@@ -1,8 +1,23 @@
 # Änderungen
 
-## Akku-Steuerung nimmt unter 2.0 die Helfer, die 2.0 liest (Akku-Steuerung 0.46.0) · Paket 1.58.0
+## Akku-Steuerung nimmt unter 2.0 die Helfer, die 2.0 liest; Kapazität brutto und SOC vor/nach Korrektur (Akku-Steuerung 0.46.0, Akku-Zellen 0.49.0) · Paket 1.58.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne die Integration Fronius Battery
-Manager (2.0) ändert sich nichts.
+Manager (2.0) ändert sich in der Akku-Steuerung nichts.
+
+Akku-Zellen, „Verlauf & Bericht“ → Kapazität und Kachel „rein / raus“ (Fragen aus dem Forum):
+
+- **kWh netto und brutto:** Die Tabelle der Messungen zeigt neben netto (ohne Gegenrichtung) jetzt auch **brutto** = alles
+  ab Lade- bzw. Entladebeginn (netto + Gegenrichtung). Das passt zu „rein“ bzw. „raus“ der Zähler über dieselbe Zeit.
+- **SOC-Spalte klarer:** „SOC laut BMS“ heißt jetzt **„SOC-Anzeige (vor Korrektur)“** – „7 → 100 %“ ist der Ladestand, den das
+  BMS beim Erkennen von leer bzw. voll zeigte, nicht „von 7 % geladen“. Kennt das BMS-Log den Sprung an diesem Ende, steht
+  darunter **„korrigiert 1 → 100 %“** (darauf setzte das BMS gleich danach).
+- **Kachel mit denselben Zählern wie die Kapazität:** Ohne Akku in den Energie-Einstellungen (und ohne `battery:`) nimmt die
+  Kachel „rein / raus“ (und „Wirkungsgrad“, „Akku-Info“, Tageswert) die Akku-Zähler aus den Optionen der Begleit-Integration
+  („Akku geladen/entladen – Energiezähler“) statt der BMU – dieselben, mit denen die Kapazität rechnet. Sie gelten ab dem
+  ersten Nachtlauf des Archivs mit dieser Option. Rechnen Kachel und Kapazität trotzdem mit verschiedenen Zählern (z. B.
+  andere Zähler in den Energie-Einstellungen), sagt es die Zusammenfassung der Kapazität.
+
+Akku-Steuerung:
 
 - **Helfer aus 2.0:** 2.0 liest die Helfer über Rollen; Vorgabe sind die Helfer dieses Pakets. Weicht eine Rolle ab
   (z. B. ein eigener Helfer für die Ladeleistung), meldet 2.0 das der Karte, und die Akku-Steuerung zeigt und setzt genau

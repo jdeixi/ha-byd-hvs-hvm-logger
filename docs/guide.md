@@ -37,8 +37,9 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   bar (from the statistics of Home Assistant). Below it in small type is "total": the sum from the battery meters of the
   energy settings over the whole statistics (since when is in the explanation); the efficiency comes from it too. The BMU
   measures too little current at low load, its counters are in "Battery info" (as before with `totals: bmu`). Without a
-  battery in the energy settings everything comes from the BMU counters – "total" is then the sum over the battery's
-  whole lifetime ("12,345" is 12 345 kWh). If there are no statistics for the meters, only the sum is shown, followed
+  battery in the energy settings the card uses the battery meters from the companion integration's options from 0.49.0
+  (the same as for the capacity); without those too, everything comes from the BMU counters – "total" is then the sum
+  over the battery's whole lifetime ("12,345" is 12 345 kWh). If there are no statistics for the meters, only the sum is shown, followed
   by "total". With `energy_period: cycle` (from battery cells 0.46.0; in the form under "More": "“in / out” counts" →
   "per cycle") the tile shows the **last finished cycle** in large instead of the day – from low point to low point, see
   [History & report](#history--report) → Cycles –, and the running one in small; when replaying a day it still shows
@@ -681,6 +682,15 @@ changes after a firmware update can be read from the marks.
   measurement is made when "empty" is followed by "full" (or the other way round), all archive days in between are
   complete and hardly any energy flowed in the opposite direction. In summer the battery is rarely empty – then there
   are few measurements.
+- **Table of measurements** (from battery cells 0.49.0): **kWh net** = measured energy without the opposite direction,
+  **kWh gross** = everything from the start of charging or discharging (net + opposite direction) – this matches "in"
+  or "out" of the meters over the same time. **SOC shown (before correction)** is the state of charge the BMS showed when
+  empty or full was detected – e.g. "7 → 100 %" does not mean "charged from 7 %". If the BMS log knows the jump at that
+  end, "corrected 1 → 100 %" appears below: the BMS set that value right after, and it started from there.
+- **Same meters as the tile:** the capacity uses the battery meters from the companion integration's options (otherwise
+  the BMS), the "in / out" tile the battery meters of the energy settings. Without a battery in the energy settings the
+  tile uses the companion integration's meters from 0.49.0 (before: the BMU). If both still use different meters, the
+  summary says so.
 - **No measurement yet?** Run the battery fully empty once – ideally with a small, steady current (≈ 0.2 C, about
   2.6 kW for 12.8 kWh) until the BMS jumps to 1 % – and then charge it to full without interruption (or the other way
   round). If the inverter stops earlier at its minimum state of charge or at the backup reserve, there is no empty
