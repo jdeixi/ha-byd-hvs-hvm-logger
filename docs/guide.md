@@ -138,10 +138,13 @@ exist" – see [Troubleshooting](#troubleshooting).
 **Companion integration (recommended):** a small integration in its own repository provides the polling interval in
 the card, the daily archive (step 7) and the BMS log window (step 8).
 
-4. Settings → Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Add** → open
-   "BYD HVS/HVM Logger" (the companion integration, "Begleit-Integration") in the list → **Install**. The Marketplace asks you to connect a GitHub account once. (HACS: ⋮ →
-   **Custom repositories** → same address, type **Integration**.) The Marketplace search does not find the integration,
-   it is not in the catalogue. With the Marketplace a first install needs no
+4. Settings → Marketplace → search for **"BYD HVS/HVM Logger"** → open the entry **"BYD HVS/HVM Logger –
+   Begleit-Integration"** (type Integration; "Begleit-Integration" means companion integration) → **Install**
+   ([↗ open in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger-integration)). It has been in the catalogue since
+   14 Dec 2026; HACS before 2026.11 finds it the same way. If the search does not find it (the Marketplace re-reads the
+   catalogue only every few hours): Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Add** → open it
+   in the list → **Install** (asks you to connect a GitHub account once; HACS: ⋮ → **Custom repositories** → same
+   address, type **Integration**). With the Marketplace a first install needs no
    restart. With HACS (before 2026.11) **restart Home Assistant** afterwards, and also if the integration is not offered in
    the next step.
 5. After installing, the Marketplace offers to set the integration up right away. Or by hand: Settings → Devices & services → **Add integration**

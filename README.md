@@ -100,7 +100,7 @@ from Home Assistant 2026.11). With pictures and every detail: [guide](docs/guide
 
 **Stage 2 · More data** – trend, alert on your phone, playing back older days, BMS log, history & report
 
-- [ ] install the **companion integration** "BYD HVS/HVM Logger" (Marketplace → Add from link) and set it up
+- [ ] install the **companion integration** "BYD HVS/HVM Logger" (Marketplace → search "BYD HVS/HVM Logger", type Integration) and set it up
       ([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger)) – [section 2](#companion-integration-byd-hvshvm-logger-recommended)
 - [ ] **key-figure sensors** for trend and alert: they come with the companion integration from 0.9.0, otherwise add
       them – [section 4](#4-key-figure-sensors)
@@ -195,11 +195,13 @@ A small integration in a separate repository:
   and "SOC jump at empty" from the BMS log – with long-term statistics in HA and for the blueprint
   `byd_akku_fruehwarnung.yaml` (step 5).
 
-Installation: Settings → Marketplace → **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` →
-**Add** → open it in the list → **Install** (the Marketplace asks you to connect a GitHub account once). The Marketplace
-then offers to set it up; by hand: Settings → Devices & services → Add integration → "BYD HVS/HVM Logger"
-([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger); if it is not offered there, restart Home Assistant once). Before 2026.11: HACS → ⋮ → Custom repositories →
-same address, type **Integration** → download → restart HA.
+Installation: Settings → Marketplace → search **"BYD HVS/HVM Logger"** → open **"BYD HVS/HVM Logger – Begleit-Integration"**
+(type Integration) → **Install** ([↗ open in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger-integration)).
+If the search does not find it (in the catalogue since 14 Dec 2026; the Marketplace re-reads it only every few hours):
+**Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Add** → open it in the list → **Install** (asks you to connect a
+GitHub account once). The Marketplace then offers to set it up; by hand: Settings → Devices & services → Add integration → "BYD HVS/HVM Logger"
+([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger); if it is not offered there, restart Home Assistant once). Before 2026.11: HACS → search "BYD HVS/HVM Logger" (or ⋮ →
+Custom repositories → same address, type **Integration**) → download → restart HA.
 
 The Marketplace and HACS only install the cards. Key-figure sensors, daily archive and BMS log come with the companion
 integration; helpers and the two basic automations of the battery control are created by the card from package 1.33.0,

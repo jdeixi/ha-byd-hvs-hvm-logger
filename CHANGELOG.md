@@ -25,6 +25,8 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   höchstens einmal für alle Karten und nur, wenn ein Wert fehlt; mit den üblichen IDs gar nicht.
 - Neu auf GitHub: Formulare für Fehlermeldungen und Wünsche (fragen Paket-, HA- und byd_hvs-Version und den Text aus
   „Für Fehlersuche kopieren“ ab).
+- **Begleit-Integration im Marketplace-Katalog** (seit 14.12.2026): README und Anleitung/Guide nennen zuerst die Suche
+  „BYD HVS/HVM Logger“ (Eintrag „… – Begleit-Integration“, Typ Integration); „Über Link hinzufügen“ bleibt als Ausweg.
 - Neue Texte in allen 12 Sprachen; README (Akku-Bilanz) und Anleitung/Guide (Fehlersuche) ergänzt.
 
 ## Akku-Steuerung: Handbetrieb – die Automation stellt bis zu einer Uhrzeit nichts zurück (Akku-Steuerung 0.44.0, Blueprint Akku-Steuerung 1.56.0) · Paket 1.56.0

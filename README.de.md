@@ -102,7 +102,7 @@ Home Assistant 2026.11). Mit Bildern und allen Einzelheiten: [Anleitung](docs/an
 
 **Stufe 2 · Mehr Daten** – Trend, Warnung aufs Handy, ältere Tage abspielen, BMS-Log, Verlauf & Bericht
 
-- [ ] **Begleit-Integration** „BYD HVS/HVM Logger“ installieren (Marketplace → Über Link hinzufügen) und einrichten
+- [ ] **Begleit-Integration** „BYD HVS/HVM Logger“ installieren (Marketplace → Suche „BYD HVS/HVM Logger“, Typ Integration) und einrichten
       ([↗ Einrichtung starten](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger)) – [Abschnitt 2](#begleit-integration-byd-hvshvm-logger-empfohlen)
 - [ ] **Kennzahl-Sensoren** für Trend und Warnung: kommen mit der Begleit-Integration ab 0.9.0 von selbst, sonst
       einbauen – [Abschnitt 4](#4-kennzahl-sensoren)
@@ -194,13 +194,15 @@ Eine kleine Integration in einem eigenen Repository: **[ha-byd-hvs-hvm-logger-in
   Tagesarchiv und „SOC-Sprung unten“ aus dem BMS-Log – mit Langzeitstatistik in HA und für den Blueprint
   `byd_akku_fruehwarnung.yaml` (Schritt 5).
 
-Einbau: Einstellungen → Marketplace → **Über Link hinzufügen** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` →
-**Hinzufügen** → in der Liste öffnen → **Installieren** (der Marketplace verlangt dafür einmal die Verbindung mit einem
-GitHub-Konto). Danach bietet der Marketplace **Einrichten** an; von Hand: Einstellungen → Geräte & Dienste → Integration
+Einbau: Einstellungen → Marketplace → Suche **„BYD HVS/HVM Logger“** → **„BYD HVS/HVM Logger – Begleit-Integration“**
+(Typ Integration) öffnen → **Installieren** ([↗ im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger-integration)).
+Findet die Suche sie nicht (seit 14.12.2026 im Katalog, der Marketplace liest ihn erst nach einigen Stunden neu):
+**Über Link hinzufügen** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Hinzufügen** → in der Liste öffnen → **Installieren**
+(verlangt einmal die Verbindung mit einem GitHub-Konto). Danach bietet der Marketplace **Einrichten** an; von Hand: Einstellungen → Geräte & Dienste → Integration
 hinzufügen → „BYD HVS/HVM Logger“ ([↗ Einrichtung starten](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger); erscheint sie dort nicht: Home Assistant einmal
 neu starten). Vor
-2026.11: HACS → ⋮ → Benutzerdefinierte Repositories → dieselbe Adresse, Typ **Integration** → herunterladen → HA neu
-starten.
+2026.11: HACS → Suche „BYD HVS/HVM Logger“ (sonst ⋮ → Benutzerdefinierte Repositories → dieselbe Adresse, Typ
+**Integration**) → herunterladen → HA neu starten.
 
 Marketplace und HACS installieren nur die Karten. Kennzahl-Sensoren, Tagesarchiv und BMS-Log bringt die Begleit-Integration
 mit; Helfer und die beiden Grund-Automationen der Akku-Steuerung legt ab Paket 1.33.0 die Karte an, die der Lade-Grenze

@@ -141,10 +141,13 @@ exist“ meldet – siehe [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt).
 **Begleit-Integration (empfohlen):** Für das Abfrageintervall in der Karte, das Tagesarchiv (Schritt 7) und das
 BMS-Log-Fenster (Schritt 8) gibt es eine kleine Integration in einem eigenen Repository.
 
-4. Einstellungen → Marketplace → **Über Link hinzufügen** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` →
-   **Hinzufügen** → „BYD HVS/HVM Logger“ (Begleit-Integration) in der Liste öffnen → **Installieren**. Der Marketplace verlangt dafür einmal die
-   Verbindung mit einem GitHub-Konto. (HACS: ⋮ → **Benutzerdefinierte Repositories** → dieselbe Adresse, Typ
-   **Integration**.) Die Suche im Marketplace findet die Integration nicht, sie steht nicht im Katalog.
+4. Einstellungen → Marketplace → Suche **„BYD HVS/HVM Logger“** → den Eintrag **„BYD HVS/HVM Logger –
+   Begleit-Integration“** (Typ Integration) öffnen → **Installieren**
+   ([↗ im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger-integration)). Sie steht seit 14.12.2026 im Katalog;
+   HACS vor 2026.11 findet sie genauso. Findet die Suche sie nicht (der Marketplace liest den Katalog erst nach einigen
+   Stunden neu): Marketplace → **Über Link hinzufügen** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Hinzufügen** → in der Liste
+   öffnen → **Installieren** (verlangt einmal die Verbindung mit einem GitHub-Konto; HACS: ⋮ → **Benutzerdefinierte
+   Repositories** → dieselbe Adresse, Typ **Integration**).
    Über den Marketplace braucht das erste Installieren keinen Neustart. Über HACS (vor 2026.11) danach
    **Home Assistant neu starten**, ebenso, wenn sie im nächsten Schritt nicht in der Liste erscheint.
 5. Nach dem Installieren bietet der Marketplace **Einrichten** an. Oder von Hand: Einstellungen → Geräte & Dienste →
