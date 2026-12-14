@@ -84,6 +84,17 @@ def native(r):
         return {"True": True, "False": False, "None": None, "true": True, "false": False}.get(r, r)
 
 
+def sekunden(t):
+    """Zeitraum wie Home Assistant (cv.positive_time_period): Zahl = Sekunden, Text „HH:MM“ bzw. „HH:MM:SS“, Wörterbuch
+    {hours, minutes, seconds}. Eine Vorlage (timeout: "{{ … }}", ab 1.47.0) ist vorher schon gerendert."""
+    if isinstance(t, dict):
+        return int(float(t.get("hours", 0)) * 3600 + float(t.get("minutes", 0)) * 60 + float(t.get("seconds", 0)))
+    if isinstance(t, str) and ":" in t:
+        x = [float(v) for v in t.split(":")] + [0]
+        return int(x[0] * 3600 + x[1] * 60 + x[2])
+    return int(float(t))
+
+
 class St(SimpleNamespace):
     pass
 
@@ -242,8 +253,7 @@ class Sim:
                 for _ in range(s):
                     yield 1
             elif "wait_template" in step:
-                h, m, s = (int(x) for x in step["timeout"].split(":"))
-                for _ in range(h * 3600 + m * 60 + s):
+                for _ in range(sekunden(self.render(step["timeout"], ctx))):
                     if self.render(step["wait_template"], ctx) is True:
                         break
                     yield 1

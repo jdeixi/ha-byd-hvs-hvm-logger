@@ -294,8 +294,12 @@ class Sim:
                 v = self.render(t["value_template"], self.trig_ctx()) is True
                 dauer = sum(int((t.get("for") or {}).get(k, 0)) * n for k, n in (("seconds", 1), ("minutes", 60), ("hours", 3600)))
                 if not v:
-                    self.tpl_prev[i] = None
-                elif self.tpl_prev.get(i) is None:
+                    self.tpl_prev[i] = None  # falsch: scharf
+                elif i not in self.tpl_prev:
+                    # wie Home Assistant (template/trigger.py, „Arm at setup if the template is already false“): Ist die
+                    # Vorlage beim Einrichten (Start bzw. nach einem Neustart) schon wahr, löst sie erst nach einem „falsch“ aus
+                    self.tpl_prev[i] = [self.now, True]
+                elif self.tpl_prev[i] is None:
                     self.tpl_prev[i] = [self.now, False]  # wahr seit, schon ausgelöst
                 p = self.tpl_prev.get(i)
                 if p and not p[1] and (self.now - p[0]).total_seconds() >= dauer:
