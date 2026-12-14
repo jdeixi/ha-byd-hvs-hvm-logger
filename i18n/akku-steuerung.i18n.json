@@ -785,7 +785,18 @@
   "setup.ent.err.options.cap": "Diese Auswahl kennt die Option „pv_charge_limit“ (PV-Ladebegrenzung) nicht – die Lade-Grenze braucht sie.",
   "ed.paket": "Knopf „Paket“",
   "hint.nocap": "Akkugröße unbekannt: Fahrplan, Uhrzeit „voll“ und die nötige Höchstdauer lassen sich nicht berechnen. Sensor „Type“ der Integration byd_hvs einschalten oder in der Karte capacity_kwh eintragen.",
-  "fp.nocap": "Akkugröße unbekannt – die Kurve zeigt kein Laden aus dem Netz. Sensor „Type“ von byd_hvs einschalten oder capacity_kwh eintragen."
+  "fp.nocap": "Akkugröße unbekannt – die Kurve zeigt kein Laden aus dem Netz. Sensor „Type“ von byd_hvs einschalten oder capacity_kwh eintragen.",
+  "hand.title": "Handbetrieb",
+  "hand.sub": "Zum Probieren von Hand, z. B. direkt in fronius_modbus: So lange stellt die Automation Akku-Steuerung Steuermodus und Leistung des Wechselrichters nicht zurück. Endet von selbst.",
+  "hand.h": "{h} h",
+  "hand.stop": "Beenden",
+  "hand.off": "Aus – die Automation Akku-Steuerung prüft alle 5 Minuten und stellt zurück, was nicht zum Akku-Modus passt.",
+  "hand.on": "An bis {t}.",
+  "hand.others": "Weiter greifen ein: {names}.",
+  "hand.none": "Keine andere Funktion steht auf „Aktiv“.",
+  "hand.line": "Handbetrieb bis {t} – die Akku-Steuerung stellt den Wechselrichter nicht zurück.",
+  "hand.bp": "Wirkt erst mit dem Blueprint Akku-Steuerung ab Paket 1.56.0 – zuerst „Blueprints aktualisieren“.",
+  "rs.i_hand": "Handbetrieb: wird beendet"
  },
  "en": {
   "title": "Battery control",
@@ -1573,7 +1584,18 @@
   "setup.ent.err.options.cap": "This select does not know the option \"pv_charge_limit\" (PV charge limit) – the charge limit needs it.",
   "ed.paket": "“Package” button",
   "hint.nocap": "Battery size unknown: the plan, the “full at” time and the required maximum duration can't be calculated. Enable the “Type” sensor of the byd_hvs integration or set capacity_kwh in the card.",
-  "fp.nocap": "Battery size unknown – the chart shows no grid charging. Enable the byd_hvs “Type” sensor or set capacity_kwh."
+  "fp.nocap": "Battery size unknown – the chart shows no grid charging. Enable the byd_hvs “Type” sensor or set capacity_kwh.",
+  "hand.title": "Manual mode",
+  "hand.sub": "For trying things by hand, e.g. directly in fronius_modbus: until then the battery control automation does not reset the inverter's control mode and power. Ends by itself.",
+  "hand.h": "{h} h",
+  "hand.stop": "End",
+  "hand.off": "Off – the battery control automation checks every 5 minutes and resets what doesn't match the battery mode.",
+  "hand.on": "On until {t}.",
+  "hand.others": "Still intervening: {names}.",
+  "hand.none": "No other function is set to “Active”.",
+  "hand.line": "Manual mode until {t} – battery control does not reset the inverter.",
+  "hand.bp": "Only works with the battery control blueprint from package 1.56.0 – first “Update blueprints”.",
+  "rs.i_hand": "Manual mode: will be ended"
  },
  "it": {
   "title": "Controllo batteria",
@@ -2361,7 +2383,18 @@
   "setup.ent.err.options.cap": "Questa selezione non conosce l'opzione «pv_charge_limit» (limite di carica FV) – il limite di carica ne ha bisogno.",
   "ed.paket": "Pulsante «Pacchetto»",
   "hint.nocap": "Dimensione della batteria sconosciuta: piano, ora “piena” e durata massima necessaria non si possono calcolare. Attiva il sensore “Type” dell'integrazione byd_hvs o imposta capacity_kwh nella scheda.",
-  "fp.nocap": "Dimensione della batteria sconosciuta – il grafico non mostra la carica dalla rete. Attiva il sensore “Type” di byd_hvs o imposta capacity_kwh."
+  "fp.nocap": "Dimensione della batteria sconosciuta – il grafico non mostra la carica dalla rete. Attiva il sensore “Type” di byd_hvs o imposta capacity_kwh.",
+  "hand.title": "Modalità manuale",
+  "hand.sub": "Per provare a mano, ad es. direttamente in fronius_modbus: fino ad allora l'automazione Controllo batteria non ripristina modalità di controllo e potenza dell'inverter. Termina da sola.",
+  "hand.h": "{h} h",
+  "hand.stop": "Termina",
+  "hand.off": "Spento – l'automazione Controllo batteria controlla ogni 5 minuti e ripristina ciò che non corrisponde alla modalità batteria.",
+  "hand.on": "Attivo fino alle {t}.",
+  "hand.others": "Intervengono ancora: {names}.",
+  "hand.none": "Nessun'altra funzione è su “Attivo”.",
+  "hand.line": "Modalità manuale fino alle {t} – il Controllo batteria non ripristina l'inverter.",
+  "hand.bp": "Funziona solo con il blueprint Controllo batteria dal pacchetto 1.56.0 – prima “Aggiorna i blueprint”.",
+  "rs.i_hand": "Modalità manuale: viene terminata"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3149,7 +3182,18 @@
   "setup.ent.err.options.cap": "Cette sélection ne connaît pas l'option « pv_charge_limit » (limite de charge PV) – la limite de charge en a besoin.",
   "ed.paket": "Bouton « Paquet »",
   "hint.nocap": "Taille de la batterie inconnue : le plan, l'heure « pleine » et la durée maximale nécessaire ne peuvent pas être calculés. Activez le capteur « Type » de l'intégration byd_hvs ou indiquez capacity_kwh dans la carte.",
-  "fp.nocap": "Taille de la batterie inconnue – la courbe ne montre aucune charge depuis le réseau. Activez le capteur « Type » de byd_hvs ou indiquez capacity_kwh."
+  "fp.nocap": "Taille de la batterie inconnue – la courbe ne montre aucune charge depuis le réseau. Activez le capteur « Type » de byd_hvs ou indiquez capacity_kwh.",
+  "hand.title": "Mode manuel",
+  "hand.sub": "Pour essayer à la main, p. ex. directement dans fronius_modbus : jusque-là, l'automatisation Pilotage batterie ne rétablit pas le mode de contrôle ni la puissance de l'onduleur. Se termine d'elle-même.",
+  "hand.h": "{h} h",
+  "hand.stop": "Terminer",
+  "hand.off": "Désactivé – l'automatisation Pilotage batterie vérifie toutes les 5 minutes et rétablit ce qui ne correspond pas au mode batterie.",
+  "hand.on": "Activé jusqu'à {t}.",
+  "hand.others": "Interviennent encore : {names}.",
+  "hand.none": "Aucune autre fonction n'est sur « Actif ».",
+  "hand.line": "Mode manuel jusqu'à {t} – le Pilotage batterie ne rétablit pas l'onduleur.",
+  "hand.bp": "Ne fonctionne qu'avec le blueprint Pilotage batterie à partir du paquet 1.56.0 – d'abord « Mettre à jour les blueprints ».",
+  "rs.i_hand": "Mode manuel : sera terminé"
  },
  "es": {
   "title": "Control de batería",
@@ -3937,7 +3981,18 @@
   "setup.ent.err.options.cap": "Esta selección no conoce la opción «pv_charge_limit» (límite de carga FV); el límite de carga la necesita.",
   "ed.paket": "Botón «Paquete»",
   "hint.nocap": "Tamaño de la batería desconocido: no se pueden calcular el plan, la hora “llena” ni la duración máxima necesaria. Activa el sensor “Type” de la integración byd_hvs o indica capacity_kwh en la tarjeta.",
-  "fp.nocap": "Tamaño de la batería desconocido – la curva no muestra carga desde la red. Activa el sensor “Type” de byd_hvs o indica capacity_kwh."
+  "fp.nocap": "Tamaño de la batería desconocido – la curva no muestra carga desde la red. Activa el sensor “Type” de byd_hvs o indica capacity_kwh.",
+  "hand.title": "Modo manual",
+  "hand.sub": "Para probar a mano, p. ej. directamente en fronius_modbus: hasta entonces la automatización Control de batería no restablece el modo de control ni la potencia del inversor. Termina sola.",
+  "hand.h": "{h} h",
+  "hand.stop": "Terminar",
+  "hand.off": "Apagado – la automatización Control de batería comprueba cada 5 minutos y restablece lo que no coincide con el modo de batería.",
+  "hand.on": "Activo hasta las {t}.",
+  "hand.others": "Siguen interviniendo: {names}.",
+  "hand.none": "Ninguna otra función está en “Activo”.",
+  "hand.line": "Modo manual hasta las {t} – el Control de batería no restablece el inversor.",
+  "hand.bp": "Solo funciona con el blueprint Control de batería desde el paquete 1.56.0 – primero “Actualizar blueprints”.",
+  "rs.i_hand": "Modo manual: se termina"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -4725,7 +4780,18 @@
   "setup.ent.err.options.cap": "Esta seleção não conhece a opção «pv_charge_limit» (limite de carga FV) – o limite de carga precisa dela.",
   "ed.paket": "Botão «Pacote»",
   "hint.nocap": "Tamanho da bateria desconhecido: não é possível calcular o plano, a hora “cheia” nem a duração máxima necessária. Ative o sensor “Type” da integração byd_hvs ou indique capacity_kwh no cartão.",
-  "fp.nocap": "Tamanho da bateria desconhecido – a curva não mostra carga da rede. Ative o sensor “Type” do byd_hvs ou indique capacity_kwh."
+  "fp.nocap": "Tamanho da bateria desconhecido – a curva não mostra carga da rede. Ative o sensor “Type” do byd_hvs ou indique capacity_kwh.",
+  "hand.title": "Modo manual",
+  "hand.sub": "Para experimentar à mão, p. ex. diretamente no fronius_modbus: até lá a automação Gestão da bateria não repõe o modo de controlo nem a potência do inversor. Termina sozinho.",
+  "hand.h": "{h} h",
+  "hand.stop": "Terminar",
+  "hand.off": "Desligado – a automação Gestão da bateria verifica a cada 5 minutos e repõe o que não corresponde ao modo da bateria.",
+  "hand.on": "Ligado até {t}.",
+  "hand.others": "Continuam a intervir: {names}.",
+  "hand.none": "Nenhuma outra função está em “Ativo”.",
+  "hand.line": "Modo manual até {t} – a Gestão da bateria não repõe o inversor.",
+  "hand.bp": "Só funciona com o blueprint Gestão da bateria a partir do pacote 1.56.0 – primeiro “Atualizar blueprints”.",
+  "rs.i_hand": "Modo manual: será terminado"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -5549,7 +5615,18 @@
   "setup.ent.err.options.cap": "Tento výběr nezná volbu „pv_charge_limit“ (omezení nabíjení z FV) – limit nabíjení ji potřebuje.",
   "ed.paket": "Tlačítko „Balíček“",
   "hint.nocap": "Velikost baterie neznámá: plán, čas „plná“ a potřebnou nejdelší dobu nelze spočítat. Zapněte senzor „Type“ integrace byd_hvs nebo zadejte v kartě capacity_kwh.",
-  "fp.nocap": "Velikost baterie neznámá – graf neukazuje nabíjení ze sítě. Zapněte senzor „Type“ z byd_hvs nebo zadejte capacity_kwh."
+  "fp.nocap": "Velikost baterie neznámá – graf neukazuje nabíjení ze sítě. Zapněte senzor „Type“ z byd_hvs nebo zadejte capacity_kwh.",
+  "hand.title": "Ruční režim",
+  "hand.sub": "Pro ruční zkoušení, např. přímo ve fronius_modbus: do té doby automatizace Řízení baterie nevrací režim řízení ani výkon střídače. Skončí sám.",
+  "hand.h": "{h} h",
+  "hand.stop": "Ukončit",
+  "hand.off": "Vypnuto – automatizace Řízení baterie kontroluje každých 5 minut a vrací, co neodpovídá režimu baterie.",
+  "hand.on": "Zapnuto do {t}.",
+  "hand.others": "Dál zasahují: {names}.",
+  "hand.none": "Žádná jiná funkce není na „Aktivní“.",
+  "hand.line": "Ruční režim do {t} – Řízení baterie nevrací střídač zpět.",
+  "hand.bp": "Funguje až s blueprintem Řízení baterie od balíčku 1.56.0 – nejdřív „Aktualizovat blueprinty“.",
+  "rs.i_hand": "Ruční režim: bude ukončen"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -6373,7 +6450,18 @@
   "setup.ent.err.options.cap": "Ten wybór nie zna opcji „pv_charge_limit” (limit ładowania z PV) – limit ładowania jej potrzebuje.",
   "ed.paket": "Przycisk „Pakiet”",
   "hint.nocap": "Nieznana wielkość baterii: nie da się obliczyć planu, godziny „pełna” ani potrzebnego maksymalnego czasu. Włącz czujnik „Type” integracji byd_hvs albo wpisz w karcie capacity_kwh.",
-  "fp.nocap": "Nieznana wielkość baterii – wykres nie pokazuje ładowania z sieci. Włącz czujnik „Type” z byd_hvs albo wpisz capacity_kwh."
+  "fp.nocap": "Nieznana wielkość baterii – wykres nie pokazuje ładowania z sieci. Włącz czujnik „Type” z byd_hvs albo wpisz capacity_kwh.",
+  "hand.title": "Tryb ręczny",
+  "hand.sub": "Do prób ręcznych, np. bezpośrednio w fronius_modbus: do tego czasu automatyzacja Sterowanie baterią nie przywraca trybu sterowania ani mocy falownika. Kończy się sam.",
+  "hand.h": "{h} h",
+  "hand.stop": "Zakończ",
+  "hand.off": "Wyłączony – automatyzacja Sterowanie baterią sprawdza co 5 minut i przywraca to, co nie pasuje do trybu baterii.",
+  "hand.on": "Włączony do {t}.",
+  "hand.others": "Nadal ingerują: {names}.",
+  "hand.none": "Żadna inna funkcja nie jest na „Aktywny”.",
+  "hand.line": "Tryb ręczny do {t} – Sterowanie baterią nie przywraca falownika.",
+  "hand.bp": "Działa dopiero z blueprintem Sterowanie baterią od pakietu 1.56.0 – najpierw „Aktualizuj blueprinty”.",
+  "rs.i_hand": "Tryb ręczny: zostanie zakończony"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -7197,7 +7285,18 @@
   "setup.ent.err.options.cap": "Ta izbira ne pozna možnosti »pv_charge_limit« (omejitev polnjenja iz FE) – meja polnjenja jo potrebuje.",
   "ed.paket": "Gumb »Paket«",
   "hint.nocap": "Velikost baterije ni znana: načrta, ure „polna“ in potrebnega najdaljšega časa ni mogoče izračunati. Vklopite senzor „Type“ integracije byd_hvs ali v kartici vpišite capacity_kwh.",
-  "fp.nocap": "Velikost baterije ni znana – graf ne kaže polnjenja iz omrežja. Vklopite senzor „Type“ iz byd_hvs ali vpišite capacity_kwh."
+  "fp.nocap": "Velikost baterije ni znana – graf ne kaže polnjenja iz omrežja. Vklopite senzor „Type“ iz byd_hvs ali vpišite capacity_kwh.",
+  "hand.title": "Ročni način",
+  "hand.sub": "Za ročno preizkušanje, npr. neposredno v fronius_modbus: do takrat avtomatizacija Upravljanje baterije ne vrača načina krmiljenja in moči razsmernika. Konča se sam.",
+  "hand.h": "{h} h",
+  "hand.stop": "Končaj",
+  "hand.off": "Izklopljeno – avtomatizacija Upravljanje baterije vsakih 5 minut preveri in vrne, kar se ne ujema z načinom baterije.",
+  "hand.on": "Vklopljeno do {t}.",
+  "hand.others": "Še naprej posegajo: {names}.",
+  "hand.none": "Nobena druga funkcija ni na „Aktivno“.",
+  "hand.line": "Ročni način do {t} – Upravljanje baterije ne vrača razsmernika.",
+  "hand.bp": "Deluje šele z blueprintom Upravljanje baterije od paketa 1.56.0 – najprej „Posodobi blueprinte“.",
+  "rs.i_hand": "Ročni način: bo končan"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -8003,7 +8102,18 @@
   "setup.ent.err.options.cap": "Ovaj odabir ne poznaje opciju „pv_charge_limit” (ograničenje punjenja iz FN) – granica punjenja je treba.",
   "ed.paket": "Gumb „Paket“",
   "hint.nocap": "Veličina baterije nepoznata: plan, vrijeme „puna” i potrebno najdulje trajanje ne mogu se izračunati. Uključite senzor „Type” integracije byd_hvs ili u kartici upišite capacity_kwh.",
-  "fp.nocap": "Veličina baterije nepoznata – grafikon ne prikazuje punjenje iz mreže. Uključite senzor „Type” iz byd_hvs ili upišite capacity_kwh."
+  "fp.nocap": "Veličina baterije nepoznata – grafikon ne prikazuje punjenje iz mreže. Uključite senzor „Type” iz byd_hvs ili upišite capacity_kwh.",
+  "hand.title": "Ručni način",
+  "hand.sub": "Za ručno isprobavanje, npr. izravno u fronius_modbus: do tada automatizacija Upravljanje baterijom ne vraća način upravljanja ni snagu izmjenjivača. Završava sam.",
+  "hand.h": "{h} h",
+  "hand.stop": "Završi",
+  "hand.off": "Isključeno – automatizacija Upravljanje baterijom provjerava svakih 5 minuta i vraća ono što ne odgovara načinu baterije.",
+  "hand.on": "Uključeno do {t}.",
+  "hand.others": "I dalje djeluju: {names}.",
+  "hand.none": "Nijedna druga funkcija nije na „Aktivno”.",
+  "hand.line": "Ručni način do {t} – Upravljanje baterijom ne vraća izmjenjivač.",
+  "hand.bp": "Radi tek s blueprintom Upravljanje baterijom od paketa 1.56.0 – najprije „Ažuriraj blueprinte”.",
+  "rs.i_hand": "Ručni način: bit će završen"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -8827,7 +8937,18 @@
   "setup.ent.err.options.cap": "Tento výber nepozná voľbu „pv_charge_limit“ (obmedzenie nabíjania z FV) – limit nabíjania ju potrebuje.",
   "ed.paket": "Tlačidlo „Balík“",
   "hint.nocap": "Veľkosť batérie neznáma: plán, čas „plná“ a potrebnú najdlhšiu dobu nemožno vypočítať. Zapnite senzor „Type“ integrácie byd_hvs alebo zadajte v karte capacity_kwh.",
-  "fp.nocap": "Veľkosť batérie neznáma – graf neukazuje nabíjanie zo siete. Zapnite senzor „Type“ z byd_hvs alebo zadajte capacity_kwh."
+  "fp.nocap": "Veľkosť batérie neznáma – graf neukazuje nabíjanie zo siete. Zapnite senzor „Type“ z byd_hvs alebo zadajte capacity_kwh.",
+  "hand.title": "Ručný režim",
+  "hand.sub": "Na ručné skúšanie, napr. priamo vo fronius_modbus: dovtedy automatizácia Riadenie batérie nevracia režim riadenia ani výkon meniča. Skončí sám.",
+  "hand.h": "{h} h",
+  "hand.stop": "Ukončiť",
+  "hand.off": "Vypnuté – automatizácia Riadenie batérie kontroluje každých 5 minút a vracia, čo nezodpovedá režimu batérie.",
+  "hand.on": "Zapnuté do {t}.",
+  "hand.others": "Ďalej zasahujú: {names}.",
+  "hand.none": "Žiadna iná funkcia nie je na „Aktívne“.",
+  "hand.line": "Ručný režim do {t} – Riadenie batérie nevracia menič späť.",
+  "hand.bp": "Funguje až s blueprintom Riadenie batérie od balíka 1.56.0 – najprv „Aktualizovať blueprinty“.",
+  "rs.i_hand": "Ručný režim: bude ukončený"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -9615,6 +9736,17 @@
   "setup.ent.err.options.cap": "Deze selectie kent de optie „pv_charge_limit” (PV-laadbegrenzing) niet – de laadgrens heeft die nodig.",
   "ed.paket": "Knop ‘Pakket’",
   "hint.nocap": "Accugrootte onbekend: het plan, de tijd “vol” en de benodigde maximale duur kunnen niet berekend worden. Zet de sensor “Type” van de integratie byd_hvs aan of vul capacity_kwh in de kaart in.",
-  "fp.nocap": "Accugrootte onbekend – de grafiek toont geen laden uit het net. Zet de byd_hvs-sensor “Type” aan of vul capacity_kwh in."
+  "fp.nocap": "Accugrootte onbekend – de grafiek toont geen laden uit het net. Zet de byd_hvs-sensor “Type” aan of vul capacity_kwh in.",
+  "hand.title": "Handbediening",
+  "hand.sub": "Om met de hand te proberen, bijv. direct in fronius_modbus: tot dan zet de automatisering Batterijbesturing de stuurmodus en het vermogen van de omvormer niet terug. Stopt vanzelf.",
+  "hand.h": "{h} u",
+  "hand.stop": "Beëindigen",
+  "hand.off": "Uit – de automatisering Batterijbesturing controleert elke 5 minuten en zet terug wat niet bij de batterijmodus past.",
+  "hand.on": "Aan tot {t}.",
+  "hand.others": "Grijpen nog in: {names}.",
+  "hand.none": "Geen andere functie staat op “Actief”.",
+  "hand.line": "Handbediening tot {t} – Batterijbesturing zet de omvormer niet terug.",
+  "hand.bp": "Werkt pas met de blueprint Batterijbesturing vanaf pakket 1.56.0 – eerst “Blueprints bijwerken”.",
+  "rs.i_hand": "Handbediening: wordt beëindigd"
  }
 }

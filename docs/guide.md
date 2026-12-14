@@ -1168,6 +1168,14 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   reports "Several automations on" under 2.0. From 1.53.0 the card reports none of this while HA is still starting
   (automations and integrations are still loading then). From 1.53.1 the line "Setup: the automation is missing …"
   no longer appears with 2.0.
+- **Manual mode** (from 1.56.0, for admins): a box above "Reset everything" with "1 h", "4 h" and "End". Until then the
+  battery control automation does not reset the storage control mode and the grid charge/discharge power, even if they
+  don't match the battery mode – for trying things by hand, e.g. directly in fronius_modbus. Otherwise it checks every
+  5 minutes and resets them. Manual mode ends by itself. **Other automations keep running** (charge & hold, schedule,
+  brakes, charge limit …); the box names what is running or set to "Active". At the top of "What's happening" it says
+  "Manual mode until 16:00 – …" with "End". Needs the helper "Battery manual mode until" ("Create helpers") and the
+  battery control blueprint from 1.56.0 ("Update blueprints"; with an older one the box says so and locks the
+  buttons). "Reset everything" ends it; with 2.0 it doesn't exist. `manual_entity: false` hides it.
 - **Reset everything** (from 1.45.0, for admins): at the very bottom of the page. The button ends whatever is running
   (charge from grid, charge & hold, feed-in …), sets every function on "Active" to "Off" and returns the inverter to
   automatic. The **charge brake, the charge limit and the discharge brake stay** as they are (cell protection); if one
@@ -1445,7 +1453,7 @@ What you need to know:
 
 The battery control needs helpers (mode, power, target, the stages of the functions …). So far they only came from the
 file `fronius-gen24/akku_steuerung_helfer_en.yaml` – copy, check, restart, and again with every version that brings new
-helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 61 helpers with the same
+helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 62 helpers with the same
 entity IDs, limits and defaults as in the file – just as if you had created them yourself under Settings → Devices &
 services → Helpers. Admins only.
 

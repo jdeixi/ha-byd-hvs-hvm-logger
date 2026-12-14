@@ -84,6 +84,13 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   Auf „Automatik“ stellen darf jeder. Änderungen durch Automationen und Integrationen sind immer erlaubt.
   Benutzer-ID: Einstellungen → Personen → Reiter Benutzer (erweiterter Modus) → Benutzer anklicken → „ID“.
   Nicht abgedeckt: Skripte, die jemand direkt ausführt.
+- **Handbetrieb (ab Paket 1.56.0, optional):** Liegt der Helfer „Akku Handbetrieb bis“
+  (`input_datetime.akku_handbetrieb_bis`) in der Zukunft, stellt die Prüfung alle 5 Minuten (und nach einem Neustart)
+  Steuermodus und Netz-Lade-/Entladeleistung nicht zurück – zum Probieren von Hand, z. B. direkt in fronius_modbus. Ins
+  Logbuch kommt höchstens alle 30 Minuten „Handbetrieb bis …: … nicht zurückgestellt“. Moduswechsel, Ziel und
+  Höchstdauer gelten weiter; ist die Zeit um, korrigiert die nächste Prüfung wieder. Andere Automationen laufen weiter.
+  Die Karte setzt den Helfer (Seite „Steuerung“ → „Handbetrieb“). Eingabe „Handbetrieb bis (optional)“; ohne den
+  Helfer ändert sich nichts.
 
 **Laden & Halten (Notstromreserve)**
 
@@ -853,6 +860,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    # layout: page              # eigene Seite „Steuerung“ mit allen Funktionen (ab 0.18.0, statt compact)
    # timeline: false           # Fahrplan oben auf der Seite „Steuerung“ ausblenden (ab 0.22.0)
    # reset_all: false          # Knopf „Alles zurücksetzen“ unten auf der Seite „Steuerung“ ausblenden (ab 0.38.0)
+   # manual_entity: false      # Handbetrieb ausblenden (ab 0.44.0; Standard input_datetime.akku_handbetrieb_bis)
    # Winter-Schonung erscheint, sobald ihr Helfer existiert (ab 0.24.0; winter: false blendet sie aus)
    # Ausgleichs-Halten ebenso (ab 0.35.0; balance: false blendet es aus)
    # Lade-Grenze ebenso (ab 0.41.0; charge_cap: false blendet sie aus)
@@ -878,6 +886,10 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
      „auto“ und ruft das Rücksetz-Skript (`reset_script`, sonst `script.reset_charging`, nur wenn es das gibt) – nie,
      solange eine Bremse eingreift, die Lade-Grenze begrenzt oder Notstrom ist. Ab 0.38.2 ausgeblendet, wenn die Integration „Fronius Battery
      Manager“ (2.0) eingerichtet ist. Mehr in der [Anleitung](../docs/anleitung.md#eigene-seite-steuerung).
+   - **Handbetrieb** (ab 0.44.0, Seite „Steuerung“, für Admins): „1 h“ / „4 h“ / „Beenden“ setzen den Helfer
+     `manual_entity` (Standard `input_datetime.akku_handbetrieb_bis`); so lange stellt die Automation Akku-Steuerung
+     (Blueprint ab Paket 1.56.0) den Wechselrichter nicht zurück. Der Kasten nennt, was weiter eingreift; „Alles
+     zurücksetzen“ beendet ihn. Ohne den Helfer und mit 2.0 ausgeblendet.
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
      (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity` (Lade- und Entladeleistung
      des Speichers). Fehlen die beiden, nimmt die Karte ab 0.30.2 die Sensoren „Speicher Ladeleistung“ und „Speicher

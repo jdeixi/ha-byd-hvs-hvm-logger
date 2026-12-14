@@ -278,6 +278,14 @@ input_datetime:
     has_date: true
     has_time: true
 
+  # Manual mode (from package 1.56.0): until then the battery control automation does not reset the control mode
+  # (set by the card with “Manual mode”; in the past = no manual mode)
+  akku_handbetrieb_bis:
+    name: Battery manual mode until
+    icon: mdi:hand-back-right
+    has_date: true
+    has_time: true
+
   # Charge & hold: until when the battery is held (set in the card)
   akku_halten_bis:
     name: Battery hold until

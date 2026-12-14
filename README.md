@@ -653,7 +653,9 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   off or unavailable (for admins; from 1.53.0 with the "Fronius Battery Manager"
   integration it shows instead what 2.0 does per function, e.g. "Off in 2.0"), from 1.44.0 also if two automations of the same function are on (they switch twice). From
   1.45.0 the **Reset everything** button at the bottom (for admins) ends whatever is running, sets every function on "Active" to
-  "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic. From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
+  "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic; from 1.56.0 the
+  **manual mode** box above it lets the battery control automation leave the inverter alone for 1 or 4 hours (for trying
+  things by hand; other automations keep running). From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
   inverter's state of charge in 0.1 % steps). From 1.26.0 the page starts with the **timeline**: state of charge of the
   last 12 hours and forecast for the next 24 with reserve, sun and "Coming up"; charge & hold can be planned in it by
   dragging the target and "hold until" with a finger. Next to it the settings at a glance (control mode, backup reserve,

@@ -51,9 +51,13 @@ def rnd(v, p=0, method="common", default="__x"):  # wie HA (forgiving_round): oh
 
 
 env.filters["round"] = rnd
+env.filters["timestamp_custom"] = lambda v, fmt="%Y-%m-%d %H:%M:%S", local=True, default="__x": (
+    datetime.fromtimestamp(float(v), timezone.utc).strftime(fmt) if isinstance(v, (int, float)) else default)
 
 ADMIN, GAST = "admin-id", "gast-id"
-INPUTS = dict(mode_entity="input_select.akku_modus", power_entity="input_number.akku_ladeleistung", target_entity="input_number.akku_ziel",
+# Handbetrieb (B-118): HAND="" prüft den Blueprint mit leerer Eingabe (dann laufen die Handbetrieb-Szenarien ohne Wirkung)
+HAND = os.environ.get("HAND", "input_datetime.akku_hand")
+INPUTS = dict(manual_entity=HAND, mode_entity="input_select.akku_modus", power_entity="input_number.akku_ladeleistung", target_entity="input_number.akku_ziel",
               duration_entity="input_number.akku_dauer", end_entity="input_datetime.akku_ende", soc_entity="sensor.soc",
               storage_mode_entity="select.steuermodus", grid_charge_entity="number.netz_laden", grid_discharge_entity="number.netz_entladen",
               option_auto="auto", option_charge="charge_from_grid", option_discharge="discharge_to_grid",
@@ -100,7 +104,7 @@ class St(SimpleNamespace):
 
 
 class Sim:
-    def __init__(self, t0, soc=10.0, fail=(), unavail=(), extern=(), user_events=(), drop_template=(), gone=(), halten=None,
+    def __init__(self, t0, soc=10.0, fail=(), unavail=(), extern=(), user_events=(), drop_template=(), gone=(), halten=None, hand=None,
                  optionen=("auto", "charge_from_grid", "discharge_to_grid", "block_discharging", "block_charging", "pv_charge_limit")):
         """halten: Zustände der Helfer von Laden & Halten (Schalter, Merker, Lade-Bremse) – ohne: die Helfer gibt es nicht.
         optionen: Optionen des Speicher-Steuermodus."""
@@ -119,6 +123,10 @@ class Sim:
             self.set(e, v, None, init=True)
         self.attrs["select.steuermodus"] = {"options": list(optionen)}
         self.attrs["input_datetime.akku_ende"] = {"timestamp": (t0 - timedelta(days=2)).timestamp()}
+        if hand is not None:  # Handbetrieb bis t0 + hand Minuten (Helfer „Akku Handbetrieb bis“)
+            hb = t0 + timedelta(minutes=hand)
+            self.attrs["input_datetime.akku_hand"] = {"timestamp": hb.timestamp()}
+            self.st["input_datetime.akku_hand"], self.changed["input_datetime.akku_hand"] = hb.strftime("%Y-%m-%d %H:%M:%S"), t0
         self.update_soc()
         self.queue, self.cur = [], None
         self.notes, self.logs, self.writes, self.errors, self.scripts = [], [], [], [], []
@@ -632,6 +640,57 @@ for _ in range(1800):
     s.step()
 ok = not s.writes and s.st["select.steuermodus"] == "block_discharging" and not s.notes
 print(f"{'ok ' if ok else 'FEHLER'} Prüfung und Neustart lassen die Sperre stehen: {len(s.writes)} Schreibvorgänge")
+results.append(ok)
+
+# ===== Handbetrieb (B-118, Paket 1.56.0) =====
+AN = bool(HAND)  # mit HAND="" muss alles wie ohne Handbetrieb laufen
+hand_logs = lambda s: [m for t, m in s.logs if "Handbetrieb" in m or "Manual mode" in m]
+
+# H1) extern hängengeblieben wie 5), aber Handbetrieb bis +60 min: nichts zurückgestellt, Logbuch höchstens alle 30 min
+def c_h1(s):
+    fix = [t for t, o in s.writes if o == "auto" and t > at(17)]
+    if not AN:
+        return (bool(fix) and fix[0] - at(17) <= timedelta(minutes=5, seconds=15), "ohne Eingabe: korrigiert wie sonst")
+    L = hand_logs(s)
+    return (not s.writes and s.st["select.steuermodus"] == "charge_from_grid" and not [n for n in s.notes if n[1] == "korrektur"] and 1 <= len(L) <= 2
+            and ("nicht zurückgestellt" in L[0] or "not reset" in L[0]), f"{len(s.writes)} Schreibvorgänge, Logbuch {len(L)}×: {L[0][:90] if L else '–'}")
+results.append(simulate("Handbetrieb: extern gesetzt, nicht zurückgestellt", 45, c_h1, soc=50, hand=60,
+                        extern=[(at(17), "select.steuermodus", "charge_from_grid", None)]))
+
+# H2) Handbetrieb endet um +25 min: die nächste Prüfung stellt zurück
+def c_h2(s):
+    fix = [t for t, o in s.writes if o == "auto"]
+    return (bool(fix) and (fix[0] >= at(25) if AN else True) and fix[0] <= at(30, 15) and s.st["select.steuermodus"] == "auto"
+            and len([n for n in s.notes if n[1] == "korrektur"]) == 1, f"zurück um {fix[0]:%H:%M:%S}" if fix else "nie zurück")
+results.append(simulate("Handbetrieb abgelaufen: Prüfung korrigiert wieder", 45, c_h2, soc=50, hand=25,
+                        extern=[(at(17), "select.steuermodus", "charge_from_grid", None)]))
+
+# H3) im Handbetrieb gilt ein Moduswechsel über den Akku-Modus weiter, und das Ziel beendet ihn (wie 1)
+results.append(simulate("Handbetrieb: Laden aus Netz startet und endet am Ziel", 60,
+                        lambda s: (s.st["select.steuermodus"] == "auto" and s.st["input_select.akku_modus"] == "Automatik" and s.peak < 25.6
+                                   and [o for t, o in s.writes][:1] == ["charge_from_grid"] and fehlerfrei(s),
+                                   f"Folge {[o for t, o in s.writes]}, Spitze {s.peak:.1f} %"), user_events=START, hand=120))
+
+# H4) Leistung: läuft „Laden aus Netz“ und steht die Netz-Ladeleistung von außen auf 0 W, schreibt die Prüfung sie sonst neu
+for name, hb in (("ohne Handbetrieb: neu geschrieben", None), ("Handbetrieb: bleibt 0 W", 120)):
+    s = Sim(T0, soc=10, user_events=START, extern=[(at(10), "number.netz_laden", "0", None)], hand=hb)
+    s.queue.append({"id": "start"})
+    for _ in range(20 * 60):
+        s.step()
+    soll = "0" if hb and AN else "2500"
+    ok = s.st["number.netz_laden"] == soll and s.st["select.steuermodus"] == "charge_from_grid" and not s.errors
+    print(f"{'ok ' if ok else 'FEHLER'} Leistung {name}: {s.st['number.netz_laden']} W, Meldungen {[n[1] for n in s.notes]}")
+    results.append(ok)
+
+# H5) Neustart mit hängendem Modus wie 11), aber im Handbetrieb: nichts geschrieben
+s = Sim(T0, soc=60, hand=30)
+s.st["select.steuermodus"] = "charge_from_grid"
+s.changed["input_select.akku_modus"] = T0 - timedelta(hours=2)
+s.queue.append({"id": "start"})
+for _ in range(60):
+    s.step()
+ok = (not s.writes and s.st["select.steuermodus"] == "charge_from_grid" and len(hand_logs(s)) == 1) if AN else s.st["select.steuermodus"] == "auto"
+print(f"{'ok ' if ok else 'FEHLER'} Handbetrieb: Neustart stellt nicht zurück: {len(s.writes)} Schreibvorgänge, Logbuch {hand_logs(s)[:1]}")
 results.append(ok)
 
 print(f"\n{sum(1 for r in results if r)}/{len(results)} Szenarien ok")

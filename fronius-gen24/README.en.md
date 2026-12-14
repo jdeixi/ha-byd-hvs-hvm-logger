@@ -95,6 +95,13 @@ the German ones. You can swap them at any time: create a new automation from the
   Changes by automations and integrations are always allowed.
   User ID: Settings → People → Users tab (advanced mode) → click the user → "ID".
   Not covered: scripts that someone runs directly.
+- **Manual mode (from package 1.56.0, optional):** while the helper "Battery manual mode until"
+  (`input_datetime.akku_handbetrieb_bis`) lies in the future, the check every 5 minutes (and after a restart) does not
+  reset the control mode and the grid charge/discharge power – for trying things by hand, e.g. directly in
+  fronius_modbus. The logbook gets "Manual mode until …: … not reset" at most every 30 minutes. Mode changes, target and
+  maximum duration still apply; once the time is up, the next check corrects again. Other automations keep running. The
+  card sets the helper ("Control" page → "Manual mode"). Input "Manual mode until (optional)"; without the helper nothing
+  changes.
 
 **Charge & hold (backup reserve)**
 
@@ -856,6 +863,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    # layout: page              # own "Control" page with every function (from 0.18.0, instead of compact)
    # timeline: false           # hide the timeline at the top of the "Control" page (from 0.22.0)
    # reset_all: false          # hide the "Reset everything" button at the bottom of the "Control" page (from 0.38.0)
+   # manual_entity: false      # hide manual mode (from 0.44.0; default input_datetime.akku_handbetrieb_bis)
    # winter care appears as soon as its helper exists (from 0.24.0; winter: false hides it)
    # balancing hold likewise (from 0.35.0; balance: false hides it)
    # charge limit likewise (from 0.41.0; charge_cap: false hides it)
@@ -881,6 +889,10 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
      optimisation to "auto" and calls the reset script (`reset_script`, otherwise `script.reset_charging`, only if it
      exists) – never while a brake is intervening, the charge limit is limiting or during backup power. From 0.38.2 hidden when the "Fronius Battery
      Manager" integration (2.0) is set up. More in the [guide](../docs/guide.md#own-page-control).
+   - **Manual mode** (from 0.44.0, "Control" page, for admins): "1 h" / "4 h" / "End" set the helper `manual_entity`
+     (default `input_datetime.akku_handbetrieb_bis`); until then the battery control automation (blueprint from package
+     1.56.0) does not reset the inverter. The box names what still intervenes; "Reset everything" ends it. Hidden
+     without the helper and with 2.0.
    - Optional for the line "Inverter: …": `storctl_entity`, `outwrte_entity`, `inwrte_entity` (sensors for StorCtl_Mod,
      OutWRte, InWRte) and `charge_entity` / `discharge_entity` (storage charge and discharge power). Without the two,
      the card (0.30.2 or later) takes the storage charge and discharge power sensors of fronius_modbus if there is

@@ -655,7 +655,9 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   „Fronius Battery Manager“ stattdessen, was 2.0 je Funktion tut, z. B. „In 2.0 aus“), ab 1.44.0 auch, wenn zwei
   Automationen derselben Funktion gleichzeitig an sind (sie schalten doppelt). Ab 1.45.0 steht ganz unten der Knopf
   **Alles zurücksetzen** (für Admins): beendet, was läuft, stellt jede Funktion auf „Aktiv“ auf „Aus“ (außer Lade-Bremse,
-  Lade-Grenze und Entlade-Bremse) und den Wechselrichter zurück auf Automatik. Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
+  Lade-Grenze und Entlade-Bremse) und den Wechselrichter zurück auf Automatik; ab 1.56.0 lässt der Kasten
+  **Handbetrieb** darüber die Automation Akku-Steuerung den Wechselrichter 1 oder 4 Stunden lang nicht zurückstellen
+  (zum Probieren von Hand; andere Automationen laufen weiter). Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
   (`soc_decimals: 1`, sinnvoll mit dem Ladestand des Wechselrichters in 0,1-%-Schritten). Ab 1.26.0 steht oben auf der
   Seite der **Fahrplan**: Ladestand der letzten 12 und Prognose der nächsten 24 Stunden mit Reserve, Sonne und „Demnächst“;
   Laden & Halten lässt sich darin planen, indem man Ziel und „Halten bis“ mit dem Finger zieht. Daneben die

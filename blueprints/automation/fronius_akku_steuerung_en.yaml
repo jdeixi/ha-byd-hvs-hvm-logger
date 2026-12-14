@@ -38,12 +38,20 @@ blueprint:
     charge & hold nothing changes (inputs under “Charge & hold”).
 
 
+    Manual mode (from package 1.56.0): while the helper “Battery manual mode until” lies in the future, the check
+    every 5 minutes (and after a restart) does not reset the control mode or the grid charge/discharge power – for
+    trying things by hand, e.g. directly in fronius_modbus. It then writes to the logbook at most every 30 minutes
+    what it would otherwise have corrected. Changing the mode via the battery mode, the target and the maximum
+    duration still apply. Once the time is up, the next check corrects again. Other automations (charge & hold,
+    schedule, brakes …) keep running; the card sets the helper with “Manual mode”. Without the helper nothing changes.
+
+
     Needs: Fronius GEN24 Plus with fronius_modbus (Modbus TCP switched on at the inverter), BYD Battery-Box via
     byd_hvs and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Goes with the card
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.47.0
+  author: ha-byd-hvs-hvm-logger 1.56.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -84,6 +92,16 @@ blueprint:
           name: End (date and time)
           description: Set by this automation.
           default: input_datetime.akku_steuerung_ende
+          selector:
+            entity:
+              domain: input_datetime
+        manual_entity:
+          name: Manual mode until (optional)
+          description: >-
+            Date and time (helper “Battery manual mode until”, from package 1.56.0). Until then the check does not
+            reset the control mode or the power. The card sets it with “Manual mode”. Without the helper there is no
+            manual mode.
+          default: input_datetime.akku_handbetrieb_bis
           selector:
             entity:
               domain: input_datetime
@@ -245,6 +263,7 @@ variables:
   block_marker_entity: !input block_marker_entity
   brake_active_entity: !input brake_active_entity
   option_block: !input option_block
+  manual_entity: !input manual_entity
   allowed_users: !input allowed_users
   erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
 
@@ -286,6 +305,9 @@ conditions: []
 
 actions:
   - variables:
+      hand: >-
+        {{ manual_entity not in ['', none] and state_attr(manual_entity, 'timestamp') is number
+           and state_attr(manual_entity, 'timestamp') > now().timestamp() }}
       gesperrt: >-
         {{ trigger.id in ['modus', 'leistung', 'einstellung', 'direkt'] and erlaubt | count > 0
            and trigger.to_state is defined and trigger.to_state is not none
@@ -467,7 +489,7 @@ actions:
       rf_start: "{{ now().timestamp() }}"
       rf_melden: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
       rf_korrektur: >-
-        {{ trigger.id in ['pruefung', 'start'] and not gesperrt and rf_soll != ''
+        {{ trigger.id in ['pruefung', 'start'] and not gesperrt and not hand and rf_soll != ''
            and states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
            and ((rf_modus == 'Automatik' and rf_vorher in [option_charge, option_discharge])
                 or (rf_modus in ['Laden aus Netz', 'Entladen'] and rf_vorher == option_auto)) }}
@@ -480,14 +502,26 @@ actions:
           soll: "{{ {'Automatik': option_auto, 'Laden aus Netz': option_charge, 'Entladen': option_discharge}.get(modus, '') }}"
           ist: "{{ states(storage_mode_entity) }}"
           ruhig: "{{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120 }}"
-          korrektur: >-
+          abweichung: >-
             {{ trigger.id in ['pruefung', 'start'] and ruhig and ist not in ['unavailable', 'unknown', '']
                and ((modus == 'Automatik' and ist in [option_charge, option_discharge])
                     or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
+          korrektur: "{{ abweichung and not hand }}"
           sperre_bleibt: >-
             {{ trigger.id == 'modus' and modus == 'Automatik' and ist == option_block
                and hold_entity not in ['', none] and is_state(hold_entity, 'on')
                and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}
+      - if:
+          - condition: template
+            value_template: "{{ hand and abweichung and soll != '' and (trigger.id != 'pruefung' or now().minute % 30 < 5) }}"
+        then:
+          - action: logbook.log
+            data:
+              name: Battery control
+              entity_id: !input mode_entity
+              message: >-
+                Manual mode until {{ state_attr(manual_entity, 'timestamp') | timestamp_custom('%d %b %H:%M') }}: The
+                storage control mode is “{{ ist }}”, the battery mode is “{{ modus }}” – not reset.
       - if:
           - condition: template
             value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt }}"
@@ -575,7 +609,7 @@ actions:
       l_ruhig: >-
         {{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
            and states[power_entity] is not none and (now() - states[power_entity].last_changed).total_seconds() > 60 }}
-      l_korrektur: "{{ trigger.id in ['pruefung', 'start'] and l_ruhig and not l_passt }}"
+      l_korrektur: "{{ trigger.id in ['pruefung', 'start'] and l_ruhig and not l_passt and not hand }}"
       l_frisch: >-
         {{ states[storage_mode_entity] is not none and (now() - states[storage_mode_entity].last_changed).total_seconds() < 90 }}
   - if:

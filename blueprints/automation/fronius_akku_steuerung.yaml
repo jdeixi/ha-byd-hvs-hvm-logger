@@ -36,11 +36,19 @@ blueprint:
     setzen, geht es wie bisher über „auto“. Ohne Laden & Halten ändert sich nichts (Eingaben unter „Laden & Halten“).
 
 
+    Handbetrieb (ab Paket 1.56.0): Liegt der Helfer „Akku Handbetrieb bis“ in der Zukunft, stellt die Prüfung alle
+    5 Minuten (und nach einem Neustart) den Steuermodus und die Netz-Lade-/Entladeleistung nicht zurück – zum Probieren von
+    Hand, z. B. direkt in fronius_modbus. Ins Logbuch schreibt sie dann höchstens alle 30 Minuten, was sie sonst
+    korrigiert hätte. Ein Moduswechsel über den Akku-Modus, Ziel und Höchstdauer gelten weiter. Ist die Zeit um,
+    korrigiert die nächste Prüfung wieder. Andere Automationen (Laden & Halten, Zeitplan, Bremsen …) laufen weiter; die
+    Karte setzt den Helfer mit „Handbetrieb“. Ohne den Helfer ändert sich nichts.
+
+
     Braucht: Fronius GEN24 Plus mit fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet), BYD Battery-Box
     über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
     Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.47.0
+  author: ha-byd-hvs-hvm-logger 1.56.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -79,6 +87,16 @@ blueprint:
           name: Ende (Datum und Uhrzeit)
           description: Wird von dieser Automation gesetzt.
           default: input_datetime.akku_steuerung_ende
+          selector:
+            entity:
+              domain: input_datetime
+        manual_entity:
+          name: Handbetrieb bis (optional)
+          description: >-
+            Datum und Uhrzeit (Helfer „Akku Handbetrieb bis“, ab Paket 1.56.0). Bis dahin stellt die Prüfung den
+            Steuermodus und die Leistung nicht zurück. Die Karte setzt ihn mit „Handbetrieb“. Fehlt der Helfer, gilt
+            kein Handbetrieb.
+          default: input_datetime.akku_handbetrieb_bis
           selector:
             entity:
               domain: input_datetime
@@ -239,6 +257,7 @@ variables:
   block_marker_entity: !input block_marker_entity
   brake_active_entity: !input brake_active_entity
   option_block: !input option_block
+  manual_entity: !input manual_entity
   allowed_users: !input allowed_users
   erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
 
@@ -281,6 +300,10 @@ conditions: []
 
 actions:
   - variables:
+      # Handbetrieb (B-118, Paket 1.56.0): bis „Handbetrieb bis“ keine Korrektur durch Prüfung und Neustart
+      hand: >-
+        {{ manual_entity not in ['', none] and state_attr(manual_entity, 'timestamp') is number
+           and state_attr(manual_entity, 'timestamp') > now().timestamp() }}
       gesperrt: >-
         {{ trigger.id in ['modus', 'leistung', 'einstellung', 'direkt'] and erlaubt | count > 0
            and trigger.to_state is defined and trigger.to_state is not none
@@ -464,7 +487,7 @@ actions:
       rf_start: "{{ now().timestamp() }}"
       rf_melden: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
       rf_korrektur: >-
-        {{ trigger.id in ['pruefung', 'start'] and not gesperrt and rf_soll != ''
+        {{ trigger.id in ['pruefung', 'start'] and not gesperrt and not hand and rf_soll != ''
            and states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
            and ((rf_modus == 'Automatik' and rf_vorher in [option_charge, option_discharge])
                 or (rf_modus in ['Laden aus Netz', 'Entladen'] and rf_vorher == option_auto)) }}
@@ -480,16 +503,29 @@ actions:
           soll: "{{ {'Automatik': option_auto, 'Laden aus Netz': option_charge, 'Entladen': option_discharge}.get(modus, '') }}"
           ist: "{{ states(storage_mode_entity) }}"
           ruhig: "{{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120 }}"
-          korrektur: >-
+          abweichung: >-
             {{ trigger.id in ['pruefung', 'start'] and ruhig and ist not in ['unavailable', 'unknown', '']
                and ((modus == 'Automatik' and ist in [option_charge, option_discharge])
                     or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
+          korrektur: "{{ abweichung and not hand }}"
           # ab 1.38.0: Steht nach dem Ende von „Laden aus Netz“ schon „Entladen sperren“ für Laden & Halten (siehe oben), nicht
           # mit „auto“ überschreiben – das höbe die Sperre auf, und 3 s später setzten die Zusatz-Aktionen die Raten zurück
           sperre_bleibt: >-
             {{ trigger.id == 'modus' and modus == 'Automatik' and ist == option_block
                and hold_entity not in ['', none] and is_state(hold_entity, 'on')
                and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}
+      # Handbetrieb: nicht zurückstellen, nur ins Logbuch (bei der Prüfung höchstens alle 30 Minuten)
+      - if:
+          - condition: template
+            value_template: "{{ hand and abweichung and soll != '' and (trigger.id != 'pruefung' or now().minute % 30 < 5) }}"
+        then:
+          - action: logbook.log
+            data:
+              name: Akku-Steuerung
+              entity_id: !input mode_entity
+              message: >-
+                Handbetrieb bis {{ state_attr(manual_entity, 'timestamp') | timestamp_custom('%d.%m. %H:%M') }}:
+                Der Speicher-Steuermodus steht auf „{{ ist }}“, der Akku-Modus ist „{{ modus }}“ – nicht zurückgestellt.
       - if:
           - condition: template
             value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt }}"
@@ -587,7 +623,7 @@ actions:
         {{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
            and states[power_entity] is not none and (now() - states[power_entity].last_changed).total_seconds() > 60 }}
       # nicht passend heißt auch: noch nicht verfügbar (gleich nach einem vom Abgleich oben korrigierten Steuermodus)
-      l_korrektur: "{{ trigger.id in ['pruefung', 'start'] and l_ruhig and not l_passt }}"
+      l_korrektur: "{{ trigger.id in ['pruefung', 'start'] and l_ruhig and not l_passt and not hand }}"
       # Steuermodus gerade erst (oben) korrigiert: dessen Meldung genügt, keine zweite über die Leistung
       l_frisch: >-
         {{ states[storage_mode_entity] is not none and (now() - states[storage_mode_entity].last_changed).total_seconds() < 90 }}

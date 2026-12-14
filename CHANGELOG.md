@@ -1,5 +1,24 @@
 # Änderungen
 
+## Akku-Steuerung: Handbetrieb – die Automation stellt bis zu einer Uhrzeit nichts zurück (Akku-Steuerung 0.44.0, Blueprint Akku-Steuerung 1.56.0) · Paket 1.56.0
+Nach dem Update: Seite neu laden, auf der Seite „Steuerung“ **„Helfer anlegen“** (neuer Helfer „Akku Handbetrieb bis“,
+`input_datetime.akku_handbetrieb_bis`) und **„Blueprints aktualisieren“** (Akku-Steuerung). Wer die Helfer aus der
+Datei hat: `fronius-gen24/akku_steuerung_helfer.yaml` neu kopieren. Kein Neustart.
+
+- **Neu – Handbetrieb** (Seite „Steuerung“, für Admins, Kasten über „Alles zurücksetzen“): „1 h“, „4 h“, „Beenden“. Bis
+  zur gewählten Uhrzeit stellt die Automation Akku-Steuerung bei ihrer Prüfung alle 5 Minuten den Speicher-Steuermodus
+  und die Netz-Lade-/Entladeleistung **nicht** zurück – zum Probieren von Hand, z. B. direkt in fronius_modbus. Endet von
+  selbst; danach korrigiert die nächste Prüfung wieder. Ins Logbuch schreibt sie höchstens alle 30 Minuten, was sie
+  sonst zurückgestellt hätte. Ein Moduswechsel über die Karte, Ziel und Höchstdauer gelten weiter.
+- **Andere Automationen laufen weiter** (Laden & Halten, Zeitplan, Bremsen, Lade-Grenze …): Der Kasten nennt, was gerade
+  läuft oder auf „Aktiv“ steht. Oben in „Was gerade passiert“ (und in der klassischen Karte) steht „Handbetrieb bis
+  16:00 – …“ mit „Beenden“, auch für Nicht-Admins (ohne Knopf).
+- „Alles zurücksetzen“ beendet den Handbetrieb mit. Ist der Blueprint Akku-Steuerung in HA älter als 1.56.0, sagt der
+  Kasten das und sperrt „1 h“ / „4 h“. Ohne den Helfer (oder mit `manual_entity: false`) und mit der Integration
+  „Fronius Battery Manager“ (2.0) gibt es keinen Kasten.
+- Blueprint: neue Eingabe „Handbetrieb bis (optional)“ (`manual_entity`, Vorgabe der neue Helfer); ohne den Helfer
+  ändert sich nichts. Neue Texte in allen 12 Sprachen; README (Blueprints, Karte) und Anleitung/Guide ergänzt.
+
 ## Akku-Steuerung: Fahrplan auch ohne Sensor „Type“, Kopf-Text mit dem richtigen Ende (Akku-Steuerung 0.43.0, Akku-Zellen 0.47.0) · Paket 1.56.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

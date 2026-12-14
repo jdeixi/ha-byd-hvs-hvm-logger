@@ -1142,6 +1142,15 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   Antwortet 2.0 nicht (ältere Fassung), meldet die Karte unter 2.0 nur „Mehrere Automationen an“. Ab 1.53.0 meldet
   die Karte nichts davon, solange HA noch startet (Automationen und Integrationen laden dann noch). Die Zeile
   „Einrichtung: Die Automation fehlt …“ gibt es mit 2.0 ab 1.53.1 nicht mehr.
+- **Handbetrieb** (ab 1.56.0, für Admins): Kasten über „Alles zurücksetzen“ mit „1 h“, „4 h“ und „Beenden“. So lange
+  stellt die Automation Akku-Steuerung den Speicher-Steuermodus und die Netz-Lade-/Entladeleistung nicht zurück, auch
+  wenn sie nicht zum Akku-Modus passen – zum Probieren von Hand, z. B. direkt in fronius_modbus. Sonst prüft sie alle
+  5 Minuten und stellt zurück. Der Handbetrieb endet von selbst. **Andere Automationen laufen weiter** (Laden & Halten,
+  Zeitplan, Bremsen, Lade-Grenze …); der Kasten nennt, was gerade läuft oder auf „Aktiv“ steht. Oben in „Was gerade
+  passiert“ steht „Handbetrieb bis 16:00 – …“ mit „Beenden“. Braucht den Helfer „Akku Handbetrieb bis“ („Helfer
+  anlegen“) und den Blueprint Akku-Steuerung ab 1.56.0 („Blueprints aktualisieren“; mit einem älteren sagt der Kasten
+  das und sperrt die Knöpfe). „Alles zurücksetzen“ beendet ihn; mit 2.0 gibt es ihn nicht. `manual_entity: false`
+  blendet ihn aus.
 - **Alles zurücksetzen** (ab 1.45.0, für Admins): Ganz unten auf der Seite. Der Knopf beendet, was gerade läuft (Laden
   aus Netz, Laden & Halten, Einspeisen …), stellt jede Funktion auf „Aktiv“ auf „Aus“ und den Wechselrichter zurück auf
   Automatik. Die **Lade-Bremse, die Lade-Grenze und die Entlade-Bremse bleiben**, wie sie sind (Zellschutz); greift eine
@@ -1424,7 +1433,7 @@ Was man dazu wissen muss:
 
 Die Akku-Steuerung braucht Helfer (Modus, Leistung, Ziel, die Stufen der Funktionen …). Bisher kamen sie nur aus der
 Datei `fronius-gen24/akku_steuerung_helfer.yaml` – kopieren, prüfen, neu starten, und bei jeder Version mit neuen
-Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 61 Helfer mit denselben
+Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 62 Helfer mit denselben
 Entitäts-IDs, Grenzen und Vorgaben wie in der Datei – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
 Helfer selbst angelegt. Nur für Admins.
 

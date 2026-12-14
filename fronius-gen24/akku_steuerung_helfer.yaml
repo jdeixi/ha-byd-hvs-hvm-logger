@@ -287,6 +287,14 @@ input_datetime:
     has_date: true
     has_time: true
 
+  # Handbetrieb (ab Paket 1.56.0): bis dahin stellt die Automation Akku-Steuerung den Steuermodus nicht zurück
+  # (stellt die Karte mit „Handbetrieb“ ein; liegt er in der Vergangenheit, gilt kein Handbetrieb)
+  akku_handbetrieb_bis:
+    name: Akku Handbetrieb bis
+    icon: mdi:hand-back-right
+    has_date: true
+    has_time: true
+
   # Laden & Halten: bis wann der Akku gehalten wird (stellt die Karte ein)
   akku_halten_bis:
     name: Akku Halten bis
