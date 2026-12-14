@@ -404,7 +404,7 @@ type: custom:akku-bilanz-card
 | `empty_soc` / `full_soc` | `5.5` / `99.5` | ab wann ein Tag als leer bzw. voll zählt (%) |
 | `discharge_factor` | `1` | Anteil der Akku-Entladung, der im Haus ankommt – bei Zählern auf der Gleichstromseite (z. B. Fronius über SunSpec) ~`0.95` |
 | `price_import` / `price_export` | Energie-Einstellungen | Festpreise je kWh (dann kein Bezugspreis je Stunde); `price_import_entity` / `price_export_entity` = andere Preis-Sensoren (ein Bezugspreis-Sensor mit Langzeitstatistik und ohne `tarife` gilt je Stunde) |
-| `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | Ladestand (mit Langzeitstatistik) und Gesundheit |
+| `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | Ladestand (mit Langzeitstatistik) und Gesundheit – ab Paket 1.57.0 findet die Karte diese, die BMU-Zähler, Typ, Module und Türme von byd_hvs auch unter anderer Entitäts-ID (wie Akku-Zellen); nur angeben, wenn sie ganz anders heißen |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU-Zähler (Hinweis im Lebenslauf, mit `totals: bmu` die Lebensdauerwerte) |
 | `totals` | `energy` | Lebensdauerwerte oben im Lebenslauf: `energy` = Akku-Zähler der Energie-Einstellungen (bzw. `battery`) über die ganze Statistik, `bmu` = BMU-Zähler wie bis 0.1.1; ohne Akku-Zähler die BMU |
 | `capacity_kwh` | aus Typ × Module × Türme | Nennkapazität |

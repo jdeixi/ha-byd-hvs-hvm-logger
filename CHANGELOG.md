@@ -1,5 +1,27 @@
 # Änderungen
 
+## Akku-Bilanz und Akku-Steuerung finden die Sensoren von byd_hvs auch unter anderer ID (Akku-Bilanz 0.6.0, Akku-Steuerung 0.45.0, Akku-Zellen 0.48.0) · Paket 1.57.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Wie Akku-Zellen seit 1.56.0:** Heißen die Sensoren von byd_hvs anders als `sensor.byd_…` (z. B.
+  `sensor.byd_battery_…_byd_state_of_charge` oder mit `_2` am Ende, so legen manche Fassungen von byd_hvs bzw. Home
+  Assistant sie an), findet jetzt auch **Akku-Bilanz** Ladestand, Gesundheit, BMU-Zähler, Typ, Module und Türme und
+  **Akku-Steuerung** Ladestand, Gesundheit, Typ, Module und Türme (Akkugröße für „voll um …“, „reicht bis“, Fahrplan).
+  Eigene Angaben gelten weiter (`soc:` / `soh:` in Akku-Bilanz, `soc_entity:` / `soh_entity:` in Akku-Steuerung); steht
+  dort genau die Vorgabe, sucht die Karte trotzdem. Fehlt `soc_entity` in Akku-Steuerung ganz, zeigt sie jetzt den Ladestand
+  von byd_hvs (vorher blieb die Anzeige leer).
+- **Hinweis für Admins**, wenn byd_hvs Werte liefert, der Ladestand aber fehlt – mit dem Grund: ausgeschaltet (einschalten
+  unter byd_hvs → Entitäten), unter der erwarteten ID nicht da, oder die eigene Angabe liefert nichts. In Akku-Bilanz
+  über der Auswertung, in Akku-Steuerung unter der Anzeige.
+- **Einrichtung in Akku-Steuerung** (Automation anlegen) nimmt den gefundenen Ladestand-Sensor. Schon angelegte
+  Automationen behalten ihre Eingabe „Ladestand“ – heißt der Sensor anders, dort von Hand ändern (Einstellungen →
+  Automationen & Szenen).
+- Die drei Karten suchen mit demselben Baustein (eine Quelle statt Kopien). Die Entitäten-Registry lädt eine Seite
+  höchstens einmal für alle Karten und nur, wenn ein Wert fehlt; mit den üblichen IDs gar nicht.
+- Neu auf GitHub: Formulare für Fehlermeldungen und Wünsche (fragen Paket-, HA- und byd_hvs-Version und den Text aus
+  „Für Fehlersuche kopieren“ ab).
+- Neue Texte in allen 12 Sprachen; README (Akku-Bilanz) und Anleitung/Guide (Fehlersuche) ergänzt.
+
 ## Akku-Steuerung: Handbetrieb – die Automation stellt bis zu einer Uhrzeit nichts zurück (Akku-Steuerung 0.44.0, Blueprint Akku-Steuerung 1.56.0) · Paket 1.56.0
 Nach dem Update: Seite neu laden, auf der Seite „Steuerung“ **„Helfer anlegen“** (neuer Helfer „Akku Handbetrieb bis“,
 `input_datetime.akku_handbetrieb_bis`) und **„Blueprints aktualisieren“** (Akku-Steuerung). Wer die Helfer aus der

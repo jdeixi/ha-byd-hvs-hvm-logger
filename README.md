@@ -406,7 +406,7 @@ type: custom:akku-bilanz-card
 | `empty_soc` / `full_soc` | `5.5` / `99.5` | from when a day counts as empty or full (%) |
 | `discharge_factor` | `1` | share of the battery discharge that reaches the house – for meters on the DC side (e.g. Fronius via SunSpec) ~`0.95` |
 | `price_import` / `price_export` | energy settings | fixed prices per kWh (then no hourly import price); `price_import_entity` / `price_export_entity` = other price sensors (an import price sensor with long-term statistics and without `tarife` applies per hour) |
-| `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | state of charge (with long-term statistics) and health |
+| `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | state of charge (with long-term statistics) and health – from package 1.57.0 the card also finds these, the BMU counters, type, modules and towers of byd_hvs under a different entity ID (like Battery cells); only set them if they are named completely differently |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU counters (note in Lifetime, with `totals: bmu` the lifetime values) |
 | `totals` | `energy` | lifetime values at the top of Lifetime: `energy` = battery meters of the energy settings (or `battery`) over the whole statistics, `bmu` = BMU counters as up to 0.1.1; without battery meters the BMU |
 | `capacity_kwh` | from type × modules × towers | nominal capacity |
