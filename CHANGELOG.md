@@ -3,7 +3,9 @@
 ## Akku-Steuerung: Handbetrieb – die Automation stellt bis zu einer Uhrzeit nichts zurück (Akku-Steuerung 0.44.0, Blueprint Akku-Steuerung 1.56.0) · Paket 1.56.0
 Nach dem Update: Seite neu laden, auf der Seite „Steuerung“ **„Helfer anlegen“** (neuer Helfer „Akku Handbetrieb bis“,
 `input_datetime.akku_handbetrieb_bis`) und **„Blueprints aktualisieren“** (Akku-Steuerung). Wer die Helfer aus der
-Datei hat: `fronius-gen24/akku_steuerung_helfer.yaml` neu kopieren. Kein Neustart.
+Datei (Helfer-Paket) hat: `fronius-gen24/akku_steuerung_helfer.yaml` neu kopieren und Home Assistant neu starten.
+Sonst kein Neustart. Reihenfolge: erst „Blueprints aktualisieren“, dann den Handbetrieb benutzen – mit dem alten Blueprint
+stellt die Automation weiter zurück (die Karte sperrt die Knöpfe, sobald sie den alten Blueprint erkennt).
 
 - **Neu – Handbetrieb** (Seite „Steuerung“, für Admins, Kasten über „Alles zurücksetzen“): „1 h“, „4 h“, „Beenden“. Bis
   zur gewählten Uhrzeit stellt die Automation Akku-Steuerung bei ihrer Prüfung alle 5 Minuten den Speicher-Steuermodus
@@ -17,7 +19,8 @@ Datei hat: `fronius-gen24/akku_steuerung_helfer.yaml` neu kopieren. Kein Neustar
   Kasten das und sperrt „1 h“ / „4 h“. Ohne den Helfer (oder mit `manual_entity: false`) und mit der Integration
   „Fronius Battery Manager“ (2.0) gibt es keinen Kasten.
 - Blueprint: neue Eingabe „Handbetrieb bis (optional)“ (`manual_entity`, Vorgabe der neue Helfer); ohne den Helfer
-  ändert sich nichts. Neue Texte in allen 12 Sprachen; README (Blueprints, Karte) und Anleitung/Guide ergänzt.
+  ändert sich nichts. Die Einrichtung in der Karte (Automation anlegen) trägt die Eingabe mit ein, braucht den Helfer
+  aber nicht. Neue Texte in allen 12 Sprachen; README (Blueprints, Karte) und Anleitung/Guide ergänzt.
 
 ## Akku-Steuerung: Fahrplan auch ohne Sensor „Type“, Kopf-Text mit dem richtigen Ende (Akku-Steuerung 0.43.0, Akku-Zellen 0.47.0) · Paket 1.56.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.

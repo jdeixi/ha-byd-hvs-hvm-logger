@@ -637,9 +637,11 @@ const aksSetupInput = (fn, c, roles) => {
    Stufe „Aktiv“, ["cap_memo", id] ihr Merker sagt „begrenzt“ (s: an). Solche Reste räumte die neue Automation beim ersten
    Lauf auf – und schriebe dabei in den Wechselrichter. Auf „Aus“ und „Nur beobachten“ schreibt die Lade-Grenze nur ihren
    Merker und ins Logbuch. Dieselben Gründe sprechen gegen das Entfernen (sonst bliebe eine Grenze im Wechselrichter stehen). */
+// optionale Eingaben: Fehlt ihr Helfer, wirkt die Automation ohne sie (B-118 Handbetrieb) – kein Grund gegen das Anlegen
+const AKS_SETUP_KANN = new Set(["manual_entity"]);
 const aksSetupWhy = (fn, c, st) => {
   const why = [], z = (id) => (id && st[id] ? st[id].state : null);
-  const fehlt = [...new Set(aksSetupCfg(fn, c).map((x) => x[1]))].filter((id) => !st[id] || st[id].state === "unavailable");
+  const fehlt = [...new Set(aksSetupCfg(fn, c).filter((x) => !AKS_SETUP_KANN.has(x[0])).map((x) => x[1]))].filter((id) => !st[id] || st[id].state === "unavailable");
   if (fehlt.length) why.push(["missing", fehlt]);
   const m = z(c.mode_entity);
   if (m !== null && m !== "Automatik" && m !== "unavailable") why.push(["mode", m]);
@@ -4242,11 +4244,9 @@ class AkkuSteuerungCard extends HTMLElement {
     return { id, until: ts, on: isFinite(ts) && ts > Date.now() };
   }
   // Blueprint Akku-Steuerung in HA älter als 1.56.0 (nur bekannt, wenn die Liste der veralteten Blueprints geladen ist)
-  _handOld() { return (AKS_BP.list || []).some((b) => /fronius_akku_steuerung(_en)?\.yaml$/.test(b.path)); }
-  _handData(h) { // h Stunden ab jetzt (auf die Minute aufgerundet); 0 = jetzt beenden
-    const d = new Date(h > 0 ? Math.ceil((Date.now() + h * 3600e3) / 60e3) * 60e3 : Math.floor(Date.now() / 60e3) * 60e3), z = (n) => String(n).padStart(2, "0");
-    return { entity_id: this._config.manual_entity, datetime: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:00` };
-  }
+  _handOld() { return (AKS_BP.list || []).some((b) => b.base === "fronius_akku_steuerung" || b.base === "fronius_akku_steuerung_en"); }
+  // h Stunden ab jetzt (auf die Minute aufgerundet); 0 = jetzt beenden. Als timestamp: unabhängig von der Zeitzone des Browsers
+  _handData(h) { return { entity_id: this._config.manual_entity, timestamp: (h > 0 ? Math.ceil((Date.now() + h * 3600e3) / 60e3) * 60 : Math.floor(Date.now() / 60e3) * 60) }; }
   _handSet(h) {
     const H = this._hand();
     if (!H || this._readOnly() || (h > 0 && this._handOld())) return;
