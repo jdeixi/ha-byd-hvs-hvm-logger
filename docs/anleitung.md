@@ -654,7 +654,8 @@ keinen Vergleich. Der Zustandsbericht enthält das für das schwächste Modul je
 
 Dazu im Zustandsbericht (ab Paket 1.56.0) die **Zell-Rangliste** für alle Module: je Modul die drei Zellen, die an
 denselben Tagen am häufigsten die tiefste bzw. die höchste Spannung im Modul hatten, mit der Zahl der Tage (z. B.
-„M1.15 84×“). Bei Gleichstand zählt der Tag für jede dieser Zellen. Ist fast immer dieselbe Zelle die tiefste, ist sie
+„M1.15 84×“). Bei Gleichstand zählt der Tag für jede dieser Zellen; haben weitere Zellen so viele Tage wie die
+dritte, steht „+2 weitere mit 8×“ dahinter. Ist fast immer dieselbe Zelle die tiefste, ist sie
 die schwächste des Moduls – für eine Reklamation brauchbar; wechselt es von Tag zu Tag, ist das unauffällig. „Höchste“
 gilt beim tiefsten Ladestand, nicht beim Volladen.
 

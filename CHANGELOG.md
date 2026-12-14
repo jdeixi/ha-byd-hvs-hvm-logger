@@ -22,7 +22,8 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 - **Neu – Zustandsbericht, Zell-Rangliste** (Akku-Zellen 0.45.0): für alle Module je die drei Zellen, die am
   häufigsten die tiefste bzw. die höchste Spannung im Modul hatten, mit der Zahl der Tage (z. B. „M1.15 84×“) –
   beim tiefsten Ladestand des Tages, an denselben Tagen wie „Schwächste Zellen“ (Ladestand bis 10 %, sonst alle mit
-  Hinweis). Gleichstand zählt für jede beteiligte Zelle. Auch in „Als Text kopieren“; Köpfe und Werte erklären sich
+  Hinweis). Gleichstand zählt für jede beteiligte Zelle; haben weitere Zellen so viele Tage wie die dritte, steht
+  „+n weitere mit k×“ dahinter. Auch in „Als Text kopieren“; Köpfe und Werte erklären sich
   wie die übrigen Tabellen. Aus dem Tagesarchiv der Begleit-Integration, keine neue Integration nötig. 12 Sprachen,
   Anleitung/Guide ergänzt.
 

@@ -643,7 +643,8 @@ report contains this for the weakest module of each tower. Needs the archive scr
 
 The condition report also has a **cell ranking** for all modules (from package 1.56.0): for each module the three cells
 that most often had the lowest or the highest voltage in the module on the same days, with the number of days (e.g.
-"M1.15 84×"). On a tie the day counts for each of these cells. If it is almost always the same cell at the bottom, it is
+"M1.15 84×"). On a tie the day counts for each of these cells; if more cells have as many days as the third, "+2 more
+with 8×" follows. If it is almost always the same cell at the bottom, it is
 the weakest of the module – useful for a warranty claim; if it changes from day to day, that is unremarkable.
 "Highest" applies at the lowest SOC, not when fully charged.
 
