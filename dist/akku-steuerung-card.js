@@ -293,6 +293,9 @@ const AKS_HAND = "input_datetime.akku_handbetrieb_bis"; // B-118: Handbetrieb (m
 // B-119 (0.45.0): Ladestand, Gesundheit, Typ, Module und Türme von byd_hvs auch unter anderer Entitäts-ID finden – wie Akku-Zellen
 // (B-111). soc_entity/soh_entity gleich der Vorgabe gelten als nicht angegeben („Karte hinzufügen“ trägt die Vorgabe ein).
 const AKS_SOC = "sensor.byd_state_of_charge", AKS_BYD_C = { prefix: "byd" };
+// B-119: gefundene IDs enthalten oft die Seriennummer (sensor.byd_battery_<sn>_byd_…) – in Anzeigen gekürzt wie azMaskId
+// in Akku-Zellen: lange Teile aus Buchstaben und Ziffern werden „…“
+const aksMaskId = (id) => String(id).replace(/[a-z0-9]{10,}/gi, (m) => (/\d/.test(m) && /[a-z]/i.test(m) ? "…" : m));
 // >>> byd-sensoren (Sensoren von byd_hvs finden, Quelle cards/byd-sensoren/byd-sensoren.js, eingesetzt von tools/byd_sensoren_sync.py – nicht hier ändern)
 const AKS_BYD = (() => {
   // Schlüssel = Ende der alten ID sensor.<prefix>_<k>, Wert = Kennung im unique_id (in allen byd_hvs-Fassungen gleich)
@@ -4068,10 +4071,10 @@ class AkkuSteuerungCard extends HTMLElement {
       const fertig = !!s.pre, gut = fertig && s.items.length > 0 && s.items.every((it) => s.pre[it.fn.k] && s.pre[it.fn.k].ok);
       const row = (it) => {
         const k = it.fn.k, p = s.pre && s.pre[k], x = s.res[k], rollen = { ...it.fn.roles, ...it.fn.lists };
-        const rest = Object.keys(it.input).filter((n) => !(n in rollen)).map((n) => it.input[n]);
+        const rest = Object.keys(it.input).filter((n) => !(n in rollen)).map((n) => aksMaskId(it.input[n])); // B-119: ohne Seriennummer
         return `<div class="bpr epr${x ? (x.ok ? " ok" : " err") : p && !p.ok ? " err" : p ? " ok" : ""}"><span class="bpn"><b>${esc(it.alias)}</b>`
           + `<i>${T(it.neu ? "setup.prev.file.new" : "setup.prev.file.old", { datei: it.path })}</i>`
-          + Object.keys(rollen).filter((n) => n in it.input).map((n) => `<i>${T("setup.role." + rollen[n])}: ${esc([].concat(it.input[n]).join(", "))}</i>`).join("")
+          + Object.keys(rollen).filter((n) => n in it.input).map((n) => `<i>${T("setup.role." + rollen[n])}: ${esc([].concat(it.input[n]).map(aksMaskId).join(", "))}</i>`).join("")
           + (rest.length ? `<i>${T("setup.prev.helpers", { liste: rest.join(", ") })}</i>` : "")
           + `<i>${T(it.fn.off ? "setup.prev.start.off" : it.fn.k === "charge_cap" ? "setup.prev.start.cap" : "setup.prev.start.on")}</i>`
           + `<em>${x ? esc(x.ok ? this._t("setup.res.ok") : this._setupErr(x, it.fn)) : !p ? T("setup.prev.check") : esc(p.ok ? this._t(it.neu ? "setup.prev.ok.new" : "setup.prev.ok") : this._setupErr(p, it.fn))}</em></span></div>`;
@@ -4385,14 +4388,15 @@ class AkkuSteuerungCard extends HTMLElement {
      nicht zurück – zum Probieren von Hand. Endet von selbst; andere Automationen laufen weiter (Liste im Kasten).
      B-121 (0.45.0): Unter 2.0 steuert keine Automation, sondern die Integration. Sie nennt im Abo funktionen beim Eintrag
      fronius_akku_steuerung den Helfer, den sie liest (Feld „handbetrieb“, Rolle st_handbetrieb). Nur dann und nur wenn es ihn
-     gibt, zeigt die Karte den Kasten und setzt genau diesen Helfer; manual_entity gilt dort nicht. Das Abo gibt es nur für
+     gibt, zeigt die Karte den Kasten und setzt genau diesen Helfer; sonst gilt manual_entity dort nicht (nur „false“ blendet
+     den Kasten auch unter 2.0 aus). Das Abo gibt es nur für
      Admins – andere sehen unter 2.0 keinen Handbetrieb. */
   _hand20() {
     const F = aksFbmRes(), f = F && F.funktionen && F.funktionen.fronius_akku_steuerung, id = f && f.handbetrieb;
     return typeof id === "string" && /^input_datetime\.[a-z0-9_]+$/.test(id) ? id : null;
   }
   _hand() {
-    const z = this._rs20(), id = z ? this._hand20() : this._config.manual_entity, s = id && this._s(id);
+    const z = this._rs20(), id = z ? (this._config.manual_entity === null ? null : this._hand20()) : this._config.manual_entity, s = id && this._s(id); // manual_entity: false (→ null) blendet ihn auch unter 2.0 aus
     if (!s || s.state === "unavailable") return null;
     const ts = Number(s.attributes && s.attributes.timestamp) * 1000;
     return { id, until: ts, on: isFinite(ts) && ts > Date.now(), z };

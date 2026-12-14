@@ -14,12 +14,13 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   unter byd_hvs → Entitäten), unter der erwarteten ID nicht da, oder die eigene Angabe liefert nichts. In Akku-Bilanz
   über der Auswertung, in Akku-Steuerung unter der Anzeige; im Fenster der Akku-Zellen-Karte nicht (dort steht er schon
   unter den Kacheln).
-- **Einrichtung in Akku-Steuerung** (Automation anlegen) nimmt den gefundenen Ladestand-Sensor. Schon angelegte
+- **Einrichtung in Akku-Steuerung** (Automation anlegen) nimmt den gefundenen Ladestand-Sensor; die Vorschau zeigt seine
+  ID ohne Seriennummer (gekürzt wie im Fenster „Paket“). Schon angelegte
   Automationen behalten ihre Eingabe „Ladestand“ – heißt der Sensor anders, dort von Hand ändern (Einstellungen →
   Automationen & Szenen).
 - **Handbetrieb auch mit 2.0** (Akku-Steuerung): Meldet die Integration Fronius Battery Manager, welchen Helfer sie
   für den Handbetrieb liest, zeigt die Seite „Steuerung“ den Kasten „Handbetrieb“ auch dort und setzt genau diesen
-  Helfer (`manual_entity` gilt unter 2.0 nicht). Ältere Fassungen von 2.0 melden das nicht – dann bleibt der Kasten weg
+  Helfer (ein eigener `manual_entity` gilt unter 2.0 nicht, `manual_entity: false` blendet ihn auch dort aus). Ältere Fassungen von 2.0 melden das nicht – dann bleibt der Kasten weg
   wie bisher. Die Meldung gibt es nur für Admins.
 - Die drei Karten suchen mit demselben Baustein (eine Quelle statt Kopien). Die Entitäten-Registry lädt eine Seite
   höchstens einmal für alle Karten und nur, wenn ein Wert fehlt; mit den üblichen IDs gar nicht.
