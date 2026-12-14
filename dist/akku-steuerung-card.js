@@ -309,18 +309,21 @@ const AKS_SOC = "sensor.byd_state_of_charge", AKS_BYD_C = { prefix: "byd" };
 const AKS_ID_RE = /^[a-z_]+\.[a-z0-9_]+$/;
 const AKS_IDS_TK = { "sensor.akku_hochste_zellspannung": ["hoechste_zellspannung", false], "sensor.akku_tiefste_zellspannung": ["tiefste_zellspannung", false],
   "sensor.akku_letzte_kalibrierung_bms": ["letzte_kalibrierung", true] }; // [translation_key in 2.0, zuerst suchen]
+// Vorgaben, bei denen 2.0 gewinnt (ids, auch gegen die Kartenkonfiguration): Helfer und die beiden Zellspannungen. Alle anderen
+// (byd_hvs-Sensoren, letzte Kalibrierung) bleiben, wie die Karte sie eingestellt hat; dort sucht sie nur, wenn die Vorgabe steht.
+const aksIdsOk = (d) => d.startsWith("input_") || !!(AKS_IDS_TK[d] && !AKS_IDS_TK[d][1]);
 // Antwort von 2.0 → { m: {Vorgabe: Entität | null}, kf: [Vorgabe …] } oder null (kein Feld ids, nicht geladen)
 function aksIds(F) {
   if (!F || !F.geladen || !F.ids || typeof F.ids !== "object" || Array.isArray(F.ids)) return null;
   const m = {};
-  for (const [k, v] of Object.entries(F.ids)) if (AKS_ID_RE.test(k) && (v === null || (typeof v === "string" && AKS_ID_RE.test(v)))) m[k] = v;
-  const kf = Array.isArray(F.ids_konflikt) ? F.ids_konflikt.filter((x) => typeof x === "string" && AKS_ID_RE.test(x)) : [];
+  for (const [k, v] of Object.entries(F.ids)) if (AKS_ID_RE.test(k) && aksIdsOk(k) && (v === null || (typeof v === "string" && AKS_ID_RE.test(v)))) m[k] = v;
+  const kf = Array.isArray(F.ids_konflikt) ? F.ids_konflikt.filter((x) => typeof x === "string" && AKS_ID_RE.test(x) && aksIdsOk(x)) : [];
   return { m, kf };
 }
 // eine Vorgabe auflösen: I = aksIds(…) oder null, st = Zustände, E = hass.entities (nur unter 2.0, sonst null)
 function aksIdRes(d, I, st, E) {
   let v = d;
-  if (I && (d.startsWith("input_") || AKS_IDS_TK[d]) && !I.kf.includes(d) && Object.prototype.hasOwnProperty.call(I.m, d)) v = I.m[d];
+  if (I && aksIdsOk(d) && !I.kf.includes(d) && Object.prototype.hasOwnProperty.call(I.m, d)) v = I.m[d];
   const tk = E && AKS_IDS_TK[d];
   if (tk && v === d && (tk[1] || !st[d])) {
     const f = Object.values(E).find((e) => e && e.platform === "fronius_battery_manager" && e.translation_key === tk[0] && e.entity_id && st[e.entity_id]);
@@ -331,7 +334,7 @@ function aksIdRes(d, I, st, E) {
 // Konfiguration mit den IDs von 2.0 (kopiert nur die Objekte entlang der Pfade); ohne I und E unverändert
 function aksIdsApply(c0, I, st, E) {
   if (!I && !E) return c0;
-  const c = { ...c0 }, one = (cur, d) => (I || cur === d ? aksIdRes(d, I, st, E) : cur);
+  const c = { ...c0 }, one = (cur, d) => ((I && aksIdsOk(d)) || cur === d ? aksIdRes(d, I, st, E) : cur);
   const objs = [["", AKS_BASE], ["brake", AKS_BRAKE], ["brake.cal", AKS_CAL], ["brake.dis", AKS_DIS], ["brake.gr", AKS_GRID], ["hold", AKS_HOLD],
     ["full", AKS_FULL], ["reserve_follow", AKS_RES], ["schedule", AKS_PLAN], ["peaks", AKS_PEAK], ["feed_in", AKS_FEED], ["winter", AKS_WIN],
     ["balance", AKS_BAL], ["charge_cap", AKS_CAP]];

@@ -1147,7 +1147,8 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   „Einrichtung: Die Automation fehlt …“ gibt es mit 2.0 ab 1.53.1 nicht mehr.
   Ab 1.58.0 (Akku-Steuerung 0.46.0) nimmt die Karte unter 2.0 für jede Funktion **die Helfer, die 2.0 liest** – 2.0
   meldet, wo eine Rolle von der Vorgabe abweicht (z. B. eigener Helfer für die Ladeleistung). Das gilt auch gegen die
-  Angaben in der Kartenkonfiguration; nur „false“ (Funktion aus) bleibt. Zeigen in 2.0 mehrere Rollen mit derselben
+  Angaben in der Kartenkonfiguration; nur „false“ (Funktion aus) bleibt. Das betrifft die Helfer und die tiefste/höchste
+  Zellspannung – eigene Angaben für andere Sensoren (Ladestand, Zelle Nr., letzte Kalibrierung) bleiben. Zeigen in 2.0 mehrere Rollen mit derselben
   Vorgabe auf verschiedene Helfer, nimmt die Karte die Vorgabe und meldet **„2.0 liest hier mehrere Helfer“**. Die
   Meldung gibt es nur für Admins: Für andere Benutzer gilt die Kartenkonfiguration (ab Werk ist die Karte für sie ohnehin
   nur lesend, `admin_only`). Tiefste und höchste Zellspannung und die letzte Kalibrierung findet die Karte unter 2.0

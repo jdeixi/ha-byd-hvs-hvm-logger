@@ -653,7 +653,7 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   of the automations (check time, powers, voltages, time windows …), which used to exist only in the automation, can be
   changed there as well. From 1.40.0 a function says "No automation – switches nothing" if its automation is missing,
   off or unavailable (for admins; from 1.53.0 with the "Fronius Battery Manager"
-  integration it shows instead what 2.0 does per function, e.g. "Off in 2.0"), from 1.44.0 also if two automations of the same function are on (they switch twice). From
+  integration it shows instead what 2.0 does per function, e.g. "Off in 2.0"; from 1.58.0 the card uses the helpers 2.0 reads there), from 1.44.0 also if two automations of the same function are on (they switch twice). From
   1.45.0 the **Reset everything** button at the bottom (for admins) ends whatever is running, sets every function on "Active" to
   "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic; from 1.56.0 the
   **manual mode** box above it lets the battery control automation leave the inverter alone for 1 or 4 hours (for trying

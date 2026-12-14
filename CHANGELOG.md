@@ -7,7 +7,8 @@ Manager (2.0) ändert sich nichts.
 - **Helfer aus 2.0:** 2.0 liest die Helfer über Rollen; Vorgabe sind die Helfer dieses Pakets. Weicht eine Rolle ab
   (z. B. ein eigener Helfer für die Ladeleistung), meldet 2.0 das der Karte, und die Akku-Steuerung zeigt und setzt genau
   diesen Helfer – bei allen Funktionen, auch gegen die Angaben in der Kartenkonfiguration (nur `false` = Funktion aus
-  bleibt). Bisher schrieb die Karte dann den Vorgabe-Helfer, den 2.0 nicht liest. „Helfer anlegen“ bietet ersetzte
+  bleibt). Das gilt für die Helfer und die tiefste/höchste Zellspannung; eigene Angaben für andere Sensoren (Ladestand,
+  Zelle Nr., letzte Kalibrierung) bleiben, den Ladestand sucht die Karte weiter selbst. Bisher schrieb die Karte dann den Vorgabe-Helfer, den 2.0 nicht liest. „Helfer anlegen“ bietet ersetzte
   Vorgabe-Helfer nicht mehr an. Ältere Fassungen von 2.0 melden das nicht – dann gilt die Kartenkonfiguration wie bisher.
 - **Neuer Hinweis „2.0 liest hier mehrere Helfer“:** Zeigen in 2.0 mehrere Rollen mit derselben Vorgabe auf verschiedene
   Helfer (z. B. die Stufe von „Sanftes Netzladen“ bei Vollladen und Netzladen sanft), nimmt die Karte die Vorgabe und
