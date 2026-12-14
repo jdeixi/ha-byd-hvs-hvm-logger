@@ -94,7 +94,7 @@
  *
  * Aktualisiert das DOM nur an geänderten Stellen. Keine Abhängigkeiten, eine Datei.
  */
-const AZ_VERSION = "0.46.0";
+const AZ_VERSION = "0.47.0";
 const AZ_FINE_COL = "#7e57c2"; // Feinkalibrierung im Diagramm „Sprung des Ladestands“ (B-086)
 // Begleit-Integration „BYD HVS/HVM Logger“ (byd_hvs_logger): Abfrageintervall, Tagesarchiv und BMS-Log – nur mit Anmeldung
 const AZ_LOGGER = "byd_hvs_logger";
@@ -3804,9 +3804,17 @@ Object.assign(AkkuZellenCard.prototype, {
     return `<div class="hx"><table class="itab htab"><tr>${H.map((h, i) => `<th${ta(i)}>${azEsc(h)}</th>`).join("")}</tr>${rows}</table></div>${hint ? `<div class="bnote hnote">${azEsc(hint)}</div>` : ""}`;
   },
   /* Kapazität: Energie zwischen leer und voll (index.json km), kWh je 100 % laut BMS (kd/ks), Nennkapazität */
+  // Nennkapazität: Typ × Module. B-116: Ist der Sensor „Type“ aus, Typ aus „Type (String)“ / „Type from serial“ oder aus der
+  // Zellzahl je Modul (32 = HVS, 16 = HVM; aus „ModuleCellCount“ oder der Länge von cell_voltages)
   _nomKwh() {
-    const s = this._s(`sensor.${this._config.prefix || "byd"}_battery_type`), typ = s && /^[A-Z]{3}$/.test(s.state) ? s.state : null;
-    return AZ_KWH[typ] ? AZ_KWH[typ] * this._layout().mods.length : null;
+    const p = this._config.prefix || "byd", T = (id) => { const s = this._s(id); return s && AZ_KWH[s.state] ? s.state : null; }, L = this._layout().mods;
+    let typ = T(`sensor.${p}_battery_type`) || T(`sensor.${p}_battery_type_string`) || T(`sensor.${p}_battery_type_from_serial`);
+    if (!typ) {
+      const n0 = Number((this._s(`sensor.${p}_modulecellcount`) || {}).state), cv = L.map((x) => ((this._s(x.id) || {}).attributes || {}).cell_voltages).find((v) => Array.isArray(v) && v.length);
+      const n = n0 > 0 ? n0 : cv ? cv.length : 0;
+      typ = n === 32 ? "HVS" : n === 16 ? "HVM" : null;
+    }
+    return AZ_KWH[typ] ? AZ_KWH[typ] * L.length : null;
   },
   _capData(range) {
     const all = (this._hIdx && this._hIdx.all) || [], from = this._histFrom(range);

@@ -1,5 +1,21 @@
 # Änderungen
 
+## Akku-Steuerung: Fahrplan auch ohne Sensor „Type“, Kopf-Text mit dem richtigen Ende (Akku-Steuerung 0.43.0, Akku-Zellen 0.47.0) · Paket 1.56.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Behoben – Fahrplan zeigt kein Laden, „Plan starten“ trägt 0,5 h ein:** Die Akkugröße kam nur aus dem Sensor
+  „Type“ von byd_hvs (× „Modules“ × „Towers“). Ist „Type“ ausgeschaltet, blieb die Kurve beim Laden aus dem Netz flach,
+  „voll um …“ fehlte, und „Plan starten“ setzte die Höchstdauer auf 0,5 h – so geplantes Laden hörte nach 30 Minuten
+  auf. Jetzt nimmt die Karte auch „Type (String)“ oder „Type from serial“, sonst die Zellzahl je Modul („ModuleCellCount“
+  oder die Zellspannungen der Modul-Sensoren: 32 Zellen = HVS, 16 = HVM) und zählt ohne „Modules“ die Modul-Sensoren
+  ab. Bleibt die Akkugröße unbekannt, steht es über der Kurve und in „Laden aus Netz“ / „Laden & Halten“ (mit
+  Abhilfe), und „Plan starten“ trägt die größte Höchstdauer ein. Akku-Zellen nimmt für die Nennkapazität
+  (Kapazität, Zyklen) denselben Weg.
+- **Behoben – Kopf-Text nennt ein Ende nach „Halten bis“:** „Endet bei 100 % oder spätestens um 17:00 · danach halten
+  bis 16:00“ – Laden & Halten beendet aber auch das Laden zur Halten-bis-Zeit. Liegt sie vor dem Ende aus der
+  Höchstdauer, steht jetzt „spätestens um 16:00“ ohne „danach halten“.
+- Neue Texte in allen 12 Sprachen; Anleitung/Guide (Fahrplan) ergänzt.
+
 ## Akku-Zellen: Kacheln finden die Sensoren von byd_hvs auch unter anderer ID, Zell-Rangliste im Zustandsbericht, „rein / raus“ je Zyklus (Akku-Zellen 0.44.0, 0.45.0, 0.46.0) · Paket 1.56.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

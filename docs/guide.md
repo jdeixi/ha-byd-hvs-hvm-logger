@@ -683,7 +683,7 @@ changes after a firmware update can be read from the marks.
   round). If the inverter stops earlier at its minimum state of charge or at the backup reserve, there is no empty
   point; if you lower them for this, set them back afterwards. From battery cells 0.43.1 the card says this too. Step
   by step: [Measuring capacity](#measuring-capacity-manual-test).
-- **For comparison:** the nominal capacity (battery type × number of modules) and, dashed, the energy that came out
+- **For comparison:** the nominal capacity (battery type × number of modules; without the "Type" sensor from 1.56.0 from the cells per module) and, dashed, the energy that came out
   per 100 % of the SOC display when discharging (between 30 and 95 %, mean over 30 days) – if the display is right, it
   is close to the usable capacity. The summary also shows the health (SoH) according to the BMS.
 - **Jump of the state of charge at the ends** (lower chart, from the BMS log): by how many percentage points was the
@@ -1118,6 +1118,10 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   price in the energy settings, roughly what it costs.
 - **"Start plan"** enters target, power, maximum duration and "hold until" and opens the confirmation of charge & hold –
   nothing starts before that. Planning is only possible while nothing charges or holds.
+- **Battery size:** how long charging takes is calculated from the nominal capacity – the byd_hvs "Type" sensor times
+  the modules, from 1.56.0 also without "Type" from the cells per module (32 cells = HVS, 16 = HVM). If it can't be
+  found, "Battery size unknown" appears above the chart: the chart then shows no charging and "Start plan" enters the
+  largest maximum duration. Fix: enable "Type" under the byd_hvs entities or set `capacity_kwh`.
 
 <img src="bilder/en/34-timeline.png" width="420" alt="Timeline with a planned charge & hold">
 

@@ -694,7 +694,7 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
   Stoppt der Wechselrichter vorher an seinem Mindest-Ladestand oder an der Notstromreserve, entsteht kein Leer-Punkt;
   wer sie dafür senkt, stellt sie danach wieder zurück. Ab Akku-Zellen 0.43.1 steht das auch in der Karte. Schritt für
   Schritt: [Kapazität messen](#kapazität-messen-test-von-hand).
-- **Zum Vergleich:** die Nennkapazität (Akkutyp × Modulzahl) und gestrichelt die Energie, die beim Entladen je 100 %
+- **Zum Vergleich:** die Nennkapazität (Akkutyp × Modulzahl; ohne Sensor „Type“ ab 1.56.0 aus der Zellzahl je Modul) und gestrichelt die Energie, die beim Entladen je 100 %
   der SOC-Anzeige herauskam (zwischen 30 und 95 %, Mittel über 30 Tage) – stimmt die Anzeige, liegt sie bei der
   nutzbaren Kapazität. Dazu in der Zusammenfassung die Gesundheit (SoH) laut BMS.
 - **Sprung des Ladestands an den Enden** (unteres Diagramm, aus dem BMS-Log): Wie viele Prozentpunkte lag das BMS
@@ -1092,6 +1092,10 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   und, mit Strompreis in den Energie-Einstellungen, was es etwa kostet.
 - **„Plan starten“** trägt Ziel, Leistung, Höchstdauer und „Halten bis“ ein und öffnet die Rückfrage von Laden & Halten –
   gestartet wird erst dort. Planen geht nur, solange nichts lädt oder hält.
+- **Akkugröße:** Wie lange das Laden dauert, rechnet die Karte mit der Nennkapazität – aus dem Sensor „Type“ von byd_hvs
+  mal Module, ab 1.56.0 auch ohne „Type“ aus der Zellzahl je Modul (32 Zellen = HVS, 16 = HVM). Ist sie nicht zu
+  finden, steht über der Kurve „Akkugröße unbekannt“: Die Kurve zeigt dann kein Laden, und „Plan starten“ trägt die
+  größte Höchstdauer ein. Abhilfe: „Type“ bei byd_hvs unter Entitäten einschalten oder `capacity_kwh` eintragen.
 
 <img src="bilder/de/34-fahrplan.png" width="420" alt="Fahrplan mit geplantem Laden & Halten">
 

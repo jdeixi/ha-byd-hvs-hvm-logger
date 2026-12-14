@@ -838,7 +838,7 @@ Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Stro
    duration_entity: input_number.akku_hochstdauer
    end_entity: input_datetime.akku_steuerung_ende
    soc_entity: sensor.byd_state_of_charge
-   capacity_kwh: 12.8          # Nennkapazität für die C-Angabe; ohne die Zeile aus byd_hvs (Typ × Module × Türme)
+   capacity_kwh: 12.8          # Nennkapazität für C-Angabe und Fahrplan; ohne die Zeile aus byd_hvs (Typ × Module × Türme; ohne Sensor „Type“ aus der Zellzahl je Modul)
    max_power_w: 12800          # Standard
    brake: true                 # Teil „Lade-Bremse“ mit den Helfern aus diesem Paket (Sanftes Netzladen, Kalibrierhilfe
                                # und Entlade-Bremse erscheinen, sobald ihr Helfer existiert; brake: { grid: false },

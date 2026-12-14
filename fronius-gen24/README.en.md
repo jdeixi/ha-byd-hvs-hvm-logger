@@ -841,7 +841,7 @@ integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetim
    duration_entity: input_number.akku_hochstdauer
    end_entity: input_datetime.akku_steuerung_ende
    soc_entity: sensor.byd_state_of_charge
-   capacity_kwh: 12.8          # nominal capacity for the C value; without the line from byd_hvs (type × modules × towers)
+   capacity_kwh: 12.8          # nominal capacity for the C value and the timeline; without the line from byd_hvs (type × modules × towers; without the "Type" sensor from the cells per module)
    max_power_w: 12800          # default
    brake: true                 # "Charge brake" part with the helpers of this package (gentle grid charging, calibration
                                # aid and discharge brake appear as soon as their helper exists; brake: { grid: false },

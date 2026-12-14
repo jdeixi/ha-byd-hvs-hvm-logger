@@ -783,7 +783,9 @@
   "setup.prev.start.cap": "Start: eingeschaltet – schreibt erst auf der Stufe „Aktiv“ in den Wechselrichter",
   "setup.ent.nobackup.cap": "Ohne Notstrom-Sensor erkennt die Lade-Grenze keinen Stromausfall. Du kannst ihn später in der Automation eintragen.",
   "setup.ent.err.options.cap": "Diese Auswahl kennt die Option „pv_charge_limit“ (PV-Ladebegrenzung) nicht – die Lade-Grenze braucht sie.",
-  "ed.paket": "Knopf „Paket“"
+  "ed.paket": "Knopf „Paket“",
+  "hint.nocap": "Akkugröße unbekannt: Fahrplan, Uhrzeit „voll“ und die nötige Höchstdauer lassen sich nicht berechnen. Sensor „Type“ der Integration byd_hvs einschalten oder in der Karte capacity_kwh eintragen.",
+  "fp.nocap": "Akkugröße unbekannt – die Kurve zeigt kein Laden aus dem Netz. Sensor „Type“ von byd_hvs einschalten oder capacity_kwh eintragen."
  },
  "en": {
   "title": "Battery control",
@@ -1569,7 +1571,9 @@
   "setup.prev.start.cap": "Start: switched on – only writes to the inverter on the level \"Active\"",
   "setup.ent.nobackup.cap": "Without a backup sensor, the charge limit does not notice a power outage. You can enter it in the automation later.",
   "setup.ent.err.options.cap": "This select does not know the option \"pv_charge_limit\" (PV charge limit) – the charge limit needs it.",
-  "ed.paket": "“Package” button"
+  "ed.paket": "“Package” button",
+  "hint.nocap": "Battery size unknown: the plan, the “full at” time and the required maximum duration can't be calculated. Enable the “Type” sensor of the byd_hvs integration or set capacity_kwh in the card.",
+  "fp.nocap": "Battery size unknown – the chart shows no grid charging. Enable the byd_hvs “Type” sensor or set capacity_kwh."
  },
  "it": {
   "title": "Controllo batteria",
@@ -2355,7 +2359,9 @@
   "setup.prev.start.cap": "Avvio: acceso – scrive nell'inverter solo al livello «Attivo»",
   "setup.ent.nobackup.cap": "Senza sensore di emergenza, il limite di carica non rileva un blackout. Puoi inserirlo più tardi nell'automazione.",
   "setup.ent.err.options.cap": "Questa selezione non conosce l'opzione «pv_charge_limit» (limite di carica FV) – il limite di carica ne ha bisogno.",
-  "ed.paket": "Pulsante «Pacchetto»"
+  "ed.paket": "Pulsante «Pacchetto»",
+  "hint.nocap": "Dimensione della batteria sconosciuta: piano, ora “piena” e durata massima necessaria non si possono calcolare. Attiva il sensore “Type” dell'integrazione byd_hvs o imposta capacity_kwh nella scheda.",
+  "fp.nocap": "Dimensione della batteria sconosciuta – il grafico non mostra la carica dalla rete. Attiva il sensore “Type” di byd_hvs o imposta capacity_kwh."
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3141,7 +3147,9 @@
   "setup.prev.start.cap": "Démarrage : activée – n'écrit dans l'onduleur qu'au niveau « Actif »",
   "setup.ent.nobackup.cap": "Sans capteur de secours, la limite de charge ne détecte aucune coupure. Vous pouvez le renseigner plus tard dans l'automatisation.",
   "setup.ent.err.options.cap": "Cette sélection ne connaît pas l'option « pv_charge_limit » (limite de charge PV) – la limite de charge en a besoin.",
-  "ed.paket": "Bouton « Paquet »"
+  "ed.paket": "Bouton « Paquet »",
+  "hint.nocap": "Taille de la batterie inconnue : le plan, l'heure « pleine » et la durée maximale nécessaire ne peuvent pas être calculés. Activez le capteur « Type » de l'intégration byd_hvs ou indiquez capacity_kwh dans la carte.",
+  "fp.nocap": "Taille de la batterie inconnue – la courbe ne montre aucune charge depuis le réseau. Activez le capteur « Type » de byd_hvs ou indiquez capacity_kwh."
  },
  "es": {
   "title": "Control de batería",
@@ -3927,7 +3935,9 @@
   "setup.prev.start.cap": "Inicio: encendida – solo escribe en el inversor en el nivel «Activo»",
   "setup.ent.nobackup.cap": "Sin sensor de emergencia, el límite de carga no detecta un apagón. Puedes indicarlo más tarde en la automatización.",
   "setup.ent.err.options.cap": "Esta selección no conoce la opción «pv_charge_limit» (límite de carga FV); el límite de carga la necesita.",
-  "ed.paket": "Botón «Paquete»"
+  "ed.paket": "Botón «Paquete»",
+  "hint.nocap": "Tamaño de la batería desconocido: no se pueden calcular el plan, la hora “llena” ni la duración máxima necesaria. Activa el sensor “Type” de la integración byd_hvs o indica capacity_kwh en la tarjeta.",
+  "fp.nocap": "Tamaño de la batería desconocido – la curva no muestra carga desde la red. Activa el sensor “Type” de byd_hvs o indica capacity_kwh."
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -4713,7 +4723,9 @@
   "setup.prev.start.cap": "Início: ligada – só escreve no inversor no nível «Ativo»",
   "setup.ent.nobackup.cap": "Sem sensor de emergência, o limite de carga não deteta uma falha de energia. Pode indicá-lo mais tarde na automação.",
   "setup.ent.err.options.cap": "Esta seleção não conhece a opção «pv_charge_limit» (limite de carga FV) – o limite de carga precisa dela.",
-  "ed.paket": "Botão «Pacote»"
+  "ed.paket": "Botão «Pacote»",
+  "hint.nocap": "Tamanho da bateria desconhecido: não é possível calcular o plano, a hora “cheia” nem a duração máxima necessária. Ative o sensor “Type” da integração byd_hvs ou indique capacity_kwh no cartão.",
+  "fp.nocap": "Tamanho da bateria desconhecido – a curva não mostra carga da rede. Ative o sensor “Type” do byd_hvs ou indique capacity_kwh."
  },
  "cs": {
   "title": "Řízení baterie",
@@ -5535,7 +5547,9 @@
   "setup.prev.start.cap": "Start: zapnuto – do střídače zapisuje až na stupni „Aktivní“",
   "setup.ent.nobackup.cap": "Bez senzoru záložního napájení limit nabíjení nepozná výpadek proudu. Můžete ho později zadat v automatizaci.",
   "setup.ent.err.options.cap": "Tento výběr nezná volbu „pv_charge_limit“ (omezení nabíjení z FV) – limit nabíjení ji potřebuje.",
-  "ed.paket": "Tlačítko „Balíček“"
+  "ed.paket": "Tlačítko „Balíček“",
+  "hint.nocap": "Velikost baterie neznámá: plán, čas „plná“ a potřebnou nejdelší dobu nelze spočítat. Zapněte senzor „Type“ integrace byd_hvs nebo zadejte v kartě capacity_kwh.",
+  "fp.nocap": "Velikost baterie neznámá – graf neukazuje nabíjení ze sítě. Zapněte senzor „Type“ z byd_hvs nebo zadejte capacity_kwh."
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -6357,7 +6371,9 @@
   "setup.prev.start.cap": "Start: włączona – do falownika zapisuje dopiero na poziomie „Aktywny”",
   "setup.ent.nobackup.cap": "Bez czujnika zasilania awaryjnego limit ładowania nie rozpozna awarii zasilania. Możesz go później wpisać w automatyzacji.",
   "setup.ent.err.options.cap": "Ten wybór nie zna opcji „pv_charge_limit” (limit ładowania z PV) – limit ładowania jej potrzebuje.",
-  "ed.paket": "Przycisk „Pakiet”"
+  "ed.paket": "Przycisk „Pakiet”",
+  "hint.nocap": "Nieznana wielkość baterii: nie da się obliczyć planu, godziny „pełna” ani potrzebnego maksymalnego czasu. Włącz czujnik „Type” integracji byd_hvs albo wpisz w karcie capacity_kwh.",
+  "fp.nocap": "Nieznana wielkość baterii – wykres nie pokazuje ładowania z sieci. Włącz czujnik „Type” z byd_hvs albo wpisz capacity_kwh."
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -7179,7 +7195,9 @@
   "setup.prev.start.cap": "Zagon: vklopljeno – v razsmernik piše šele na stopnji »Aktivno«",
   "setup.ent.nobackup.cap": "Brez senzorja rezervnega napajanja meja polnjenja ne zazna izpada elektrike. Pozneje ga lahko vpišete v avtomatizaciji.",
   "setup.ent.err.options.cap": "Ta izbira ne pozna možnosti »pv_charge_limit« (omejitev polnjenja iz FE) – meja polnjenja jo potrebuje.",
-  "ed.paket": "Gumb »Paket«"
+  "ed.paket": "Gumb »Paket«",
+  "hint.nocap": "Velikost baterije ni znana: načrta, ure „polna“ in potrebnega najdaljšega časa ni mogoče izračunati. Vklopite senzor „Type“ integracije byd_hvs ali v kartici vpišite capacity_kwh.",
+  "fp.nocap": "Velikost baterije ni znana – graf ne kaže polnjenja iz omrežja. Vklopite senzor „Type“ iz byd_hvs ali vpišite capacity_kwh."
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -7983,7 +8001,9 @@
   "setup.prev.start.cap": "Početak: uključeno – u izmjenjivač piše tek na razini „Aktivno”",
   "setup.ent.nobackup.cap": "Bez senzora rezervnog napajanja granica punjenja ne prepoznaje nestanak struje. Možete ga kasnije upisati u automatizaciji.",
   "setup.ent.err.options.cap": "Ovaj odabir ne poznaje opciju „pv_charge_limit” (ograničenje punjenja iz FN) – granica punjenja je treba.",
-  "ed.paket": "Gumb „Paket“"
+  "ed.paket": "Gumb „Paket“",
+  "hint.nocap": "Veličina baterije nepoznata: plan, vrijeme „puna” i potrebno najdulje trajanje ne mogu se izračunati. Uključite senzor „Type” integracije byd_hvs ili u kartici upišite capacity_kwh.",
+  "fp.nocap": "Veličina baterije nepoznata – grafikon ne prikazuje punjenje iz mreže. Uključite senzor „Type” iz byd_hvs ili upišite capacity_kwh."
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -8805,7 +8825,9 @@
   "setup.prev.start.cap": "Štart: zapnuté – do striedača zapisuje až na stupni „Aktívne“",
   "setup.ent.nobackup.cap": "Bez senzora záložného napájania limit nabíjania nerozpozná výpadok prúdu. Môžete ho neskôr zadať v automatizácii.",
   "setup.ent.err.options.cap": "Tento výber nepozná voľbu „pv_charge_limit“ (obmedzenie nabíjania z FV) – limit nabíjania ju potrebuje.",
-  "ed.paket": "Tlačidlo „Balík“"
+  "ed.paket": "Tlačidlo „Balík“",
+  "hint.nocap": "Veľkosť batérie neznáma: plán, čas „plná“ a potrebnú najdlhšiu dobu nemožno vypočítať. Zapnite senzor „Type“ integrácie byd_hvs alebo zadajte v karte capacity_kwh.",
+  "fp.nocap": "Veľkosť batérie neznáma – graf neukazuje nabíjanie zo siete. Zapnite senzor „Type“ z byd_hvs alebo zadajte capacity_kwh."
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -9591,6 +9613,8 @@
   "setup.prev.start.cap": "Start: aan – schrijft pas op het niveau „Actief” naar de omvormer",
   "setup.ent.nobackup.cap": "Zonder noodstroomsensor merkt de laadgrens geen stroomstoring op. Je kunt hem later in de automatisering invullen.",
   "setup.ent.err.options.cap": "Deze selectie kent de optie „pv_charge_limit” (PV-laadbegrenzing) niet – de laadgrens heeft die nodig.",
-  "ed.paket": "Knop ‘Pakket’"
+  "ed.paket": "Knop ‘Pakket’",
+  "hint.nocap": "Accugrootte onbekend: het plan, de tijd “vol” en de benodigde maximale duur kunnen niet berekend worden. Zet de sensor “Type” van de integratie byd_hvs aan of vul capacity_kwh in de kaart in.",
+  "fp.nocap": "Accugrootte onbekend – de grafiek toont geen laden uit het net. Zet de byd_hvs-sensor “Type” aan of vul capacity_kwh in."
  }
 }
