@@ -569,6 +569,11 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
   steht nur da, wenn der Marketplace ein Update anzeigt.
 - **Umgebung:** Home-Assistant-Version, Sprache, Browser oder App, Admin, wie die Karten geladen werden, Akku-Typ mit
   Türmen und Modulen.
+- **Sensoren von byd_hvs** (ab Paket 1.56.0): welche Sensoren die Karte für Ladestand, Leistung, Spannung,
+  Temperatur, Gesundheit, Zähler, Firmware usw. nutzt – *gefunden*, *unter anderer ID gefunden* (die ID steht gekürzt
+  daneben), *eigene Angabe (entities:)*, *ausgeschaltet*, *da, liefert nichts* oder *nicht gefunden*. Fehlt ein Wert
+  der Kacheln oben, wird die Zeile orange; *ausgeschaltet* bleibt grau (kann gewollt sein). Siehe
+  [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt).
 - **„Für Fehlersuche kopieren“** legt alles als Text in die Zwischenablage – ohne Seriennummer, Adressen, Namen und
   Entitäts-IDs, darf so ins Forum, in eine PN oder ein GitHub-Issue. Daneben **„Seite neu laden“**.
 - Ein **oranger Punkt** am Knopf erscheint nur, wenn etwas nicht passt. Was nur übers Netz geht (Integrationen,
@@ -1549,6 +1554,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Problem | Lösung |
 |---|---|
 | Karte zeigt „Keine Zelldaten“ | Ab Paket 1.30.0 sagt die Karte, was fehlt: byd_hvs ist nicht eingerichtet; oder die Modul-Sensoren fehlen – dann die byd_hvs-Option **Module zusammenfassen** einschalten (Schritt 2); oder die Sensoren sind da und liefern gerade nichts (Akku erreichbar? Nach einem Neustart ein paar Minuten warten). |
+| Kacheln oben (Ladestand, Leistung, Spannung, Temperatur, Gesundheit) bleiben leer, die Zellen sind da | Ab Paket 1.56.0 findet Akku-Zellen die Sensoren von byd_hvs auch unter anderer Entitäts-ID (z. B. `sensor.byd_battery_…_byd_state_of_charge` oder mit `_2` am Ende – so legen manche Fassungen von byd_hvs bzw. Home Assistant sie an) und sagt Admins unter den Kacheln, was fehlt. *Ausgeschaltet*: Einstellungen → Geräte & Dienste → byd_hvs → Entitäten → einschalten. Heißen die Sensoren ganz anders, in der Karte angeben: `entities: { soc: sensor.…, power: sensor.… }` – Schlüssel `soc`, `power`, `voltage`, `temp_min`, `temp_max`, `soh`. Was die Karte nutzt, zeigt das Fenster **Paket** unter „Sensoren von byd_hvs“ ([Paket](#paket)). Die Modul-Sensoren sucht sie nicht unter anderen IDs: Heißen sie anders, `prefix:` oder `towers:` / `modules:` setzen. |
 | „Ausgleich unbekannt“ | Sensor „Tower 1 Balancing Status“ aktivieren, je Turm einer (Schritt 2). Die Akku-Info nennt Admins den fehlenden Sensor und führt mit einem Link zu byd_hvs. |
 | „Konfigurationsfehler: custom element doesn't exist“ | Zuerst die Seite neu laden bzw. den Frontend-Cache der App zurücksetzen. Hilft das nicht, die Ressource prüfen: Einstellungen → Dashboards → ⋮ → **Ressourcen** ([↗ öffnen](https://my.home-assistant.io/redirect/lovelace_resources/)). Dort muss `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript-Modul) stehen; bei HACS beginnt die Adresse mit `/hacsfiles/` statt `/local/community/`. Fehlt der Eintrag: „Ressource hinzufügen“ und genau diese Adresse eintragen. Wer die Ressourcen in YAML führt, trägt sie dort selbst ein. |
 | Blueprint steht doppelt in der Liste | Einmal von Hand kopiert, einmal über einen Link importiert (Ordner `jdeixi/`). Bei einem Weg bleiben und den anderen Blueprint löschen, sobald keine Automation mehr an ihm hängt – siehe [Updates](#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht). |

@@ -261,7 +261,7 @@ trend:
 | `replay` | `true` | Wiedergabe-Leiste „Tag abspielen“; `false` blendet sie aus |
 | `history_days` | 10 | so viele Tage hält der HA-Verlauf (`recorder: purge_keep_days`) – so weit reicht die Wiedergabe ohne Archiv |
 | `archive` | automatisch | Tagesarchiv für ältere Tage – kommt von der Begleit-Integration (nur mit Anmeldung); ohne sie oder mit `false` nur HA-Verlauf |
-| `entities` | `sensor.<prefix>_…` | einzelne Kennzahlen ersetzen: `soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no` |
+| `entities` | `sensor.<prefix>_…` | einzelne Kennzahlen ersetzen: `soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no` – ab Paket 1.56.0 findet die Karte die Sensoren von byd_hvs auch unter anderer Entitäts-ID; nur nötig, wenn sie ganz anders heißen |
 | `modules` + `balancing` | automatisch | nur 1 Turm, Sensoren von Hand: Liste der Modul-Sensoren und der Ausgleichssensor |
 | `towers` | automatisch | mehrere Türme von Hand: `[{ modules: […], balancing: … }, …]` |
 

@@ -559,6 +559,10 @@ the top right of the battery control, from package 1.55.0: everything for troubl
   "… available" only shows when the Marketplace shows an update.
 - **Environment:** Home Assistant version, language, browser or app, admin, how the cards are loaded, battery type with
   towers and modules.
+- **Sensors from byd_hvs** (from package 1.56.0): which sensors the card uses for SOC, power, voltage, temperature,
+  health, counters, firmware etc. – *found*, *found under another ID* (the ID is shown shortened next to it), *own
+  setting (entities:)*, *disabled*, *exists, no value* or *not found*. If a value of the tiles at the top is missing,
+  the line turns orange; *disabled* stays grey (may be intended). See [Troubleshooting](#troubleshooting).
 - **"Copy for troubleshooting"** puts everything on the clipboard as text – without serial number, addresses, names and
   entity IDs, fine for a forum, a private message or a GitHub issue. Next to it **"Reload page"**.
 - An **orange dot** on the button only shows when something doesn't match. What needs the network (integrations,
@@ -1570,6 +1574,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Problem | Solution |
 |---|---|
 | Card says "No cell data" | From package 1.30.0 the card says what is missing: byd_hvs is not set up; or the module sensors are missing – then turn on the byd_hvs option **Aggregate modules** (step 2); or the sensors exist and deliver nothing right now (battery reachable? After a restart wait a few minutes). |
+| Tiles at the top (SOC, power, voltage, temperature, health) stay empty, the cells are there | From package 1.56.0 Battery cells also finds the byd_hvs sensors under a different entity ID (e.g. `sensor.byd_battery_…_byd_state_of_charge` or with `_2` at the end – some versions of byd_hvs or Home Assistant create them like that) and tells admins below the tiles what is missing. *Disabled*: Settings → Devices & services → byd_hvs → Entities → enable. If the sensors are named completely differently, set them in the card: `entities: { soc: sensor.…, power: sensor.… }` – keys `soc`, `power`, `voltage`, `temp_min`, `temp_max`, `soh`. What the card uses is shown in the **Package** window under "Sensors from byd_hvs" ([Package](#package)). It does not look for the module sensors under other IDs: if they are named differently, set `prefix:` or `towers:` / `modules:`. |
 | "Balancing unknown" | Enable the sensor "Tower 1 Balancing Status", one per tower (step 2). The battery info names the missing sensor for admins and links to byd_hvs. |
 | "Configuration error: custom element doesn't exist" | First reload the page or reset the app's frontend cache. If that does not help, check the resource: Settings → Dashboards → ⋮ → **Resources** ([↗ open](https://my.home-assistant.io/redirect/lovelace_resources/)). It must list `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module); with HACS the address starts with `/hacsfiles/` instead of `/local/community/`. If it is missing: "Add resource" with exactly this address. If you keep your resources in YAML, add it there yourself. |
 | A blueprint is listed twice | Copied by hand once and imported via a link once (folder `jdeixi/`). Stick to one way and delete the other blueprint as soon as no automation uses it – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |

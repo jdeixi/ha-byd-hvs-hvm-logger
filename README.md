@@ -259,7 +259,7 @@ trend:
 | `replay` | `true` | "play back a day" bar; `false` hides it |
 | `history_days` | 10 | how many days the HA history keeps (`recorder: purge_keep_days`) – that is how far playback reaches without the archive |
 | `archive` | automatic | daily archive for older days – comes from the companion integration (only with authentication); without it or with `false` only the HA history |
-| `entities` | `sensor.<prefix>_…` | replace single key figures: `soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no` |
+| `entities` | `sensor.<prefix>_…` | replace single key figures: `soc, soh, power, voltage, temp_min, temp_max, charge_total, discharge_total, eta, error, min_cell_no, max_cell_no` – from package 1.56.0 the card also finds the byd_hvs sensors under a different entity ID; only needed if they are named completely differently |
 | `modules` + `balancing` | automatic | single tower only, sensors by hand: list of the module sensors and the balancing sensor |
 | `towers` | automatic | several towers by hand: `[{ modules: […], balancing: … }, …]` |
 

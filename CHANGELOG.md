@@ -1,5 +1,24 @@
 # Änderungen
 
+## Akku-Zellen: Kacheln finden die Sensoren von byd_hvs auch unter anderer ID (Akku-Zellen 0.44.0) · Paket 1.56.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Behoben – Kacheln oben leer, obwohl die Zellen da sind** (GitHub-Issue #3): Die Karte las Ladestand, Leistung,
+  Spannung, Temperatur und Gesundheit nur unter festen IDs (`sensor.byd_state_of_charge` …). Je nach Fassung von
+  byd_hvs und Home Assistant heißen sie aber auch `sensor.byd_battery_…_byd_state_of_charge` oder `…_2`. Jetzt sucht
+  die Karte unter den Sensoren von byd_hvs (Endung des Namens, sonst über die feste Kennung in der
+  Entitäten-Registry) – auch für Akku-Info, Titel, Zähler und Tagesgrafik. Die Registry fragt sie nur, wenn ein Wert
+  der Kacheln fehlt, und nur neu, wenn sich die Entitäten in Home Assistant ändern.
+- **Neu – Hinweis unter den Kacheln (nur Admins):** „Keine Werte von byd_hvs für: …“ mit dem Grund – ausgeschaltet
+  (bei byd_hvs unter Entitäten einschalten), unter `entities:` eingetragen, aber ohne Wert, oder nicht gefunden (dann
+  unter `entities:` angeben, mit den Schlüsseln). Dazu ein Link zu byd_hvs und zur Anleitung.
+- **Neu – Fenster „Paket“, Abschnitt „Sensoren von byd_hvs“:** je Sensor *gefunden*, *unter anderer ID gefunden*
+  (ID gekürzt, ohne Seriennummer), *eigene Angabe (entities:)*, *ausgeschaltet*, *da, liefert nichts* oder *nicht
+  gefunden*; fehlt ein Wert der Kacheln, wird die Zeile orange. „Für Fehlersuche kopieren“ nimmt den Status mit,
+  ohne Entitäts-IDs. Neue Texte in allen 12 Sprachen; Anleitung/Guide (Fehlersuche, Paket) und README ergänzt.
+- **Nicht geändert:** Die Modul-Sensoren (`sensor.byd_tower_1_module_1` …) sucht die Karte weiter unter den festen
+  IDs – heißen sie anders, `prefix:` oder `towers:` / `modules:` setzen.
+
 ## Akku-Zellen: Hinweis, wie eine Kapazitätsmessung zustande kommt (Akku-Zellen 0.43.1) · Paket 1.55.1
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
