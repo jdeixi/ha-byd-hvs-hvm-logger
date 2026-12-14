@@ -564,7 +564,8 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
   Version“).
 - Die **Version auf dem Server** kommt aus der Lade-Datei des Pakets; sind die Karten einzeln eingebunden, liest das
   Fenster den Anfang jeder Datei. Ob die **Blueprints** in Home Assistant aktuell sind, sieht nur ein Admin (wie
-  „Blueprints aktualisieren“ in der Akku-Steuerung).
+  „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (Fronius Battery Manager) steht dort nur „unter 2.0
+  nicht gebraucht“.
 - **Integrationen:** byd_hvs (nötig) und die Begleit-Integration mit Version und ob sie eingerichtet sind; „… verfügbar“
   steht nur da, wenn der Marketplace ein Update anzeigt.
 - **Umgebung:** Home-Assistant-Version, Sprache, Browser oder App, Admin, wie die Karten geladen werden, Akku-Typ mit

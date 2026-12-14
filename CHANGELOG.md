@@ -26,6 +26,10 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   „+n weitere mit k×“ dahinter. Auch in „Als Text kopieren“; Köpfe und Werte erklären sich
   wie die übrigen Tabellen. Aus dem Tagesarchiv der Begleit-Integration, keine neue Integration nötig. 12 Sprachen,
   Anleitung/Guide ergänzt.
+- **Behoben – Fenster „Paket“ unter 2.0** (Akku-Zellen 0.45.0, gilt auch für das Fenster in der Akku-Steuerung): Liegen
+  nach dem Umzug auf 2.0 (Fronius Battery Manager) noch Blueprints von 1.x in Home Assistant, stand dort „Blueprints
+  älter“ in Orange mit Punkt am Knopf, obwohl 2.0 sie nicht braucht. Jetzt steht die Zeile grau „unter 2.0 nicht
+  gebraucht“ und zählt nicht mit.
 
 ## Akku-Zellen: Hinweis, wie eine Kapazitätsmessung zustande kommt (Akku-Zellen 0.43.1) · Paket 1.55.1
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
