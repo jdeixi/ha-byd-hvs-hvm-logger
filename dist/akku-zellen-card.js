@@ -3236,6 +3236,9 @@ Object.assign(AkkuZellenCard.prototype, {
           if (b.dataset.hc) H.c = b.dataset.hc === "1";
           this._renderHist(); return;
         }
+        // „!“ in „Zyklen“: Grund auch am Handy (antippen), nicht nur mit der Maus
+        const cx = ev.target.closest(".cycx[title]");
+        if (cx) { azTip(cx); return; }
         if (ev.target.closest("[data-hdl]")) { this._reportDownload(); return; }
         if (ev.target.closest("[data-hcopy]")) this._reportCopy();
       });

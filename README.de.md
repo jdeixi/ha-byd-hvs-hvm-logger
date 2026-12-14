@@ -330,8 +330,8 @@ trend:
   GEN24 (Laden & Halten + Ladesperre, Schritt 8) zusätzlich **„Anfahren und halten“**: Akku auf das Ziel bringen und
   bis zum Einbau dort halten – nach unten über die Notstromreserve, nach oben über eine Ladesperre (Modbus; fällt HA
   aus, bleibt sie stehen – ungetestet, erst testen).
-- **Verlauf & Bericht** (im Fenster „Akku-Info“), fünf Ansichten mit 7/14/30/90/365 Tagen oder allem – die ersten
-  vier brauchen das Tagesarchiv (Schritt 7), „Zyklen“ nur die Statistik von Home Assistant:
+- **Verlauf & Bericht** (im Fenster „Akku-Info“), fünf Ansichten mit 7/14/30/90/365 Tagen oder allem („Zyklen“ ohne
+  „alle“) – die ersten vier brauchen das Tagesarchiv (Schritt 7), „Zyklen“ nur die Statistik von Home Assistant:
   - **Module:** je Tag der Abstand jedes Moduls zum Median seines Turms beim tiefsten Ladestand des Tages – Ø der
     Modulzellen und seine tiefste Zelle; dort zeigen sich schwache Module und Zellen. Tabelle Beginn → zuletzt →
     Änderung. Ein neues oder getauschtes Modul sollte sich an die anderen angleichen.

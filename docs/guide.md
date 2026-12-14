@@ -622,8 +622,8 @@ Hide it with `retrofit: false`.
 
 At the bottom of the "Battery info" window: **"History & report …"**. Five views at the top: **Modules**, **Cells**,
 **Balancing** and **Capacity** (need the daily archive, step 7) and **Cycles** (from battery cells 0.46.0, from the
-Home Assistant statistics only); period 7, 14, 30, 90, 365 days or all (7 and 14 from battery cells 0.37.0), with
-several towers via tabs.
+Home Assistant statistics only); period 7, 14, 30, 90, 365 days or all (7 and 14 from battery cells 0.37.0; "Cycles"
+without "all"), with several towers via tabs.
 
 **Modules**
 

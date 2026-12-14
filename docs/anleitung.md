@@ -634,8 +634,8 @@ Ausblenden: `retrofit: false`.
 
 Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“**. Oben fünf Ansichten: **Module**, **Zellen**, **Ausgleich**
 und **Kapazität** (brauchen das Tagesarchiv, Schritt 7) sowie **Zyklen** (ab Akku-Zellen 0.46.0, nur aus der Statistik
-von Home Assistant); Zeitraum 7, 14, 30, 90, 365 Tage oder alles (7 und 14 ab Akku-Zellen 0.37.0), bei mehreren Türmen
-per Reiter.
+von Home Assistant); Zeitraum 7, 14, 30, 90, 365 Tage oder alles (7 und 14 ab Akku-Zellen 0.37.0; „Zyklen“ ohne
+„alle“), bei mehreren Türmen per Reiter.
 
 **Module**
 

@@ -331,8 +331,8 @@ trend:
   comparison. With a Fronius GEN24 (charge & hold + charge block, step 8) additionally **"bring to target and hold"**:
   bring the battery to the target and hold it there until the installation – from below via the backup reserve, from
   above via a charge block (Modbus; if HA fails it stays in place – untested, test it first).
-- **History & report** (in the "Battery info" window), five views with 7/14/30/90/365 days or all – the first four need
-  the daily archive (step 7), "Cycles" only the Home Assistant statistics:
+- **History & report** (in the "Battery info" window), five views with 7/14/30/90/365 days or all ("Cycles" without
+  "all") – the first four need the daily archive (step 7), "Cycles" only the Home Assistant statistics:
   - **Modules:** for every day, the distance of each module from its tower's median at the lowest SOC of the day –
     average of the module cells and its lowest cell; there weak modules and cells show. Table start → latest → change.
     A new or replaced module should catch up with the others.
