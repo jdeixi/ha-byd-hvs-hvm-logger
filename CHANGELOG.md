@@ -1,6 +1,6 @@
 # Änderungen
 
-## Akku-Zellen: Kacheln finden die Sensoren von byd_hvs auch unter anderer ID, Zell-Rangliste im Zustandsbericht (Akku-Zellen 0.44.0, 0.45.0) · Paket 1.56.0
+## Akku-Zellen: Kacheln finden die Sensoren von byd_hvs auch unter anderer ID, Zell-Rangliste im Zustandsbericht, „rein / raus“ je Zyklus (Akku-Zellen 0.44.0, 0.45.0, 0.46.0) · Paket 1.56.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
 - **Behoben – Kacheln oben leer, obwohl die Zellen da sind** (GitHub-Issue #3): Die Karte las Ladestand, Leistung,
@@ -30,6 +30,16 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   nach dem Umzug auf 2.0 (Fronius Battery Manager) noch Blueprints von 1.x in Home Assistant, stand dort „Blueprints
   älter“ in Orange mit Punkt am Knopf, obwohl 2.0 sie nicht braucht. Jetzt steht die Zeile grau „unter 2.0 nicht
   gebraucht“ und zählt nicht mit.
+- **Neu – „rein / raus“ je Zyklus** (Akku-Zellen 0.46.0): Ein Zyklus läuft von einem Tiefpunkt des Akkus bis zum
+  nächsten; dazwischen muss mindestens ein Fünftel der Nennkapazität geladen und wieder entnommen worden sein. Eine
+  Wolke am Nachmittag, kurzes Netzladen oder Stillstand zerteilen ihn darum nicht – anders als der Kalendertag, an dem
+  ein Teil der Nacht immer am Vortag hängt. „Verlauf & Bericht“ hat dafür die fünfte Ansicht **Zyklen**: je Zyklus
+  Anfang, Dauer, rein, raus, Wirkungsgrad, Ladestand am Anfang → Ende, Ende; dazu eine Zusammenfassung und der laufende
+  Zyklus; Zeitraum 7–365 Tage. Wirkungsgrad nur bei höchstens 3 Punkten Unterschied im Ladestand (mit der
+  Nennkapazität eingerechnet); „!“ bei Lücke in der Statistik, Zählersprung oder mehr raus als rein. Aus den
+  Stundenwerten der Akku-Zähler wie „rein / raus“ – geht auch ohne Begleit-Integration. Die Kachel zeigt mit
+  `energy_period: cycle` (Formular: „Weitere“) groß den letzten abgeschlossenen Zyklus und klein den laufenden;
+  ohne die Angabe bleibt sie wie bisher beim Tag. Neue Texte in allen 12 Sprachen; Anleitung/Guide und README ergänzt.
 
 ## Akku-Zellen: Hinweis, wie eine Kapazitätsmessung zustande kommt (Akku-Zellen 0.43.1) · Paket 1.55.1
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.

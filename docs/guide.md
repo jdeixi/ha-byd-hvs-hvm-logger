@@ -39,7 +39,10 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   measures too little current at low load, its counters are in "Battery info" (as before with `totals: bmu`). Without a
   battery in the energy settings everything comes from the BMU counters – "total" is then the sum over the battery's
   whole lifetime ("12,345" is 12 345 kWh). If there are no statistics for the meters, only the sum is shown, followed
-  by "total". If the whole sum shows **more out than in**, "Efficiency" shows "–" instead of a value above 100 % (from
+  by "total". With `energy_period: cycle` (from battery cells 0.46.0; in the form under "More": "“in / out” counts" →
+  "per cycle") the tile shows the **last finished cycle** in large instead of the day – from low point to low point, see
+  [History & report](#history--report) → Cycles –, and the running one in small; when replaying a day it still shows
+  the day. If the whole sum shows **more out than in**, "Efficiency" shows "–" instead of a value above 100 % (from
   battery cells 0.35.0): if a battery that was full when the statistics started explains the surplus (out − 97 % of in
   at most one full battery), it shows "not enough data yet" – that sorts itself out with more charging. Otherwise the
   statistics cannot be right ("check statistics", tile in yellow): usually a piece of the long-term statistics is
@@ -617,9 +620,10 @@ Hide it with `retrofit: false`.
 
 ![History & report](bilder/en/13-history-report.png)
 
-At the bottom of the "Battery info" window: **"History & report …"** (needs the daily archive, step 7). Four views at
-the top: **Modules**, **Cells**, **Balancing** and **Capacity**; period 7, 14, 30, 90, 365 days or all (7 and 14 from
-battery cells 0.37.0), with several towers via tabs.
+At the bottom of the "Battery info" window: **"History & report …"**. Five views at the top: **Modules**, **Cells**,
+**Balancing** and **Capacity** (need the daily archive, step 7) and **Cycles** (from battery cells 0.46.0, from the
+Home Assistant statistics only); period 7, 14, 30, 90, 365 days or all (7 and 14 from battery cells 0.37.0), with
+several towers via tabs.
 
 **Modules**
 
@@ -694,6 +698,28 @@ changes after a firmware update can be read from the marks.
 - Above it a summary: latest measurements in kWh and percent of the nominal capacity, energy per 100 % of the SOC
   display, health according to the BMS, throughput in the period (≈ full cycles), the latest jump at the bottom and the
   latest fine calibration.
+
+**Cycles**
+
+![Cycles](bilder/en/43-history-cycles.png)
+
+- **A cycle** runs from one low point of the battery to the next. In between at least one fifth of the nominal
+  capacity must have been charged and taken out again (2.6 kWh at 12.8 kWh) – a cloud in the afternoon, a short charge
+  from the grid or a standstill therefore do not split it. In summer a cycle usually lasts about a day, in winter often
+  several. It is calculated from the hourly values of the same battery meters as "in / out" (energy settings,
+  `battery:` or BMU) – the daily archive is not needed. So that a cycle at the start of the period comes out the same as
+  one in the middle, the card also calculates the 14 days before.
+- **Table:** per cycle start, duration, in, out, efficiency, SOC at start → end and the end; the running one at the top
+  (italic). Period 7, 14, 30, 90 or 365 days; the table shows the last 60, the summary counts all.
+- **Efficiency** only if the SOC at start and end is at most 3 points apart (from the statistics of the SOC sensor: at
+  each boundary the lowest value of the hour before and after). The card accounts for the difference with the nominal
+  capacity: what is in the battery in addition at the end counts as "out", what is missing is subtracted. Cycles with a
+  long standstill have a lower efficiency – the battery needs power then too. Otherwise "–".
+- **"!"** (hover or tap to see the reason): gap in the statistics (the values are too small), meter jump (an hour with
+  more than a whole battery does not count) or more out than in even after accounting for the SOC (more than 2 points
+  off) – then a meter is wrong.
+- **Summary:** finished cycles and their average duration, average in/out per cycle, the efficiency over all cycles
+  with a value (weighted by energy) and the running cycle.
 
 **Marks** in all charts: **FW** = firmware update, **SN** = serial number changed (module replaced?), **!** = fault
 reported by the BMS – from the BMS log (step 8). Small ticks at the bottom or top: empty or full according to the BMS.

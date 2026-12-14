@@ -247,10 +247,11 @@ trend:
 | `info` | `true` | Knopf „Akku-Info“ oben rechts: alle Werte wie in der BMS-Tabelle des BYD-Loggers, je Turm eine Spalte, Module je Turm; `false` = aus |
 | `paket` | `true` | Knopf „Paket“ ganz rechts (ab 1.55.0): alle Karten des Pakets mit Version im Browser und auf dem Server, Integrationen, Umgebung, „Für Fehlersuche kopieren“; oranger Punkt, wenn etwas nicht passt; `false` = aus |
 | `retrofit` | `true` | Knopf „Modul nachrüsten …“ im Fenster „Akku-Info“: zeigt, ob der Akku im BYD-Fenster für ein neues Modul steht (25–35 %); mit den Fronius-Helfern dazu „Anfahren und halten“ (Admins). `false` = aus, `{ control: false }` = ohne Steuerteil; andere Helfer mit `{ hold, flag, marker, until, target, before, mode }` |
-| `history` | `true` | Knopf „Verlauf & Bericht …“ im Fenster „Akku-Info“: Module und Zellen beim tiefsten Ladestand, Ausgleich und nutzbare Kapazität (aus dem Tagesarchiv) und ein Zustandsbericht als HTML-Datei; `false` = aus |
+| `history` | `true` | Knopf „Verlauf & Bericht …“ im Fenster „Akku-Info“: Module und Zellen beim tiefsten Ladestand, Ausgleich und nutzbare Kapazität (aus dem Tagesarchiv), Zyklen (aus der Statistik, ab 0.46.0) und ein Zustandsbericht als HTML-Datei; `false` = aus |
 | `history_marks` | – | eigene Markierungen in „Verlauf & Bericht“, z. B. `[{ date: 2026-12-05, text: Modul 1 getauscht }]`; Firmware-Updates, Seriennummer und Fehler kommen aus dem BMS-Log |
 | `forced` | `{ reserve: 5 }` | Zwangsnachladungen markieren (der Wechselrichter lädt unter seinem Mindest-Ladestand aus dem Netz nach): rote Punkte in „Verlauf & Bericht“ (aus der Langzeitstatistik von Akku und Netz der Energie-Einstellungen), rote Bänder in der Tagesgrafik; `reserve` = Mindest-Ladestand in %; `false` = aus |
 | `totals` | `energy` | Kacheln „rein / raus“ und „Wirkungsgrad“ (und „Akku-Info“): `energy` = Akku-Zähler der Energie-Einstellungen über die ganze Langzeitstatistik („seit …“), die BMU-Zähler stehen dann in „Akku-Info“; `bmu` = Zähler der BMU wie bis 0.22.0. Ohne Akku in den Energie-Einstellungen gelten die BMU-Zähler (Summe über die ganze Laufzeit des Akkus, „gesamt“). Ab 0.29.0 steht in „rein / raus“ groß der Tag – heute oder der Tag aus der Tag-Leiste, aus der Statistik derselben Zähler – und die Summe klein darunter („gesamt …“); ohne Statistik nur die Summe. Die BMU misst bei kleiner Last zu wenig Strom (an einer HVS 12,8 kWh 81,7 % statt rund 92 % Wirkungsgrad). Ab 0.35.0: Steht über die ganze Summe mehr raus als rein, zeigt „Wirkungsgrad“ „–“ mit Hinweis statt eines Werts über 100 % (ab 0.36.0 auch je Monat geprüft) |
+| `energy_period` | `day` | was „rein / raus“ groß zeigt (ab 0.46.0): `day` = den Kalendertag, `cycle` = den letzten abgeschlossenen Zyklus von Tiefpunkt zu Tiefpunkt, klein den laufenden (alle Zyklen in „Verlauf & Bericht“ → Zyklen); beim Abspielen eines Tages immer den Tag |
 | `battery` | Energie-Einstellungen | `{ charge, discharge }`: andere Statistik-IDs für Akku-Ladung und -Entladung (wie bei der Akku-Bilanz) |
 | `bilanz` | automatisch | Knopf „Bilanz“ oben rechts: die Akku-Bilanz (Abschnitt 3a) in einem Fenster; erscheint, wenn die Karte geladen ist (im Paket immer); `{ … }` = ihre Optionen, `false` = ausblenden |
 | `steuerung` | – | Knopf „Steuerung“: die Akku-Steuerung (Abschnitt 8) mit diesen Optionen in einem Fenster, z. B. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
@@ -329,8 +330,8 @@ trend:
   GEN24 (Laden & Halten + Ladesperre, Schritt 8) zusätzlich **„Anfahren und halten“**: Akku auf das Ziel bringen und
   bis zum Einbau dort halten – nach unten über die Notstromreserve, nach oben über eine Ladesperre (Modbus; fällt HA
   aus, bleibt sie stehen – ungetestet, erst testen).
-- **Verlauf & Bericht** (im Fenster „Akku-Info“, braucht das Tagesarchiv, Schritt 7), vier Ansichten mit 7/14/30/90/365
-  Tagen oder allem:
+- **Verlauf & Bericht** (im Fenster „Akku-Info“), fünf Ansichten mit 7/14/30/90/365 Tagen oder allem – die ersten
+  vier brauchen das Tagesarchiv (Schritt 7), „Zyklen“ nur die Statistik von Home Assistant:
   - **Module:** je Tag der Abstand jedes Moduls zum Median seines Turms beim tiefsten Ladestand des Tages – Ø der
     Modulzellen und seine tiefste Zelle; dort zeigen sich schwache Module und Zellen. Tabelle Beginn → zuletzt →
     Änderung. Ein neues oder getauschtes Modul sollte sich an die anderen angleichen.
@@ -342,6 +343,9 @@ trend:
     Zelle ≈ 3,65 V, BMS setzt 100 %) – das tatsächlich Nutzbare, neben Nennkapazität, Gesundheit (SoH) laut BMS und
     der Energie je 100 % der SOC-Anzeige. Dazu aus dem BMS-Log, wie viele Prozentpunkte der Ladestand an den Enden
     springt.
+  - **Zyklen:** von Tiefpunkt zu Tiefpunkt des Akkus (dazwischen mindestens ein Fünftel der Nennkapazität geladen) –
+    eine Wolke oder kurzes Netzladen zerteilen einen Zyklus nicht. Je Zyklus Anfang, Dauer, rein, raus, Wirkungsgrad
+    (nur bei fast gleichem Ladestand), Ladestand und Ende; „!“ bei Lücke, Zählersprung oder mehr raus als rein.
   - **Markierungen** in allen Diagrammen: Firmware-Update, Seriennummer geändert, Fehler (BMS-Log) und eigene
     (`history_marks`); rote Punkte unten = Zwangsnachladungen aus dem Netz (`forced`).
   - **Zustandsbericht:** eine HTML-Datei mit aktuellen Werten, Modulen, den Diagrammen und Tabellen aller drei

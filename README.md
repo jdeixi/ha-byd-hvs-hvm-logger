@@ -245,10 +245,11 @@ trend:
 | `info` | `true` | "Battery info" button at the top right: all values like the BMS table of the BYD-Logger, one column per tower, modules per tower; `false` = off |
 | `paket` | `true` | "Package" button at the far right (from 1.55.0): all cards of the package with the version in the browser and on the server, integrations, environment, "Copy for troubleshooting"; orange dot when something doesn't match; `false` = off |
 | `retrofit` | `true` | "Add a module …" button in the "Battery info" window: shows whether the battery is in the BYD window for a new module (25–35 %); with the Fronius helpers also "bring to target and hold" (admins). `false` = off, `{ control: false }` = without the control part; other helpers with `{ hold, flag, marker, until, target, before, mode }` |
-| `history` | `true` | "History & report …" button in the "Battery info" window: modules and cells at the lowest SOC, balancing and usable capacity (from the daily archive) and a condition report as an HTML file; `false` = off |
+| `history` | `true` | "History & report …" button in the "Battery info" window: modules and cells at the lowest SOC, balancing and usable capacity (from the daily archive), cycles (from the statistics, from 0.46.0) and a condition report as an HTML file; `false` = off |
 | `history_marks` | – | your own marks in "History & report", e.g. `[{ date: 2026-12-05, text: Module 1 replaced }]`; firmware updates, serial number changes and faults come from the BMS log |
 | `forced` | `{ reserve: 5 }` | mark forced recharges (the inverter recharges from the grid below its minimum state of charge): red dots in "History & report" (from the long-term statistics of battery and grid in the energy settings), red bands in the day chart; `reserve` = minimum state of charge in %; `false` = off |
 | `totals` | `energy` | key figures "in / out" and "efficiency" (and "Battery info"): `energy` = battery meters of the energy settings over the whole long-term statistics ("since …"), the BMU counters are then in "Battery info"; `bmu` = BMU counters as up to 0.22.0. Without a battery in the energy settings the BMU counters apply (sum over the battery's whole lifetime, "total"). From 0.29.0 "in / out" shows the day in large type – today or the day picked in the day bar, from the statistics of the same meters – with the sum in small type below ("total …"); without statistics only the sum. The BMU measures too little current at low load (on an HVS 12.8 kWh 81.7 % instead of about 92 % efficiency). From 0.35.0: if the whole sum shows more out than in, "efficiency" shows "–" with a note instead of a value above 100 % (from 0.36.0 also checked per month) |
+| `energy_period` | `day` | what "in / out" shows in large type (from 0.46.0): `day` = the calendar day, `cycle` = the last finished cycle from low point to low point, the running one in small type (all cycles in "History & report" → Cycles); when replaying a day always the day |
 | `battery` | energy settings | `{ charge, discharge }`: other statistic IDs for battery charge and discharge (as in the battery balance) |
 | `bilanz` | automatic | "Balance" button at the top right: the battery balance (section 3a) in a window; appears when that card is loaded (always with the package); `{ … }` = its options, `false` = hide |
 | `steuerung` | – | "Control" button: the battery control (section 8) with these options in a window, e.g. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
@@ -330,8 +331,8 @@ trend:
   comparison. With a Fronius GEN24 (charge & hold + charge block, step 8) additionally **"bring to target and hold"**:
   bring the battery to the target and hold it there until the installation – from below via the backup reserve, from
   above via a charge block (Modbus; if HA fails it stays in place – untested, test it first).
-- **History & report** (in the "Battery info" window, needs the daily archive, step 7), four views with 7/14/30/90/365
-  days or all:
+- **History & report** (in the "Battery info" window), five views with 7/14/30/90/365 days or all – the first four need
+  the daily archive (step 7), "Cycles" only the Home Assistant statistics:
   - **Modules:** for every day, the distance of each module from its tower's median at the lowest SOC of the day –
     average of the module cells and its lowest cell; there weak modules and cells show. Table start → latest → change.
     A new or replaced module should catch up with the others.
@@ -343,6 +344,9 @@ trend:
     ≈ 3.65 V, BMS sets 100 %) – what is really usable, next to the nominal capacity, the health (SoH) according to the
     BMS and the energy per 100 % of the SOC display. Plus, from the BMS log, by how many percentage points the SOC jumps
     at the ends.
+  - **Cycles:** from one low point of the battery to the next (at least one fifth of the nominal capacity charged in
+    between) – a cloud or a short charge from the grid does not split a cycle. Per cycle start, duration, in, out,
+    efficiency (only with almost the same SOC), SOC and end; "!" for a gap, a meter jump or more out than in.
   - **Marks** in all charts: firmware update, serial number changed, fault (BMS log) and your own (`history_marks`);
     red dots at the bottom = forced recharges from the grid (`forced`).
   - **Condition report:** one HTML file with current values, modules, the charts and tables of all three views, the

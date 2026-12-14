@@ -39,7 +39,10 @@ Assistant im Dunkelmodus.</sub>
   der Wirkungsgrad. Die BMU misst bei kleiner Last zu wenig Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit
   `totals: bmu`). Ohne Akku in den Energie-Einstellungen kommt alles aus den Zählern der BMU – „gesamt“ ist dann die
   Summe über die ganze Laufzeit des Akkus („12.345“ sind 12 345 kWh). Gibt es zu den Zählern keine Statistik, steht nur
-  die Summe da, mit „gesamt“ dahinter. Steht über die ganze Summe **mehr raus als rein**, zeigt „Wirkungsgrad“ „–“
+  die Summe da, mit „gesamt“ dahinter. Mit `energy_period: cycle` (ab Akku-Zellen 0.46.0; im Formular unter „Weitere“:
+  „„rein / raus“ zählt“ → „je Zyklus“) zeigt die Kachel groß statt des Tages den **letzten abgeschlossenen Zyklus** –
+  von Tiefpunkt zu Tiefpunkt, siehe [Verlauf & Bericht](#verlauf--bericht) → Zyklen –, klein den laufenden; beim Abspielen
+  eines Tages weiter den Tag. Steht über die ganze Summe **mehr raus als rein**, zeigt „Wirkungsgrad“ „–“
   statt eines Werts über 100 % (ab Akku-Zellen 0.35.0): Lässt sich das Mehr damit erklären, dass der Akku beim Beginn
   der Statistik voll war (raus − 97 % von rein höchstens ein voller Akku), steht „noch zu wenig Daten“ – das gibt sich mit
   weiteren Ladungen. Sonst kann die Statistik nicht stimmen („Statistik prüfen“, Kachel gelb): Meist fehlt ein Stück der
@@ -629,9 +632,10 @@ Ausblenden: `retrofit: false`.
 
 ![Verlauf & Bericht](bilder/de/13-verlauf-bericht.png)
 
-Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“** (braucht das Tagesarchiv, Schritt 7). Oben vier Ansichten:
-**Module**, **Zellen**, **Ausgleich** und **Kapazität**; Zeitraum 7, 14, 30, 90, 365 Tage oder alles (7 und 14 ab
-Akku-Zellen 0.37.0), bei mehreren Türmen per Reiter.
+Im Fenster „Akku-Info“ unten: **„Verlauf & Bericht …“**. Oben fünf Ansichten: **Module**, **Zellen**, **Ausgleich**
+und **Kapazität** (brauchen das Tagesarchiv, Schritt 7) sowie **Zyklen** (ab Akku-Zellen 0.46.0, nur aus der Statistik
+von Home Assistant); Zeitraum 7, 14, 30, 90, 365 Tage oder alles (7 und 14 ab Akku-Zellen 0.37.0), bei mehreren Türmen
+per Reiter.
 
 **Module**
 
@@ -706,6 +710,29 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
 - Darüber eine Zusammenfassung: letzte Messungen in kWh und Prozent der Nennkapazität, Energie je 100 % der
   SOC-Anzeige, Gesundheit laut BMS, Durchsatz im Zeitraum (≈ volle Zyklen), der letzte Sprung unten und die letzte
   Feinkalibrierung.
+
+**Zyklen**
+
+![Zyklen](bilder/de/43-verlauf-zyklen.png)
+
+- **Ein Zyklus** läuft von einem Tiefpunkt des Akkus bis zum nächsten. Dazwischen muss mindestens ein Fünftel der
+  Nennkapazität geladen und wieder entnommen worden sein (bei 12,8 kWh 2,6 kWh) – eine Wolke am Nachmittag, kurzes
+  Netzladen oder Stillstand zerteilen ihn darum nicht. Im Sommer dauert ein Zyklus meist etwa einen Tag, im Winter oft
+  mehrere. Gerechnet wird aus den Stundenwerten derselben Akku-Zähler wie „rein / raus“ (Energie-Einstellungen,
+  `battery:` oder BMU) – das Tagesarchiv braucht es dafür nicht. Damit ein Zyklus am Anfang des Zeitraums gleich
+  herauskommt wie mitten darin, rechnet die Karte 14 Tage davor mit.
+- **Tabelle:** je Zyklus Anfang, Dauer, rein, raus, Wirkungsgrad, Ladestand am Anfang → Ende und das Ende; oben der
+  laufende (kursiv). Zeitraum 7, 14, 30, 90 oder 365 Tage; die Tabelle zeigt die letzten 60, die Zusammenfassung
+  zählt alle.
+- **Wirkungsgrad** nur, wenn der Ladestand am Anfang und am Ende höchstens 3 Punkte auseinanderliegt (aus der Statistik
+  des Ladestand-Sensors: an jeder Grenze der kleinste Wert der Stunde davor und danach). Den Unterschied rechnet die
+  Karte mit der Nennkapazität ein: Was am Ende mehr im Akku ist, zählt zu „raus“, was fehlt, wird abgezogen. Zyklen mit
+  langem Stillstand haben einen kleineren Wirkungsgrad – der Akku braucht auch dann Strom. Sonst steht „–“.
+- **„!“** (Maus darauf oder antippen nennt den Grund): Lücke in der Statistik (die Werte sind zu klein), Zählersprung
+  (eine Stunde mit mehr als einem ganzen Akku zählt nicht) oder mehr raus als rein, auch nach Einrechnen des
+  Ladestands (mehr als 2 Punkte daneben) – dann stimmt ein Zähler nicht.
+- **Zusammenfassung:** abgeschlossene Zyklen und ihre Dauer im Schnitt, rein/raus je Zyklus im Schnitt, der
+  Wirkungsgrad über alle Zyklen mit Wert (nach Energie gewichtet) und der laufende Zyklus.
 
 **Markierungen** in allen Diagrammen: **FW** = Firmware-Update, **SN** = Seriennummer geändert (Modul getauscht?),
 **!** = Fehler laut BMS – aus dem BMS-Log (Schritt 8). Kleine Striche unten bzw. oben: leer bzw. voll laut BMS.
