@@ -1059,7 +1059,7 @@ class AkkuSteuerungCard extends HTMLElement {
     this._config = c;
     this._bydC = null; this._capC = null; // B-119: Sensoren neu suchen
     this._helpSkip = aksHelpSkip(c);
-    this._config0 = c; this._idsKey = null; this._idsSig = JSON.stringify(c); // B-072 Teil 2: Konfiguration ohne die IDs von 2.0
+    this._config0 = c; this._idsKey = null; this._idsSig = JSON.stringify([c, [...this._helpSkip].sort()]); // B-072 Teil 2: Konfiguration ohne die IDs von 2.0
     if (this._hass) this._idsSync();
     this._build();
   }
@@ -1071,10 +1071,13 @@ class AkkuSteuerungCard extends HTMLElement {
     const key = [c0, F, E, z ? Object.keys(AKS_IDS_TK).map((d) => (st[d] ? 1 : 0)).join("") : ""];
     if (this._idsKey && key.every((x, i) => x === this._idsKey[i])) return false;
     this._idsKey = key;
-    const c = aksIdsApply(c0, aksIds(F), st, E), sig = JSON.stringify(c);
+    const I = aksIds(F), c = aksIdsApply(c0, I, st, E), hs = aksHelpSkip(c);
+    // ersetzte Vorgabe-Helfer nicht anbieten – auch wenn die Karte die Rolle nicht eingetragen hat (z. B. ohne power_entity)
+    if (I) for (const [k, v] of Object.entries(I.m)) if (v !== k && k.startsWith("input_") && !I.kf.includes(k)) hs.add(k);
+    const sig = JSON.stringify([c, [...hs].sort()]);
     if (sig === this._idsSig) return false;
     this._idsSig = sig; this._config = c;
-    this._bydC = null; this._capC = null; this._helpSkip = aksHelpSkip(c);
+    this._bydC = null; this._capC = null; this._helpSkip = hs;
     return true;
   }
   // eine feste ID, die nicht in der Konfiguration steht (Werte der Kalibrierhilfe), wie die Konfiguration auflösen
