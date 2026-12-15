@@ -1115,7 +1115,9 @@ außen umgestellt, nicht von dieser Karte.
 **Fahrplan** (ab 1.26.0): Die Kurve zeigt den Ladestand der letzten 12 Stunden und die Prognose für die nächsten 24 aus
 Verbrauch je Uhrzeit und Solarprognose, dazu Reserve, Sonne und die Eingriffe aus dem Prüfstand. Darunter „Demnächst“:
 wann Halten oder Laden endet, der Zeitplan startet, das Vollladen fällig ist oder der Akku die Reserve erreicht. Ohne
-Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fahrplan aus.
+Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fahrplan aus. Steht darunter „Keine Prognose:
+Der Akku entlädt sich, aber …“ (ab 1.61.1), fehlen in den Energie-Einstellungen Werte des Akkus (siehe „Wenn etwas
+nicht klappt“).
 
 - **Mit Zeitplan** (ab 1.61.0): Steht der Zeitplan auf „Aktiv“, rechnet die Kurve seine Zeitfenster der nächsten 24
   Stunden mit – laden bis zum Ziel (mit eingestellter Leistung und Höchstdauer), halten, danach weiter wie gewohnt. Sie
@@ -1688,6 +1690,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben. |
 | Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
 | Akku-Bilanz: „Kein Akku in den Energie-Einstellungen“ | Einstellungen → Dashboards → Energie. Öffnet sich dabei das Energie-Dashboard (neuere Home-Assistant-Versionen), oben rechts auf den Stift tippen. Dann im Abschnitt „Heimspeicher“ (ältere Versionen: „Batteriespeicher zuhause“) auf **Batteriesystem hinzufügen** und die Zähler für Laden und Entladen eintragen. Die Karte rechnet ab dem ersten Monat, für den es dazu Statistik gibt. |
+| Fahrplan: „Keine Prognose: Der Akku entlädt sich, aber die Energie-Einstellungen … zeigen dafür keine Entladung“ | Einstellungen → Dashboards → Energie, Abschnitt „Heimspeicher“: Steht dort ein Batteriesystem mit je einem Zähler für Entladen und Laden? Nicht vertauscht, nicht zweimal derselbe? Zeigt das Energie-Dashboard für gestern Werte für den Akku? Danach die Seite neu laden. Nach neuen Zählern dauert es gut eine Woche, bis genug Tage da sind. |
 | Akku-Bilanz: „Keine Strompreise“ | In den Energie-Einstellungen beim Netz Preise für Bezug und Einspeisung eintragen, oder in der Karte `price_import` / `price_export` setzen. |
 | Akku-Bilanz: zu viele oder keine Zwangsnachladungen | `reserve` auf den Mindest-Ladestand des Wechselrichters setzen (Standard 5 %). Gezählt wird aus Stundenwerten – zwei Nachladungen in einer Stunde können als eine erscheinen. |
 | Sanftes Netzladen greift nicht | Nur bei „Laden aus Netz“ (Steuermodus `charge_from_grid`) und Stufe „Aktiv“; es senkt nur und schreibt nie mehr als die Leistung der Akku-Steuerung. Im Logbuch „Akku Sanftes Netzladen“ nachsehen. |

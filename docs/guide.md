@@ -1142,6 +1142,8 @@ from outside, not by this card.
 from consumption by time of day and the solar forecast, plus reserve, sun and the interventions from the check-up. Below
 it "Coming up": when holding or charging ends, the schedule starts, the full charge is due or the battery reaches the
 reserve. Without a solar forecast the chart shows only the history; `timeline: false` hides the timeline.
+If it says "No forecast: the battery discharges, but …" below (from 1.61.1), battery values are missing in the energy
+settings (see "Troubleshooting").
 
 - **With the schedule** (from 1.61.0): if the schedule is "Active", the chart includes its time slots of the next 24
   hours – charging to the target (with the power and maximum duration you set), holding, then carrying on as usual. They
@@ -1709,6 +1711,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card. |
 | Follow-down reserve does not hold at the start value | Check the start value in the card (5 % after creating the helper). Stage "Active"? Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". Check the logbook "Akku Reserve nachführen". |
 | Battery balance: "No battery in the energy settings" | Settings → Dashboards → Energy. If that opens the Energy dashboard (newer Home Assistant versions), click the pencil at the top right. Then, in the section "Home battery storage", click **Add battery system** and enter the meters for charging and discharging. The card calculates from the first month with statistics for it. |
+| Timeline: "No forecast: the battery discharges, but the energy settings … show no discharge for it" | Settings → Dashboards → Energy, section "Home battery storage": is there a battery system with one meter each for discharging and charging? Not swapped, not the same one twice? Does the Energy dashboard show battery values for yesterday? Then reload the page. With new meters it takes a good week until there are enough days. |
 | Battery balance: "No electricity prices" | Enter prices for import and export for the grid in the energy settings, or set `price_import` / `price_export` in the card. |
 | Battery balance: too many or no forced recharges | Set `reserve` to the inverter's minimum state of charge (default 5 %). Counted from hourly values – two recharges in one hour can show as one. |
 | Gentle grid charging does not act | Only with "Charge from grid" (storage control mode `charge_from_grid`) and stage "Active"; it never raises the power above that of the battery control. Check the logbook "Akku Sanftes Netzladen". |

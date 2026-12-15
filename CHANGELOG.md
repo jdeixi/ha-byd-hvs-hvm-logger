@@ -1,5 +1,18 @@
 # Änderungen
 
+## Fahrplan: Hinweis statt flacher Kurve, wenn die Akku-Zähler fehlen (Akku-Steuerung 0.47.1) · Paket 1.61.1
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Wer den Akku mit beiden Zählern in den
+Energie-Einstellungen hat, sieht keinen Unterschied.
+
+- **Behoben – Prognose mit „kein Verbrauch“:** Die Karte lernt den Verbrauch je Uhrzeit aus den Zählern der
+  Energie-Einstellungen. Fehlte dort die Entladung des Akkus, galten genau die Stunden, in denen er das Haus versorgt, als
+  „kein Verbrauch“: Die Kurve blieb abends flach, „reicht bis“ wurde zu lang. Stunden, in denen der Ladestand fällt, die
+  Statistik aber keine Entladung zeigt, zählen jetzt nicht mehr mit.
+- **Neu – Hinweis unter der Kurve:** Fehlt die Entladung an mindestens der Hälfte der letzten 14 Tage, steht dort „Keine Prognose“
+  mit der Bitte, die beiden Akku-Zähler zu prüfen (fehlen, ohne Werte oder vertauscht). „Demnächst“ bleibt, „reicht bis“
+  rechnet dann mit dem Verbrauch von jetzt. 12 Sprachen.
+- **Nicht dabei:** Fehlt nur der Zähler für die Ladung, zählt das Laden aus dem Netz weiter als Verbrauch.
+
 ## Fahrplan rechnet Zeitplan und fälliges Vollladen mit (Akku-Steuerung 0.47.0, Akku-Zellen 0.51.1) · Paket 1.61.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Nur die Anzeige – an der Steuerung
 ändert sich nichts.
