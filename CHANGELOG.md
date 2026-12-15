@@ -13,11 +13,11 @@ Neustart.
   30 Sekunden nicht geändert hat. Ohne Vollladen ändert sich am Ablauf nichts.
 - **Nebenwirkung:** Wählst du gleich nach dem Ende von Hand „Laden aus Netz“, lädt der Akku bis zum Ziel des Haltens; das alte
   Ziel steht erst danach wieder da. Beim Ausgleichs-Halten geht auch die Stufe erst dann auf „Nur beobachten“ zurück.
-- **Stand der Prüfung:** im Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 mit nachgebautem Wechselrichter und dem echten
-  Vollladen: Mit den Blueprints aus 1.61.2 blieb das Ziel danach auf 10 bzw. 70 % stehen, mit den neuen steht es wieder auf
-  80 %. Dazu: Ende ohne Vollladen, Neustart beim Laden, Update mitten in einem Durchgang, englische Blueprints. Der laufende
-  Durchgang wurde dabei nachgestellt, nicht über Stunden abgewartet; der ganze Ablauf lief in der Simulation. An einer echten
-  Anlage nicht geprüft.
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant mit nachgebautem Wechselrichter und dem echten Vollladen. Mit den
+  Blueprints aus 1.61.2 blieb das Ziel danach auf 10 bzw. 70 % stehen (2026.12.0), mit den neuen steht es wieder auf 80 %
+  (2026.12.0 und 2024.11.3), auch ohne Vollladen und nach einem Neustart beim Laden. Nur auf 2026.12.0: Update mitten in
+  einem Durchgang, englische Blueprints. Der laufende Durchgang wurde dabei nachgestellt, nicht über Stunden abgewartet; der
+  ganze Ablauf lief in der Simulation. An einer echten Anlage nicht geprüft.
 
 ## Zeitplan nimmt dem Vollladen nicht mehr das Ziel weg (Blueprint, Akku-Steuerung 0.47.2) · Paket 1.61.2
 Nach dem Update: Seite neu laden. Nur wer den Zeitplan benutzt: **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints
