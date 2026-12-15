@@ -525,7 +525,8 @@ eingestellten Uhrzeit und beendet es am Ende des Zeitfensters. Sie schreibt nie 
   1.30.0 bis zum Ziel geladen und bei 95 % gehalten (siehe „Höchste Notstromreserve“ bei Laden & Halten); die Karte
   weist darauf hin. Das gilt auch für „Nur halten“ bei einem Ladestand über 95 %.
 - **Leistung und Höchstdauer** kommen aus der Akku-Steuerung. Reicht die Höchstdauer nicht bis zum Ziel, wird nur der
-  erreichte Stand gehalten. Das Ziel der Akku-Steuerung steht danach wieder wie vorher.
+  erreichte Stand gehalten. Das Ziel der Akku-Steuerung steht danach wieder wie vorher (ab 1.61.2, sobald der Akku-Modus
+  wieder „Automatik“ ist: Beginnt zum Ende des Zeitfensters das Vollladen, erst nach ihm).
 - **Entschieden wird am Beginn jedes Zeitfensters genau einmal.** Der Zeitplan setzt aus, wenn der Akku-Modus nicht
   „Automatik“ ist, Laden & Halten schon läuft (auch aus „Modul nachrüsten“), der Vollladen-Wächter in dieser Zeit laden
   will, weniger als 15 Minuten übrig sind oder bei „Nur halten“ der Ladestand unter 10 % liegt. Die Prüfzeit des Wächters

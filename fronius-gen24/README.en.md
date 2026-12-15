@@ -529,7 +529,8 @@ and ends it at the end of the time slot. It never writes to the inverter itself.
   target and held at 95 % (see "Highest backup reserve" under charge & hold); the card points this out. The same applies to
   "Hold only" with a state of charge above 95 %.
 - **Power and maximum duration** come from the battery control. If the maximum duration is too short for the target, only the
-  level reached is held. Afterwards the target of the battery control is back at its old value.
+  level reached is held. Afterwards the target of the battery control is back at its old value (from 1.61.2, as soon as the
+  battery mode is "Automatic" again: if the full charge starts at the end of the time slot, only after it).
 - **It decides exactly once, at the start of each time slot.** The schedule skips the slot if the battery mode is not
   "Automatic", if charge & hold is already running (also from "Add a module"), if the full-charge guard wants to charge in that
   time, if less than 15 minutes are left, or with "Hold only" if the state of charge is below 10 %. The schedule takes the guard's

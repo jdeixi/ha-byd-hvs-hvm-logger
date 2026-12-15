@@ -1,5 +1,24 @@
 # Änderungen
 
+## Zeitplan nimmt dem Vollladen nicht mehr das Ziel weg (Blueprint, Akku-Steuerung 0.47.2) · Paket 1.61.2
+Nach dem Update: Seite neu laden. Nur wer den Zeitplan benutzt: **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints
+älter als das Paket“), am besten nicht, während geladen oder gehalten wird. Keine Helfer, kein Neustart.
+
+- **Behoben – Vollladen hörte zu früh auf:** Endete ein Zeitfenster auf die Minute genau zur Prüfzeit des Vollladens
+  (Standard 01:00), ohne dass das Ziel erreicht war, begann das Vollladen – und der Zeitplan stellte eine Minute später
+  „sein“ Ziel zurück. Bei einem Zeitfenster bis 100 % endete das Vollladen dann schon beim alten Ziel, z. B. 80 %, und der
+  nächste Versuch kam erst Tage später. Bei einem anderen Ziel, z. B. 90 %, lud es zwar voll, danach blieb das Ziel aber
+  auf 90 statt 80 %.
+- **Jetzt:** Der Zeitplan stellt das alte Ziel erst zurück, wenn der Akku-Modus seit 30 Sekunden wieder „Automatik“ ist.
+  Ohne Vollladen ändert sich am Ablauf nichts. Beginnt während des Vollladens das nächste Zeitfenster, setzt es aus wie
+  bisher.
+- **Nebenwirkung:** Wählst du gleich nach einem Zeitfenster von Hand „Laden aus Netz“ oder „Entladen“, steht das alte Ziel
+  erst danach wieder da, nicht schon nach einer Minute.
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 mit nachgebautem Wechselrichter: mit dem Blueprint aus
+  1.61.1 beide Fehler nachgestellt, mit dem neuen lädt es bis 100 % und das Ziel steht danach wieder auf 80 %. Dazu: nächstes
+  Zeitfenster während des Vollladens, direkt anschließendes Zeitfenster ohne Vollladen, Zeitplan zwischendurch
+  ausgeschaltet, Neustart beim Laden, englischer Blueprint. An einer echten Anlage nicht geprüft.
+
 ## Fahrplan: Hinweis statt flacher Kurve, wenn die Akku-Zähler fehlen (Akku-Steuerung 0.47.1) · Paket 1.61.1
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Wer den Akku mit beiden Zählern in den
 Energie-Einstellungen hat, sieht keinen Unterschied.

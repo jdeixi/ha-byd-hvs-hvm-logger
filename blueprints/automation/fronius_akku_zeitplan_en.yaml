@@ -26,7 +26,7 @@ blueprint:
     Needs: the automations “Battery control” (fronius_akku_steuerung_en.yaml) and “Charge & hold”
     (fronius_akku_laden_halten_en.yaml) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.61.2
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -201,6 +201,7 @@ actions:
       m_s: "{{ merker.get('s', '') if merker is mapping else '' }}"
       m_z: "{{ merker.get('z', 0) | float(0) if merker is mapping else 0 }}"
       m_g: "{{ merker.get('g', 0) | float(0) if merker is mapping else 0 }}"
+      m_w: "{{ merker.get('w', '') if merker is mapping else '' }}"
       bereit: >-
         {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and plan not in ['unavailable', 'unknown']
            and states(memo_entity) != 'unavailable' }}
@@ -233,7 +234,9 @@ actions:
               - conditions:
                   - condition: template
                     value_template: >-
-                      {{ halten == 'off' and (now() - (expand(hold_entity) | first).last_changed).total_seconds() >= 30 }}
+                      {{ halten == 'off' and (now() - (expand(hold_entity) | first).last_changed).total_seconds() >= 30
+                         and is_state(mode_entity, 'Automatik')
+                         and (now() - (expand(mode_entity) | first).last_changed).total_seconds() >= 30 }}
                 sequence:
                   - variables:
                       zurueck: "{{ m_z >= 10 and states(target_entity) | float(0) == m_g }}"
@@ -250,12 +253,31 @@ actions:
                     target:
                       entity_id: !input memo_entity
                     data:
-                      value: "{{ {'t': m_t, 'e': m_e, 's': 'fertig'} | to_json }}"
+                      value: "{{ ({'t': m_t, 'e': m_e, 's': 'aus', 'w': m_w} if m_w else {'t': m_t, 'e': m_e, 's': 'fertig'}) | to_json }}"
                   - action: logbook.log
                     data:
                       name: Battery schedule
                       entity_id: !input stage_entity
                       message: ended{% if zurueck %} · target back to {{ m_z | int }} %{% endif %}
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ halten == 'off' and stufe == 'Aktiv' and von_ts > m_t
+                         and (now() - (expand(hold_entity) | first).last_changed).total_seconds() >= 90
+                         and states(mode_entity) not in ['Automatik', 'unavailable', 'unknown'] }}
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: >-
+                        {{ {'t': von_ts, 'e': (fenster | selectattr(0, 'eq', von_ts) | first)[1], 's': 'an', 'z': m_z, 'g': m_g,
+                            'w': 'modus'} | to_json }}
+                  - action: logbook.log
+                    data:
+                      name: Battery schedule
+                      entity_id: !input stage_entity
+                      message: "skips: battery mode is “{{ states(mode_entity) }}”"
               - conditions:
                   - condition: template
                     value_template: >-

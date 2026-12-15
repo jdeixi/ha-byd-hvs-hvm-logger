@@ -25,7 +25,7 @@ blueprint:
     Braucht: die Automationen „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und „Laden & Halten“
     (fronius_akku_laden_halten.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.61.2
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -202,6 +202,7 @@ actions:
       m_s: "{{ merker.get('s', '') if merker is mapping else '' }}"
       m_z: "{{ merker.get('z', 0) | float(0) if merker is mapping else 0 }}"
       m_g: "{{ merker.get('g', 0) | float(0) if merker is mapping else 0 }}"
+      m_w: "{{ merker.get('w', '') if merker is mapping else '' }}"
       # nach einem Neustart erst weitermachen, wenn die Helfer da sind (sonst gälte der Zeitplan als leer)
       bereit: >-
         {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off'] and plan not in ['unavailable', 'unknown']
@@ -237,10 +238,14 @@ actions:
           - choose:
               # beendet (Uhrzeit, von Hand, Stromausfall): Ziel wie vorher – außer jemand hat es inzwischen selbst geändert.
               # 30 s warten: Die Ladesperre stellt das Ziel nach „Modul nachrüsten“ ebenfalls zurück.
+              # Und erst, wenn auch „Automatik“ seit 30 s steht: Beginnt zum Ende des Zeitfensters das Vollladen, gehört das Ziel
+              # so lange ihm – danach stellt es seinen gemerkten Wert zurück, und erst dann ist der Zeitplan dran (1.61.2).
               - conditions:
                   - condition: template
                     value_template: >-
-                      {{ halten == 'off' and (now() - (expand(hold_entity) | first).last_changed).total_seconds() >= 30 }}
+                      {{ halten == 'off' and (now() - (expand(hold_entity) | first).last_changed).total_seconds() >= 30
+                         and is_state(mode_entity, 'Automatik')
+                         and (now() - (expand(mode_entity) | first).last_changed).total_seconds() >= 30 }}
                 sequence:
                   - variables:
                       zurueck: "{{ m_z >= 10 and states(target_entity) | float(0) == m_g }}"
@@ -257,12 +262,33 @@ actions:
                     target:
                       entity_id: !input memo_entity
                     data:
-                      value: "{{ {'t': m_t, 'e': m_e, 's': 'fertig'} | to_json }}"
+                      value: "{{ ({'t': m_t, 'e': m_e, 's': 'aus', 'w': m_w} if m_w else {'t': m_t, 'e': m_e, 's': 'fertig'}) | to_json }}"
                   - action: logbook.log
                     data:
                       name: Akku Zeitplan
                       entity_id: !input stage_entity
                       message: "beendet{% if zurueck %} · Ziel wieder {{ m_z | int }} %{% endif %}"
+              # noch nicht aufgeräumt (siehe oben), und das nächste Zeitfenster beginnt: setzt aus wie sonst auch, solange nicht
+              # „Automatik“ steht. Das alte Ziel bleibt gemerkt. 90 s Luft für Zeitfenster, die direkt aneinander anschließen.
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {{ halten == 'off' and stufe == 'Aktiv' and von_ts > m_t
+                         and (now() - (expand(hold_entity) | first).last_changed).total_seconds() >= 90
+                         and states(mode_entity) not in ['Automatik', 'unavailable', 'unknown'] }}
+                sequence:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: >-
+                        {{ {'t': von_ts, 'e': (fenster | selectattr(0, 'eq', von_ts) | first)[1], 's': 'an', 'z': m_z, 'g': m_g,
+                            'w': 'modus'} | to_json }}
+                  - action: logbook.log
+                    data:
+                      name: Akku Zeitplan
+                      entity_id: !input stage_entity
+                      message: "setzt aus: Akku-Modus ist „{{ states(mode_entity) }}“"
               # ausgeschaltet oder Zeitfenster gelöscht: über „Halten bis“ beenden, dann räumt Laden & Halten selbst auf
               # (nur solange „Halten bis“ noch vom Zeitplan stammt – von Hand Verlängertes bleibt)
               - conditions:
