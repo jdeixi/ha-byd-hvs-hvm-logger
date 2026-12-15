@@ -1142,6 +1142,12 @@ from consumption by time of day and the solar forecast, plus reserve, sun and th
 it "Coming up": when holding or charging ends, the schedule starts, the full charge is due or the battery reaches the
 reserve. Without a solar forecast the chart shows only the history; `timeline: false` hides the timeline.
 
+- **With the schedule** (from 1.61.0): if the schedule is "Active", the chart includes its time slots of the next 24
+  hours – charging to the target (with the power and maximum duration you set), holding, then carrying on as usual. They
+  are shaded in the chart, and "Coming up" lists each with target and end. If the time is too short for the target, it
+  says roughly how far it gets; if the schedule is expected to skip a slot, it gives the reason. On "Observe" or without
+  an automation it switches nothing and is therefore not in the chart. A full charge that is due only appears under
+  "Coming up", the chart does not include it.
 - **Plan charge & hold:** drag the point or tap the chart – higher means charge more, further right means hold longer.
   The arrow keys work too. Next to it you see how long it takes, how much comes from the grid and, with an electricity
   price in the energy settings, roughly what it costs.

@@ -1116,6 +1116,12 @@ Verbrauch je Uhrzeit und Solarprognose, dazu Reserve, Sonne und die Eingriffe au
 wann Halten oder Laden endet, der Zeitplan startet, das Vollladen fällig ist oder der Akku die Reserve erreicht. Ohne
 Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fahrplan aus.
 
+- **Mit Zeitplan** (ab 1.61.0): Steht der Zeitplan auf „Aktiv“, rechnet die Kurve seine Zeitfenster der nächsten 24
+  Stunden mit – laden bis zum Ziel (mit eingestellter Leistung und Höchstdauer), halten, danach weiter wie gewohnt. Sie
+  sind in der Kurve hinterlegt, und „Demnächst“ nennt jedes mit Ziel und Ende. Reicht die Zeit nicht bis zum Ziel, steht
+  dort, wie weit er etwa kommt; setzt der Zeitplan voraussichtlich aus, steht der Grund dabei. Auf „Beobachten“ oder ohne
+  Automation schaltet er nichts und fehlt deshalb in der Kurve. Ein fälliges Vollladen steht nur unter „Demnächst“, die
+  Kurve rechnet es nicht mit.
 - **Laden & Halten planen:** Den Punkt ziehen oder in die Kurve tippen – höher heißt mehr laden, weiter rechts länger
   halten. Mit der Tastatur gehen auch die Pfeiltasten. Daneben steht, wie lange es dauert, wie viel aus dem Netz kommt
   und, mit Strompreis in den Energie-Einstellungen, was es etwa kostet.

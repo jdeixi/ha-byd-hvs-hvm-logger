@@ -665,7 +665,7 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   **Handbetrieb** darüber die Automation Akku-Steuerung den Wechselrichter 1 oder 4 Stunden lang nicht zurückstellen
   (zum Probieren von Hand; andere Automationen laufen weiter; ab 1.57.0 auch mit 2.0, wenn 2.0 seinen Helfer meldet). Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
   (`soc_decimals: 1`, sinnvoll mit dem Ladestand des Wechselrichters in 0,1-%-Schritten). Ab 1.26.0 steht oben auf der
-  Seite der **Fahrplan**: Ladestand der letzten 12 und Prognose der nächsten 24 Stunden mit Reserve, Sonne und „Demnächst“;
+  Seite der **Fahrplan**: Ladestand der letzten 12 und Prognose der nächsten 24 Stunden mit Reserve, Sonne, Zeitplan und „Demnächst“;
   Laden & Halten lässt sich darin planen, indem man Ziel und „Halten bis“ mit dem Finger zieht. Daneben die
   Stellschrauben (Steuermodus, Notstromreserve, Netz-Ladeleistung, Ziel am Zähler), jeweils mit der Funktion, die sie hält.
 
