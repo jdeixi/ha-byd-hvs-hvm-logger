@@ -71,7 +71,7 @@
  * höchste Viertelstunde je Monat, Netzladen begrenzen, Spitzen kappen.  peaks: false blendet es aus, peaks: { mode, values, months, memo }
  * setzt andere Helfer. Einspeisen: erscheint, sobald input_select.akku_einspeisen existiert; feed_in: false bzw. { mode, values, memo }.
  * Vollladen-Wächter (Automation „Vollladen-Wächter“): erscheint, sobald input_select.akku_vollladen existiert – Stufe
- * Aus / Erinnern / Aktiv, zuletzt voll, fällig ab.  full: false blendet ihn aus, full: { mode, last, days, active } setzt andere Helfer.
+ * Aus / Erinnern / Aktiv, zuletzt voll, fällig ab.  full: false blendet ihn aus, full: { mode, last, days, active, memo } setzt andere Helfer.
  * Reserve nachführen (Automation „Reserve nachführen“): erscheint, sobald input_select.akku_reserve_nachfuhren existiert –
  * Stufe, Startwert, Untergrenze, Status (hält bei … seit …, noch ~N Tage bis zur Untergrenze).  reserve_follow: false blendet
  * es aus, reserve_follow: { mode, start, floor, memo, reserve } setzt andere Helfer (reserve = Reserve/Mindest-Ladestand des
@@ -106,7 +106,8 @@ const AKS_HOLD = { switch: "input_boolean.akku_laden_halten", until: "input_date
 // Vollladen-Wächter (Automation fronius_akku_vollladen): Stufe, zuletzt voll, Abstand in Tagen, Eingriffs-Merker,
 // „aussetzen bis“ (Knopf „Nächste Ladung aussetzen“, bis Paket 1.37.0 „Diese Nacht aussetzen“, ab Paket 1.26.0; fehlt der Helfer, gibt es den Knopf nicht)
 const AKS_FULL = { mode: "input_select.akku_vollladen", last: "input_datetime.akku_zuletzt_voll", days: "input_number.akku_vollladen_tage",
-  active: "input_boolean.akku_vollladen_eingriff", skip: "input_datetime.akku_vollladen_aussetzen", values: "input_text.akku_vollladen_werte" };
+  active: "input_boolean.akku_vollladen_eingriff", skip: "input_datetime.akku_vollladen_aussetzen", values: "input_text.akku_vollladen_werte",
+  memo: "input_text.akku_vollladen_merker" }; // memo.t: letzter Versuch (Fahrplan)
 // Vollladen „Nachts / Tagsüber“ (ab 0.32.0, B-061): Prüfzeit im Helfer „Akku Vollladen Werte“ (Feld u). Tagsüber = eine halbe
 // Stunde nach dem Zeitfenster der Kalibrierhilfe (Feld e in ihrem Helfer, Vorgabe 10:00), frühestens 10:30.
 const AKS_FULL_NIGHT = "01:00", AKS_CAL_VALUES = "input_text.akku_kalibrierhilfe_werte";
@@ -3267,7 +3268,7 @@ class AkkuSteuerungCard extends HTMLElement {
   _fpFull() {
     const c = this._config, f = c.full, due = this._fullDue(), a = this._autoState("full");
     if (!due || due.v !== "Aktiv" || this._running("full")) return null;
-    const j = f.values ? this._json(f.values) : {}, m = Number(this._json(f.memo || "input_text.akku_vollladen_merker").t) * 1000 || 0; // letzter Versuch
+    const j = f.values ? this._json(f.values) : {}, m = Number(this._json(f.memo).t) * 1000 || 0; // letzter Versuch
     const w = (k, def, lo, hi, id) => { const v = j[k] !== null && j[k] !== "" && typeof j[k] !== "boolean" && isFinite(j[k]) ? Math.min(hi, Math.max(lo, +j[k])) : def, A = (this._s(id) || {}).attributes || {};
       return Math.max(isFinite(A.min) ? +A.min : 0, Math.min(isFinite(A.max) ? +A.max : 1e9, v)); };
     return { t: due.t, p: w("p", 1500, 300, 12800, c.power_entity), dur: w("h", 10, 1, 12, c.duration_entity),
