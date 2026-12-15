@@ -212,7 +212,8 @@ const aksRevRes = (m) => { const x = /(\d+)\s*→\s*(\d+)\s*%/.exec(m) || /(?:St
 // Zeitfensters einmal entscheiden – dieselben Regeln wie fronius_akku_zeitplan.yaml, mit dem bis dahin gerechneten Ladestand.
 // Ergebnis: pts [[t, %]], kwh (aus dem Netz, nur der Plan), h (Ladedauer bis zum Ziel), reach (Ziel erreicht), stop (Höchstdauer vorher um),
 // out { t, sun } (nach dem Plan, außerhalb der Zeitfenster: Reserve erreicht bzw. die Sonne deckt wieder den Verbrauch),
-// win [{ from, to, tgt, t (Beginn in der Rechnung), why (setzt aus) | charge (will laden), soc (Ladestand am Ladeende), reach }]
+// win [{ from, to, tgt, t (Beginn in der Rechnung), why (setzt aus) | charge (will laden), soc (Ladestand am Ladeende), reach, short }]; short: Höchstdauer
+// oder Zeitfenster vor dem Ziel um – endet nur die Rechnung (24 h) mitten im Laden, fehlen reach und short: offen
 function aksFpSim(o) {
   const step = 300e3, end = o.now + (o.hours || 24) * 3600e3, P = o.plan, Z = o.zp, W = (Z && Z.L) || [], pts = [[o.now, o.soc]], win = [];
   let x = o.soc, kwh = 0, reach = null, stop = null, out = null, dark = false, last = (Z && Z.last) || 0, full = (Z && Z.full) || 0;
@@ -221,7 +222,7 @@ function aksFpSim(o) {
   const begin = (q, t, w) => { const ch = !!(q.net && x < q.target - 0.5 && o.cap > 0 && q.p > 0); return { q, w, ch, floor: ch ? o.res : keep(q, x), chEnd: t + Math.max(0, q.dur || 0) * 3600e3 }; };
   let run = P ? begin(P, o.now, null) : null;
   for (let t = o.now, nx; t < end; t = nx) {
-    if (run && !(t < run.q.until)) run = null;
+    if (run && !(t < run.q.until)) { if (run.w && run.ch) run.w.short = true; run = null; } // Zeitfenster um, Ziel nicht erreicht
     let cur = null;
     for (const w of W) if (w.from <= t && t < w.to && (!cur || w.from > cur.from)) cur = w; // das zuletzt begonnene zählt
     // ein laufendes Zeitfenster läuft zu Ende, ein fast beendetes Halten auch – erst danach wird entschieden
@@ -245,7 +246,7 @@ function aksFpSim(o) {
       const q = run.q, e = run.w, add = Math.min(q.target - x, ((q.p / 1000) * hh / o.cap) * 100);
       x += add; if (e) e.soc = x; else kwh += (add / 100) * o.cap;
       if (x >= q.target - 0.01) { run.ch = false; run.floor = keep(q, x); if (e) e.reach = nx; else reach = nx; }
-      else if (nx >= run.chEnd) { run.ch = false; run.floor = keep(q, x); if (!e) stop = nx; }
+      else if (nx >= run.chEnd) { run.ch = false; run.floor = keep(q, x); if (e) e.short = true; else stop = nx; }
     } else if (net != null) {
       const f = run ? (run.q.lock ? x : run.floor) : o.res;
       if (net > 0) { if (x > f) x = Math.max(f, x - ((net * hh) / o.k100) * 100); }
@@ -3279,7 +3280,7 @@ class AkkuSteuerungCard extends HTMLElement {
     // Zeitfenster der nächsten 24 h, wie sie die Rechnung entscheidet; ohne Verbrauchsprofil (keine Rechnung) so, wie sie eingestellt sind
     const Z = this._fpZp(), W = !Z ? [] : S && S.pts.length > 1 && S.pts[S.pts.length - 1][0] >= now + 23 * 3600e3 ? S.win : Z.L.map((w) => ({ ...w, t: w.from, charge: !!w.tgt && Z.net }));
     for (const w of W) if (w.t > now) {
-      const pc = (v) => `${Math.round(v)}\u00a0%`, o = { to: this._time(w.to), target: pc(w.tgt), soc: pc(w.soc || 0) }, part = w.charge && w.soc != null && !w.reach && w.soc < w.tgt - 1;
+      const pc = (v) => `${Math.round(v)}\u00a0%`, o = { to: this._time(w.to), target: pc(w.tgt), soc: pc(w.soc || 0) }, part = !!w.short && w.soc < w.tgt - 1;
       L.push({ t: w.t, k: "zp", est: !!w.why || part, txt: w.why ? this._t("fp.n_zp_skip", { why: this._t("zp.why_" + w.why) }) : this._t(part ? "fp.n_zp_part" : w.charge ? "fp.n_zp_charge" : "fp.n_zp_hold", o) });
     }
     const due = this._fullDue();
