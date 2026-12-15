@@ -253,7 +253,8 @@ Laden, solange Laden & Halten läuft und der Schalter „Akku Halten Ladesperre�
 - **Ende** (Uhrzeit, Schalter aus, „Beenden“ in der Karte, Stromausfall erkannt, Laden & Halten nicht gestartet –
   gleich warum): Steuermodus zurück auf `auto`, aber nur, wenn er noch auf `block_charging` steht; Schalter
   „Ladesperre“ aus; Ziel-Ladestand zurück auf den alten Wert. Klappt das nicht, versucht es die Automation alle
-  5 Minuten.
+  5 Minuten. Wird gerade aus dem Netz geladen (etwa vom Vollladen), kommt das alte Ziel erst nach dem Laden zurück
+  (ab 1.61.4); die Sperre löst sich trotzdem sofort.
 - Lädt der Akku trotz Sperre 5 Minuten lang (> 150 W), meldet die Automation das, und die Karte zeigt eine Warnung.
 - **Grenzen, ehrlich:** fronius_modbus setzt keine Rückfallzeit für die Speichersteuerung. **Fällt Home Assistant aus,
   bleibt das Laden gesperrt**, bis jemand den Steuermodus wieder auf `auto` stellt (fronius_modbus, Fronius-App oder

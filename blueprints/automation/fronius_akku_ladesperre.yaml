@@ -13,7 +13,9 @@ blueprint:
     Änderung und alle 5 Minuten erneut – die Akku-Steuerung stellt z. B. am Ende von „Laden aus Netz“ selbst auf auto.
     Während „Laden aus Netz“ wird nicht gesperrt. Endet Laden & Halten (gleich warum): Steuermodus zurück auf auto –
     nur, wenn er noch auf block_charging steht –, Schalter „Ladesperre“ aus und der Ziel-Ladestand zurück auf den Wert
-    vor dem Start. Lädt der Akku trotz Sperre 5 Minuten lang, kommt eine Warnung.
+    vor dem Start. Beginnt genau dann das Vollladen (oder „Laden aus Netz“ von Hand), wird die Sperre trotzdem sofort
+    gelöst, das Ziel steht aber erst nach dem Laden wieder auf dem alten Wert (ab Paket 1.61.4). Lädt der Akku trotz
+    Sperre 5 Minuten lang, kommt eine Warnung.
 
 
     Hält Laden & Halten über die Entladesperre (dort wählbar ab Paket 1.33.0), sperrt diese Automation nicht – Laden
@@ -33,7 +35,7 @@ blueprint:
     Braucht: die Automation „Laden & Halten“ (fronius_akku_laden_halten.yaml), die Akku-Steuerung und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.61.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -234,6 +236,9 @@ actions:
       entladesperre: "{{ hold_block_marker_entity not in ['', none] and is_state(hold_block_marker_entity, 'on') }}"
       soll: "{{ an and sperre and automatik and not entladesperre }}"
       vorher: "{{ states(target_before_entity) | float(0) }}"
+      # Solange aus dem Netz geladen wird, gehört das Ziel diesem Laden (Vollladen: 100 %) – das alte bleibt gemerkt und kommt
+      # danach: 15 s nach dem Moduswechsel oder im 5-Minuten-Takt (1.61.4)
+      laedt: "{{ is_state(mode_entity, 'Laden aus Netz') }}"
       ziel: "{{ states(target_entity) | float(0) }}"
       # Aufräumen ohne Ende von Laden & Halten nur, wenn sich seit 1 min nichts getan hat – die Karte setzt beim Start
       # erst Ziel, Ladesperre und „Ziel vorher“ und schaltet Laden & Halten Sekunden später ein
@@ -241,10 +246,10 @@ actions:
         {% set lc = expand([hold_entity, flag_entity, target_before_entity]) | map(attribute='last_changed') | list %}
         {{ lc | count > 0 and (now() - (lc | max)).total_seconds() > 60 }}
   - choose:
-      # ---------- Laden & Halten ist aus (gleich warum): Sperre lösen, Schalter aus, Ziel zurück ----------
+      # ---------- Laden & Halten ist aus (gleich warum): Sperre lösen, Schalter aus, Ziel zurück (nicht beim Laden aus dem Netz) ----------
       - conditions:
           - condition: template
-            value_template: "{{ not an and (sperre or eingriff or vorher >= 10) and (trigger.id == 'halten' or ruhig) }}"
+            value_template: "{{ not an and (sperre or eingriff or (vorher >= 10 and not laedt)) and (trigger.id == 'halten' or ruhig) }}"
         sequence:
           - if:
               - condition: template
@@ -275,9 +280,11 @@ actions:
               - action: input_boolean.turn_off
                 target:
                   entity_id: !input flag_entity
+          - variables:
+              zurueck: "{{ vorher >= 10 and not is_state(mode_entity, 'Laden aus Netz') }}"
           - if:
               - condition: template
-                value_template: "{{ vorher >= 10 }}"
+                value_template: "{{ zurueck }}"
             then:
               - action: input_number.set_value
                 target:
@@ -290,6 +297,16 @@ actions:
                   entity_id: !input target_before_entity
                 data:
                   value: 0
+              # nachgeholt: Sperre und Schalter sind schon lange aus
+              - if:
+                  - condition: template
+                    value_template: "{{ not sperre and not eingriff }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Akku Ladesperre
+                      entity_id: !input flag_entity
+                      message: "Ziel-Ladestand wieder {{ vorher | int }} % (Laden & Halten war schon beendet)"
           # melden nur, wenn wirklich gesperrt war: beim Ende einmal, misslungenes Lösen beim ersten Mal (danach alle 5 min
           # still erneut); ein liegengebliebener Schalter ohne Sperre wird still aufgeräumt
           - if:
@@ -300,7 +317,8 @@ actions:
                   anlass: "{{ 'ende' if geloest else 'fehler' }}"
                   title: Akku – Ladesperre beendet
                   message: >-
-                    {% if geloest %}Laden & Halten ist beendet – der Akku darf wieder laden (Steuermodus auto).{% if vorher >= 10 %} Ziel-Ladestand wieder {{ vorher | int }} %.{% endif %}
+                    {% if geloest and vorher >= 10 and not zurueck %}Laden & Halten ist beendet, die Ladesperre ist gelöst. Gerade lädt der Akku aus dem Netz – der Ziel-Ladestand steht danach wieder auf {{ vorher | int }} %.
+                    {%- elif geloest %}Laden & Halten ist beendet – der Akku darf wieder laden (Steuermodus auto).{% if vorher >= 10 %} Ziel-Ladestand wieder {{ vorher | int }} %.{% endif %}
                     {%- else %}Laden & Halten ist beendet, aber der Steuermodus steht noch auf „{{ states(storage_mode_entity) }}“ – der Akku lädt NICHT.
                     Wechselrichter bzw. fronius_modbus prüfen; neuer Versuch alle 5 Minuten.{% endif %}
               - choose: []

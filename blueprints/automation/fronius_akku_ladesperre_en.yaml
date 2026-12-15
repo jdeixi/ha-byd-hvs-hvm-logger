@@ -14,8 +14,9 @@ blueprint:
     every change and again every 5 minutes – the battery control switches to auto by itself, e.g. at the end of “Laden
     aus Netz” (charge from grid). It does not block during “Laden aus Netz”. When charge & hold ends (for whatever
     reason): control mode back to auto – only if it is still block_charging –, switch “charge block” off and the
-    target state of charge back to the value before the start. If the battery charges for 5 minutes despite the block,
-    there is a warning.
+    target state of charge back to the value before the start. If the full charge (or “Laden aus Netz” by hand) begins
+    right then, the block is still lifted immediately, but the target is only back at the old value after charging
+    (from package 1.61.4). If the battery charges for 5 minutes despite the block, there is a warning.
 
 
     If charge & hold holds via the discharge block (selectable there from package 1.33.0), this automation does not
@@ -35,7 +36,7 @@ blueprint:
     Needs: the “charge & hold” automation (fronius_akku_laden_halten_en.yaml), the battery control and the helpers
     from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.61.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -232,6 +233,7 @@ actions:
       entladesperre: "{{ hold_block_marker_entity not in ['', none] and is_state(hold_block_marker_entity, 'on') }}"
       soll: "{{ an and sperre and automatik and not entladesperre }}"
       vorher: "{{ states(target_before_entity) | float(0) }}"
+      laedt: "{{ is_state(mode_entity, 'Laden aus Netz') }}"
       ziel: "{{ states(target_entity) | float(0) }}"
       ruhig: >-
         {% set lc = expand([hold_entity, flag_entity, target_before_entity]) | map(attribute='last_changed') | list %}
@@ -239,7 +241,7 @@ actions:
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ not an and (sperre or eingriff or vorher >= 10) and (trigger.id == 'halten' or ruhig) }}"
+            value_template: "{{ not an and (sperre or eingriff or (vorher >= 10 and not laedt)) and (trigger.id == 'halten' or ruhig) }}"
         sequence:
           - if:
               - condition: template
@@ -270,9 +272,11 @@ actions:
               - action: input_boolean.turn_off
                 target:
                   entity_id: !input flag_entity
+          - variables:
+              zurueck: "{{ vorher >= 10 and not is_state(mode_entity, 'Laden aus Netz') }}"
           - if:
               - condition: template
-                value_template: "{{ vorher >= 10 }}"
+                value_template: "{{ zurueck }}"
             then:
               - action: input_number.set_value
                 target:
@@ -285,6 +289,15 @@ actions:
                   entity_id: !input target_before_entity
                 data:
                   value: 0
+              - if:
+                  - condition: template
+                    value_template: "{{ not sperre and not eingriff }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Battery charge block
+                      entity_id: !input flag_entity
+                      message: target state of charge back to {{ vorher | int }} % (charge & hold had already ended)
           - if:
               - condition: template
                 value_template: "{{ eingriff and (geloest or trigger.id != 'takt') }}"
@@ -293,10 +306,13 @@ actions:
                   anlass: "{{ 'ende' if geloest else 'fehler' }}"
                   title: Battery – charge block ended
                   message: >-
-                    {% if geloest %}Charge & hold has ended – the battery may charge again (control mode auto).{% if
-                    vorher >= 10 %} Target state of charge back to {{ vorher | int }} %.{% endif %} {%- else %}Charge
-                    & hold has ended, but the control mode is still “{{ states(storage_mode_entity) }}” – the battery
-                    is NOT charging. Check the inverter or fronius_modbus; retrying every 5 minutes.{% endif %}
+                    {% if geloest and vorher >= 10 and not zurueck %}Charge & hold has ended, the charge block is
+                    lifted. The battery is charging from the grid right now – the target state of charge will be back
+                    at {{ vorher | int }} % afterwards. {%- elif geloest %}Charge & hold has ended – the battery may
+                    charge again (control mode auto).{% if vorher >= 10 %} Target state of charge back to {{ vorher |
+                    int }} %.{% endif %} {%- else %}Charge & hold has ended, but the control mode is still “{{
+                    states(storage_mode_entity) }}” – the battery is NOT charging. Check the inverter or
+                    fronius_modbus; retrying every 5 minutes.{% endif %}
               - choose: []
                 default: !input notify_actions
 

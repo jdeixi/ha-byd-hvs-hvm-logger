@@ -258,7 +258,9 @@ running and the switch "Battery hold charge block" is on.
   discharge block is already running, the charge block does not block charging.
 - **End** (time, switch off, "Stop" in the card, power outage detected, charge & hold not started – whatever the reason):
   control mode back to `auto`, but only if it is still `block_charging`; switch "charge block" off; target state of charge
-  back to the old value. If that fails, the automation retries every 5 minutes.
+  back to the old value. If that fails, the automation retries every 5 minutes. If the battery is charging from the grid at
+  that moment (e.g. by the full charge), the old target only comes back after charging (from 1.61.4); the block is still
+  lifted immediately.
 - If the battery charges for 5 minutes despite the block (> 150 W), the automation reports it and the card shows a warning.
 - **Limits, honestly:** fronius_modbus sets no fallback time for the storage control. **If Home Assistant fails, charging
   stays blocked** until someone sets the control mode back to `auto` (fronius_modbus, Fronius app or reset the rates). With the

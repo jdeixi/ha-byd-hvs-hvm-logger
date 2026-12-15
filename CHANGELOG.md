@@ -1,5 +1,25 @@
 # Änderungen
 
+## Ladesperre („Modul nachrüsten“) nimmt dem Vollladen nicht mehr das Ziel weg (Blueprint, Akku-Steuerung 0.47.4) · Paket 1.61.4
+Nach dem Update: Seite neu laden. Nur wer „Modul nachrüsten“ benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
+„Blueprints älter als das Paket“), am besten nicht, während geladen oder gehalten wird. Keine Helfer, kein Neustart.
+
+- **Behoben – Vollladen hörte zu früh auf:** Endete das Halten aus „Modul nachrüsten“ auf die Minute genau zur Prüfzeit des
+  Vollladens (Standard 01:00) und war es fällig, stellte die Ladesperre 15 Sekunden später das alte Ziel zurück, mitten im
+  Laden. Das Vollladen endete dann beim alten Ziel, z. B. 80 %, und der nächste Versuch kam erst Tage später.
+- **Jetzt:** Die Sperre wird wie bisher sofort gelöst. Das alte Ziel kommt erst zurück, wenn nicht mehr aus dem Netz geladen
+  wird: 15 Sekunden danach, nach einem sehr kurzen Laden (unter gut einer Minute) erst im 5-Minuten-Takt. Die Meldung am
+  Ende sagt das dazu, das Zurückstellen steht im Logbuch. Ohne Laden aus dem Netz ändert sich nichts.
+- **Nebenwirkung:** Wählst du gleich nach dem Ende von Hand „Laden aus Netz“, lädt der Akku bis zum Ziel aus „Modul
+  nachrüsten“; das alte Ziel steht erst danach wieder da. Ein Ziel, das du während dieses Ladens von Hand änderst, wird am
+  Ende durch das alte ersetzt.
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant mit nachgebautem Wechselrichter und dem echten Vollladen. Mit dem
+  Blueprint aus 1.61.3 stand das Ziel 35 Sekunden nach dem Ende wieder auf 80 %, und bei 85 % war das Laden schon vorbei
+  (2026.12.0). Mit dem neuen lädt es bis 100 %, danach steht das Ziel wieder auf 80 % (2026.12.0 und 2024.11.3), auch nach
+  einem Neustart beim Laden. Auf beiden auch: von Hand beendet, danach von Hand „Entladen“ oder „Laden aus Netz“, Ende
+  ohne Vollladen. Nur auf 2026.12.0: Start innerhalb eines Zeitfensters (Durchgang nachgestellt), englischer Blueprint. An
+  einer echten Anlage nicht geprüft.
+
 ## Winter-Schonung und Ausgleichs-Halten lassen nach dem Vollladen kein falsches Ziel stehen (Blueprints, Akku-Steuerung 0.47.3) · Paket 1.61.3
 Nach dem Update: Seite neu laden. Nur wer Winter-Schonung oder Ausgleichs-Halten benutzt: **Blueprints aktualisieren**
 (Akku-Steuerung → „Blueprints älter als das Paket“), am besten nicht, während geladen oder gehalten wird. Keine Helfer, kein
