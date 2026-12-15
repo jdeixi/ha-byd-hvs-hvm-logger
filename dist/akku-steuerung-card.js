@@ -208,45 +208,54 @@ const aksRevRes = (m) => { const x = /(\d+)\s*→\s*(\d+)\s*%/.exec(m) || /(?:St
 // max(5, min(Ziel, Ladestand beim Laden-Ende)), PV darf darüber laden. Ohne Profil: nur Laden und Halten, danach keine Prognose.
 // plan.max / plan.lock: höchster haltbarer Stand (Obergrenze der Notstromreserve) bzw. Halten über die Entladesperre (entlädt gar nicht).
 // zp (B-127, Zeitplan auf „Aktiv“) = { L [{ from, to, tgt (0 = nur halten) }], last (Beginn des zuletzt entschiedenen Zeitfensters), p, dur, net,
-// max, lock, full (nächster Vollladen-Start, nur Stufe „Aktiv“) | 0, busy (so lange steht der Akku-Modus nicht auf „Automatik“) }: Am Beginn jedes
-// Zeitfensters einmal entscheiden – dieselben Regeln wie fronius_akku_zeitplan.yaml, mit dem bis dahin gerechneten Ladestand.
+// max, lock }: Am Beginn jedes Zeitfensters einmal entscheiden – dieselben Regeln wie fronius_akku_zeitplan.yaml, mit dem bis dahin
+// gerechneten Ladestand. busy: so lange steht der Akku-Modus nicht auf „Automatik“ („Entladen“).
+// full (Vollladen fällig, Stufe „Aktiv“) = { t (nächste Prüfzeit), p, dur (h), ab (frühester neuer Versuch) } | null: lädt dann aus dem Netz auf
+// 100 %, höchstens dur. Ist zur Prüfzeit etwas belegt, versucht es der Wächter erst am nächsten Tag wieder (fronius_akku_vollladen.yaml).
 // Ergebnis: pts [[t, %]], kwh (aus dem Netz, nur der Plan), h (Ladedauer bis zum Ziel), reach (Ziel erreicht), stop (Höchstdauer vorher um),
 // out { t, sun } (nach dem Plan, außerhalb der Zeitfenster: Reserve erreicht bzw. die Sonne deckt wieder den Verbrauch),
 // win [{ from, to, tgt, t (Beginn in der Rechnung), why (setzt aus) | charge (will laden), soc (Ladestand am Ladeende), reach, short }]; short: Höchstdauer
 // oder Zeitfenster vor dem Ziel um – endet nur die Rechnung (24 h) mitten im Laden, fehlen reach und short: offen
 function aksFpSim(o) {
   const step = 300e3, end = o.now + (o.hours || 24) * 3600e3, P = o.plan, Z = o.zp, W = (Z && Z.L) || [], pts = [[o.now, o.soc]], win = [];
-  let x = o.soc, kwh = 0, reach = null, stop = null, out = null, dark = false, last = (Z && Z.last) || 0, full = (Z && Z.full) || 0;
+  let x = o.soc, kwh = 0, reach = null, stop = null, out = null, dark = false, last = (Z && Z.last) || 0, full = (o.full && o.full.t) || 0;
   const keep = (q, v) => Math.max(o.res, Math.max(5, Math.min(q.target, Math.floor(v), q.max || 100)));
-  // q = der Plan, w = das Zeitfenster dazu (null: der Plan selbst)
-  const begin = (q, t, w) => { const ch = !!(q.net && x < q.target - 0.5 && o.cap > 0 && q.p > 0); return { q, w, ch, floor: ch ? o.res : keep(q, x), chEnd: t + Math.max(0, q.dur || 0) * 3600e3 }; };
-  let run = P ? begin(P, o.now, null) : null;
+  // q = der Plan, w = das Zeitfenster dazu (null: der Plan selbst), k = "plan" | "zp" | "full"
+  const begin = (q, t, w, k) => { const ch = !!(q.net && x < q.target - 0.5 && o.cap > 0 && q.p > 0); return { q, w, k, ch, floor: ch ? o.res : keep(q, x), chEnd: t + Math.max(0, q.dur || 0) * 3600e3 }; };
+  let run = P ? begin(P, o.now, null, "plan") : null;
   for (let t = o.now, nx; t < end; t = nx) {
+    if (full && x >= 99.5) full = 0; // schon voll: Das Vollladen ist dann nicht mehr fällig
     if (run && !(t < run.q.until)) { if (run.w && run.ch) run.w.short = true; run = null; } // Zeitfenster um, Ziel nicht erreicht
     let cur = null;
     for (const w of W) if (w.from <= t && t < w.to && (!cur || w.from > cur.from)) cur = w; // das zuletzt begonnene zählt
     // ein laufendes Zeitfenster läuft zu Ende, ein fast beendetes Halten auch – erst danach wird entschieden
     if (cur && cur.from > last && !(run && (run.w || run.q.zp || (!run.q.free && run.q.until <= t + 300e3)))) {
-      const why = run ? (run.q.free ? "modus" : "halten") : t < (Z.busy || 0) ? "modus" : full >= t && full < cur.to ? "voll" : !cur.tgt && x < 10 ? "leer" : cur.to - t < 900e3 ? "kurz" : "";
+      const why = run ? (run.q.free ? "modus" : "halten") : t < (o.busy || 0) ? "modus" : full >= t && full < cur.to ? "voll" : !cur.tgt && x < 10 ? "leer" : cur.to - t < 900e3 ? "kurz" : "";
       last = cur.from;
       const e = { ...cur, t };
       if (why) e.why = why;
       else {
         const q = { target: cur.tgt || Math.floor(x), until: cur.to, p: Z.p, dur: Z.dur, net: Z.net, max: Z.max, lock: Z.lock };
         e.charge = !!(q.net && x < q.target - 0.5 && q.p > 0);
-        run = begin(q, t, e);
+        run = begin(q, t, e, "zp");
       }
       win.push(e);
     }
+    if (full && t >= full) { // Prüfzeit des Vollladens
+      const F = o.full, d = new Date(full), frei = !run && t >= (o.busy || 0) && full >= (F.ab || 0);
+      d.setDate(d.getDate() + 1); full = d.getTime();
+      if (frei) run = begin({ target: 100, until: t + F.dur * 3600e3, p: F.p, dur: F.dur, net: true, free: 1 }, t, null, "full");
+    }
     nx = t + step;
+    if (full > t && full < nx) nx = full;
     for (const w of W) for (const b of [w.from, w.to]) if (b > t && b < nx) nx = b; // Beginn und Ende der Zeitfenster genau treffen
     const hh = (nx - t) / 3600e3, h0 = Math.floor(t / 3600e3) * 3600e3, sun = o.pv ? o.pv.get(h0) || 0 : 0, load = o.prof ? o.prof[new Date(t).getHours()] : null;
-    const net = load != null && o.k100 > 0 ? load - sun : null, free = !run || !!run.w; // free: nicht im Plan selbst
+    const net = load != null && o.k100 > 0 ? load - sun : null, free = !run || run.k !== "plan"; // free: nicht im Plan selbst
     if (run && run.ch) {
       const q = run.q, e = run.w, add = Math.min(q.target - x, ((q.p / 1000) * hh / o.cap) * 100);
-      x += add; if (e) e.soc = x; else kwh += (add / 100) * o.cap;
-      if (x >= q.target - 0.01) { run.ch = false; run.floor = keep(q, x); if (e) e.reach = nx; else reach = nx; }
-      else if (nx >= run.chEnd) { run.ch = false; run.floor = keep(q, x); if (e) e.short = true; else stop = nx; }
+      x += add; if (e) e.soc = x; else if (run.k === "plan") kwh += (add / 100) * o.cap;
+      if (x >= q.target - 0.01) { run.ch = false; run.floor = keep(q, x); if (e) e.reach = nx; else if (run.k === "plan") reach = nx; else run = null; } // nach dem Vollladen gleich wieder „Automatik“
+      else if (nx >= run.chEnd) { run.ch = false; run.floor = keep(q, x); if (e) e.short = true; else if (run.k === "plan") stop = nx; else run = null; }
     } else if (net != null) {
       const f = run ? (run.q.lock ? x : run.floor) : o.res;
       if (net > 0) { if (x > f) x = Math.max(f, x - ((net * hh) / o.k100) * 100); }
@@ -257,7 +266,6 @@ function aksFpSim(o) {
       if (dark && sun > 0.05 && net <= 0.05) out = { t, sun: true };
       else if (!run && net > 0 && x <= o.res + 0.3) out = { t: nx, sun: false };
     }
-    if (full && x >= 99.5) full = 0; // war inzwischen voll: Das Vollladen ist dann nicht mehr fällig
     pts.push([nx, x]);
   }
   return { pts, kwh, h: P && P.p > 0 && o.cap > 0 ? Math.max(0, ((P.target - o.soc) / 100) * o.cap / (P.p / 1000)) : 0, reach, stop, out, win };
@@ -3249,17 +3257,29 @@ class AkkuSteuerungCard extends HTMLElement {
   _fpZp() {
     const c = this._config, now = Date.now(), a = this._autoState("zp");
     if (!this._zp || !c.hold || (this._fnStage("zp") || {}).v !== "Aktiv" || (a && !["ok", "dup", "fbm_conflict"].includes(a.s))) return null;
-    const m = this._zpMemo(), e = this._s(c.end_entity), ts = e && e.attributes ? Number(e.attributes.timestamp) * 1000 : NaN, due = this._fullDue();
+    const m = this._zpMemo();
     // begonnen, aber seit über 3 min nicht entschieden (Automation wartet oder fehlt): nichts versprechen
     const L = this._zpWins(now).filter((w) => w.from < now + 24 * 3600e3 && !(w.from <= now && !this._running("hold") && now - this._zpSince(w.from) > 180e3));
-    return { L, last: (Number(m.t) || 0) * 1000 - (m.s === "beob" ? 1 : 0), p: this._v(c.power_entity) || 0, dur: this._v(c.duration_entity) || 0, net: this._holdNet(), max: this._holdCap(), lock: this._holdDnext(),
-      full: due && due.v === "Aktiv" && !this._running("full") ? due.t : 0, busy: (this._s(c.mode_entity) || {}).state === "Entladen" && ts > now ? ts : 0 };
+    return { L, last: (Number(m.t) || 0) * 1000 - (m.s === "beob" ? 1 : 0), p: this._v(c.power_entity) || 0, dur: this._v(c.duration_entity) || 0, net: this._holdNet(), max: this._holdCap(), lock: this._holdDnext() };
+  }
+  // fälliges Vollladen für die Prognose: Leistung und Höchstdauer wie der Wächter (Feineinstellung, sonst Vorgabe, im Bereich der Helfer).
+  // Ohne Automation lädt nichts, der Zeitplan setzt seinetwegen trotzdem aus (er prüft nur die Helfer) – darum ab = nie statt null.
+  _fpFull() {
+    const c = this._config, f = c.full, due = this._fullDue(), a = this._autoState("full");
+    if (!due || due.v !== "Aktiv" || this._running("full")) return null;
+    const j = f.values ? this._json(f.values) : {}, m = Number(this._json(f.memo || "input_text.akku_vollladen_merker").t) * 1000 || 0; // letzter Versuch
+    const w = (k, def, lo, hi, id) => { const v = j[k] !== null && j[k] !== "" && typeof j[k] !== "boolean" && isFinite(j[k]) ? Math.min(hi, Math.max(lo, +j[k])) : def, A = (this._s(id) || {}).attributes || {};
+      return Math.max(isFinite(A.min) ? +A.min : 0, Math.min(isFinite(A.max) ? +A.max : 1e9, v)); };
+    return { t: due.t, p: w("p", 1500, 300, 12800, c.power_entity), dur: w("h", 10, 1, 12, c.duration_entity),
+      ab: a && !["ok", "dup", "fbm_conflict"].includes(a.s) ? Infinity : m ? m + w("n", 3, 1, 14) * 86400e3 : 0 };
   }
   _fpSimNow(P) {
     const c = this._config, N = this._nt && this._nt.ok ? this._nt : null, soc = this._v(this._soc());
     if (soc == null) return null;
+    const en = this._s(c.end_entity), ets = en && en.attributes ? Number(en.attributes.timestamp) * 1000 : NaN;
     const bf = c.hold ? this._v(c.hold.before) : null, res = P && P.run && !P.free && bf >= 5 ? bf : this._resNow() || 0; // läuft Laden & Halten: Reserve ohne Halten
-    const S = aksFpSim({ now: Date.now(), soc, res, cap: this._capAll() || 0, k100: N ? N.k100 : 0, prof: N ? N.prof : null, pv: N ? N.pv : null, hours: 24, plan: P && !P.free ? P : P && P.free ? { ...P, net: true } : null, zp: this._fpZp() });
+    const S = aksFpSim({ now: Date.now(), soc, res, cap: this._capAll() || 0, k100: N ? N.k100 : 0, prof: N ? N.prof : null, pv: N ? N.pv : null, hours: 24, plan: P && !P.free ? P : P && P.free ? { ...P, net: true } : null, zp: this._fpZp(), full: this._fpFull(),
+      busy: (this._s(c.mode_entity) || {}).state === "Entladen" && ets > Date.now() ? ets : 0 });
     if (P && P.free && S.reach == null && S.stop == null) S.stop = P.until; // Laden aus Netz ohne Halten: endet mit dem Ziel
     return S;
   }
@@ -3339,7 +3359,7 @@ class AkkuSteuerungCard extends HTMLElement {
     // Kurve: höchstens einmal pro Minute neu, sonst nur bei Änderungen; während des Ziehens nur vom Ziehen
     if (this._fpDrag && !force) return;
     const g = box.querySelector(".fpg"), W = Math.max(280, Math.round(g.clientWidth || 320));
-    const sig = [W, plan, P ? `${P.target}|${P.until}|${P.p}` : "", JSON.stringify(S ? S.win : 0), this._v(this._soc()), this._resNow(), this._hs ? this._hs.at : 0, this._nt ? this._nt.at : 0, Math.floor(Date.now() / 60e3), this._lang(), this._rvScan ? this._rvScan.rows.length : 0].join("~");
+    const sig = [W, plan, P ? `${P.target}|${P.until}|${P.p}` : "", JSON.stringify(S ? S.win : 0), JSON.stringify(this._fpFull()), this._v(this._soc()), this._resNow(), this._hs ? this._hs.at : 0, this._nt ? this._nt.at : 0, Math.floor(Date.now() / 60e3), this._lang(), this._rvScan ? this._rvScan.rows.length : 0].join("~");
     if (!force && g._k === sig) return;
     g._k = sig;
     this._fpDraw(box, W, P, S, soon, plan);

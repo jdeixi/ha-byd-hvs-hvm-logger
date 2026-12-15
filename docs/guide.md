@@ -1146,8 +1146,10 @@ reserve. Without a solar forecast the chart shows only the history; `timeline: f
   hours – charging to the target (with the power and maximum duration you set), holding, then carrying on as usual. They
   are shaded in the chart, and "Coming up" lists each with target and end. If the time is too short for the target, it
   says roughly how far it gets; if the schedule is expected to skip a slot, it gives the reason. On "Observe" or without
-  an automation it switches nothing and is therefore not in the chart. A full charge that is due only appears under
-  "Coming up", the chart does not include it.
+  an automation it switches nothing and is therefore not in the chart.
+- **Full charge due** (from 1.61.0): if it is set to "Active", the chart charges to 100 % from the check time, even without
+  a schedule. If a time slot starts while it is charging, the schedule skips it. If the forecast says the sun fills the
+  battery first, the full charge disappears from the chart.
 - **Plan charge & hold:** drag the point or tap the chart – higher means charge more, further right means hold longer.
   The arrow keys work too. Next to it you see how long it takes, how much comes from the grid and, with an electricity
   price in the energy settings, roughly what it costs.

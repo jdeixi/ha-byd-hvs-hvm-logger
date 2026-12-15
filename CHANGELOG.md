@@ -13,8 +13,10 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   80 %“; setzt der Zeitplan voraussichtlich aus, der Grund (z. B. Vollladen ist fällig, Laden & Halten läuft schon). 12 Sprachen.
 - **Genauer beim Halten:** Über die Notstromreserve hält ein GEN24 höchstens 95 % – die Kurve fällt nach dem Laden auf
   100 % jetzt bis dahin, statt bei 100 % zu bleiben. Beim Halten über die Entladesperre bleibt der Ladestand stehen.
-- **Nicht dabei:** Ein fälliges Vollladen steht weiter nur unter „Demnächst“, die Kurve rechnet es nicht mit. Die Anzeige
-  „reicht bis“ für die Nacht kennt den Zeitplan noch nicht.
+- **Fälliges Vollladen in der Kurve:** Steht das Vollladen auf „Aktiv“ und ist es in den nächsten 24 Stunden fällig, lädt
+  die Kurve ab der Prüfzeit auf 100 % (mit eingestellter Leistung und Höchstdauer) – auch ohne Zeitplan. Beginnt währenddessen
+  ein Zeitfenster, steht unter „Demnächst“, dass der Zeitplan aussetzt. Macht die Sonne den Akku vorher voll, entfällt es.
+- **Nicht dabei:** Die Anzeige „reicht bis“ für die Nacht kennt den Zeitplan noch nicht.
 
 ## Dauerverlust je Modul im Modul-Fenster (Akku-Zellen 0.51.0) · Paket 1.60.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer. Braucht die Begleit-Integration ab 1.4.0 und den

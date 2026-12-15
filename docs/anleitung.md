@@ -1120,8 +1120,10 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   Stunden mit – laden bis zum Ziel (mit eingestellter Leistung und Höchstdauer), halten, danach weiter wie gewohnt. Sie
   sind in der Kurve hinterlegt, und „Demnächst“ nennt jedes mit Ziel und Ende. Reicht die Zeit nicht bis zum Ziel, steht
   dort, wie weit er etwa kommt; setzt der Zeitplan voraussichtlich aus, steht der Grund dabei. Auf „Beobachten“ oder ohne
-  Automation schaltet er nichts und fehlt deshalb in der Kurve. Ein fälliges Vollladen steht nur unter „Demnächst“, die
-  Kurve rechnet es nicht mit.
+  Automation schaltet er nichts und fehlt deshalb in der Kurve.
+- **Fälliges Vollladen** (ab 1.61.0): Steht es auf „Aktiv“, lädt die Kurve ab der Prüfzeit auf 100 %, auch ohne Zeitplan.
+  Beginnt währenddessen ein Zeitfenster, setzt der Zeitplan aus. Macht die Sonne den Akku laut Prognose vorher voll,
+  entfällt das Vollladen in der Kurve.
 - **Laden & Halten planen:** Den Punkt ziehen oder in die Kurve tippen – höher heißt mehr laden, weiter rechts länger
   halten. Mit der Tastatur gehen auch die Pfeiltasten. Daneben steht, wie lange es dauert, wie viel aus dem Netz kommt
   und, mit Strompreis in den Energie-Einstellungen, was es etwa kostet.
