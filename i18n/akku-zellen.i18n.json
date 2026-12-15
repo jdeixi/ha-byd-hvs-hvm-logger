@@ -805,7 +805,14 @@
   "rx.e_out_lg": "Energie aus dem Akku laut den Akku-Zählern aus den Optionen der Begleit-Integration („Akku geladen/entladen – Energiezähler“), seit dem genannten Monat – dieselben wie für die Kapazität. In den Energie-Einstellungen ist kein Akku eingetragen.",
   "mm.layers": "Min/Max zeigen",
   "mm.tog_tip": "Antippen blendet diesen Wert aus oder ein – einer bleibt immer an",
-  "mm.span": "Balken: Tiefst- bis Höchstwert, Strich: jetzt"
+  "mm.span": "Balken: Tiefst- bis Höchstwert, Strich: jetzt",
+  "ml.loss": "Dauerverlust: verliert jeden Tag {v} mAh (±{sd}) mehr als die übrigen Module, gelernt aus {n} Messungen und schon eingerechnet.",
+  "ml.loss_neg": "Dauerverlust: verliert jeden Tag {v} mAh (±{sd}) weniger als die übrigen Module, gelernt aus {n} Messungen und schon eingerechnet.",
+  "ml.loss_none": "Dauerverlust: gegenüber den übrigen Modulen keiner, der zählt – unter {g} mAh am Tag ({n} Messungen).",
+  "ml.loss_learn": "Dauerverlust (verliert ein Modul jeden Tag mehr als die übrigen?): wird noch gelernt – {n} Messungen über {d} Tage, nötig sind mindestens {nmin} über {dmin} Tage und ein klares Ergebnis.",
+  "dk.ml_loss": "Dauerverlust {v} mAh/Tag",
+  "dk.ml_loss_none": "kein Dauerverlust",
+  "dk.ml_loss_learn": "Dauerverlust: lernt, Tag {d}/{dmin}"
  },
  "en": {
   "title": "Battery cells",
@@ -1613,7 +1620,14 @@
   "rx.e_out_lg": "Energy out of the battery per the battery meters in the companion integration's options (\"Battery charged/discharged – energy meter\"), since the month shown – the same ones as for the capacity. No battery is set up in the energy settings.",
   "mm.layers": "Show min/max",
   "mm.tog_tip": "Tap to hide or show this value – one always stays on",
-  "mm.span": "bar: lowest to highest, line: now"
+  "mm.span": "bar: lowest to highest, line: now",
+  "ml.loss": "Steady loss: loses {v} mAh (±{sd}) more per day than the other modules, learned from {n} measurements and already included.",
+  "ml.loss_neg": "Steady loss: loses {v} mAh (±{sd}) less per day than the other modules, learned from {n} measurements and already included.",
+  "ml.loss_none": "Steady loss: none that matters compared with the other modules – below {g} mAh per day ({n} measurements).",
+  "ml.loss_learn": "Steady loss (does a module lose more every day than the others?): still learning – {n} measurements over {d} days, at least {nmin} over {dmin} days and a clear result are needed.",
+  "dk.ml_loss": "steady loss {v} mAh/day",
+  "dk.ml_loss_none": "no steady loss",
+  "dk.ml_loss_learn": "steady loss: learning, day {d}/{dmin}"
  },
  "it": {
   "title": "Celle batteria",
@@ -2421,7 +2435,14 @@
   "rx.e_out_lg": "Energia uscita dalla batteria secondo i contatori della batteria nelle opzioni dell'integrazione complementare, dal mese indicato – gli stessi usati per la capacità. Nelle impostazioni energia non è configurata alcuna batteria.",
   "mm.layers": "Mostra min/max",
   "mm.tog_tip": "Tocca per nascondere o mostrare questo valore – uno resta sempre attivo",
-  "mm.span": "barra: dal minimo al massimo, linea: ora"
+  "mm.span": "barra: dal minimo al massimo, linea: ora",
+  "ml.loss": "Perdita costante: perde ogni giorno {v} mAh (±{sd}) più degli altri moduli, appresa da {n} misure e già considerata.",
+  "ml.loss_neg": "Perdita costante: perde ogni giorno {v} mAh (±{sd}) meno degli altri moduli, appresa da {n} misure e già considerata.",
+  "ml.loss_none": "Perdita costante: nessuna rilevante rispetto agli altri moduli – meno di {g} mAh al giorno ({n} misure).",
+  "ml.loss_learn": "Perdita costante (un modulo perde ogni giorno più degli altri?): in apprendimento – {n} misure in {d} giorni, ne servono almeno {nmin} in {dmin} giorni e un risultato chiaro.",
+  "dk.ml_loss": "perdita costante {v} mAh/giorno",
+  "dk.ml_loss_none": "nessuna perdita costante",
+  "dk.ml_loss_learn": "perdita costante: impara, giorno {d}/{dmin}"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -3229,7 +3250,14 @@
   "rx.e_out_lg": "Énergie sortie de la batterie selon les compteurs de batterie des options de l'intégration complémentaire, depuis le mois indiqué – les mêmes que pour la capacité. Aucune batterie n'est configurée dans les réglages énergie.",
   "mm.layers": "Afficher min/max",
   "mm.tog_tip": "Toucher pour masquer ou afficher cette valeur – une reste toujours active",
-  "mm.span": "barre : du minimum au maximum, trait : maintenant"
+  "mm.span": "barre : du minimum au maximum, trait : maintenant",
+  "ml.loss": "Perte continue : perd chaque jour {v} mAh (±{sd}) de plus que les autres modules, apprise de {n} mesures et déjà prise en compte.",
+  "ml.loss_neg": "Perte continue : perd chaque jour {v} mAh (±{sd}) de moins que les autres modules, apprise de {n} mesures et déjà prise en compte.",
+  "ml.loss_none": "Perte continue : aucune notable par rapport aux autres modules – moins de {g} mAh par jour ({n} mesures).",
+  "ml.loss_learn": "Perte continue (un module perd-il chaque jour plus que les autres ?) : apprentissage en cours – {n} mesures sur {d} jours, il en faut au moins {nmin} sur {dmin} jours et un résultat net.",
+  "dk.ml_loss": "perte continue {v} mAh/jour",
+  "dk.ml_loss_none": "pas de perte continue",
+  "dk.ml_loss_learn": "perte continue : apprend, jour {d}/{dmin}"
  },
  "es": {
   "title": "Celdas de batería",
@@ -4037,7 +4065,14 @@
   "rx.e_out_lg": "Energía que salió de la batería según los contadores de batería de las opciones de la integración complementaria, desde el mes indicado; los mismos que para la capacidad. En los ajustes de energía no hay ninguna batería.",
   "mm.layers": "Mostrar mín./máx.",
   "mm.tog_tip": "Toca para ocultar o mostrar este valor – uno queda siempre activo",
-  "mm.span": "barra: del mínimo al máximo, línea: ahora"
+  "mm.span": "barra: del mínimo al máximo, línea: ahora",
+  "ml.loss": "Pérdida constante: pierde cada día {v} mAh (±{sd}) más que los demás módulos, aprendida de {n} mediciones y ya incluida.",
+  "ml.loss_neg": "Pérdida constante: pierde cada día {v} mAh (±{sd}) menos que los demás módulos, aprendida de {n} mediciones y ya incluida.",
+  "ml.loss_none": "Pérdida constante: ninguna relevante frente a los demás módulos – menos de {g} mAh al día ({n} mediciones).",
+  "ml.loss_learn": "Pérdida constante (¿pierde un módulo cada día más que los demás?): aún aprendiendo – {n} mediciones en {d} días; hacen falta al menos {nmin} en {dmin} días y un resultado claro.",
+  "dk.ml_loss": "pérdida constante {v} mAh/día",
+  "dk.ml_loss_none": "sin pérdida constante",
+  "dk.ml_loss_learn": "pérdida constante: aprende, día {d}/{dmin}"
  },
  "pt": {
   "title": "Células da bateria",
@@ -4845,7 +4880,14 @@
   "rx.e_out_lg": "Energia que saiu da bateria segundo os contadores da bateria nas opções da integração complementar, desde o mês indicado – os mesmos usados para a capacidade. Não há bateria configurada nas definições de energia.",
   "mm.layers": "Mostrar mín./máx.",
   "mm.tog_tip": "Toque para ocultar ou mostrar este valor – um fica sempre ativo",
-  "mm.span": "barra: do mínimo ao máximo, traço: agora"
+  "mm.span": "barra: do mínimo ao máximo, traço: agora",
+  "ml.loss": "Perda constante: perde por dia {v} mAh (±{sd}) a mais do que os outros módulos, aprendida em {n} medições e já incluída.",
+  "ml.loss_neg": "Perda constante: perde por dia {v} mAh (±{sd}) a menos do que os outros módulos, aprendida em {n} medições e já incluída.",
+  "ml.loss_none": "Perda constante: nenhuma relevante face aos outros módulos – menos de {g} mAh por dia ({n} medições).",
+  "ml.loss_learn": "Perda constante (um módulo perde todos os dias mais do que os outros?): ainda a aprender – {n} medições em {d} dias; são precisas pelo menos {nmin} em {dmin} dias e um resultado claro.",
+  "dk.ml_loss": "perda constante {v} mAh/dia",
+  "dk.ml_loss_none": "sem perda constante",
+  "dk.ml_loss_learn": "perda constante: aprende, dia {d}/{dmin}"
  },
  "cs": {
   "title": "Články baterie",
@@ -5680,7 +5722,14 @@
   "rx.e_out_lg": "Energie z baterie podle počítadel baterie v možnostech doprovodné integrace, od uvedeného měsíce – stejná jako pro kapacitu. V nastavení energie není žádná baterie.",
   "mm.layers": "Zobrazit min/max",
   "mm.tog_tip": "Klepnutím tuto hodnotu skryjete nebo zobrazíte – jedna zůstane vždy zapnutá",
-  "mm.span": "sloupec: od minima po maximum, čárka: teď"
+  "mm.span": "sloupec: od minima po maximum, čárka: teď",
+  "ml.loss": "Trvalá ztráta: ztrácí denně o {v} mAh (±{sd}) více než ostatní moduly, naučeno z {n} měření a už započteno.",
+  "ml.loss_neg": "Trvalá ztráta: ztrácí denně o {v} mAh (±{sd}) méně než ostatní moduly, naučeno z {n} měření a už započteno.",
+  "ml.loss_none": "Trvalá ztráta: oproti ostatním modulům žádná podstatná – pod {g} mAh denně ({n} měření).",
+  "ml.loss_learn": "Trvalá ztráta (ztrácí modul každý den více než ostatní?): ještě se učí – {n} měření za {d} dní, potřeba je alespoň {nmin} za {dmin} dní a jasný výsledek.",
+  "dk.ml_loss": "trvalá ztráta {v} mAh/den",
+  "dk.ml_loss_none": "bez trvalé ztráty",
+  "dk.ml_loss_learn": "trvalá ztráta: učí se, den {d}/{dmin}"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -6515,7 +6564,14 @@
   "rx.e_out_lg": "Energia z baterii według liczników baterii z opcji integracji towarzyszącej, od podanego miesiąca – tych samych co dla pojemności. W ustawieniach energii nie ma baterii.",
   "mm.layers": "Pokaż min/maks",
   "mm.tog_tip": "Dotknij, aby ukryć lub pokazać tę wartość – jedna zawsze pozostaje włączona",
-  "mm.span": "słupek: od minimum do maksimum, kreska: teraz"
+  "mm.span": "słupek: od minimum do maksimum, kreska: teraz",
+  "ml.loss": "Stała strata: traci dziennie o {v} mAh (±{sd}) więcej niż pozostałe moduły, wyuczona z {n} pomiarów i już uwzględniona.",
+  "ml.loss_neg": "Stała strata: traci dziennie o {v} mAh (±{sd}) mniej niż pozostałe moduły, wyuczona z {n} pomiarów i już uwzględniona.",
+  "ml.loss_none": "Stała strata: w porównaniu z pozostałymi modułami nieistotna – poniżej {g} mAh dziennie (liczba pomiarów: {n}).",
+  "ml.loss_learn": "Stała strata (czy moduł traci codziennie więcej niż pozostałe?): nadal się uczy – pomiary: {n} w ciągu {d} dni; potrzeba co najmniej {nmin} w ciągu {dmin} dni i wyraźnego wyniku.",
+  "dk.ml_loss": "stała strata {v} mAh/dzień",
+  "dk.ml_loss_none": "bez stałej straty",
+  "dk.ml_loss_learn": "stała strata: uczy się, dzień {d}/{dmin}"
  },
  "sl": {
   "title": "Celice baterije",
@@ -7353,7 +7409,14 @@
   "rx.e_out_lg": "Energija iz baterije po števcih baterije iz možnosti spremljevalne integracije, od navedenega meseca – istih kot za kapaciteto. V nastavitvah energije ni baterije.",
   "mm.layers": "Prikaži min/maks",
   "mm.tog_tip": "Tapnite, da to vrednost skrijete ali prikažete – ena ostane vedno vklopljena",
-  "mm.span": "stolpec: od najnižje do najvišje, črta: zdaj"
+  "mm.span": "stolpec: od najnižje do najvišje, črta: zdaj",
+  "ml.loss": "Stalna izguba: vsak dan izgubi {v} mAh (±{sd}) več kot drugi moduli, naučeno iz {n} meritev in že upoštevano.",
+  "ml.loss_neg": "Stalna izguba: vsak dan izgubi {v} mAh (±{sd}) manj kot drugi moduli, naučeno iz {n} meritev in že upoštevano.",
+  "ml.loss_none": "Stalna izguba: v primerjavi z drugimi moduli ni pomembna – pod {g} mAh na dan ({n} meritev).",
+  "ml.loss_learn": "Stalna izguba (ali modul vsak dan izgubi več kot drugi?): še se uči – {n} meritev v {d} dneh, potrebnih je vsaj {nmin} v {dmin} dneh in jasen rezultat.",
+  "dk.ml_loss": "stalna izguba {v} mAh/dan",
+  "dk.ml_loss_none": "brez stalne izgube",
+  "dk.ml_loss_learn": "stalna izguba: se uči, dan {d}/{dmin}"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -8176,7 +8239,14 @@
   "rx.e_out_lg": "Energija iz baterije prema brojilima baterije iz opcija prateće integracije, od navedenog mjeseca – istima kao za kapacitet. U postavkama energije nema baterije.",
   "mm.layers": "Prikaži min/maks",
   "mm.tog_tip": "Dodirnite za skrivanje ili prikaz ove vrijednosti – jedna uvijek ostaje uključena",
-  "mm.span": "stupac: od najniže do najviše, crta: sada"
+  "mm.span": "stupac: od najniže do najviše, crta: sada",
+  "ml.loss": "Stalni gubitak: dnevno gubi {v} mAh (±{sd}) više od ostalih modula, naučeno iz {n} mjerenja i već uračunato.",
+  "ml.loss_neg": "Stalni gubitak: dnevno gubi {v} mAh (±{sd}) manje od ostalih modula, naučeno iz {n} mjerenja i već uračunato.",
+  "ml.loss_none": "Stalni gubitak: u odnosu na ostale module nije bitan – ispod {g} mAh dnevno ({n} mjerenja).",
+  "ml.loss_learn": "Stalni gubitak (gubi li modul svaki dan više od ostalih?): još uči – {n} mjerenja u {d} dana, potrebno je najmanje {nmin} u {dmin} dana i jasan rezultat.",
+  "dk.ml_loss": "stalni gubitak {v} mAh/dan",
+  "dk.ml_loss_none": "bez stalnog gubitka",
+  "dk.ml_loss_learn": "stalni gubitak: uči, dan {d}/{dmin}"
  },
  "sk": {
   "title": "Články batérie",
@@ -9011,7 +9081,14 @@
   "rx.e_out_lg": "Energia z batérie podľa počítadiel batérie v možnostiach sprievodnej integrácie, od uvedeného mesiaca – rovnakých ako pre kapacitu. V nastaveniach energie nie je žiadna batéria.",
   "mm.layers": "Zobraziť min/max",
   "mm.tog_tip": "Ťuknutím túto hodnotu skryjete alebo zobrazíte – jedna zostane vždy zapnutá",
-  "mm.span": "stĺpec: od minima po maximum, čiarka: teraz"
+  "mm.span": "stĺpec: od minima po maximum, čiarka: teraz",
+  "ml.loss": "Trvalá strata: stráca denne o {v} mAh (±{sd}) viac ako ostatné moduly, naučené z {n} meraní a už započítané.",
+  "ml.loss_neg": "Trvalá strata: stráca denne o {v} mAh (±{sd}) menej ako ostatné moduly, naučené z {n} meraní a už započítané.",
+  "ml.loss_none": "Trvalá strata: oproti ostatným modulom žiadna podstatná – pod {g} mAh denne ({n} meraní).",
+  "ml.loss_learn": "Trvalá strata (stráca modul každý deň viac ako ostatné?): ešte sa učí – {n} meraní za {d} dní, potrebných je aspoň {nmin} za {dmin} dní a jasný výsledok.",
+  "dk.ml_loss": "trvalá strata {v} mAh/deň",
+  "dk.ml_loss_none": "bez trvalej straty",
+  "dk.ml_loss_learn": "trvalá strata: učí sa, deň {d}/{dmin}"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -9819,6 +9896,13 @@
   "rx.e_out_lg": "Energie de batterij uit volgens de batterijmeters uit de opties van de begeleidende integratie, sinds de genoemde maand – dezelfde als voor de capaciteit. In de energie-instellingen is geen batterij ingesteld.",
   "mm.layers": "Min/max tonen",
   "mm.tog_tip": "Tik om deze waarde te verbergen of te tonen – één blijft altijd aan",
-  "mm.span": "balk: laagste tot hoogste, streep: nu"
+  "mm.span": "balk: laagste tot hoogste, streep: nu",
+  "ml.loss": "Constant verlies: verliest per dag {v} mAh (±{sd}) meer dan de andere modules, geleerd uit {n} metingen en al meegerekend.",
+  "ml.loss_neg": "Constant verlies: verliest per dag {v} mAh (±{sd}) minder dan de andere modules, geleerd uit {n} metingen en al meegerekend.",
+  "ml.loss_none": "Constant verlies: geen verschil van betekenis met de andere modules – minder dan {g} mAh per dag ({n} metingen).",
+  "ml.loss_learn": "Constant verlies (verliest een module elke dag meer dan de andere?): leert nog – {n} metingen over {d} dagen; nodig zijn minstens {nmin} over {dmin} dagen en een duidelijk resultaat.",
+  "dk.ml_loss": "constant verlies {v} mAh/dag",
+  "dk.ml_loss_none": "geen constant verlies",
+  "dk.ml_loss_learn": "constant verlies: leert, dag {d}/{dmin}"
  }
 }

@@ -1,5 +1,14 @@
 # Änderungen
 
+## Dauerverlust je Modul im Modul-Fenster (Akku-Zellen 0.51.0) · Paket 1.60.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer. Braucht die Begleit-Integration ab 1.4.0 und den
+aktivierten Sensor „Rückstand je Modul (experimentell)“ – sonst bleibt alles wie bisher.
+
+- **Kachel „Rückstand“ zeigt den Dauerverlust:** Verliert ein Modul jeden Tag etwas mehr Ladung als die übrigen, lernt
+  die Begleit-Integration das aus ihren Messungen und rechnet es mit ein. Im Modul-Fenster steht dann z. B.
+  „Dauerverlust 35 mAh/Tag“ oder „kein Dauerverlust“, vorher „lernt, Tag 6/21“; der Tooltip (am Handy ⓘ) nennt
+  Unsicherheit und Zahl der Messungen. Es braucht mindestens 5 Messungen über 21 Tage und ein klares Ergebnis. 12 Sprachen.
+
 ## Akku-Zellen: Tiefstwert / jetzt / Höchstwert einzeln schaltbar (Akku-Zellen 0.50.0) · Paket 1.59.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

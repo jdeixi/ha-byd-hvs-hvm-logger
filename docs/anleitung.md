@@ -268,6 +268,10 @@ mit höchstens 6 A. Im Modulkasten steht eine Zeile „Rückstand“ mit der Mar
 nach dem Einschalten steht etwa 3 Minuten „noch offen“, während des ersten Laufs „rechnet …“ (ab Paket 1.52.1,
 „rechnet“ mit Begleit-Integration 1.3.1); „Fehler“ oder „keine Daten“ erklärt der Tooltip. Am Handy: Modul antippen,
 im Modul-Fenster das ⓘ der Kachel „Rückstand“. Nur an einer HVS geprüft (README, Akku-Zellen).
+Ab Begleit-Integration 1.4.0 und Paket 1.60.0 lernt sie dazu den **Dauerverlust** je Modul (verliert ein Modul jeden
+Tag mehr als die übrigen?). Im Modul-Fenster steht in der Kachel „Rückstand“ erst „Dauerverlust: lernt, Tag 6/21“,
+frühestens nach 21 Tagen und 5 Messungen dann z. B. „Dauerverlust 35 mAh/Tag“ oder „kein Dauerverlust“. Einzustellen
+ist nichts.
 
 ## 7. Ältere Daten und Tagesarchiv (optional)
 

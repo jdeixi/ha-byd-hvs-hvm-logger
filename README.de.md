@@ -298,7 +298,10 @@ trend:
   Solange noch nichts gemessen ist, steht dort „lernt 47/100“ (Stromsprünge) oder „wartet“ (auf ein Laden durch etwa
   60 % mit höchstens 6 A); nach 6 Wochen ohne Messung „zu alt“. Ab 1.52.1 steht auch ohne Ergebnis etwas da: „noch
   offen“ (erster Lauf steht aus, etwa 3 Minuten nach dem Einschalten), „rechnet …“, „Fehler“ oder „keine Daten“, mit
-  dem Grund im Tooltip. Der Tooltip und das Modul-Fenster nennen Messtag, Messwert und Spanne. Nur an einer HVS geprüft. Der Sensor „Rückstand je Modul (experimentell)“ ist ab Werk
+  dem Grund im Tooltip. Der Tooltip und das Modul-Fenster nennen Messtag, Messwert und Spanne. Ab 1.60.0 (mit
+  Begleit-Integration ab 1.4.0) steht dort auch der **Dauerverlust**: ob ein Modul jeden Tag mehr Ladung verliert als
+  die übrigen, z. B. „Dauerverlust 35 mAh/Tag“, „kein Dauerverlust“ oder „lernt, Tag 6/21“. Er wird aus
+  mindestens 5 Messungen über 21 Tage gelernt (oft dauert es länger) und dann mit eingerechnet. Nur an einer HVS geprüft. Der Sensor „Rückstand je Modul (experimentell)“ ist ab Werk
   **deaktiviert** und wird wie oben aktiviert; erst dann lernt die Integration (stündlich, aus dem Recorder).
 - **Skala** (Knopf unten): Auto (zeigt kleinste Unterschiede), Tag (fest beim Abspielen), 3,00–3,50 V,
   2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse;

@@ -298,7 +298,9 @@ trend:
   through about 60 % at no more than 6 A); after 6 weeks without a measurement "too old". From 1.52.1 it also shows
   something without a result: "pending" (first run still due, about 3 minutes after enabling), "computing …", "error"
   or "no data", with the reason in the tooltip. The tooltip and the module window give the date, the measured value
-  and the range. Tested on one HVS only. The sensor "Module lag
+  and the range. From 1.60.0 (with companion integration 1.4.0 or later) they also show the **steady loss**: whether a
+  module loses more charge every day than the others, e.g. "steady loss 35 mAh/day", "no steady loss" or "learning,
+  day 6/21". It is learned from at least 5 measurements over 21 days, often longer, and included once learned. Tested on one HVS only. The sensor "Module lag
   (experimental)" is **disabled** by default and is enabled as above; only then does the integration start learning
   (hourly, from the recorder).
 - **Scale** (button at the bottom): Auto (shows the smallest differences), Day (fixed during playback), 3.00–3.50 V,

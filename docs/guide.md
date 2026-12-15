@@ -263,6 +263,10 @@ about 60 % at no more than 6 A. The module box shows a line "Lag" with the mark 
 after enabling it shows "pending" for about 3 minutes and "computing …" during the first run (package 1.52.1 or
 later, "computing" with companion integration 1.3.1); the tooltip explains "error" or "no data". On a phone: tap the
 module, then the ⓘ of the "Lag" tile in the module window. Tested on one HVS only (README, Akku-Zellen).
+From companion integration 1.4.0 and package 1.60.0 it also learns the **steady loss** per module (does a module lose
+more every day than the others?). In the module window the "Lag" tile first shows "steady loss: learning, day 6/21",
+then after 21 days and 5 measurements at the earliest e.g. "steady loss 35 mAh/day" or "no steady loss". There is
+nothing to set up.
 
 ## 7. Older data and daily archive (optional)
 
