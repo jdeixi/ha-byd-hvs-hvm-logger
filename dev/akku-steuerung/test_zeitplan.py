@@ -222,5 +222,11 @@ lauf("weniger als 15 Minuten übrig", lambda s: aus(s) and not starts(s), plan="
 lauf("abgeschaltet und kaputter Text", lambda s: not s.log and ruhe(s), plan="23:00-05:00 60 1234567 aus; 25:00-05:00 60 1; quatsch;; 23:00 60", soc=35)
 lauf("überlappende Zeitfenster", lambda s: len(starts(s)) == 1 and s.spur["04:58"][:2] == ("on", "60") and ruhe(s), plan=NACHT + "; 00:00-02:00 80 1234567", soc=50, merken=E)
 lauf("zwei Nächte", lambda s: len(starts(s)) == 2 and ruhe(s), soc=50, stunden=31)
+# 1.61.2: zur Prüfzeit endet das Zeitfenster, das Vollladen stellt das Ziel auf 100 und lädt – danach stellt es das gemerkte Ziel zurück
+VOLL = [(um(1, 0, 2), ZIEL, "100", None), (um(1, 0, 3), MODUS, "Laden aus Netz", None), (um(2, 5), MODUS, "Automatik", None)]
+lauf("Vollladen beginnt am Ende des Zeitfensters (Ziel 90)", lambda s: s.spur["01:58"][3:] == (100, "Laden aus Netz") and ruhe(s), plan="23:00-01:00 90 1234567",
+     soc=35, full="Aus", merken=(um(1, 58),), user_events=VOLL + [(um(2, 5, 1), ZIEL, "90", None)])
+lauf("ebenso mit Ziel 100, das nächste Zeitfenster setzt aus", lambda s: s.spur["01:58"][3:] == (100, "Laden aus Netz") and len(starts(s)) == 1 and aus(s) == [um(1, 30)] and ruhe(s),
+     plan="23:00-01:00 100 1234567; 01:30-05:00 60 1234567", soc=35, full="Aus", merken=(um(1, 58),), user_events=VOLL)
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

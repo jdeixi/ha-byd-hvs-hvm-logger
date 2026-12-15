@@ -547,7 +547,7 @@ eingestellten Uhrzeit und beendet es am Ende des Zeitfensters. Sie schreibt nie 
 - Keinen Zeitplan im Wechselrichter (Zeitabhängige Batteriesteuerung) gleichzeitig benutzen; er stört laut Wiki von
   fronius_modbus die Steuerung über Modbus.
 
-Stand: 33 Abläufe in der Simulation (`dev/akku-steuerung/test_zeitplan.py`). Auf „Aktiv“ einmal an einem GEN24 10.0 getestet
+Stand: 35 Abläufe in der Simulation (`dev/akku-steuerung/test_zeitplan.py`). Auf „Aktiv“ einmal an einem GEN24 10.0 getestet
 (04.12.2026, 18:00–18:45): Der Akku lud mit 2.500 W von 24 auf 29 %, hielt diesen Stand bis zum Ende, danach standen
 Notstromreserve und Ziel wieder wie vorher. Eine ganze Nacht, „nur halten“ und mehrere Zeiten liefen dort noch nicht. Die erste
 Nacht bitte kontrollieren.

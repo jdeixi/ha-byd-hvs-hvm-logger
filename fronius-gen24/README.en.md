@@ -550,7 +550,7 @@ and ends it at the end of the time slot. It never writes to the inverter itself.
 - Do not use a schedule in the inverter (time-dependent battery control) at the same time; according to the fronius_modbus wiki it
   interferes with the control via Modbus.
 
-Status: 33 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`). Tested once as "Active" on a GEN24 10.0
+Status: 35 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`). Tested once as "Active" on a GEN24 10.0
 (4 December 2026, 18:00–18:45): the battery charged from 24 to 29 % with 2,500 W and held that level until the end; afterwards the
 backup reserve and the target were back to their previous values. A whole night, "hold only" and several times have not run there
 yet. Please check the first night.
