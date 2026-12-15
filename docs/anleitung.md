@@ -1123,7 +1123,7 @@ Solarprognose zeigt die Kurve nur den Verlauf; `timeline: false` blendet den Fah
   Automation schaltet er nichts und fehlt deshalb in der Kurve.
 - **Fälliges Vollladen** (ab 1.61.0): Steht es auf „Aktiv“, lädt die Kurve ab der Prüfzeit auf 100 %, auch ohne Zeitplan.
   Beginnt währenddessen ein Zeitfenster, setzt der Zeitplan aus. Macht die Sonne den Akku laut Prognose vorher voll,
-  entfällt das Vollladen in der Kurve.
+  entfällt das Vollladen in der Kurve, und „Demnächst“ sagt es dazu. Ein Ausgleichs-Halten danach zeigt die Kurve nicht.
 - **Laden & Halten planen:** Den Punkt ziehen oder in die Kurve tippen – höher heißt mehr laden, weiter rechts länger
   halten. Mit der Tastatur gehen auch die Pfeiltasten. Daneben steht, wie lange es dauert, wie viel aus dem Netz kommt
   und, mit Strompreis in den Energie-Einstellungen, was es etwa kostet.

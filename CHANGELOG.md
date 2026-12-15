@@ -16,7 +16,10 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 - **Fälliges Vollladen in der Kurve:** Steht das Vollladen auf „Aktiv“ und ist es in den nächsten 24 Stunden fällig, lädt
   die Kurve ab der Prüfzeit auf 100 % (mit eingestellter Leistung und Höchstdauer) – auch ohne Zeitplan. Beginnt währenddessen
   ein Zeitfenster, steht unter „Demnächst“, dass der Zeitplan aussetzt. Macht die Sonne den Akku vorher voll, entfällt es.
-- **Nicht dabei:** Die Anzeige „reicht bis“ für die Nacht kennt den Zeitplan noch nicht.
+- **„Demnächst“ nennt beim Vollladen den richtigen Tag:** War der letzte Versuch erst vor Kurzem oder läuft zur Prüfzeit
+  Laden & Halten, steht dort der Tag, an dem es wirklich startet. Wird der Akku laut Prognose vorher voll, steht das dabei.
+- **Nicht dabei:** Ein Ausgleichs-Halten nach dem Vollladen – die Kurve geht danach gleich auf „Automatik“. Die Anzeige
+  „reicht bis“ für die Nacht kennt den Zeitplan noch nicht.
 
 ## Dauerverlust je Modul im Modul-Fenster (Akku-Zellen 0.51.0) · Paket 1.60.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer. Braucht die Begleit-Integration ab 1.4.0 und den
