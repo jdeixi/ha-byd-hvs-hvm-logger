@@ -16,9 +16,9 @@ Nach dem Update: Seite neu laden. Nur wer „Modul nachrüsten“ benutzt: **Blu
 - **Stand der Prüfung:** im Wegwerf-Home-Assistant mit nachgebautem Wechselrichter und dem echten Vollladen. Mit dem
   Blueprint aus 1.61.3 stand das Ziel 35 Sekunden nach dem Ende wieder auf 80 %, und bei 85 % war das Laden schon vorbei
   (2026.12.0). Mit dem neuen lädt es bis 100 %, danach steht das Ziel wieder auf 80 % (2026.12.0 und 2024.11.3), auch nach
-  einem Neustart beim Laden. Auf beiden auch: von Hand beendet, danach von Hand „Entladen“ oder „Laden aus Netz“, Ende
-  ohne Vollladen. Nur auf 2026.12.0: Start innerhalb eines Zeitfensters (Durchgang nachgestellt), englischer Blueprint. An
-  einer echten Anlage nicht geprüft.
+  einem Neustart beim Laden. Auf beiden auch: von Hand beendet, danach von Hand „Entladen“ oder „Laden aus Netz“ (auch
+  sehr kurz), Ende ohne Vollladen. Nur auf 2026.12.0: Start innerhalb eines Zeitfensters (Durchgang nachgestellt),
+  englischer Blueprint. An einer echten Anlage nicht geprüft.
 
 ## Winter-Schonung und Ausgleichs-Halten lassen nach dem Vollladen kein falsches Ziel stehen (Blueprints, Akku-Steuerung 0.47.3) · Paket 1.61.3
 Nach dem Update: Seite neu laden. Nur wer Winter-Schonung oder Ausgleichs-Halten benutzt: **Blueprints aktualisieren**

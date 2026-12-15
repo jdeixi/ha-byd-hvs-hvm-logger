@@ -635,7 +635,8 @@ drohen vorübergehender Kapazitätsverlust und Sprünge im Ladestand. Das gilt a
 Admins): „Halten bis“ wählen (z. B. bis der Installateur da ist), „Starten …“, bestätigen. Liegt der Akku unter dem
 Ziel, lädt er aus dem Netz darauf; liegt er darüber, entlädt ihn der Hausverbrauch bis dorthin (je nach Verbrauch
 einige Stunden). Danach halten ihn die Notstromreserve nach unten und eine **Ladesperre** nach oben, damit PV ihn
-nicht wieder auflädt. „Beenden“ oder die Uhrzeit stellt alles zurück (Reserve, Steuermodus, Ziel-Ladestand).
+nicht wieder auflädt. „Beenden“ oder die Uhrzeit stellt alles zurück (Reserve, Steuermodus, Ziel-Ladestand). Beginnt
+genau dann das Vollladen, steht der Ziel-Ladestand erst nach dem Laden wieder auf dem alten Wert (ab 1.61.4).
 Wichtig: Die Ladesperre ist eine Modbus-Einstellung – **fällt Home Assistant aus, bleibt das Laden gesperrt**, bis
 jemand den Steuermodus wieder auf `auto` stellt. Eine Option der Fronius-Integration kann das abfangen (siehe
 [Wenn Home Assistant ausfällt](../fronius-gen24/README.md#wenn-home-assistant-ausfällt)). Bei Stromausfall gibt der
