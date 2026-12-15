@@ -1270,7 +1270,8 @@ Without the new view, `layout: page` in the `akku-steuerung-card` shows the same
 **Will the battery last tonight?** While discharging, the same line shows how long the battery lasts. From card 0.13.1
 it uses the consumption per hour of the day over the last 14 days and the solar forecast of the energy settings:
 "lasts until ~5:10 AM" (then the reserve is reached) or "lasts until the sun (~8:40 AM, 12 % left)". Without a solar
-forecast it calculates as before with the current power.
+forecast it calculates as before with the current power; the same goes if battery values are missing in the energy
+settings (from 1.61.1).
 
 **Charge & hold** – e.g. when the grid operator announces a shutdown
 

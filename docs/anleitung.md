@@ -1244,7 +1244,8 @@ Ohne die neue Ansicht zeigt `layout: page` in der `akku-steuerung-card` dieselbe
 **Reicht der Akku heute Nacht?** Beim Entladen steht in derselben Zeile, wie lange der Akku reicht. Ab Karte 0.13.1
 rechnet sie dafür mit dem Verbrauch je Uhrzeit der letzten 14 Tage und der Solarprognose der Energie-Einstellungen:
 „reicht bis ~05:10“ (dann ist die Reserve erreicht) oder „reicht bis zur Sonne (~08:40, noch 12 %)“. Ohne Solarprognose
-rechnet sie wie bisher mit der jetzigen Leistung.
+rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Einstellungen Werte des Akkus fehlen (ab
+1.61.1).
 
 **Laden & Halten** – z. B. wenn der Netzbetreiber eine Abschaltung ankündigt
 

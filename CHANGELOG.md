@@ -11,6 +11,7 @@ Energie-Einstellungen hat, sieht keinen Unterschied.
 - **Neu – Hinweis unter der Kurve:** Fehlt die Entladung an mindestens der Hälfte der letzten 14 Tage, steht dort „Keine Prognose“
   mit der Bitte, die beiden Akku-Zähler zu prüfen (fehlen, ohne Werte oder vertauscht). „Demnächst“ bleibt, „reicht bis“
   rechnet dann mit dem Verbrauch von jetzt. 12 Sprachen.
+  Grobe Zähler (Schritte bis 1 kWh) lösen den Hinweis nicht aus.
 - **Nicht dabei:** Fehlt nur der Zähler für die Ladung, zählt das Laden aus dem Netz weiter als Verbrauch.
 
 ## Fahrplan rechnet Zeitplan und fälliges Vollladen mit (Akku-Steuerung 0.47.0, Akku-Zellen 0.51.1) · Paket 1.61.0

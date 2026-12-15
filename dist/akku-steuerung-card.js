@@ -220,17 +220,23 @@ const aksRevRes = (m) => { const x = /(\d+)\s*→\s*(\d+)\s*%/.exec(m) || /(?:St
 // B-129: Stunden, in denen sich der Akku laut Ladestand entlädt, die Statistik aber keine Entladung hat (Zähler fehlen in den Energie-
 // Einstellungen, haben keine Werte, sind vertauscht oder doppelt eingetragen). Ihr „Verbrauch 0“ ist falsch. H: Stunde → {bout, …},
 // soc: Stunde → Mittelwert. Der Ladestand muss vor und nach der Stunde fallen, und es zählen nur Tage mit mindestens 3 solchen
-// Stunden, die überwiegen – ein Sprung durch die Kalibrierung trifft höchstens eine.
+// Stunden, die überwiegen – ein Sprung durch die Kalibrierung trifft höchstens eine. Grobe Zähler (Schritte bis 1 kWh) stehen auch
+// gesund viele Stunden auf 0: Deshalb muss über den Tag mehr als die Hälfte fehlen, und mehr, als drei Schritte erklären.
 function aksOhneAkku(H, soc, cap) {
-  const T = new Map(), out = new Set();
+  const T = new Map(), out = new Set(), k = cap || 5;
+  let st = Infinity; for (const x of H.values()) if (x.bout > 0.001 && x.bout < st) st = x.bout;
+  st = st < Infinity ? Math.min(1, st) : 0; // Schrittweite des Zählers; ganz ohne Werte 0
   for (const [t, x] of H) {
     const a = soc.get(t - 3600e3), m = soc.get(t), b = soc.get(t + 3600e3);
     if (a == null || m == null || b == null || a - m < 0.25 || m - b < 0.25 || a - b < 1) continue;
-    const d = new Date(t).toDateString(), g = T.get(d) || { n: 0, L: [] };
-    g.n++; if (x.bout < Math.max(0.02, cap ? (0.2 * (a - b) / 200) * cap : 0)) g.L.push(t);
+    const d = new Date(t).toDateString(), g = T.get(d) || { n: 0, L: [], e: [], s: 0 }, e = ((a - b) / 200) * k;
+    g.n++; g.e.push(e); g.s += x.bout; if (x.bout < Math.max(0.02, cap ? 0.2 * e : 0)) g.L.push(t);
     T.set(d, g);
   }
-  for (const g of T.values()) if (g.L.length >= 3 && g.L.length * 2 > g.n) g.L.forEach((t) => out.add(t));
+  for (const g of T.values()) {
+    const e = g.e.sort((a, b) => a - b)[g.e.length >> 1] * g.n; // Median, damit ein Kalibrier-Sprung nicht zählt
+    if (g.L.length >= 3 && g.L.length * 2 > g.n && g.s < e / 2 && e - g.s > Math.max(0.5, 3 * st)) g.L.forEach((t) => out.add(t));
+  }
   return out;
 }
 function aksFpSim(o) {
@@ -1443,8 +1449,7 @@ class AkkuSteuerungCard extends HTMLElement {
         let sl = 0, ss = 0;
         for (const [t, x] of H) {
           const load = Math.max(0, x.pv + x.imp + x.bout - x.exp - x.bin), st0 = new Date(t).getHours();
-          if (leer.has(t)) { weg[st0]++; continue; } // Verbrauch unbekannt, nicht 0 (B-129)
-          per[st0].push(load);
+          if (leer.has(t)) weg[st0]++; else per[st0].push(load); // Verbrauch unbekannt, nicht 0 (B-129)
           const a = soc.get(t), b = soc.get(t + 3600e3);
           // nur Stunden, in denen der Akku den Verbrauch wirklich deckt (nicht gehalten, Haus nicht aus dem Netz)
           if (x.pv < 0.01 && x.bin < 0.01 && load > 0.1 && x.bout >= 0.8 * load && a != null && b != null && a > b && b > 10) { sl += load; ss += a - b; }
