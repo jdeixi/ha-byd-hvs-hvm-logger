@@ -524,8 +524,20 @@ The **"⇕ Scale"** button at the bottom opens the bar settings:
 - **Min/max per cell** as in the BYD-Logger: *Today*, *24 h* or *Since reset*. Each bar is then **red up to the lowest
   value, yellow up to the current value, green up to the highest value** in the period. During playback the whole day
   counts.
-- **Each device** remembers both for itself. As a default for everyone: `minmax: today` or `scale: …` in the card
-  configuration.
+- **Switch lowest / now / highest separately** (from battery cells 0.50.0): the three fields at the bottom (in the card
+  and in the module window) are buttons – tapping hides or shows the value, one always stays on. This lets you look
+  more closely:
+  - **one value alone** – the bar shows exactly that value (in the module window also the number above it); *now* alone
+    is the normal view with the colours for the deviation, lowest and highest are then only in the tooltip;
+  - **lowest + highest** – the range: the bar floats from the lowest to the highest value (red or green edge), a yellow
+    line shows the current value;
+  - **lowest + now** or **now + highest** – stacked as with all three, just without the missing part;
+  - **scale "Auto"** then only covers the values that are on – with only the lowest value, differences of a few mV
+    between the cells become visible. If the median is outside, its line is left out. Fixed scales stay fixed.
+  - During playback, lowest and highest apply to the whole day – with only lowest or only highest, the bars therefore
+    stand still while dragging.
+- **Each device** remembers everything for itself (scale, period and which of the three values are on). As a default for
+  everyone: `minmax: today` or `scale: …` in the card configuration.
 
 Min/max also applies in the detail view:
 

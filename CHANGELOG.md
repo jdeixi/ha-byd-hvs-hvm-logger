@@ -1,5 +1,18 @@
 # Änderungen
 
+## Akku-Zellen: Tiefstwert / jetzt / Höchstwert einzeln schaltbar (Akku-Zellen 0.50.0) · Paket 1.59.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Min/Max je Zelle feiner ansehen:** Die Felder Tiefstwert, jetzt und Höchstwert unter den Balken (Karte und
+  Modul-Fenster) sind jetzt Knöpfe – antippen blendet den Wert aus oder ein, einer bleibt immer an; jedes Gerät merkt sich
+  die Wahl. Ein Wert allein: der Balken zeigt genau diesen (im Modul-Fenster auch die Zahl darüber), nur „jetzt“ ist die
+  normale Ansicht mit Min/Max im Tooltip. Tiefst- und Höchstwert zusammen: der Balken schwebt vom Tiefst- zum Höchstwert,
+  ein Strich zeigt den jetzigen Wert. Tiefstwert + jetzt bzw. jetzt + Höchstwert: gestapelt ohne den fehlenden Teil.
+  Alle drei an: wie bisher.
+- **„Skala: Auto“ zoomt auf die eingeschalteten Werte** – mit nur Tiefstwert werden wenige mV Unterschied sichtbar; liegt
+  der Median außerhalb, fehlt seine Linie. Feste Skalen bleiben fest. Beim Abspielen gelten Tiefst- und Höchstwert für
+  den ganzen Tag.
+
 ## Akku-Steuerung nimmt unter 2.0 die Helfer, die 2.0 liest; Kapazität brutto und SOC vor/nach Korrektur (Akku-Steuerung 0.46.0, Akku-Zellen 0.49.0) · Paket 1.58.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne die Integration Fronius Battery
 Manager (2.0) ändert sich in der Akku-Steuerung nichts.

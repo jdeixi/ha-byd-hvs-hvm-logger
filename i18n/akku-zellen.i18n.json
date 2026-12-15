@@ -190,7 +190,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Seit Zurücksetzen",
   "mm.reset_btn": "Jetzt zurücksetzen",
-  "mm.hint": "Rot bis zum Tiefstwert, gelb bis zum aktuellen Wert, grün bis zum Höchstwert im Zeitraum.",
+  "mm.hint": "Rot bis zum Tiefstwert, gelb bis zum aktuellen Wert, grün bis zum Höchstwert im Zeitraum. Unten lassen sich Tiefstwert, jetzt und Höchstwert einzeln aus- und einschalten: ein Wert allein zeigt genau diesen, Tiefst- und Höchstwert zusammen die Spanne; „Auto“ zoomt auf die eingeschalteten Werte.",
   "mm.lo": "Tiefstwert",
   "mm.cur": "jetzt",
   "mm.hi": "Höchstwert",
@@ -802,7 +802,10 @@
   "info.src_since_lg": "Begleit-Integration, seit {d}",
   "info.src_lg": "Begleit-Integration",
   "rx.e_in_lg": "Energie in den Akku laut den Akku-Zählern aus den Optionen der Begleit-Integration („Akku geladen/entladen – Energiezähler“), seit dem genannten Monat – dieselben wie für die Kapazität. In den Energie-Einstellungen ist kein Akku eingetragen.",
-  "rx.e_out_lg": "Energie aus dem Akku laut den Akku-Zählern aus den Optionen der Begleit-Integration („Akku geladen/entladen – Energiezähler“), seit dem genannten Monat – dieselben wie für die Kapazität. In den Energie-Einstellungen ist kein Akku eingetragen."
+  "rx.e_out_lg": "Energie aus dem Akku laut den Akku-Zählern aus den Optionen der Begleit-Integration („Akku geladen/entladen – Energiezähler“), seit dem genannten Monat – dieselben wie für die Kapazität. In den Energie-Einstellungen ist kein Akku eingetragen.",
+  "mm.layers": "Min/Max zeigen",
+  "mm.tog_tip": "Antippen blendet diesen Wert aus oder ein – einer bleibt immer an",
+  "mm.span": "Balken: Tiefst- bis Höchstwert, Strich: jetzt"
  },
  "en": {
   "title": "Battery cells",
@@ -995,7 +998,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Since reset",
   "mm.reset_btn": "Reset now",
-  "mm.hint": "Red up to the lowest value, yellow up to the current value, green up to the highest value in the period.",
+  "mm.hint": "Red up to the lowest value, yellow up to the current value, green up to the highest value in the period. Below, lowest, now and highest can be switched off and on separately: one value alone shows exactly that value, lowest and highest together the range; “Auto” zooms to the values that are on.",
   "mm.lo": "Lowest",
   "mm.cur": "now",
   "mm.hi": "Highest",
@@ -1607,7 +1610,10 @@
   "info.src_since_lg": "companion integration, since {d}",
   "info.src_lg": "companion integration",
   "rx.e_in_lg": "Energy into the battery per the battery meters in the companion integration's options (\"Battery charged/discharged – energy meter\"), since the month shown – the same ones as for the capacity. No battery is set up in the energy settings.",
-  "rx.e_out_lg": "Energy out of the battery per the battery meters in the companion integration's options (\"Battery charged/discharged – energy meter\"), since the month shown – the same ones as for the capacity. No battery is set up in the energy settings."
+  "rx.e_out_lg": "Energy out of the battery per the battery meters in the companion integration's options (\"Battery charged/discharged – energy meter\"), since the month shown – the same ones as for the capacity. No battery is set up in the energy settings.",
+  "mm.layers": "Show min/max",
+  "mm.tog_tip": "Tap to hide or show this value – one always stays on",
+  "mm.span": "bar: lowest to highest, line: now"
  },
  "it": {
   "title": "Celle batteria",
@@ -1800,7 +1806,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Dal reset",
   "mm.reset_btn": "Azzera ora",
-  "mm.hint": "Rosso fino al valore minimo, giallo fino al valore attuale, verde fino al valore massimo nel periodo.",
+  "mm.hint": "Rosso fino al valore minimo, giallo fino al valore attuale, verde fino al valore massimo nel periodo. Sotto si possono disattivare e attivare separatamente minimo, ora e massimo: un solo valore mostra esattamente quello, minimo e massimo insieme l'intervallo; «Auto» si adatta ai valori attivi.",
   "mm.lo": "Minimo",
   "mm.cur": "ora",
   "mm.hi": "Massimo",
@@ -2412,7 +2418,10 @@
   "info.src_since_lg": "integrazione complementare, dal {d}",
   "info.src_lg": "integrazione complementare",
   "rx.e_in_lg": "Energia entrata nella batteria secondo i contatori della batteria nelle opzioni dell'integrazione complementare, dal mese indicato – gli stessi usati per la capacità. Nelle impostazioni energia non è configurata alcuna batteria.",
-  "rx.e_out_lg": "Energia uscita dalla batteria secondo i contatori della batteria nelle opzioni dell'integrazione complementare, dal mese indicato – gli stessi usati per la capacità. Nelle impostazioni energia non è configurata alcuna batteria."
+  "rx.e_out_lg": "Energia uscita dalla batteria secondo i contatori della batteria nelle opzioni dell'integrazione complementare, dal mese indicato – gli stessi usati per la capacità. Nelle impostazioni energia non è configurata alcuna batteria.",
+  "mm.layers": "Mostra min/max",
+  "mm.tog_tip": "Tocca per nascondere o mostrare questo valore – uno resta sempre attivo",
+  "mm.span": "barra: dal minimo al massimo, linea: ora"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -2605,7 +2614,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Depuis la remise à zéro",
   "mm.reset_btn": "Remettre à zéro",
-  "mm.hint": "Rouge jusqu'à la valeur minimale, jaune jusqu'à la valeur actuelle, vert jusqu'à la valeur maximale sur la période.",
+  "mm.hint": "Rouge jusqu'à la valeur minimale, jaune jusqu'à la valeur actuelle, vert jusqu'à la valeur maximale sur la période. En bas, minimum, maintenant et maximum s'activent et se désactivent séparément : une seule valeur montre exactement celle-ci, minimum et maximum ensemble la plage ; « Auto » zoome sur les valeurs actives.",
   "mm.lo": "Minimum",
   "mm.cur": "maintenant",
   "mm.hi": "Maximum",
@@ -3217,7 +3226,10 @@
   "info.src_since_lg": "intégration complémentaire, depuis {d}",
   "info.src_lg": "intégration complémentaire",
   "rx.e_in_lg": "Énergie entrée dans la batterie selon les compteurs de batterie des options de l'intégration complémentaire, depuis le mois indiqué – les mêmes que pour la capacité. Aucune batterie n'est configurée dans les réglages énergie.",
-  "rx.e_out_lg": "Énergie sortie de la batterie selon les compteurs de batterie des options de l'intégration complémentaire, depuis le mois indiqué – les mêmes que pour la capacité. Aucune batterie n'est configurée dans les réglages énergie."
+  "rx.e_out_lg": "Énergie sortie de la batterie selon les compteurs de batterie des options de l'intégration complémentaire, depuis le mois indiqué – les mêmes que pour la capacité. Aucune batterie n'est configurée dans les réglages énergie.",
+  "mm.layers": "Afficher min/max",
+  "mm.tog_tip": "Toucher pour masquer ou afficher cette valeur – une reste toujours active",
+  "mm.span": "barre : du minimum au maximum, trait : maintenant"
  },
  "es": {
   "title": "Celdas de batería",
@@ -3410,7 +3422,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Desde el reinicio",
   "mm.reset_btn": "Reiniciar ahora",
-  "mm.hint": "Rojo hasta el valor mínimo, amarillo hasta el valor actual, verde hasta el valor máximo del periodo.",
+  "mm.hint": "Rojo hasta el valor mínimo, amarillo hasta el valor actual, verde hasta el valor máximo del periodo. Abajo se pueden desactivar y activar por separado mínimo, ahora y máximo: un solo valor muestra exactamente ese, mínimo y máximo juntos el rango; «Auto» se ajusta a los valores activos.",
   "mm.lo": "Mínimo",
   "mm.cur": "ahora",
   "mm.hi": "Máximo",
@@ -4022,7 +4034,10 @@
   "info.src_since_lg": "integración complementaria, desde {d}",
   "info.src_lg": "integración complementaria",
   "rx.e_in_lg": "Energía que entró en la batería según los contadores de batería de las opciones de la integración complementaria, desde el mes indicado; los mismos que para la capacidad. En los ajustes de energía no hay ninguna batería.",
-  "rx.e_out_lg": "Energía que salió de la batería según los contadores de batería de las opciones de la integración complementaria, desde el mes indicado; los mismos que para la capacidad. En los ajustes de energía no hay ninguna batería."
+  "rx.e_out_lg": "Energía que salió de la batería según los contadores de batería de las opciones de la integración complementaria, desde el mes indicado; los mismos que para la capacidad. En los ajustes de energía no hay ninguna batería.",
+  "mm.layers": "Mostrar mín./máx.",
+  "mm.tog_tip": "Toca para ocultar o mostrar este valor – uno queda siempre activo",
+  "mm.span": "barra: del mínimo al máximo, línea: ahora"
  },
  "pt": {
   "title": "Células da bateria",
@@ -4215,7 +4230,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Desde a reposição",
   "mm.reset_btn": "Repor agora",
-  "mm.hint": "Vermelho até ao valor mínimo, amarelo até ao valor atual, verde até ao valor máximo no período.",
+  "mm.hint": "Vermelho até ao valor mínimo, amarelo até ao valor atual, verde até ao valor máximo no período. Em baixo, mínimo, agora e máximo podem ser desligados e ligados separadamente: um só valor mostra exatamente esse, mínimo e máximo juntos o intervalo; «Auto» ajusta-se aos valores ligados.",
   "mm.lo": "Mínimo",
   "mm.cur": "agora",
   "mm.hi": "Máximo",
@@ -4827,7 +4842,10 @@
   "info.src_since_lg": "integração complementar, desde {d}",
   "info.src_lg": "integração complementar",
   "rx.e_in_lg": "Energia que entrou na bateria segundo os contadores da bateria nas opções da integração complementar, desde o mês indicado – os mesmos usados para a capacidade. Não há bateria configurada nas definições de energia.",
-  "rx.e_out_lg": "Energia que saiu da bateria segundo os contadores da bateria nas opções da integração complementar, desde o mês indicado – os mesmos usados para a capacidade. Não há bateria configurada nas definições de energia."
+  "rx.e_out_lg": "Energia que saiu da bateria segundo os contadores da bateria nas opções da integração complementar, desde o mês indicado – os mesmos usados para a capacidade. Não há bateria configurada nas definições de energia.",
+  "mm.layers": "Mostrar mín./máx.",
+  "mm.tog_tip": "Toque para ocultar ou mostrar este valor – um fica sempre ativo",
+  "mm.span": "barra: do mínimo ao máximo, traço: agora"
  },
  "cs": {
   "title": "Články baterie",
@@ -5030,7 +5048,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Od vynulování",
   "mm.reset_btn": "Vynulovat teď",
-  "mm.hint": "Červeně do nejnižší hodnoty, žlutě do aktuální hodnoty, zeleně do nejvyšší hodnoty v období.",
+  "mm.hint": "Červeně do nejnižší hodnoty, žlutě do aktuální hodnoty, zeleně do nejvyšší hodnoty v období. Dole lze minimum, teď a maximum zapínat a vypínat jednotlivě: jedna hodnota sama ukáže přesně tu, minimum s maximem rozpětí; „Auto“ se přiblíží na zapnuté hodnoty.",
   "mm.lo": "Minimum",
   "mm.cur": "teď",
   "mm.hi": "Maximum",
@@ -5659,7 +5677,10 @@
   "info.src_since_lg": "doprovodná integrace, od {d}",
   "info.src_lg": "doprovodná integrace",
   "rx.e_in_lg": "Energie do baterie podle počítadel baterie v možnostech doprovodné integrace, od uvedeného měsíce – stejná jako pro kapacitu. V nastavení energie není žádná baterie.",
-  "rx.e_out_lg": "Energie z baterie podle počítadel baterie v možnostech doprovodné integrace, od uvedeného měsíce – stejná jako pro kapacitu. V nastavení energie není žádná baterie."
+  "rx.e_out_lg": "Energie z baterie podle počítadel baterie v možnostech doprovodné integrace, od uvedeného měsíce – stejná jako pro kapacitu. V nastavení energie není žádná baterie.",
+  "mm.layers": "Zobrazit min/max",
+  "mm.tog_tip": "Klepnutím tuto hodnotu skryjete nebo zobrazíte – jedna zůstane vždy zapnutá",
+  "mm.span": "sloupec: od minima po maximum, čárka: teď"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -5862,7 +5883,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Od resetu",
   "mm.reset_btn": "Resetuj teraz",
-  "mm.hint": "Czerwony do wartości minimalnej, żółty do bieżącej, zielony do maksymalnej w okresie.",
+  "mm.hint": "Czerwony do wartości minimalnej, żółty do bieżącej, zielony do maksymalnej w okresie. Na dole można osobno wyłączać i włączać minimum, teraz i maksimum: jedna wartość pokazuje dokładnie ją, minimum z maksimum razem zakres; „Auto” dopasowuje się do włączonych wartości.",
   "mm.lo": "Minimum",
   "mm.cur": "teraz",
   "mm.hi": "Maksimum",
@@ -6491,7 +6512,10 @@
   "info.src_since_lg": "integracja towarzysząca, od {d}",
   "info.src_lg": "integracja towarzysząca",
   "rx.e_in_lg": "Energia do baterii według liczników baterii z opcji integracji towarzyszącej, od podanego miesiąca – tych samych co dla pojemności. W ustawieniach energii nie ma baterii.",
-  "rx.e_out_lg": "Energia z baterii według liczników baterii z opcji integracji towarzyszącej, od podanego miesiąca – tych samych co dla pojemności. W ustawieniach energii nie ma baterii."
+  "rx.e_out_lg": "Energia z baterii według liczników baterii z opcji integracji towarzyszącej, od podanego miesiąca – tych samych co dla pojemności. W ustawieniach energii nie ma baterii.",
+  "mm.layers": "Pokaż min/maks",
+  "mm.tog_tip": "Dotknij, aby ukryć lub pokazać tę wartość – jedna zawsze pozostaje włączona",
+  "mm.span": "słupek: od minimum do maksimum, kreska: teraz"
  },
  "sl": {
   "title": "Celice baterije",
@@ -6694,7 +6718,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Od ponastavitve",
   "mm.reset_btn": "Ponastavi zdaj",
-  "mm.hint": "Rdeče do najnižje vrednosti, rumeno do trenutne vrednosti, zeleno do najvišje vrednosti v obdobju.",
+  "mm.hint": "Rdeče do najnižje vrednosti, rumeno do trenutne vrednosti, zeleno do najvišje vrednosti v obdobju. Spodaj lahko najnižjo, zdaj in najvišjo vklopite in izklopite posebej: ena sama vrednost pokaže natanko to, najnižja in najvišja skupaj razpon; »Auto« se prilagodi vklopljenim vrednostim.",
   "mm.lo": "Najnižja",
   "mm.cur": "zdaj",
   "mm.hi": "Najvišja",
@@ -7326,7 +7350,10 @@
   "info.src_since_lg": "spremljevalna integracija, od {d}",
   "info.src_lg": "spremljevalna integracija",
   "rx.e_in_lg": "Energija v baterijo po števcih baterije iz možnosti spremljevalne integracije, od navedenega meseca – istih kot za kapaciteto. V nastavitvah energije ni baterije.",
-  "rx.e_out_lg": "Energija iz baterije po števcih baterije iz možnosti spremljevalne integracije, od navedenega meseca – istih kot za kapaciteto. V nastavitvah energije ni baterije."
+  "rx.e_out_lg": "Energija iz baterije po števcih baterije iz možnosti spremljevalne integracije, od navedenega meseca – istih kot za kapaciteto. V nastavitvah energije ni baterije.",
+  "mm.layers": "Prikaži min/maks",
+  "mm.tog_tip": "Tapnite, da to vrednost skrijete ali prikažete – ena ostane vedno vklopljena",
+  "mm.span": "stolpec: od najnižje do najvišje, črta: zdaj"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -7524,7 +7551,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Od poništavanja",
   "mm.reset_btn": "Poništi sada",
-  "mm.hint": "Crveno do najniže vrijednosti, žuto do trenutne vrijednosti, zeleno do najviše vrijednosti u razdoblju.",
+  "mm.hint": "Crveno do najniže vrijednosti, žuto do trenutne vrijednosti, zeleno do najviše vrijednosti u razdoblju. Dolje se najniža, sada i najviša mogu zasebno isključiti i uključiti: jedna vrijednost sama pokazuje upravo nju, najniža i najviša zajedno raspon; „Auto” se prilagođava uključenim vrijednostima.",
   "mm.lo": "Najniža",
   "mm.cur": "sada",
   "mm.hi": "Najviša",
@@ -8146,7 +8173,10 @@
   "info.src_since_lg": "prateća integracija, od {d}",
   "info.src_lg": "prateća integracija",
   "rx.e_in_lg": "Energija u bateriju prema brojilima baterije iz opcija prateće integracije, od navedenog mjeseca – istima kao za kapacitet. U postavkama energije nema baterije.",
-  "rx.e_out_lg": "Energija iz baterije prema brojilima baterije iz opcija prateće integracije, od navedenog mjeseca – istima kao za kapacitet. U postavkama energije nema baterije."
+  "rx.e_out_lg": "Energija iz baterije prema brojilima baterije iz opcija prateće integracije, od navedenog mjeseca – istima kao za kapacitet. U postavkama energije nema baterije.",
+  "mm.layers": "Prikaži min/maks",
+  "mm.tog_tip": "Dodirnite za skrivanje ili prikaz ove vrijednosti – jedna uvijek ostaje uključena",
+  "mm.span": "stupac: od najniže do najviše, crta: sada"
  },
  "sk": {
   "title": "Články batérie",
@@ -8349,7 +8379,7 @@
   "mm.24h": "24 h",
   "mm.reset": "Od vynulovania",
   "mm.reset_btn": "Vynulovať teraz",
-  "mm.hint": "Červenou po najnižšiu hodnotu, žltou po aktuálnu hodnotu, zelenou po najvyššiu hodnotu v období.",
+  "mm.hint": "Červenou po najnižšiu hodnotu, žltou po aktuálnu hodnotu, zelenou po najvyššiu hodnotu v období. Dole možno minimum, teraz a maximum zapínať a vypínať jednotlivo: jedna hodnota sama ukáže presne tú, minimum s maximom rozpätie; „Auto“ sa priblíži na zapnuté hodnoty.",
   "mm.lo": "Minimum",
   "mm.cur": "teraz",
   "mm.hi": "Maximum",
@@ -8978,7 +9008,10 @@
   "info.src_since_lg": "sprievodná integrácia, od {d}",
   "info.src_lg": "sprievodná integrácia",
   "rx.e_in_lg": "Energia do batérie podľa počítadiel batérie v možnostiach sprievodnej integrácie, od uvedeného mesiaca – rovnakých ako pre kapacitu. V nastaveniach energie nie je žiadna batéria.",
-  "rx.e_out_lg": "Energia z batérie podľa počítadiel batérie v možnostiach sprievodnej integrácie, od uvedeného mesiaca – rovnakých ako pre kapacitu. V nastaveniach energie nie je žiadna batéria."
+  "rx.e_out_lg": "Energia z batérie podľa počítadiel batérie v možnostiach sprievodnej integrácie, od uvedeného mesiaca – rovnakých ako pre kapacitu. V nastaveniach energie nie je žiadna batéria.",
+  "mm.layers": "Zobraziť min/max",
+  "mm.tog_tip": "Ťuknutím túto hodnotu skryjete alebo zobrazíte – jedna zostane vždy zapnutá",
+  "mm.span": "stĺpec: od minima po maximum, čiarka: teraz"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -9171,7 +9204,7 @@
   "mm.24h": "24 u",
   "mm.reset": "Sinds reset",
   "mm.reset_btn": "Nu resetten",
-  "mm.hint": "Rood tot de laagste waarde, geel tot de huidige waarde, groen tot de hoogste waarde in de periode.",
+  "mm.hint": "Rood tot de laagste waarde, geel tot de huidige waarde, groen tot de hoogste waarde in de periode. Onderaan zijn laagste, nu en hoogste apart uit en aan te zetten: één waarde alleen toont precies die, laagste en hoogste samen het bereik; „Auto” zoomt in op de waarden die aan staan.",
   "mm.lo": "Laagste",
   "mm.cur": "nu",
   "mm.hi": "Hoogste",
@@ -9783,6 +9816,9 @@
   "info.src_since_lg": "begeleidende integratie, sinds {d}",
   "info.src_lg": "begeleidende integratie",
   "rx.e_in_lg": "Energie de batterij in volgens de batterijmeters uit de opties van de begeleidende integratie, sinds de genoemde maand – dezelfde als voor de capaciteit. In de energie-instellingen is geen batterij ingesteld.",
-  "rx.e_out_lg": "Energie de batterij uit volgens de batterijmeters uit de opties van de begeleidende integratie, sinds de genoemde maand – dezelfde als voor de capaciteit. In de energie-instellingen is geen batterij ingesteld."
+  "rx.e_out_lg": "Energie de batterij uit volgens de batterijmeters uit de opties van de begeleidende integratie, sinds de genoemde maand – dezelfde als voor de capaciteit. In de energie-instellingen is geen batterij ingesteld.",
+  "mm.layers": "Min/max tonen",
+  "mm.tog_tip": "Tik om deze waarde te verbergen of te tonen – één blijft altijd aan",
+  "mm.span": "balk: laagste tot hoogste, streep: nu"
  }
 }

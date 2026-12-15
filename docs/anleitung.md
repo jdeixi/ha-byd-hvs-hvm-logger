@@ -533,8 +533,20 @@ Der Knopf **„⇕ Skala“** unten öffnet die Einstellungen der Balken:
 - **Min/Max je Zelle** wie im BYD-Logger: *Heute*, *24 h* oder *Seit Zurücksetzen*. Jeder Balken ist dann **rot bis
   zum Tiefstwert, gelb bis zum aktuellen Wert, grün bis zum Höchstwert** im Zeitraum. Beim Abspielen gilt der ganze
   Tag.
-- Beides merkt sich **jedes Gerät** für sich. Als Vorgabe für alle: `minmax: today` bzw. `scale: …` in der
-  Karten-Konfiguration.
+- **Tiefstwert / jetzt / Höchstwert einzeln schalten** (ab Akku-Zellen 0.50.0): Die drei Felder unten (in der Karte und
+  im Modul-Fenster) sind Knöpfe – antippen blendet den Wert aus oder ein, einer bleibt immer an. So lässt sich genauer
+  hinsehen:
+  - **ein Wert allein** – der Balken zeigt genau diesen (im Modul-Fenster auch die Zahl darüber); nur *jetzt* ist die
+    normale Ansicht mit den Farben für die Abweichung, Tiefst- und Höchstwert stehen dann nur im Tooltip;
+  - **Tiefstwert + Höchstwert** – die Spanne: der Balken schwebt vom Tiefst- zum Höchstwert (rote bzw. grüne Kante), ein
+    gelber Strich zeigt den jetzigen Wert;
+  - **Tiefstwert + jetzt** bzw. **jetzt + Höchstwert** – gestapelt wie mit allen dreien, nur ohne den fehlenden Teil;
+  - **Skala „Auto“** reicht dann nur über die eingeschalteten Werte – mit nur Tiefstwert werden so wenige mV Unterschied
+    zwischen den Zellen sichtbar. Liegt der Median außerhalb, fehlt seine Linie. Feste Skalen bleiben fest.
+  - Beim Abspielen gelten Tiefst- und Höchstwert für den ganzen Tag – mit nur Tiefstwert oder nur Höchstwert stehen die
+    Balken beim Ziehen also still.
+- Alles merkt sich **jedes Gerät** für sich (Skala, Zeitraum und welche der drei Werte an sind). Als Vorgabe für alle:
+  `minmax: today` bzw. `scale: …` in der Karten-Konfiguration.
 
 Min/Max gilt auch in der Detailansicht:
 
