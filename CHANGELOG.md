@@ -1,5 +1,27 @@
 # Änderungen
 
+## „Entladen“ von Hand endet nicht mehr von selbst, wenn ein Halten vorbei ist (Blueprints, Akku-Steuerung 0.47.5) · Paket 1.61.5
+Nach dem Update: Seite neu laden. Nur wer „Modul nachrüsten“, Ausgleichs-Halten oder Winter-Schonung benutzt: **Blueprints
+aktualisieren** (Akku-Steuerung → „Blueprints älter als das Paket“), am besten nicht, während geladen, entladen oder gehalten
+wird. Keine Helfer, kein Neustart.
+
+- **Behoben – „Entladen“ brach nach kurzer Zeit ab:** Wer gleich nach „Modul nachrüsten“ oder der Winter-Schonung „Entladen“
+  wählte oder damit das Ausgleichs-Halten abbrach, bekam kurz darauf das alte Ziel zurück, z. B. 80 %. Lag der Ladestand
+  darunter, endete das Entladen in diesem Moment.
+- **Jetzt** entlädt der Akku bis zum Ziel, das beim Start da stand. Erst danach kommt das alte Ziel zurück: bei „Modul
+  nachrüsten“ nach 15 Sekunden, beim Ausgleichs-Halten nach ein bis zwei Minuten, bei der Winter-Schonung im 5-Minuten-Takt.
+- **Nebenwirkung:** Beim Ausgleichs-Halten geht auch die Stufe erst dann auf „Nur beobachten“ zurück. Hast du das Ziel beim
+  Entladen selbst geändert, räumen Ausgleichs-Halten und Winter-Schonung gleich auf und lassen dein Ziel stehen; nach „Modul
+  nachrüsten“ wird es am Ende durch das alte ersetzt.
+- **Anleitung berichtigt:** „Entladen“ beendet Laden & Halten nicht, wenn es über die Notstromreserve hält. Der Akku entlädt
+  dann bis zum Ziel, und es hält dort weiter. Das war schon bisher so.
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant mit nachgebautem Wechselrichter. Mit den Blueprints aus 1.61.4 stand in
+  allen drei Fällen nach höchstens sechs Minuten das alte Ziel da, und das Entladen war vorbei (2026.12.0). Mit den neuen
+  läuft es bis zum Ziel, danach steht das Ziel wieder auf 80 % (2026.12.0 und 2024.11.3), bei „Modul nachrüsten“ und
+  Ausgleichs-Halten auch nach einem Neustart beim Entladen. Auf beiden auch: „Entladen“ mitten im Halten, Ziel beim Entladen
+  selbst geändert (Ausgleichs-Halten), „Entladen“ in einem Zeitfenster und die Fälle aus 1.61.3 und 1.61.4. Englische
+  Blueprints nur auf 2026.12.0. An einer echten Anlage nicht geprüft.
+
 ## Ladesperre („Modul nachrüsten“) nimmt dem Vollladen nicht mehr das Ziel weg (Blueprint, Akku-Steuerung 0.47.4) · Paket 1.61.4
 Nach dem Update: Seite neu laden. Nur wer „Modul nachrüsten“ benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
 „Blueprints älter als das Paket“), am besten nicht, während geladen oder gehalten wird. Keine Helfer, kein Neustart.

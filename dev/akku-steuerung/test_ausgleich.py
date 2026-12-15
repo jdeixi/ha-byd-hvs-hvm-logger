@@ -76,6 +76,8 @@ class Zellen:
 
 
 class S(Sim):
+    entladen_endet = True
+
     def __init__(self, t0, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", zellen=None, kal="off",
                  notstrom="off", skip=None, ohne_lh=False, **kw):
         self.ohne_lh = ohne_lh  # die Automation „Laden & Halten“ fehlt: niemand lädt, hält oder beendet
@@ -197,7 +199,7 @@ def h(x, m=0, s=0):
 def lauf(name, check, stunden=22, merken=(), soc=40, **kw):
     if len(sys.argv) > 1 and sys.argv[-1] != "-v" and sys.argv[-1].lower() not in name.lower():
         return
-    s = S(T0, soc=soc, ziel=50, **kw)
+    s = S(T0, soc=soc, **{"ziel": 50, **kw})
     for _ in range(int(stunden * 3600)):
         s.step()
         if s.now in merken:
@@ -320,5 +322,14 @@ lauf("Vollladen beginnt am Ende des Haltens: danach Ziel und Stufe zurück", lam
 lauf("von Hand aus, gleich danach von Hand „Laden aus Netz“: lädt bis zum Ziel, erst dann zurück",
      lambda s: s.spur["2.25"][0] == "off" and s.spur["2.25"][3:] == (80, "Laden aus Netz") and s.peak > 79 and zurueck(s),
      merken=(h(2, 15),), user_events=[(h(2), HOLD, "off", U), (h(2, 0, 20), MODUS, "Laden aus Netz", U)], stunden=5)
+# 1.61.5: „Entladen“ von Hand bricht den Durchgang ab und läuft bis zum Ziel des Haltens (70). Erst danach kommen das alte Ziel (80) und
+# die Stufe zurück – vorher endete das Entladen nach einer Minute, weil 80 über dem Ladestand liegt.
+lauf("„Entladen“ von Hand beim Senken: entlädt bis 70, erst dann Ziel und Stufe zurück",
+     lambda s: wann(s, "bricht ab: Akku-Modus") == [h(4, 1)] and s.spur["4.2"][0] == "off" and 71 < s.spur["4.2"][2] < 76 and s.spur["4.2"][3:] == (70, "Entladen")
+     and 69.5 < s.spur["4.5"][2] < 70.1 and len(wann(s, "beendet")) == 1 and wann(s, "beendet")[0] > h(4, 15) and ruhe(s, 80) and s.st[STUFE] == "Nur beobachten",
+     ziel=80, merken=(h(4, 12), h(4, 30)), user_events=[(h(4, 0, 20), MODUS, "Entladen", U)], stunden=6)
+lauf("ebenso, Ziel beim Entladen selbst auf 60 geändert: räumt gleich auf, entlädt bis 60",
+     lambda s: len(wann(s, "beendet")) == 1 and wann(s, "beendet")[0] < h(4, 8) and s.spur["4.2"][3:] == (60, "Entladen") and s.st[STUFE] == "Nur beobachten"
+     and ruhe(s, 60) and s.soc < 60.1, ziel=80, merken=(h(4, 12),), user_events=[(h(4, 0, 20), MODUS, "Entladen", U), (h(4, 3, 20), ZIEL, "60.0", U)], stunden=6)
 print(f"\n{sum(R)}/{len(R)} Abläufe ok, längster Merker {max(LANG or [0])} Zeichen")
 sys.exit(0 if all(R) else 1)

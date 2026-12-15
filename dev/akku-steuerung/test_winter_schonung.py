@@ -50,7 +50,9 @@ def zelle_std(s):
 
 
 class S(Sim):
-    def __init__(self, t0, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", werte="", zelle=zelle_std, kal="off", notstrom="off", skip=None, **kw):
+    def __init__(self, t0, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", werte="", zelle=zelle_std, kal="off", notstrom="off", skip=None, sprung=None, entladen_endet=False, **kw):
+        """sprung: (Zeitpunkt, Ladestand) – PV hat den Akku beim Halten geladen."""
+        self.sprung, self.entladen_endet = sprung, entladen_endet
         self.log, self.q2, self.cur2, self.aus, self.prev, self.spur = [], [], None, aus, None, {}
         self.zahl = self.gesperrt = 0
         self.wer, self.fremd, self.zelle, self.e4 = None, [], zelle, []
@@ -78,6 +80,8 @@ class S(Sim):
         wert = self.st[RES]
         if wert in ("unavailable", "unknown"):
             self.st[RES] = "5"
+        if self.sprung and self.now == self.sprung[0]:
+            self.soc = self.sprung[1]
         super().wechselrichter()
         self.st[RES] = wert if wert in ("unavailable", "unknown") else self.st[RES]
         u = self.zelle(self)
@@ -268,5 +272,11 @@ lauf("Vollladen beginnt am Ende des Haltens: danach Ziel wieder wie vorher", lam
      and s.spur["6"][3:] == (100, "Laden aus Netz") and ende(s) == [h(6, 15)] and ruhe(s), werte=KURZ, full="Aus", merken=(h(5), h(6)), user_events=VOLL, stunden=7)
 lauf("ebenso, Stufe währenddessen auf Aus", lambda s: s.spur["6"][3:] == (100, "Laden aus Netz") and ende(s) == [h(6, 15)] and ruhe(s) and s.st[MEMO] == "",
      werte=KURZ, full="Aus", merken=(h(6),), user_events=VOLL + [(h(5, 30), STUFE, "Aus", U)], stunden=7)
+# 1.61.5: Beim Halten hat PV auf 60 % geladen. Von Hand beendet und gleich „Entladen“: läuft bis zum Ziel des Haltens (10), erst dann
+# kommt das alte Ziel (80) zurück – vorher endete das Entladen beim nächsten 5-Minuten-Takt.
+lauf("von Hand aus, gleich danach „Entladen“: entlädt bis zum Ziel, erst dann zurück",
+     lambda s: s.spur["5"][0] == "off" and 47 < s.spur["5"][2] < 53 and s.spur["5"][3:] == (10, "Entladen") and len(ende(s)) == 1 and h(7) < ende(s)[0] < h(7, 20)
+     and ruhe(s) and s.soc < 10.1, werte=KURZ, sprung=(h(4), 60), entladen_endet=True, merken=(h(5),),
+     user_events=[(h(4, 31), HOLD, "off", U), (h(4, 31, 20), MODUS, "Entladen", U)], stunden=8)
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

@@ -152,7 +152,9 @@ rely on it (Safety, "Test charge & hold", step 3).
   separate notification in the sidebar from package 1.30.0 (`akku_laden_halten_fehler`, for the battery control
   `akku_steuerung_fehler`) and stay until you dismiss them. Before, the next notification replaced them ("Holding …",
   "ended …"). With an action of your own (e.g. push) nothing changes.
-- End – time "Hold until" reached, switch off, "Discharge" selected or power outage detected (optional: sensor "Backup
+- "Discharge" by hand ends charge & hold while it is charging or if it holds via the discharge block. If it holds via the
+  backup reserve, the battery discharges down to the target, and it goes on holding there.
+- End – time "Hold until" reached, switch off, "Discharge" selected (see above) or power outage detected (optional: sensor "Backup
   mode" on, or "Grid status" of fronius_modbus `off_grid`/`off_grid_operating` for 30 s; **not** the grid connection
   sensor – it also reports `disconnected` with the grid present when the inverter does not feed in at night): a running
   "Charge from grid" is ended and the remembered backup reserve is written back. If that fails (inverter not reachable),
@@ -259,8 +261,8 @@ running and the switch "Battery hold charge block" is on.
 - **End** (time, switch off, "Stop" in the card, power outage detected, charge & hold not started – whatever the reason):
   control mode back to `auto`, but only if it is still `block_charging`; switch "charge block" off; target state of charge
   back to the old value. If that fails, the automation retries every 5 minutes. If the battery is charging from the grid at
-  that moment (e.g. by the full charge), the old target only comes back after charging (from 1.61.4); the block is still
-  lifted immediately.
+  that moment (e.g. by the full charge) or being discharged by hand, the old target only comes back afterwards (from 1.61.4,
+  for "Discharge" from 1.61.5); the block is still lifted immediately.
 - If the battery charges for 5 minutes despite the block (> 150 W), the automation reports it and the card shows a warning.
 - **Limits, honestly:** fronius_modbus sets no fallback time for the storage control. **If Home Assistant fails, charging
   stays blocked** until someone sets the control mode back to `auto` (fronius_modbus, Fronius app or reset the rates). With the
@@ -615,7 +617,7 @@ For winter with little PV and a weak module, from `fronius_akku_winter_schonung_
 
 - **How it works:** if the state of charge is at most 5 % and the lowest cell is below 3.00 V, a count starts. If that
   lasts 6 hours, it starts charge & hold: charge from the grid to 10 % and hold there for 24 hours. Afterwards the target
-  is back as before (if the full charge starts right then, only after it, from 1.61.3) and the count starts again. If the cell rises 0.02 V above the threshold or the state of charge above
+  is back as before (if the full charge or "Discharge" by hand starts right then, only afterwards, from 1.61.5) and the count starts again. If the cell rises 0.02 V above the threshold or the state of charge above
   6 % before that, the count ends without charging. It is kept in the memo `input_text.akku_winter_schonung_merker` and
   survives restarts. All values can be changed in the card under "Fine settings".
 - **Never writes to the inverter itself:** charging and holding are done by the battery control and charge & hold with
@@ -634,7 +636,7 @@ For winter with little PV and a weak module, from `fronius_akku_winter_schonung_
 - **Not proven:** whether sitting almost empty for a long time harms the weak cell and whether 10 % is enough – only the
   manufacturer can say. If you have a warranty claim open, ask the manufacturer or installer before "Active".
 
-Status: 27 sequences in the simulation (`dev/akku-steuerung/test_winter_schonung.py`), German and English. **Not yet run on
+Status: 28 sequences in the simulation (`dev/akku-steuerung/test_winter_schonung.py`), German and English. **Not yet run on
 a real system.**
 
 **Balancing hold (take the battery into the balancing window once and hold it there)**
@@ -645,7 +647,8 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   grid to the upper target (default 80 %). Once charge & hold holds there, it lowers the target to the window (default 70 %);
   the house discharges the battery into it. It holds there until the end time (default 12:00 the next day). Afterwards the
   target is back as before and the stage on "Observe": one run per "Active". If the battery is charging from the grid at that
-  moment (e.g. by the full charge), only after charging (from 1.61.3).
+  moment (e.g. by the full charge), only after charging (from 1.61.3). "Discharge" by hand aborts the run and goes on down to
+  the target of the hold; target and stage are only back as before after that (from 1.61.5).
 - **Why from above:** while charging, the cells sit close together on the flat plateau; while discharging, they spread far
   apart. Only when coming from above is the lagging module already down while the others are still up – then the BMS
   balances passively (it discharges the higher cells). In winter the battery is mostly almost empty; there it does not
@@ -670,7 +673,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 28 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 30 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**

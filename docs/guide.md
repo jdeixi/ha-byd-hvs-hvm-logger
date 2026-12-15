@@ -626,7 +626,8 @@ admins only): choose "Hold until" (e.g. until the installer arrives), "Start …
 target, it charges from the grid; if it is above, the house load discharges it down to the target (a few hours,
 depending on consumption). Then the backup reserve holds it from below and a **charge block** from above, so PV does
 not charge it up again. "Stop" or the end time restores everything (reserve, storage control mode, target SOC). If the
-full charge begins right then, the target SOC is only back at the old value after charging (from 1.61.4).
+full charge or "Discharge" by hand is running at that moment, the target SOC is only back at the old value afterwards
+(from 1.61.5).
 Important: the charge block is a Modbus setting – **if Home Assistant fails, charging stays blocked** until someone
 sets the storage control mode back to `auto`. An option of the Fronius integration can catch this (see
 [If Home Assistant fails](../fronius-gen24/README.en.md#if-home-assistant-fails)). During a power outage the inverter only

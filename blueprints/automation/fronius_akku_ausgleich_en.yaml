@@ -51,7 +51,7 @@ blueprint:
     (fronius_akku_laden_halten_en.yaml), the key-figure sensors of the companion integration (lowest and highest cell
     voltage, spread) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.61.3
+  author: ha-byd-hvs-hvm-logger 1.61.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -487,10 +487,10 @@ variables:
     {%- endif -%}
   aufgabe: >-
     {%- set aus_seit = (now() - (expand(hold_entity) | first).last_changed).total_seconds() if halten == 'off' and expand(hold_entity) | count > 0 else 0 -%}
-    {%- set laedt = is_state(mode_entity, 'Laden aus Netz') or (expand(mode_entity) | count > 0 and (now() - (expand(mode_entity) | first).last_changed).total_seconds() < 30) -%}
+    {%- set belegt = is_state(mode_entity, 'Laden aus Netz') or (is_state(mode_entity, 'Entladen') and m_z >= 10 and ziel_jetzt == m_g) or (expand(mode_entity) | count > 0 and (now() - (expand(mode_entity) | first).last_changed).total_seconds() < 30) -%}
     {%- if not bereit -%}
     {%- elif laeuft -%}
-      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 and not laedt else '' }}
+      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 and not belegt else '' }}
       {%- elif m_s == 'ende' -%}{{ 'schalter_aus' if bis_jetzt > 0 and jetzt - bis_jetzt >= 600 else '' }}
       {%- elif ziel_jetzt != m_g or bis_jetzt != m_e -%}hand
       {%- elif m_e > 0 and jetzt - m_e >= 600 -%}schalter_aus

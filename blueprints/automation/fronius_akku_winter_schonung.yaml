@@ -35,7 +35,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), den Sensor sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die
     Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.61.3
+  author: ha-byd-hvs-hvm-logger 1.61.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -353,12 +353,14 @@ variables:
   # was in diesem Takt zu tun ist (leer = nichts, dann läuft die Automation gar nicht und schreibt nichts ins Logbuch)
   # „ende“ nicht, solange aus dem Netz geladen wird (und 30 s danach): Beginnt das Vollladen genau am Ende des Haltens, merkt es
   # sich das Ziel von hier und stellt es am Schluss wieder ein – erst dann ist das alte Ziel dran, sonst bliebe dieses stehen (1.61.3)
+  # Ebenso, solange von Hand entladen wird und das alte Ziel zurückkäme (1.61.5): Die Akku-Steuerung beendet „Entladen“, sobald der
+  # Ladestand nicht über dem Ziel liegt. Hat jemand das Ziel inzwischen selbst geändert, bleibt es ohnehin – dann gleich aufräumen.
   aufgabe: >-
     {%- set aus_seit = (now() - (expand(hold_entity) | first).last_changed).total_seconds() if halten == 'off' and expand(hold_entity) | count > 0 else 0 -%}
-    {%- set laedt = is_state(mode_entity, 'Laden aus Netz') or (expand(mode_entity) | count > 0 and (now() - (expand(mode_entity) | first).last_changed).total_seconds() < 30) -%}
+    {%- set belegt = is_state(mode_entity, 'Laden aus Netz') or (is_state(mode_entity, 'Entladen') and m_z >= 10 and states(target_entity) | float(0) == m_g) or (expand(mode_entity) | count > 0 and (now() - (expand(mode_entity) | first).last_changed).total_seconds() < 30) -%}
     {%- if not bereit -%}
     {%- elif m_s == 'an' -%}
-      {%- if halten == 'off' and aus_seit >= 30 and not laedt -%}ende
+      {%- if halten == 'off' and aus_seit >= 30 and not belegt -%}ende
       {%- elif halten == 'on' and stufe != 'Aktiv' and jetzt < m_e - 60 and state_attr(until_entity, 'timestamp') | int(0) == m_e -%}abbruch
       {%- elif halten == 'on' and m_e + 600 <= jetzt and jetzt < m_e + 900 and state_attr(until_entity, 'timestamp') | float(0) <= jetzt -%}haengt
       {%- endif -%}

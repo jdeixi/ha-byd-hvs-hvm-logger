@@ -142,7 +142,9 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   als eigene Meldung in der Seitenleiste (`akku_laden_halten_fehler`, bei der Akku-Steuerung `akku_steuerung_fehler`)
   und bleiben, bis man sie schließt. Bisher ersetzte die nächste Meldung sie („Hält …“, „Beendet …“). Mit einer
   eigenen Aktion (z. B. Push) ändert sich nichts.
-- Ende – Uhrzeit „Halten bis“ erreicht, Schalter aus, „Entladen“ gewählt oder Stromausfall erkannt (optional:
+- „Entladen“ von Hand beendet Laden & Halten, solange geladen wird oder wenn es über die Entladesperre hält. Hält es über
+  die Notstromreserve, entlädt der Akku bis zum Ziel, und es hält dort weiter.
+- Ende – Uhrzeit „Halten bis“ erreicht, Schalter aus, „Entladen“ gewählt (siehe oben) oder Stromausfall erkannt (optional:
   Sensor „Backup-Modus“ an bzw. „Netzstatus“ von fronius_modbus `off_grid`/`off_grid_operating`, 30 s lang; **nicht**
   „Netzverbindung“ – die meldet `disconnected` auch bei vorhandenem Netz, wenn der Wechselrichter nachts nicht
   einspeist): Ein laufendes „Laden aus Netz“ wird beendet und
@@ -253,8 +255,8 @@ Laden, solange Laden & Halten läuft und der Schalter „Akku Halten Ladesperre�
 - **Ende** (Uhrzeit, Schalter aus, „Beenden“ in der Karte, Stromausfall erkannt, Laden & Halten nicht gestartet –
   gleich warum): Steuermodus zurück auf `auto`, aber nur, wenn er noch auf `block_charging` steht; Schalter
   „Ladesperre“ aus; Ziel-Ladestand zurück auf den alten Wert. Klappt das nicht, versucht es die Automation alle
-  5 Minuten. Wird gerade aus dem Netz geladen (etwa vom Vollladen), kommt das alte Ziel erst nach dem Laden zurück
-  (ab 1.61.4); die Sperre löst sich trotzdem sofort.
+  5 Minuten. Wird gerade aus dem Netz geladen (etwa vom Vollladen) oder von Hand entladen, kommt das alte
+  Ziel erst danach zurück (ab 1.61.4, beim „Entladen“ ab 1.61.5); die Sperre löst sich trotzdem sofort.
 - Lädt der Akku trotz Sperre 5 Minuten lang (> 150 W), meldet die Automation das, und die Karte zeigt eine Warnung.
 - **Grenzen, ehrlich:** fronius_modbus setzt keine Rückfallzeit für die Speichersteuerung. **Fällt Home Assistant aus,
   bleibt das Laden gesperrt**, bis jemand den Steuermodus wieder auf `auto` stellt (fronius_modbus, Fronius-App oder
@@ -611,7 +613,7 @@ Für den Winter mit wenig PV und einem schwachen Modul, aus `fronius_akku_winter
 
 - **Ablauf:** Liegt der Ladestand bei höchstens 5 % und die tiefste Zelle unter 3,00 V, beginnt eine Zählung. Bleibt
   das 6 Stunden so, startet sie Laden & Halten: aus dem Netz auf 10 % laden und dort 24 Stunden halten. Danach steht das
-  Ziel wieder wie vorher (beginnt genau dann das Vollladen, erst nach ihm, ab 1.61.3), und die Zählung beginnt von vorn.
+  Ziel wieder wie vorher (beginnt genau dann das Vollladen oder „Entladen“ von Hand, erst danach, ab 1.61.5), und die Zählung beginnt von vorn.
   Steigt die Zelle vorher 0,02 V über die Schwelle oder der Ladestand über 6 %, endet die Zählung ohne Ladung. Sie steht im Merker `input_text.akku_winter_schonung_merker` und
   übersteht Neustarts. Alle Werte lassen sich in der Karte unter „Feineinstellungen“ ändern.
 - **Schreibt nie selbst in den Wechselrichter:** Laden und Halten übernehmen Akku-Steuerung und Laden & Halten mit ihrer
@@ -630,7 +632,7 @@ Für den Winter mit wenig PV und einem schwachen Modul, aus `fronius_akku_winter
 - **Nicht belegt:** ob langes Liegen fast leer der schwachen Zelle schadet und ob 10 % dagegen genügen – das kann nur
   der Hersteller sagen. Wer einen Garantiefall offen hat, fragt vor „Aktiv“ den Hersteller oder Installateur.
 
-Stand: 27 Abläufe in der Simulation (`dev/akku-steuerung/test_winter_schonung.py`), deutsch und englisch. **Lief noch an
+Stand: 28 Abläufe in der Simulation (`dev/akku-steuerung/test_winter_schonung.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Ausgleichs-Halten (Akku einmal ins Ausgleichsfenster fahren und dort halten)**
@@ -641,7 +643,8 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   obere Ziel laden (Standard 80 %). Hält Laden & Halten dort, senkt es das Ziel aufs Fenster (Standard 70 %); das Haus
   entlädt den Akku hinein. Dort hält es bis zur Endzeit (Standard 12:00 am nächsten Tag). Danach steht das Ziel wieder wie
   vorher und die Stufe auf „Nur beobachten“: ein Durchgang je „Aktiv“. Wird am Ende gerade aus dem Netz geladen (etwa vom
-  Vollladen), erst nach dem Laden (ab 1.61.3).
+  Vollladen), erst nach dem Laden (ab 1.61.3). „Entladen“ von Hand bricht den Durchgang ab und läuft bis zum Ziel des
+  Haltens; Ziel und Stufe stehen erst danach wieder wie vorher (ab 1.61.5).
 - **Warum von oben:** Beim Laden liegen die Zellen auf der flachen Stufe eng beisammen, beim Entladen weit auseinander. Nur
   von oben kommend steht das hinkende Modul schon unten und die anderen noch oben – dann gleicht das BMS passiv aus (es
   entlädt die höheren Zellen). Im Winter steht der Akku meist fast leer, dort gleicht es gar nicht aus.
@@ -664,7 +667,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 28 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 30 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**

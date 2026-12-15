@@ -165,6 +165,8 @@ SOLL = {"Automatik": "auto", "Laden aus Netz": "charge_from_grid", "Entladen": "
 
 
 class Sim:
+    entladen_endet = False  # True: wie in der Akku-Steuerung endet „Entladen“, sobald der Ladestand nicht über dem Ziel liegt
+
     def __init__(self, t0, soc, reserve=5, ziel=50, storage=STM, modus="Automatik", user_events=(), modbus_tot=(), lehnt_ab=None,
                  standard_meldung=False, eingaben=None, werte=None, web_tot=(), neustart=(), modbus_verloren=(), rueckfall=None,
                  bremse=(), ohne=(), optionen=None, ladesperre="off", vorher=0.0, merker="off", ha_aus=(), anzeige=None, direkt=False):
@@ -469,6 +471,8 @@ class Sim:
                   or self.now - self.direkt_seit >= timedelta(seconds=60)):
                 self.direkt_seit = None
                 self.set(MODUS, "Automatik", None, parent="steuerung")
+        if self.entladen_endet and self.st[MODUS] == "Entladen" and self.soc <= float(self.st[ZIEL]):
+            self.set(MODUS, "Automatik", None, parent="steuerung")
         mode = self.st[STM]
         res = float(self.st[RES])
         if mode == "charge_from_grid":
