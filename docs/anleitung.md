@@ -270,8 +270,9 @@ nach dem Einschalten steht etwa 3 Minuten „noch offen“, während des ersten 
 im Modul-Fenster das ⓘ der Kachel „Rückstand“. Nur an einer HVS geprüft (README, Akku-Zellen).
 Ab Begleit-Integration 1.4.0 und Paket 1.60.0 lernt sie dazu den **Dauerverlust** je Modul (verliert ein Modul jeden
 Tag mehr als die übrigen?). Im Modul-Fenster steht in der Kachel „Rückstand“ erst „Dauerverlust: lernt, Tag 6/21“,
-frühestens nach 21 Tagen und 5 Messungen dann z. B. „Dauerverlust 35 mAh/Tag“ oder „kein Dauerverlust“. Einzustellen
-ist nichts.
+frühestens nach 21 Tagen und 5 Messungen dann z. B. „Dauerverlust 35 mAh/Tag“ oder „kein Dauerverlust“. Fehlen nach
+21 Tagen noch Messungen, zählt sie diese („lernt, 3/5 Messungen“, ab 1.61.0); ist das Ergebnis noch nicht eindeutig, steht
+dort „noch unklar“. Einzustellen ist nichts.
 
 ## 7. Ältere Daten und Tagesarchiv (optional)
 

@@ -1,6 +1,6 @@
 # Änderungen
 
-## Fahrplan rechnet den Zeitplan mit (Akku-Steuerung 0.47.0) · Paket 1.61.0
+## Fahrplan rechnet Zeitplan und fälliges Vollladen mit (Akku-Steuerung 0.47.0, Akku-Zellen 0.51.1) · Paket 1.61.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Nur die Anzeige – an der Steuerung
 ändert sich nichts.
 
@@ -18,6 +18,8 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   ein Zeitfenster, steht unter „Demnächst“, dass der Zeitplan aussetzt. Macht die Sonne den Akku vorher voll, entfällt es.
 - **„Demnächst“ nennt beim Vollladen den richtigen Tag:** War der letzte Versuch erst vor Kurzem oder läuft zur Prüfzeit
   Laden & Halten, steht dort der Tag, an dem es wirklich startet. Wird der Akku laut Prognose vorher voll, steht das dabei.
+- **Behoben – „Dauerverlust: lernt, Tag 21/21“ blieb stehen** (Akku-Zellen, Modul-Fenster): Nach 21 Tagen steht dort jetzt,
+  was noch fehlt – „lernt, 3/5 Messungen“ oder „noch unklar“. Gerechnet wird wie bisher. 12 Sprachen.
 - **Nicht dabei:** Ein Ausgleichs-Halten nach dem Vollladen – die Kurve geht danach gleich auf „Automatik“. Die Anzeige
   „reicht bis“ für die Nacht kennt den Zeitplan noch nicht.
 

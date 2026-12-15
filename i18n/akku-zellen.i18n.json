@@ -812,7 +812,9 @@
   "ml.loss_learn": "Dauerverlust (verliert ein Modul jeden Tag mehr als die übrigen?): wird noch gelernt – {n} Messungen über {d} Tage, nötig sind mindestens {nmin} über {dmin} Tage und ein klares Ergebnis.",
   "dk.ml_loss": "Dauerverlust {v} mAh/Tag",
   "dk.ml_loss_none": "kein Dauerverlust",
-  "dk.ml_loss_learn": "Dauerverlust: lernt, Tag {d}/{dmin}"
+  "dk.ml_loss_learn": "Dauerverlust: lernt, Tag {d}/{dmin}",
+  "dk.ml_loss_meas": "Dauerverlust: lernt, {n}/{min} Messungen",
+  "dk.ml_loss_open": "Dauerverlust: noch unklar"
  },
  "en": {
   "title": "Battery cells",
@@ -1627,7 +1629,9 @@
   "ml.loss_learn": "Steady loss (does a module lose more every day than the others?): still learning – {n} measurements over {d} days, at least {nmin} over {dmin} days and a clear result are needed.",
   "dk.ml_loss": "steady loss {v} mAh/day",
   "dk.ml_loss_none": "no steady loss",
-  "dk.ml_loss_learn": "steady loss: learning, day {d}/{dmin}"
+  "dk.ml_loss_learn": "steady loss: learning, day {d}/{dmin}",
+  "dk.ml_loss_meas": "steady loss: learning, {n}/{min} measurements",
+  "dk.ml_loss_open": "steady loss: still unclear"
  },
  "it": {
   "title": "Celle batteria",
@@ -2442,7 +2446,9 @@
   "ml.loss_learn": "Perdita costante (un modulo perde ogni giorno più degli altri?): in apprendimento – {n} misure in {d} giorni, ne servono almeno {nmin} in {dmin} giorni e un risultato chiaro.",
   "dk.ml_loss": "perdita costante {v} mAh/giorno",
   "dk.ml_loss_none": "nessuna perdita costante",
-  "dk.ml_loss_learn": "perdita costante: impara, giorno {d}/{dmin}"
+  "dk.ml_loss_learn": "perdita costante: impara, giorno {d}/{dmin}",
+  "dk.ml_loss_meas": "perdita costante: impara, {n}/{min} misure",
+  "dk.ml_loss_open": "perdita costante: ancora incerta"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -3257,7 +3263,9 @@
   "ml.loss_learn": "Perte continue (un module perd-il chaque jour plus que les autres ?) : apprentissage en cours – {n} mesures sur {d} jours, il en faut au moins {nmin} sur {dmin} jours et un résultat net.",
   "dk.ml_loss": "perte continue {v} mAh/jour",
   "dk.ml_loss_none": "pas de perte continue",
-  "dk.ml_loss_learn": "perte continue : apprend, jour {d}/{dmin}"
+  "dk.ml_loss_learn": "perte continue : apprend, jour {d}/{dmin}",
+  "dk.ml_loss_meas": "perte continue : apprend, {n}/{min} mesures",
+  "dk.ml_loss_open": "perte continue : encore incertaine"
  },
  "es": {
   "title": "Celdas de batería",
@@ -4072,7 +4080,9 @@
   "ml.loss_learn": "Pérdida constante (¿pierde un módulo cada día más que los demás?): aún aprendiendo – {n} mediciones en {d} días; hacen falta al menos {nmin} en {dmin} días y un resultado claro.",
   "dk.ml_loss": "pérdida constante {v} mAh/día",
   "dk.ml_loss_none": "sin pérdida constante",
-  "dk.ml_loss_learn": "pérdida constante: aprende, día {d}/{dmin}"
+  "dk.ml_loss_learn": "pérdida constante: aprende, día {d}/{dmin}",
+  "dk.ml_loss_meas": "pérdida constante: aprende, {n}/{min} mediciones",
+  "dk.ml_loss_open": "pérdida constante: aún no está clara"
  },
  "pt": {
   "title": "Células da bateria",
@@ -4887,7 +4897,9 @@
   "ml.loss_learn": "Perda constante (um módulo perde todos os dias mais do que os outros?): ainda a aprender – {n} medições em {d} dias; são precisas pelo menos {nmin} em {dmin} dias e um resultado claro.",
   "dk.ml_loss": "perda constante {v} mAh/dia",
   "dk.ml_loss_none": "sem perda constante",
-  "dk.ml_loss_learn": "perda constante: aprende, dia {d}/{dmin}"
+  "dk.ml_loss_learn": "perda constante: aprende, dia {d}/{dmin}",
+  "dk.ml_loss_meas": "perda constante: aprende, {n}/{min} medições",
+  "dk.ml_loss_open": "perda constante: ainda incerta"
  },
  "cs": {
   "title": "Články baterie",
@@ -5729,7 +5741,9 @@
   "ml.loss_learn": "Trvalá ztráta (ztrácí modul každý den více než ostatní?): ještě se učí – {n} měření za {d} dní, potřeba je alespoň {nmin} za {dmin} dní a jasný výsledek.",
   "dk.ml_loss": "trvalá ztráta {v} mAh/den",
   "dk.ml_loss_none": "bez trvalé ztráty",
-  "dk.ml_loss_learn": "trvalá ztráta: učí se, den {d}/{dmin}"
+  "dk.ml_loss_learn": "trvalá ztráta: učí se, den {d}/{dmin}",
+  "dk.ml_loss_meas": "trvalá ztráta: učí se, měření {n}/{min}",
+  "dk.ml_loss_open": "trvalá ztráta: zatím nejasná"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -6571,7 +6585,9 @@
   "ml.loss_learn": "Stała strata (czy moduł traci codziennie więcej niż pozostałe?): nadal się uczy – pomiary: {n} w ciągu {d} dni; potrzeba co najmniej {nmin} w ciągu {dmin} dni i wyraźnego wyniku.",
   "dk.ml_loss": "stała strata {v} mAh/dzień",
   "dk.ml_loss_none": "bez stałej straty",
-  "dk.ml_loss_learn": "stała strata: uczy się, dzień {d}/{dmin}"
+  "dk.ml_loss_learn": "stała strata: uczy się, dzień {d}/{dmin}",
+  "dk.ml_loss_meas": "stała strata: uczy się, pomiary {n}/{min}",
+  "dk.ml_loss_open": "stała strata: jeszcze niejasna"
  },
  "sl": {
   "title": "Celice baterije",
@@ -7416,7 +7432,9 @@
   "ml.loss_learn": "Stalna izguba (ali modul vsak dan izgubi več kot drugi?): še se uči – {n} meritev v {d} dneh, potrebnih je vsaj {nmin} v {dmin} dneh in jasen rezultat.",
   "dk.ml_loss": "stalna izguba {v} mAh/dan",
   "dk.ml_loss_none": "brez stalne izgube",
-  "dk.ml_loss_learn": "stalna izguba: se uči, dan {d}/{dmin}"
+  "dk.ml_loss_learn": "stalna izguba: se uči, dan {d}/{dmin}",
+  "dk.ml_loss_meas": "stalna izguba: se uči, meritve {n}/{min}",
+  "dk.ml_loss_open": "stalna izguba: še ni jasna"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -8246,7 +8264,9 @@
   "ml.loss_learn": "Stalni gubitak (gubi li modul svaki dan više od ostalih?): još uči – {n} mjerenja u {d} dana, potrebno je najmanje {nmin} u {dmin} dana i jasan rezultat.",
   "dk.ml_loss": "stalni gubitak {v} mAh/dan",
   "dk.ml_loss_none": "bez stalnog gubitka",
-  "dk.ml_loss_learn": "stalni gubitak: uči, dan {d}/{dmin}"
+  "dk.ml_loss_learn": "stalni gubitak: uči, dan {d}/{dmin}",
+  "dk.ml_loss_meas": "stalni gubitak: uči, mjerenja {n}/{min}",
+  "dk.ml_loss_open": "stalni gubitak: još nejasan"
  },
  "sk": {
   "title": "Články batérie",
@@ -9088,7 +9108,9 @@
   "ml.loss_learn": "Trvalá strata (stráca modul každý deň viac ako ostatné?): ešte sa učí – {n} meraní za {d} dní, potrebných je aspoň {nmin} za {dmin} dní a jasný výsledok.",
   "dk.ml_loss": "trvalá strata {v} mAh/deň",
   "dk.ml_loss_none": "bez trvalej straty",
-  "dk.ml_loss_learn": "trvalá strata: učí sa, deň {d}/{dmin}"
+  "dk.ml_loss_learn": "trvalá strata: učí sa, deň {d}/{dmin}",
+  "dk.ml_loss_meas": "trvalá strata: učí sa, merania {n}/{min}",
+  "dk.ml_loss_open": "trvalá strata: zatiaľ nejasná"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -9903,6 +9925,8 @@
   "ml.loss_learn": "Constant verlies (verliest een module elke dag meer dan de andere?): leert nog – {n} metingen over {d} dagen; nodig zijn minstens {nmin} over {dmin} dagen en een duidelijk resultaat.",
   "dk.ml_loss": "constant verlies {v} mAh/dag",
   "dk.ml_loss_none": "geen constant verlies",
-  "dk.ml_loss_learn": "constant verlies: leert, dag {d}/{dmin}"
+  "dk.ml_loss_learn": "constant verlies: leert, dag {d}/{dmin}",
+  "dk.ml_loss_meas": "constant verlies: leert, {n}/{min} metingen",
+  "dk.ml_loss_open": "constant verlies: nog onduidelijk"
  }
 }

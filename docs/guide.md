@@ -265,8 +265,9 @@ later, "computing" with companion integration 1.3.1); the tooltip explains "erro
 module, then the ⓘ of the "Lag" tile in the module window. Tested on one HVS only (README, Akku-Zellen).
 From companion integration 1.4.0 and package 1.60.0 it also learns the **steady loss** per module (does a module lose
 more every day than the others?). In the module window the "Lag" tile first shows "steady loss: learning, day 6/21",
-then after 21 days and 5 measurements at the earliest e.g. "steady loss 35 mAh/day" or "no steady loss". There is
-nothing to set up.
+then after 21 days and 5 measurements at the earliest e.g. "steady loss 35 mAh/day" or "no steady loss". If
+measurements are still missing after 21 days, it counts those ("learning, 3/5 measurements", from 1.61.0); if the result
+is not conclusive yet, it says "still unclear". There is nothing to set up.
 
 ## 7. Older data and daily archive (optional)
 
