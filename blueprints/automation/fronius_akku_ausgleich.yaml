@@ -48,7 +48,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), die Kennzahl-Sensoren der Begleit-Integration (tiefste und höchste Zellspannung,
     Spreizung) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.44.3
+  author: ha-byd-hvs-hvm-logger 1.61.3
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -491,11 +491,14 @@ variables:
     {%- elif m_s == 'laden' and jetzt - m_t > top_hours | float(6) * 3600 -%}oben_nicht
     {%- endif -%}
   # was in diesem Takt zu tun ist (leer = nichts, dann läuft die Automation gar nicht und schreibt nichts ins Logbuch)
+  # „ende“ nicht, solange aus dem Netz geladen wird (und 30 s danach): Beginnt das Vollladen genau am Ende des Haltens, merkt es
+  # sich das Ziel von hier und stellt es am Schluss wieder ein – erst dann ist das alte Ziel dran, sonst bliebe dieses stehen (1.61.3)
   aufgabe: >-
     {%- set aus_seit = (now() - (expand(hold_entity) | first).last_changed).total_seconds() if halten == 'off' and expand(hold_entity) | count > 0 else 0 -%}
+    {%- set laedt = is_state(mode_entity, 'Laden aus Netz') or (expand(mode_entity) | count > 0 and (now() - (expand(mode_entity) | first).last_changed).total_seconds() < 30) -%}
     {%- if not bereit -%}
     {%- elif laeuft -%}
-      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 else '' }}
+      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 and not laedt else '' }}
       {%- elif m_s == 'ende' -%}{{ 'schalter_aus' if bis_jetzt > 0 and jetzt - bis_jetzt >= 600 else '' }}
       {%- elif ziel_jetzt != m_g or bis_jetzt != m_e -%}hand
       {%- elif m_e > 0 and jetzt - m_e >= 600 -%}schalter_aus

@@ -1,5 +1,24 @@
 # Änderungen
 
+## Winter-Schonung und Ausgleichs-Halten lassen nach dem Vollladen kein falsches Ziel stehen (Blueprints, Akku-Steuerung 0.47.3) · Paket 1.61.3
+Nach dem Update: Seite neu laden. Nur wer Winter-Schonung oder Ausgleichs-Halten benutzt: **Blueprints aktualisieren**
+(Akku-Steuerung → „Blueprints älter als das Paket“), am besten nicht, während geladen oder gehalten wird. Keine Helfer, kein
+Neustart.
+
+- **Behoben – falsches Ziel nach dem Vollladen:** Endete das Halten auf die Minute genau zur Prüfzeit des Vollladens und war
+  es fällig, lud es zwar voll. Danach blieb aber das Ziel des Haltens stehen, z. B. 10 % (Winter-Schonung) oder 70 %
+  (Ausgleichs-Halten) statt der eingestellten 80 %. Das ist dieselbe Ursache wie beim Zeitplan in 1.61.2 und kommt selten
+  vor: beim Ausgleichs-Halten nur, wenn „Halten bis“ gleich der Prüfzeit ist (Standard 12:00 und 01:00).
+- **Jetzt:** Beide stellen das alte Ziel erst zurück, wenn nicht mehr aus dem Netz geladen wird und sich der Akku-Modus seit
+  30 Sekunden nicht geändert hat. Ohne Vollladen ändert sich am Ablauf nichts.
+- **Nebenwirkung:** Wählst du gleich nach dem Ende von Hand „Laden aus Netz“, lädt der Akku bis zum Ziel des Haltens; das alte
+  Ziel steht erst danach wieder da. Beim Ausgleichs-Halten geht auch die Stufe erst dann auf „Nur beobachten“ zurück.
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant 2026.12.0 und 2024.11.3 mit nachgebautem Wechselrichter und dem echten
+  Vollladen: Mit den Blueprints aus 1.61.2 blieb das Ziel danach auf 10 bzw. 70 % stehen, mit den neuen steht es wieder auf
+  80 %. Dazu: Ende ohne Vollladen, Neustart beim Laden, Update mitten in einem Durchgang, englische Blueprints. Der laufende
+  Durchgang wurde dabei nachgestellt, nicht über Stunden abgewartet; der ganze Ablauf lief in der Simulation. An einer echten
+  Anlage nicht geprüft.
+
 ## Zeitplan nimmt dem Vollladen nicht mehr das Ziel weg (Blueprint, Akku-Steuerung 0.47.2) · Paket 1.61.2
 Nach dem Update: Seite neu laden. Nur wer den Zeitplan benutzt: **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints
 älter als das Paket“), am besten nicht, während geladen oder gehalten wird. Keine Helfer, kein Neustart.

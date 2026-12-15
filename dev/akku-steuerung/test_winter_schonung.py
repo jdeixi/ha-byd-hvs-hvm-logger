@@ -260,5 +260,13 @@ lauf("Feinwerte der Karte: 2 h, Ziel 15 %, 3 h halten", lambda s: starts(s) == [
 lauf("beobachten, dann Aktiv: startet", lambda s: starts(s) == [h(7)] and len(s.log) == 2, stufe="Nur beobachten",
      user_events=[(h(6, 58), STUFE, "Aktiv", U)], stunden=8)
 lauf("zwei Tage: höchstens eine Ladung je Zählung", lambda s: len(starts(s)) == 2 and starts(s)[1] - starts(s)[0] > timedelta(hours=30), stunden=48)
+# 1.61.3: Genau am Ende des Haltens beginnt das Vollladen: Es merkt sich das Ziel der Winter-Schonung, lädt auf 100 % und stellt das
+# gemerkte Ziel danach wieder ein. Erst dann stellt die Winter-Schonung das alte zurück.
+VOLL = [(h(5, 5, 2), ZIEL, "100", None), (h(5, 5, 3), MODUS, "Laden aus Netz", None), (h(6, 12), MODUS, "Automatik", None), (h(6, 12, 1), ZIEL, "10", None)]
+KURZ = json.dumps({"h": 2, "z": 10, "d": 3})
+lauf("Vollladen beginnt am Ende des Haltens: danach Ziel wieder wie vorher", lambda s: starts(s) == [h(2, 5)] and s.spur["5"][0] == "on"
+     and s.spur["6"][3:] == (100, "Laden aus Netz") and ende(s) == [h(6, 15)] and ruhe(s), werte=KURZ, full="Aus", merken=(h(5), h(6)), user_events=VOLL, stunden=7)
+lauf("ebenso, Stufe währenddessen auf Aus", lambda s: s.spur["6"][3:] == (100, "Laden aus Netz") and ende(s) == [h(6, 15)] and ruhe(s) and s.st[MEMO] == "",
+     werte=KURZ, full="Aus", merken=(h(6),), user_events=VOLL + [(h(5, 30), STUFE, "Aus", U)], stunden=7)
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

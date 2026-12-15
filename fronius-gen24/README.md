@@ -610,8 +610,8 @@ Für den Winter mit wenig PV und einem schwachen Modul, aus `fronius_akku_winter
 
 - **Ablauf:** Liegt der Ladestand bei höchstens 5 % und die tiefste Zelle unter 3,00 V, beginnt eine Zählung. Bleibt
   das 6 Stunden so, startet sie Laden & Halten: aus dem Netz auf 10 % laden und dort 24 Stunden halten. Danach steht das
-  Ziel wieder wie vorher, und die Zählung beginnt von vorn. Steigt die Zelle vorher 0,02 V über die Schwelle oder der
-  Ladestand über 6 %, endet die Zählung ohne Ladung. Sie steht im Merker `input_text.akku_winter_schonung_merker` und
+  Ziel wieder wie vorher (beginnt genau dann das Vollladen, erst nach ihm, ab 1.61.3), und die Zählung beginnt von vorn.
+  Steigt die Zelle vorher 0,02 V über die Schwelle oder der Ladestand über 6 %, endet die Zählung ohne Ladung. Sie steht im Merker `input_text.akku_winter_schonung_merker` und
   übersteht Neustarts. Alle Werte lassen sich in der Karte unter „Feineinstellungen“ ändern.
 - **Schreibt nie selbst in den Wechselrichter:** Laden und Halten übernehmen Akku-Steuerung und Laden & Halten mit ihrer
   Leistung und Höchstdauer. Laden & Halten braucht dafür „Vorher aus dem Netz bis zum Ziel laden“ (Standard), sonst
@@ -629,7 +629,7 @@ Für den Winter mit wenig PV und einem schwachen Modul, aus `fronius_akku_winter
 - **Nicht belegt:** ob langes Liegen fast leer der schwachen Zelle schadet und ob 10 % dagegen genügen – das kann nur
   der Hersteller sagen. Wer einen Garantiefall offen hat, fragt vor „Aktiv“ den Hersteller oder Installateur.
 
-Stand: 25 Abläufe in der Simulation (`dev/akku-steuerung/test_winter_schonung.py`), deutsch und englisch. **Lief noch an
+Stand: 27 Abläufe in der Simulation (`dev/akku-steuerung/test_winter_schonung.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Ausgleichs-Halten (Akku einmal ins Ausgleichsfenster fahren und dort halten)**
@@ -639,7 +639,8 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
 - **Ablauf:** Zur Startzeit (Standard 17:00) und nur unter 45 % Ladestand startet es Laden & Halten: aus dem Netz auf das
   obere Ziel laden (Standard 80 %). Hält Laden & Halten dort, senkt es das Ziel aufs Fenster (Standard 70 %); das Haus
   entlädt den Akku hinein. Dort hält es bis zur Endzeit (Standard 12:00 am nächsten Tag). Danach steht das Ziel wieder wie
-  vorher und die Stufe auf „Nur beobachten“: ein Durchgang je „Aktiv“.
+  vorher und die Stufe auf „Nur beobachten“: ein Durchgang je „Aktiv“. Wird am Ende gerade aus dem Netz geladen (etwa vom
+  Vollladen), erst nach dem Laden (ab 1.61.3).
 - **Warum von oben:** Beim Laden liegen die Zellen auf der flachen Stufe eng beisammen, beim Entladen weit auseinander. Nur
   von oben kommend steht das hinkende Modul schon unten und die anderen noch oben – dann gleicht das BMS passiv aus (es
   entlädt die höheren Zellen). Im Winter steht der Akku meist fast leer, dort gleicht es gar nicht aus.
@@ -662,7 +663,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 26 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 28 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**

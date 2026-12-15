@@ -311,5 +311,14 @@ lauf("Automation „Laden & Halten“ fehlt: bricht nach 6 h ab, schaltet 10 min
      and wann(s, "Laden & Halten hat 10 min")[0] - wann(s, "bricht ab")[0] <= timedelta(minutes=11)
      and s.st[HOLD] == "off" and float(s.st[ZIEL]) == 50 and s.st[STUFE] == "Nur beobachten" and len(wann(s, "beendet")) == 1,
      ohne_lh=True, stunden=9)
+# 1.61.3: Genau am Ende des Haltens (12:00) beginnt das Vollladen: Es merkt sich das Ziel von hier (70), lädt auf 100 % und stellt 70
+# danach wieder ein. Erst dann kommen das alte Ziel und die Stufe zurück.
+VOLL = [(h(20, 0, 2), ZIEL, "100", None), (h(20, 0, 3), MODUS, "Laden aus Netz", None), (h(20, 40), MODUS, "Automatik", None), (h(20, 40, 1), ZIEL, "70", None)]
+lauf("Vollladen beginnt am Ende des Haltens: danach Ziel und Stufe zurück", lambda s: s.spur["19.5"][0] == "on" and s.spur["20.5"][:1] == ("off",)
+     and s.spur["20.5"][3:] == (100, "Laden aus Netz") and wann(s, "beendet") == [h(20, 41)] and zurueck(s),
+     zellen=Zellen(aus_mv=1.0), full="Aus", merken=(h(19, 30), h(20, 30)), user_events=VOLL, stunden=21)
+lauf("von Hand aus, gleich danach von Hand „Laden aus Netz“: lädt bis zum Ziel, erst dann zurück",
+     lambda s: s.spur["2.25"][0] == "off" and s.spur["2.25"][3:] == (80, "Laden aus Netz") and s.peak > 79 and zurueck(s),
+     merken=(h(2, 15),), user_events=[(h(2), HOLD, "off", U), (h(2, 0, 20), MODUS, "Laden aus Netz", U)], stunden=5)
 print(f"\n{sum(R)}/{len(R)} Abläufe ok, längster Merker {max(LANG or [0])} Zeichen")
 sys.exit(0 if all(R) else 1)
