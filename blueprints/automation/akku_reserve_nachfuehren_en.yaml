@@ -18,8 +18,9 @@ blueprint:
     Up to the start value when the state of charge reaches at least the start value. Every change only after the
     condition has lasted for the confirmation time (default 10 minutes, checked every 5 minutes) – a single wrong
     sensor value changes nothing. The reserve is never raised above the rounded-down state of charge (that could
-    trigger charging from the grid). When switched on, the reserve is raised once to the rounded-down state of charge
-    if that is below the start value (from then on the battery is not discharged any further).
+    trigger charging from the grid). If the state of charge is already below the start value and nothing is held yet –
+    after switching on, or when the start value was set higher – the reserve is raised once to the rounded-down state
+    of charge after the confirmation time. Until then (10 to 15 minutes) the battery still discharges.
 
 
     Pause (writes nothing): charge & hold is running or has not restored its reserve yet, the discharge brake has
@@ -54,7 +55,7 @@ blueprint:
     charge or reserve of the inverter (Fronius GEN24: “Backup reserve” of fronius_modbus with web access) and the
     helpers from fronius-gen24/akku_steuerung_helfer_en.yaml (or equivalent UI helpers).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.62.0
+  author: ha-byd-hvs-hvm-logger 1.62.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -335,7 +336,7 @@ actions:
       fremd: "{{ aktiv and m_m == 'a' and res is number and m_g is number and res != m_g | int }}"
       tief: "{{ soc_ok and cur is number and cur > unter and soc < cur - [margin | float(1), 1] | max }}"
       hoch: "{{ soc_ok and cur is number and soc >= start and cur != start }}"
-      auf: "{{ (m_i == 1 or (m_n == 1 and not notstrom)) and soc_ok and cur is number and soc < start and fs > cur }}"
+      auf: "{{ (m_i == 1 or ((m_s == 0 or m_n == 1) and not notstrom)) and soc_ok and cur is number and soc < start and fs > cur }}"
       neu: >-
         {%- if hoch %}{% set n = start %}{% elif tief %}{% set n = [unter, fs + 1, cur - (5 if notstrom else 1)] | max %}{% elif auf %}{% set n = fs %}{% else %}{% set n = cur %}{% endif -%}
         {{- [[n, rmin] | max, roben] | min if n is number else none -}}
@@ -564,10 +565,9 @@ actions:
                   message: >-
                     Warning: the battery keeps discharging although the reserve should hold it (state of charge {{
                     soc_txt }}, reserve {{ res_jetzt }} %, start value {{ start }} %). The BMS's own consumption does
-                    not lower it this fast. Please check: does the inverter hold this reserve? Is the “state of
-                    charge” sensor in the automation the one the inverter uses? Does another automation change the
-                    reserve or the storage control? The reserve is still lowered down to the lower limit of {{ unter
-                    }} %.
+                    not lower it this fast. Please check: does the inverter hold this reserve? Is the sensor entered
+                    as “state of charge” the one the inverter uses? Does another automation change the reserve or the
+                    storage control? The reserve is still lowered down to the lower limit of {{ unter }} %.
               - action: logbook.log
                 data:
                   name: Battery follow-down reserve

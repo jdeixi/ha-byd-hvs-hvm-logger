@@ -17,9 +17,10 @@ blueprint:
     Schritt fast einen Punkt entnehmen – die Reserve wäre in einem Tag statt in Wochen aufgebraucht.) Auf den Startwert,
     wenn der Ladestand mindestens den Startwert erreicht. Jede Änderung erst, wenn der Zustand die Bestätigungszeit lang
     (Standard 10 Minuten, geprüft alle 5 Minuten) anhält – ein einzelner falscher Sensorwert ändert nichts. Angehoben
-    wird nie über den abgerundeten Ladestand (das könnte ein Nachladen aus dem Netz auslösen). Beim Einschalten wird die
-    Reserve einmal auf den abgerundeten Ladestand gehoben, wenn er unter dem Startwert liegt (dann wird ab sofort nicht
-    weiter entladen).
+    wird nie über den abgerundeten Ladestand (das könnte ein Nachladen aus dem Netz auslösen). Liegt der Ladestand schon
+    unter dem Startwert und wird noch nicht gehalten – nach dem Einschalten oder wenn der Startwert höher gestellt wurde –,
+    geht die Reserve nach der Bestätigungszeit einmal auf den abgerundeten Ladestand. Bis dahin (10 bis 15 Minuten) entlädt
+    der Akku noch.
 
 
     Pause (schreibt nichts): Laden & Halten läuft oder hat seine Reserve noch nicht zurückgestellt, die Entlade-Bremse
@@ -53,7 +54,7 @@ blueprint:
     (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.62.0
+  author: ha-byd-hvs-hvm-logger 1.62.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -340,9 +341,11 @@ actions:
       tief: "{{ soc_ok and cur is number and cur > unter and soc < cur - [margin | float(1), 1] | max }}"
       # Startwert: Ladestand mindestens Startwert (PV hat geladen) oder Startwert verstellt
       hoch: "{{ soc_ok and cur is number and soc >= start and cur != start }}"
-      # nur einmal nach dem Einschalten: Reserve auf den Ladestand heben, wenn er unter dem Startwert liegt
-      # einmal nach dem Einschalten und nach einem Notstrom: Reserve auf den abgerundeten Ladestand heben (unter dem Startwert)
-      auf: "{{ (m_i == 1 or (m_n == 1 and not notstrom)) and soc_ok and cur is number and soc < start and fs > cur }}"
+      # Ladestand unter dem Startwert, Reserve noch tiefer: auf den abgerundeten Ladestand heben – einmal nach dem Einschalten, nach
+      # einem Notstrom und solange noch nicht gehalten wird (m_s == 0, ab 1.62.1): Wer knapp über dem Startwert einschaltet oder den
+      # Startwert höher stellt, ist oft schon vor der Bestätigung darunter. Beim Halten (m_s > 0) nicht: Was PV unter dem Startwert
+      # geladen hat, darf das Haus wieder verbrauchen
+      auf: "{{ (m_i == 1 or ((m_s == 0 or m_n == 1) and not notstrom)) and soc_ok and cur is number and soc < start and fs > cur }}"
       neu: >-
         {%- if hoch %}{% set n = start %}{% elif tief %}{% set n = [unter, fs + 1, cur - (5 if notstrom else 1)] | max %}{% elif auf %}{% set n = fs %}{% else %}{% set n = cur %}{% endif -%}
         {{- [[n, rmin] | max, roben] | min if n is number else none -}}
@@ -588,8 +591,8 @@ actions:
                   message: >-
                     Achtung: Der Akku entlädt weiter, obwohl die Reserve ihn halten soll (Ladestand {{ soc_txt }}, Reserve
                     {{ res_jetzt }} %, Startwert {{ start }} %). So schnell sinkt er durch den Eigenverbrauch des BMS nicht.
-                    Bitte prüfen: Hält der Wechselrichter diese Reserve? Steht in der Automation unter „Ladestand“ der Sensor,
-                    mit dem der Wechselrichter rechnet? Ändert eine andere Automation die Reserve oder die Speichersteuerung?
+                    Bitte prüfen: Hält der Wechselrichter diese Reserve? Ist als „Ladestand“ der Sensor eingetragen, mit dem der
+                    Wechselrichter rechnet? Ändert eine andere Automation die Reserve oder die Speichersteuerung?
                     Die Reserve wird bis zur Untergrenze {{ unter }} % weiter mitgesenkt.
               - action: logbook.log
                 data:

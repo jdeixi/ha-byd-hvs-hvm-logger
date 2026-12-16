@@ -498,7 +498,10 @@ because of the BMS's own consumption.
   point per run, never below the **lower limit**). The reserve thus stays just above the state of charge: the battery gives
   nothing to the house and the inverter has no reason to recharge. When the state of charge reaches the start value again
   (PV), the reserve returns to the start value. Every change only after 10 minutes of confirmation – a single wrong value
-  changes nothing; the reserve is never raised above the rounded-down state of charge. From package 1.30.0 the automation
+  changes nothing; the reserve is never raised above the rounded-down state of charge. If the state of charge is already below
+  the start value and nothing is held yet (after switching on or after setting the start value higher), the reserve is raised once
+  to the state of charge after the confirmation; until then 10 to 15 minutes pass. Up to 1.62.0 this did not happen if the state
+  of charge only fell below the start value during that time, or if the start value was set higher while running. From package 1.30.0 the automation
   also never sets the reserve above 95 % (input "Highest reserve"): a GEN24 did not accept more as backup reserve.
   Restoring the previous reserve is not affected.
 - **Recalculated** (model with recharging 1.9 points below the reserve, 22 cases): 10 days of holding without recharging;

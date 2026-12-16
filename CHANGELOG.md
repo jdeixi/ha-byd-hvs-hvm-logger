@@ -1,5 +1,25 @@
 # Änderungen
 
+## „Reserve nachführen“ hält auch, wenn der Akku knapp über dem Startwert liegt (Blueprint, Akku-Steuerung 0.48.1) · Paket 1.62.1
+Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
+„Blueprints älter als das Paket“). Keine Helfer, kein Neustart.
+
+- **Behoben – Reserve wurde nie angehoben:** Die Automation hebt die Reserve erst nach 10 bis 15 Minuten Bestätigung an. Fiel der Akku in
+  dieser Zeit unter den Startwert, hob sie die Reserve gar nicht mehr an, und er entlud bis zur alten Reserve. Dasselbe geschah, wenn
+  man den Startwert im Betrieb über den Ladestand stellte, z. B. von 15 auf 40 % bei 33 %. Die Karte zeigte dabei weiter „bereit“, und
+  die Warnung aus 1.62.0 kam nicht.
+- **Jetzt** hält die Automation in beiden Fällen beim Ladestand, den der Akku nach der Bestätigung hat. Hängt eine Anlage gerade in diesem
+  Zustand, hebt sie die Reserve 10 bis 15 Minuten nach „Blueprints aktualisieren“ an.
+- **Unverändert:** Was die Sonne beim Halten unter dem Startwert lädt, darf das Haus wieder verbrauchen. Angehoben wird nie über den
+  Ladestand.
+- **Nimmt der Wechselrichter die Reserve nicht an,** versucht es die Automation jetzt auch unter dem Startwert alle 5 Minuten weiter.
+- **Behoben – Überschrift widersprach der Warnung:** Ohne Sensor für die Akku-Leistung stand auf der Seite „Steuerung“ „Der Akku entlädt
+  nicht weiter“ über „Reserve hat nicht gehalten“. Jetzt steht dort „Der Wechselrichter regelt selbst“.
+- Die Frage nach dem Ladestand-Sensor in der Warnung ist klarer formuliert (12 Sprachen).
+- **Stand der Prüfung:** Im Rechenmodell (Akku mit 12,8 kWh) hält es in allen 570 Fällen mit 200 bis 6000 W. Im
+  Wegwerf-Home-Assistant (2026.12.0 und 2024.11.3) trat der Fehler mit dem Blueprint aus 1.62.0 auf und mit dem neuen nicht, auch mit
+  Neustart und Wechsel mitten im Hängen. Die alten Fälle rechnen wie bisher. An einer echten Anlage nicht geprüft.
+
 ## „Reserve nachführen“ warnt, wenn der Akku trotz Reserve weiter entlädt (Blueprint, Akku-Steuerung 0.48.0) · Paket 1.62.0
 Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
 „Blueprints älter als das Paket“). Keine Helfer, kein Neustart.

@@ -492,7 +492,10 @@ unter den eingestellten Mindestwert sinkt.
   unter die **Untergrenze**). Die Reserve bleibt so knapp über dem Ladestand: Der Akku gibt nichts ans Haus ab und der
   Wechselrichter hat keinen Grund nachzuladen. Erreicht der Ladestand wieder den Startwert (PV), geht die Reserve auf
   den Startwert zurück. Jede Änderung erst nach 10 Minuten Bestätigung – ein einzelner falscher Wert ändert nichts;
-  angehoben wird nie über den abgerundeten Ladestand. Ab Paket 1.30.0 stellt die Automation die Reserve außerdem nie
+  angehoben wird nie über den abgerundeten Ladestand. Liegt der Ladestand schon unter dem Startwert und wird noch nicht
+  gehalten (nach dem Einschalten oder nach dem Höherstellen des Startwerts), geht die Reserve nach der Bestätigung einmal auf
+  den Ladestand; bis dahin vergehen 10 bis 15 Minuten. Bis 1.62.0 unterblieb das, wenn der Ladestand erst in dieser Zeit unter
+  den Startwert fiel oder der Startwert im Betrieb höher gestellt wurde. Ab Paket 1.30.0 stellt die Automation die Reserve außerdem nie
   über 95 % (Eingabe „Höchste Reserve“): Mehr hat ein GEN24 als Notstromreserve nicht angenommen. Das Zurückstellen
   der Reserve von vorher ist davon nicht berührt.
 - **Nachgerechnet** (Modell mit Nachladen 1,9 Punkte unter der Reserve, 22 Fälle): 10 Tage Halten ohne Nachladen;
