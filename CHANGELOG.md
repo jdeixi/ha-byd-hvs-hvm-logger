@@ -13,12 +13,15 @@ Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **B
 - **Unverändert:** Was die Sonne beim Halten unter dem Startwert lädt, darf das Haus wieder verbrauchen. Angehoben wird nie über den
   Ladestand.
 - **Nimmt der Wechselrichter die Reserve nicht an,** versucht es die Automation jetzt auch unter dem Startwert alle 5 Minuten weiter.
+- **Reserve von Hand gesenkt:** Beim Halten bleibt sie wie bisher so. Fällt der Akku gerade erst unter den Startwert, hebt die Automation
+  sie nach der Bestätigung wieder an; über dem Startwert war das schon immer so.
 - **Behoben – Überschrift widersprach der Warnung:** Ohne Sensor für die Akku-Leistung stand auf der Seite „Steuerung“ „Der Akku entlädt
   nicht weiter“ über „Reserve hat nicht gehalten“. Jetzt steht dort „Der Wechselrichter regelt selbst“.
 - Die Frage nach dem Ladestand-Sensor in der Warnung ist klarer formuliert (12 Sprachen).
 - **Stand der Prüfung:** Im Rechenmodell (Akku mit 12,8 kWh) hält es in allen 570 Fällen mit 200 bis 6000 W. Im
   Wegwerf-Home-Assistant (2026.12.0 und 2024.11.3) trat der Fehler mit dem Blueprint aus 1.62.0 auf und mit dem neuen nicht, auch mit
-  Neustart und Wechsel mitten im Hängen. Die alten Fälle rechnen wie bisher. An einer echten Anlage nicht geprüft.
+  Neustart und Wechsel mitten im Hängen. Von den 24 bisherigen Rechenfällen ändert sich nur der
+  mit dem nicht angenommenen Wert. An einer echten Anlage nicht geprüft.
 
 ## „Reserve nachführen“ warnt, wenn der Akku trotz Reserve weiter entlädt (Blueprint, Akku-Steuerung 0.48.0) · Paket 1.62.0
 Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
