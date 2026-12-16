@@ -149,7 +149,7 @@ Die Karte liest die Werte der Community-Integration **byd_hvs** (BYD HVS/HVM/LVS
 - **Module zusammenfassen** (`aggregate_modules`) **einschalten** – sonst gibt es die Modul-Sensoren
   `sensor.byd_tower_<t>_module_<m>` mit den Zellspannungen nicht.
 - **Abfrageintervall** setzen: Vorgabe sind 600 s; für die Karte sind 30–60 s sinnvoll (mindestens 10 s). Der
-  experimentelle „Rückstand je Modul“ lernt nur mit „⏱ Abfrage“ auf 20 s (siehe Akku-Zellen).
+  experimentelle „Rückstand je Modul“ lernt am schnellsten mit „⏱ Abfrage“ auf 20 s (siehe Akku-Zellen).
 - Die Einzelzell-Sensoren (je Zelle eine Entität) braucht die Karte **nicht** – wer sie nicht will,
   schaltet sie in den Optionen ab oder deaktiviert sie.
 - **Ausgleich**: Den Sensor „Tower 1 Balancing Status“ (je Turm einer) unter Einstellungen → Geräte & Dienste →
@@ -296,9 +296,9 @@ trend:
   Ladung ein Modul weniger hat als der Median der Module seines Turms, mit Spanne – z. B. „1,0 Ah ±0,5“, innerhalb der
   Spanne „gleichauf“. **Gemessen** beim Laden an der kleinen Stufe der Zellspannung bei etwa 60 % (die Integration
   lernt dafür den Widerstand je Zelle selbst aus Stromsprüngen), dazwischen mit den Ausgleichsminuten weitergerechnet.
-  **Dafür „⏱ Abfrage“ auf 20 s stellen:** Mit Werten seltener als alle 25 s lernt sie nichts. Ab 1.61.6 (mit
-  Begleit-Integration ab 1.4.1) steht dann „Abfrage zu selten“ da, oder „Auslesen zu lang“, wenn der Akku nicht schneller
-  auszulesen ist (2 oder 3 Türme HVS mit je 5 Modulen; [Tabelle in der Anleitung](docs/anleitung.md#rückstand-je-modul-lernt-nur-mit-20-s)).
+  **Am besten „⏱ Abfrage“ auf 20 s stellen.** Mit 30 bis 60 s lernt sie ab Begleit-Integration 1.5.0 auch, aber langsamer
+  ([Tabelle in der Anleitung](docs/anleitung.md#abfrage-für-rückstand-je-modul)); bis 1.4.1 lernte sie dann nie etwas. Kommen die
+  Werte seltener als alle 80 s, steht „Abfrage zu selten“ da (ab 1.61.6).
   Solange noch nichts gemessen ist, steht dort „lernt 47/100“ (Stromsprünge) oder „wartet“ (auf ein Laden durch etwa
   60 % mit höchstens 6 A); nach 6 Wochen ohne Messung „zu alt“. Ab 1.52.1 steht auch ohne Ergebnis etwas da: „noch
   offen“ (erster Lauf steht aus, etwa 3 Minuten nach dem Einschalten), „rechnet …“, „Fehler“ oder „keine Daten“, mit

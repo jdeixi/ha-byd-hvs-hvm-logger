@@ -149,7 +149,7 @@ The card reads the values of the community integration **byd_hvs** (BYD HVS/HVM/
 - **Turn on "aggregate modules"** (`aggregate_modules`) – otherwise there are no module sensors
   `sensor.byd_tower_<t>_module_<m>` with the cell voltages.
 - **Polling interval:** the default is 600 s; 30–60 s make sense for the card (at least 10 s). The experimental "Module
-  lag" only learns with "⏱ Polling" at 20 s (see Akku-Zellen).
+  lag" learns fastest with "⏱ Polling" at 20 s (see Akku-Zellen).
 - The card does **not** need the single-cell sensors (one entity per cell) – turn them off in the options or disable
   them if you don't want them.
 - **Balancing:** **enable** the sensor "Tower 1 Balancing Status" (one per tower) under Settings → Devices & services →
@@ -295,9 +295,9 @@ trend:
   charge a module holds than the median of the modules in its tower, with a range – e.g. "1.0 Ah ±0.5", within the
   range "on par". **Measured** while charging at the small step of the cell voltage at about 60 % (for that the
   integration learns the resistance per cell by itself from current steps), carried forward with the balancing minutes
-  in between. **Set "⏱ Polling" to 20 s for this:** with values less often than every 25 s it learns nothing. From 1.61.6
-  (with companion integration 1.4.1 or later) it then says "polled too rarely", or "reading too slow" if the battery cannot
-  be read any faster (2 or 3 HVS towers with 5 modules each; [table in the guide](docs/guide.md#module-lag-only-learns-at-20-s)).
+  in between. **Best set "⏱ Polling" to 20 s.** At 30 to 60 s it also learns from companion integration 1.5.0, but more slowly
+  ([table in the guide](docs/guide.md#polling-for-the-module-lag)); up to 1.4.1 it never learned anything then. If the values
+  arrive less often than every 80 s, it says "polled too rarely" (from 1.61.6).
   Before the first measurement it shows "learning 47/100" (current steps) or "waiting" (for a charge
   through about 60 % at no more than 6 A); after 6 weeks without a measurement "too old". From 1.52.1 it also shows
   something without a result: "pending" (first run still due, about 3 minutes after enabling), "computing …", "error"

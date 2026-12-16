@@ -116,7 +116,7 @@ Die Karten lesen die Werte der Community-Integration **byd_hvs** („BYD HVS/HVM
    - **Module zusammenfassen** (`aggregate_modules`) **einschalten**. Ohne diese Option gibt es die Sensoren
      `sensor.byd_tower_1_module_1` … mit den Zellspannungen nicht – die Karte bleibt dann leer.
    - **Abfrageintervall** 30–60 s (Vorgabe 600 s; weniger als 10 s nimmt die Integration nicht an). Nur „Rückstand je
-     Modul“ (experimentell, Schritt 6) braucht mehr Werte: dafür später „⏱ Abfrage“ in der Karte auf **20 s**.
+     Modul“ (experimentell, Schritt 6) lernt schneller, wenn „⏱ Abfrage“ in der Karte später auf **20 s** steht.
    - Einzelzell-Sensoren (eine Entität je Zelle) braucht die Karte nicht. Wer den Recorder schonen will, schaltet
      sie ab oder deaktiviert sie.
 4. Den Sensor **„Tower 1 Balancing Status“** (je Turm einer) aktivieren: Einstellungen → Geräte & Dienste → BYD →
@@ -268,32 +268,35 @@ mit höchstens 6 A. Im Modulkasten steht eine Zeile „Rückstand“ mit der Mar
 „wartet“, nach einer Messung z. B. „1,0 Ah ±0,5“ (weniger Ladung als der Median der Module) oder „gleichauf“. Direkt
 nach dem Einschalten steht etwa 3 Minuten „noch offen“, während des ersten Laufs „rechnet …“ (ab Paket 1.52.1,
 „rechnet“ mit Begleit-Integration 1.3.1); „Fehler“ oder „keine Daten“ erklärt der Tooltip. Am Handy: Modul antippen,
-im Modul-Fenster das ⓘ der Kachel „Rückstand“. Nur an einer HVS geprüft (README, Akku-Zellen). **Lernen kann sie
-nur, wenn „⏱ Abfrage“ auf 20 s steht** ([siehe unten](#rückstand-je-modul-lernt-nur-mit-20-s)).
+im Modul-Fenster das ⓘ der Kachel „Rückstand“. Nur an einer HVS geprüft (README, Akku-Zellen). **Am
+schnellsten lernt sie, wenn „⏱ Abfrage“ auf 20 s steht** ([siehe unten](#abfrage-für-rückstand-je-modul)).
 Ab Begleit-Integration 1.4.0 und Paket 1.60.0 lernt sie dazu den **Dauerverlust** je Modul (verliert ein Modul jeden
 Tag mehr als die übrigen?). Im Modul-Fenster steht in der Kachel „Rückstand“ erst „Dauerverlust: lernt, Tag 6/21“,
 frühestens nach 21 Tagen und 5 Messungen dann z. B. „Dauerverlust 35 mAh/Tag“ oder „kein Dauerverlust“. Fehlen nach
 21 Tagen noch Messungen, zählt sie diese („lernt, 3/5 Messungen“, ab 1.61.0); ist das Ergebnis noch nicht eindeutig, steht
 dort „noch unklar“. Einzustellen ist nichts.
 
-### Rückstand je Modul lernt nur mit 20 s
+### Abfrage für „Rückstand je Modul“
 
-**„⏱ Abfrage“ (unten in der Karte, nur Admins) auf 20 s stellen.** Gelernt wird nur aus Stromsprüngen zwischen zwei
-Abfragen, die höchstens 25 s auseinanderliegen. Mit 30–60 s kommt nie einer dazu, und die Zeile bleibt auf „lernt 0/100“.
-Es zählt der Knopf in der Karte, nicht das Intervall in den Optionen von byd_hvs: Dort kamen mit 20 s an einer HVS nur alle
-29 s neue Werte. Ab Paket 1.61.6 mit Begleit-Integration 1.4.1 nennt die Karte den Grund: „Abfrage zu selten“.
+**Am besten „⏱ Abfrage“ (unten in der Karte, nur Admins) auf 20 s stellen.** Gelernt wird aus Stromsprüngen zwischen zwei
+Abfragen. Je öfter abgefragt wird, desto mehr davon sieht die Integration:
 
-Welcher Akku das schafft, hängt von der Dauer des Auslesens ab. Home Assistant wartet danach immer noch 10 s:
+| Werte kommen | lernt |
+|---|---|
+| alle 20 s | am schnellsten |
+| alle 30 s | etwas langsamer |
+| alle 60 s | etwa halb so schnell |
+| seltener als alle 80 s | **nicht** – die Karte zeigt „Abfrage zu selten“ |
 
-| Akku | Werte kommen bei 20 s | lernt |
-|---|---|---|
-| 1 Turm | alle 20 s | ja |
-| 2 Türme HVM oder HVS mit bis zu 4 Modulen (je höchstens 128 Zellen) | alle 20 s | ja |
-| 3 Türme HVM oder HVS mit bis zu 4 Modulen | etwa alle 24 s | knapp |
-| 2 oder 3 Türme HVS mit 5 Modulen (je 160 Zellen) | etwa alle 28 bzw. 37 s | **nein**, auch nicht mit 10 s |
+**30 bis 60 s gehen erst ab Begleit-Integration 1.5.0.** Bis 1.4.1 durften zwei Abfragen höchstens 25 s auseinanderliegen; mit 30 s
+blieb die Zeile bei „lernt 0/100“. Nach dem Update holt die Integration die letzten Tage aus der HA-Datenbank nach.
 
-Gemessen ist nur ein Turm mit 160 Zellen, die übrigen Zeilen sind aus den Wartezeiten von byd_hvs 0.5.1 gerechnet. Wo es
-nicht geht, steht „Auslesen zu lang“. Dann bringt der Sensor nichts und kann wieder aus.
+Auch 2 oder 3 Türme HVS mit je 5 Modulen lernen jetzt. Ihr Auslesen dauert länger, die Werte kommen nur etwa alle 28 bzw. 37 s
+(gerechnet aus den Wartezeiten von byd_hvs 0.5.1, gemessen ist nur ein Turm). Der Strom verteilt sich auf die Türme, darum sind
+Sprünge ab 2 A je Turm seltener und das Lernen dauert länger.
+
+Wie gut die Messung mit seltenerer Abfrage ist, wurde an den Aufzeichnungen einer HVS über zehn Monate nachgerechnet: Bei 60 s lagen
+95 % der Werte weniger als 0,2 Ah neben denen mit 20 s, also weit innerhalb der angezeigten Spanne von etwa ±0,5 Ah. An HVM ist das nicht geprüft.
 
 ## 7. Ältere Daten und Tagesarchiv (optional)
 
@@ -1691,7 +1694,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | „Die Blueprint-Datei des Pakets ließ sich nicht laden“ | Neben der Karte fehlt `ha-byd-hvs-hvm-logger-blueprints.js`. Über den Marketplace: das Paket neu herunterladen. Von Hand kopiert: alle Dateien aus `dist/` kopieren, auch diese. Dann noch einmal „Aktualisieren“. |
 | Neue Funktion fehlt nach Update | Welche Version der Browser ausführt, steht in Akku-Zellen ganz unten in „Akku-Info“ („Akku-Zellen 0.36.0 · Paket 1.49.0“; fehlt die Zeile ganz, ist die Karte älter als 0.36.0). Ist sie alt: Seite neu laden, dann Strg+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); hilft das nicht, den Browser-Cache leeren („Bilder und Dateien im Cache“) bzw. in der App den Frontend-Cache zurücksetzen. Von Hand eingetragene Ressource: die Zahl nach `?v=` erhöhen – unter gleicher Adresse behielt der Browser im Versuch die alte Fassung sogar über Strg+F5 hinaus. Ab Paket 1.49.0 zeigt Akku-Zellen selbst einen gelben Hinweis, wenn auf dem Server schon eine neuere Paket-Version liegt, und holt sie dabei – dann genügt ein normales Neuladen (nur, wenn das Paket über seine eine Ressource geladen wird). Ab Paket 1.55.0 zeigt der Knopf **„Paket“** in Akku-Zellen jede Karte mit Version im Browser und auf dem Server; steht dort „mehrfach geladen“, ist das Paket zweimal eingetragen – den überzähligen Eintrag in den Ressourcen löschen. |
 | Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
-| „Rückstand“ bleibt bei „lernt 0/100“, zeigt „Abfrage zu selten“ oder „Auslesen zu lang“ | Die Akku-Werte kommen seltener als alle 25 s, dann lernt der Sensor nichts. „⏱ Abfrage“ in der Karte auf **20 s** stellen; das Intervall in den Optionen von byd_hvs reicht dafür nicht. Bei 2 oder 3 Türmen HVS mit je 5 Modulen dauert schon das Auslesen zu lange ([Tabelle](#rückstand-je-modul-lernt-nur-mit-20-s)). Steht „⏱ Abfrage“ schon auf 20 s: Gelernt wird nur bei Stromsprüngen ab 2 A und 30–90 % Ladestand, das dauert Tage. |
+| „Rückstand“ bleibt bei „lernt 0/100“, zeigt „Abfrage zu selten“ oder „Auslesen zu lang“ | Die Akku-Werte kommen zu selten, dann lernt der Sensor nichts. Die Grenze ist 80 s, bis Begleit-Integration 1.4.1 waren es 25 s ([mehr dazu](#abfrage-für-rückstand-je-modul)). Begleit-Integration aktualisieren und „⏱ Abfrage“ in der Karte auf 20 bis 60 s stellen. Steht sie schon dort: Gelernt wird nur bei Stromsprüngen ab 2 A und 30–90 % Ladestand, das dauert Tage. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Die BMU nimmt nur eine Verbindung an: Be Connect oder Logger am PC schließen. |
 | Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). Gibt es `sensor.akku_schwachste_zelle_abweichung` gar nicht: Begleit-Integration ab 0.9.0 einrichten oder Schritt 5. Ist er „nicht verfügbar“ und unter Einstellungen → Reparaturen steht „Kennzahl-Sensoren liefern nichts mehr“: den Sensor dort wie beschrieben löschen. Sind in byd_hvs die Sensoren „Modules“ oder „Towers“ deaktiviert: aktivieren (die Begleit-Integration ab 1.0.1 rechnet auch ohne sie und nennt sie unter „Reparaturen“). |
 | Daten-Import: „Dieser Sensor hat noch keine Langzeitstatistik“ | Der Sensor muss eine volle Stunde laufen. Danach die Dateien neu einlesen. |
