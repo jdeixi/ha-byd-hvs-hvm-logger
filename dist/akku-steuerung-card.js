@@ -3231,7 +3231,7 @@ class AkkuSteuerungCard extends HTMLElement {
       else if (k === "feed_in" && rs != null && v.s < rs) add(k, T("hint.feed", { start: pc(rs), name: this._fnName("res") }), { to: "res" });
     }
     const cal = (c.brake || {}).cal;
-    if (this._cal && cal && (this._fnStage("cal") || {}).v !== "Aus" && rs != null && rs >= (Number(cal.start_soc) || 30)) add("cal", T("hint.cal", { start: pc(rs), name: this._fnName("res") }), { to: "res" });
+    if (this._cal && cal && (this._fnStage("cal") || {}).v !== "Aus" && rs != null && rs >= (Number(cal.start_soc) || 30) && !this._resLeak()) add("cal", T("hint.cal", { start: pc(rs), name: this._fnName("res") }), { to: "res" });
     // Höchstdauer reicht nicht bis zum Ziel
     const soc = this._v(this._soc()), tg = this._sliderVal(c.target_entity), p = this._sliderVal(c.power_entity), d = this._sliderVal(c.duration_entity), cap = this._capAll(), n = (v) => v.toLocaleString(this._lang(), { maximumFractionDigits: 1 });
     if (cap && p > 0 && d > 0 && soc != null && tg > soc) { const h = (((tg - soc) / 100) * cap * 1000) / p; if (h > d + 0.25) for (const k of ["charge", "hold"]) add(k, T("hint.dur", { target: pc(tg), h: n(h), d: n(d) }), { soft: 1 }); }

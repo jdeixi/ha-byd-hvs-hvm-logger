@@ -17,8 +17,9 @@ Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **B
 - **Anleitung:** Die Fehlerbehebung sagt, wie man im Verlauf erkennt, ob der Wechselrichter die Reserve nicht hält oder ob in der
   Automation ein anderer Ladestand-Sensor steht.
 - **Stand der Prüfung:** im Wegwerf-Home-Assistant mit erfundenem Ladestand (2026.12.0 und 2024.11.3, deutsch und englisch), auch mit
-  Neustart und Wechsel vom alten Blueprint mitten im Halten. Im Rechenmodell (Akku mit 12,8 kWh) meldet sie bei 300 bis 1200 W nach 10 bis
-  65 Minuten; bei Sonne unter dem Startwert, Pausen und Korrekturen des BMS kommt nichts. An den Aufzeichnungen einer HVS (zehn Monate)
+  Neustart und Wechsel vom alten Blueprint mitten im Halten. Im Rechenmodell (Akku mit 12,8 kWh) meldet sie bei 300 bis 1200 W 10 bis
+  65 Minuten, nachdem die Reserve zum ersten Mal gesenkt wurde; bei Sonne unter dem Startwert, Pausen und Korrekturen des BMS kommt
+  nichts. An den Aufzeichnungen einer HVS (zehn Monate)
   nachgerechnet kein Fehlalarm. An einer echten Anlage ist die Warnung noch nicht vorgekommen.
 
 ## „Rückstand je Modul“ sagt jetzt, warum er nicht lernt (Akku-Zellen 0.51.2, Begleit-Integration 1.4.1) · Paket 1.61.6
