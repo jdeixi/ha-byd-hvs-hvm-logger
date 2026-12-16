@@ -487,8 +487,9 @@ because of the BMS's own consumption.
 
 - **Observed (archive 2026, GEN24 + BYD HVS, minimum 5 %):** when the state of charge falls to 3.0–3.2 %, the inverter
   charges at night with ~415 W up to exactly 5.0 % (20–30 minutes, 125–210 Wh) – about twelve times in 2026. Without
-  discharging, the state of charge drops by 0.6 (at 85 %) to 2.9 (at a low state of charge) points a day. So from 40 % to
-  5 % takes roughly 2 to 6 weeks.
+  discharging, the state of charge drops by about 3 points a day, below 20 % as well as between 50 and 80 %. So from 40 % to 5 %
+  takes about 12 days. On an HVM it probably drops more slowly, about 1.3 to 1.8 points a day, i.e. 3 to 4 weeks – this is only a
+  figure from the forum, from one system.
 - **Not proven:** which setting triggers the recharge (backup reserve, SoC minimum in the battery management or Modbus
   storage reserve are all at 5 % here) and whether the threshold is also a good 2 points at higher values. So test before
   choosing "Active" (see Safety). If it is the Modbus storage reserve, `script.reset_charging` resets it to 5 % – then the

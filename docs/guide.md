@@ -1400,9 +1400,9 @@ settings (from 1.61.1).
 
 - Stages **Off / Observe / Active**, plus **start value** (e.g. 40 %) and **lower limit** (e.g. 5 %).
 - Down to the start value the battery discharges normally, below it no longer. When the BMS's own consumption lowers the
-  state of charge (measured 0.6–3 points a day), HA lowers the backup reserve step by step – always just above the state
+  state of charge (measured on one HVS: about 3 points a day, probably less on an HVM), HA lowers the backup reserve step by step – always just above the state
   of charge. Otherwise the inverter would recharge from the grid a good 2 points below the reserve.
-- The card shows e.g. "holding at 34 % (start 40 %) · since Sat, 11/28 · ~14 days left until 5 %". When PV charges the
+- The card shows e.g. "holding at 34 % (start 40 %) · since Sat, 11/28 · ~10 days left until 5 %". When PV charges the
   battery above the start value, it shows "ready" again.
 - **After switching on or setting the start value higher** it takes 10 to 15 minutes until the reserve rises. Until then the battery
   still discharges. If it is already below the start value by then, it is held at the current state of charge.

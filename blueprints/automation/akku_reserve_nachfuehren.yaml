@@ -43,7 +43,7 @@ blueprint:
 
     Prüfung „Akku entlädt trotz Reserve“ (nur „Aktiv“): Sinkt der Ladestand unter der Reserve um mindestens 2 Punkte in
     höchstens 2 Stunden und danach um mindestens einen weiteren Punkt in höchstens einer Stunde, ist das kein
-    Eigenverbrauch mehr (gemessen 0,6–3 Punkte am Tag). Dann kommt eine Meldung (beim selben Halten höchstens alle 24
+    Eigenverbrauch mehr (an einer HVS gemessen: rund 3 Punkte am Tag). Dann kommt eine Meldung (beim selben Halten höchstens alle 24
     Stunden), und die Karte zeigt es. Mögliche Gründe: Der Wechselrichter hält diese Reserve nicht, oder als Ladestand ist ein Sensor
     eingetragen, der tiefer liegt als der des Wechselrichters. Die Reserve wird trotzdem weiter bis zur Untergrenze
     mitgesenkt – bliebe sie stehen, könnte der Wechselrichter bis dorthin aus dem Netz nachladen.

@@ -1377,9 +1377,9 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 
 - Stufen **Aus / Beobachten / Aktiv**, dazu **Startwert** (z. B. 40 %) und **Untergrenze** (z. B. 5 %).
 - Bis zum Startwert wird normal entladen, darunter nicht mehr. Sinkt der Ladestand durch den Eigenverbrauch des BMS
-  (gemessen 0,6–3 Punkte am Tag), senkt HA die Notstromreserve Schritt für Schritt mit – immer knapp über den
+  (bei einer HVS gemessen rund 3 Punkte am Tag, beim HVM vermutlich weniger), senkt HA die Notstromreserve Schritt für Schritt mit – immer knapp über den
   Ladestand. Sonst würde der Wechselrichter gut 2 Punkte unter der Reserve aus dem Netz nachladen.
-- Die Karte zeigt z. B. „hält bei 34 % (Start 40 %) · seit Sa., 28.11. · noch ~14 Tage bis 5 %“. Lädt PV den Akku
+- Die Karte zeigt z. B. „hält bei 34 % (Start 40 %) · seit Sa., 28.11. · noch ~10 Tage bis 5 %“. Lädt PV den Akku
   über den Startwert, steht wieder „bereit“.
 - **Nach dem Einschalten oder Höherstellen des Startwerts** dauert es 10 bis 15 Minuten, bis die Reserve steigt. So lange entlädt der
   Akku noch. Liegt er dann schon unter dem Startwert, hält er beim aktuellen Ladestand.

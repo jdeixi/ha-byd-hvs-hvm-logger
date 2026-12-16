@@ -481,8 +481,9 @@ unter den eingestellten Mindestwert sinkt.
 
 - **Beobachtet (Archiv 2026, GEN24 + BYD HVS, Mindestwert 5 %):** Fällt der Ladestand auf 3,0–3,2 %, lädt der
   Wechselrichter nachts mit ~415 W bis genau 5,0 % (20–30 Minuten, 125–210 Wh) – 2026 etwa zwölfmal. Der Ladestand sinkt
-  ohne Entladen um 0,6 (bei 85 %) bis 2,9 (bei tiefem Ladestand) Punkte am Tag. Von 40 % bis 5 % dauert es also grob
-  2 bis 6 Wochen.
+  ohne Entladen um rund 3 Punkte am Tag, unter 20 % ebenso wie zwischen 50 und 80 %. Von 40 % bis 5 % dauert es also rund
+  12 Tage. Beim HVM sinkt er vermutlich langsamer, etwa 1,3 bis 1,8 Punkte am Tag, also 3 bis 4 Wochen – das ist nur ein Wert aus
+  dem Forum von einer Anlage.
 - **Nicht belegt:** welche Einstellung das Nachladen auslöst (Notstromreserve, SoC-Minimum im Batteriemanagement oder
   Modbus-Speicherreserve stehen hier alle auf 5 %) und ob die Schwelle bei höheren Werten auch gut 2 Punkte beträgt.
   Deshalb vor „Aktiv“ testen (siehe Sicherheit). Ist es die Modbus-Speicherreserve, setzt `script.reset_charging` sie

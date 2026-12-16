@@ -18,10 +18,13 @@ Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **B
 - **Behoben – Überschrift widersprach der Warnung:** Ohne Sensor für die Akku-Leistung stand auf der Seite „Steuerung“ „Der Akku entlädt
   nicht weiter“ über „Reserve hat nicht gehalten“. Jetzt steht dort „Der Wechselrichter regelt selbst“.
 - Die Frage nach dem Ladestand-Sensor in der Warnung ist klarer formuliert (12 Sprachen).
+- **Anleitung berichtigt:** Ohne Entladen sinkt der Ladestand einer HVS um rund 3 Punkte am Tag, nicht um „0,6–3“. Von 40 auf 5 % sind das
+  rund 12 Tage statt „2 bis 6 Wochen“. Die Karte hat immer mit dem gemessenen Wert gerechnet. Für den HVM gibt es nur einen Wert aus dem
+  Forum.
 - **Stand der Prüfung:** Im Rechenmodell (Akku mit 12,8 kWh) hält es in allen 570 Fällen mit 200 bis 6000 W. Im
   Wegwerf-Home-Assistant (2026.12.0 und 2024.11.3) trat der Fehler mit dem Blueprint aus 1.62.0 auf und mit dem neuen nicht, auch mit
-  Neustart und Wechsel mitten im Hängen. Von den 24 bisherigen Rechenfällen ändert sich nur der
-  mit dem nicht angenommenen Wert. An einer echten Anlage nicht geprüft.
+  Neustart und Wechsel mitten im Hängen. Von den 24 bisherigen Rechenfällen ändert sich nur der mit dem nicht
+  angenommenen Wert. An einer echten Anlage nicht geprüft.
 
 ## „Reserve nachführen“ warnt, wenn der Akku trotz Reserve weiter entlädt (Blueprint, Akku-Steuerung 0.48.0) · Paket 1.62.0
 Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
@@ -31,7 +34,7 @@ Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **B
   Reserve bis zur Untergrenze mit, und die Karte zeigte dabei „hält bei …“. Jetzt kommt eine Meldung in der Seitenleiste, dazu ein
   Eintrag im Logbuch, und die Karte zeigt es 24 Stunden lang: in der Statuszeile, im Chip und oben auf der Seite „Steuerung“.
 - **Wann sie kommt:** Der Ladestand sinkt unter der Reserve um mindestens 2 Punkte in höchstens 2 Stunden und danach um mindestens einen
-  weiteren Punkt in höchstens einer Stunde. Durch den Eigenverbrauch des BMS allein (0,6–3 Punkte am Tag) geht das nicht. Beim selben
+  weiteren Punkt in höchstens einer Stunde. Durch den Eigenverbrauch des BMS allein (rund 3 Punkte am Tag) geht das nicht. Beim selben
   Halten höchstens alle 24 Stunden. Entlädt der Akku langsamer als etwa 1 Punkt je Stunde, kommt keine Warnung.
 - **Was sich nicht ändert:** Die Automation warnt nur und senkt die Reserve weiter mit. Bliebe sie stehen, könnte der Wechselrichter bis
   dorthin aus dem Netz nachladen. Warum ein Wechselrichter die Reserve nicht hält, ist nicht belegt.

@@ -44,10 +44,11 @@ blueprint:
 
     Check “battery discharges despite the reserve” (“Aktiv” only): if the state of charge falls by at least 2 points
     within at most 2 hours while below the reserve, and then by at least one more point within at most one hour, this
-    is no longer the BMS's own consumption (measured 0.6–3 points a day). You then get a notification (at most every
-    24 hours during the same hold), and the card shows it. Possible reasons: the inverter does not hold this reserve,
-    or the state of charge sensor entered reads lower than the one the inverter uses. The reserve is still lowered
-    further down to the lower limit – if it stayed where it is, the inverter could recharge from the grid up to it.
+    is no longer the BMS's own consumption (measured on one HVS: about 3 points a day). You then get a notification
+    (at most every 24 hours during the same hold), and the card shows it. Possible reasons: the inverter does not hold
+    this reserve, or the state of charge sensor entered reads lower than the one the inverter uses. The reserve is
+    still lowered further down to the lower limit – if it stayed where it is, the inverter could recharge from the
+    grid up to it.
 
 
     Stages (helper “Battery follow-down reserve”): “Aus” (off), “Nur beobachten” (observe only – writes to the logbook
