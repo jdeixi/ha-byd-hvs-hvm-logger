@@ -114,7 +114,8 @@ The cards read the values of the community integration **byd_hvs** ("BYD HVS/HVM
 3. In the integration's **options** (gear icon; [↗ open byd_hvs](https://my.home-assistant.io/redirect/integration/?domain=byd_hvs)):
    - Turn on **Aggregate modules** (`aggregate_modules`). Without it there are no sensors
      `sensor.byd_tower_1_module_1` … with the cell voltages – the card stays empty.
-   - **Polling interval** 30–60 s (default 600 s; the integration refuses less than 10 s).
+   - **Polling interval** 30–60 s (default 600 s; the integration refuses less than 10 s). Only "Module lag" (experimental,
+     step 6) needs more values: for that set "⏱ Polling" in the card to **20 s** later on.
    - The card does not need the single-cell sensors (one entity per cell). To spare the recorder, turn them off or
      disable them.
 4. Enable the sensor **"Tower 1 Balancing Status"** (one per tower): Settings → Devices & services → BYD → Entities →
@@ -262,12 +263,32 @@ about 60 % at no more than 6 A. The module box shows a line "Lag" with the mark 
 "waiting", after a measurement e.g. "1.0 Ah ±0.5" (less charge than the median of the modules) or "on par". Right
 after enabling it shows "pending" for about 3 minutes and "computing …" during the first run (package 1.52.1 or
 later, "computing" with companion integration 1.3.1); the tooltip explains "error" or "no data". On a phone: tap the
-module, then the ⓘ of the "Lag" tile in the module window. Tested on one HVS only (README, Akku-Zellen).
+module, then the ⓘ of the "Lag" tile in the module window. Tested on one HVS only (README, Akku-Zellen). **It can only
+learn with "⏱ Polling" at 20 s** ([see below](#module-lag-only-learns-at-20-s)).
 From companion integration 1.4.0 and package 1.60.0 it also learns the **steady loss** per module (does a module lose
 more every day than the others?). In the module window the "Lag" tile first shows "steady loss: learning, day 6/21",
 then after 21 days and 5 measurements at the earliest e.g. "steady loss 35 mAh/day" or "no steady loss". If
 measurements are still missing after 21 days, it counts those ("learning, 3/5 measurements", from 1.61.0); if the result
 is not conclusive yet, it says "still unclear". There is nothing to set up.
+
+### Module lag only learns at 20 s
+
+**Set "⏱ Polling" (at the bottom of the card, admins only) to 20 s.** It only learns from current steps between two
+readings at most 25 s apart. With 30–60 s there is never one, and the line stays at "learning 0/100". What counts is the
+button in the card, not the interval in the byd_hvs options: with 20 s there, one HVS delivered new values only every 29 s.
+From package 1.61.6 with companion integration 1.4.1 the card gives the reason: "polled too rarely".
+
+Which battery manages this depends on how long reading it takes. Home Assistant always waits another 10 s afterwards:
+
+| Battery | Values arrive at 20 s | learns |
+|---|---|---|
+| 1 tower | every 20 s | yes |
+| 2 towers HVM or HVS with up to 4 modules (at most 128 cells each) | every 20 s | yes |
+| 3 towers HVM or HVS with up to 4 modules | about every 24 s | just about |
+| 2 or 3 towers HVS with 5 modules (160 cells each) | about every 28 or 37 s | **no**, not even at 10 s |
+
+Only one tower with 160 cells was measured, the other rows are calculated from the waiting times in byd_hvs 0.5.1. Where it
+does not work, the card shows "reading too slow". The sensor is of no use then and can be disabled again.
 
 ## 7. Older data and daily archive (optional)
 
@@ -1691,6 +1712,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | "The package's blueprint file could not be loaded" | `ha-byd-hvs-hvm-logger-blueprints.js` is missing next to the card. Via the Marketplace: download the package again. Copied by hand: copy all files from `dist/`, including this one. Then press "Update" again. |
 | New feature missing after an update | Which version the browser runs is shown at the very bottom of "Battery info" in Battery cells ("Battery cells 0.36.0 · Package 1.49.0"; if the line is missing altogether, the card is older than 0.36.0). If it is old: reload the page, then Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); if that does not help, clear the browser cache ("cached images and files") or reset the frontend cache in the app. Resource entered by hand: raise the number after `?v=` – under the same address the browser kept the old version in a test even past Ctrl+F5. From package 1.49.0 on, Battery cells shows a yellow hint itself when the server already has a newer package version, and fetches it at the same time – then a normal reload is enough (only when the package is loaded through its single resource). From package 1.55.0 on, the **"Package"** button in Battery cells shows every card with its version in the browser and on the server; if it says "loaded more than once", the package is added twice – delete the extra entry in the resources. |
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
+| "Lag" stays at "learning 0/100", shows "polled too rarely" or "reading too slow" | The battery values arrive less often than every 25 s, so the sensor learns nothing. Set "⏱ Polling" in the card to **20 s**; the interval in the byd_hvs options is not enough. With 2 or 3 HVS towers of 5 modules each, reading alone takes too long ([table](#module-lag-only-learns-at-20-s)). If "⏱ Polling" is already at 20 s: it only learns from current steps of 2 A or more at 30–90 % SOC, which takes days. |
 | byd_hvs is "unavailable" now and then | The BMU accepts only one connection: close Be Connect or a logger on a PC. |
 | Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the data import (step 7). If `sensor.akku_schwachste_zelle_abweichung` does not exist at all: set up the companion integration from 0.9.0, or do step 5. If it is "unavailable" and Settings → Repairs shows "Key-figure sensors no longer deliver values": delete the sensor as described there. If the byd_hvs sensors "Modules" or "Towers" are disabled: enable them (the companion integration from 1.0.1 works without them and lists them under Repairs). |
 | Data import: "This sensor has no long-term statistics yet" | The sensor must run for one full hour. Then read the files again. |

@@ -1,5 +1,26 @@
 # Änderungen
 
+## „Rückstand je Modul“ sagt jetzt, warum er nicht lernt (Akku-Zellen 0.51.2, Begleit-Integration 1.4.1) · Paket 1.61.6
+Nach dem Update: Seite neu laden. Für den Hinweis zusätzlich die Begleit-Integration auf 1.4.1 aktualisieren und Home Assistant
+neu starten. Keine Helfer, keine Blueprints. Betrifft nur, wer den experimentellen Sensor „Rückstand je Modul“ eingeschaltet hat.
+
+- **Behoben – „lernt 0/100“ ohne Grund:** Der Sensor lernt nur, wenn zwei Abfragen höchstens 25 Sekunden auseinanderliegen.
+  Die Anleitung empfiehlt aber 30 bis 60 Sekunden, und dann blieb er für immer bei „lernt 0/100“.
+- **Jetzt** steht im Modulkasten „Abfrage zu selten“. Der Tooltip und das Modul-Fenster nennen den gemessenen Abstand und die
+  Abhilfe: „⏱ Abfrage“ unten in der Karte auf **20 s** stellen (nur Admins). Das Intervall in den Optionen von byd_hvs reicht
+  dafür nicht.
+- **Auslesen zu lang:** Steht die Abfrage schon auf 20 s oder weniger und die Werte kommen trotzdem zu selten, sagt die Karte
+  das. Nach der Rechnung trifft das 2 oder 3 Türme HVS mit je 5 Modulen; dort kann der Sensor nicht lernen.
+- **Anleitung berichtigt:** Sie nennt die 20 s jetzt überall, wo es um den Sensor geht, und hat eine Tabelle, welcher Akku
+  schnell genug auszulesen ist. Für alles andere bleibt es bei 30 bis 60 s.
+- **Neu am Sensor:** die Attribute `abfrage_abstand_s` (je Turm) und `abfrage_abstand_max_s`. An der Rechnung ändert sich
+  nichts, Gelerntes bleibt erhalten.
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant mit erfundenen Akku-Daten. Alle 30 s abgefragt: kein einziger Stromsprung, und der
+  Sensor nennt 30 s (2026.12.0 und 2024.11.3). Alle 20 s: 203 Sprünge in vier Tagen, fertig gelernt (2026.12.0). Die Karte
+  auf der Testseite in 12 Sprachen und am Handy; mit der Begleit-Integration bis 1.4.0 zeigt sie dasselbe wie 0.51.1. Das
+  Auslesen ist nur an einem Turm mit 160 Zellen gemessen, die Werte für mehrere Türme sind gerechnet. In einer echten Anlage
+  noch nicht gelaufen.
+
 ## „Entladen“ von Hand endet nicht mehr von selbst, wenn ein Halten vorbei ist (Blueprints, Akku-Steuerung 0.47.5) · Paket 1.61.5
 Nach dem Update: Seite neu laden. Nur wer „Modul nachrüsten“, Ausgleichs-Halten oder Winter-Schonung benutzt: **Blueprints
 aktualisieren** (Akku-Steuerung → „Blueprints älter als das Paket“), am besten nicht, während geladen, entladen oder gehalten
