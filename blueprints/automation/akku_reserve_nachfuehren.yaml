@@ -40,12 +40,20 @@ blueprint:
     Ladestand unten dann nicht, und „Verlauf & Bericht“ bekommt keine neue Kapazitäts-Messung.
 
 
+    Prüfung „Akku entlädt trotz Reserve“ (nur „Aktiv“): Sinkt der Ladestand unter der Reserve um mindestens 2 Punkte in
+    höchstens 2 Stunden und danach um mindestens einen weiteren Punkt in höchstens einer Stunde, ist das kein
+    Eigenverbrauch mehr (gemessen 0,6–3 Punkte am Tag). Dann kommt eine Meldung (beim selben Halten höchstens alle 24
+    Stunden), und die Karte zeigt es. Mögliche Gründe: Der Wechselrichter hält diese Reserve nicht, oder als Ladestand ist ein Sensor
+    eingetragen, der tiefer liegt als der des Wechselrichters. Die Reserve wird trotzdem weiter bis zur Untergrenze
+    mitgesenkt – bliebe sie stehen, könnte der Wechselrichter bis dorthin aus dem Netz nachladen.
+
+
     Stufen (Helfer „Akku Reserve nachführen“): „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch und rechnet die Reserve
     im Merker mit) und „Aktiv“. Braucht eine Zahl-Entität für den Mindest-Ladestand bzw. die Reserve des Wechselrichters
     (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.62.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -217,6 +225,19 @@ blueprint:
               step: 1
               unit_of_measurement: "%"
               mode: box
+        notify_actions:
+          name: Meldung, wenn der Akku trotz Reserve entlädt
+          description: >-
+            Verfügbar: {{ title }} und {{ message }}. Beim selben Halten höchstens alle 24 Stunden. Ohne Änderung erscheint
+            sie in der Seitenleiste.
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_reserve_nachfuehren
+          selector:
+            action: {}
 
 mode: queued
 max: 3
@@ -308,6 +329,9 @@ actions:
       m_ht: "{{ merker.get('ht', 0) | int(0) if merker is mapping else 0 }}"
       m_f: "{{ merker.get('f', 0) | int(0) if merker is mapping else 0 }}"
       m_n: "{{ merker.get('n', 0) | int(0) if merker is mapping else 0 }}"
+      # Prüfung „entlädt trotz Reserve“ (ab 1.62.0): [Minuten seit s, Ladestand dort, Stufe] – 0 sucht, 1 Verdacht, 2 gemeldet; 0 = ruht
+      m_w: "{{ merker.get('w', 0) if merker is mapping else 0 }}"
+      m_wa: "{{ m_w is sequence and m_w is not string and m_w | length == 3 }}"
       n_neu: "{{ 1 if notstrom else 0 }}"
       # aktuelle Reserve: im Aktiv-Betrieb die echte, beim Beobachten die mitgerechnete
       cur: "{{ res if aktiv else (m_g if m_g is number else res) }}"
@@ -329,6 +353,20 @@ actions:
            and ((tief and (notstrom or jetzt - lt_neu >= confirm_s)) or ((hoch or auf) and jetzt - ht_neu >= confirm_s)) }}
       # nie über den abgerundeten Ladestand anheben (würde ein Nachladen aus dem Netz auslösen)
       darf: "{{ reif and (neu < cur or (fs is number and neu <= fs)) }}"
+      # Entlädt der Akku trotz Reserve? Gezählt wird nur unter der Reserve: Was PV darüber geladen hat, darf das Haus wieder
+      # verbrauchen. Erst 2 Punkte in höchstens 2 h, dann noch einer in höchstens 1 h – ein einzelner Sprung (Korrektur des
+      # BMS) reicht nicht. Nach einer Meldung ruht die Prüfung 24 h, so lange zeigt sie auch die Karte.
+      # Platz im Merker: höchstens 120 Zeichen, darum Minuten seit s und eine Nachkommastelle
+      soc1: "{{ soc | round(1) if soc_ok else 0 }}"
+      w_t: "{{ (jetzt - m_s) // 60 if m_s > 0 else 0 }}"
+      w_neu: >-
+        {%- if not (aktiv and m_s > 0 and soc_ok and soc < start) %}0
+        {%- elif m_wa and m_w[2] == 2 and 0 <= w_t - m_w[0] < 1440 %}{{ m_w }}
+        {%- elif notstrom or cur is not number or soc >= cur %}0
+        {%- elif not m_wa or m_w[2] == 2 or not 0 <= w_t - m_w[0] <= (60 if m_w[2] == 1 else 120) %}{{ [w_t, soc1, 0] }}
+        {%- elif (m_w[1] - soc1) | round(1) >= (1 if m_w[2] == 1 else 2) %}{{ [w_t, soc1, m_w[2] + 1] }}
+        {%- else %}{{ m_w }}{% endif -%}
+      leck: "{{ w_neu is sequence and w_neu is not string and w_neu[2] == 2 and not (m_wa and m_w[2] == 2) }}"
 
   - choose:
       # ---------- Aus (oder Wechsel zu „Nur beobachten“): gemerkte Reserve zurückstellen ----------
@@ -434,7 +472,7 @@ actions:
             data:
               value: >-
                 {{ {'m': 'a' if aktiv else 'b', 'v': res, 'g': res, 's': jetzt if soc < start else 0,
-                    'q': soc if soc < start else 0, 'i': 1, 'lt': 0, 'ht': 0, 'f': 0, 'n': n_neu} | to_json }}
+                    'q': soc1 if soc < start else 0, 'i': 1, 'lt': 0, 'ht': 0, 'f': 0, 'n': n_neu} | to_json }}
           - action: logbook.log
             data:
               name: Akku Reserve nachführen
@@ -479,7 +517,9 @@ actions:
                   - variables:
                       ok: "{{ not aktiv or states(reserve_entity) | float(-1) | round(0) | int == neu }}"
                       s_neu: "{{ (m_s if m_s > 0 else jetzt) if neu < start else 0 }}"
-                      q_neu: "{{ (m_q if m_s > 0 else soc) if neu < start else 0 }}"
+                      q_neu: "{{ (m_q if m_s > 0 else soc1) if neu < start else 0 }}"
+                      # beim ersten Senken zählt der Abfall ab der bisherigen Reserve (der Ladestand war eben noch darüber)
+                      w_erst: "{{ [0, [cur - 1, soc1] | max, 0] if aktiv and tief and not notstrom and m_s == 0 and neu < start else w_neu }}"
                       text: >-
                         {% if hoch and neu > cur and m_s > 0 %}Reserve wieder auf den Startwert {{ neu }} %
                         {%- elif hoch %}Reserve auf den Startwert {{ neu }} %
@@ -493,7 +533,7 @@ actions:
                         target:
                           entity_id: !input memo_entity
                         data:
-                          value: "{{ dict(merker, g=neu, s=s_neu, q=q_neu, i=0, lt=0, ht=0, n=n_neu) | to_json }}"
+                          value: "{{ dict(merker, g=neu, s=s_neu, q=q_neu, i=0, lt=0, ht=0, n=n_neu, w=w_erst) | to_json }}"
                       # beim Beobachten entlädt der Akku normal weiter: nur den ersten Schritt, jeden 5. Punkt und die Untergrenze
                       - if:
                           - condition: template
@@ -512,7 +552,7 @@ actions:
                         target:
                           entity_id: !input memo_entity
                         data:
-                          value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, n=n_neu, f=(jetzt if jetzt - m_f > 3600 else m_f)) | to_json }}"
+                          value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, n=n_neu, f=(jetzt if jetzt - m_f > 3600 else m_f), w=w_neu) | to_json }}"
                       - if:
                           - condition: template
                             value_template: "{{ jetzt - m_f > 3600 }}"
@@ -530,10 +570,44 @@ actions:
                   i_neu: "{{ 1 if auf else 0 }}"
               - if:
                   - condition: template
-                    value_template: "{{ fremd or lt_neu != m_lt or ht_neu != m_ht or i_neu != m_i or n_neu != m_n }}"
+                    value_template: "{{ fremd or lt_neu != m_lt or ht_neu != m_ht or i_neu != m_i or n_neu != m_n or w_neu != m_w }}"
                 then:
                   - action: input_text.set_value
                     target:
                       entity_id: !input memo_entity
                     data:
-                      value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, i=i_neu, n=n_neu) | to_json }}"
+                      value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, i=i_neu, n=n_neu, w=w_neu) | to_json }}"
+          # ---------- Akku entlädt trotz Reserve: melden (nur warnen – die Reserve folgt weiter) ----------
+          - if:
+              - condition: template
+                value_template: "{{ leck }}"
+            then:
+              - variables:
+                  res_jetzt: "{{ states(reserve_entity) | float(cur) | round(0) | int }}"
+                  title: Akku – Reserve nachführen
+                  message: >-
+                    Achtung: Der Akku entlädt weiter, obwohl die Reserve ihn halten soll (Ladestand {{ soc_txt }}, Reserve
+                    {{ res_jetzt }} %, Startwert {{ start }} %). So schnell sinkt er durch den Eigenverbrauch des BMS nicht.
+                    Bitte prüfen: Hält der Wechselrichter diese Reserve? Steht in der Automation unter „Ladestand“ der Sensor,
+                    mit dem der Wechselrichter rechnet? Ändert eine andere Automation die Reserve oder die Speichersteuerung?
+                    Die Reserve wird bis zur Untergrenze {{ unter }} % weiter mitgesenkt.
+              - action: logbook.log
+                data:
+                  name: Akku Reserve nachführen
+                  entity_id: !input stage_entity
+                  message: >-
+                    Achtung: Der Akku entlädt trotz Reserve weiter (Ladestand {{ soc_txt }}, Reserve {{ res_jetzt }} %) –
+                    hält der Wechselrichter diese Reserve? Steht als „Ladestand“ der Sensor, mit dem er rechnet?
+              - choose: []
+                default: !input notify_actions
+
+      # ---------- Pause: laufende Prüfung „entlädt trotz Reserve“ vergessen (danach beginnt sie neu) ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ pause and aktiv and m_m == 'a' and m_wa and m_w[2] != 2 }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, w=0) | to_json }}"

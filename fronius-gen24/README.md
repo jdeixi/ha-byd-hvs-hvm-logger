@@ -508,6 +508,15 @@ unter den eingestellten Mindestwert sinkt.
   Rückkehr des Netzes nicht bis zur alten Reserve nachlädt – danach wird einmal neu auf dem Ladestand gehalten. Ändert
   jemand die Reserve von Hand, übernimmt die Automation den Wert. „Aus“ stellt die Reserve von vorher zurück (höchstens
   auf den Ladestand).
+- **Hält die Reserve? (ab 1.62.0, nur „Aktiv“)** Sinkt der Ladestand unter der Reserve um mindestens 2 Punkte in höchstens 2 Stunden und
+  danach um mindestens einen weiteren Punkt in höchstens einer Stunde, steht „Achtung: Der Akku entlädt trotz Reserve weiter …“ im
+  Logbuch, und es kommt eine Meldung (Eingabe „Meldung, wenn der Akku trotz Reserve entlädt“, ohne Änderung in der Seitenleiste; beim
+  selben Halten höchstens alle 24 Stunden). Die Automation warnt nur: Sie senkt die Reserve weiter mit, denn bliebe sie stehen, könnte
+  der Wechselrichter bis dorthin aus dem Netz nachladen. Gezählt wird nur unter der Reserve – was die Sonne darüber geladen hat, darf
+  das Haus wieder verbrauchen. Was zu prüfen ist: [Wenn etwas nicht klappt](../docs/anleitung.md#wenn-etwas-nicht-klappt).
+  Nachgerechnet an den Aufzeichnungen einer HVS (zehn Monate): kein Fehlalarm in Ruhe, jede der rund 300
+  nachgestellten Entladungen erkannt. Entlädt der Akku langsamer als etwa 1 Punkt je
+  Stunde, kommt keine Warnung.
 - **Grenzen:** Solange die Reserve hält, wird der Akku nie leer – das BMS kalibriert seinen Ladestand unten nicht, die
   Kapazitäts-Messung in „Verlauf & Bericht“ bekommt keinen Leer-Punkt, und die Kalibrierhilfe kommt nicht zum Zug.
   Unter der Untergrenze lädt der Wechselrichter wie gewohnt nach.

@@ -1,5 +1,26 @@
 # Änderungen
 
+## „Reserve nachführen“ warnt, wenn der Akku trotz Reserve weiter entlädt (Blueprint, Akku-Steuerung 0.48.0) · Paket 1.62.0
+Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
+„Blueprints älter als das Paket“). Keine Helfer, kein Neustart.
+
+- **Neu – Warnung „Reserve hat nicht gehalten“:** Entlud der Akku auf Stufe „Aktiv“ trotz Reserve weiter, senkte die Automation die
+  Reserve bis zur Untergrenze mit, und die Karte zeigte dabei „hält bei …“. Jetzt kommt eine Meldung in der Seitenleiste, dazu ein
+  Eintrag im Logbuch, und die Karte zeigt es 24 Stunden lang: in der Statuszeile, im Chip und oben auf der Seite „Steuerung“.
+- **Wann sie kommt:** Der Ladestand sinkt unter der Reserve um mindestens 2 Punkte in höchstens 2 Stunden und danach um mindestens einen
+  weiteren Punkt in höchstens einer Stunde. Durch den Eigenverbrauch des BMS allein (0,6–3 Punkte am Tag) geht das nicht. Beim selben
+  Halten höchstens alle 24 Stunden. Entlädt der Akku langsamer als etwa 1 Punkt je Stunde, kommt keine Warnung.
+- **Was sich nicht ändert:** Die Automation warnt nur und senkt die Reserve weiter mit. Bliebe sie stehen, könnte der Wechselrichter bis
+  dorthin aus dem Netz nachladen. Warum ein Wechselrichter die Reserve nicht hält, ist nicht belegt.
+- **Neue Eingabe** „Meldung, wenn der Akku trotz Reserve entlädt“, z. B. für eine Nachricht aufs Handy. Ohne Änderung erscheint sie in
+  der Seitenleiste.
+- **Anleitung:** Die Fehlerbehebung sagt, wie man im Verlauf erkennt, ob der Wechselrichter die Reserve nicht hält oder ob in der
+  Automation ein anderer Ladestand-Sensor steht.
+- **Stand der Prüfung:** im Wegwerf-Home-Assistant mit erfundenem Ladestand (2026.12.0 und 2024.11.3, deutsch und englisch), auch mit
+  Neustart und Wechsel vom alten Blueprint mitten im Halten. Im Rechenmodell (Akku mit 12,8 kWh) meldet sie bei 300 bis 1200 W nach 10 bis
+  65 Minuten; bei Sonne unter dem Startwert, Pausen und Korrekturen des BMS kommt nichts. An den Aufzeichnungen einer HVS (zehn Monate)
+  nachgerechnet kein Fehlalarm. An einer echten Anlage ist die Warnung noch nicht vorgekommen.
+
 ## „Rückstand je Modul“ sagt jetzt, warum er nicht lernt (Akku-Zellen 0.51.2, Begleit-Integration 1.4.1) · Paket 1.61.6
 Nach dem Update: Seite neu laden. Für den Hinweis zusätzlich die Begleit-Integration auf 1.4.1 aktualisieren und Home Assistant
 neu starten. Keine Helfer, keine Blueprints. Betrifft nur, wer den experimentellen Sensor „Rückstand je Modul“ eingeschaltet hat.

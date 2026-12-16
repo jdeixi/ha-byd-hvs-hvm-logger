@@ -1381,6 +1381,10 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
   Ladestand. Sonst würde der Wechselrichter gut 2 Punkte unter der Reserve aus dem Netz nachladen.
 - Die Karte zeigt z. B. „hält bei 34 % (Start 40 %) · seit Sa., 28.11. · noch ~14 Tage bis 5 %“. Lädt PV den Akku
   über den Startwert, steht wieder „bereit“.
+- **Entlädt der Akku trotzdem weiter** (ab 1.62.0, Stufe „Aktiv“), kommt eine Meldung in der Seitenleiste, und die Karte zeigt
+  24 Stunden lang „Reserve hat nicht gehalten“. Sie kommt, wenn der Ladestand unter der Reserve viel schneller sinkt als durch den
+  Eigenverbrauch, meist nach einer halben bis einer Stunde. Gesenkt wird die Reserve trotzdem weiter. Was zu prüfen ist, steht in der
+  [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt).
 - Pause bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Solange die Reserve hält, wird der Akku nie leer – das
   BMS kalibriert unten nicht. Welche Einstellung das Nachladen auslöst, ist nicht bei jeder Anlage gleich: zuerst
   „Beobachten“ und ein Test (Fronius-Anleitung).
@@ -1717,6 +1721,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Teil „Eigenverbrauch“ fehlt | Er erscheint mit `compact: true` oder `self_consumption: true`, wenn fronius_modbus mit Web-Zugang die Auswahl „Eigenverbrauchs-Optimierung“ hat. |
 | Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben. |
 | Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
+| Reserve nachführen: „Reserve hat nicht gehalten“, oder die Reserve sinkt alle 15 Minuten mit | Der Akku entlädt trotz Reserve. Im Verlauf von Home Assistant den Ladestand des Wechselrichters (fronius_modbus „Ladezustand“) und die „Notstromreserve“ nebeneinander ansehen. **Läuft der Ladestand unter die Reserve,** hält der Wechselrichter sie nicht; warum, ist bisher nicht belegt. Prüfen, ob der Speicher-Steuermodus auf `auto` steht und ob eine andere Automation die Reserve oder den Steuermodus ändert. **Bleibt er auf oder über der Reserve,** steht in der Automation unter „Ladestand“ ein anderer Sensor, der tiefer liegt: dort den des Wechselrichters eintragen. Bis das geklärt ist, die Stufe auf „Aus“ stellen. Bis 1.61.6 gab es keine Warnung, die Karte zeigte weiter „hält bei …“. |
 | Akku-Bilanz: „Kein Akku in den Energie-Einstellungen“ | Einstellungen → Dashboards → Energie. Öffnet sich dabei das Energie-Dashboard (neuere Home-Assistant-Versionen), oben rechts auf den Stift tippen. Dann im Abschnitt „Heimspeicher“ (ältere Versionen: „Batteriespeicher zuhause“) auf **Batteriesystem hinzufügen** und die Zähler für Laden und Entladen eintragen. Die Karte rechnet ab dem ersten Monat, für den es dazu Statistik gibt. |
 | Fahrplan: „Keine Prognose: Der Akku entlädt sich, aber die Energie-Einstellungen … zeigen dafür keine Entladung“ | Einstellungen → Dashboards → Energie, Abschnitt „Heimspeicher“: Steht dort ein Batteriesystem mit je einem Zähler für Entladen und Laden? Nicht vertauscht, nicht zweimal derselbe? Zeigt das Energie-Dashboard für gestern Werte für den Akku? Danach die Seite neu laden. Nach neuen Zählern dauert es gut eine Woche, bis genug Tage da sind. |
 | Akku-Bilanz: „Keine Strompreise“ | In den Energie-Einstellungen beim Netz Preise für Bezug und Einspeisung eintragen, oder in der Karte `price_import` / `price_export` setzen. |

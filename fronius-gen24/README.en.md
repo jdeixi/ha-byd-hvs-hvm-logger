@@ -513,6 +513,15 @@ because of the BMS's own consumption.
   reserve then follows downwards without confirmation time (up to 5 points per run), so that the inverter does not recharge up
   to the old reserve when the grid returns – after that the state of charge is held once anew. If someone changes the reserve
   by hand, the automation adopts the value. "Off" restores the previous reserve (at most the state of charge).
+- **Does the reserve hold? (from 1.62.0, "Active" only)** If the state of charge falls by at least 2 points within at most 2 hours while
+  below the reserve, and then by at least one more point within at most one hour, the logbook says "Warning: the battery keeps discharging
+  despite the reserve …" and you get a notification (input "Notification when the battery discharges despite the reserve", unchanged in the
+  sidebar; at most every 24 hours during the same hold). The automation only warns: it keeps lowering the reserve, because if it stayed
+  where it is, the inverter could recharge from the grid up to it. Only the drop below the reserve counts – what the sun charged above it,
+  the house may use again. What to check: [Troubleshooting](../docs/guide.md#troubleshooting).
+  Recalculated on ten months of recordings of one HVS: no false alarm at rest, each of the roughly 300 simulated
+  discharges detected. If the battery discharges more slowly than
+  about 1 point per hour, there is no warning.
 - **Limits:** as long as the reserve holds, the battery never runs empty – the BMS does not calibrate its state of charge at
   the bottom, the capacity measurement in "History & report" gets no empty point, and the calibration aid does not get its
   turn. Below the lower limit the inverter recharges as usual.

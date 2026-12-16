@@ -732,7 +732,7 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   Ladestand, bis zur Untergrenze (z. B. 5 %). So lädt der Wechselrichter nicht aus dem Netz nach (beobachtet an einem
   GEN24: gut 2 Punkte unter dem Mindestwert lädt er mit ~400 W bis dorthin). Lädt PV den Akku über den Startwert, geht
   die Reserve zurück. Welche Einstellung das Nachladen bei der eigenen Anlage auslöst, vorher testen; solange die
-  Reserve hält, kalibriert das BMS unten nicht. Abschnitt „Reserve nachführen“ in der Akku-Steuerungs-Karte. Erst mit
+  Reserve hält, kalibriert das BMS unten nicht. Entlädt der Akku trotz Reserve, warnt die Automation (ab 1.62.0). Abschnitt „Reserve nachführen“ in der Akku-Steuerungs-Karte. Erst mit
   „Nur beobachten“ testen.
 - **Zeitplan** (Blueprint `fronius_akku_zeitplan.yaml`, optional, braucht Laden & Halten): startet Laden & Halten zu festen
   Uhrzeiten, z. B. jede Nacht in den günstigen Stunden – laden und halten oder nur halten, je Wochentag. Die Zeiten stellst du

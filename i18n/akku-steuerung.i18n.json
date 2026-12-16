@@ -155,6 +155,9 @@
    "other": " · noch ~{n} Tage bis {floor}"
   },
   "res.at_floor": " · Untergrenze {floor} erreicht – darunter lädt der Wechselrichter aus dem Netz nach",
+  "res.leak": "Reserve hat nicht gehalten",
+  "res.st_leak": "Reserve hat nicht gehalten: Der Akku entlud weiter (bemerkt {at}) · Reserve jetzt {r} (Start {start})",
+  "res.leak_ask": "Hält der Wechselrichter diese Reserve? Steht in der Automation unter „Ladestand“ der Sensor, mit dem er rechnet?",
   "res.st_pause": "pausiert – {why}",
   "res.why_hold": "Laden & Halten",
   "res.why_brake": "die Entlade-Bremse hält die Reserve",
@@ -968,6 +971,9 @@
    "other": " · ~{n} days left until {floor}"
   },
   "res.at_floor": " · lower limit {floor} reached – below it the inverter recharges from the grid",
+  "res.leak": "reserve did not hold",
+  "res.st_leak": "reserve did not hold: the battery kept discharging (noticed {at}) · reserve now {r} (start {start})",
+  "res.leak_ask": "Does the inverter hold this reserve? Is the “state of charge” sensor in the automation the one it uses?",
   "res.st_pause": "paused – {why}",
   "res.why_hold": "Charge & hold",
   "res.why_brake": "the discharge brake holds the reserve",
@@ -1781,6 +1787,9 @@
    "other": " · ancora ~{n} giorni fino a {floor}"
   },
   "res.at_floor": " · limite inferiore {floor} raggiunto – sotto l'inverter ricarica dalla rete",
+  "res.leak": "la riserva non ha tenuto",
+  "res.st_leak": "la riserva non ha tenuto: la batteria ha continuato a scaricarsi (rilevato {at}) · riserva ora {r} (inizio {start})",
+  "res.leak_ask": "L'inverter mantiene questa riserva? Nell'automazione il sensore dello stato di carica è quello usato dall'inverter?",
   "res.st_pause": "in pausa – {why}",
   "res.why_hold": "Carica e mantieni",
   "res.why_brake": "il freno di scarica mantiene la riserva",
@@ -2594,6 +2603,9 @@
    "other": " · encore ~{n} jours jusqu'à {floor}"
   },
   "res.at_floor": " · limite basse {floor} atteinte – en dessous l'onduleur recharge depuis le réseau",
+  "res.leak": "la réserve n'a pas tenu",
+  "res.st_leak": "la réserve n'a pas tenu : la batterie a continué à se décharger (constaté {at}) · réserve maintenant {r} (départ {start})",
+  "res.leak_ask": "L'onduleur respecte-t-il cette réserve ? Dans l'automatisation, le capteur d'état de charge est-il celui de l'onduleur ?",
   "res.st_pause": "en pause – {why}",
   "res.why_hold": "Charger et maintenir",
   "res.why_brake": "le frein de décharge maintient la réserve",
@@ -3407,6 +3419,9 @@
    "other": " · quedan ~{n} días hasta {floor}"
   },
   "res.at_floor": " · límite inferior {floor} alcanzado – por debajo el inversor recarga desde la red",
+  "res.leak": "la reserva no se mantuvo",
+  "res.st_leak": "la reserva no se mantuvo: la batería siguió descargándose (detectado {at}) · reserva ahora {r} (inicio {start})",
+  "res.leak_ask": "¿Respeta el inversor esta reserva? ¿El sensor de estado de carga de la automatización es el que usa el inversor?",
   "res.st_pause": "en pausa – {why}",
   "res.why_hold": "Cargar y mantener",
   "res.why_brake": "el freno de descarga mantiene la reserva",
@@ -4220,6 +4235,9 @@
    "other": " · faltam ~{n} dias até {floor}"
   },
   "res.at_floor": " · limite inferior {floor} atingido – abaixo o inversor recarrega da rede",
+  "res.leak": "a reserva não se manteve",
+  "res.st_leak": "a reserva não se manteve: a bateria continuou a descarregar (detetado {at}) · reserva agora {r} (início {start})",
+  "res.leak_ask": "O inversor respeita esta reserva? O sensor do estado de carga na automação é o que o inversor usa?",
   "res.st_pause": "em pausa – {why}",
   "res.why_hold": "Carregar e manter",
   "res.why_brake": "o travão de descarga mantém a reserva",
@@ -5037,6 +5055,9 @@
    "other": " · ještě ~{n} dní do {floor}"
   },
   "res.at_floor": " · dolní mez {floor} dosažena – pod ní střídač dobíjí ze sítě",
+  "res.leak": "rezerva neudržela",
+  "res.st_leak": "rezerva neudržela: baterie se dál vybíjela (zjištěno {at}) · rezerva nyní {r} (start {start})",
+  "res.leak_ask": "Drží střídač tuto rezervu? Je v automatizaci zadán snímač stavu nabití, se kterým střídač počítá?",
   "res.st_pause": "pozastaveno – {why}",
   "res.why_hold": "Nabít a držet",
   "res.why_brake": "brzda vybíjení drží rezervu",
@@ -5886,6 +5907,9 @@
    "other": " · jeszcze ~{n} dnia do {floor}"
   },
   "res.at_floor": " · dolna granica {floor} osiągnięta – poniżej falownik doładowuje z sieci",
+  "res.leak": "rezerwa nie utrzymała się",
+  "res.st_leak": "rezerwa nie utrzymała się: bateria rozładowywała się dalej (zauważono {at}) · rezerwa teraz {r} (start {start})",
+  "res.leak_ask": "Czy falownik trzyma tę rezerwę? Czy w automatyzacji podano czujnik stanu naładowania, którego używa falownik?",
   "res.st_pause": "wstrzymana – {why}",
   "res.why_hold": "Ładuj i trzymaj",
   "res.why_brake": "hamulec rozładowania trzyma rezerwę",
@@ -6735,6 +6759,9 @@
    "other": " · še ~{n} dni do {floor}"
   },
   "res.at_floor": " · spodnja meja {floor} dosežena – pod njo razsmernik polni iz omrežja",
+  "res.leak": "rezerva ni zdržala",
+  "res.st_leak": "rezerva ni zdržala: baterija se je praznila naprej (opaženo {at}) · rezerva zdaj {r} (začetek {start})",
+  "res.leak_ask": "Ali razsmernik drži to rezervo? Ali je v avtomatizaciji vpisan senzor stanja napolnjenosti, ki ga uporablja razsmernik?",
   "res.st_pause": "zaustavljeno – {why}",
   "res.why_hold": "Napolni in drži",
   "res.why_brake": "zavora praznjenja drži rezervo",
@@ -7582,6 +7609,9 @@
    "other": " · još ~{n} dana do {floor}"
   },
   "res.at_floor": " · donja granica {floor} dosegnuta – ispod nje izmjenjivač puni iz mreže",
+  "res.leak": "rezerva nije izdržala",
+  "res.st_leak": "rezerva nije izdržala: baterija se i dalje praznila (uočeno {at}) · rezerva sada {r} (početak {start})",
+  "res.leak_ask": "Drži li izmjenjivač ovu rezervu? Je li u automatizaciji upisan senzor stanja napunjenosti koji koristi izmjenjivač?",
   "res.st_pause": "pauzirano – {why}",
   "res.why_hold": "Napuni i drži",
   "res.why_brake": "kočnica pražnjenja drži rezervu",
@@ -8415,6 +8445,9 @@
    "other": " · ešte ~{n} dní do {floor}"
   },
   "res.at_floor": " · dolná hranica {floor} dosiahnutá – pod ňou striedač dobíja zo siete",
+  "res.leak": "rezerva nevydržala",
+  "res.st_leak": "rezerva nevydržala: batéria sa ďalej vybíjala (zistené {at}) · rezerva teraz {r} (štart {start})",
+  "res.leak_ask": "Drží striedač túto rezervu? Je v automatizácii zadaný snímač stavu nabitia, s ktorým striedač počíta?",
   "res.st_pause": "pozastavené – {why}",
   "res.why_hold": "Nabiť a držať",
   "res.why_brake": "brzda vybíjania drží rezervu",
@@ -9260,6 +9293,9 @@
    "other": " · nog ~{n} dagen tot {floor}"
   },
   "res.at_floor": " · ondergrens {floor} bereikt – daaronder laadt de omvormer uit het net bij",
+  "res.leak": "reserve heeft niet gehouden",
+  "res.st_leak": "reserve heeft niet gehouden: de batterij bleef ontladen (opgemerkt {at}) · reserve nu {r} (start {start})",
+  "res.leak_ask": "Houdt de omvormer deze reserve aan? Staat in de automatisering de laadtoestandsensor die de omvormer gebruikt?",
   "res.st_pause": "gepauzeerd – {why}",
   "res.why_hold": "Laden & vasthouden",
   "res.why_brake": "de ontlaadrem houdt de reserve",

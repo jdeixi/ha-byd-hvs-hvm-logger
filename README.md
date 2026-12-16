@@ -726,7 +726,7 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   lower limit (e.g. 5 %). This way the inverter does not recharge from the grid (seen on a GEN24: a good 2 points below
   its minimum it charges with ~400 W up to it). When PV charges the battery above the start value, the reserve goes back.
   Test first which setting triggers the recharge on your own system; while the reserve holds, the BMS does not calibrate
-  at the bottom. Section "Follow-down reserve" in the battery control card. Test with "observe only" first.
+  at the bottom. If the battery discharges despite the reserve, the automation warns (from 1.62.0). Section "Follow-down reserve" in the battery control card. Test with "observe only" first.
 - **Schedule** (blueprint `fronius_akku_zeitplan_en.yaml`, optional, needs charge & hold): starts charge & hold at fixed times,
   e.g. every night in the cheap hours – charge and hold or hold only, per weekday. You set the times in the battery control card.
   Tested in the simulation and once for 45 minutes on a GEN24 (charge, then hold). Test with "observe only" first.

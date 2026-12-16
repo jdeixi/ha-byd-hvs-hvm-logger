@@ -1404,6 +1404,10 @@ settings (from 1.61.1).
   of charge. Otherwise the inverter would recharge from the grid a good 2 points below the reserve.
 - The card shows e.g. "holding at 34 % (start 40 %) · since Sat, 11/28 · ~14 days left until 5 %". When PV charges the
   battery above the start value, it shows "ready" again.
+- **If the battery keeps discharging anyway** (from 1.62.0, stage "Active"), you get a notification in the sidebar, and the card
+  shows "reserve did not hold" for 24 hours. It appears when the state of charge falls much faster below the reserve than the BMS's
+  own consumption explains, usually after half an hour to an hour. The reserve is still lowered further. What to check is in
+  [Troubleshooting](#troubleshooting).
 - Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". While the reserve holds, the battery never runs
   empty – the BMS does not calibrate at the bottom. Which setting triggers the recharge differs between systems: use
   "Observe" and a test first ([Fronius guide](../fronius-gen24/README.en.md)).
@@ -1738,6 +1742,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | "Self-consumption" part is missing | It appears with `compact: true` or `self_consumption: true` if fronius_modbus with web access has the select "Self-consumption optimisation". |
 | Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card. |
 | Follow-down reserve does not hold at the start value | Check the start value in the card (5 % after creating the helper). Stage "Active"? Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". Check the logbook "Akku Reserve nachführen". |
+| Follow-down reserve: "reserve did not hold", or the reserve goes down every 15 minutes | The battery discharges despite the reserve. In the Home Assistant history, compare the inverter's state of charge (fronius_modbus "State of charge") with the "Backup reserve". **If the state of charge runs below the reserve,** the inverter does not hold it; why is not proven so far. Check that the storage control mode is `auto` and that no other automation changes the reserve or that mode. **If it stays at or above the reserve,** the automation uses a different sensor under "State of charge" that reads lower: enter the inverter's own one. Until this is settled, set the stage to "Off". Up to 1.61.6 there was no warning, the card kept showing "holding at …". |
 | Battery balance: "No battery in the energy settings" | Settings → Dashboards → Energy. If that opens the Energy dashboard (newer Home Assistant versions), click the pencil at the top right. Then, in the section "Home battery storage", click **Add battery system** and enter the meters for charging and discharging. The card calculates from the first month with statistics for it. |
 | Timeline: "No forecast: the battery discharges, but the energy settings … show no discharge for it" | Settings → Dashboards → Energy, section "Home battery storage": is there a battery system with one meter each for discharging and charging? Not swapped, not the same one twice? Does the Energy dashboard show battery values for yesterday? Then reload the page. With new meters it takes a good week until there are enough days. |
 | Battery balance: "No electricity prices" | Enter prices for import and export for the grid in the energy settings, or set `price_import` / `price_export` in the card. |
