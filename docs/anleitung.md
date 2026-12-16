@@ -291,12 +291,12 @@ Abfragen. Je öfter abgefragt wird, desto mehr davon sieht die Integration:
 **30 bis 60 s gehen erst ab Begleit-Integration 1.5.0.** Bis 1.4.1 durften zwei Abfragen höchstens 25 s auseinanderliegen; mit 30 s
 blieb die Zeile bei „lernt 0/100“. Nach dem Update holt die Integration die letzten Tage aus der HA-Datenbank nach.
 
-Auch 2 oder 3 Türme HVS mit je 5 Modulen lernen jetzt. Ihr Auslesen dauert länger, die Werte kommen nur etwa alle 28 bzw. 37 s
+Auch 2 oder 3 Türme HVS mit je 5 Modulen können jetzt lernen (an einer echten Anlage nicht geprüft). Ihr Auslesen dauert länger, die Werte kommen nur etwa alle 28 bzw. 37 s
 (gerechnet aus den Wartezeiten von byd_hvs 0.5.1, gemessen ist nur ein Turm). Der Strom verteilt sich auf die Türme, darum sind
 Sprünge ab 2 A je Turm seltener und das Lernen dauert länger.
 
 Wie gut die Messung mit seltenerer Abfrage ist, wurde an den Aufzeichnungen einer HVS über zehn Monate nachgerechnet: Bei 60 s lagen
-95 % der Werte weniger als 0,2 Ah neben denen mit 20 s, also weit innerhalb der angezeigten Spanne von etwa ±0,5 Ah. An HVM ist das nicht geprüft.
+95 % der Werte weniger als 0,2 Ah neben denen mit 20 s; einzelne weichen stärker ab. Die Karte zeigt eine Spanne von etwa ±0,5 Ah an. An HVM ist das nicht geprüft.
 
 ## 7. Ältere Daten und Tagesarchiv (optional)
 

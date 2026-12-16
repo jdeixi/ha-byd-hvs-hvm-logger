@@ -286,12 +286,12 @@ readings. The more often it polls, the more of them it sees:
 **30 to 60 s only works from companion integration 1.5.0.** Up to 1.4.1 two readings could be at most 25 s apart; at 30 s the line
 stayed at "learning 0/100". After the update the integration catches up on the last days from the HA database.
 
-2 or 3 HVS towers with 5 modules each can learn now as well. Reading them takes longer, so values only arrive about every 28 or
+2 or 3 HVS towers with 5 modules each can learn now as well (not tested on a real system). Reading them takes longer, so values only arrive about every 28 or
 37 s (calculated from the waiting times in byd_hvs 0.5.1; only one tower was measured). The current is shared between the towers,
 so steps of 2 A or more per tower are rarer and learning takes longer.
 
 How good the measurement is with slower polling was checked on ten months of recordings from one HVS: at 60 s, 95 % of the values
-were within 0.2 Ah of those at 20 s, well inside the displayed range of about ±0.5 Ah. This was not checked on HVM.
+were within 0.2 Ah of those at 20 s; single ones differ more. The card shows a range of about ±0.5 Ah. This was not checked on HVM.
 
 ## 7. Older data and daily archive (optional)
 
