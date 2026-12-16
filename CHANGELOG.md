@@ -18,8 +18,8 @@ neu starten. Keine Helfer, keine Blueprints. Betrifft nur, wer den experimentell
 - **Stand der Prüfung:** im Wegwerf-Home-Assistant mit erfundenen Akku-Daten. Alle 30 s abgefragt: kein einziger Stromsprung, und der
   Sensor nennt 30 s (2026.12.0 und 2024.11.3). Alle 20 s: 203 Sprünge in vier Tagen, fertig gelernt (2026.12.0). Die Karte
   auf der Testseite in 12 Sprachen und am Handy; mit der Begleit-Integration bis 1.4.0 zeigt sie dasselbe wie 0.51.1. Das
-  Auslesen ist nur an einem Turm mit 160 Zellen gemessen, die Werte für mehrere Türme sind gerechnet. In einer echten Anlage
-  noch nicht gelaufen.
+  Auslesen ist nur an einem Turm mit 160 Zellen gemessen, die Werte für mehrere Türme sind gerechnet. Auf den
+  Aufzeichnungen einer HVS (20 s, 11 Tage) nachgerechnet kam nie ein falscher Hinweis; live in einer Anlage noch nicht gelaufen.
 
 ## „Entladen“ von Hand endet nicht mehr von selbst, wenn ein Halten vorbei ist (Blueprints, Akku-Steuerung 0.47.5) · Paket 1.61.5
 Nach dem Update: Seite neu laden. Nur wer „Modul nachrüsten“, Ausgleichs-Halten oder Winter-Schonung benutzt: **Blueprints
