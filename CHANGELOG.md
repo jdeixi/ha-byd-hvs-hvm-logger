@@ -1,5 +1,20 @@
 # Änderungen
 
+## Fahrplan: fehlende Akku-Zähler aus dem Ladestand geschätzt (Akku-Steuerung 0.48.5) · Paket 1.62.5
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Wer die Akku-Zähler richtig in den
+Energie-Einstellungen hat, merkt nichts: Die Rechnung bleibt Zahl für Zahl gleich.
+
+- **Schätzung statt „Keine Prognose“:** Fehlt in den Energie-Einstellungen die Entladung an vielen Tagen, stand bisher
+  „Keine Prognose“. Ist die Akkugröße bekannt, rechnet die Karte für diese Tage Laden und Entladen jetzt aus dem
+  Ladestand (Akkugröße × SoH) und zeigt darunter „Prognose geschätzt: An n der letzten 14 Tage fehlen … Werte des Akkus“
+  mit der Bitte, die Zähler zu prüfen (12 Sprachen). Ohne Akkugröße bleibt es bei „Keine Prognose“.
+- **Fehlende Ladung erkannt:** Fehlte nur der Ladezähler, galt das Laden des Akkus als Verbrauch des Hauses (mittags viel
+  zu hoch). Die Karte erkennt das jetzt am steigenden Ladestand und schätzt die Ladung ebenso. Sprünge des Ladestands
+  beim Kalibrieren zählen nicht als Laden.
+- **Genauigkeit:** An einer HVS 12,8 kWh mit 14 Tagen echter Daten, die Zähler absichtlich weggelassen: Verbrauch je
+  Stunde im Mittel 0,03 kW neben dem mit Zählern, nachts 0,02 kW, höchstens 0,14 kW. Wechsel wie Netzladen-Beginn
+  verschmieren über die Stunde davor und danach.
+
 ## „Reserve nachführen“: Hinweis auf eingerichteten Notstrom (Blueprint, Akku-Steuerung 0.48.4) · Paket 1.62.4
 Nach dem Update: Seite neu laden. **Blueprints aktualisieren** ist freiwillig: Geändert haben sich nur die Beschreibung,
 der Hilfetext des Felds „Reserve“ und eine Frage in der Meldung „Akku entlädt trotz Reserve“, das Verhalten ist gleich.

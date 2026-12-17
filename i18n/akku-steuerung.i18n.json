@@ -813,7 +813,8 @@
   "byd.miss_user": "{opt} {id} liefert keinen Wert – Schreibweise prüfen.",
   "byd.link": "Fehlersuche",
   "hand.sub20": "Zum Probieren von Hand, z. B. direkt in fronius_modbus: So lange stellt die Akku-Steuerung von 2.0 (BYD HVS/HVM Manager) Steuermodus und Leistung des Wechselrichters nicht zurück. Endet von selbst.",
-  "hand.off20": "Aus – die Akku-Steuerung von 2.0 stellt zurück, was nicht zum Akku-Modus passt."
+  "hand.off20": "Aus – die Akku-Steuerung von 2.0 stellt zurück, was nicht zum Akku-Modus passt.",
+  "fp.estbat": "Prognose geschätzt: An {n} der letzten 14 Tage fehlen in den Energie-Einstellungen Werte des Akkus, für diese Tage rechnet die Karte Laden und Entladen aus dem Ladestand. Bitte dort die beiden Akku-Zähler prüfen (fehlen, ohne Werte oder vertauscht)."
  },
  "en": {
   "title": "Battery control",
@@ -1629,7 +1630,8 @@
   "byd.miss_user": "{opt} {id} returns no value – check the spelling.",
   "byd.link": "Troubleshooting",
   "hand.sub20": "For trying things by hand, e.g. directly in fronius_modbus: until then the battery control of 2.0 (BYD HVS/HVM Manager) does not reset the inverter's control mode and power. Ends by itself.",
-  "hand.off20": "Off – the battery control of 2.0 resets what doesn't match the battery mode."
+  "hand.off20": "Off – the battery control of 2.0 resets what doesn't match the battery mode.",
+  "fp.estbat": "Forecast estimated: on {n} of the last 14 days the energy settings lack battery values; for those days the card derives charging and discharging from the state of charge. Please check the two battery meters there (missing, without values or swapped)."
  },
  "it": {
   "title": "Controllo batteria",
@@ -2445,7 +2447,8 @@
   "byd.miss_user": "{opt} {id} non fornisce alcun valore – controlla l'ortografia.",
   "byd.link": "Risoluzione dei problemi",
   "hand.sub20": "Per provare a mano, ad es. direttamente in fronius_modbus: fino ad allora il Controllo batteria di 2.0 (BYD HVS/HVM Manager) non ripristina modalità di controllo e potenza dell'inverter. Termina da sola.",
-  "hand.off20": "Spento – il Controllo batteria di 2.0 ripristina ciò che non corrisponde alla modalità batteria."
+  "hand.off20": "Spento – il Controllo batteria di 2.0 ripristina ciò che non corrisponde alla modalità batteria.",
+  "fp.estbat": "Previsione stimata: in {n} degli ultimi 14 giorni mancano i valori della batteria nelle impostazioni energia; per quei giorni la scheda ricava carica e scarica dallo stato di carica. Controlla lì i due contatori della batteria (mancanti, senza valori o invertiti)."
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3261,7 +3264,8 @@
   "byd.miss_user": "{opt} {id} ne fournit aucune valeur – vérifie l'orthographe.",
   "byd.link": "Dépannage",
   "hand.sub20": "Pour essayer à la main, p. ex. directement dans fronius_modbus : jusque-là, le Pilotage batterie de 2.0 (BYD HVS/HVM Manager) ne rétablit pas le mode de contrôle ni la puissance de l'onduleur. Se termine de lui-même.",
-  "hand.off20": "Désactivé – le Pilotage batterie de 2.0 rétablit ce qui ne correspond pas au mode batterie."
+  "hand.off20": "Désactivé – le Pilotage batterie de 2.0 rétablit ce qui ne correspond pas au mode batterie.",
+  "fp.estbat": "Prévision estimée : sur {n} des 14 derniers jours, les paramètres énergie n’ont pas de valeurs de batterie ; pour ces jours, la carte déduit la charge et la décharge de l’état de charge. Vérifiez-y les deux compteurs de batterie (absents, sans valeurs ou inversés)."
  },
  "es": {
   "title": "Control de batería",
@@ -4077,7 +4081,8 @@
   "byd.miss_user": "{opt} {id} no da ningún valor – revisa cómo está escrito.",
   "byd.link": "Solución de problemas",
   "hand.sub20": "Para probar a mano, p. ej. directamente en fronius_modbus: hasta entonces el Control de batería de 2.0 (BYD HVS/HVM Manager) no restablece el modo de control ni la potencia del inversor. Termina solo.",
-  "hand.off20": "Apagado – el Control de batería de 2.0 restablece lo que no coincide con el modo de batería."
+  "hand.off20": "Apagado – el Control de batería de 2.0 restablece lo que no coincide con el modo de batería.",
+  "fp.estbat": "Previsión estimada: en {n} de los últimos 14 días faltan valores de la batería en los ajustes de energía; para esos días la tarjeta calcula la carga y la descarga a partir del estado de carga. Revisa allí los dos contadores de la batería (ausentes, sin valores o intercambiados)."
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -4893,7 +4898,8 @@
   "byd.miss_user": "{opt} {id} não devolve nenhum valor – verifica a grafia.",
   "byd.link": "Resolução de problemas",
   "hand.sub20": "Para experimentar à mão, p. ex. diretamente no fronius_modbus: até lá a Gestão da bateria do 2.0 (BYD HVS/HVM Manager) não repõe o modo de controlo nem a potência do inversor. Termina sozinho.",
-  "hand.off20": "Desligado – a Gestão da bateria do 2.0 repõe o que não corresponde ao modo da bateria."
+  "hand.off20": "Desligado – a Gestão da bateria do 2.0 repõe o que não corresponde ao modo da bateria.",
+  "fp.estbat": "Previsão estimada: em {n} dos últimos 14 dias faltam valores da bateria nas definições de energia; para esses dias o cartão calcula a carga e a descarga a partir do estado de carga. Verifique aí os dois contadores da bateria (em falta, sem valores ou trocados)."
  },
  "cs": {
   "title": "Řízení baterie",
@@ -5745,7 +5751,8 @@
   "byd.miss_user": "{opt} {id} nevrací žádnou hodnotu – zkontroluj zápis.",
   "byd.link": "Řešení problémů",
   "hand.sub20": "Pro ruční zkoušení, např. přímo ve fronius_modbus: do té doby Řízení baterie ve 2.0 (BYD HVS/HVM Manager) nevrací režim řízení ani výkon střídače. Skončí sám.",
-  "hand.off20": "Vypnuto – Řízení baterie ve 2.0 vrací, co neodpovídá režimu baterie."
+  "hand.off20": "Vypnuto – Řízení baterie ve 2.0 vrací, co neodpovídá režimu baterie.",
+  "fp.estbat": "Odhad prognózy: v {n} z posledních 14 dnů chybí v nastavení energie hodnoty baterie; pro tyto dny karta počítá nabíjení a vybíjení ze stavu nabití. Zkontrolujte tam oba měřiče baterie (chybí, bez hodnot nebo prohozené)."
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -6597,7 +6604,8 @@
   "byd.miss_user": "{opt} {id} nie zwraca wartości – sprawdź pisownię.",
   "byd.link": "Rozwiązywanie problemów",
   "hand.sub20": "Do prób ręcznych, np. bezpośrednio w fronius_modbus: do tego czasu Sterowanie baterią w 2.0 (BYD HVS/HVM Manager) nie przywraca trybu sterowania ani mocy falownika. Kończy się sam.",
-  "hand.off20": "Wyłączony – Sterowanie baterią w 2.0 przywraca to, co nie pasuje do trybu baterii."
+  "hand.off20": "Wyłączony – Sterowanie baterią w 2.0 przywraca to, co nie pasuje do trybu baterii.",
+  "fp.estbat": "Prognoza szacunkowa: w {n} z ostatnich 14 dni w ustawieniach energii brakuje wartości akumulatora; dla tych dni karta wylicza ładowanie i rozładowanie ze stanu naładowania. Sprawdź tam oba liczniki akumulatora (brak, bez wartości lub zamienione)."
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -7449,7 +7457,8 @@
   "byd.miss_user": "{opt} {id} ne vrača vrednosti – preveri zapis.",
   "byd.link": "Odpravljanje težav",
   "hand.sub20": "Za ročno preizkušanje, npr. neposredno v fronius_modbus: do takrat Upravljanje baterije v 2.0 (BYD HVS/HVM Manager) ne vrača načina krmiljenja in moči razsmernika. Konča se sam.",
-  "hand.off20": "Izklopljeno – Upravljanje baterije v 2.0 vrne, kar se ne ujema z načinom baterije."
+  "hand.off20": "Izklopljeno – Upravljanje baterije v 2.0 vrne, kar se ne ujema z načinom baterije.",
+  "fp.estbat": "Ocenjena napoved: v {n} od zadnjih 14 dni v nastavitvah energije manjkajo vrednosti baterije; za te dni kartica polnjenje in praznjenje izračuna iz stanja napolnjenosti. Tam preverite oba števca baterije (manjkata, brez vrednosti ali zamenjana)."
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -8283,7 +8292,8 @@
   "byd.miss_user": "{opt} {id} ne vraća vrijednost – provjeri pravopis.",
   "byd.link": "Rješavanje problema",
   "hand.sub20": "Za ručno isprobavanje, npr. izravno u fronius_modbus: do tada Upravljanje baterijom u 2.0 (BYD HVS/HVM Manager) ne vraća način upravljanja ni snagu izmjenjivača. Završava sam.",
-  "hand.off20": "Isključeno – Upravljanje baterijom u 2.0 vraća ono što ne odgovara načinu baterije."
+  "hand.off20": "Isključeno – Upravljanje baterijom u 2.0 vraća ono što ne odgovara načinu baterije.",
+  "fp.estbat": "Procijenjena prognoza: u {n} od posljednjih 14 dana u postavkama energije nedostaju vrijednosti baterije; za te dane kartica punjenje i pražnjenje računa iz stanja napunjenosti. Ondje provjerite oba brojila baterije (nedostaju, bez vrijednosti ili zamijenjena)."
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -9135,7 +9145,8 @@
   "byd.miss_user": "{opt} {id} nevracia žiadnu hodnotu – skontroluj zápis.",
   "byd.link": "Riešenie problémov",
   "hand.sub20": "Na ručné skúšanie, napr. priamo vo fronius_modbus: dovtedy Riadenie batérie v 2.0 (BYD HVS/HVM Manager) nevracia režim riadenia ani výkon meniča. Skončí sám.",
-  "hand.off20": "Vypnuté – Riadenie batérie v 2.0 vracia, čo nezodpovedá režimu batérie."
+  "hand.off20": "Vypnuté – Riadenie batérie v 2.0 vracia, čo nezodpovedá režimu batérie.",
+  "fp.estbat": "Odhad prognózy: v {n} z posledných 14 dní chýbajú v nastaveniach energie hodnoty batérie; pre tieto dni karta počíta nabíjanie a vybíjanie zo stavu nabitia. Skontrolujte tam oba merače batérie (chýbajú, bez hodnôt alebo vymenené)."
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -9951,6 +9962,7 @@
   "byd.miss_user": "{opt} {id} geeft geen waarde – controleer de schrijfwijze.",
   "byd.link": "Probleemoplossing",
   "hand.sub20": "Om met de hand te proberen, bijv. direct in fronius_modbus: tot dan zet de Batterijbesturing van 2.0 (BYD HVS/HVM Manager) de stuurmodus en het vermogen van de omvormer niet terug. Stopt vanzelf.",
-  "hand.off20": "Uit – de Batterijbesturing van 2.0 zet terug wat niet bij de batterijmodus past."
+  "hand.off20": "Uit – de Batterijbesturing van 2.0 zet terug wat niet bij de batterijmodus past.",
+  "fp.estbat": "Prognose geschat: op {n} van de laatste 14 dagen ontbreken batterijwaarden in de energie-instellingen; voor die dagen berekent de kaart laden en ontladen uit de laadtoestand. Controleer daar de twee batterijmeters (ontbreken, zonder waarden of verwisseld)."
  }
 }
