@@ -53,8 +53,8 @@ blueprint:
     Prüfung „Akku entlädt trotz Reserve“ (nur „Aktiv“): Sinkt der Ladestand unter der Reserve um mindestens 2 Punkte in
     höchstens 2 Stunden und danach um mindestens einen weiteren Punkt in höchstens einer Stunde, ist das kein
     Eigenverbrauch mehr (an einer HVS gemessen: rund 3 Punkte am Tag). Dann kommt eine Meldung (beim selben Halten höchstens alle 24
-    Stunden), und die Karte zeigt es. Mögliche Gründe: Der Wechselrichter hält diese Reserve nicht, oder als Ladestand ist ein Sensor
-    eingetragen, der tiefer liegt als der des Wechselrichters. Die Reserve wird trotzdem weiter bis zur Untergrenze
+    Stunden), und die Karte zeigt es. Mögliche Gründe: Der Wechselrichter hält diese Reserve nicht (an einem Fronius GEN24 ohne eingerichteten
+    Notstrom beobachtet), oder als Ladestand ist ein Sensor eingetragen, der tiefer liegt als der des Wechselrichters. Die Reserve wird trotzdem weiter bis zur Untergrenze
     mitgesenkt – bliebe sie stehen, könnte der Wechselrichter bis dorthin aus dem Netz nachladen.
 
 
@@ -63,7 +63,7 @@ blueprint:
     (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.62.2
+  author: ha-byd-hvs-hvm-logger 1.62.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -85,7 +85,7 @@ blueprint:
           name: Mindest-Ladestand bzw. Reserve des Wechselrichters
           description: >-
             Zahl-Entität in %, unter die der Wechselrichter den Akku nicht entlädt. Fronius GEN24: „Notstromreserve“ von
-            fronius_modbus (nur mit Web-Zugang). Andere Wechselrichter: die entsprechende Zahl ihrer Integration – bei
+            fronius_modbus (nur mit Web-Zugang; vermutlich auch Notstrom am Wechselrichter eingerichtet, siehe Beschreibung). Andere Wechselrichter: die entsprechende Zahl ihrer Integration – bei
             Sungrow, SMA und GoodWe nicht auf „Aktiv“ stellen (siehe Beschreibung).
           selector:
             entity:
@@ -601,7 +601,7 @@ actions:
                   message: >-
                     Achtung: Der Akku entlädt weiter, obwohl die Reserve ihn halten soll (Ladestand {{ soc_txt }}, Reserve
                     {{ res_jetzt }} %, Startwert {{ start }} %). So schnell sinkt er durch den Eigenverbrauch des BMS nicht.
-                    Bitte prüfen: Hält der Wechselrichter diese Reserve? Ist als „Ladestand“ der Sensor eingetragen, mit dem der
+                    Bitte prüfen: Hält der Wechselrichter diese Reserve (Fronius: Ist Notstrom eingerichtet)? Ist als „Ladestand“ der Sensor eingetragen, mit dem der
                     Wechselrichter rechnet? Ändert eine andere Automation die Reserve oder die Speichersteuerung?
                     Die Reserve wird bis zur Untergrenze {{ unter }} % weiter mitgesenkt.
               - action: logbook.log

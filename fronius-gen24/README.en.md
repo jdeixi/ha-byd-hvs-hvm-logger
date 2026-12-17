@@ -762,10 +762,11 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
   [guide step 5](../docs/guide.md#5-key-figure-sensors)).
 - For the charge limit, "Storage Control Mode" and "PV charge limit" of fronius_modbus (the same as for the charge brake).
 - For the discharge brake and follow-down reserve, as for charge & hold, the number "Backup reserve" (fronius_modbus with web
-  access).
+  access) and probably backup power set up as well: on one system without backup power the GEN24 did not hold the backup
+  reserve, the battery discharged below it (observed on one system, not proven).
 - For the calibration aid also the modes `discharge_limit` and `auto` and the number "Discharge limit" of fronius_modbus.
 - For charge & hold: **backup power set up at the inverter** (PV Point or Full Backup – otherwise holding does not help in an
-  outage) and fronius_modbus **with web access** (user/password of the Fronius web interface in the integration); only then
+  outage, and the inverter may not hold the backup reserve at all, see above) and fronius_modbus **with web access** (user/password of the Fronius web interface in the integration); only then
   does the number "Backup reserve" exist (web API `HYB_BACKUP_RESERVED`). Do not confuse it with "Modbus storage reserve" and
   "SoC Minimum".
 - For the schedule, winter care and the balancing hold: battery control and charge & hold set up and tested once by hand;

@@ -1,5 +1,15 @@
 # Änderungen
 
+## „Reserve nachführen“: Hinweis auf eingerichteten Notstrom (Blueprint, Akku-Steuerung 0.48.4) · Paket 1.62.4
+Nach dem Update: Seite neu laden. **Blueprints aktualisieren** ist freiwillig: Geändert haben sich nur die Beschreibung,
+der Hilfetext des Felds „Reserve“ und eine Frage in der Meldung „Akku entlädt trotz Reserve“, das Verhalten ist gleich.
+
+- **Notstrom vermutlich nötig:** An einer Anlage ohne eingerichteten Notstrom hielt ein Fronius GEN24 die
+  Notstromreserve nicht, der Akku entlud darunter. Beobachtet an einer Anlage, nicht belegt. Die Fronius-Anleitung nennt
+  „Notstrom eingerichtet (PV Point oder Full Backup)“ jetzt auch bei Reserve nachführen und Entlade-Bremse, nicht nur bei
+  Laden & Halten. In „Wenn etwas nicht klappt“ ist es die erste Prüfung bei „Reserve hat nicht gehalten“, und die
+  Meldung fragt danach (DE/EN).
+
 ## Karten erkennen 2.0 auch unter dem neuen Namen „BYD HVS/HVM Manager“ (Akku-Steuerung 0.48.3, Akku-Zellen 0.51.3, Akku-Bilanz 0.6.1, Daten-Import 0.3.5) · Paket 1.62.3
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Wer 2.0 nicht benutzt, merkt nichts.
 

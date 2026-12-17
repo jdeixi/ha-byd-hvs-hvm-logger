@@ -754,11 +754,12 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
   siehe [Anleitung Schritt 5](../docs/anleitung.md#5-kennzahl-sensoren)).
 - Für die Lade-Grenze „Speicher-Steuermodus“ und „PV-Ladebegrenzung“ von fronius_modbus (dieselben wie bei der Lade-Bremse).
 - Für die Entlade-Bremse und Reserve nachführen wie bei Laden & Halten die Zahl „Notstromreserve“ (fronius_modbus mit
-  Web-Zugang).
+  Web-Zugang) und vermutlich ebenso eingerichteter Notstrom: An einer Anlage ohne Notstrom hielt der GEN24 die
+  Notstromreserve nicht, der Akku entlud darunter (beobachtet an einer Anlage, nicht belegt).
 - Für die Kalibrierhilfe zusätzlich die Modi `discharge_limit` und `auto` sowie die Zahl „Entladebegrenzung“ von
   fronius_modbus.
 - Für Laden & Halten: **Notstrom am Wechselrichter eingerichtet** (PV Point oder Full Backup – sonst hilft das Halten
-  bei einem Ausfall nichts) und fronius_modbus **mit Web-Zugang** (Benutzer/Passwort der Fronius-Weboberfläche in der
+  bei einem Ausfall nichts, und womöglich hält der Wechselrichter die Notstromreserve gar nicht, siehe oben) und fronius_modbus **mit Web-Zugang** (Benutzer/Passwort der Fronius-Weboberfläche in der
   Integration); nur dann gibt es die Zahl „Notstromreserve“ (Web-API `HYB_BACKUP_RESERVED`). Nicht verwechseln mit
   „Modbus Speicherreserve“ und „SoC-Minimum“.
 - Für den Zeitplan, die Winter-Schonung und das Ausgleichs-Halten: Akku-Steuerung und Laden & Halten eingerichtet und

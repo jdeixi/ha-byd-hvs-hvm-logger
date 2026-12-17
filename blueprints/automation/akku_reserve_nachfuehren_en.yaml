@@ -56,9 +56,9 @@ blueprint:
     within at most 2 hours while below the reserve, and then by at least one more point within at most one hour, this
     is no longer the BMS's own consumption (measured on one HVS: about 3 points a day). You then get a notification
     (at most every 24 hours during the same hold), and the card shows it. Possible reasons: the inverter does not hold
-    this reserve, or the state of charge sensor entered reads lower than the one the inverter uses. The reserve is
-    still lowered further down to the lower limit – if it stayed where it is, the inverter could recharge from the
-    grid up to it.
+    this reserve (observed on a Fronius GEN24 without backup power set up), or the state of charge sensor entered
+    reads lower than the one the inverter uses. The reserve is still lowered further down to the lower limit – if it
+    stayed where it is, the inverter could recharge from the grid up to it.
 
 
     Stages (helper “Battery follow-down reserve”): “Aus” (off), “Nur beobachten” (observe only – writes to the logbook
@@ -66,7 +66,7 @@ blueprint:
     charge or reserve of the inverter (Fronius GEN24: “Backup reserve” of fronius_modbus with web access) and the
     helpers from fronius-gen24/akku_steuerung_helfer_en.yaml (or equivalent UI helpers).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.62.2
+  author: ha-byd-hvs-hvm-logger 1.62.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -88,8 +88,9 @@ blueprint:
           name: Minimum state of charge or reserve of the inverter
           description: >-
             Number entity in % below which the inverter does not discharge the battery. Fronius GEN24: “Backup
-            reserve” of fronius_modbus (only with web access). Other inverters: the matching number of their
-            integration – do not set it to “Aktiv” (active) on Sungrow, SMA or GoodWe (see description).
+            reserve” of fronius_modbus (only with web access; probably also backup power set up at the inverter, see
+            description). Other inverters: the matching number of their integration – do not set it to “Aktiv”
+            (active) on Sungrow, SMA or GoodWe (see description).
           selector:
             entity:
               domain: number
@@ -576,9 +577,10 @@ actions:
                   message: >-
                     Warning: the battery keeps discharging although the reserve should hold it (state of charge {{
                     soc_txt }}, reserve {{ res_jetzt }} %, start value {{ start }} %). The BMS's own consumption does
-                    not lower it this fast. Please check: does the inverter hold this reserve? Is the sensor entered
-                    as “state of charge” the one the inverter uses? Does another automation change the reserve or the
-                    storage control? The reserve is still lowered down to the lower limit of {{ unter }} %.
+                    not lower it this fast. Please check: does the inverter hold this reserve (Fronius: is backup
+                    power set up)? Is the sensor entered as “state of charge” the one the inverter uses? Does another
+                    automation change the reserve or the storage control? The reserve is still lowered down to the
+                    lower limit of {{ unter }} %.
               - action: logbook.log
                 data:
                   name: Battery follow-down reserve
