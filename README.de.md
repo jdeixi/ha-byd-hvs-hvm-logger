@@ -88,6 +88,10 @@ Nach jeder Stufe kann man aufhören – alles bis dahin läuft für sich. Links 
 im eigenen Home Assistant (über [my.home-assistant.io](https://my.home-assistant.io); Links zum Marketplace gehen ab
 Home Assistant 2026.11). Mit Bildern und allen Einzelheiten: [Anleitung](docs/anleitung.md).
 
+**Welcher Wechselrichter?** Für Stufe 1 und 2 ist er egal: Sie brauchen nur den Akku über byd_hvs, Akku-Bilanz und
+PV-Auswertung dazu das Energie-Dashboard von Home Assistant. Das ist am Code geprüft, mit anderen Wechselrichtern als
+Fronius aber nie getestet. Nur Stufe 3 braucht einen Fronius GEN24.
+
 **Stufe 1 · Anzeigen** – die Akku-Zellen-Karte mit allen Zellen, Detailansicht, Akku-Info und Akku-Bilanz
 
 - [ ] Integration **byd_hvs** installieren ([↗ im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bbr111&repository=byd_hvs)) und einrichten
@@ -111,7 +115,7 @@ Home Assistant 2026.11). Mit Bildern und allen Einzelheiten: [Anleitung](docs/an
 - [ ] wer mag: alte Daten übernehmen –
       [Abschnitt 6](#6-alte-daten-übernehmen-byd-logger-und-solarweb-optional)
 
-**Stufe 3 · Steuern** – nur mit Fronius GEN24 Plus und fronius_modbus
+**Stufe 3 · Steuern** – nur mit Fronius GEN24 Plus und fronius_modbus (Verto Plus ungeprüft)
 
 - [ ] Helfer, Blueprints und Karte nach der [Fronius-Anleitung](fronius-gen24/README.md#einbau) einbauen
 
@@ -411,7 +415,7 @@ type: custom:akku-bilanz-card
 | `default_tab` | `euro` | Reiter beim Öffnen: `euro`, `life`, `fit` |
 | `reserve` | `5` | Mindest-Ladestand des Wechselrichters (%), für Zwangsnachladungen; „leer“ = Tagesminimum ≤ `reserve` + 0,5 |
 | `empty_soc` / `full_soc` | `5.5` / `99.5` | ab wann ein Tag als leer bzw. voll zählt (%) |
-| `discharge_factor` | `1` | Anteil der Akku-Entladung, der im Haus ankommt – bei Zählern auf der Gleichstromseite (z. B. Fronius über SunSpec) ~`0.95` |
+| `discharge_factor` | `1` | Anteil der Akku-Entladung, der im Haus ankommt – bei Zählern auf der Gleichstromseite (z. B. die Akku-Zähler eines Fronius) ~`0.95` |
 | `price_import` / `price_export` | Energie-Einstellungen | Festpreise je kWh (dann kein Bezugspreis je Stunde); `price_import_entity` / `price_export_entity` = andere Preis-Sensoren (ein Bezugspreis-Sensor mit Langzeitstatistik und ohne `tarife` gilt je Stunde) |
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | Ladestand (mit Langzeitstatistik) und Gesundheit – ab Paket 1.57.0 findet die Karte diese, die BMU-Zähler, Typ, Module und Türme von byd_hvs auch unter anderer Entitäts-ID (wie Akku-Zellen); nur angeben, wenn sie ganz anders heißen |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU-Zähler (Hinweis im Lebenslauf, mit `totals: bmu` die Lebensdauerwerte) |
@@ -577,8 +581,11 @@ Vorher und mit dem Skript des Paketteils nur mit der Standard-Datenbank SQLite.
   Energiezähler“, „Akku entladen – Energiezähler“), kommen geladen/entladen, die Kapazitäts-Messungen und kWh je
   100 % aus deren Stundenstatistik. Innerhalb der Stunde wird nach dem Leistungsverlauf des BMS verteilt. Alle Tage im
   Archiv werden einmal neu gerechnet; die BMS-Werte bleiben zum Vergleich.
-  - Fronius GEN24: SunSpec-Sensoren `…_mppt_module_2_lifetime_energy` (geladen) und `…_mppt_module_3_lifetime_energy`
-    (entladen) – die Akku-„Strings“ 3 und 4 des Wechselrichters.
+  - Fronius mit fronius_modbus: „Speicher-Ladeenergie gesamt“ (geladen, `…_speicher_ladeenergie_gesamt`) und
+    „Speicher-Entladeenergie gesamt“ (entladen, `…_speicher_entladeenergie_gesamt`); den richtigen Kanal wählt
+    fronius_modbus selbst. Wer zusätzlich die Integration „SunSpec“ hat, kann auch deren
+    `…_mppt_module_2_lifetime_energy` und `…_mppt_module_3_lifetime_energy` nehmen (beim Symo GEN24 die Akku-„Strings“
+    3 und 4). An einer Anlage verglichen, sind beide Paare Stunde für Stunde gleich.
   - Beim Speichern prüft die Integration die Zähler gegen das BMS (30 Tage). Erwartet: Verhältnis etwa 1,0–1,1 und kaum
     Energie in der Gegenrichtung; vertauschte oder falsche Sensoren lehnt sie ab.
   - Als Skript: `--energy-in <Sensor> --energy-out <Sensor>` in `args` bzw. im `shell_command`; `--energy-check` prüft nur.
@@ -733,7 +740,9 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   GEN24: gut 2 Punkte unter dem Mindestwert lädt er mit ~400 W bis dorthin). Lädt PV den Akku über den Startwert, geht
   die Reserve zurück. Welche Einstellung das Nachladen bei der eigenen Anlage auslöst, vorher testen; solange die
   Reserve hält, kalibriert das BMS unten nicht. Entlädt der Akku trotz Reserve, warnt die Automation (ab 1.62.0). Abschnitt „Reserve nachführen“ in der Akku-Steuerungs-Karte. Erst mit
-  „Nur beobachten“ testen.
+  „Nur beobachten“ testen. An einem Fronius GEN24 entwickelt, an anderen Wechselrichtern nie getestet. **Bei Sungrow, SMA
+  und GoodWe nicht auf „Aktiv“ stellen:** Ein Sungrow lädt aus dem Netz nach, sobald der Ladestand unter der Reserve liegt,
+  und SMA und GoodWe sehen die Reserve nicht zum laufenden Schreiben vor (Flash-Speicher).
 - **Zeitplan** (Blueprint `fronius_akku_zeitplan.yaml`, optional, braucht Laden & Halten): startet Laden & Halten zu festen
   Uhrzeiten, z. B. jede Nacht in den günstigen Stunden – laden und halten oder nur halten, je Wochentag. Die Zeiten stellst du
   in der Akku-Steuerungs-Karte ein. In der Simulation und einmal 45 Minuten an einem GEN24 getestet (laden, dann halten). Erst mit

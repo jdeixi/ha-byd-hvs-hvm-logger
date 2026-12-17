@@ -42,6 +42,16 @@ blueprint:
     measurement.
 
 
+    Other inverters: developed and observed on a Fronius GEN24, never tested on other inverters. Do not set it to
+    “Aktiv” (active) on Sungrow, SMA or GoodWe. According to the manufacturer's protocol, a Sungrow recharges from the
+    grid as soon as the state of charge is below the reserve, according to one user report also below the minimum
+    state of charge and at full power – but this automation deliberately keeps the reserve up to a good 1 point above
+    the state of charge. SMA and GoodWe store the minimum state of charge and the reserve permanently (flash) and
+    intend them only as a setting, not for continuous writing (SMA: that destroys the memory). This automation writes
+    about 3 times a day on an HVS, every 5 minutes if the inverter does not accept the value. “Nur beobachten”
+    (observe only) writes nothing to the inverter.
+
+
     Check “battery discharges despite the reserve” (“Aktiv” only): if the state of charge falls by at least 2 points
     within at most 2 hours while below the reserve, and then by at least one more point within at most one hour, this
     is no longer the BMS's own consumption (measured on one HVS: about 3 points a day). You then get a notification
@@ -56,7 +66,7 @@ blueprint:
     charge or reserve of the inverter (Fronius GEN24: “Backup reserve” of fronius_modbus with web access) and the
     helpers from fronius-gen24/akku_steuerung_helfer_en.yaml (or equivalent UI helpers).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.62.1
+  author: ha-byd-hvs-hvm-logger 1.62.2
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -79,7 +89,7 @@ blueprint:
           description: >-
             Number entity in % below which the inverter does not discharge the battery. Fronius GEN24: “Backup
             reserve” of fronius_modbus (only with web access). Other inverters: the matching number of their
-            integration.
+            integration – do not set it to “Aktiv” (active) on Sungrow, SMA or GoodWe (see description).
           selector:
             entity:
               domain: number

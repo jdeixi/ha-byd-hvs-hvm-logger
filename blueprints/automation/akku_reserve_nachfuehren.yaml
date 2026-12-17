@@ -41,6 +41,15 @@ blueprint:
     Ladestand unten dann nicht, und „Verlauf & Bericht“ bekommt keine neue Kapazitäts-Messung.
 
 
+    Andere Wechselrichter: Entwickelt und beobachtet an einem Fronius GEN24, an anderen Wechselrichtern nie getestet. Bei
+    Sungrow, SMA und GoodWe nicht auf „Aktiv“ stellen. Ein Sungrow lädt laut Hersteller-Protokoll aus dem Netz nach,
+    sobald der Ladestand unter der Reserve liegt, laut einem Nutzerbericht auch unter dem Mindest-Ladestand und mit
+    voller Leistung – diese Automation hält die Reserve aber absichtlich bis gut 1 Punkt über dem Ladestand. SMA und
+    GoodWe speichern Mindest-Ladestand und Reserve dauerhaft (Flash) und sehen sie nur als Einstellung vor, nicht zum
+    laufenden Schreiben (SMA: das zerstört den Speicher). Diese Automation schreibt an einer HVS rund 3-mal am Tag, nimmt
+    der Wechselrichter den Wert nicht an, alle 5 Minuten. „Nur beobachten“ schreibt nichts in den Wechselrichter.
+
+
     Prüfung „Akku entlädt trotz Reserve“ (nur „Aktiv“): Sinkt der Ladestand unter der Reserve um mindestens 2 Punkte in
     höchstens 2 Stunden und danach um mindestens einen weiteren Punkt in höchstens einer Stunde, ist das kein
     Eigenverbrauch mehr (an einer HVS gemessen: rund 3 Punkte am Tag). Dann kommt eine Meldung (beim selben Halten höchstens alle 24
@@ -54,7 +63,7 @@ blueprint:
     (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.62.1
+  author: ha-byd-hvs-hvm-logger 1.62.2
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -76,7 +85,8 @@ blueprint:
           name: Mindest-Ladestand bzw. Reserve des Wechselrichters
           description: >-
             Zahl-Entität in %, unter die der Wechselrichter den Akku nicht entlädt. Fronius GEN24: „Notstromreserve“ von
-            fronius_modbus (nur mit Web-Zugang). Andere Wechselrichter: die entsprechende Zahl ihrer Integration.
+            fronius_modbus (nur mit Web-Zugang). Andere Wechselrichter: die entsprechende Zahl ihrer Integration – bei
+            Sungrow, SMA und GoodWe nicht auf „Aktiv“ stellen (siehe Beschreibung).
           selector:
             entity:
               domain: number

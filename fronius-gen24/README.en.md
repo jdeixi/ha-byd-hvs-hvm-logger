@@ -17,7 +17,7 @@ They go with the card `custom:akku-steuerung-card`.
 | Gentle grid charging | `blueprints/automation/fronius_akku_netzladen_sanft_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft_en.yaml) | lowers the power in two steps when charging from the grid, before the highest cell rises steeply at the end; benefit not proven yet |
 | Charge brake · calibration aid | `blueprints/automation/fronius_akku_kalibrierhilfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe_en.yaml) | favours the SOC fine calibration of the BMS: limits discharging at night when the state of charge is low |
 | Discharge brake | `blueprints/automation/fronius_akku_entlade_bremse_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_entlade_bremse_en.yaml) | protects a weak cell: raises the backup reserve at the end of discharging when the lowest cell drops below the threshold |
-| Follow-down reserve | `blueprints/automation/akku_reserve_nachfuehren_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren_en.yaml) | winter: holds a reserve below a start value and lowers it with the self-discharge so the inverter does not recharge from the grid; also for other inverters; **untested** |
+| Follow-down reserve | `blueprints/automation/akku_reserve_nachfuehren_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren_en.yaml) | winter: holds a reserve below a start value and lowers it with the self-discharge so the inverter does not recharge from the grid; also for other inverters, but not for Sungrow, SMA and GoodWe; **untested** |
 | Schedule | `blueprints/automation/fronius_akku_zeitplan_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_zeitplan_en.yaml) | starts charge & hold at fixed times, e.g. every night in the cheap hours; the times are set in the card; tested once on a GEN24 |
 | Peak loads | `blueprints/automation/fronius_akku_lastspitzen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen_en.yaml) | shows the highest quarter-hour of grid import per month and, if you want, limits charging from the grid; **the limiting has not run on a real system yet** |
 | Cap peaks and feed-in | `blueprints/automation/fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) | draws power steadily from the grid when the battery is almost empty, so that the battery keeps some charge for large loads; feeds in from the battery at fixed times in summer; **only the grid draw was tested briefly on a GEN24** |
@@ -533,7 +533,12 @@ because of the BMS's own consumption.
   discharging normally, so only the first step, every 5th point and the lower limit) and "Active"; the card shows the
   "Follow-down reserve" part with start value, lower limit and "holding at … since …".
 - Other inverters: the blueprint only needs a state of charge sensor and a number entity for the minimum state of charge or
-  reserve; charge & hold, discharge brake and battery mode are optional.
+  reserve; charge & hold, discharge brake and battery mode are optional. Never tested on other inverters.
+  **Do not set it to "Active" on Sungrow, SMA or GoodWe** (only from manufacturer documents and user reports, not checked
+  ourselves): a Sungrow recharges from the grid as soon as the state of charge is below the reserve – and the automation
+  deliberately keeps the reserve up to a good 1 point above the state of charge. SMA and GoodWe store the minimum state of
+  charge and the reserve in flash and do not intend them for continuous writing; on an HVS the automation writes about
+  3 times a day, every 5 minutes if the inverter does not accept the value. "Observe only" writes nothing to the inverter.
 
 **Schedule (charge & hold at set times)**
 
@@ -739,12 +744,13 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
 
 ## Requirements
 
-- Fronius **GEN24 Plus** with BYD Battery-Box HVS/HVM.
+- Fronius **GEN24 Plus** with BYD Battery-Box HVS/HVM. fronius_modbus also supports the **Verto Plus**, but it is untested
+  with this package.
 - Community integration **fronius_modbus** ("Fronius Modbus", [github.com/callifo/fronius_modbus](https://github.com/callifo/fronius_modbus)),
   tested with **1.4.2** – no pre-release (beta) needed. It is in the catalogue: Settings → **Marketplace** →
   search for "Fronius Modbus" → **Install** (HACS: search → Download, then restart Home Assistant), then Settings →
   Devices & services → Add integration → "Fronius Modbus". Versions with a "b" in the name (e.g. 1.5.0b1) are
-  pre-releases. Not the built-in "Fronius" integration (Solar API): that one only delivers readings and cannot control anything. Under
+  pre-releases. Not the built-in "Fronius" integration: it is not enough for this package (it lacks, among other things, the backup reserve and feed-in control). Under
   Settings → Devices & services "Fronius Modbus" must be listed; "Fronius" may be there as well. **Modbus TCP** switched
   on at the inverter and control via Modbus allowed (in the
   Fronius web interface under Communication → Modbus; names depend on the firmware). For "Charge from grid", charging the
@@ -773,8 +779,9 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
 
 Tip, independent of the blueprints: for the battery energy in the daily archive (capacity, "Usable capacity"), the energy
 meters of the GEN24 are more accurate than the BMS, which reports too little current at low load. In the companion
-integration 0.5.0 or later, enter the SunSpec sensors `…_mppt_module_2_lifetime_energy` and
-`…_mppt_module_3_lifetime_energy` as the energy meters for battery charged/discharged (README, step 7).
+integration 0.5.0 or later, enter "Storage charging lifetime energy" and "Storage discharging lifetime energy" of
+fronius_modbus as the energy meters for battery charged/discharged (with the "SunSpec" integration,
+`…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy` work too; README, step 7).
 
 ## Installation
 

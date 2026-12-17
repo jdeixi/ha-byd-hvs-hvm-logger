@@ -319,8 +319,9 @@ Wie gut die Messung mit seltenerer Abfrage ist, wurde an den Aufzeichnungen eine
     sonst um 00:20 zusätzlich schreiben.
   - **Akku-Energie vom Wechselrichter (empfohlen, ab Begleit-Integration 0.5.0):** Das BMS kann bei kleiner Last zu
     wenig Strom messen (gemessen an einer HVS 12,8: übers Jahr ~7 % der Energie). In derselben Einstellung „Akku geladen – Energiezähler“ und „Akku
-    entladen – Energiezähler“ wählen. Bei Fronius sind das die SunSpec-Sensoren `…_mppt_module_2_lifetime_energy` und
-    `…_mppt_module_3_lifetime_energy`. Beim Speichern prüft die Integration die Zähler; danach rechnet sie alle
+    entladen – Energiezähler“ wählen. Bei Fronius sind das „Speicher-Ladeenergie gesamt“ und „Speicher-Entladeenergie gesamt“
+    von fronius_modbus (mit der Integration „SunSpec“ gehen auch `…_mppt_module_2_lifetime_energy` und
+    `…_mppt_module_3_lifetime_energy`). Beim Speichern prüft die Integration die Zähler; danach rechnet sie alle
     Archivtage einmal neu (Sekunden). In „Verlauf & Bericht“ → Kapazität steht dann „Energie aus den Akku-Zählern des
     Wechselrichters“ und um wie viel das BMS darunter lag.
   - **Tageslogs im Format des BYD-Loggers (optional, ab Begleit-Integration 0.7.0; HVS mit 1–3 Türmen, mehrere ab
@@ -389,8 +390,9 @@ der Sensor `sensor.akku_letzte_kalibrierung_bms` zeigt die letzte Kalibrierung u
 
 ## 9. Fronius GEN24 (optional)
 
-Nur für **Symo/Primo GEN24 Plus** mit der Community-Integration **Fronius Modbus** (`fronius_modbus`; nicht die
-eingebaute „Fronius“, die nur misst – unter Einstellungen → Geräte & Dienste prüfen) und Modbus TCP am Wechselrichter
+Nur für **Symo/Primo GEN24 Plus** (Verto Plus: von fronius_modbus unterstützt, mit diesem Paket ungeprüft) mit der
+Community-Integration **Fronius Modbus** (`fronius_modbus`; nicht die eingebaute „Fronius“, sie reicht dafür nicht – unter
+Einstellungen → Geräte & Dienste prüfen) und Modbus TCP am Wechselrichter
 an, Steuerung erlaubt.
 Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
 
@@ -925,7 +927,7 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   beim Zähler eingetragen ist. Stunden ganz ohne Netzbezug nehmen bei mehreren Zählern den Zähler, der um diese Uhrzeit
   meist zählt und an diesem Tag auch gezählt hat (z. B. die Tempo-Farbe des Tages), sonst den Preis derselben Uhrzeit
   am nächsten ähnlichen Tag (Mo–Fr, Sa oder So). Unter der Tabelle steht, ab wann die Kosten zählen. Mit einem festen Preis oder einem
-  Preis-Sensor mit `tarife` rechnet die Karte wie bisher je Tag. Messen die Akku-Zähler auf der Gleichstromseite (z. B. Fronius über SunSpec),
+  Preis-Sensor mit `tarife` rechnet die Karte wie bisher je Tag. Messen die Akku-Zähler auf der Gleichstromseite (z. B. beim Fronius),
   kommen im Haus nur ~95 % an – `discharge_factor: 0.95` rechnet das heraus.
 
 **Lebenslauf**
@@ -1390,6 +1392,9 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 - Pause bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Solange die Reserve hält, wird der Akku nie leer – das
   BMS kalibriert unten nicht. Welche Einstellung das Nachladen auslöst, ist nicht bei jeder Anlage gleich: zuerst
   „Beobachten“ und ein Test (Fronius-Anleitung).
+- **Andere Wechselrichter:** an einem Fronius GEN24 entwickelt, an anderen nie getestet. **Bei Sungrow, SMA und GoodWe nicht
+  auf „Aktiv“ stellen:** Ein Sungrow lädt aus dem Netz nach, sobald der Ladestand unter der Reserve liegt, und SMA und GoodWe
+  sehen die Reserve nicht zum laufenden Schreiben vor (Flash-Speicher). Mehr steht in der Beschreibung des Blueprints.
 
 **Lade-Bremse**
 
@@ -1721,7 +1726,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Teil „Lastspitzen“ oder „Einspeisen“ fehlt | Er erscheint, sobald `input_select.akku_lastspitzen` bzw. `input_select.akku_einspeisen` existiert. Als Admin in der Karte „Helfer des Pakets fehlen“ → **Ansehen** → **Anlegen** ([so geht es](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei neu kopieren und Home Assistant neu starten. |
 | Lastspitzen: keine Balken | Gibt es die Automation aus `fronius_akku_lastspitzen.yaml` und ist sie eingeschaltet? Der erste Wert kommt nach der ersten vollen Viertelstunde. |
 | Teil „Eigenverbrauch“ fehlt | Er erscheint mit `compact: true` oder `self_consumption: true`, wenn fronius_modbus mit Web-Zugang die Auswahl „Eigenverbrauchs-Optimierung“ hat. |
-| Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben. |
+| Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben – bei Sungrow, SMA und GoodWe aber nicht auf „Aktiv“ stellen (siehe „Reserve nachführen“). |
 | Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Nach dem Einschalten dauert es 10 bis 15 Minuten. Bis 1.62.0 hielt sie gar nicht, wenn der Akku in dieser Zeit unter den Startwert fiel oder der Startwert bei laufendem Betrieb über den Ladestand gestellt wurde; die Karte zeigte dann weiter „bereit“. Abhilfe: Paket ab 1.62.1 **und** „Blueprints aktualisieren“, oder die Stufe auf „Aus“ und wieder auf „Aktiv“ stellen, wenn der Ladestand schon unter dem Startwert liegt (hält dann nach 10 bis 15 Minuten). Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
 | Reserve nachführen: „Reserve hat nicht gehalten“, oder die Reserve sinkt alle 15 Minuten mit | Der Akku entlädt trotz Reserve. Im Verlauf von Home Assistant den Ladestand des Wechselrichters (fronius_modbus „Ladezustand“) und die „Notstromreserve“ nebeneinander ansehen. **Läuft der Ladestand unter die Reserve,** hält der Wechselrichter sie nicht; warum, ist bisher nicht belegt. Prüfen, ob der Speicher-Steuermodus auf `auto` steht und ob eine andere Automation die Reserve oder den Steuermodus ändert. **Bleibt er auf oder über der Reserve,** steht in der Automation unter „Ladestand“ ein anderer Sensor, der tiefer liegt: dort den des Wechselrichters eintragen. Bis das geklärt ist, die Stufe auf „Aus“ stellen. Bis 1.61.6 gab es keine Warnung, die Karte zeigte weiter „hält bei …“. |
 | Akku-Bilanz: „Kein Akku in den Energie-Einstellungen“ | Einstellungen → Dashboards → Energie. Öffnet sich dabei das Energie-Dashboard (neuere Home-Assistant-Versionen), oben rechts auf den Stift tippen. Dann im Abschnitt „Heimspeicher“ (ältere Versionen: „Batteriespeicher zuhause“) auf **Batteriesystem hinzufügen** und die Zähler für Laden und Entladen eintragen. Die Karte rechnet ab dem ersten Monat, für den es dazu Statistik gibt. |

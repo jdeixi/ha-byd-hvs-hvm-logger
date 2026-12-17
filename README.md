@@ -86,6 +86,10 @@ You can stop after each stage – everything up to there works on its own. Links
 in your own Home Assistant (via [my.home-assistant.io](https://my.home-assistant.io); links to the Marketplace work
 from Home Assistant 2026.11). With pictures and every detail: [guide](docs/guide.md).
 
+**Which inverter?** For stages 1 and 2 it does not matter: they only need the battery via byd_hvs, and battery balance
+and PV analysis also need the Home Assistant energy dashboard. This is checked in the code, but never tested with
+inverters other than Fronius. Only stage 3 needs a Fronius GEN24.
+
 **Stage 1 · Display** – the battery cells card with every cell, detail view, battery info and battery balance
 
 - [ ] install the **byd_hvs** integration ([↗ open in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bbr111&repository=byd_hvs)) and set it up
@@ -108,7 +112,7 @@ from Home Assistant 2026.11). With pictures and every detail: [guide](docs/guide
       [section 5](#5-alert-blueprint)
 - [ ] if you like: import old data – [section 6](#6-import-old-data-byd-logger-and-solarweb-optional)
 
-**Stage 3 · Control** – only with Fronius GEN24 Plus and fronius_modbus
+**Stage 3 · Control** – only with Fronius GEN24 Plus and fronius_modbus (Verto Plus untested)
 
 - [ ] add helpers, blueprints and the card as described in the [Fronius guide](fronius-gen24/README.en.md#installation)
 
@@ -412,7 +416,7 @@ type: custom:akku-bilanz-card
 | `default_tab` | `euro` | tab when opened: `euro`, `life`, `fit` |
 | `reserve` | `5` | minimum state of charge of the inverter (%), for forced recharges; "empty" = daily minimum ≤ `reserve` + 0.5 |
 | `empty_soc` / `full_soc` | `5.5` / `99.5` | from when a day counts as empty or full (%) |
-| `discharge_factor` | `1` | share of the battery discharge that reaches the house – for meters on the DC side (e.g. Fronius via SunSpec) ~`0.95` |
+| `discharge_factor` | `1` | share of the battery discharge that reaches the house – for meters on the DC side (e.g. the battery counters of a Fronius) ~`0.95` |
 | `price_import` / `price_export` | energy settings | fixed prices per kWh (then no hourly import price); `price_import_entity` / `price_export_entity` = other price sensors (an import price sensor with long-term statistics and without `tarife` applies per hour) |
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | state of charge (with long-term statistics) and health – from package 1.57.0 the card also finds these, the BMU counters, type, modules and towers of byd_hvs under a different entity ID (like Battery cells); only set them if they are named completely differently |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU counters (note in Lifetime, with `totals: bmu` the lifetime values) |
@@ -576,8 +580,10 @@ connection and without a password. Before that, and with the package script, onl
   charged – energy counter", "Battery discharged – energy counter"), charged/discharged, the capacity measurements and
   kWh per 100 % come from their hourly statistics. Within each hour the energy is spread by the BMS power curve. All
   days in the archive are recalculated once; the BMS values are kept for comparison.
-  - Fronius GEN24: the SunSpec sensors `…_mppt_module_2_lifetime_energy` (charged) and `…_mppt_module_3_lifetime_energy`
-    (discharged) – the inverter's battery "strings" 3 and 4.
+  - Fronius with fronius_modbus: "Storage charging lifetime energy" (charged) and "Storage discharging lifetime energy"
+    (discharged); fronius_modbus picks the right channel itself. If you also have the "SunSpec" integration, its
+    `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy` work too (on the Symo GEN24 the battery
+    "strings" 3 and 4). Compared on one system, both pairs are identical hour by hour.
   - When saving, the integration checks the counters against the BMS (30 days). Expected: ratio about 1.0–1.1 and
     hardly any energy in the opposite direction; swapped or wrong sensors are rejected.
   - As a script: `--energy-in <sensor> --energy-out <sensor>` in `args` or in the `shell_command`; `--energy-check` only checks.
@@ -727,6 +733,9 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   its minimum it charges with ~400 W up to it). When PV charges the battery above the start value, the reserve goes back.
   Test first which setting triggers the recharge on your own system; while the reserve holds, the BMS does not calibrate
   at the bottom. If the battery discharges despite the reserve, the automation warns (from 1.62.0). Section "Follow-down reserve" in the battery control card. Test with "observe only" first.
+  Developed on a Fronius GEN24, never tested on other inverters. **Do not set it to "Active" on Sungrow, SMA or GoodWe:**
+  a Sungrow recharges from the grid as soon as the state of charge is below the reserve, and SMA and GoodWe do not intend
+  the reserve for continuous writing (flash memory).
 - **Schedule** (blueprint `fronius_akku_zeitplan_en.yaml`, optional, needs charge & hold): starts charge & hold at fixed times,
   e.g. every night in the cheap hours – charge and hold or hold only, per weekday. You set the times in the battery control card.
   Tested in the simulation and once for 45 minutes on a GEN24 (charge, then hold). Test with "observe only" first.

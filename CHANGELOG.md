@@ -1,5 +1,25 @@
 # Änderungen
 
+## „Reserve nachführen“: Warnung für Sungrow, SMA und GoodWe; richtige Akku-Zähler für fronius_modbus (Blueprint, Akku-Steuerung 0.48.2, Begleit-Integration 1.5.1) · Paket 1.62.2
+Nach dem Update: Seite neu laden. Sonst ist nichts nötig. Die Karte zeigt „Reserve nachführen“ als älter als das Paket;
+**Blueprints aktualisieren** ist freiwillig, denn geändert hat sich nur die Beschreibung, das Verhalten ist gleich.
+Begleit-Integration 1.5.1 ändert nur einen Text im Einstellungsdialog (Update mit Neustart, wann es passt).
+
+- **Reserve nachführen – Warnung für andere Wechselrichter:** Bei Sungrow, SMA und GoodWe nicht auf „Aktiv“ stellen. Ein
+  Sungrow lädt laut Hersteller aus dem Netz nach, sobald der Ladestand unter der Reserve liegt, und die Automation hält
+  die Reserve absichtlich bis gut 1 Punkt über dem Ladestand. SMA und GoodWe speichern Mindest-Ladestand und Reserve im
+  Flash und sehen sie nicht zum laufenden Schreiben vor. Das steht jetzt in der Beschreibung des Blueprints, im README
+  und in den Anleitungen. Es stammt aus Herstellerunterlagen und Nutzerberichten; an keinem dieser Geräte geprüft.
+- **Akku-Zähler fürs Tagesarchiv:** Die Anleitungen nannten nur die Sensoren der Integration „SunSpec“, die sie nirgends
+  einrichten lassen. Mit fronius_modbus heißen die Zähler „Speicher-Ladeenergie gesamt“ und „Speicher-Entladeenergie
+  gesamt“; den Kanal wählt fronius_modbus laut Quellcode je Gerät selbst. An einer Anlage verglichen, sind beide Paare
+  Stunde für Stunde gleich. Wer die SunSpec-Sensoren eingetragen hat, muss nichts ändern. Der Einstellungsdialog der
+  Begleit-Integration nennt ab 1.5.1 beide.
+- **Welcher Wechselrichter:** Der Schnellstart sagt jetzt, dass Stufe 1 und 2 mit jedem Wechselrichter gehen (am Code
+  geprüft, mit anderen als Fronius nie getestet). Der Verto Plus steht als „ungeprüft“ in den Anleitungen. Der Satz, die
+  eingebaute Integration „Fronius“ könne nicht steuern, ist überholt: Sie reicht für dieses Paket nicht, weil ihr u. a.
+  Notstromreserve und Einspeise-Regelung fehlen.
+
 ## „Reserve nachführen“ hält auch, wenn der Akku knapp über dem Startwert liegt (Blueprint, Akku-Steuerung 0.48.1) · Paket 1.62.1
 Nach dem Update: Seite neu laden. Nur wer „Reserve nachführen“ benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
 „Blueprints älter als das Paket“). Keine Helfer, kein Neustart.

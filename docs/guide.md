@@ -314,8 +314,9 @@ were within 0.2 Ah of those at 20 s; single ones differ more. The card shows a r
     write at 00:20 as well.
   - **Battery energy from the inverter (recommended, companion integration 0.5.0 or later):** the BMS can measure too
     little current at low load (measured on an HVS 12.8: ~7 % of the energy over a year). In the same options choose "Battery charged –
-    energy counter" and "Battery discharged – energy counter". On Fronius these are the SunSpec sensors
-    `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy`. When saving, the integration checks the
+    energy counter" and "Battery discharged – energy counter". On Fronius these are "Storage charging lifetime
+    energy" and "Storage discharging lifetime energy" of fronius_modbus (with the "SunSpec" integration,
+    `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy` work too). When saving, the integration checks the
     counters; then it recalculates all archive days once (seconds). "History & report" → Capacity then says "Energy
     from the inverter's battery counters" and how much lower the BMS was.
   - **Daily logs in the BYD-Logger format (optional, companion integration 0.7.0 or later; HVS with 1–3 towers,
@@ -383,8 +384,9 @@ the **"BMS log"** button appears at the top right of the battery cells card. The
 
 ## 9. Fronius GEN24 (optional)
 
-Only for **Symo/Primo GEN24 Plus** with the community integration **Fronius Modbus** (`fronius_modbus`; not the
-built-in "Fronius", which only measures – check under Settings → Devices & services) and Modbus TCP on the inverter
+Only for **Symo/Primo GEN24 Plus** (Verto Plus: supported by fronius_modbus, untested with this package) with the
+community integration **Fronius Modbus** (`fronius_modbus`; not the built-in "Fronius", which is not enough for this –
+check under Settings → Devices & services) and Modbus TCP on the inverter
 enabled, control allowed. Details
 in the [Fronius guide](../fronius-gen24/README.en.md).
 
@@ -908,7 +910,7 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   (if it has long-term statistics) or the price currently set for the meter. Hours without any grid import take, with
   several meters, the meter that usually counts at that time and also counted on that day (e.g. that day's Tempo
   colour), otherwise the price of the same hour on the nearest similar day (Mon–Fri, Sat or Sun). The note below the table says from when the
-  costs count. With a fixed price or a price sensor with `tarife` the card calculates per day as before. If the battery meters measure on the DC side (e.g. Fronius via SunSpec), only ~95 %
+  costs count. With a fixed price or a price sensor with `tarife` the card calculates per day as before. If the battery meters measure on the DC side (e.g. on a Fronius), only ~95 %
   reaches the house – `discharge_factor: 0.95` takes that into account.
 
 **Lifetime**
@@ -1413,6 +1415,9 @@ settings (from 1.61.1).
 - Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". While the reserve holds, the battery never runs
   empty – the BMS does not calibrate at the bottom. Which setting triggers the recharge differs between systems: use
   "Observe" and a test first ([Fronius guide](../fronius-gen24/README.en.md)).
+- **Other inverters:** developed on a Fronius GEN24, never tested on others. **Do not set it to "Active" on Sungrow, SMA or
+  GoodWe:** a Sungrow recharges from the grid as soon as the state of charge is below the reserve, and SMA and GoodWe do not
+  intend the reserve for continuous writing (flash memory). More in the blueprint's description.
 
 **Charge brake**
 
@@ -1742,7 +1747,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | "Peak loads" or "Feed-in" part is missing | It appears as soon as `input_select.akku_lastspitzen` or `input_select.akku_einspeisen` exists. As an admin, in the card "Helpers of the package missing" → **Show** → **Create** ([how to](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file again and restart Home Assistant. |
 | Peak loads: no bars | Does the automation from `fronius_akku_lastspitzen_en.yaml` exist and is it switched on? The first value comes after the first full quarter-hour. |
 | "Self-consumption" part is missing | It appears with `compact: true` or `self_consumption: true` if fronius_modbus with web access has the select "Self-consumption optimisation". |
-| Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card. |
+| Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card – but do not set it to "Active" on Sungrow, SMA or GoodWe (see "Follow-down reserve"). |
 | Follow-down reserve does not hold at the start value | Check the start value in the card (5 % after creating the helper). Stage "Active"? After switching on it takes 10 to 15 minutes. Up to 1.62.0 it did not hold at all if the battery fell below the start value during that time, or if the start value was set above the state of charge while running; the card kept showing "ready". Remedy: package 1.62.1 or later **and** "Update blueprints", or set the stage to "Off" and back to "Active" while the state of charge is already below the start value (it then holds after 10 to 15 minutes). Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". Check the logbook "Akku Reserve nachführen". |
 | Follow-down reserve: "reserve did not hold", or the reserve goes down every 15 minutes | The battery discharges despite the reserve. In the Home Assistant history, compare the inverter's state of charge (fronius_modbus "State of charge") with the "Backup reserve". **If the state of charge runs below the reserve,** the inverter does not hold it; why is not proven so far. Check that the storage control mode is `auto` and that no other automation changes the reserve or that mode. **If it stays at or above the reserve,** the automation uses a different sensor under "State of charge" that reads lower: enter the inverter's own one. Until this is settled, set the stage to "Off". Up to 1.61.6 there was no warning, the card kept showing "holding at …". |
 | Battery balance: "No battery in the energy settings" | Settings → Dashboards → Energy. If that opens the Energy dashboard (newer Home Assistant versions), click the pencil at the top right. Then, in the section "Home battery storage", click **Add battery system** and enter the meters for charging and discharging. The card calculates from the first month with statistics for it. |

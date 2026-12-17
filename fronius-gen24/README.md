@@ -17,7 +17,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Sanftes Netzladen | `blueprints/automation/fronius_akku_netzladen_sanft.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzladen_sanft.yaml) | senkt beim Laden aus dem Netz die Leistung in zwei Stufen, bevor die höchste Zelle am Ende steil ansteigt; Nutzen noch nicht belegt |
 | Lade-Bremse · Kalibrierhilfe | `blueprints/automation/fronius_akku_kalibrierhilfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_kalibrierhilfe.yaml) | begünstigt die SOC-Feinkalibrierung des BMS: begrenzt nachts bei niedrigem Ladestand das Entladen |
 | Entlade-Bremse | `blueprints/automation/fronius_akku_entlade_bremse.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_entlade_bremse.yaml) | Schutz einer schwachen Zelle: hebt am Entladeende die Notstromreserve an, wenn die tiefste Zelle unter die Schwelle fällt |
-| Reserve nachführen | `blueprints/automation/akku_reserve_nachfuehren.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren.yaml) | Winter: hält unter einem Startwert eine Reserve und senkt sie mit der Selbstentladung, damit der Wechselrichter nicht aus dem Netz nachlädt; auch für andere Wechselrichter; **ungetestet** |
+| Reserve nachführen | `blueprints/automation/akku_reserve_nachfuehren.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren.yaml) | Winter: hält unter einem Startwert eine Reserve und senkt sie mit der Selbstentladung, damit der Wechselrichter nicht aus dem Netz nachlädt; auch für andere Wechselrichter, aber nicht für Sungrow, SMA und GoodWe; **ungetestet** |
 | Zeitplan | `blueprints/automation/fronius_akku_zeitplan.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_zeitplan.yaml) | startet Laden & Halten zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden; Zeiten in der Karte einstellbar; einmal an einem GEN24 getestet |
 | Lastspitzen | `blueprints/automation/fronius_akku_lastspitzen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen.yaml) | zeigt die höchste Viertelstunde Netzbezug je Monat und begrenzt auf Wunsch das Laden aus dem Netz; **das Begrenzen lief noch an keiner echten Anlage** |
 | Spitzen kappen und Einspeisen | `blueprints/automation/fronius_akku_netzziel.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel.yaml) | holt bei fast leerem Akku gleichmäßig Strom aus dem Netz, damit der Akku Vorrat für große Verbraucher behält; speist im Sommer zu festen Zeiten aus dem Akku ein; **nur der Netzbezug ist kurz an einem GEN24 getestet** |
@@ -528,7 +528,12 @@ unter den eingestellten Mindestwert sinkt.
   entlädt dabei normal weiter, deshalb nur den ersten Schritt, jeden 5. Punkt und die Untergrenze) und „Aktiv“; die Karte zeigt den Teil „Reserve nachführen“ mit Startwert, Untergrenze
   und „hält bei … seit … · noch ~N Tage bis …“.
 - Andere Wechselrichter: Der Blueprint braucht nur einen Ladestand-Sensor und eine Zahl-Entität für Mindest-Ladestand
-  bzw. Reserve; Laden & Halten, Entlade-Bremse und Akku-Modus sind optional.
+  bzw. Reserve; Laden & Halten, Entlade-Bremse und Akku-Modus sind optional. An anderen Wechselrichtern nie getestet.
+  **Bei Sungrow, SMA und GoodWe nicht auf „Aktiv“ stellen** (nur aus Herstellerunterlagen und Nutzerberichten, nicht
+  selbst geprüft): Ein Sungrow lädt aus dem Netz nach, sobald der Ladestand unter der Reserve liegt – und die
+  Automation hält die Reserve absichtlich bis gut 1 Punkt über dem Ladestand. SMA und GoodWe speichern Mindest-Ladestand
+  und Reserve im Flash und sehen sie nicht zum laufenden Schreiben vor; die Automation schreibt beim HVS rund 3-mal am
+  Tag, nimmt der Wechselrichter den Wert nicht an, alle 5 Minuten. „Nur beobachten“ schreibt nichts in den Wechselrichter.
 
 **Zeitplan (Laden & Halten nach Uhrzeit)**
 
@@ -733,12 +738,13 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
 
 ## Voraussetzungen
 
-- Fronius **GEN24 Plus** mit BYD Battery-Box HVS/HVM.
+- Fronius **GEN24 Plus** mit BYD Battery-Box HVS/HVM. Den **Verto Plus** unterstützt fronius_modbus ebenfalls, mit diesem
+  Paket ist er aber ungeprüft.
 - Community-Integration **fronius_modbus** („Fronius Modbus“, [github.com/callifo/fronius_modbus](https://github.com/callifo/fronius_modbus)),
   getestet mit **1.4.2** – eine Vorabversion (Beta) ist nicht nötig. Sie steht im Katalog: Einstellungen → **Marketplace** →
   „Fronius Modbus“ suchen → **Installieren** (HACS: suchen → Herunterladen, danach Home Assistant neu starten), dann
   Einstellungen → Geräte & Dienste → Integration hinzufügen → „Fronius Modbus“. Versionen mit „b“ im Namen (z. B. 1.5.0b1)
-  sind Vorabversionen. Nicht die eingebaute Integration „Fronius“ (Solar API): Die liefert nur Messwerte und kann nicht steuern. Unter
+  sind Vorabversionen. Nicht die eingebaute Integration „Fronius“: Sie reicht für dieses Paket nicht (ihr fehlen u. a. die Notstromreserve und die Einspeise-Regelung). Unter
   Einstellungen → Geräte & Dienste muss „Fronius Modbus“ stehen; „Fronius“ darf zusätzlich da sein. Am Wechselrichter
   **Modbus TCP** eingeschaltet und die Steuerung über Modbus erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
   Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
@@ -766,8 +772,9 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
 
 Tipp, unabhängig von den Blueprints: Für die Akku-Energie im Tagesarchiv (Kapazität, „Nutzbare Kapazität“) sind die
 Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Strom meldet. In der Begleit-Integration ab
-0.5.0 als „Akku geladen/entladen – Energiezähler“ die SunSpec-Sensoren `…_mppt_module_2_lifetime_energy` und
-`…_mppt_module_3_lifetime_energy` eintragen (README, Schritt 7).
+0.5.0 als „Akku geladen/entladen – Energiezähler“ „Speicher-Ladeenergie gesamt“ und „Speicher-Entladeenergie gesamt“
+von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_mppt_module_2_lifetime_energy` und
+`…_mppt_module_3_lifetime_energy`; README, Schritt 7).
 
 ## Einbau
 
