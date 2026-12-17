@@ -614,7 +614,7 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
   Version“).
 - Die **Version auf dem Server** kommt aus der Lade-Datei des Pakets; sind die Karten einzeln eingebunden, liest das
   Fenster den Anfang jeder Datei. Ob die **Blueprints** in Home Assistant aktuell sind, sieht nur ein Admin (wie
-  „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (Fronius Battery Manager) steht dort nur „unter 2.0
+  „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (BYD HVS/HVM Manager) steht dort nur „unter 2.0
   nicht gebraucht“.
 - **Integrationen:** byd_hvs (nötig) und die Begleit-Integration mit Version und ob sie eingerichtet sind; „… verfügbar“
   steht nur da, wenn der Marketplace ein Update anzeigt.
@@ -1201,12 +1201,12 @@ nicht klappt“).
   übernommene Automation am Stufen-Helfer zählt auch. In der Kompaktansicht zeigt der Chip „⚠ Keine Automation“. Auf
   „Aus“ und ohne Admin-Recht bleibt alles wie bisher. Ab 1.44.0 ebenso, wenn zwei oder mehr Automationen aus dem
   Blueprint der Funktion am selben Stufen-Helfer eingeschaltet sind: **„Mehrere Automationen an – schalten doppelt“**,
-  der Hinweis nennt sie (eine ausschalten oder löschen). Ab 1.53.0 mit der Integration „Fronius Battery Manager“ (2.0):
+  der Hinweis nennt sie (eine ausschalten oder löschen). Ab 1.53.0 mit der Integration „BYD HVS/HVM Manager“ (2.0):
   Dort steuert 2.0 selbst, die alte Automation soll aus sein – „Keine Automation“ ist dann kein Fehler. Die Karte fragt
   2.0, was es je Funktion tut, und meldet nur, was nicht passt: **„In 2.0 aus – schaltet nichts“**, **„2.0 beobachtet
   nur – alte Automation an“** (die alte ausschalten), **„2.0 auf Beobachten – schaltet nicht“** (Karte „Aktiv“, Menü von
   2.0 „Beobachten“), „2.0 nicht bereit“ (eine nötige Entität fehlt), „2.0 nicht geladen“ und „2.0 liest anderen
-  Helfer“. Der Hinweis nennt den Weg (Einstellungen → Geräte & Dienste → Fronius Battery Manager → Konfigurieren).
+  Helfer“. Der Hinweis nennt den Weg (Einstellungen → Geräte & Dienste → BYD HVS/HVM Manager → Konfigurieren).
   Antwortet 2.0 nicht (ältere Fassung), meldet die Karte unter 2.0 nur „Mehrere Automationen an“. Ab 1.53.0 meldet
   die Karte nichts davon, solange HA noch startet (Automationen und Integrationen laden dann noch). Die Zeile
   „Einrichtung: Die Automation fehlt …“ gibt es mit 2.0 ab 1.53.1 nicht mehr.
@@ -1239,7 +1239,7 @@ nicht klappt“).
   eingreift. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen). Im Logbuch der Akku-Steuerung
   stehen der Start mit den Stufen von vorher und das Ergebnis. Bei Notstrom ist der Knopf gesperrt. Feineinstellungen,
   Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus;
-  ab 1.46.1 fehlt er auch, wenn die Integration „Fronius Battery Manager“ (2.0) eingerichtet ist – dort setzt die
+  ab 1.46.1 fehlt er auch, wenn die Integration „BYD HVS/HVM Manager“ (2.0) eingerichtet ist – dort setzt die
   Integration selbst zurück.
 - Der Reiter „Akku“ zeigt dann unten nur noch, was gerade passiert. Seine Knöpfe und der Knopf „Steuerung“ oben führen
   auf die neue Seite.
@@ -1575,7 +1575,7 @@ Die Karte stellt nur Helfer ein; am Wechselrichter schaltet erst eine Automation
 Akku-Steuerung 0.30.0 (Paket 1.33.0) legt die Karte die Automationen der beiden Grundfunktionen selbst an:
 **Akku-Steuerung** (Laden aus dem Netz – die Grundlage für alles) und **Laden & Halten**. Ab Akku-Steuerung 0.41.0
 (Paket 1.53.0) auch die der **Lade-Grenze** (höchste Ladeleistung aus PV). Nur für Admins. Mit der Integration
-„Fronius Battery Manager“ (2.0) gibt es die Einrichtung ab Akku-Steuerung 0.41.1 (Paket 1.53.1) nicht – dort steuert
+„BYD HVS/HVM Manager“ (2.0) gibt es die Einrichtung ab Akku-Steuerung 0.41.1 (Paket 1.53.1) nicht – dort steuert
 2.0 die Funktionen selbst.
 
 1. Fehlt eine dieser Automationen, zeigt die Karte die Zeile **„Einrichtung: Die Automation fehlt für …“** – dort,

@@ -1,5 +1,15 @@
 # Änderungen
 
+## Karten erkennen 2.0 auch unter dem neuen Namen „BYD HVS/HVM Manager“ (Akku-Steuerung 0.48.3, Akku-Zellen 0.51.3, Akku-Bilanz 0.6.1, Daten-Import 0.3.5) · Paket 1.62.3
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Wer 2.0 nicht benutzt, merkt nichts.
+
+- **2.0 heißt jetzt „BYD HVS/HVM Manager“** (Domain `byd_hvs_manager`, vorher „Fronius Battery Manager“,
+  `fronius_battery_manager`). Akku-Steuerung, Akku-Zellen, Akku-Bilanz und Daten-Import erkennen 2.0 unter beiden Namen:
+  Tagesarchiv, BMS-Log, Abfrageintervall, nutzbare Kapazität, letzte Kalibrierung, die Meldungen je Funktion und „unter 2.0
+  nicht gebraucht“. Die Vorabversionen bis 2.0.0b10 mit dem alten Namen werden weiter erkannt.
+- Die Hinweise der Akku-Steuerung und des Knopfs „Paket“ sowie README und Anleitungen nennen 2.0 mit dem neuen Namen
+  (12 Sprachen).
+
 ## „Reserve nachführen“: Warnung für Sungrow, SMA und GoodWe; richtige Akku-Zähler für fronius_modbus (Blueprint, Akku-Steuerung 0.48.2, Begleit-Integration 1.5.1) · Paket 1.62.2
 Nach dem Update: Seite neu laden. Sonst ist nichts nötig. Die Karte zeigt „Reserve nachführen“ als älter als das Paket;
 **Blueprints aktualisieren** ist freiwillig, denn geändert hat sich nur die Beschreibung, das Verhalten ist gleich.

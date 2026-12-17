@@ -668,7 +668,7 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   Ab 1.23.0 lassen sich dort auch die **Feineinstellungen** der Automationen ändern (Prüfzeit, Leistungen, Spannungen,
   Zeitfenster …), die vorher nur in der Automation standen. Ab 1.40.0 steht bei einer Funktion „Keine Automation –
   schaltet nichts“, wenn ihre Automation fehlt, aus oder nicht verfügbar ist (für Admins; ab 1.53.0 mit der Integration
-  „Fronius Battery Manager“ stattdessen, was 2.0 je Funktion tut, z. B. „In 2.0 aus“; ab 1.58.0 nimmt die Karte dort die
+  „BYD HVS/HVM Manager“ stattdessen, was 2.0 je Funktion tut, z. B. „In 2.0 aus“; ab 1.58.0 nimmt die Karte dort die
   Helfer, die 2.0 liest), ab 1.44.0 auch, wenn zwei
   Automationen derselben Funktion gleichzeitig an sind (sie schalten doppelt). Ab 1.45.0 steht ganz unten der Knopf
   **Alles zurücksetzen** (für Admins): beendet, was läuft, stellt jede Funktion auf „Aktiv“ auf „Aus“ (außer Lade-Bremse,

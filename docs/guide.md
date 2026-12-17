@@ -604,7 +604,7 @@ the top right of the battery control, from package 1.55.0: everything for troubl
   no version ("running, reports no version").
 - The **version on the server** comes from the package's loader file; if the cards are added one by one, the window
   reads the beginning of each file. Whether the **blueprints** in Home Assistant are up to date is only visible to an
-  admin (like "Update blueprints" in the battery control). With 2.0 (Fronius Battery Manager) it only says "not needed
+  admin (like "Update blueprints" in the battery control). With 2.0 (BYD HVS/HVM Manager) it only says "not needed
   with 2.0".
 - **Integrations:** byd_hvs (required) and the companion integration with their version and whether they are set up;
   "… available" only shows when the Marketplace shows an update.
@@ -1228,12 +1228,12 @@ settings (see "Troubleshooting").
   stage helper also counts. In the compact view the chip says "⚠ No automation". On "Off" and without admin rights
   nothing changes. From 1.44.0 likewise if two or more automations from the function's blueprint are on for the same
   stage helper: **"Several automations on – switching twice"**, the hint names them (turn one off or delete it). From
-  1.53.0 with the "Fronius Battery Manager" integration (2.0): there 2.0 controls by itself and the old automation
+  1.53.0 with the "BYD HVS/HVM Manager" integration (2.0): there 2.0 controls by itself and the old automation
   should be off – "No automation" is not an error then. The card asks 2.0 what it does for each function and only
   reports what does not fit: **"Off in 2.0 – switches nothing"**, **"2.0 only observes – old automation on"** (turn the
   old one off), **"2.0 set to observe – does not switch"** (card "Active", 2.0 menu "Observe"), "2.0 not ready" (a
   required entity is missing), "2.0 not loaded" and "2.0 reads another helper". The hint names the way (Settings →
-  Devices & services → Fronius Battery Manager → Configure). If 2.0 does not answer (older version), the card only
+  Devices & services → BYD HVS/HVM Manager → Configure). If 2.0 does not answer (older version), the card only
   reports "Several automations on" under 2.0. From 1.53.0 the card reports none of this while HA is still starting
   (automations and integrations are still loading then). From 1.53.1 the line "Setup: the automation is missing …"
   no longer appears with 2.0.
@@ -1266,7 +1266,7 @@ settings (see "Troubleshooting").
   The final check only runs while the page is open (also after a reload). The logbook of the battery control shows the
   start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
   times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it is
-  also hidden when the "Fronius Battery Manager" integration (2.0) is set up – there the integration resets by itself.
+  also hidden when the "BYD HVS/HVM Manager" integration (2.0) is set up – there the integration resets by itself.
 - The battery tab then only shows what is happening at the bottom. Its buttons and the "Control" button at the top lead
   to the new page.
 
@@ -1598,7 +1598,7 @@ The card only sets helpers; at the inverter nothing switches until an automation
 From battery control card 0.30.0 (package 1.33.0) the card creates the automations of the two basic functions itself:
 **battery control** (charge from the grid – the basis for the rest) and **charge & hold**. From battery control card
 0.41.0 (package 1.53.0) also the one for the **charge limit** (highest charging power from PV). Admins only. With
-the "Fronius Battery Manager" integration (2.0) there is no setup from battery control card 0.41.1 (package 1.53.1)
+the "BYD HVS/HVM Manager" integration (2.0) there is no setup from battery control card 0.41.1 (package 1.53.1)
 – there 2.0 controls the functions by itself.
 
 1. If one of these automations is missing, the card shows the line **"Setup: the automation is missing for …"** – in
