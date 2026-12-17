@@ -538,7 +538,8 @@ because of the BMS's own consumption.
   ourselves): a Sungrow recharges from the grid as soon as the state of charge is below the reserve – and the automation
   deliberately keeps the reserve up to a good 1 point above the state of charge. SMA and GoodWe store the minimum state of
   charge and the reserve in flash and do not intend them for continuous writing; on an HVS the automation writes about
-  3 times a day, every 5 minutes if the inverter does not accept the value. "Observe only" writes nothing to the inverter.
+  3 times a day. If the inverter does not accept the value, it retries every 5 minutes for 30 minutes, then once an hour
+  (from 1.62.6; before, always every 5 minutes). "Observe only" writes nothing to the inverter.
 
 **Schedule (charge & hold at set times)**
 

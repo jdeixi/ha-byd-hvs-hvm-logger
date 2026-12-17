@@ -1,5 +1,21 @@
 # Änderungen
 
+## „Reserve nachführen“: weniger Schreibversuche, wenn der Wechselrichter den Wert nicht annimmt (Blueprint, Akku-Steuerung 0.48.6) · Paket 1.62.6
+Nach dem Update: Seite neu laden und **Blueprints aktualisieren** (sonst gilt das Neue nicht). Keine Helfer, kein Neustart.
+Wer Reserve nachführen nicht benutzt oder auf „Nur beobachten“ hat, merkt nichts.
+
+- **Nimmt der Wechselrichter die Reserve nicht an**, versucht es die Automation 30 Minuten lang alle 5 Minuten, danach
+  einmal je Stunde. Bisher schrieb sie dann bis zu 288-mal am Tag. Ganz aufhören würde sie nicht: Bliebe die Reserve
+  stehen, könnte der Wechselrichter aus dem Netz nachladen. Eine geänderte Einstellung oder ein Neustart von Home
+  Assistant versucht es sofort; klappt es wieder, geht es normal weiter. Das gilt auch für das Zurückstellen beim
+  Ausschalten.
+- **Logbuch:** beim ersten Fehler „… – neuer Versuch alle 5 Minuten, nach 30 Minuten nur noch einmal je Stunde“, danach
+  je Versuch „… – seit n h, neuer Versuch in einer Stunde“.
+- **Karte:** „Wechselrichter nimmt die Reserve seit … nicht an (steht auf …)“ bzw. beim Ausschalten „aus – die alte Reserve
+  ließ sich seit … nicht zurückstellen“ (12 Sprachen).
+- Solange jedes Schreiben klappt, verhält sich die Automation wie bisher (in 21 Abläufen Logbuch, Schreibvorgänge und
+  Merker gleich).
+
 ## Fahrplan: fehlende Akku-Zähler aus dem Ladestand geschätzt (Akku-Steuerung 0.48.5) · Paket 1.62.5
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Wer die Akku-Zähler richtig in den
 Energie-Einstellungen hat, merkt nichts: Die Rechnung bleibt Zahl für Zahl gleich.

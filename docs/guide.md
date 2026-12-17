@@ -1422,6 +1422,11 @@ settings (from 1.61.1).
 - **Backup power:** on a Fronius GEN24 probably only with backup power set up (PV Point or Full Backup). On one system
   without backup power the inverter did not hold the backup reserve, the battery discharged below it. Observed on one
   system, not proven. The same then applies to the discharge brake.
+- **If the inverter does not accept the value** (from 1.62.6), the automation retries every 5 minutes for 30 minutes,
+  then once an hour, and the card shows "inverter has not accepted the reserve since …". A changed setting or a restart
+  retries at once. It never stops completely: if the reserve stayed put, the inverter could recharge from the grid.
+  Before, it always retried every 5 minutes. For inverters that store the reserve in flash, the warning above still
+  applies.
 
 **Charge brake**
 

@@ -1399,6 +1399,11 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 - **Notstrom:** Am Fronius GEN24 vermutlich nur mit eingerichtetem Notstrom (PV Point oder Full Backup). An einer Anlage
   ohne Notstrom hielt der Wechselrichter die Notstromreserve nicht, der Akku entlud darunter. Beobachtet an einer Anlage,
   nicht belegt. Dasselbe gilt dann für die Entlade-Bremse.
+- **Nimmt der Wechselrichter den Wert nicht an** (ab 1.62.6), versucht es die Automation 30 Minuten lang alle 5 Minuten,
+  danach einmal je Stunde, und die Karte zeigt „Wechselrichter nimmt die Reserve seit … nicht an“. Eine geänderte
+  Einstellung oder ein Neustart versucht es sofort. Ganz aufhören würde sie nicht: Bliebe die Reserve stehen, könnte der
+  Wechselrichter aus dem Netz nachladen. Vorher schrieb sie dann immer alle 5 Minuten. Für Wechselrichter, die die
+  Reserve im Flash speichern, bleibt es bei der Warnung oben.
 
 **Lade-Bremse**
 

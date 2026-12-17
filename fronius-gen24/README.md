@@ -533,7 +533,8 @@ unter den eingestellten Mindestwert sinkt.
   selbst geprüft): Ein Sungrow lädt aus dem Netz nach, sobald der Ladestand unter der Reserve liegt – und die
   Automation hält die Reserve absichtlich bis gut 1 Punkt über dem Ladestand. SMA und GoodWe speichern Mindest-Ladestand
   und Reserve im Flash und sehen sie nicht zum laufenden Schreiben vor; die Automation schreibt beim HVS rund 3-mal am
-  Tag, nimmt der Wechselrichter den Wert nicht an, alle 5 Minuten. „Nur beobachten“ schreibt nichts in den Wechselrichter.
+  Tag. Nimmt der Wechselrichter den Wert nicht an, versucht sie es 30 Minuten lang alle 5 Minuten, danach einmal je
+  Stunde (ab 1.62.6, vorher immer alle 5 Minuten). „Nur beobachten“ schreibt nichts in den Wechselrichter.
 
 **Zeitplan (Laden & Halten nach Uhrzeit)**
 

@@ -46,8 +46,9 @@ blueprint:
     sobald der Ladestand unter der Reserve liegt, laut einem Nutzerbericht auch unter dem Mindest-Ladestand und mit
     voller Leistung – diese Automation hält die Reserve aber absichtlich bis gut 1 Punkt über dem Ladestand. SMA und
     GoodWe speichern Mindest-Ladestand und Reserve dauerhaft (Flash) und sehen sie nur als Einstellung vor, nicht zum
-    laufenden Schreiben (SMA: das zerstört den Speicher). Diese Automation schreibt an einer HVS rund 3-mal am Tag, nimmt
-    der Wechselrichter den Wert nicht an, alle 5 Minuten. „Nur beobachten“ schreibt nichts in den Wechselrichter.
+    laufenden Schreiben (SMA: das zerstört den Speicher). Diese Automation schreibt an einer HVS rund 3-mal am Tag. Nimmt
+    der Wechselrichter den Wert nicht an, versucht sie es 30 Minuten lang alle 5 Minuten, danach einmal je Stunde (ab
+    1.62.6, vorher immer alle 5 Minuten). „Nur beobachten“ schreibt nichts in den Wechselrichter.
 
 
     Prüfung „Akku entlädt trotz Reserve“ (nur „Aktiv“): Sinkt der Ladestand unter der Reserve um mindestens 2 Punkte in
@@ -63,7 +64,7 @@ blueprint:
     (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.62.4
+  author: ha-byd-hvs-hvm-logger 1.62.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -339,6 +340,17 @@ actions:
       m_lt: "{{ merker.get('lt', 0) | int(0) if merker is mapping else 0 }}"
       m_ht: "{{ merker.get('ht', 0) | int(0) if merker is mapping else 0 }}"
       m_f: "{{ merker.get('f', 0) | int(0) if merker is mapping else 0 }}"
+      # Schreibfehler (ab 1.62.6): f < 0 heißt, seit -f nimmt der Wechselrichter den Wert nicht an. Dann die ersten 30 Minuten alle
+      # 5 Minuten, danach einmal je Stunde ein Versuch – nicht ganz aufhören: Bliebe die Reserve stehen, könnte z. B. ein GEN24 aus dem
+      # Netz nachladen. Eine geänderte Einstellung oder ein Neustart von Home Assistant versucht es sofort. f > 0 stammt von 1.62.5 und
+      # älter (Zeit der letzten Meldung) und zählt nicht.
+      f_t: "{{ -m_f if m_f < 0 else 0 }}"
+      versuch: "{{ f_t == 0 or jetzt - f_t < 1800 or (jetzt - f_t) % 3600 < 300 or trigger.id in ['einstellung', 'start'] }}"
+      f_fehl: "{{ m_f if f_t > 0 else -jetzt }}"
+      f_melden: "{{ f_t == 0 or jetzt - f_t >= 1800 }}"
+      f_text: >-
+        {{ 'neuer Versuch alle 5 Minuten, nach 30 Minuten nur noch einmal je Stunde' if f_t == 0
+           else 'seit ' ~ ((jetzt - f_t) / 3600) | round(0) | int ~ ' h, neuer Versuch in einer Stunde' }}
       m_n: "{{ merker.get('n', 0) | int(0) if merker is mapping else 0 }}"
       # Prüfung „entlädt trotz Reserve“ (ab 1.62.0): [Minuten seit s, Ladestand dort, Stufe] – 0 sucht, 1 Verdacht, 2 gemeldet; 0 = ruht
       m_w: "{{ merker.get('w', 0) if merker is mapping else 0 }}"
@@ -396,7 +408,7 @@ actions:
                       zurueck: "{{ [[[m_v | int, fs] | min, rmin] | max, rmax] | min }}"
                   - if:
                       - condition: template
-                        value_template: "{{ zurueck != res }}"
+                        value_template: "{{ zurueck != res and versuch }}"
                     then:
                       - action: number.set_value
                         target:
@@ -425,23 +437,28 @@ actions:
                           message: >-
                             ausgeschaltet · Reserve wieder {{ zurueck }} %{% if zurueck < m_v | int %} (vorher {{ m_v | int }} %, höchstens der Ladestand){% endif %}
                             · Ladestand {{ soc_txt }}
+                    # Merker bleibt, bis die Reserve zurückgestellt ist
                     else:
                       - if:
                           - condition: template
-                            value_template: "{{ jetzt - m_f > 3600 }}"
+                            value_template: "{{ versuch and f_fehl != m_f }}"
                         then:
                           - action: input_text.set_value
                             target:
                               entity_id: !input memo_entity
                             data:
-                              value: "{{ dict(merker, f=jetzt) | to_json }}"
+                              value: "{{ dict(merker, f=f_fehl) | to_json }}"
+                      - if:
+                          - condition: template
+                            value_template: "{{ versuch and f_melden }}"
+                        then:
                           - action: logbook.log
                             data:
                               name: Akku Reserve nachführen
                               entity_id: !input stage_entity
                               message: >-
                                 ausgeschaltet, aber die Reserve ließ sich nicht auf {{ zurueck }} % stellen (steht auf
-                                {{ states(reserve_entity) }}) – neuer Versuch alle 5 Minuten
+                                {{ states(reserve_entity) }}) – {{ f_text }}
               # inzwischen von außen geändert: so lassen
               - conditions:
                   - condition: template
@@ -509,10 +526,10 @@ actions:
                   entity_id: !input stage_entity
                   message: "Reserve von außen auf {{ res }} % gestellt (war {{ m_g | int }} %) – übernommen"
           - choose:
-              # Änderung bestätigt
+              # Änderung bestätigt (nach Schreibfehlern nur zu den Versuchszeiten)
               - conditions:
                   - condition: template
-                    value_template: "{{ darf }}"
+                    value_template: "{{ darf and versuch }}"
                 sequence:
                   - if:
                       - condition: template
@@ -546,7 +563,7 @@ actions:
                         target:
                           entity_id: !input memo_entity
                         data:
-                          value: "{{ dict(merker, g=neu, s=s_neu, q=q_neu, i=0, lt=0, ht=0, n=n_neu, w=w_erst) | to_json }}"
+                          value: "{{ dict(merker, g=neu, s=s_neu, q=q_neu, i=0, lt=0, ht=0, f=0, n=n_neu, w=w_erst) | to_json }}"
                       # beim Beobachten entlädt der Akku normal weiter: nur den ersten Schritt, jeden 5. Punkt und die Untergrenze
                       - if:
                           - condition: template
@@ -565,10 +582,10 @@ actions:
                         target:
                           entity_id: !input memo_entity
                         data:
-                          value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, n=n_neu, f=(jetzt if jetzt - m_f > 3600 else m_f), w=w_neu) | to_json }}"
+                          value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, n=n_neu, f=f_fehl, w=w_neu) | to_json }}"
                       - if:
                           - condition: template
-                            value_template: "{{ jetzt - m_f > 3600 }}"
+                            value_template: "{{ f_melden }}"
                         then:
                           - action: logbook.log
                             data:
@@ -576,20 +593,22 @@ actions:
                               entity_id: !input stage_entity
                               message: >-
                                 Reserve ließ sich nicht auf {{ neu }} % stellen (steht auf {{ states(reserve_entity) }}) –
-                                neuer Versuch alle 5 Minuten
-            # sonst nur Merker nachführen (Bestätigungszeiten, übernommener Wert, Einschalt-Anheben erledigt)
+                                {{ f_text }}
+            # sonst nur Merker nachführen (Bestätigungszeiten, übernommener Wert, Einschalt-Anheben erledigt). Ist nichts mehr zu
+            # schreiben, endet eine Fehlerserie (f = 0); wartet ein Wert auf den nächsten Versuch, bleibt sie.
             default:
               - variables:
                   i_neu: "{{ 1 if auf else 0 }}"
+                  f_rest: "{{ 0 if f_t > 0 and not darf else m_f }}"
               - if:
                   - condition: template
-                    value_template: "{{ fremd or lt_neu != m_lt or ht_neu != m_ht or i_neu != m_i or n_neu != m_n or w_neu != m_w }}"
+                    value_template: "{{ fremd or lt_neu != m_lt or ht_neu != m_ht or i_neu != m_i or n_neu != m_n or w_neu != m_w or f_rest != m_f }}"
                 then:
                   - action: input_text.set_value
                     target:
                       entity_id: !input memo_entity
                     data:
-                      value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, i=i_neu, n=n_neu, w=w_neu) | to_json }}"
+                      value: "{{ dict(merker, g=(res if fremd else m_g), lt=lt_neu, ht=ht_neu, i=i_neu, n=n_neu, f=f_rest, w=w_neu) | to_json }}"
           # ---------- Akku entlädt trotz Reserve: melden (nur warnen – die Reserve folgt weiter) ----------
           - if:
               - condition: template
