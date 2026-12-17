@@ -362,6 +362,11 @@ guard from `fronius_akku_vollladen_en.yaml`:
 - Stages: "Off", "Observe" (logbook "would limit charging power to …" and "would release") and "Active". Limit, start value
   and "Always limit" are set in the card (helper `input_text.akku_lade_grenze_werte`, `{"p": 5000, "s": 80, "a": 0}`).
   Every step is in the logbook at "Battery charge limit".
+- **Several towers (from package 1.63.0):** with "Limit per tower" in the card (`"t": 1` in the helper) the limit applies
+  per tower; the automation multiplies it by the number of towers from the sensor in the input "Number of towers"
+  (default `sensor.byd_towers` from byd_hvs; without a valid value 1–4 one tower applies), at most up to the maximum of
+  the PV charge limit. Below it the card shows what one tower alone gets at the end of charging: if one tower drops off
+  the link before the other, the other gets the whole power. Without the switch the automation calculates as before.
 
 **Charge brake · calibration aid (SOC fine calibration)**
 
@@ -478,6 +483,9 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   power from 3.45 V); it keeps its cut-off.
 - Stages "Off", "Observe" (logbook entry "would lower …", once per step; the step is also in the memory) and "Active"; the
   card shows the "Gentle grid charging" part below the charge brake and the last two entries with those of the charge brake.
+- **Several towers (from package 1.63.0):** input "Power per tower" (or in the card under fine settings): the powers of
+  both steps then apply per tower and are multiplied by the number of towers (input "Number of towers", default
+  `sensor.byd_towers`; without a valid value one tower). Never more than the power of the battery control.
 
 **Follow-down reserve (winter: hold a reserve without recharging from the grid)**
 
@@ -893,6 +901,7 @@ fronius_modbus as the energy meters for battery charged/discharged (with the "Su
    # timeline: false           # hide the timeline at the top of the "Control" page (from 0.22.0)
    # reset_all: false          # hide the "Reset everything" button at the bottom of the "Control" page (from 0.38.0)
    # manual_entity: false      # hide manual mode (from 0.44.0; default input_datetime.akku_handbetrieb_bis)
+   # capacity_test_entity: false  # hide "Measure capacity" (from 0.49.0; default input_text.akku_kapazitaet_test)
    # winter care appears as soon as its helper exists (from 0.24.0; winter: false hides it)
    # balancing hold likewise (from 0.35.0; balance: false hides it)
    # charge limit likewise (from 0.41.0; charge_cap: false hides it)
@@ -922,6 +931,11 @@ fronius_modbus as the energy meters for battery charged/discharged (with the "Su
      (default `input_datetime.akku_handbetrieb_bis`); until then the battery control automation (blueprint from package
      1.56.0) does not reset the inverter. The box names what still intervenes; "Reset everything" ends it. Hidden
      without the helper and with 2.0.
+   - **Measure capacity** (from 0.49.0, package 1.63.0, "Control" page, for admins): for a test full → empty → full it
+     sets the interfering stages from "Active" to "Observe" (full charge to "Remind"), remembers them in the helper
+     `capacity_test_entity` (default `input_text.akku_kapazitaet_test`, "Create helpers") and restores them
+     afterwards. Writes nothing to the battery or the inverter. More in the
+     [guide](../docs/guide.md#measuring-capacity-manual-test).
    - Optional for the line "Inverter: …": `storctl_entity`, `outwrte_entity`, `inwrte_entity` (sensors for StorCtl_Mod,
      OutWRte, InWRte) and `charge_entity` / `discharge_entity` (storage charge and discharge power). Without the two,
      the card (0.30.2 or later) takes the storage charge and discharge power sensors of fronius_modbus if there is

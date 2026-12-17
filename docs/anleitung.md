@@ -829,6 +829,18 @@ selten. So geht es gezielt, mit ≈ 0,2 C (Nennkapazität in kWh × 0,2 = Leistu
 jede Richtung dauert dann etwa 5 Stunden. Erprobt einmal an einer Fronius-Anlage mit zwei HVS-Türmen; HVM, drei
 Türme und andere Wechselrichter sind ungeprüft.
 
+**Mit dem Knopf (ab 1.63.0):** Auf der Seite „Steuerung“ (für Admins, ganz unten) gibt es „Kapazität messen …“. Nach
+einer Rückfrage stellt er Schritt 2 für dich um: jede der unten genannten Funktionen, die auf „Aktiv“ steht, auf
+„Beobachten“ (Vollladen auf „Erinnern“), und merkt sich, welche es waren. Dann zeigt die Seite die Schritte mit Haken –
+voll, leer, wieder voll erkennt sie am Ladestand. Ist der Akku wieder voll, stellt die geöffnete Seite die Stufen
+zurück; ist sie dann zu, macht es der Knopf „Stufen zurückstellen“ (auch oben in „Was gerade passiert“). Zurück auf
+„Aktiv“ kommt nur, was noch so steht, wie der Test es gestellt hat. Die Regel im Wechselrichter (Schritt 3) und das
+Laden legst du weiter selbst an: **Home Assistant schreibt dabei nichts an Akku oder Wechselrichter.** Gesperrt ist der
+Start bei Notstrom, während Laden & Halten läuft und solange eine der Funktionen gerade eingreift. Braucht den Helfer
+„Akku Kapazitätstest“ („Helfer anlegen“). „Alles zurücksetzen“ beendet den Test; die Stufen bleiben dann umgestellt.
+Ohne Statistik des Ladestands erkennt die Seite die Schritte nur, solange sie offen ist. `capacity_test_entity: false`
+blendet den Teil aus; mit der Integration „BYD HVS/HVM Manager“ (2.0) fehlt er.
+
 **Vorher bedenken**
 
 - Der Test tut absichtlich, was die Entlade-Bremse sonst verhindert: Die schwächste Zelle geht unter Last bis
@@ -844,8 +856,8 @@ Türme und andere Wechselrichter sind ungeprüft.
 
 1. **Voll laden** – mit PV oder in der Akku-Steuerung mit „Laden aus Netz“, Ziel 100 %. Voll ist er, wenn das BMS
    100 % zeigt.
-2. **Automatiken pausieren:** notieren, welche Funktionen der Akku-Steuerung auf „Aktiv“ stehen, und sie für den Test
-   auf „Nur beobachten“ stellen. Vor allem die **Entlade-Bremse** (hebt sonst kurz vor leer die Notstromreserve an)
+2. **Automatiken pausieren** (oder der Knopf „Kapazität messen“, siehe oben)**:** notieren, welche Funktionen der
+   Akku-Steuerung auf „Aktiv“ stehen, und sie für den Test auf „Nur beobachten“ stellen. Vor allem die **Entlade-Bremse** (hebt sonst kurz vor leer die Notstromreserve an)
    und die **Kalibrierhilfe** (begrenzt sonst die Entladeleistung), ebenso Reserve nachführen, Winter-Schonung,
    Zeitplan, Vollladen, Ausgleichs-Halten, Lastspitzen und Einspeisen. Laden & Halten darf nicht laufen.
    Lade-Bremse, Lade-Grenze und Sanftes Netzladen bleiben, wie sie sind: Die ersten beiden greifen nur beim Laden aus
@@ -863,8 +875,8 @@ Türme und andere Wechselrichter sind ungeprüft.
 6. **Gleich wieder voll laden:** „Laden aus Netz“ mit ≈ 0,2 C, Ziel 100 %, „Höchstens“ lang genug (z. B. 8 h).
    Gemessen wird nur, wenn „voll“ innerhalb von 7 Tagen auf „leer“ folgt, dazwischen höchstens 15 % der Energie in
    die Gegenrichtung fließen und das Tagesarchiv alle Tage dazwischen vollständig hat – sofort laden ist am sichersten.
-7. **Zurückstellen, sobald der Akku wieder voll ist:** die Stufen aus Schritt 2 wie vorher, eine gesenkte
-   Notstromreserve auch.
+7. **Zurückstellen, sobald der Akku wieder voll ist:** die Stufen aus Schritt 2 wie vorher (mit dem Knopf macht das die
+   Seite), eine gesenkte Notstromreserve auch (immer von Hand).
 8. **Ergebnis am Tag danach** (das Archiv rechnet nachts) unter „Verlauf & Bericht“ → Kapazität: orange = entnommen
    voll → leer, blau = geladen leer → voll.
 
@@ -1242,6 +1254,9 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus;
   ab 1.46.1 fehlt er auch, wenn die Integration „BYD HVS/HVM Manager“ (2.0) eingerichtet ist – dort setzt die
   Integration selbst zurück.
+- **Kapazität messen** (ab 1.63.0, für Admins): unter „Alles zurücksetzen“. Stellt für einen Test voll → leer → voll die
+  störenden Funktionen auf „Beobachten“, zeigt die Schritte und stellt danach zurück; Einzelheiten unter
+  [Kapazität messen](#kapazität-messen-test-von-hand).
 - Der Reiter „Akku“ zeigt dann unten nur noch, was gerade passiert. Seine Knöpfe und der Knopf „Steuerung“ oben führen
   auf die neue Seite.
 
@@ -1419,6 +1434,10 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
   „auto“, wenn er 2 Minuten nicht mehr lädt. Die Lade-Bremse hat Vorrang und gibt danach an die Grenze zurück.
 - Begrenzt sie gerade, steht im Status „begrenzt gerade auf 5 kW“ und oben „Das Laden ist begrenzt“. Beim Laden aus dem
   Netz gilt die Netz-Ladeleistung, nicht die Grenze. Einzelheiten in der Fronius-Anleitung.
+- **Grenze je Turm** (ab 1.63.0, nur mit mehreren Türmen sichtbar): An, gilt „Höchstens“ je Turm – die Automation nimmt
+  es mal der Anzahl Türme (Sensor „Towers“ von byd_hvs, ohne gültigen Wert ein Turm). Darunter steht, was ein Turm
+  allein höchstens bekommt, z. B. „Ein Turm allein bekommt am Ladeende bis zu 6,0 kW (≈ 0,94 C)“: Am Ladeende geht oft
+  ein Turm vor dem anderen vom Link, dann bekommt der andere die ganze Leistung. Braucht den Blueprint ab 1.63.0.
 
 **Sanftes Netzladen**
 
@@ -1429,6 +1448,9 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 - Die Karte zeigt während der Ladung z. B. „senkt das Laden aus dem Netz auf 600 W (Stufe 2)“. In „Beobachten“ steht
   nur im Logbuch, auf wie viel es senken würde.
 - Ob es den Zellen hilft, ist noch nicht belegt; die Ladung dauert etwas länger. Einzelheiten in der Fronius-Anleitung.
+- **Leistung je Turm** (ab 1.63.0, Feineinstellungen, nur mit mehreren Türmen sichtbar): An, gelten die Leistungen der
+  Stufen je Turm (mal Anzahl Türme, wie bei der Lade-Grenze); der Hinweis darunter nennt, was ein Turm allein am
+  Ladeende bekommt. Braucht den Blueprint ab 1.63.0.
 
 **Kalibrierhilfe**
 
@@ -1529,7 +1551,7 @@ Was man dazu wissen muss:
 
 Die Akku-Steuerung braucht Helfer (Modus, Leistung, Ziel, die Stufen der Funktionen …). Bisher kamen sie nur aus der
 Datei `fronius-gen24/akku_steuerung_helfer.yaml` – kopieren, prüfen, neu starten, und bei jeder Version mit neuen
-Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 62 Helfer mit denselben
+Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 63 Helfer mit denselben
 Entitäts-IDs, Grenzen und Vorgaben wie in der Datei – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
 Helfer selbst angelegt. Nur für Admins.
 

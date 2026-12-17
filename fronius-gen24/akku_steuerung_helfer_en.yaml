@@ -443,6 +443,13 @@ input_text:
     icon: mdi:note-text-outline
     max: 120
 
+  # Measure capacity (battery control card, from package 1.63.0): start and the stages switched for the test (JSON, written by
+  # the card; empty = no test)
+  akku_kapazitaet_test:
+    name: Battery capacity test
+    icon: mdi:battery-sync-outline
+    max: 255
+
 input_boolean:
   # Discharge brake: on while it has raised the backup reserve
   akku_entlade_bremse_eingriff:

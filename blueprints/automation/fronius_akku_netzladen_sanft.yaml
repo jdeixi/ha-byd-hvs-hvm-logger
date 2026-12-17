@@ -32,6 +32,11 @@ blueprint:
     Logbuch.
 
 
+    Mehrere Türme (ab 1.63.0): Mit „Leistung je Turm“ gelten die Leistungen der Stufen je Turm, die Automation nimmt sie
+    mal der Anzahl Türme (Sensor „Towers“ von byd_hvs). Ohne diese Einstellung gelten sie wie bisher für den ganzen Akku.
+    Am Ladeende geht oft ein Turm vor dem anderen vom Link; der andere bekommt dann allein die ganze Leistung.
+
+
     Stufen (Helfer „Akku Sanftes Netzladen“): „Aus“, „Nur beobachten“ (schreibt ins Logbuch, auf wie viel es senken
     würde, und merkt sich die Stufe in seinem Merker) und „Aktiv“. Zuerst einige Netzladungen mit „Nur beobachten“ laufen lassen.
 
@@ -40,7 +45,7 @@ blueprint:
     Sensor sensor.akku_hochste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.63.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -67,6 +72,13 @@ blueprint:
           name: Zellen je Modul
           description: Für den Zellnamen im Logbuch; ohne gültigen Wert gelten 32 Zellen je Modul.
           default: sensor.byd_modulecellcount
+          selector:
+            entity:
+              domain: sensor
+        towers_entity:
+          name: Anzahl Türme
+          description: Nur für „Leistung je Turm“. Ohne gültigen Wert (1 bis 4) gilt ein Turm.
+          default: sensor.byd_towers
           selector:
             entity:
               domain: sensor
@@ -194,6 +206,13 @@ blueprint:
               step: 50
               unit_of_measurement: W
               mode: box
+        per_tower:
+          name: Leistung je Turm
+          description: >-
+            An: Die Leistungen der Stufen gelten je Turm (mal Anzahl Türme). Aus: für den ganzen Akku (wie bis 1.62).
+          default: false
+          selector:
+            boolean: {}
         hint_minutes:
           name: Hinweis, wenn bis zur Höchstdauer weniger bleibt als (min)
           description: Beim Erreichen von Stufe 1 – mit weniger Leistung dauert der Rest länger. 0 = kein Hinweis.
@@ -239,16 +258,23 @@ variables:
   stage2_voltage_in: !input stage2_voltage
   stage2_power_in: !input stage2_power
   hint_minutes_in: !input hint_minutes
+  per_tower_in: !input per_tower
+  towers_entity: !input towers_entity
   werte: >-
     {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
   stage1_voltage: >-
     {% set v = werte.get('u') %}{{ ([[v | float, 3.35] | max, 3.5] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage1_voltage_in }}
+  # Leistung je Turm (1.63.0): Stufen mal Anzahl Türme; ohne gültige Anzahl ein Turm
+  per_tower: >-
+    {% set v = werte.get('t') %}{{ (v | int(0) == 1) if (v is number and v is not boolean) or (v is string and v | is_number) else per_tower_in }}
+  tuerme: >-
+    {% set n = states(towers_entity) | int(0) %}{{ n if per_tower and 1 <= n <= 4 else 1 }}
   stage1_power: >-
-    {% set v = werte.get('p') %}{{ ([[v | float, 100] | max, 12800] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage1_power_in }}
+    {% set v = werte.get('p') %}{{ (([[v | float, 100] | max, 12800] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage1_power_in | float) * tuerme }}
   stage2_voltage: >-
     {% set v = werte.get('v') %}{{ ([[v | float, 3.35] | max, 3.55] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage2_voltage_in }}
   stage2_power: >-
-    {% set v = werte.get('q') %}{{ ([[v | float, 100] | max, 12800] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage2_power_in }}
+    {% set v = werte.get('q') %}{{ (([[v | float, 100] | max, 12800] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage2_power_in | float) * tuerme }}
   hint_minutes: >-
     {% set v = werte.get('m') %}{{ ([[v | float, 0] | max, 180] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else hint_minutes_in }}
 

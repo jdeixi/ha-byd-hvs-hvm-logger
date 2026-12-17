@@ -1,5 +1,34 @@
 # Änderungen
 
+## „Kapazität messen“ per Knopf, Lade-Grenze und Sanftes Netzladen je Turm (Akku-Steuerung 0.49.0, 2 Blueprints, 1 Helfer) · Paket 1.63.0
+Nach dem Update: Seite neu laden, **Blueprints aktualisieren** (Lade-Grenze und Sanftes Netzladen) und **Helfer anlegen**
+(neu: „Akku Kapazitätstest“). Kein Neustart. Wer beides nicht benutzt, merkt nichts: Ohne den neuen Schalter rechnen
+beide Automationen Zahl für Zahl wie bisher.
+
+- **Knopf „Kapazität messen …“** (Seite „Steuerung“, für Admins, unter „Alles zurücksetzen“): Für eine Messung unter
+  „Kapazität“ muss der Akku einmal von voll bis leer und gleich wieder voll. Der Knopf stellt nach einer Rückfrage die
+  Funktionen, die dabei stören und auf „Aktiv“ stehen (Entlade-Bremse, Kalibrierhilfe, Reserve nachführen,
+  Winter-Schonung, Zeitplan, Vollladen, Ausgleichs-Halten, Lastspitzen, Einspeisen), auf „Beobachten“ (Vollladen auf
+  „Erinnern“) und merkt sich im neuen Helfer, welche es waren. Die Seite zeigt die vier Schritte mit Haken und erkennt
+  voll → leer → wieder voll am Ladestand (auch aus der Statistik, wenn sie zwischendurch zu war). Ist der Akku wieder
+  voll, stellt die geöffnete Seite die Stufen zurück – nur, was noch so steht, wie der Test es gestellt hat; sonst der
+  Knopf „Stufen zurückstellen“ (auch oben in „Was gerade passiert“). **Home Assistant schreibt dabei nichts an Akku oder
+  Wechselrichter**: Die Entladeregel im Wechselrichter und das Laden stellt man weiter selbst ein (Anleitung
+  „Kapazität messen“). Gesperrt bei Notstrom, während Laden & Halten läuft und solange eine der Funktionen eingreift.
+  „Alles zurücksetzen“ beendet den Test (Stufen bleiben umgestellt). Logbuch-Einträge beim Merker-Helfer. Mit 2.0 nicht
+  da; `capacity_test_entity: false` blendet ihn aus. 12 Sprachen.
+- **Lade-Grenze je Turm:** Mit mehreren Türmen gibt es in der Karte den Schalter „Grenze je Turm“: „Höchstens“ gilt dann
+  je Turm, die Automation nimmt es mal der Anzahl Türme (neuer Eingang „Anzahl Türme“, Standard `sensor.byd_towers`;
+  ohne gültigen Wert 1–4 ein Turm), höchstens bis zum Maximum der PV-Ladebegrenzung. Darunter steht, was ein Turm
+  allein am Ladeende bekommt (mit C-Rate): Geht ein Turm vor dem anderen vom Link, bekommt der andere die ganze Leistung.
+  Mit einem Turm bleibt der Schalter verborgen.
+- **Sanftes Netzladen je Turm:** derselbe Schalter als Eingang „Leistung je Turm“ des Blueprints und in den
+  Feineinstellungen der Karte (`t` im Werte-Helfer hat Vorrang). Nie mehr als die Leistung der Akku-Steuerung.
+- **Geprüft:** beide Blueprints ohne den Schalter gegen 1.62.6 (Lade-Grenze 54, Sanftes Netzladen 42 Fälle, dazu
+  14 ganze Abläufe gleich); mit Schalter und 2 Türmen doppelte Leistung, unbekannte/0/7 Türme = 1. Der Knopf im
+  Prüfstand (Simulation aller Schritte, 12 Sprachen, Handy) und an einem Wegwerf-Home-Assistant. **Mit zwei echten Türmen
+  ist „je Turm“ noch ungeprüft**, ebenso ein ganzer Kapazitätstest mit dem Knopf an einer echten Anlage.
+
 ## „Reserve nachführen“: weniger Schreibversuche, wenn der Wechselrichter den Wert nicht annimmt (Blueprint, Akku-Steuerung 0.48.6) · Paket 1.62.6
 Nach dem Update: Seite neu laden und **Blueprints aktualisieren** (sonst gilt das Neue nicht). Keine Helfer, kein Neustart.
 Wer Reserve nachführen nicht benutzt oder auf „Nur beobachten“ hat, merkt nichts.

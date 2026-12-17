@@ -814,6 +814,18 @@ that rarely happens. This is how to do it on purpose, at ≈ 0.2 C (nominal capa
 2.6 kW for 12.8 kWh) – each direction then takes about 5 hours. Tried once on a Fronius system with two HVS towers; HVM,
 three towers and other inverters are untested.
 
+**With the button (from 1.63.0):** on the "Control" page (for admins, at the very bottom) there is "Measure capacity …".
+After a confirmation it does step 2 for you: every function listed below that is on "Active" goes to "Observe" (full
+charge to "Remind"), and it remembers which ones. The page then shows the steps with ticks – it recognises full, empty
+and full again from the state of charge. Once the battery is full again, the open page restores the stages; if it is
+closed then, the "Restore stages" button does it (also at the top in "What is happening"). Only what is still as the
+test set it goes back to "Active". You still set up the rule in the inverter (step 3) and the charging yourself:
+**Home Assistant writes nothing to the battery or the inverter.** Starting is blocked during backup power, while charge &
+hold is running and while one of the functions is intervening. Needs the helper "Battery capacity test" ("Create
+helpers"). "Reset everything" ends the test; the stages then stay switched. Without statistics of the state of charge
+the page only detects the steps while it is open. `capacity_test_entity: false` hides it; with the "BYD HVS/HVM
+Manager" integration (2.0) it is not there.
+
 **Before you start**
 
 - The test deliberately does what the discharge brake otherwise prevents: the weakest cell goes down to ≈ 2.85 V under
@@ -829,7 +841,8 @@ three towers and other inverters are untested.
 
 1. **Charge to full** – with PV or with "Charge from grid" in the battery control, target 100 %. It is full when the BMS
    shows 100 %.
-2. **Pause the automations:** note which functions of the battery control are on "Active" and set them to "Observe" for
+2. **Pause the automations** (or the "Measure capacity" button, see above)**:** note which functions of the battery
+   control are on "Active" and set them to "Observe" for
    the test. Above all the **discharge brake** (otherwise raises the backup reserve shortly before empty) and the
    **calibration aid** (otherwise limits the discharge power), likewise the follow-down reserve, winter care, the
    schedule, full charge, balancing hold, peak loads and feed-in. Charge & hold must not be running. The charge brake,
@@ -849,7 +862,8 @@ three towers and other inverters are untested.
 6. **Charge to full again right away:** "Charge from grid" at ≈ 0.2 C, target 100 %, "Max. duration" long enough (e.g.
    8 h). A measurement is only made if "full" follows "empty" within 7 days, at most 15 % of the energy flows the
    other way in between and the daily archive has all days in between complete – charging right away is safest.
-7. **Set back once the battery is full again:** the stages from step 2 as before, and a lowered backup reserve too.
+7. **Set back once the battery is full again:** the stages from step 2 as before (with the button the page does this),
+   and a lowered backup reserve too (always by hand).
 8. **Result the next day** (the archive calculates at night) under "History & report" → Capacity: orange = discharged
    full → empty, blue = charged empty → full.
 
@@ -1268,6 +1282,9 @@ state of charge when the battery size is known; it usually hits the hourly consu
   start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
   times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it is
   also hidden when the "BYD HVS/HVM Manager" integration (2.0) is set up – there the integration resets by itself.
+- **Measure capacity** (from 1.63.0, for admins): below "Reset everything". For a test full → empty → full it sets the
+  interfering functions to "Observe", shows the steps and restores them afterwards; details under
+  [Measuring capacity](#measuring-capacity-manual-test).
 - The battery tab then only shows what is happening at the bottom. Its buttons and the "Control" button at the top lead
   to the new page.
 
@@ -1442,6 +1459,11 @@ settings (from 1.61.1).
   "auto" when it has not charged for 2 minutes. The charge brake takes precedence and hands back to the limit afterwards.
 - While it is limiting, the status says "limiting to 5 kW right now" and the header "Charging is limited". When charging
   from the grid, the grid charging power applies, not the limit. Details in the Fronius guide.
+- **Limit per tower** (from 1.63.0, only shown with several towers): when on, "At most" applies per tower – the automation
+  multiplies it by the number of towers (byd_hvs sensor "Towers", one tower without a valid value). Below it the card
+  shows what one tower alone gets at most, e.g. "One tower alone gets up to 6.0 kW (≈ 0.94 C) at the end of charging":
+  at the end of charging one tower often drops off the link before the other, which then gets the whole power. Needs
+  the blueprint from 1.63.0.
 
 **Gentle grid charging**
 
@@ -1452,6 +1474,9 @@ settings (from 1.61.1).
 - During the charge the card shows e.g. "lowering grid charging to 600 W (step 2)". In "Observe" the logbook only says
   how far it would lower.
 - Whether this helps the cells is not proven yet; charging takes a little longer. Details in the [Fronius guide](../fronius-gen24/README.en.md).
+- **Power per tower** (from 1.63.0, fine settings, only shown with several towers): when on, the stage powers apply per
+  tower (times the number of towers, as with the charge limit); the hint below says what one tower alone gets at the end
+  of charging. Needs the blueprint from 1.63.0.
 
 **Calibration aid**
 
@@ -1551,7 +1576,7 @@ What you need to know:
 
 The battery control needs helpers (mode, power, target, the stages of the functions …). So far they only came from the
 file `fronius-gen24/akku_steuerung_helfer_en.yaml` – copy, check, restart, and again with every version that brings new
-helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 62 helpers with the same
+helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 63 helpers with the same
 entity IDs, limits and defaults as in the file – just as if you had created them yourself under Settings → Devices &
 services → Helpers. Admins only.
 

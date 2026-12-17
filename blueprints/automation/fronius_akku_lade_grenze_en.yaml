@@ -17,6 +17,12 @@ blueprint:
     15 and 45, not at the same time as the charge brake); every write is checked and repeated up to three times.
 
 
+    Several towers (from 1.63.0): with “limit per tower” (battery control card) the limit applies per tower, and the
+    automation multiplies it by the number of towers (byd_hvs sensor “Towers”). Otherwise it applies to the whole
+    battery as before. At the end of charging one tower often drops off the link before the other; the other then gets
+    the whole power alone.
+
+
     Stages (helper “Battery charge limit”): “Aus” (off), “Nur beobachten” (observe only – only writes to the logbook
     when it would limit) and “Aktiv” (active). Limit, start value and “always” are in the helper “Battery charge limit
     settings” (the battery control card sets them). First run a few sunny days with “Nur beobachten”.
@@ -26,7 +32,7 @@ blueprint:
     Battery-Box HVS/HVM via the HACS integration byd_hvs and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.53.0
+  author: ha-byd-hvs-hvm-logger 1.63.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -45,6 +51,13 @@ blueprint:
           name: Battery power (W)
           description: + = discharging, − = charging (as byd_hvs reports it). The charging power is the negative part.
           default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+        towers_entity:
+          name: Number of towers
+          description: Only for “limit per tower”. Without a valid value (1 to 4) one tower applies.
+          default: sensor.byd_towers
           selector:
             entity:
               domain: sensor
@@ -252,6 +265,7 @@ variables:
   option_block: !input option_block
   backup_entities: !input backup_entities
   grid_status_entities: !input grid_status_entities
+  towers_entity: !input towers_entity
   stufe: "{{ states(cap_mode_entity) }}"
   merker: >-
     {% set t = states(cap_memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
@@ -268,7 +282,9 @@ actions:
       zahl: "{{ states(pv_limit_entity) | float(-1) }}"
       zahl_da: "{{ states(pv_limit_entity) | is_number }}"
       maxw: "{{ (state_attr(pv_limit_entity, 'max') | float(12800)) if zahl_da else 12800 }}"
-      p: "{{ [[werte.get('p', 5000) | float(5000), 100] | max, maxw] | min | round(0) }}"
+      tuerme: >-
+        {% set n = states(towers_entity) | int(0) %}{{ n if werte.get('t', 0) | int(0) == 1 and 1 <= n <= 4 else 1 }}
+      p: "{{ [[werte.get('p', 5000) | float(5000) * tuerme, 100] | max, maxw] | min | round(0) }}"
       ab: "{{ [[werte.get('s', 80) | float(80), 0] | max, 100] | min }}"
       immer: "{{ werte.get('a', 0) | int(0) == 1 }}"
       soc: "{{ states(soc_entity) | float(-1) }}"

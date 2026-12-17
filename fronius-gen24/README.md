@@ -357,6 +357,11 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
 - Stufen: „Aus“, „Nur beobachten“ (Logbuch „würde die Ladeleistung auf … begrenzen“ und „würde lösen“) und „Aktiv“.
   Grenze, Startwert und „Immer begrenzen“ stellt die Karte ein (Helfer `input_text.akku_lade_grenze_werte`,
   `{"p": 5000, "s": 80, "a": 0}`). Jeder Schritt steht im Logbuch bei „Akku Lade-Grenze“.
+- **Mehrere Türme (ab Paket 1.63.0):** Mit „Grenze je Turm“ in der Karte (`"t": 1` im Helfer) gilt die Grenze je Turm;
+  die Automation nimmt sie mal der Anzahl Türme aus dem Sensor im Eingang „Anzahl Türme“ (Standard `sensor.byd_towers`
+  von byd_hvs; ohne gültigen Wert 1–4 gilt ein Turm), höchstens bis zum Maximum der PV-Ladebegrenzung. Die Karte zeigt
+  darunter, was ein Turm allein am Ladeende bekommt: Geht ein Turm vor dem anderen vom Link, bekommt der andere die ganze
+  Leistung. Ohne den Schalter rechnet die Automation wie bisher.
 
 **Lade-Bremse · Kalibrierhilfe (SOC-Feinkalibrierung)**
 
@@ -472,6 +477,9 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
 - Stufen „Aus“, „Nur beobachten“ (Logbuch-Eintrag „würde senken …“, je Stufe einmal; die Stufe steht auch im Merker)
   und „Aktiv“; die Karte zeigt den Teil „Sanftes Netzladen“ unter der Lade-Bremse und die letzten zwei Einträge mit
   denen der Lade-Bremse.
+- **Mehrere Türme (ab Paket 1.63.0):** Eingang „Leistung je Turm“ (oder in der Karte unter Feineinstellungen): Die
+  Leistungen der beiden Stufen gelten dann je Turm und werden mit der Anzahl Türme malgenommen (Eingang „Anzahl Türme“,
+  Standard `sensor.byd_towers`; ohne gültigen Wert ein Turm). Nie mehr als die Leistung der Akku-Steuerung.
 
 **Reserve nachführen (Winter: Reserve halten ohne Nachladen aus dem Netz)**
 
@@ -889,6 +897,7 @@ von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_
    # timeline: false           # Fahrplan oben auf der Seite „Steuerung“ ausblenden (ab 0.22.0)
    # reset_all: false          # Knopf „Alles zurücksetzen“ unten auf der Seite „Steuerung“ ausblenden (ab 0.38.0)
    # manual_entity: false      # Handbetrieb ausblenden (ab 0.44.0; Standard input_datetime.akku_handbetrieb_bis)
+   # capacity_test_entity: false  # „Kapazität messen“ ausblenden (ab 0.49.0; Standard input_text.akku_kapazitaet_test)
    # Winter-Schonung erscheint, sobald ihr Helfer existiert (ab 0.24.0; winter: false blendet sie aus)
    # Ausgleichs-Halten ebenso (ab 0.35.0; balance: false blendet es aus)
    # Lade-Grenze ebenso (ab 0.41.0; charge_cap: false blendet sie aus)
@@ -918,6 +927,11 @@ von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_
      `manual_entity` (Standard `input_datetime.akku_handbetrieb_bis`); so lange stellt die Automation Akku-Steuerung
      (Blueprint ab Paket 1.56.0) den Wechselrichter nicht zurück. Der Kasten nennt, was weiter eingreift; „Alles
      zurücksetzen“ beendet ihn. Ohne den Helfer und mit 2.0 ausgeblendet.
+   - **Kapazität messen** (ab 0.49.0, Paket 1.63.0, Seite „Steuerung“, für Admins): stellt für einen Test voll → leer →
+     voll die störenden Stufen von „Aktiv“ auf „Beobachten“ (Vollladen auf „Erinnern“), merkt sie sich im Helfer
+     `capacity_test_entity` (Standard `input_text.akku_kapazitaet_test`, „Helfer anlegen“) und stellt sie danach
+     zurück. Schreibt nichts an Akku oder Wechselrichter. Mehr in der
+     [Anleitung](../docs/anleitung.md#kapazität-messen-test-von-hand).
    - Optional für die Zeile „Wechselrichter: …“: `storctl_entity`, `outwrte_entity`, `inwrte_entity`
      (Sensoren für StorCtl_Mod, OutWRte, InWRte) und `charge_entity` / `discharge_entity` (Lade- und Entladeleistung
      des Speichers). Fehlen die beiden, nimmt die Karte ab 0.30.2 die Sensoren „Speicher Ladeleistung“ und „Speicher

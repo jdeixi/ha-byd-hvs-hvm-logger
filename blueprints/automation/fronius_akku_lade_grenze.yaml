@@ -17,6 +17,11 @@ blueprint:
     wiederholt.
 
 
+    Mehrere Türme (ab 1.63.0): Mit „Grenze je Turm“ (Karte Akku-Steuerung) gilt die Grenze je Turm, die Automation nimmt
+    sie mal der Anzahl Türme (Sensor „Towers“ von byd_hvs). Sonst gilt sie wie bisher für den ganzen Akku. Am Ladeende geht
+    oft ein Turm vor dem anderen vom Link; der andere bekommt dann allein die ganze Leistung.
+
+
     Stufen (Helfer „Akku Lade-Grenze“): „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch, wann sie begrenzen würde)
     und „Aktiv“. Grenze, Startwert und „immer“ stehen im Helfer „Akku Lade-Grenze Werte“ (die Karte Akku-Steuerung
     stellt sie ein). Zuerst einige sonnige Tage mit „Nur beobachten“ laufen lassen.
@@ -25,7 +30,7 @@ blueprint:
     Braucht: Fronius GEN24 Plus mit der HACS-Integration fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet),
     BYD Battery-Box HVS/HVM über die HACS-Integration byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.53.0
+  author: ha-byd-hvs-hvm-logger 1.63.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -44,6 +49,13 @@ blueprint:
           name: Akku-Leistung (W)
           description: "+ = Entladen, − = Laden (wie byd_hvs liefert). Die Ladeleistung ist der negative Teil."
           default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+        towers_entity:
+          name: Anzahl Türme
+          description: Nur für „Grenze je Turm“. Ohne gültigen Wert (1 bis 4) gilt ein Turm.
+          default: sensor.byd_towers
           selector:
             entity:
               domain: sensor
@@ -243,6 +255,7 @@ variables:
   option_block: !input option_block
   backup_entities: !input backup_entities
   grid_status_entities: !input grid_status_entities
+  towers_entity: !input towers_entity
   stufe: "{{ states(cap_mode_entity) }}"
   merker: >-
     {% set t = states(cap_memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
@@ -263,7 +276,10 @@ actions:
       # dem Wählen noch einmal auf das dann gültige Maximum gekürzt
       maxw: "{{ (state_attr(pv_limit_entity, 'max') | float(12800)) if zahl_da else 12800 }}"
       # Grenze: mindestens 100 W, höchstens das Maximum der Zahl (0 W lehnt fronius_modbus beim Entladen-Sperren ab)
-      p: "{{ [[werte.get('p', 5000) | float(5000), 100] | max, maxw] | min | round(0) }}"
+      # Grenze je Turm (1.63.0, Wert t = 1): mal Anzahl Türme; ohne gültige Anzahl ein Turm
+      tuerme: >-
+        {% set n = states(towers_entity) | int(0) %}{{ n if werte.get('t', 0) | int(0) == 1 and 1 <= n <= 4 else 1 }}
+      p: "{{ [[werte.get('p', 5000) | float(5000) * tuerme, 100] | max, maxw] | min | round(0) }}"
       ab: "{{ [[werte.get('s', 80) | float(80), 0] | max, 100] | min }}"
       immer: "{{ werte.get('a', 0) | int(0) == 1 }}"
       soc: "{{ states(soc_entity) | float(-1) }}"

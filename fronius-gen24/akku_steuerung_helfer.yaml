@@ -453,6 +453,13 @@ input_text:
     icon: mdi:note-text-outline
     max: 120
 
+  # Kapazität messen (Karte Akku-Steuerung, ab Paket 1.63.0): Start und die für den Test umgestellten Stufen (JSON, schreibt die
+  # Karte; leer = kein Test)
+  akku_kapazitaet_test:
+    name: Akku Kapazitätstest
+    icon: mdi:battery-sync-outline
+    max: 255
+
 input_boolean:
   # Entlade-Bremse: an, solange sie die Notstromreserve angehoben hat
   akku_entlade_bremse_eingriff:
