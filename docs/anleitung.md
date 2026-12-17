@@ -1437,7 +1437,9 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 - **Grenze je Turm** (ab 1.63.0, nur mit mehreren Türmen sichtbar): An, gilt „Höchstens“ je Turm – die Automation nimmt
   es mal der Anzahl Türme (Sensor „Towers“ von byd_hvs, ohne gültigen Wert ein Turm). Darunter steht, was ein Turm
   allein höchstens bekommt, z. B. „Ein Turm allein bekommt am Ladeende bis zu 6,0 kW (≈ 0,94 C)“: Am Ladeende geht oft
-  ein Turm vor dem anderen vom Link, dann bekommt der andere die ganze Leistung. Braucht den Blueprint ab 1.63.0.
+  ein Turm vor dem anderen vom Link, dann bekommt der andere die ganze Leistung. Braucht den Blueprint ab 1.63.0. Der
+  Schalter erscheint erst, wenn der Sensor „Towers“ mehr als einen Turm meldet – ist er deaktiviert, unter Einstellungen →
+  Geräte & Dienste → BYD aktivieren.
 
 **Sanftes Netzladen**
 

@@ -1463,7 +1463,8 @@ settings (from 1.61.1).
   multiplies it by the number of towers (byd_hvs sensor "Towers", one tower without a valid value). Below it the card
   shows what one tower alone gets at most, e.g. "One tower alone gets up to 6.0 kW (≈ 0.94 C) at the end of charging":
   at the end of charging one tower often drops off the link before the other, which then gets the whole power. Needs
-  the blueprint from 1.63.0.
+  the blueprint from 1.63.0. The switch only appears once the "Towers" sensor reports more than one tower – if it is
+  disabled, enable it under Settings → Devices & services → BYD.
 
 **Gentle grid charging**
 
