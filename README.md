@@ -667,7 +667,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   off or unavailable (for admins; from 1.53.0 with the "BYD HVS/HVM Manager"
   integration it shows instead what 2.0 does per function, e.g. "Off in 2.0"; from 1.58.0 the card uses the helpers 2.0 reads there), from 1.44.0 also if two automations of the same function are on (they switch twice). From
   1.45.0 the **Reset everything** button at the bottom (for admins) ends whatever is running, sets every function on "Active" to
-  "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic; from 1.56.0 the
+  "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic (from 1.67.0 also with 2.0, which then
+  runs the reset itself); from 1.56.0 the
   **manual mode** box above it lets the battery control automation leave the inverter alone for 1 or 4 hours (for trying
   things by hand; other automations keep running; from 1.57.0 also with 2.0 when 2.0 reports its helper). From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
   inverter's state of charge in 0.1 % steps). From 1.26.0 the page starts with the **timeline**: state of charge of the

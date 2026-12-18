@@ -1267,8 +1267,12 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   eingreift. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen). Im Logbuch der Akku-Steuerung
   stehen der Start mit den Stufen von vorher und das Ergebnis. Bei Notstrom ist der Knopf gesperrt. Feineinstellungen,
   Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus;
-  ab 1.46.1 fehlt er auch, wenn die Integration „BYD HVS/HVM Manager“ (2.0) eingerichtet ist – dort setzt die
-  Integration selbst zurück.
+  ab 1.46.1 fehlte er, wenn die Integration „BYD HVS/HVM Manager“ (2.0) eingerichtet ist. **Mit 2.0** (ab 1.67.0):
+  Der Knopf ist wieder da, sobald 2.0 selbst zurücksetzen kann (2.0 hat dann am Gerät den Knopf „Alles zurücksetzen“;
+  ältere Fassungen von 2.0 können das nicht, dann bleibt er weg). Er startet den Ablauf von 2.0 – gleiche Regeln, aber
+  in Home Assistant: Die Endkontrolle läuft auch bei geschlossener Seite, 2.0 schreibt das Logbuch und schaltet auch
+  „Netzladen nach Strompreis“ ab. Den Wechselrichter stellt 2.0 nur über seine Akku-Steuerung zurück, wenn die auf
+  „Aktiv“ steht. Die Karte zeigt den Stand von 2.0, auch wenn der Ablauf am Gerät gestartet wurde. Nur für Admins.
 - **Kapazität messen** (ab 1.63.0, für Admins): unter „Alles zurücksetzen“. Stellt für einen Test voll → leer → voll die
   störenden Funktionen auf „Beobachten“, zeigt die Schritte und stellt danach zurück; Einzelheiten unter
   [Kapazität messen](#kapazität-messen-test-von-hand).

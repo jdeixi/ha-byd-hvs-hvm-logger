@@ -1,5 +1,23 @@
 # Änderungen
 
+## „Alles zurücksetzen“ auch unter 2.0 (Akku-Steuerung 0.51.0) · Paket 1.67.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne 2.0 ändert sich nichts.
+
+- **Unter 2.0 (BYD HVS/HVM Manager)** war der Knopf „Alles zurücksetzen“ auf der Seite „Steuerung“ seit 1.46.1
+  ausgeblendet: Die Karte konnte nicht sehen, ob 2.0 noch aufräumt. Ab der Fassung von 2.0, die selbst zurücksetzen kann
+  (dort am Gerät der Knopf „Alles zurücksetzen“), ist er wieder da und startet den Ablauf von 2.0. Die Regeln sind
+  dieselben (was läuft, endet; Stufen „Aktiv“ → „Aus“; Lade-Bremse, Lade-Grenze und Entlade-Bremse bleiben; bei Notstrom
+  gesperrt), aber der Ablauf läuft in Home Assistant: Die Endkontrolle läuft auch bei geschlossener Seite, 2.0 schreibt
+  das Logbuch und schaltet auch „Netzladen nach Strompreis“ ab. Den Wechselrichter stellt 2.0 nur über seine
+  Akku-Steuerung zurück, wenn die auf „Aktiv“ steht – das sagt die Rückfrage dann dazu.
+- Die Karte zeigt den Stand von 2.0 („Setzt zurück … wartet noch auf …“, „Zurückgesetzt um …“, „nicht alles
+  zurückgesetzt …“), auch wenn der Ablauf am Gerät gestartet wurde, und schreibt selbst nichts. Lehnt 2.0 ab (Notstrom),
+  steht das orange da. Nur für Admins (auch mit `admin_only: false`, weil 2.0 nur Admins zurücksetzen lässt). Ältere
+  Fassungen von 2.0 können das nicht: Dann bleibt der Knopf weg wie bisher. 12 Sprachen.
+- **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 mit der lokalen Fassung von 2.0 (Laden & Halten hält, Stufen
+  „Aktiv“, Start in der Karte; Start am Gerät mit Neuladen mitten im Lauf; „nicht alles“; Notstrom; kein Admin;
+  Englisch; ältere 2.0 ohne den Knopf) und der Prüfstand „Alles zurücksetzen“ ohne 2.0.
+
 ## Unter 2.0: Links in die Anleitung von 2.0, alte Begleit-Integration im Fenster „Paket“ (Akku-Zellen 0.53.0, Akku-Bilanz 0.6.2, Akku-Steuerung 0.50.1, Dashboard 0.4.2) · Paket 1.66.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne 2.0 ändert sich nichts.
 

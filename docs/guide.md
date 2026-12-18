@@ -1295,7 +1295,12 @@ state of charge when the battery size is known; it usually hits the hourly consu
   The final check only runs while the page is open (also after a reload). The logbook of the battery control shows the
   start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
   times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it is
-  also hidden when the "BYD HVS/HVM Manager" integration (2.0) is set up – there the integration resets by itself.
+  was hidden when the "BYD HVS/HVM Manager" integration (2.0) is set up. **With 2.0** (from 1.67.0): the button is
+  back as soon as 2.0 can reset by itself (2.0 then has the button "Reset everything" on its device; older versions of
+  2.0 can't, then it stays hidden). It starts 2.0's run – same rules, but inside Home Assistant: the final check also
+  runs with the page closed, 2.0 writes the logbook and also turns off "grid charging by price". 2.0 only returns the
+  inverter through its battery control when that is set to "Active". The card shows 2.0's state, also when the run was
+  started on the device. For admins only.
 - **Measure capacity** (from 1.63.0, for admins): below "Reset everything". For a test full → empty → full it sets the
   interfering functions to "Observe", shows the steps and restores them afterwards; details under
   [Measuring capacity](#measuring-capacity-manual-test).
