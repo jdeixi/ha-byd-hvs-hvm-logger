@@ -624,7 +624,9 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
   „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (BYD HVS/HVM Manager) steht dort nur „unter 2.0
   nicht gebraucht“.
 - **Integrationen:** byd_hvs (nötig) und die Begleit-Integration mit Version und ob sie eingerichtet sind; „… verfügbar“
-  steht nur da, wenn der Marketplace ein Update anzeigt.
+  steht nur da, wenn der Marketplace ein Update anzeigt. Unter 2.0 (ab Paket 1.66.0) steht die Begleit-Integration von
+  1.x grau als *von 2.0 ersetzt – deaktiviert lassen, nicht löschen* (für den Weg zurück zu 1.x); läuft sie noch mit
+  Entitäten neben 2.0, orange: *deaktivieren*. Ist sie nicht installiert, fehlt die Zeile.
 - **Umgebung:** Home-Assistant-Version, Sprache, Browser oder App, Admin, wie die Karten geladen werden, Akku-Typ mit
   Türmen und Modulen.
 - **Sensoren von byd_hvs** (ab Paket 1.56.0): welche Sensoren die Karte für Ladestand, Leistung, Spannung,

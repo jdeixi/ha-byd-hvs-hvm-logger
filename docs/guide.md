@@ -613,7 +613,9 @@ the top right of the battery control, from package 1.55.0: everything for troubl
   admin (like "Update blueprints" in the battery control). With 2.0 (BYD HVS/HVM Manager) it only says "not needed
   with 2.0".
 - **Integrations:** byd_hvs (required) and the companion integration with their version and whether they are set up;
-  "… available" only shows when the Marketplace shows an update.
+  "… available" only shows when the Marketplace shows an update. With 2.0 (from package 1.66.0) the 1.x companion
+  integration shows grey as *replaced by 2.0 – keep it disabled, do not delete it* (for the way back to 1.x); if it still
+  runs with entities next to 2.0, it is orange: *disable it*. If it is not installed, the row is left out.
 - **Environment:** Home Assistant version, language, browser or app, admin, how the cards are loaded, battery type with
   towers and modules.
 - **Sensors from byd_hvs** (from package 1.56.0): which sensors the card uses for SOC, power, voltage, temperature,

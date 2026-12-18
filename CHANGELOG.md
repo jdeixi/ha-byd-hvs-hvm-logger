@@ -1,5 +1,20 @@
 # Änderungen
 
+## Unter 2.0: Links in die Anleitung von 2.0, alte Begleit-Integration im Fenster „Paket“ (Akku-Zellen 0.53.0, Akku-Bilanz 0.6.2, Akku-Steuerung 0.50.1, Dashboard 0.4.2) · Paket 1.66.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne 2.0 ändert sich nichts.
+
+- **Links unter 2.0:** Ist 2.0 (BYD HVS/HVM Manager) eingerichtet, führen die Anleitungs-Links der Karten in die
+  Anleitung von 2.0 (Repository `ha-byd-hvs-hvm-manager`) statt in die von 1.x: Akku-Zellen („byd_hvs einrichten“,
+  „Installieren und einrichten“, „Wenn etwas nicht klappt“), Akku-Bilanz und Akku-Steuerung (Fehlersuche; fehlende
+  Helfer → Abschnitt „Akku-Steuerung“) und der Link „Dokumentation“ des Dashboards „BYD Akku“ beim Hinzufügen.
+- **Fenster „Paket“ unter 2.0:** Die Begleit-Integration von 1.x (`byd_hvs_logger`) stand nach dem Umzug grau als
+  „geladen, aber ohne Entitäten“. Jetzt: *von 2.0 ersetzt – deaktiviert lassen, nicht löschen (für den Weg zurück zu
+  1.x)*. Läuft sie noch mit Entitäten neben 2.0 (dann lesen zwei Stellen das BMS-Log), steht sie orange: *deaktivieren,
+  nicht löschen*. Ist sie nicht installiert, fehlt die Zeile. 12 Sprachen.
+- **Geprüft:** Simulation mit und ohne 2.0, Deutsch und Englisch (alle Links, alle drei Fälle der Zeile, Kopiertext);
+  die Ziel-Abschnitte gibt es in der veröffentlichten Anleitung von 2.0; dazu der Prüfstand des Fensters „Paket“ an
+  einem Wegwerf-Home-Assistant 2026.12.
+
 ## Fenster „Paket“: Hinweis unter 2.0 statt „mehrfach geladen“ (Akku-Zellen 0.52.0) · Paket 1.65.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
