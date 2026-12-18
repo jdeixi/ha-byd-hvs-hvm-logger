@@ -988,6 +988,8 @@ von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_
      die Reserve, die es auf „Aktiv“ gesetzt hätte. Gezählt werden Tage, nicht Meldungen (die Kalibrierhilfe meldet beim
      Beobachten stündlich); beim Vollladen zählen auch Tage, an denen sein Eingriffs-Merker an war.
      `review: { days: 14 }` nur, wenn der Recorder das Logbuch so lange aufhebt (Standard 10 Tage).
+     Ab Paket 1.64.0 lässt sich eine erledigte Warnung je Automatik **quittieren**: Sie wird grau und zählt nicht mehr
+     fürs Urteil und den Chip; eine neue Warnung ist wieder rot. Gemerkt in den HA-Benutzerdaten (je Benutzer, alle Geräte).
    - **Stellschrauben** (ab 0.21.0, Seite „Steuerung“): oben Steuermodus, Notstromreserve, Netz-Ladeleistung und Ziel
      am Zähler als Kacheln, jeweils mit der Funktion, die sie gerade hält; gelb, wenn sie von außen umgestellt wurden.
    - **Fahrplan** (ab 0.22.0, Seite „Steuerung“): Kurve von 12 Stunden zurück bis 24 Stunden voraus – Ladestand,

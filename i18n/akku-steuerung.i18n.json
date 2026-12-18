@@ -184,6 +184,15 @@
    "one": "Warnung an {n} Tag",
    "other": "Warnungen an {n} Tagen"
   },
+  "rev.ack": "Quittieren",
+  "rev.ack_t": "Die Warnungen bis jetzt als erledigt markieren: Sie werden grau und zählen nicht mehr fürs Urteil. Eine neue Warnung ist wieder rot. Gilt für deinen HA-Benutzer auf allen Geräten.",
+  "rev.acked": {
+   "one": "Warnung an {n} Tag quittiert",
+   "other": "Warnungen an {n} Tagen quittiert"
+  },
+  "rev.unack": "zurücknehmen",
+  "rev.unack_t": "Quittung zurücknehmen: Die Warnungen zählen wieder.",
+  "rev.ack_err": "Quittieren ging nicht – bitte noch einmal versuchen.",
   "rev.none": "kein Eingriff",
   "rev.since": "seit {date}",
   "rev.last": "zuletzt {when}:",
@@ -405,6 +414,7 @@
   "chk.wait_w": "wartet",
   "chk.wait": "Beobachtet. Bisher gab es keinen passenden Fall.",
   "chk.c_e": "Warnung",
+  "chk.c_q": "Warnung (quittiert)",
   "chk.c_g": "eingegriffen",
   "chk.c_w": "hätte eingegriffen",
   "chk.c_o": "aus",
@@ -413,6 +423,7 @@
   "chk.k_w": "hätte (Beobachten)",
   "chk.k_g": "eingegriffen",
   "chk.k_e": "Warnung",
+  "chk.k_q": "quittiert",
   "chk.k_o": "aus",
   "chk.sum_on": {
    "one": "{n} aktiv",
@@ -1045,6 +1056,15 @@
    "one": "warning on {n} day",
    "other": "warnings on {n} days"
   },
+  "rev.ack": "Acknowledge",
+  "rev.ack_t": "Mark the warnings so far as dealt with: they turn grey and no longer count towards the verdict. A new warning is red again. Applies to your HA user on all devices.",
+  "rev.acked": {
+   "one": "warning on {n} day acknowledged",
+   "other": "warnings on {n} days acknowledged"
+  },
+  "rev.unack": "undo",
+  "rev.unack_t": "Undo the acknowledgement: the warnings count again.",
+  "rev.ack_err": "Could not acknowledge – please try again.",
   "rev.none": "no intervention",
   "rev.since": "since {date}",
   "rev.last": "last {when}:",
@@ -1266,6 +1286,7 @@
   "chk.wait_w": "waiting",
   "chk.wait": "Observing. No matching case so far.",
   "chk.c_e": "warning",
+  "chk.c_q": "warning (acknowledged)",
   "chk.c_g": "stepped in",
   "chk.c_w": "would have stepped in",
   "chk.c_o": "off",
@@ -1274,6 +1295,7 @@
   "chk.k_w": "would have (Observe)",
   "chk.k_g": "stepped in",
   "chk.k_e": "warning",
+  "chk.k_q": "acknowledged",
   "chk.k_o": "off",
   "chk.sum_on": {
    "one": "{n} active",
@@ -1906,6 +1928,15 @@
    "one": "avvisi in {n} giorno",
    "other": "avvisi in {n} giorni"
   },
+  "rev.ack": "Conferma",
+  "rev.ack_t": "Segna come risolti gli avvisi finora: diventano grigi e non contano più per il giudizio. Un nuovo avviso torna rosso. Vale per il tuo utente HA su tutti i dispositivi.",
+  "rev.acked": {
+   "one": "avvisi in {n} giorno confermati",
+   "other": "avvisi in {n} giorni confermati"
+  },
+  "rev.unack": "annulla",
+  "rev.unack_t": "Annulla la conferma: gli avvisi contano di nuovo.",
+  "rev.ack_err": "Conferma non riuscita – riprova.",
   "rev.none": "nessun intervento",
   "rev.since": "da {date}",
   "rev.last": "ultima volta {when}:",
@@ -2127,6 +2158,7 @@
   "chk.wait_w": "in attesa",
   "chk.wait": "In osservazione. Finora nessun caso adatto.",
   "chk.c_e": "avviso",
+  "chk.c_q": "avviso (confermato)",
   "chk.c_g": "ha agito",
   "chk.c_w": "avrebbe agito",
   "chk.c_o": "spenta",
@@ -2135,6 +2167,7 @@
   "chk.k_w": "avrebbe (Osserva)",
   "chk.k_g": "ha agito",
   "chk.k_e": "avviso",
+  "chk.k_q": "confermato",
   "chk.k_o": "spenta",
   "chk.sum_on": {
    "one": "{n} attiva",
@@ -2767,6 +2800,15 @@
    "one": "avertissement sur {n} jour",
    "other": "avertissements sur {n} jours"
   },
+  "rev.ack": "Acquitter",
+  "rev.ack_t": "Marquer les avertissements jusqu'ici comme traités : ils passent en gris et ne comptent plus pour le verdict. Un nouvel avertissement repasse en rouge. Vaut pour votre utilisateur HA sur tous les appareils.",
+  "rev.acked": {
+   "one": "avertissement sur {n} jour acquitté",
+   "other": "avertissements sur {n} jours acquittés"
+  },
+  "rev.unack": "annuler",
+  "rev.unack_t": "Annuler l'acquittement : les avertissements comptent de nouveau.",
+  "rev.ack_err": "Échec de l'acquittement – réessayez.",
   "rev.none": "aucune intervention",
   "rev.since": "depuis le {date}",
   "rev.last": "dernière fois {when} :",
@@ -2988,6 +3030,7 @@
   "chk.wait_w": "en attente",
   "chk.wait": "En observation. Aucun cas correspondant jusqu'ici.",
   "chk.c_e": "avertissement",
+  "chk.c_q": "avertissement (acquitté)",
   "chk.c_g": "a agi",
   "chk.c_w": "aurait agi",
   "chk.c_o": "désactivée",
@@ -2996,6 +3039,7 @@
   "chk.k_w": "aurait (Observation)",
   "chk.k_g": "a agi",
   "chk.k_e": "avertissement",
+  "chk.k_q": "acquitté",
   "chk.k_o": "désactivée",
   "chk.sum_on": {
    "one": "{n} active",
@@ -3628,6 +3672,15 @@
    "one": "avisos en {n} día",
    "other": "avisos en {n} días"
   },
+  "rev.ack": "Confirmar",
+  "rev.ack_t": "Marcar los avisos hasta ahora como resueltos: se ponen grises y ya no cuentan para el veredicto. Un aviso nuevo vuelve a salir en rojo. Vale para tu usuario de HA en todos los dispositivos.",
+  "rev.acked": {
+   "one": "avisos en {n} día confirmados",
+   "other": "avisos en {n} días confirmados"
+  },
+  "rev.unack": "deshacer",
+  "rev.unack_t": "Deshacer la confirmación: los avisos vuelven a contar.",
+  "rev.ack_err": "No se pudo confirmar; inténtalo de nuevo.",
   "rev.none": "ninguna intervención",
   "rev.since": "desde el {date}",
   "rev.last": "última vez {when}:",
@@ -3849,6 +3902,7 @@
   "chk.wait_w": "esperando",
   "chk.wait": "Observa. Aún sin ningún caso adecuado.",
   "chk.c_e": "aviso",
+  "chk.c_q": "aviso (confirmado)",
   "chk.c_g": "actuó",
   "chk.c_w": "habría actuado",
   "chk.c_o": "apagado",
@@ -3857,6 +3911,7 @@
   "chk.k_w": "habría (Observar)",
   "chk.k_g": "actuó",
   "chk.k_e": "aviso",
+  "chk.k_q": "confirmado",
   "chk.k_o": "apagado",
   "chk.sum_on": {
    "one": "{n} activa",
@@ -4489,6 +4544,15 @@
    "one": "avisos em {n} dia",
    "other": "avisos em {n} dias"
   },
+  "rev.ack": "Confirmar",
+  "rev.ack_t": "Marcar os avisos até agora como resolvidos: ficam cinzentos e deixam de contar para o veredicto. Um aviso novo volta a aparecer a vermelho. Vale para o teu utilizador do HA em todos os dispositivos.",
+  "rev.acked": {
+   "one": "avisos em {n} dia confirmados",
+   "other": "avisos em {n} dias confirmados"
+  },
+  "rev.unack": "anular",
+  "rev.unack_t": "Anular a confirmação: os avisos voltam a contar.",
+  "rev.ack_err": "Não foi possível confirmar – tenta de novo.",
   "rev.none": "nenhuma intervenção",
   "rev.since": "desde {date}",
   "rev.last": "última vez {when}:",
@@ -4710,6 +4774,7 @@
   "chk.wait_w": "à espera",
   "chk.wait": "A observar. Ainda sem nenhum caso adequado.",
   "chk.c_e": "aviso",
+  "chk.c_q": "aviso (confirmado)",
   "chk.c_g": "atuou",
   "chk.c_w": "teria atuado",
   "chk.c_o": "desligado",
@@ -4718,6 +4783,7 @@
   "chk.k_w": "teria (Observar)",
   "chk.k_g": "atuou",
   "chk.k_e": "aviso",
+  "chk.k_q": "confirmado",
   "chk.k_o": "desligado",
   "chk.sum_on": {
    "one": "{n} ativa",
@@ -5362,6 +5428,17 @@
    "many": "dny s varováním: {n}",
    "other": "dny s varováním: {n}"
   },
+  "rev.ack": "Potvrdit",
+  "rev.ack_t": "Označit dosavadní varování jako vyřízená: zešednou a už se nezapočítávají do hodnocení. Nové varování bude opět červené. Platí pro vašeho uživatele HA na všech zařízeních.",
+  "rev.acked": {
+   "one": "dny s potvrzeným varováním: {n}",
+   "few": "dny s potvrzeným varováním: {n}",
+   "many": "dny s potvrzeným varováním: {n}",
+   "other": "dny s potvrzeným varováním: {n}"
+  },
+  "rev.unack": "vrátit",
+  "rev.unack_t": "Vrátit potvrzení: varování se opět počítají.",
+  "rev.ack_err": "Potvrzení se nepodařilo – zkuste to znovu.",
   "rev.none": "žádný zásah",
   "rev.since": "od {date}",
   "rev.last": "naposledy {when}:",
@@ -5597,6 +5674,7 @@
   "chk.wait_w": "čeká",
   "chk.wait": "Sleduje. Zatím nenastal žádný vhodný případ.",
   "chk.c_e": "varování",
+  "chk.c_q": "varování (potvrzeno)",
   "chk.c_g": "zásah",
   "chk.c_w": "zásah (jen sledování)",
   "chk.c_o": "vypnuto",
@@ -5605,6 +5683,7 @@
   "chk.k_w": "zásah (Sledovat)",
   "chk.k_g": "zásah",
   "chk.k_e": "varování",
+  "chk.k_q": "potvrzeno",
   "chk.k_o": "vypnuto",
   "chk.sum_on": {
    "one": "{n} aktivní",
@@ -6259,6 +6338,17 @@
    "many": "dni z ostrzeżeniem: {n}",
    "other": "dni z ostrzeżeniem: {n}"
   },
+  "rev.ack": "Potwierdź",
+  "rev.ack_t": "Oznacz dotychczasowe ostrzeżenia jako załatwione: zmienią kolor na szary i nie będą się liczyć do oceny. Nowe ostrzeżenie znów będzie czerwone. Dotyczy twojego użytkownika HA na wszystkich urządzeniach.",
+  "rev.acked": {
+   "one": "dni z potwierdzonym ostrzeżeniem: {n}",
+   "few": "dni z potwierdzonym ostrzeżeniem: {n}",
+   "many": "dni z potwierdzonym ostrzeżeniem: {n}",
+   "other": "dni z potwierdzonym ostrzeżeniem: {n}"
+  },
+  "rev.unack": "cofnij",
+  "rev.unack_t": "Cofnij potwierdzenie: ostrzeżenia znów się liczą.",
+  "rev.ack_err": "Nie udało się potwierdzić – spróbuj ponownie.",
   "rev.none": "brak ingerencji",
   "rev.since": "od {date}",
   "rev.last": "ostatnio {when}:",
@@ -6494,6 +6584,7 @@
   "chk.wait_w": "czeka",
   "chk.wait": "Obserwuje. Jak dotąd nie było pasującego przypadku.",
   "chk.c_e": "ostrzeżenie",
+  "chk.c_q": "ostrzeżenie (potwierdzone)",
   "chk.c_g": "ingerowała",
   "chk.c_w": "ingerowałaby",
   "chk.c_o": "wył.",
@@ -6502,6 +6593,7 @@
   "chk.k_w": "ingerowałaby (Obserwuj)",
   "chk.k_g": "ingerowała",
   "chk.k_e": "ostrzeżenie",
+  "chk.k_q": "potwierdzone",
   "chk.k_o": "wył.",
   "chk.sum_on": {
    "one": "{n} aktywna",
@@ -7156,6 +7248,17 @@
    "few": "dni z opozorilom: {n}",
    "other": "dni z opozorilom: {n}"
   },
+  "rev.ack": "Potrdi",
+  "rev.ack_t": "Dosedanja opozorila označi kot urejena: postanejo siva in ne štejejo več za oceno. Novo opozorilo bo spet rdeče. Velja za tvojega uporabnika HA na vseh napravah.",
+  "rev.acked": {
+   "one": "dni s potrjenim opozorilom: {n}",
+   "two": "dni s potrjenim opozorilom: {n}",
+   "few": "dni s potrjenim opozorilom: {n}",
+   "other": "dni s potrjenim opozorilom: {n}"
+  },
+  "rev.unack": "razveljavi",
+  "rev.unack_t": "Razveljavi potrditev: opozorila spet štejejo.",
+  "rev.ack_err": "Potrditev ni uspela – poskusi znova.",
   "rev.none": "brez posega",
   "rev.since": "od {date}",
   "rev.last": "nazadnje {when}:",
@@ -7391,6 +7494,7 @@
   "chk.wait_w": "čaka",
   "chk.wait": "Opazuje. Ustreznega primera še ni bilo.",
   "chk.c_e": "opozorilo",
+  "chk.c_q": "opozorilo (potrjeno)",
   "chk.c_g": "poseg",
   "chk.c_w": "bi posegla",
   "chk.c_o": "izklopljeno",
@@ -7399,6 +7503,7 @@
   "chk.k_w": "bi posegla (Opazuj)",
   "chk.k_g": "poseg",
   "chk.k_e": "opozorilo",
+  "chk.k_q": "potrjeno",
   "chk.k_o": "izklopljeno",
   "chk.sum_on": {
    "one": "{n} aktivna",
@@ -8047,6 +8152,16 @@
    "few": "dani s upozorenjem: {n}",
    "other": "dani s upozorenjem: {n}"
   },
+  "rev.ack": "Potvrdi",
+  "rev.ack_t": "Dosadašnja upozorenja označi kao riješena: postaju siva i više se ne računaju u ocjenu. Novo upozorenje opet je crveno. Vrijedi za tvog HA korisnika na svim uređajima.",
+  "rev.acked": {
+   "one": "dani s potvrđenim upozorenjem: {n}",
+   "few": "dani s potvrđenim upozorenjem: {n}",
+   "other": "dani s potvrđenim upozorenjem: {n}"
+  },
+  "rev.unack": "poništi",
+  "rev.unack_t": "Poništi potvrdu: upozorenja se opet računaju.",
+  "rev.ack_err": "Potvrda nije uspjela – pokušaj ponovno.",
   "rev.none": "bez intervencije",
   "rev.since": "od {date}",
   "rev.last": "zadnji put {when}:",
@@ -8275,6 +8390,7 @@
   "chk.wait_w": "čeka",
   "chk.wait": "Promatra. Odgovarajućeg slučaja još nije bilo.",
   "chk.c_e": "upozorenje",
+  "chk.c_q": "upozorenje (potvrđeno)",
   "chk.c_g": "intervencija",
   "chk.c_w": "intervenirala bi",
   "chk.c_o": "isključeno",
@@ -8283,6 +8399,7 @@
   "chk.k_w": "intervenirala bi (Promatraj)",
   "chk.k_g": "intervencija",
   "chk.k_e": "upozorenje",
+  "chk.k_q": "potvrđeno",
   "chk.k_o": "isključeno",
   "chk.sum_on": {
    "one": "{n} aktivna",
@@ -8932,6 +9049,17 @@
    "many": "dni s upozornením: {n}",
    "other": "dni s upozornením: {n}"
   },
+  "rev.ack": "Potvrdiť",
+  "rev.ack_t": "Označiť doterajšie upozornenia ako vybavené: zošednú a už sa nezapočítavajú do hodnotenia. Nové upozornenie bude opäť červené. Platí pre vášho používateľa HA na všetkých zariadeniach.",
+  "rev.acked": {
+   "one": "dni s potvrdeným upozornením: {n}",
+   "few": "dni s potvrdeným upozornením: {n}",
+   "many": "dni s potvrdeným upozornením: {n}",
+   "other": "dni s potvrdeným upozornením: {n}"
+  },
+  "rev.unack": "vrátiť",
+  "rev.unack_t": "Vrátiť potvrdenie: upozornenia sa opäť počítajú.",
+  "rev.ack_err": "Potvrdenie sa nepodarilo – skúste to znova.",
   "rev.none": "žiadny zásah",
   "rev.since": "od {date}",
   "rev.last": "naposledy {when}:",
@@ -9167,6 +9295,7 @@
   "chk.wait_w": "čaká",
   "chk.wait": "Sleduje. Zatiaľ nenastal žiadny vhodný prípad.",
   "chk.c_e": "upozornenie",
+  "chk.c_q": "upozornenie (potvrdené)",
   "chk.c_g": "zásah",
   "chk.c_w": "zásah (len sledovanie)",
   "chk.c_o": "vypnuté",
@@ -9175,6 +9304,7 @@
   "chk.k_w": "zásah (Sledovať)",
   "chk.k_g": "zásah",
   "chk.k_e": "upozornenie",
+  "chk.k_q": "potvrdené",
   "chk.k_o": "vypnuté",
   "chk.sum_on": {
    "one": "{n} aktívna",
@@ -9817,6 +9947,15 @@
    "one": "waarschuwing op {n} dag",
    "other": "waarschuwingen op {n} dagen"
   },
+  "rev.ack": "Bevestigen",
+  "rev.ack_t": "Markeer de waarschuwingen tot nu toe als afgehandeld: ze worden grijs en tellen niet meer mee voor het oordeel. Een nieuwe waarschuwing is weer rood. Geldt voor je HA-gebruiker op alle apparaten.",
+  "rev.acked": {
+   "one": "waarschuwing op {n} dag bevestigd",
+   "other": "waarschuwingen op {n} dagen bevestigd"
+  },
+  "rev.unack": "ongedaan maken",
+  "rev.unack_t": "Bevestiging ongedaan maken: de waarschuwingen tellen weer mee.",
+  "rev.ack_err": "Bevestigen is mislukt – probeer het opnieuw.",
   "rev.none": "geen ingreep",
   "rev.since": "sinds {date}",
   "rev.last": "laatst {when}:",
@@ -10038,6 +10177,7 @@
   "chk.wait_w": "wacht",
   "chk.wait": "Observeert. Tot nu toe geen passend geval.",
   "chk.c_e": "waarschuwing",
+  "chk.c_q": "waarschuwing (bevestigd)",
   "chk.c_g": "ingegrepen",
   "chk.c_w": "zou hebben ingegrepen",
   "chk.c_o": "uit",
@@ -10046,6 +10186,7 @@
   "chk.k_w": "zou hebben (Observeren)",
   "chk.k_g": "ingegrepen",
   "chk.k_e": "waarschuwing",
+  "chk.k_q": "bevestigd",
   "chk.k_o": "uit",
   "chk.sum_on": {
    "one": "{n} actief",

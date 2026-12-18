@@ -993,6 +993,9 @@ fronius_modbus as the energy meters for battery charged/discharged (with the "Su
      have set on "Active". It counts days, not messages (the calibration aid reports hourly while observing); for the full
      charge, days on which its flag was on count as well. `review: { days: 14 }` only if the recorder keeps the logbook
      that long (default 10 days). Messages of the English blueprints are recognised from package 1.18.0.
+     From package 1.64.0 a warning that has been dealt with can be **acknowledged** per automation: it turns grey and no
+     longer counts towards the verdict and the chip; a new warning is red again. Stored in the HA user data (per user, all
+     devices).
    - **Settings at a glance** (from 0.21.0, "Control" page): control mode, backup reserve, grid charge power and grid
      target as tiles at the top, each with the function currently holding it; yellow if changed from outside.
    - **Timeline** (from 0.22.0, "Control" page): a chart from 12 hours back to 24 hours ahead – state of charge, forecast

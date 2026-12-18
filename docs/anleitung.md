@@ -1131,6 +1131,12 @@ in Rot. Der Zeitraum folgt dem Recorder (Standard 10 Tage): `review: { days: 14 
 aufgehoben wird; `review: false` blendet den Prüfstand aus. Ohne `compact` erscheint er nur mit `review: true` oder auf
 der Seite „Steuerung“.
 
+**Warnung quittieren** (ab 1.64.0): Hat sich eine Warnung erledigt, tippe neben ihr auf **Quittieren**. Die Warnungen bis
+dahin werden grau („Warnung an 1 Tag quittiert“), zählen nicht mehr fürs Urteil und färben den Chip „Prüfstand“ nicht
+mehr rot; in der Leiste bleibt der Tag grau sichtbar. Kommt danach eine neue Warnung, ist sie wieder rot. **zurücknehmen**
+macht es rückgängig. Gemerkt wird das in Home Assistant bei deinem Benutzer (nicht im Browser): Es gilt auf allen Geräten,
+an denen du angemeldet bist, andere Benutzer sehen die Warnung weiter rot.
+
 <img src="bilder/de/22-pruefstand.png" width="420" alt="Prüfstand im Fenster Automatiken">
 
 **Ladestand mit Kommastelle** (ab 1.25.0): `soc_decimals: 1` zeigt den großen Ladestand oben mit einer Kommastelle

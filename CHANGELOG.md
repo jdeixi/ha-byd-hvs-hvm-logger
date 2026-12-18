@@ -1,5 +1,21 @@
 # Änderungen
 
+## Prüfstand: Warnung quittieren (Akku-Steuerung 0.50.0) · Paket 1.64.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Knopf „Quittieren“** im Prüfstand (Fenster „Automatiken“ und Seite „Steuerung“) neben jeder Automatik mit Warnung:
+  Hat sich eine Warnung erledigt, werden die Warnungen bis dahin grau („Warnung an 1 Tag quittiert“). Sie zählen nicht
+  mehr fürs Urteil „prüfen“ und färben den Chip „Prüfstand“ nicht mehr rot; in der 7-Tage-Leiste, in der Kurve und im
+  Fahrplan bleiben sie grau sichtbar. Eine neue Warnung danach ist wieder rot. **zurücknehmen** macht es rückgängig.
+  Bisher half nur, `review: { days: … }` zu verkürzen – das verkürzte den ganzen Prüfstand.
+- Gemerkt wird die Zeit der neuesten quittierten Warnung (aus dem Logbuch, also mit der Uhr von Home Assistant) in den
+  **HA-Benutzerdaten** (`frontend/set_user_data`, Schlüssel `akku_steuerung_quittiert`): je Benutzer, auf allen
+  Geräten, auch ohne Admin-Rechte; andere Benutzer sehen die Warnung weiter rot. Geht das Speichern nicht, bleibt die
+  Warnung rot und es steht ein Hinweis da. 12 Sprachen.
+- **Geprüft:** Simulation (Quittieren, Neuladen, neue Warnung danach, Stufe „Aus“, Fehler beim Lesen und Schreiben,
+  Handy-Breite, Englisch, Seite „Steuerung“) und an einem Wegwerf-Home-Assistant 2026.12 (gespeichert, nach dem
+  Neuladen noch quittiert, zurücknehmen; ein Benutzer ohne Admin-Rechte darf seine Benutzerdaten schreiben).
+
 ## „Kapazität messen“ per Knopf, Lade-Grenze und Sanftes Netzladen je Turm (Akku-Steuerung 0.49.0, 2 Blueprints, 1 Helfer) · Paket 1.63.0
 Nach dem Update: Seite neu laden, **Blueprints aktualisieren** (Lade-Grenze und Sanftes Netzladen) und **Helfer anlegen**
 (neu: „Akku Kapazitätstest“). Kein Neustart. Wer beides nicht benutzt, merkt nichts: Ohne den neuen Schalter rechnen

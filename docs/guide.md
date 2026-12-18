@@ -1159,6 +1159,12 @@ also the reserve it would have set on "Active". If there are warnings, the "Chec
 follows the recorder (default 10 days): use `review: { days: 14 }` only if the logbook is kept that long;
 `review: false` hides the check-up. Without `compact` it appears only with `review: true` or on the "Control" page.
 
+**Acknowledge a warning** (from 1.64.0): once a warning has been dealt with, tap **Acknowledge** next to it. The warnings
+up to then turn grey ("warning on 1 day acknowledged"), no longer count towards the verdict and no longer turn the
+"Check-up" chip red; the day stays visible in grey in the bar. A new warning after that is red again. **undo** reverts
+it. It is stored in Home Assistant with your user (not in the browser): it applies on every device you are signed in on,
+other users still see the warning in red.
+
 <img src="bilder/en/22-check-up.png" width="420" alt="Check-up in the Automations window">
 
 **State of charge with a decimal** (from 1.25.0): `soc_decimals: 1` shows the large state of charge at the top with one
