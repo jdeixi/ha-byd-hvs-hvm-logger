@@ -612,6 +612,13 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
   läuft die zuerst geladene Fassung, auch wenn sie älter ist; den überzähligen Eintrag unter Einstellungen →
   Dashboards → ⋮ → Ressourcen löschen). Karten von vor Paket 1.55.0 melden keine Version („läuft, meldet keine
   Version“).
+- **Unter 2.0 mit noch installiertem Karten-Paket von 1.x** (ab Paket 1.65.0): 2.0 bringt alle Karten selbst mit; das
+  Karten-Paket von 1.x lädt sie ein zweites Mal. Dann steht oben ein grauer Hinweis „Das Karten-Paket von 1.x … ist
+  noch installiert“ mit dem Weg zum Entfernen (Marketplace → „HA BYD HVS/HVM Logger – Karten“ → Deinstallieren, bzw.
+  von Hand eingetragen: die Ressource `ha-byd-hvs-hvm-logger.js` löschen), die Karten stehen grau als *zweimal geladen*
+  und zählen nicht als Punkt am Knopf. Ist eine Karte zusätzlich noch einzeln eingetragen, bleibt sie orange. Den
+  Hinweis zeigt nur eine Akku-Zellen ab 0.52.0 – läuft die ältere Fassung aus dem Paket von 1.x zuerst, steht dort wie
+  bisher orange „mehrfach geladen“.
 - Die **Version auf dem Server** kommt aus der Lade-Datei des Pakets; sind die Karten einzeln eingebunden, liest das
   Fenster den Anfang jeder Datei. Ob die **Blueprints** in Home Assistant aktuell sind, sieht nur ein Admin (wie
   „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (BYD HVS/HVM Manager) steht dort nur „unter 2.0

@@ -602,6 +602,12 @@ the top right of the battery control, from package 1.55.0: everything for troubl
   is added twice, e.g. the loader file and an old single resource – then the version loaded first runs, even if it is
   older; delete the extra entry under Settings → Dashboards → ⋮ → Resources). Cards from before package 1.55.0 report
   no version ("running, reports no version").
+- **With 2.0 and the 1.x card package still installed** (from package 1.65.0): 2.0 brings all cards itself; the 1.x
+  card package loads them a second time. Then a grey note at the top says "The 1.x card package … is still installed"
+  and how to remove it (Marketplace → "HA BYD HVS/HVM Logger – Karten" → Uninstall, or if added by hand: delete the
+  resource `ha-byd-hvs-hvm-logger.js`); the cards show grey as *loaded twice* and do not count as an item on the button.
+  A card that is also added on its own stays orange. Only Battery cells 0.52.0 or newer shows the note – if the older
+  version from the 1.x package runs first, it says "loaded more than once" in orange as before.
 - The **version on the server** comes from the package's loader file; if the cards are added one by one, the window
   reads the beginning of each file. Whether the **blueprints** in Home Assistant are up to date is only visible to an
   admin (like "Update blueprints" in the battery control). With 2.0 (BYD HVS/HVM Manager) it only says "not needed

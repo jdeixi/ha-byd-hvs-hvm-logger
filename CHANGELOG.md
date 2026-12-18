@@ -1,5 +1,23 @@
 # Änderungen
 
+## Fenster „Paket“: Hinweis unter 2.0 statt „mehrfach geladen“ (Akku-Zellen 0.52.0) · Paket 1.65.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- Unter **2.0 (BYD HVS/HVM Manager)** mit noch installiertem **Karten-Paket von 1.x** lädt der Browser jede Karte
+  zweimal: einmal aus 2.0, einmal aus dem Paket von 1.x. Das Fenster „Paket“ zeigte dann jede Karte orange als
+  „mehrfach geladen – Ressourcen prüfen“, und der Knopf „Paket“ bekam einen Punkt. Das sah wie ein Fehler aus.
+- Jetzt erkennt Akku-Zellen den Fall an der Lade-Datei von 2.0 (sie merkt sich die Meldung des Pakets von 1.x) und an
+  der eingerichteten Integration von 2.0. Oben steht ein grauer Hinweis: Das Karten-Paket von 1.x ist noch installiert
+  und kann weg – Marketplace → „HA BYD HVS/HVM Logger – Karten“ → Deinstallieren (von Hand unter `/local`
+  eingetragen: die Ressource `ha-byd-hvs-hvm-logger.js` löschen), danach die Seite ganz neu laden. Die Karten stehen grau
+  als „zweimal geladen … auch vom Karten-Paket von 1.x“ und zählen nicht mehr als Punkt (auch nicht am Knopf „Paket“
+  der Akku-Steuerung). Der Hinweis steht auch im Text „Für Fehlersuche kopieren“ (ohne Adresse). 12 Sprachen.
+- Ohne 2.0 bleibt alles wie bisher. Ebenso orange bleiben: eine Karte, die zusätzlich einzeln eingetragen ist, und ein
+  Paket von 1.x vor 1.49.0 (es meldet sich nicht).
+- **Geprüft:** Simulation mit der Falle aus der Lade-Datei von 2.0 (wortgleich) in beiden Reihenfolgen (2.0 zuerst,
+  1.x zuerst), über den Marketplace und unter `/local`, ohne 2.0, Paket von 1.x vor 1.49.0, dritte Kopie, sonst alles
+  in Ordnung, Englisch, Handy-Breite; dazu der Prüfstand des Fensters „Paket“ an einem Wegwerf-Home-Assistant 2026.12.
+
 ## Prüfstand: Warnung quittieren (Akku-Steuerung 0.50.0) · Paket 1.64.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
