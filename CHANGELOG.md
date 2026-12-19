@@ -1,5 +1,18 @@
 # Änderungen
 
+## Vollladen-Uhrzeit: kein Absturz der Mac-App (Akku-Steuerung 0.54.2) · Paket 1.70.2
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Absturz behoben:** Ein Klick auf die Uhrzeit beim Vollladen (neu in 1.70.0) ließ die **Home-Assistant-App am Mac**
+  abstürzen: Das Uhrzeitfeld des Browsers öffnet dort ein Drehrad, das es am Mac nicht gibt. Die Uhrzeit sind jetzt zwei
+  Zahlenfelder (Stunde : Minute) ohne Auswahl des Systems – am Handy mit Zifferntastatur. Nach zwei Ziffern (oder 3–9)
+  springt es zur Minute.
+- Geschrieben wird erst beim Verlassen beider Felder oder mit Enter, nie ein Zwischenstand. Nur hinein- und hinausklicken
+  schreibt nichts; Ungültiges (z. B. Minute 75) oder ein leeres Feld zeigt wieder die eingestellte Uhrzeit.
+- **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 im echten Browser mit Tastatureingaben (Ziffern, Wechsel zur Minute,
+  Enter, Verlassen, Buchstaben, ungültige Minute, leeres Feld, Klick ohne Änderung); in der Vollladen-Zeile kein natives
+  Uhrzeit- oder Auswahlfeld mehr.
+
 ## Zeitplan, Winter-Schonung und Ausgleichs-Halten zählen das Vollladen wie der Wächter (Akku-Steuerung 0.54.1) · Paket 1.70.1
 Nach dem Update: Seite neu laden und **Blueprints aktualisieren** (Zeitplan, Winter-Schonung, Ausgleichs-Halten). Keine
 Helfer, kein Neustart. Gehört zu 1.70.0.

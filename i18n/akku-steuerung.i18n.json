@@ -893,7 +893,9 @@
   "full.days_min_t": "Kürzer als {d} erlaubt der Helfer „{name}“ noch nicht.",
   "full.days_min_yaml": "Kürzer als {d} erlaubt der Helfer „{name}“ nicht. Er steht in YAML: dort „min: 1“ eintragen und die Helfer neu laden.",
   "full.days_min_err": "Ging nicht: {e}",
-  "full.days_min_none": "Helfer nicht gefunden (nur Helfer aus der Oberfläche lassen sich hier ändern)"
+  "full.days_min_none": "Helfer nicht gefunden (nur Helfer aus der Oberfläche lassen sich hier ändern)",
+  "tp.h": "Stunde",
+  "tp.m": "Minute"
  },
  "en": {
   "title": "Battery control",
@@ -1789,7 +1791,9 @@
   "full.days_min_t": "The helper “{name}” does not allow less than {d} yet.",
   "full.days_min_yaml": "The helper “{name}” does not allow less than {d}. It is defined in YAML: set “min: 1” there and reload the helpers.",
   "full.days_min_err": "Failed: {e}",
-  "full.days_min_none": "Helper not found (only helpers created in the UI can be changed here)"
+  "full.days_min_none": "Helper not found (only helpers created in the UI can be changed here)",
+  "tp.h": "Hour",
+  "tp.m": "Minute"
  },
  "it": {
   "title": "Controllo batteria",
@@ -2685,7 +2689,9 @@
   "full.days_min_t": "L'helper «{name}» non consente ancora meno di {d}.",
   "full.days_min_yaml": "L'helper «{name}» non consente meno di {d}. È definito in YAML: impostare lì «min: 1» e ricaricare gli helper.",
   "full.days_min_err": "Non riuscito: {e}",
-  "full.days_min_none": "Helper non trovato (qui si possono modificare solo gli helper creati dall'interfaccia)"
+  "full.days_min_none": "Helper non trovato (qui si possono modificare solo gli helper creati dall'interfaccia)",
+  "tp.h": "Ora",
+  "tp.m": "Minuto"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3581,7 +3587,9 @@
   "full.days_min_t": "L'entrée « {name} » n'autorise pas encore moins de {d}.",
   "full.days_min_yaml": "L'entrée « {name} » n'autorise pas moins de {d}. Elle est définie en YAML : y mettre « min: 1 » et recharger les entrées.",
   "full.days_min_err": "Échec : {e}",
-  "full.days_min_none": "Entrée introuvable (seules les entrées créées dans l'interface peuvent être modifiées ici)"
+  "full.days_min_none": "Entrée introuvable (seules les entrées créées dans l'interface peuvent être modifiées ici)",
+  "tp.h": "Heure",
+  "tp.m": "Minute"
  },
  "es": {
   "title": "Control de batería",
@@ -4477,7 +4485,9 @@
   "full.days_min_t": "El ayudante «{name}» aún no permite menos de {d}.",
   "full.days_min_yaml": "El ayudante «{name}» no permite menos de {d}. Está definido en YAML: poner ahí «min: 1» y recargar los ayudantes.",
   "full.days_min_err": "No funcionó: {e}",
-  "full.days_min_none": "Ayudante no encontrado (aquí solo se pueden cambiar ayudantes creados en la interfaz)"
+  "full.days_min_none": "Ayudante no encontrado (aquí solo se pueden cambiar ayudantes creados en la interfaz)",
+  "tp.h": "Hora",
+  "tp.m": "Minuto"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -5373,7 +5383,9 @@
   "full.days_min_t": "O auxiliar «{name}» ainda não permite menos de {d}.",
   "full.days_min_yaml": "O auxiliar «{name}» não permite menos de {d}. Está definido em YAML: pôr aí «min: 1» e recarregar os auxiliares.",
   "full.days_min_err": "Falhou: {e}",
-  "full.days_min_none": "Auxiliar não encontrado (aqui só se podem alterar auxiliares criados na interface)"
+  "full.days_min_none": "Auxiliar não encontrado (aqui só se podem alterar auxiliares criados na interface)",
+  "tp.h": "Hora",
+  "tp.m": "Minuto"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -6308,7 +6320,9 @@
   "full.days_min_t": "Pomocník „{name}“ zatím nepovoluje méně než {d}.",
   "full.days_min_yaml": "Pomocník „{name}“ nepovoluje méně než {d}. Je definován v YAML: tam zadat „min: 1“ a znovu načíst pomocníky.",
   "full.days_min_err": "Nepovedlo se: {e}",
-  "full.days_min_none": "Pomocník nenalezen (zde lze měnit jen pomocníky vytvořené v rozhraní)"
+  "full.days_min_none": "Pomocník nenalezen (zde lze měnit jen pomocníky vytvořené v rozhraní)",
+  "tp.h": "Hodina",
+  "tp.m": "Minuta"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -7242,7 +7256,9 @@
   "full.days_min_t": "Pomocnik „{name}” nie pozwala jeszcze na mniej niż {d}.",
   "full.days_min_yaml": "Pomocnik „{name}” nie pozwala na mniej niż {d}. Jest zdefiniowany w YAML: wpisz tam „min: 1” i przeładuj pomocników.",
   "full.days_min_err": "Nie udało się: {e}",
-  "full.days_min_none": "Nie znaleziono pomocnika (tu można zmieniać tylko pomocników utworzonych w interfejsie)"
+  "full.days_min_none": "Nie znaleziono pomocnika (tu można zmieniać tylko pomocników utworzonych w interfejsie)",
+  "tp.h": "Godzina",
+  "tp.m": "Minuta"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -8177,7 +8193,9 @@
   "full.days_min_t": "Pomočnik „{name}“ še ne dovoli manj kot {d}.",
   "full.days_min_yaml": "Pomočnik „{name}“ ne dovoli manj kot {d}. Določen je v YAML: tam vpišite „min: 1“ in znova naložite pomočnike.",
   "full.days_min_err": "Ni uspelo: {e}",
-  "full.days_min_none": "Pomočnika ni mogoče najti (tu je mogoče spreminjati le pomočnike, ustvarjene v vmesniku)"
+  "full.days_min_none": "Pomočnika ni mogoče najti (tu je mogoče spreminjati le pomočnike, ustvarjene v vmesniku)",
+  "tp.h": "Ura",
+  "tp.m": "Minuta"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -9092,7 +9110,9 @@
   "full.days_min_t": "Pomoćnik „{name}” još ne dopušta manje od {d}.",
   "full.days_min_yaml": "Pomoćnik „{name}” ne dopušta manje od {d}. Definiran je u YAML-u: tamo upišite „min: 1” i ponovno učitajte pomoćnike.",
   "full.days_min_err": "Nije uspjelo: {e}",
-  "full.days_min_none": "Pomoćnik nije pronađen (ovdje se mogu mijenjati samo pomoćnici izrađeni u sučelju)"
+  "full.days_min_none": "Pomoćnik nije pronađen (ovdje se mogu mijenjati samo pomoćnici izrađeni u sučelju)",
+  "tp.h": "Sat",
+  "tp.m": "Minuta"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -10027,7 +10047,9 @@
   "full.days_min_t": "Pomocník „{name}“ zatiaľ nepovoľuje menej ako {d}.",
   "full.days_min_yaml": "Pomocník „{name}“ nepovoľuje menej ako {d}. Je definovaný v YAML: tam zadajte „min: 1“ a znova načítajte pomocníkov.",
   "full.days_min_err": "Nepodarilo sa: {e}",
-  "full.days_min_none": "Pomocník sa nenašiel (tu sa dajú meniť len pomocníci vytvorení v rozhraní)"
+  "full.days_min_none": "Pomocník sa nenašiel (tu sa dajú meniť len pomocníci vytvorení v rozhraní)",
+  "tp.h": "Hodina",
+  "tp.m": "Minúta"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -10923,6 +10945,8 @@
   "full.days_min_t": "De helper “{name}” staat minder dan {d} nog niet toe.",
   "full.days_min_yaml": "De helper “{name}” staat minder dan {d} niet toe. Hij staat in YAML: zet daar “min: 1” en laad de helpers opnieuw.",
   "full.days_min_err": "Mislukt: {e}",
-  "full.days_min_none": "Helper niet gevonden (hier kunnen alleen helpers uit de interface worden gewijzigd)"
+  "full.days_min_none": "Helper niet gevonden (hier kunnen alleen helpers uit de interface worden gewijzigd)",
+  "tp.h": "Uur",
+  "tp.m": "Minuut"
  }
 }
