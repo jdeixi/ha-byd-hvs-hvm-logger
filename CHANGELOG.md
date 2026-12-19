@@ -1,5 +1,21 @@
 # Änderungen
 
+## Zeitplan, Winter-Schonung und Ausgleichs-Halten zählen das Vollladen wie der Wächter (Akku-Steuerung 0.54.1) · Paket 1.70.1
+Nach dem Update: Seite neu laden und **Blueprints aktualisieren** (Zeitplan, Winter-Schonung, Ausgleichs-Halten). Keine
+Helfer, kein Neustart. Gehört zu 1.70.0.
+
+- **Gleiche Rechnung überall:** Zeitplan, Winter-Schonung und Ausgleichs-Halten setzen aus, wenn der Vollladen-Wächter
+  in ihrem Zeitfenster laden will. Sie rechneten „fällig“ noch wie vor 1.70.0 (ab Ladeende) – dann hätte z. B. der
+  Zeitplan in der Nacht, in der der Wächter bei „alle 1 Tag“ laden will, nicht ausgesetzt, und der Wächter wäre wegen
+  „Laden & Halten läuft“ nicht gestartet. Jetzt zählen sie wie der Wächter ab dem Start seiner letzten Ladung. Neue
+  Eingabe „Merker des Vollladen-Wächters“, Vorgabe `input_text.akku_vollladen_merker` – nichts einzustellen.
+- **Uhrzeitfeld:** Beim Tippen am Rechner meldet das Feld Zwischenstände; die Karte schreibt erst 1,5 s nach der letzten
+  Änderung oder beim Verlassen des Felds. Die neue Uhrzeit springt bis zur Bestätigung durch HA nicht auf die alte zurück.
+- **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12: die Vorlage „Vollladen will laden“ aller drei Blueprints gegen echte
+  Helfer (1 Tag nach eigener Ladung → setzt aus, PV voll vor 12,5 h oder ohne Merker vor 21 h → nicht, 7 Tage mit Ladeende
+  3 h nach der Prüfzeit → setzt aus); das Uhrzeitfeld schreibt keine Zwischenstände und springt nicht zurück. Dazu die
+  Prüfstände Zeitplan + Vollladen und Winter-Schonung/Ausgleichs-Halten + Vollladen mit den neuen Blueprints.
+
 ## Vollladen: Uhrzeit selbst einstellen, ab 1 Tag (Akku-Steuerung 0.54.0) · Paket 1.70.0
 Nach dem Update: Seite neu laden und **Blueprints aktualisieren** (Vollladen-Wächter). Keine Helfer, kein Neustart.
 

@@ -1239,7 +1239,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   hint appears (in winter often grid charging to 100 %). If the helper "Battery full charge every" is still set to 7–60,
   the card offers admins **"Allow from 1 day"** (only for helpers created in the UI; for YAML helpers set `min: 1` there).
   If the guard itself charged the battery full, the days count from the start of that charge – "every 1 day" therefore
-  charges every day at the check time. The new counting comes with **Update blueprints**.
+  charges every day at the check time. The new counting comes with **Update blueprints** (full-charge guard; from
+  1.70.1 also schedule, winter care and balancing hold, which pause because of it).
 - **Skip the full charge** (from 1.26.0): in the "Full charge" section, "Skip next charge" skips the next check time,
   "Don't skip" takes that back. On "Active" the guard announces the charge beforehand; with the buttons in notifications,
   "Not tonight" works right from the message ([Fronius guide](../fronius-gen24/README.en.md#what-the-blueprints-do)).

@@ -1075,11 +1075,14 @@ actions:
             value_template: >-
               {% set voll = states('input_datetime.akku_zuletzt_voll') %}
               {% set voll = 0 if voll[-8:] == '00:00:00' else as_timestamp(voll, 0) %}  {# 00:00:00 = noch nicht bekannt #}
+              {% set m = states('input_text.akku_vollladen_merker') %}
+              {% set v = (m | from_json).t | default(0) | float(0) if m.startswith('{') else 0 %}
+              {% set voll = v if v > 0 and voll >= v - 60 and voll <= v + 46800 else voll %}  {# wie der Wächter: nach eigener Ladung ab deren Start #}
               {% set tage = states('input_number.akku_vollladen_tage') | float(14) %}
               {% set t = today_at('01:00') %}  {# Prüfzeit des Vollladen-Wächters #}
               {% set pruefung = as_timestamp(t if t > now() else t + timedelta(days=1)) %}
               {{ not (is_state('input_select.akku_vollladen', 'Aktiv') and voll > 0
-                      and pruefung - voll >= tage * 86400) }}
+                      and pruefung - voll >= tage * 86400 - 1800) }}
         sequence:
           - action: input_number.set_value    # bisheriges Ziel merken
             target:

@@ -25,7 +25,7 @@ blueprint:
     Braucht: die Automationen „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und „Laden & Halten“
     (fronius_akku_laden_halten.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.61.2
+  author: ha-byd-hvs-hvm-logger 1.70.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -146,6 +146,13 @@ blueprint:
           selector:
             entity:
               domain: input_datetime
+        full_memo_entity:
+          name: Merker des Vollladen-Wächters (optional)
+          description: Hat der Wächter selbst voll geladen, zählen die Tage ab dem Start dieser Ladung – wie im Wächter.
+          default: input_text.akku_vollladen_merker
+          selector:
+            entity:
+              domain: input_text
 
 mode: queued
 max: 10
@@ -171,6 +178,7 @@ variables:
   full_values_entity: !input full_values_entity
   full_check_time_in: !input full_check_time
   full_skip_entity: !input full_skip_entity
+  full_memo_entity: !input full_memo_entity
   # Prüfzeit wie im Vollladen-Wächter: Feineinstellung der Karte vor der Eingabe
   full_check_time: >-
     {% set t = states(full_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
@@ -343,12 +351,14 @@ actions:
               # will der Vollladen-Wächter in diesem Zeitfenster laden? Er startet nicht, solange gehalten wird.
               voll: >-
                 {%- set last = 0 if states(full_last_entity) | regex_search('00:00:00$') else state_attr(full_last_entity, 'timestamp') | float(0) -%}
+                {%- set m = states(full_memo_entity) -%}{%- set v = (m | from_json).t | default(0) | float(0) if m.startswith('{') else 0 -%}
+                {%- set bezug = v if v > 0 and last >= v - 60 and last <= v + 46800 else last -%}
                 {%- set tage = states(full_days_entity) | float(14) -%}
                 {%- set skip = state_attr(full_skip_entity, 'timestamp') | float(0) -%}
                 {%- set ns = namespace(x=false) -%}
                 {%- for d in [0, 1] -%}
                   {%- set c = as_timestamp(today_at(full_check_time) + timedelta(days=d)) -%}
-                  {%- if jetzt <= c and c < bis_ts and c - last >= tage * 86400 and skip <= c -%}{%- set ns.x = true -%}{%- endif -%}
+                  {%- if jetzt <= c and c < bis_ts and c - bezug >= tage * 86400 - 1800 and skip <= c -%}{%- set ns.x = true -%}{%- endif -%}
                 {%- endfor -%}
                 {{ ns.x and last > 0 and is_state(full_stage_entity, 'Aktiv') }}
               grund: >-
