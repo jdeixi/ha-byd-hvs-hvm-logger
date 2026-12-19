@@ -33,7 +33,7 @@ blueprint:
     BYD über byd_hvs, sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.68.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -157,7 +157,7 @@ blueprint:
             text:
         release_power:
           name: Entladebegrenzung beim Lösen (W)
-          description: Höchste Entladeleistung des Akkus, z. B. 12800 für eine HVS 12,8.
+          description: Höchste Entladeleistung des Akkus (Bezugsleistung des Akkus, nicht die des Wechselrichters), z. B. 12800 für eine HVS 12,8. Ist er größer als der Höchstwert der Zahl „Entladebegrenzung“, gilt ab Paket 1.68.0 der Höchstwert.
           default: 12800
           selector:
             number:
@@ -376,11 +376,14 @@ actions:
               - condition: template
                 value_template: "{{ wr == option_limit }}"
             then:
+              # B-151 (1.68.0): höchstens der Höchstwert der Zahl (kleinere Akkus: unter 12800 W, sonst lehnte HA den Wert ab)
               - action: number.set_value
                 target:
                   entity_id: "{{ discharge_limit_entity }}"
                 data:
-                  value: "{{ release_power }}"
+                  value: >-
+                    {% set m = state_attr(discharge_limit_entity, 'max') | float(0) %}
+                    {{ [release_power | float(12800), m] | min if m > 0 else release_power }}
                 continue_on_error: true
               - delay:
                   seconds: 2

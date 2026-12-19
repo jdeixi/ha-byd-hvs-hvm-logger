@@ -35,7 +35,7 @@ blueprint:
     via byd_hvs, sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.68.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -160,7 +160,10 @@ blueprint:
             text:
         release_power:
           name: Discharge limit when releasing (W)
-          description: Highest discharge power of the battery, e.g. 12800 for an HVS 12.8.
+          description: >-
+            Highest discharge power of the battery (the battery's reference power, not the inverter's), e.g. 12800 for
+            an HVS 12.8. If it is higher than the maximum of the number “Discharge limit”, the maximum applies from
+            package 1.68.0.
           default: 12800
           selector:
             number:
@@ -370,7 +373,9 @@ actions:
                 target:
                   entity_id: "{{ discharge_limit_entity }}"
                 data:
-                  value: "{{ release_power }}"
+                  value: >-
+                    {% set m = state_attr(discharge_limit_entity, 'max') | float(0) %}
+                    {{ [release_power | float(12800), m] | min if m > 0 else release_power }}
                 continue_on_error: true
               - delay:
                   seconds: 2

@@ -26,7 +26,7 @@ blueprint:
     100 %. In that case enter a script under “Additional actions after releasing” that sets the rates back to 100 %
     (e.g. with modbus.write_register, see the guide).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.53.0
+  author: ha-byd-hvs-hvm-logger 1.68.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -159,7 +159,10 @@ blueprint:
                   domain: number
         release_power:
           name: Release power (W)
-          description: The PV charge limit is set to this value when releasing – the highest charging power of the battery.
+          description: >-
+            The PV charge limit is set to this value when releasing – the highest charging power of the battery (the
+            battery's reference power, not the inverter's). If it is higher than the maximum of the number “PV charge
+            limit”, the maximum applies from package 1.68.0.
           default: 12800
           selector:
             number:
@@ -218,6 +221,7 @@ variables:
   pv_limit_entity: !input pv_limit_entity
   option_auto: !input option_auto
   option_pv_limit: !input option_pv_limit
+  release_power: !input release_power
 
 triggers:
   - trigger: time_pattern
@@ -285,7 +289,9 @@ actions:
                     target:
                       entity_id: !input pv_limit_entity
                     data:
-                      value: !input release_power
+                      value: >-
+                        {% set m = state_attr(pv_limit_entity, 'max') | float(0) %}
+                        {{ [release_power | float(12800), m] | min if m > 0 else release_power }}
                     continue_on_error: true
                   - delay:
                       seconds: 3

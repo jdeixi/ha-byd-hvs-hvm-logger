@@ -1,5 +1,24 @@
 # Änderungen
 
+## Kleinere Akkus: Lösen auf die Bezugsleistung des Akkus (Akku-Steuerung 0.52.0) · Paket 1.68.0
+Nach dem Update: Seite neu laden. Wer Lade-Bremse, Kalibrierhilfe oder Sanftes Netzladen benutzt: **Blueprints
+aktualisieren** (sonst gilt das Neue nicht). Keine Helfer, kein Neustart. Bei 12,8 kW Bezugsleistung ändert sich nichts.
+
+- **Lade-Bremse und Kalibrierhilfe:** Beim Lösen setzen sie die PV-Ladebegrenzung bzw. die Entladebegrenzung auf die
+  „Freigabeleistung“ bzw. „Entladebegrenzung beim Lösen“, Vorgabe 12800 W. Die Zahlen von fronius_modbus lassen aber
+  höchstens die Bezugsleistung des Akkus zu (WChaMax). Bei kleineren Akkus lehnte Home Assistant den Wert deshalb ab
+  (Fehler im Protokoll), die Zahl blieb auf dem gebremsten Wert stehen. Der Steuermodus ging trotzdem auf „auto“, dort
+  gelten wieder 100 %. Jetzt schreiben beide höchstens den Höchstwert der Zahl. Ebenso **Sanftes Netzladen**, wenn es
+  die Netz-Ladeleistung zurückstellt. Die Beschreibung der Eingabe sagt jetzt: Bezugsleistung des Akkus, nicht die des
+  Wechselrichters.
+- **Akku-Steuerung:** Die Karte rechnete die Raten InWRte/OutWRte (Prozent) immer mit 12,8 kW in kW um, z. B.
+  „lädt zwangsweise mit bis zu 6,4 kW“ statt 5,12 kW bei einem Akku mit 10,24 kW. Jetzt nimmt sie den Höchstwert der
+  Zahlen von fronius_modbus (PV-Ladebegrenzung, Entladebegrenzung, Netz-Lade-/Entladeleistung), sonst 12800 W. Ein
+  eigener Wert `max_power_w` in der Kartenkonfiguration geht weiter vor.
+- **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 mit nachgebautem Wechselrichter, Höchstwert 10240 und 12800 W:
+  Lade-Bremse und Kalibrierhilfe lösen auf den Höchstwert (vorher blieb die Zahl stehen), die Karte zeigt 5,12 kW,
+  `max_power_w` geht vor, ohne Höchstwert 12800 W; dazu der Prüfstand „Alles zurücksetzen“.
+
 ## „Alles zurücksetzen“ auch unter 2.0 (Akku-Steuerung 0.51.0) · Paket 1.67.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne 2.0 ändert sich nichts.
 

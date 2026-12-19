@@ -327,7 +327,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   (Standard 1,8 kW).
 - Gelöst wird unter dem Freigabewert (Standard 3,37 V), bei vollem Akku (≥ 99,5 %), wenn nicht mehr geladen wird,
   bei Stufe „Aus“ oder wenn der Akku-Modus nicht „Automatik“ ist: PV-Ladebegrenzung auf die Freigabeleistung
-  (Standard 12 800 W), Steuermodus zurück auf `auto`, danach optional eigene Aktionen.
+  (Standard 12 800 W; ab Paket 1.68.0 höchstens der Höchstwert der Zahl, also die Bezugsleistung des Akkus – ebenso die
+  Kalibrierhilfe), Steuermodus zurück auf `auto`, danach optional eigene Aktionen.
 - Stufen: „Aus“, „Nur beobachten“ (nur Logbuch, kein Eingriff) und „Aktiv“. Jeder Schritt steht im Logbuch bei
   der Entität „Akku Lade-Bremse“ (mit Zellname wie `M4.16`, Spannung, Ladeleistung, Ladestand).
 - Wird der Wechselrichter von außen umgestellt, setzt sich die Bremse zurück.
@@ -882,7 +883,7 @@ von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_
    end_entity: input_datetime.akku_steuerung_ende
    soc_entity: sensor.byd_state_of_charge
    capacity_kwh: 12.8          # Nennkapazität für C-Angabe und Fahrplan; ohne die Zeile aus byd_hvs (Typ × Module × Türme; ohne Sensor „Type“ aus der Zellzahl je Modul)
-   max_power_w: 12800          # Standard
+   # max_power_w: 10240        # nur bei Bedarf: Bezugsleistung des Akkus in W (sonst aus fronius_modbus, ohne die 12800)
    brake: true                 # Teil „Lade-Bremse“ mit den Helfern aus diesem Paket (Sanftes Netzladen, Kalibrierhilfe
                                # und Entlade-Bremse erscheinen, sobald ihr Helfer existiert; brake: { grid: false },
                                # { calibration: false } bzw. { discharge: false } blendet sie aus)
@@ -937,6 +938,10 @@ von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_
      des Speichers). Fehlen die beiden, nimmt die Karte ab 0.30.2 die Sensoren „Speicher Ladeleistung“ und „Speicher
      Entladeleistung“ von fronius_modbus, wenn es je genau einen gibt; sonst steht im Kopf kein Lade-Text (vorher
      stand dort immer „ruht“).
+   - `max_power_w`: Bezugsleistung des Akkus in W (WChaMax). Mit ihr rechnet die Karte die Raten OutWRte/InWRte
+     (Prozent) in kW um, z. B. „lädt zwangsweise mit bis zu 5,12 kW“. Ab 0.52.0 (Paket 1.68.0) nimmt sie ohne die Zeile
+     den Höchstwert der Zahlen von fronius_modbus (PV-Ladebegrenzung, Entladebegrenzung, Netz-Lade-/Entladeleistung),
+     ohne fronius_modbus 12800; bis 0.51.0 galt immer 12800. Die Zeile braucht es nur, wenn die Karte falsch rechnet.
    - **Laden & Halten** erscheint, sobald der Helfer `input_boolean.akku_laden_halten` existiert: Knopf „Starten …“,
      Feld „Halten bis“ mit Schnellwahl +6/+12/+24 h, Status („lädt auf 90 % · hält danach bis …“, „hält 90 % bis …“).
      Die Notstromreserve wird gesucht (`number.…notstromreserve`); andere Entitäten mit

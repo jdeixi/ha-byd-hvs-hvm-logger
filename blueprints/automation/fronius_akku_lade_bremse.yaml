@@ -24,7 +24,7 @@ blueprint:
     unter 100 % hängen. Dann unter „Zusätzliche Aktionen nach dem Lösen“ ein Skript eintragen, das die Raten
     wieder auf 100 % setzt (z. B. per modbus.write_register, siehe README).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.53.0
+  author: ha-byd-hvs-hvm-logger 1.68.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -153,7 +153,7 @@ blueprint:
                   domain: number
         release_power:
           name: Freigabeleistung beim Lösen (W)
-          description: Auf diesen Wert wird die PV-Ladebegrenzung beim Lösen gesetzt – die größte Ladeleistung des Akkus.
+          description: Auf diesen Wert wird die PV-Ladebegrenzung beim Lösen gesetzt – die größte Ladeleistung des Akkus (Bezugsleistung des Akkus, nicht die des Wechselrichters). Ist er größer als der Höchstwert der Zahl „PV-Ladebegrenzung“, gilt ab Paket 1.68.0 der Höchstwert.
           default: 12800
           selector:
             number:
@@ -213,6 +213,7 @@ variables:
   pv_limit_entity: !input pv_limit_entity
   option_auto: !input option_auto
   option_pv_limit: !input option_pv_limit
+  release_power: !input release_power
 
 triggers:
   - trigger: time_pattern
@@ -276,11 +277,15 @@ actions:
                       value: "{{ [grenze_lg, state_attr(pv_limit_entity, 'max') | float(grenze_lg)] | min }}"
                     continue_on_error: true
                 else:
+                  # B-151 (1.68.0): höchstens der Höchstwert der Zahl – bei kleineren Akkus liegt er unter 12800 W, und
+                  # Home Assistant lehnte den Wert sonst ab (die Begrenzung blieb dann auf dem gebremsten Wert stehen)
                   - action: number.set_value
                     target:
                       entity_id: !input pv_limit_entity
                     data:
-                      value: !input release_power
+                      value: >-
+                        {% set m = state_attr(pv_limit_entity, 'max') | float(0) %}
+                        {{ [release_power | float(12800), m] | min if m > 0 else release_power }}
                     continue_on_error: true
                   - delay:
                       seconds: 3

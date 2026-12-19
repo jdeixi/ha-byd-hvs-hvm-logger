@@ -49,7 +49,7 @@ blueprint:
     the sensor sensor.akku_hochste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.63.0
+  author: ha-byd-hvs-hvm-logger 1.68.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -374,7 +374,9 @@ actions:
                 target:
                   entity_id: !input grid_charge_entity
                 data:
-                  value: "{{ p_st | round(0) }}"
+                  value: >-
+                    {% set m = state_attr(grid_charge_entity, 'max') | float(0) %}
+                    {{ ([p_st, m] | min if m > 0 else p_st) | round(0) }}
                 continue_on_error: true
               - action: logbook.log
                 data:

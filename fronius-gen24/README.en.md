@@ -331,8 +331,9 @@ guard from `fronius_akku_vollladen_en.yaml`:
 - Every 30 s: when the highest cell reaches the start value (default 3.45 V), the PV charge limit is set to 80 % of the
   current charging power (rounded to 100 W), then further in 20 % steps, never below the minimum power (default 1.8 kW).
 - It releases below the release value (default 3.37 V), with a full battery (≥ 99.5 %), when no longer charging, at stage
-  "Off" or when the battery mode is not "Automatic": PV charge limit to the release power (default 12,800 W), control mode
-  back to `auto`, then optionally your own actions.
+  "Off" or when the battery mode is not "Automatic": PV charge limit to the release power (default 12,800 W; from package
+  1.68.0 at most the maximum of the number, i.e. the battery's reference power – the calibration aid does the same),
+  control mode back to `auto`, then optionally your own actions.
 - Stages: "Off", "Observe" (logbook only, no intervention) and "Active". Every step is in the logbook at the entity
   "Battery charge brake" (with cell name such as `M4.16`, voltage, charging power, state of charge).
 - If the inverter is changed from outside, the brake resets itself.
@@ -886,7 +887,7 @@ fronius_modbus as the energy meters for battery charged/discharged (with the "Su
    end_entity: input_datetime.akku_steuerung_ende
    soc_entity: sensor.byd_state_of_charge
    capacity_kwh: 12.8          # nominal capacity for the C value and the timeline; without the line from byd_hvs (type × modules × towers; without the "Type" sensor from the cells per module)
-   max_power_w: 12800          # default
+   # max_power_w: 10240        # only if needed: battery reference power in W (otherwise from fronius_modbus, without it 12800)
    brake: true                 # "Charge brake" part with the helpers of this package (gentle grid charging, calibration
                                # aid and discharge brake appear as soon as their helper exists; brake: { grid: false },
                                # { calibration: false } or { discharge: false } hides them)
@@ -940,6 +941,10 @@ fronius_modbus as the energy meters for battery charged/discharged (with the "Su
      OutWRte, InWRte) and `charge_entity` / `discharge_entity` (storage charge and discharge power). Without the two,
      the card (0.30.2 or later) takes the storage charge and discharge power sensors of fronius_modbus if there is
      exactly one of each; otherwise the header shows no charging text (before, it always said "idle").
+   - `max_power_w`: the battery's reference power in W (WChaMax). The card uses it to turn the rates OutWRte/InWRte
+     (percent) into kW, e.g. "force charging with up to 5.12 kW". From 0.52.0 (package 1.68.0), without the line it
+     takes the maximum of the fronius_modbus numbers (PV charge limit, discharge limit, grid charge/discharge power),
+     without fronius_modbus 12800; up to 0.51.0 it was always 12800. You only need the line if the card gets it wrong.
    - **Charge & hold** appears as soon as the helper `input_boolean.akku_laden_halten` exists: button "Start …", field "Hold
      until" with quick choice +6/+12/+24 h, status ("charging to 90 % · then holding until …", "holding 90 % until …"). The
      backup reserve is searched for (`number.…backup_reserve` or `number.…notstromreserve`); other entities with
