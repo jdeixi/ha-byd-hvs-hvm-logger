@@ -14,8 +14,8 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 - **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 im echten Browser mit Tastatureingaben: Zeitplan-Editor (Beginn
   04:15 getippt, Ende geleert → alter Wert, Übernehmen speichert 04:15), Prüfzeit in den Feineinstellungen (Klick ohne
   Änderung schreibt nichts, 02:30 gespeichert ohne Zurückspringen, Vollladen-Zeile zeigt dasselbe), Zeitfenster
-  „Einspeisen“ (05:45 gespeichert, geleert → nichts gespeichert); kein Uhrzeit- oder Auswahlfeld des Browsers mehr in
-  der Karte; keine Fehler in der Konsole. Dazu der Prüfstand „Alles zurücksetzen“.
+  „Einspeisen“ (05:45 gespeichert, geleert → nichts gespeichert); kein reines Uhrzeitfeld des Browsers mehr in der
+  Karte; keine Fehler in der Konsole. Dazu der Prüfstand „Alles zurücksetzen“.
 
 ## Vollladen-Uhrzeit: kein Absturz der Mac-App (Akku-Steuerung 0.54.2) · Paket 1.70.2
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
