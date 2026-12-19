@@ -2885,10 +2885,12 @@ class AkkuSteuerungCard extends HTMLElement {
     // Knopf
     const btn = r.querySelector(".hbtn");
     // B-153 (0.53.0): 2.0 sagt, Laden & Halten geht mit diesem Wechselrichter nicht (z. B. SMA: keine Notstromreserve)
-    // Ohne Admin-Rechte liefert 2.0 keinen Stand (Abo nur für Admins): dann ohne Reserve ein neutraler Text statt „fronius_modbus nötig“
+    // Ohne Reserve: „fronius_modbus nötig“ nur, wenn es um einen Fronius geht – laut 2.0 (auch 2.0 ohne Feld „wr“, wie bisher), oder
+    // ohne Antwort von 2.0 (kein Admin – das Abo ist nur für Admins –, noch keine Antwort, ältere 2.0), wenn fronius_modbus geladen ist
     const F20 = this._fbm20() ? (this._fineOk() ? aksFbmRes() : null) || {} : null;
     const inv = F20 ? aksFbmInv(F20, "fronius_akku_laden_halten") : null, invNo = !!inv && !inv.obs;
-    const fr = !F20 || (F20.geladen && (F20.wr == null || F20.wr === "fronius")); // Fronius oder 2.0 ohne Feld „wr“ (wie bisher)
+    const comps = (this._hass && this._hass.config && this._hass.config.components) || [];
+    const fr = !F20 || (F20.geladen ? F20.wr == null || F20.wr === "fronius" : !Array.isArray(comps) || comps.includes("fronius_modbus"));
     btn.textContent = this._t(on ? "hold.stop" : "hold.start"); btn.classList.toggle("on", on); btn.disabled = (!resId || invNo) && !on;
     // Status; Ladesperre (Modul nachrüsten): an = Laden zusätzlich gesperrt
     const block = on && h.block && (this._s(h.block) || {}).state === "on", blockOn = block && (this._s(h.block_marker) || {}).state === "on";
@@ -2900,7 +2902,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const dsc = r.querySelector('.pp[data-fn="hold"] > p'), dtx = dsc ? this._t(dm || this._holdDnext() ? "d.dhold" : "d.hold") : "";
     if (dsc && dsc.textContent !== dtx) dsc.textContent = dtx;
     let t, cls = "", held = false;
-    if (invNo) { t = this._t("hold.st_inv", { wr: inv.wr || this._t("auto.wr_this") }); cls = "obs"; }
+    if (invNo) t = this._t("hold.st_inv", { wr: inv.wr || this._t("auto.wr_this") }); // grau: geht mit diesem Wechselrichter nie
     else if (!resId) { t = this._t(fr ? "hold.no_reserve" : "hold.no_reserve_n"); cls = "obs"; }
     else if (backup) { t = this._t("hold.st_backup"); cls = "obs"; }
     else if (on && mode === "Laden aus Netz") { t = this._t("hold.st_charge", { target: pc(target), until: uTxt }); cls = "on"; }
@@ -3995,8 +3997,8 @@ class AkkuSteuerungCard extends HTMLElement {
       if (!el) continue;
       const t = this._t("auto.st_" + a.s, { wr: a.wr || this._t("auto.wr_this") });
       if (el.textContent !== t) el.textContent = t;
-      // Stufe „Aus“ (B-153): nur zur Auskunft grau, keine Warnung
-      el.classList.remove("on", a.off ? "noauto" : "obs"); el.classList.add(a.off ? "obs" : "noauto");
+      // Stufe „Aus“ (B-153): nur zur Auskunft grau (ohne Klasse; „obs“ wäre orange), keine Warnung
+      el.classList.remove("on", "obs", "noauto"); if (!a.off) el.classList.add("noauto");
     }
   }
   _helpOk() { const c = this._config; return c.helpers !== false && c.layout !== "now" && this._fineOk(); }

@@ -15,12 +15,12 @@ nichts.
   nicht schreiben, heißt es „Mit SMA nur beobachten – schaltet nicht“ statt „2.0 auf Beobachten“.
 - **Sungrow ohne Speicher-Steuermodus:** alle Funktionen „Mit Sungrow nicht möglich“, dazu der Hinweis, dass die
   Modus-Knöpfe nichts schalten.
-- Ohne Admin-Recht (2.0 gibt den Stand nur Admins) heißt es unter 2.0 ohne Notstromreserve neutral „Notstromreserve
-  nicht gefunden – Laden & Halten schaltet nicht“.
+- Ohne Admin-Recht (2.0 gibt den Stand nur Admins) heißt es unter 2.0 ohne Notstromreserve und ohne fronius_modbus
+  neutral „Notstromreserve nicht gefunden – Laden & Halten schaltet nicht“; mit fronius_modbus bleibt der Text wie bisher.
 - **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 mit 2.0 und nachgebautem SMA- bzw. Sungrow-Wechselrichter (ohne
   fronius_modbus): Stufe „Aus“ grau ohne Hinweis, Stufe an orange mit Chip und Hinweis, Laden & Halten gesperrt,
   Steuerung/Vollladen/Sanftes Netzladen/Lastspitzen/Lade-Grenze unberührt, „nur beobachten“ bei Sanftes Netzladen „Aktiv“,
-  Englisch, ohne Admin-Recht; mit Fronius alles wie bisher. Dazu die Prüfstände „Alles zurücksetzen“ (ohne und mit 2.0)
+  Englisch, ohne Admin-Recht (mit und ohne fronius_modbus); mit Fronius alles wie bisher. Dazu die Prüfstände „Alles zurücksetzen“ (ohne und mit 2.0)
   und Fenster „Paket“.
 
 ## Kleinere Akkus: Lösen auf die Bezugsleistung des Akkus (Akku-Steuerung 0.52.0) · Paket 1.68.0
