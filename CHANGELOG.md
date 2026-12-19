@@ -14,10 +14,12 @@ aktualisieren** (sonst gilt das Neue nicht). Keine Helfer, kein Neustart. Bei 12
 - **Akku-Steuerung:** Die Karte rechnete die Raten InWRte/OutWRte (Prozent) immer mit 12,8 kW in kW um, z. B.
   „lädt zwangsweise mit bis zu 6,4 kW“ statt 5,12 kW bei einem Akku mit 10,24 kW. Jetzt nimmt sie den Höchstwert der
   Zahlen von fronius_modbus (PV-Ladebegrenzung, Entladebegrenzung, Netz-Lade-/Entladeleistung), sonst 12800 W. Ein
-  eigener Wert `max_power_w` in der Kartenkonfiguration geht weiter vor.
+  eigener Wert `max_power_w` in der Kartenkonfiguration geht weiter vor – außer `max_power_w: 12800`: So stand die Zeile
+  bisher als „Standard“ im Beispiel der Anleitung, sie gilt jetzt wie ohne Zeile.
 - **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 mit nachgebautem Wechselrichter, Höchstwert 10240 und 12800 W:
-  Lade-Bremse und Kalibrierhilfe lösen auf den Höchstwert (vorher blieb die Zahl stehen), die Karte zeigt 5,12 kW,
-  `max_power_w` geht vor, ohne Höchstwert 12800 W; dazu der Prüfstand „Alles zurücksetzen“.
+  Lade-Bremse, Kalibrierhilfe und Sanftes Netzladen stellen auf den Höchstwert (vorher blieb die Zahl stehen), die Karte
+  zeigt 5,12 kW (auch mit `max_power_w: 12800`), ein anderer eigener Wert geht vor, ohne Höchstwert 12800 W; dazu die
+  Prüfstände „Alles zurücksetzen“ und Fenster „Paket“.
 
 ## „Alles zurücksetzen“ auch unter 2.0 (Akku-Steuerung 0.51.0) · Paket 1.67.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne 2.0 ändert sich nichts.

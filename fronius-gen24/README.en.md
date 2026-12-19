@@ -945,6 +945,7 @@ fronius_modbus as the energy meters for battery charged/discharged (with the "Su
      (percent) into kW, e.g. "force charging with up to 5.12 kW". From 0.52.0 (package 1.68.0), without the line it
      takes the maximum of the fronius_modbus numbers (PV charge limit, discharge limit, grid charge/discharge power),
      without fronius_modbus 12800; up to 0.51.0 it was always 12800. You only need the line if the card gets it wrong.
+     `max_power_w: 12800` counts as no line (up to package 1.67.0 it was in the example above as the "default").
    - **Charge & hold** appears as soon as the helper `input_boolean.akku_laden_halten` exists: button "Start …", field "Hold
      until" with quick choice +6/+12/+24 h, status ("charging to 90 % · then holding until …", "holding 90 % until …"). The
      backup reserve is searched for (`number.…backup_reserve` or `number.…notstromreserve`); other entities with

@@ -942,6 +942,7 @@ von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_
      (Prozent) in kW um, z. B. „lädt zwangsweise mit bis zu 5,12 kW“. Ab 0.52.0 (Paket 1.68.0) nimmt sie ohne die Zeile
      den Höchstwert der Zahlen von fronius_modbus (PV-Ladebegrenzung, Entladebegrenzung, Netz-Lade-/Entladeleistung),
      ohne fronius_modbus 12800; bis 0.51.0 galt immer 12800. Die Zeile braucht es nur, wenn die Karte falsch rechnet.
+     `max_power_w: 12800` gilt wie ohne Zeile (so stand sie bis Paket 1.67.0 als „Standard“ im Beispiel oben).
    - **Laden & Halten** erscheint, sobald der Helfer `input_boolean.akku_laden_halten` existiert: Knopf „Starten …“,
      Feld „Halten bis“ mit Schnellwahl +6/+12/+24 h, Status („lädt auf 90 % · hält danach bis …“, „hält 90 % bis …“).
      Die Notstromreserve wird gesucht (`number.…notstromreserve`); andere Entitäten mit

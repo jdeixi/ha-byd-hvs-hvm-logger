@@ -1119,8 +1119,10 @@ class AkkuSteuerungCard extends HTMLElement {
     const c = { ...config };
     // (0.31.0) in der Sprache des Dashboards – hass gibt es hier oft noch nicht: gespeicherte Sprache, sonst Browser
     if (!c.mode_entity) { const l = aksLangFrei(c); throw new Error(`${aksT(l, "title")}: ${aksT(l, "err.mode_entity")}`); }
-    // B-151 (0.52.0): eigener Wert geht vor; ohne ihn nimmt _maxW() die Bezugsleistung des Akkus von fronius_modbus
-    this._maxOwn = Number(c.max_power_w) > 0;
+    // B-151 (0.52.0): eigener Wert geht vor; ohne ihn nimmt _maxW() die Bezugsleistung des Akkus von fronius_modbus.
+    // 12800 gilt wie ohne Zeile: So stand die Zeile bis Paket 1.67.0 als „Standard“ im Beispiel der Anleitung – wer sie
+    // übernommen hat, meinte keinen eigenen Wert (bei 12,8 kW findet _maxW() ohnehin 12800)
+    this._maxOwn = Number(c.max_power_w) > 0 && Number(c.max_power_w) !== 12800;
     c.max_power_w = Number(c.max_power_w) || 12800;
     // welche Modi als Knöpfe erscheinen (z. B. ohne „Entladen“, solange der Wechselrichter es nicht annimmt)
     c.modes = Array.isArray(c.modes) && c.modes.length ? c.modes : AKS_MODES.map(([v]) => v);
