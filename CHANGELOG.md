@@ -1,5 +1,22 @@
 # Änderungen
 
+## Alle Uhrzeitfelder ohne Absturz der Mac-App (Akku-Steuerung 0.55.0) · Paket 1.71.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Wie beim Vollladen in 1.70.2** sind jetzt auch die übrigen Uhrzeitfelder der Akku-Steuerung zwei Zahlenfelder
+  (Stunde : Minute) statt des Uhrzeitfelds des Browsers, das die **Home-Assistant-App am Mac** abstürzen lassen kann:
+  Zeitplan „Beginn / Ende“ beim Bearbeiten, das Zeitfenster bei „Einspeisen“ und die Uhrzeiten in den Feineinstellungen
+  (Prüfzeit des Vollladens, Beginn und Ende der Kalibrierhilfe).
+- Am Handy kommt statt des Drehrads die Zifferntastatur. Nach zwei Ziffern (oder 3–9) springt es zur Minute; gespeichert
+  wird beim Verlassen oder mit Enter, nur wenn sich etwas geändert hat. Ungültiges oder Leeres zeigt wieder den alten Wert.
+- Noch das Feld des Browsers haben „Halten bis“ (Laden & Halten) und das Ende in den Akku-Zellen (Datum und Uhrzeit):
+  ob diese am Mac ebenso abstürzen, ist nicht geprüft.
+- **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 im echten Browser mit Tastatureingaben: Zeitplan-Editor (Beginn
+  04:15 getippt, Ende geleert → alter Wert, Übernehmen speichert 04:15), Prüfzeit in den Feineinstellungen (Klick ohne
+  Änderung schreibt nichts, 02:30 gespeichert ohne Zurückspringen, Vollladen-Zeile zeigt dasselbe), Zeitfenster
+  „Einspeisen“ (05:45 gespeichert, geleert → nichts gespeichert); kein Uhrzeit- oder Auswahlfeld des Browsers mehr in
+  der Karte; keine Fehler in der Konsole. Dazu der Prüfstand „Alles zurücksetzen“.
+
 ## Vollladen-Uhrzeit: kein Absturz der Mac-App (Akku-Steuerung 0.54.2) · Paket 1.70.2
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 
