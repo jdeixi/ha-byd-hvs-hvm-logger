@@ -1,5 +1,31 @@
 # Änderungen
 
+## Vollladen: Uhrzeit selbst einstellen, ab 1 Tag (Akku-Steuerung 0.54.0) · Paket 1.70.0
+Nach dem Update: Seite neu laden und **Blueprints aktualisieren** (Vollladen-Wächter). Keine Helfer, kein Neustart.
+
+- **Eigene Uhrzeit:** Im Abschnitt „Vollladen“ ist die Uhrzeit neben „Nachts / Tagsüber“ jetzt ein Feld – jede Uhrzeit
+  geht. Sie landet wie bisher in den Feineinstellungen (Feld `u` in „Akku Vollladen Werte“); der passende Knopf leuchtet
+  mit (20–6 Uhr „Nachts“). „Nachts“ und „Tagsüber“ setzen wie bisher 01:00 bzw. die Zeit nach der Kalibrierhilfe.
+- **Ab 1 Tag:** „Spätestens alle … Tage“ geht jetzt ab 1 Tag (neue Helfer 1–60). Unter 7 Tagen steht ein Hinweis: im
+  Winter lädt er dann oft aus dem Netz auf 100 %. Steht der vorhandene Helfer „Akku Vollladen alle“ noch auf 7–60,
+  bietet die Karte Admins **„Ab 1 Tag erlauben“** an – das senkt nur die Untergrenze, der Rest bleibt. Bei Helfern aus
+  YAML steht stattdessen, wo `min: 1` hingehört.
+- **Wächter zählt ab dem Start seiner Ladung:** Hat der Wächter selbst voll geladen, zählen die Tage jetzt ab dem Start
+  dieser Ladung (30 min Spielraum), nicht ab ihrem Ende. Bisher kam die nächste Ladung darum meist einen Tag später als
+  eingestellt (bei 7 Tagen am 8. Tag), bei 1 Tag nur jede zweite Nacht. Ist der Akku durch PV voll geworden, zählt wie
+  bisher dieser Zeitpunkt.
+- **Neuer Versuch nur nach einem Fehlversuch gesperrt:** „Neuer Versuch frühestens nach … Tagen“ (Standard 3) galt
+  bisher auch nach einer erfolgreichen Ladung – bei weniger Tagen als dieser Sperre wäre seltener geladen worden als
+  eingestellt. Jetzt nur, wenn der Akku beim letzten Versuch nicht voll wurde. Karte (fällig ab, Vorschau) rechnet gleich.
+- Meldungen und Logbuch sagen „seit 1 Tag“, „jeden Tag“ und „in 1 Tag“ statt „1 Tagen“ / „alle 1 Tage“; der
+  Bestätigungstext der Karte hat die richtigen Mehrzahlformen (auch Tschechisch, Slowakisch, Slowenisch).
+- **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 im echten Browser: Uhrzeit 02:37 und 14:05 landen im Feld `u`
+  (andere Feinwerte bleiben), der Knopf folgt, „Nachts“/„Tagsüber“ wie bisher, leeres Feld ändert nichts; „Ab 1 Tag
+  erlauben“ an einem umbenannten Helfer aus der Oberfläche (nur die Untergrenze ändert sich), YAML-Helfer nur mit
+  Hinweis, ohne Admin-Recht kein Knopf. Der Wächter an echten Prüfzeiten: 1 Tag nach eigener Ladung → startet, nach
+  Fehlversuch → Sperre greift, durch PV voll vor 12,5 h → nicht fällig, „Nur erinnern“ → „seit 1 Tag … jeden Tag“,
+  7 Tage mit Ladeende 3 h nach der Prüfzeit → am 7. Tag. Dazu die Prüfstände „Alles zurücksetzen“ und Fahrplan.
+
 ## Unter 2.0 mit SMA, Kostal oder Sungrow: „Mit … nicht möglich“ (Akku-Steuerung 0.53.0) · Paket 1.69.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne 2.0 und mit Fronius ändert sich
 nichts.

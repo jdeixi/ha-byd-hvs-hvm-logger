@@ -1234,6 +1234,12 @@ state of charge when the battery size is known; it usually hits the hourly consu
 - **Full charge at night or during the day** (from 1.38.0): in the "Full charge" section, the switch "At night / During
   the day" sets the check time to 01:00 or to 30 minutes after the end of the calibration aid (default 10:30). The time is
   shown next to it. Grid charging during the day has not been tested on any system: be there the first time.
+- **Own time, from 1 day** (from 1.70.0): the time next to "At night / During the day" is a field – enter any time there;
+  the matching button lights up with it (20–6 h "At night"). "At the latest every … days" goes down to 1 day; below 7 days a
+  hint appears (in winter often grid charging to 100 %). If the helper "Battery full charge every" is still set to 7–60,
+  the card offers admins **"Allow from 1 day"** (only for helpers created in the UI; for YAML helpers set `min: 1` there).
+  If the guard itself charged the battery full, the days count from the start of that charge – "every 1 day" therefore
+  charges every day at the check time. The new counting comes with **Update blueprints**.
 - **Skip the full charge** (from 1.26.0): in the "Full charge" section, "Skip next charge" skips the next check time,
   "Don't skip" takes that back. On "Active" the guard announces the charge beforehand; with the buttons in notifications,
   "Not tonight" works right from the message ([Fronius guide](../fronius-gen24/README.en.md#what-the-blueprints-do)).

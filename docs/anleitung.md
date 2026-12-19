@@ -1206,6 +1206,12 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
 - **Vollladen nachts oder tagsüber** (ab 1.38.0): Im Abschnitt „Vollladen“ stellt der Schalter „Nachts / Tagsüber“ die
   Prüfzeit auf 01:00 bzw. auf 30 Minuten nach dem Ende der Kalibrierhilfe (Standard 10:30). Daneben steht die Uhrzeit.
   Netzladen am Tag ist an keiner Anlage getestet: beim ersten Mal dabei sein.
+- **Eigene Uhrzeit, ab 1 Tag** (ab 1.70.0): Die Uhrzeit neben „Nachts / Tagsüber“ ist ein Feld – dort jede Uhrzeit
+  eintragen; der passende Knopf leuchtet mit (20–6 Uhr „Nachts“). „Spätestens alle … Tage“ geht ab 1 Tag; unter 7 Tagen
+  steht ein Hinweis (im Winter oft Netzladen auf 100 %). Steht der Helfer „Akku Vollladen alle“ noch auf 7–60, bietet die
+  Karte Admins **„Ab 1 Tag erlauben“** an (nur bei Helfern aus der Oberfläche; bei YAML-Helfern dort `min: 1` eintragen).
+  Hat der Wächter selbst voll geladen, zählen die Tage ab dem Start dieser Ladung – „alle 1 Tag“ lädt also jeden Tag zur
+  Prüfzeit. Die neue Zählung kommt mit **Blueprints aktualisieren**.
 - **Vollladen aussetzen** (ab 1.26.0): Im Abschnitt „Vollladen“ setzt „Nächste Ladung aussetzen“ die nächste Prüfzeit aus,
   „Doch nicht aussetzen“ nimmt das zurück. Auf „Aktiv“ kündigt der Wächter das Laden vorher an; mit den Knöpfen in
   Meldungen geht „Heute nicht“ direkt aus der Meldung ([Fronius-Anleitung](../fronius-gen24/README.md#was-die-blueprints-tun)).

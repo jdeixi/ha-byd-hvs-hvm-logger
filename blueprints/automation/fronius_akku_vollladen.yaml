@@ -10,7 +10,8 @@ blueprint:
     eingestellt (Standard 14 Tage – ein Erfahrungswert, BYD nennt keinen Abstand), dann zur Prüfzeit (Standard 01:00):
     Stufe „Nur erinnern“ → Meldung. Stufe „Aktiv“ → aus dem Netz auf 100 % laden, über die Akku-Steuerung („Laden aus
     Netz“ mit Ziel 100 %, eigener Leistung und Höchstdauer). Ziel, Leistung und Dauer werden vorher gemerkt und danach
-    zurückgestellt.
+    zurückgestellt. Nach einem Vollladen des Wächters zählen die Tage ab dessen Start – bei „alle 1 Tag“ lädt er also
+    jeden Tag zur Prüfzeit.
 
 
     Zellschutz: Während „Laden aus Netz“ greift die Lade-Bremse nicht. Erreicht die höchste Zelle die Bremsspannung
@@ -18,7 +19,7 @@ blueprint:
     (Standard 3,70 V) beendet er das Laden. Er endet außerdem, sobald das BMS voll meldet, wenn die Akku-Steuerung von
     sich aus endet (Ziel oder Höchstdauer) oder wenn jemand den Modus umstellt. Steht „Sanftes Netzladen“
     (fronius_akku_netzladen_sanft.yaml) auf „Aktiv“, übernimmt es das Senken – früher und in zwei Stufen –, und der Wächter
-    senkt nicht selbst; den Abbruch behält er. Ein neuer Versuch frühestens nach
+    senkt nicht selbst; den Abbruch behält er. Wird der Akku dabei nicht voll, kommt ein neuer Versuch frühestens nach
     einigen Tagen (Standard 3), damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht.
 
 
@@ -43,7 +44,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.38.0
+  author: ha-byd-hvs-hvm-logger 1.70.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -411,11 +412,18 @@ actions:
       last_ts: >-
         {{ 0 if (states(last_entity) | regex_search('00:00:00$')) else (state_attr(last_entity, 'timestamp') | float(0)) }}
       tage: "{{ states(days_entity) | float(14) }}"
-      seit_tagen: "{{ ((now().timestamp() - last_ts) / 86400) | round(0) | int if last_ts > 0 else -1 }}"
-      faellig: "{{ last_ts > 0 and (now().timestamp() - last_ts) >= tage * 86400 }}"
+      seit_tagen: "{{ [((now().timestamp() - last_ts) / 86400) | round(0) | int, 1] | max if last_ts > 0 else -1 }}"
       memo: >-
         {% set raw = states(memo_entity) %}{{ raw | from_json if raw.startswith('{') else {} }}
       versuch_ts: "{{ memo.t | default(0) | float(0) }}"
+      # B-155: Die Tage zählen ab „zuletzt voll“ – kam das vom letzten Versuch des Wächters (voll bis 13 h nach dessen
+      # Start), ab dessen Start; 30 min Spielraum. So lädt „alle 1 Tag“ jeden Tag zur Prüfzeit, nicht nur jeden zweiten.
+      bezug_ts: >-
+        {{ versuch_ts if versuch_ts > 0 and last_ts >= versuch_ts - 60 and last_ts <= versuch_ts + 46800 else last_ts }}
+      faellig: "{{ last_ts > 0 and (now().timestamp() - bezug_ts) >= tage * 86400 - 1800 }}"
+      # neuer Versuch frühestens nach retry_days – nur, wenn der letzte Versuch nicht voll wurde
+      gesperrt: >-
+        {{ versuch_ts > 0 and last_ts < versuch_ts - 60 and now().timestamp() - versuch_ts < retry_days * 86400 }}
       # „Nächste Ladung aussetzen“: bis dahin weder starten noch erinnern (fehlt der Helfer: 0)
       skip_ts: "{{ state_attr(skip_entity, 'timestamp') | float(0) }}"
       # nächste Prüfzeit (heute oder morgen)
@@ -537,7 +545,8 @@ actions:
               message: >-
                 {% if erreicht %}Der Akku ist voll ({{ states(soc_entity) }} %). Der Ladestand des BMS ist jetzt am genauesten.
                 {%- else %}Beendet ohne 100 % (Ladestand {{ states(soc_entity) }} %, höchste Zelle {{ states(cell_max_entity) }} V).
-                Neuer Versuch frühestens in {{ retry_days | int }} Tagen.{% endif %}
+                Neuer Versuch frühestens in {{ retry_days | int }}
+                {{ 'Tag' if retry_days | int == 1 else 'Tagen' }}.{% endif %}
                 Ziel, Leistung und Höchstdauer der Akku-Steuerung sind wieder wie vorher.
           - choose: []
             default: !input notify_actions
@@ -562,8 +571,9 @@ actions:
           - condition: template
             value_template: >-
               {{ trigger.id == 'ankuendigen' and stufe == 'Aktiv' and not eingriff and modus == 'Automatik'
-                 and not is_state(hold_entity, 'on') and last_ts > 0 and pruef_ts - last_ts >= tage * 86400
-                 and not (versuch_ts > 0 and pruef_ts - versuch_ts < retry_days * 86400) and skip_ts <= pruef_ts }}
+                 and not is_state(hold_entity, 'on') and last_ts > 0 and pruef_ts - bezug_ts >= tage * 86400 - 1800
+                 and not (versuch_ts > 0 and last_ts < versuch_ts - 60 and pruef_ts - versuch_ts < retry_days * 86400)
+                 and skip_ts <= pruef_ts }}
         sequence:
           - variables:
               anlass: vorschau
@@ -572,7 +582,8 @@ actions:
                 {{ [{'action': 'AKKU_VOLL_AUSSETZEN_' ~ (pruef_ts | int), 'title': 'Heute nicht'}] + knoepfe }}
               title: "Akku – Vollladen um {{ pruef_ts | timestamp_custom('%H:%M') }}"
               message: >-
-                Der Akku war seit {{ ((pruef_ts - last_ts) / 86400) | round(0) | int }} Tagen nicht voll. Um
+                {% set n = [((pruef_ts - last_ts) / 86400) | round(0) | int, 1] | max %}Der Akku war seit {{ n }}
+                {{ 'Tag' if n == 1 else 'Tagen' }} nicht voll. Um
                 {{ pruef_ts | timestamp_custom('%H:%M') }} lädt er aus dem Netz auf 100 %
                 {%- if soc >= 0 %} – etwa {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh{% endif %}. Wenn bis
                 dahin genug Sonne kommt: in der Akku-Steuerung „Nächste Ladung aussetzen“.
@@ -595,7 +606,7 @@ actions:
                       name: Akku Vollladen
                       entity_id: !input stage_entity
                       message: >-
-                        fällig (seit {{ seit_tagen }} Tagen nicht voll), ausgesetzt bis
+                        fällig (seit {{ seit_tagen }} {{ 'Tag' if seit_tagen == 1 else 'Tagen' }} nicht voll), ausgesetzt bis
                         {{ skip_ts | timestamp_custom('%d.%m. %H:%M') }}
               # nur erinnern
               - conditions:
@@ -606,7 +617,8 @@ actions:
                       anlass: erinnerung
                       title: Akku – bitte einmal voll laden
                       message: >-
-                        Der Akku war seit {{ seit_tagen }} Tagen nicht voll (eingestellt: alle {{ tage | int }} Tage).
+                        Der Akku war seit {{ seit_tagen }} {{ 'Tag' if seit_tagen == 1 else 'Tagen' }} nicht voll
+                        (eingestellt: {{ 'jeden Tag' if tage | int == 1 else 'alle ' ~ (tage | int) ~ ' Tage' }}).
                         Einmal auf 100 % laden – dann stimmt der Ladestand des BMS wieder am besten. Das geht mit der
                         Akku-Steuerung („Laden aus Netz“, Ziel 100 %) oder automatisch mit der Stufe „Aktiv“.
                   - choose: []
@@ -616,16 +628,17 @@ actions:
                   - condition: template
                     value_template: >-
                       {{ eingriff or modus != 'Automatik' or is_state(hold_entity, 'on')
-                         or (versuch_ts > 0 and now().timestamp() - versuch_ts < retry_days * 86400) }}
+                         or gesperrt }}
                 sequence:
                   - action: logbook.log
                     data:
                       name: Akku Vollladen
                       entity_id: !input stage_entity
                       message: >-
-                        fällig (seit {{ seit_tagen }} Tagen nicht voll), heute nicht gestartet:
+                        fällig (seit {{ seit_tagen }} {{ 'Tag' if seit_tagen == 1 else 'Tagen' }} nicht voll), heute nicht gestartet:
                         {{ 'läuft schon' if eingriff else 'Akku-Modus „' ~ modus ~ '“' if modus != 'Automatik'
-                           else 'Laden & Halten läuft' if is_state(hold_entity, 'on') else 'letzter Versuch vor weniger als ' ~ (retry_days | int) ~ ' Tagen' }}
+                           else 'Laden & Halten läuft' if is_state(hold_entity, 'on') else 'letzter Versuch vor weniger als ' ~ (retry_days | int)
+                           ~ (' Tag' if retry_days | int == 1 else ' Tagen') }}
             # aktiv: starten
             default:
               - variables:
@@ -684,7 +697,7 @@ actions:
                   anlass: start
                   title: Akku – Vollladen
                   message: >-
-                    Der Akku war seit {{ seit_tagen }} Tagen nicht voll. Lädt jetzt aus dem Netz auf 100 % –
+                    Der Akku war seit {{ seit_tagen }} {{ 'Tag' if seit_tagen == 1 else 'Tagen' }} nicht voll. Lädt jetzt aus dem Netz auf 100 % –
                     {% if soc >= 0 %}etwa {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh, {% endif %}mit
                     {{ p_soll | int }} W, höchstens {{ d_soll }} h.
                     {% if is_state(gentle_entity, 'Aktiv') %}Gegen Ende senkt „Sanftes Netzladen“ die Leistung.

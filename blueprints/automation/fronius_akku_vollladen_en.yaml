@@ -11,7 +11,8 @@ blueprint:
     than set (default 14 days – an empirical value, BYD gives no interval), then at the check time (default 01:00):
     stage “Nur erinnern” (remind only) → notification. Stage “Aktiv” (active) → charge from the grid to 100 %, via the
     battery control (“Laden aus Netz” = charge from grid, target 100 %, own power and maximum duration). Target, power
-    and duration are remembered before and restored afterwards.
+    and duration are remembered before and restored afterwards. After a full charge by the guard, the days count from
+    its start – with “every 1 day” it therefore charges every day at the check time.
 
 
     Cell protection: during “Laden aus Netz” the charge brake does not act. When the highest cell reaches the brake
@@ -19,8 +20,9 @@ blueprint:
     (default 3.70 V) it ends the charging. It also ends as soon as the BMS reports full, when the battery control ends
     by itself (target or maximum duration) or when someone changes the mode. If “gentle grid charging”
     (fronius_akku_netzladen_sanft_en.yaml) is set to “Aktiv”, it takes over the lowering – earlier and in two steps –,
-    and the guard does not lower the power itself; it keeps the cut-off. A new attempt is made after a few days at the
-    earliest (default 3), so that it does not charge from the grid every day when it just falls short.
+    and the guard does not lower the power itself; it keeps the cut-off. If the battery does not get full, a new
+    attempt is made after a few days at the earliest (default 3), so that it does not charge from the grid every day
+    when it just falls short.
 
 
     Fine settings: check time, powers, voltages, maximum duration and new attempt can also be changed in the battery
@@ -44,7 +46,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer_en.yaml; for the cell protection the sensor “highest cell voltage”
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.38.0
+  author: ha-byd-hvs-hvm-logger 1.70.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -406,11 +408,15 @@ actions:
       last_ts: >-
         {{ 0 if (states(last_entity) | regex_search('00:00:00$')) else (state_attr(last_entity, 'timestamp') | float(0)) }}
       tage: "{{ states(days_entity) | float(14) }}"
-      seit_tagen: "{{ ((now().timestamp() - last_ts) / 86400) | round(0) | int if last_ts > 0 else -1 }}"
-      faellig: "{{ last_ts > 0 and (now().timestamp() - last_ts) >= tage * 86400 }}"
+      seit_tagen: "{{ [((now().timestamp() - last_ts) / 86400) | round(0) | int, 1] | max if last_ts > 0 else -1 }}"
       memo: >-
         {% set raw = states(memo_entity) %}{{ raw | from_json if raw.startswith('{') else {} }}
       versuch_ts: "{{ memo.t | default(0) | float(0) }}"
+      bezug_ts: >-
+        {{ versuch_ts if versuch_ts > 0 and last_ts >= versuch_ts - 60 and last_ts <= versuch_ts + 46800 else last_ts }}
+      faellig: "{{ last_ts > 0 and (now().timestamp() - bezug_ts) >= tage * 86400 - 1800 }}"
+      gesperrt: >-
+        {{ versuch_ts > 0 and last_ts < versuch_ts - 60 and now().timestamp() - versuch_ts < retry_days * 86400 }}
       skip_ts: "{{ state_attr(skip_entity, 'timestamp') | float(0) }}"
       pruef_ts: >-
         {% set c = as_timestamp(today_at(check_time)) %}{{ c if c > now().timestamp() else as_timestamp(today_at(check_time) + timedelta(days=1)) }}
@@ -526,8 +532,8 @@ actions:
                 {% if erreicht %}The battery is full ({{ states(soc_entity) }} %). The state of charge of the BMS is
                 now at its most accurate. {%- else %}Ended without reaching 100 % (state of charge {{
                 states(soc_entity) }} %, highest cell {{ states(cell_max_entity) }} V). New attempt in {{ retry_days |
-                int }} days at the earliest.{% endif %} Target, power and maximum duration of the battery control are
-                back to what they were.
+                int }} {{ 'day' if retry_days | int == 1 else 'days' }} at the earliest.{% endif %} Target, power and
+                maximum duration of the battery control are back to what they were.
           - choose: []
             default: !input notify_actions
 
@@ -547,18 +553,20 @@ actions:
           - condition: template
             value_template: >-
               {{ trigger.id == 'ankuendigen' and stufe == 'Aktiv' and not eingriff and modus == 'Automatik'
-                 and not is_state(hold_entity, 'on') and last_ts > 0 and pruef_ts - last_ts >= tage * 86400
-                 and not (versuch_ts > 0 and pruef_ts - versuch_ts < retry_days * 86400) and skip_ts <= pruef_ts }}
+                 and not is_state(hold_entity, 'on') and last_ts > 0 and pruef_ts - bezug_ts >= tage * 86400 - 1800
+                 and not (versuch_ts > 0 and last_ts < versuch_ts - 60 and pruef_ts - versuch_ts < retry_days * 86400)
+                 and skip_ts <= pruef_ts }}
         sequence:
           - variables:
               anlass: vorschau
               knoepfe: "{{ [{'action': 'AKKU_VOLL_AUSSETZEN_' ~ (pruef_ts | int), 'title': 'Not tonight'}] + knoepfe }}"
               title: Battery – full charge at {{ pruef_ts | timestamp_custom('%H:%M') }}
               message: >-
-                The battery has not been full for {{ ((pruef_ts - last_ts) / 86400) | round(0) | int }} days. At {{
-                pruef_ts | timestamp_custom('%H:%M') }} it charges from the grid to 100 %{%- if soc >= 0 %} – about {{
-                ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh{% endif %}. If enough sun is coming until then:
-                “Skip next charge” in the battery control card.
+                {% set n = [((pruef_ts - last_ts) / 86400) | round(0) | int, 1] | max %}The battery has not been full
+                for {{ n }} {{ 'day' if n == 1 else 'days' }}. At {{ pruef_ts | timestamp_custom('%H:%M') }} it
+                charges from the grid to 100 %{%- if soc >= 0 %} – about {{ ((100 - soc) / 100 * capacity_kwh) |
+                round(1) }} kWh{% endif %}. If enough sun is coming until then: “Skip next charge” in the battery
+                control card.
           - choose: []
             default: !input notify_actions
 
@@ -576,8 +584,8 @@ actions:
                       name: Battery full charge
                       entity_id: !input stage_entity
                       message: >-
-                        due (not full for {{ seit_tagen }} days), skipped until {{ skip_ts | timestamp_custom('%d %b
-                        %H:%M') }}
+                        due (not full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}), skipped until
+                        {{ skip_ts | timestamp_custom('%d %b %H:%M') }}
               - conditions:
                   - condition: template
                     value_template: "{{ stufe == 'Nur erinnern' }}"
@@ -586,25 +594,26 @@ actions:
                       anlass: erinnerung
                       title: Battery – please charge it fully once
                       message: >-
-                        The battery has not been full for {{ seit_tagen }} days (set: every {{ tage | int }} days).
-                        Charge it to 100 % once – then the state of charge of the BMS is at its most accurate again.
-                        You can do this with the battery control (“Charge from grid”, target 100 %) or automatically
-                        with the stage “Aktiv”.
+                        The battery has not been full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}
+                        (set: {{ 'every day' if tage | int == 1 else 'every ' ~ (tage | int) ~ ' days' }}). Charge it
+                        to 100 % once – then the state of charge of the BMS is at its most accurate again. You can do
+                        this with the battery control (“Charge from grid”, target 100 %) or automatically with the
+                        stage “Aktiv”.
                   - choose: []
                     default: !input notify_actions
               - conditions:
                   - condition: template
                     value_template: >-
                       {{ eingriff or modus != 'Automatik' or is_state(hold_entity, 'on')
-                         or (versuch_ts > 0 and now().timestamp() - versuch_ts < retry_days * 86400) }}
+                         or gesperrt }}
                 sequence:
                   - action: logbook.log
                     data:
                       name: Battery full charge
                       entity_id: !input stage_entity
                       message: |-
-                        due (not full for {{ seit_tagen }} days), not started today: {{ 'already running' if eingriff else 'battery mode “' ~ modus ~ '”' if modus != 'Automatik'
-                           else 'charge & hold is running' if is_state(hold_entity, 'on') else 'last attempt less than ' ~ (retry_days | int) ~ ' days ago' }}
+                        due (not full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}), not started today: {{ 'already running' if eingriff else 'battery mode “' ~ modus ~ '”' if modus != 'Automatik'
+                           else 'charge & hold is running' if is_state(hold_entity, 'on') else 'last attempt less than ' ~ (retry_days | int) ~ (' day ago' if retry_days | int == 1 else ' days ago') }}
             default:
               - variables:
                   p_soll: >-
@@ -663,10 +672,10 @@ actions:
                   anlass: start
                   title: Battery – full charge
                   message: >-
-                    The battery has not been full for {{ seit_tagen }} days. Now charging from the grid to 100 % – {%
-                    if soc >= 0 %}about {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh, {% endif %}with {{
-                    p_soll | int }} W, at most {{ d_soll }} h. {% if is_state(gentle_entity, 'Aktiv') %}Towards the
-                    end “gentle grid charging” lowers the power. {%- else %}{{ taper_power | int }} W final power as
-                    soon as the highest cell gets high.{% endif %}
+                    The battery has not been full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}. Now
+                    charging from the grid to 100 % – {% if soc >= 0 %}about {{ ((100 - soc) / 100 * capacity_kwh) |
+                    round(1) }} kWh, {% endif %}with {{ p_soll | int }} W, at most {{ d_soll }} h. {% if
+                    is_state(gentle_entity, 'Aktiv') %}Towards the end “gentle grid charging” lowers the power. {%-
+                    else %}{{ taper_power | int }} W final power as soon as the highest cell gets high.{% endif %}
               - choose: []
                 default: !input notify_actions

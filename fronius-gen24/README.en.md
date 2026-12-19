@@ -285,7 +285,9 @@ guard from `fronius_akku_vollladen_en.yaml`:
   Home Assistant is needed for this (up to package 1.25.0 it was: until then the helper stayed empty and the full charge
   never became due),
 - checks every day at the check time (default 01:00, with "During the day" in the morning – see below) whether that is longer ago than set
-  (`input_number.akku_vollladen_tage`, default 14 days – an empirical value, BYD gives no interval),
+  (`input_number.akku_vollladen_tage`, default 14 days – an empirical value, BYD gives no interval; from package 1.70.0
+  from 1 day). If the guard itself charged the battery full, the days count from the start of that charge (from package
+  1.70.0; before from its end – so the next charge usually came one day later than set),
 - stage **"Remind"**: notification, **"Active"**: charges from the grid to 100 % via the battery control ("Charge from
   grid", target 100 %, own power – default 1.5 kW – and maximum duration). Target, power and duration of the battery
   control are remembered before (`input_text.akku_vollladen_merker`) and restored afterwards if they are still at the
@@ -302,8 +304,9 @@ guard from `fronius_akku_vollladen_en.yaml`:
   the cut-off needs 1 minute); this has not been measured with a small power. If you created your automation with 3.65 V,
   set the field "Cut-off from highest cell" to 3.70 V.
 - **End:** as soon as the BMS reports full (2 min above 99.5 %), when the battery control ends by itself (target or maximum
-  duration), at a cut-off or when someone changes the mode. A new attempt after 3 days at the earliest, so that it does not
-  charge from the grid every day when it just falls short.
+  duration), at a cut-off or when someone changes the mode. If the battery did not get full, a new attempt follows after 3
+  days at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
+  only then; before also after a successful charge).
 - It does not start if the battery mode is not "Automatic" or charge & hold is running. The calibration aid wants a low
   state of charge at night – in nights with a full charge it does not get its turn. With "During the day" (below) the
   guard only charges after its window, so both get their turn on the same day.
@@ -323,6 +326,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
   17:00 at the latest). The advance notice then comes in the morning. The schedule and winter care follow the new check
   time by themselves. **Not tested:** charging from the grid during the day while PV is producing. Be there the first
   time and watch the charging power, grid import and the end.
+- **Own time** (from package 1.70.0): the time in the same row is a field; what you enter there also goes into field `u`.
+  The guard checks every minute, so any time works.
 - After a restart of Home Assistant during charging, the guard still cleans up at the end (flag
   `input_boolean.akku_vollladen_eingriff`).
 

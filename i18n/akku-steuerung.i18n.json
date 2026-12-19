@@ -110,7 +110,10 @@
   "hold.conf_dnote": " Das Haus nimmt den Strom bis dahin aus dem Netz. Gehalten wird über die Entladesperre, nicht über die Notstromreserve. Ob der Wechselrichter den Akku bei Stromausfall trotzdem freigibt, ist nicht getestet; lösen muss die Sperre dann die Automation.",
   "stage.Nur erinnern": "Erinnern",
   "full.title": "Vollladen",
-  "full.confirm": "Aktiv: War der Akku {n} Tage nicht voll, lädt ihn Home Assistant um {t} aus dem Netz auf 100 % – bis zu {kwh} kWh Netzstrom je Ladung, mit kleiner Leistung und Endleistung ab hoher Zellspannung (Einstellungen in der Automation „Vollladen-Wächter“).",
+  "full.confirm": {
+   "one": "Aktiv: War der Akku {n} Tag nicht voll, lädt ihn Home Assistant um {t} aus dem Netz auf 100 % – bis zu {kwh} kWh Netzstrom je Ladung, mit kleiner Leistung und Endleistung ab hoher Zellspannung (Einstellungen in der Automation „Vollladen-Wächter“).",
+   "other": "Aktiv: War der Akku {n} Tage nicht voll, lädt ihn Home Assistant um {t} aus dem Netz auf 100 % – bis zu {kwh} kWh Netzstrom je Ladung, mit kleiner Leistung und Endleistung ab hoher Zellspannung (Einstellungen in der Automation „Vollladen-Wächter“)."
+  },
   "full.st_run": "lädt gerade aus dem Netz auf 100 % (Vollladen-Wächter)",
   "full.st_unknown": "zuletzt voll: noch nicht bekannt – zählt ab jetzt",
   "full.st_ok": "zuletzt voll {ago} ({date}) · fällig ab {due}",
@@ -884,7 +887,13 @@
   "auto.hint_fbm_inv_obs": "2.0 beobachtet „{bp}“ mit {wr} nur – die Steuer-Entitäten von 2.0 für diesen Wechselrichter schreiben nicht. Trotz „Aktiv“ hier schaltet es nicht",
   "hold.st_inv": "Mit {wr} nicht möglich – 2.0 schaltet Laden & Halten nicht",
   "auto.hint_fbm_inv_st": "Die Modus-Knöpfe schalten mit {wr} nichts – 2.0 steuert den Akku dieses Wechselrichters nicht",
-  "hold.no_reserve_n": "Notstromreserve nicht gefunden – Laden & Halten schaltet nicht"
+  "hold.no_reserve_n": "Notstromreserve nicht gefunden – Laden & Halten schaltet nicht",
+  "full.days_hint": "Unter 7 Tagen lädt er im Winter oft aus dem Netz auf 100 % – das kostet Netzstrom, und der Akku steht öfter voll.",
+  "full.days_min_btn": "Ab 1 Tag erlauben",
+  "full.days_min_t": "Kürzer als {d} erlaubt der Helfer „{name}“ noch nicht.",
+  "full.days_min_yaml": "Kürzer als {d} erlaubt der Helfer „{name}“ nicht. Er steht in YAML: dort „min: 1“ eintragen und die Helfer neu laden.",
+  "full.days_min_err": "Ging nicht: {e}",
+  "full.days_min_none": "Helfer nicht gefunden (nur Helfer aus der Oberfläche lassen sich hier ändern)"
  },
  "en": {
   "title": "Battery control",
@@ -997,7 +1006,10 @@
   "hold.conf_dnote": " Until then the house draws from the grid. The battery is held by the discharge block, not by the backup reserve. Whether the inverter still releases the battery in a power outage has not been tested; the automation then has to release the block.",
   "stage.Nur erinnern": "Remind",
   "full.title": "Full charge",
-  "full.confirm": "Active: if the battery has not been full for {n} days, Home Assistant charges it from the grid to 100 % at {t} – up to {kwh} kWh of grid power per charge, at low power and with a final power from high cell voltage (settings in the \"full charge guard\" automation).",
+  "full.confirm": {
+   "one": "Active: if the battery has not been full for {n} day, Home Assistant charges it from the grid to 100 % at {t} – up to {kwh} kWh of grid power per charge, at low power and with a final power from high cell voltage (settings in the \"full charge guard\" automation).",
+   "other": "Active: if the battery has not been full for {n} days, Home Assistant charges it from the grid to 100 % at {t} – up to {kwh} kWh of grid power per charge, at low power and with a final power from high cell voltage (settings in the \"full charge guard\" automation)."
+  },
   "full.st_run": "charging from the grid to 100 % (full charge guard)",
   "full.st_unknown": "last full: not known yet – counting from now",
   "full.st_ok": "last full {ago} ({date}) · due from {due}",
@@ -1771,7 +1783,13 @@
   "auto.hint_fbm_inv_obs": "2.0 only observes “{bp}” with {wr} – the control entities of 2.0 for this inverter do not write. Despite “Active” here it does not switch",
   "hold.st_inv": "Not possible with {wr} – 2.0 does not switch Charge & hold",
   "auto.hint_fbm_inv_st": "The mode buttons switch nothing with {wr} – 2.0 does not control the battery of this inverter",
-  "hold.no_reserve_n": "Backup reserve not found – Charge & hold does not switch"
+  "hold.no_reserve_n": "Backup reserve not found – Charge & hold does not switch",
+  "full.days_hint": "Below 7 days it often charges from the grid to 100 % in winter – that costs grid power, and the battery sits full more often.",
+  "full.days_min_btn": "Allow from 1 day",
+  "full.days_min_t": "The helper “{name}” does not allow less than {d} yet.",
+  "full.days_min_yaml": "The helper “{name}” does not allow less than {d}. It is defined in YAML: set “min: 1” there and reload the helpers.",
+  "full.days_min_err": "Failed: {e}",
+  "full.days_min_none": "Helper not found (only helpers created in the UI can be changed here)"
  },
  "it": {
   "title": "Controllo batteria",
@@ -1884,7 +1902,10 @@
   "hold.conf_dnote": " Fino ad allora la casa preleva dalla rete. Si mantiene tramite il blocco della scarica, non tramite la riserva di emergenza. Non è stato testato se in caso di blackout l'inverter rilasci comunque la batteria; il blocco deve allora rimuoverlo l'automazione.",
   "stage.Nur erinnern": "Ricorda",
   "full.title": "Carica completa",
-  "full.confirm": "Attivo: se la batteria non è stata piena per {n} giorni, Home Assistant la carica alle {t} dalla rete al 100 % – fino a {kwh} kWh di corrente di rete per carica, a bassa potenza e con potenza finale da tensione di cella alta (impostazioni nell'automazione «guardiano carica completa»).",
+  "full.confirm": {
+   "one": "Attivo: se la batteria non è stata piena per {n} giorno, Home Assistant la carica alle {t} dalla rete al 100 % – fino a {kwh} kWh di corrente di rete per carica, a bassa potenza e con potenza finale da tensione di cella alta (impostazioni nell'automazione «guardiano carica completa»).",
+   "other": "Attivo: se la batteria non è stata piena per {n} giorni, Home Assistant la carica alle {t} dalla rete al 100 % – fino a {kwh} kWh di corrente di rete per carica, a bassa potenza e con potenza finale da tensione di cella alta (impostazioni nell'automazione «guardiano carica completa»)."
+  },
   "full.st_run": "sta caricando dalla rete al 100 % (guardiano carica completa)",
   "full.st_unknown": "ultima carica completa: non ancora nota – conta da adesso",
   "full.st_ok": "ultima carica completa {ago} ({date}) · prevista dal {due}",
@@ -2658,7 +2679,13 @@
   "auto.hint_fbm_inv_obs": "2.0 osserva soltanto «{bp}» con {wr} – le entità di controllo di 2.0 per questo inverter non scrivono. Nonostante «Attivo» qui non comanda",
   "hold.st_inv": "Non possibile con {wr} – 2.0 non comanda Carica e mantieni",
   "auto.hint_fbm_inv_st": "I pulsanti di modalità non comandano nulla con {wr} – 2.0 non controlla la batteria di questo inverter",
-  "hold.no_reserve_n": "Riserva di emergenza non trovata – Carica e mantieni non comanda"
+  "hold.no_reserve_n": "Riserva di emergenza non trovata – Carica e mantieni non comanda",
+  "full.days_hint": "Sotto i 7 giorni d'inverno carica spesso dalla rete al 100 % – costa energia di rete e la batteria resta piena più spesso.",
+  "full.days_min_btn": "Consenti da 1 giorno",
+  "full.days_min_t": "L'helper «{name}» non consente ancora meno di {d}.",
+  "full.days_min_yaml": "L'helper «{name}» non consente meno di {d}. È definito in YAML: impostare lì «min: 1» e ricaricare gli helper.",
+  "full.days_min_err": "Non riuscito: {e}",
+  "full.days_min_none": "Helper non trovato (qui si possono modificare solo gli helper creati dall'interfaccia)"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -2771,7 +2798,10 @@
   "hold.conf_dnote": " D'ici là, la maison prend le courant du réseau. Le maintien passe par le blocage de la décharge, pas par la réserve de secours. Il n'a pas été testé si l'onduleur libère quand même la batterie en cas de coupure ; c'est alors à l'automatisation de lever le blocage.",
   "stage.Nur erinnern": "Rappeler",
   "full.title": "Charge complète",
-  "full.confirm": "Actif : si la batterie n'a pas été pleine depuis {n} jours, Home Assistant la charge à {t} depuis le réseau à 100 % – jusqu'à {kwh} kWh de courant réseau par charge, à faible puissance et avec une puissance finale dès une tension de cellule élevée (réglages dans l'automatisation « gardien de charge complète »).",
+  "full.confirm": {
+   "one": "Actif : si la batterie n'a pas été pleine depuis {n} jour, Home Assistant la charge à {t} depuis le réseau à 100 % – jusqu'à {kwh} kWh de courant réseau par charge, à faible puissance et avec une puissance finale dès une tension de cellule élevée (réglages dans l'automatisation « gardien de charge complète »).",
+   "other": "Actif : si la batterie n'a pas été pleine depuis {n} jours, Home Assistant la charge à {t} depuis le réseau à 100 % – jusqu'à {kwh} kWh de courant réseau par charge, à faible puissance et avec une puissance finale dès une tension de cellule élevée (réglages dans l'automatisation « gardien de charge complète »)."
+  },
   "full.st_run": "charge depuis le réseau à 100 % (gardien de charge complète)",
   "full.st_unknown": "dernière charge complète : pas encore connue – compte à partir de maintenant",
   "full.st_ok": "dernière charge complète {ago} ({date}) · due à partir du {due}",
@@ -3545,7 +3575,13 @@
   "auto.hint_fbm_inv_obs": "2.0 ne fait qu'observer « {bp} » avec {wr} – les entités de commande de 2.0 pour cet onduleur n'écrivent pas. Malgré « Actif » ici, il ne commande pas",
   "hold.st_inv": "Impossible avec {wr} – 2.0 ne commande pas Charger et maintenir",
   "auto.hint_fbm_inv_st": "Les boutons de mode ne commandent rien avec {wr} – 2.0 ne pilote pas la batterie de cet onduleur",
-  "hold.no_reserve_n": "Réserve de secours introuvable – Charger et maintenir ne commande pas"
+  "hold.no_reserve_n": "Réserve de secours introuvable – Charger et maintenir ne commande pas",
+  "full.days_hint": "En dessous de 7 jours, il charge souvent depuis le réseau à 100 % en hiver – cela coûte de l'électricité du réseau, et la batterie reste pleine plus souvent.",
+  "full.days_min_btn": "Autoriser dès 1 jour",
+  "full.days_min_t": "L'entrée « {name} » n'autorise pas encore moins de {d}.",
+  "full.days_min_yaml": "L'entrée « {name} » n'autorise pas moins de {d}. Elle est définie en YAML : y mettre « min: 1 » et recharger les entrées.",
+  "full.days_min_err": "Échec : {e}",
+  "full.days_min_none": "Entrée introuvable (seules les entrées créées dans l'interface peuvent être modifiées ici)"
  },
  "es": {
   "title": "Control de batería",
@@ -3658,7 +3694,10 @@
   "hold.conf_dnote": " Hasta entonces la casa toma la energía de la red. Se mantiene mediante el bloqueo de descarga, no mediante la reserva de emergencia. No se ha probado si el inversor libera igualmente la batería en un apagón; entonces el bloqueo debe quitarlo la automatización.",
   "stage.Nur erinnern": "Recordar",
   "full.title": "Carga completa",
-  "full.confirm": "Activo: si la batería no ha estado llena en {n} días, Home Assistant la carga a las {t} desde la red al 100 %: hasta {kwh} kWh de red por carga, con poca potencia y potencia final a partir de una tensión de celda alta (ajustes en la automatización «vigilante de carga completa»).",
+  "full.confirm": {
+   "one": "Activo: si la batería no ha estado llena en {n} día, Home Assistant la carga a las {t} desde la red al 100 %: hasta {kwh} kWh de red por carga, con poca potencia y potencia final a partir de una tensión de celda alta (ajustes en la automatización «vigilante de carga completa»).",
+   "other": "Activo: si la batería no ha estado llena en {n} días, Home Assistant la carga a las {t} desde la red al 100 %: hasta {kwh} kWh de red por carga, con poca potencia y potencia final a partir de una tensión de celda alta (ajustes en la automatización «vigilante de carga completa»)."
+  },
   "full.st_run": "cargando desde la red al 100 % (vigilante de carga completa)",
   "full.st_unknown": "última carga completa: aún desconocida – cuenta desde ahora",
   "full.st_ok": "última carga completa {ago} ({date}) · toca a partir del {due}",
@@ -4432,7 +4471,13 @@
   "auto.hint_fbm_inv_obs": "2.0 solo observa «{bp}» con {wr} – las entidades de control de 2.0 para este inversor no escriben. A pesar de «Activo» aquí no controla",
   "hold.st_inv": "No es posible con {wr} – 2.0 no controla Cargar y mantener",
   "auto.hint_fbm_inv_st": "Los botones de modo no controlan nada con {wr} – 2.0 no controla la batería de este inversor",
-  "hold.no_reserve_n": "Reserva de emergencia no encontrada – Cargar y mantener no controla"
+  "hold.no_reserve_n": "Reserva de emergencia no encontrada – Cargar y mantener no controla",
+  "full.days_hint": "Por debajo de 7 días, en invierno carga a menudo desde la red al 100 % – cuesta electricidad de la red y la batería está llena más a menudo.",
+  "full.days_min_btn": "Permitir desde 1 día",
+  "full.days_min_t": "El ayudante «{name}» aún no permite menos de {d}.",
+  "full.days_min_yaml": "El ayudante «{name}» no permite menos de {d}. Está definido en YAML: poner ahí «min: 1» y recargar los ayudantes.",
+  "full.days_min_err": "No funcionó: {e}",
+  "full.days_min_none": "Ayudante no encontrado (aquí solo se pueden cambiar ayudantes creados en la interfaz)"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -4545,7 +4590,10 @@
   "hold.conf_dnote": " Até lá a casa consome da rede. A bateria é mantida pelo bloqueio da descarga, não pela reserva de emergência. Não foi testado se o inversor liberta mesmo assim a bateria numa falha de energia; o bloqueio tem então de ser removido pela automatização.",
   "stage.Nur erinnern": "Lembrar",
   "full.title": "Carga completa",
-  "full.confirm": "Ativo: se a bateria não esteve cheia há {n} dias, o Home Assistant carrega-a às {t} da rede até 100 % – até {kwh} kWh de rede por carga, com potência baixa e potência final a partir de tensão de célula alta (definições na automação «guardião de carga completa»).",
+  "full.confirm": {
+   "one": "Ativo: se a bateria não esteve cheia há {n} dia, o Home Assistant carrega-a às {t} da rede até 100 % – até {kwh} kWh de rede por carga, com potência baixa e potência final a partir de tensão de célula alta (definições na automação «guardião de carga completa»).",
+   "other": "Ativo: se a bateria não esteve cheia há {n} dias, o Home Assistant carrega-a às {t} da rede até 100 % – até {kwh} kWh de rede por carga, com potência baixa e potência final a partir de tensão de célula alta (definições na automação «guardião de carga completa»)."
+  },
   "full.st_run": "a carregar da rede até 100 % (guardião de carga completa)",
   "full.st_unknown": "última carga completa: ainda desconhecida – conta a partir de agora",
   "full.st_ok": "última carga completa {ago} ({date}) · devida a partir de {due}",
@@ -5319,7 +5367,13 @@
   "auto.hint_fbm_inv_obs": "O 2.0 só observa «{bp}» com {wr} – as entidades de controlo do 2.0 para este inversor não escrevem. Apesar de «Ativo» aqui, não controla",
   "hold.st_inv": "Não é possível com {wr} – o 2.0 não controla Carregar e manter",
   "auto.hint_fbm_inv_st": "Os botões de modo não controlam nada com {wr} – o 2.0 não controla a bateria deste inversor",
-  "hold.no_reserve_n": "Reserva de emergência não encontrada – Carregar e manter não controla"
+  "hold.no_reserve_n": "Reserva de emergência não encontrada – Carregar e manter não controla",
+  "full.days_hint": "Abaixo de 7 dias, no inverno carrega muitas vezes da rede a 100 % – isso custa eletricidade da rede e a bateria fica cheia mais vezes.",
+  "full.days_min_btn": "Permitir a partir de 1 dia",
+  "full.days_min_t": "O auxiliar «{name}» ainda não permite menos de {d}.",
+  "full.days_min_yaml": "O auxiliar «{name}» não permite menos de {d}. Está definido em YAML: pôr aí «min: 1» e recarregar os auxiliares.",
+  "full.days_min_err": "Falhou: {e}",
+  "full.days_min_none": "Auxiliar não encontrado (aqui só se podem alterar auxiliares criados na interface)"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -5432,7 +5486,11 @@
   "hold.conf_dnote": " Do té doby bere dům proud ze sítě. Drží se blokováním vybíjení, ne záložní rezervou. Není vyzkoušeno, zda střídač při výpadku proudu baterii přesto uvolní; blokování pak musí zrušit automatizace.",
   "stage.Nur erinnern": "Připomenout",
   "full.title": "Plné nabití",
-  "full.confirm": "Aktivní: Pokud baterie nebyla {n} dní plná, Home Assistant ji v {t} nabije ze sítě na 100 % – až {kwh} kWh ze sítě na jedno nabití, malým výkonem a od vysokého napětí článku koncovým výkonem (nastavení v automatizaci „hlídač plného nabití“).",
+  "full.confirm": {
+   "one": "Aktivní: Pokud baterie nebyla {n} den plná, Home Assistant ji v {t} nabije ze sítě na 100 % – až {kwh} kWh ze sítě na jedno nabití, malým výkonem a od vysokého napětí článku koncovým výkonem (nastavení v automatizaci „hlídač plného nabití“).",
+   "other": "Aktivní: Pokud baterie nebyla {n} dní plná, Home Assistant ji v {t} nabije ze sítě na 100 % – až {kwh} kWh ze sítě na jedno nabití, malým výkonem a od vysokého napětí článku koncovým výkonem (nastavení v automatizaci „hlídač plného nabití“).",
+   "few": "Aktivní: Pokud baterie nebyla {n} dny plná, Home Assistant ji v {t} nabije ze sítě na 100 % – až {kwh} kWh ze sítě na jedno nabití, malým výkonem a od vysokého napětí článku koncovým výkonem (nastavení v automatizaci „hlídač plného nabití“)."
+  },
   "full.st_run": "nabíjí ze sítě na 100 % (hlídač plného nabití)",
   "full.st_unknown": "naposledy plná: zatím neznámo – počítá se od teď",
   "full.st_ok": "naposledy plná {ago} ({date}) · na řadě od {due}",
@@ -6244,7 +6302,13 @@
   "auto.hint_fbm_inv_obs": "2.0 „{bp}“ se střídačem {wr} jen sleduje – řídicí entity 2.0 pro tento střídač nezapisují. Přes „Aktivní“ zde nespíná",
   "hold.st_inv": "Se střídačem {wr} nelze – 2.0 nespíná Nabít a držet",
   "auto.hint_fbm_inv_st": "Tlačítka režimu se střídačem {wr} nic nespínají – 2.0 baterii tohoto střídače neřídí",
-  "hold.no_reserve_n": "Záložní rezerva nenalezena – Nabít a držet nespíná"
+  "hold.no_reserve_n": "Záložní rezerva nenalezena – Nabít a držet nespíná",
+  "full.days_hint": "Pod 7 dní v zimě často nabíjí ze sítě na 100 % – to stojí elektřinu ze sítě a baterie je častěji plná.",
+  "full.days_min_btn": "Povolit od 1 dne",
+  "full.days_min_t": "Pomocník „{name}“ zatím nepovoluje méně než {d}.",
+  "full.days_min_yaml": "Pomocník „{name}“ nepovoluje méně než {d}. Je definován v YAML: tam zadat „min: 1“ a znovu načíst pomocníky.",
+  "full.days_min_err": "Nepovedlo se: {e}",
+  "full.days_min_none": "Pomocník nenalezen (zde lze měnit jen pomocníky vytvořené v rozhraní)"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -6357,7 +6421,10 @@
   "hold.conf_dnote": " Do tego czasu dom pobiera prąd z sieci. Utrzymywanie działa przez blokadę rozładowania, a nie przez rezerwę awaryjną. Nie sprawdzono, czy przy awarii zasilania falownik mimo to zwolni baterię; blokadę musi wtedy zdjąć automatyzacja.",
   "stage.Nur erinnern": "Przypominaj",
   "full.title": "Pełne ładowanie",
-  "full.confirm": "Aktywne: jeśli bateria nie była pełna od {n} dni, Home Assistant naładuje ją o {t} z sieci do 100 % – do {kwh} kWh z sieci na ładowanie, małą mocą i mocą końcową od wysokiego napięcia ogniwa (ustawienia w automatyzacji „strażnik pełnego ładowania”).",
+  "full.confirm": {
+   "one": "Aktywne: jeśli bateria nie była pełna od {n} dnia, Home Assistant naładuje ją o {t} z sieci do 100 % – do {kwh} kWh z sieci na ładowanie, małą mocą i mocą końcową od wysokiego napięcia ogniwa (ustawienia w automatyzacji „strażnik pełnego ładowania”).",
+   "other": "Aktywne: jeśli bateria nie była pełna od {n} dni, Home Assistant naładuje ją o {t} z sieci do 100 % – do {kwh} kWh z sieci na ładowanie, małą mocą i mocą końcową od wysokiego napięcia ogniwa (ustawienia w automatyzacji „strażnik pełnego ładowania”)."
+  },
   "full.st_run": "ładuje z sieci do 100 % (strażnik pełnego ładowania)",
   "full.st_unknown": "ostatnio pełna: jeszcze nieznane – liczy od teraz",
   "full.st_ok": "ostatnio pełna {ago} ({date}) · należne od {due}",
@@ -7169,7 +7236,13 @@
   "auto.hint_fbm_inv_obs": "2.0 tylko obserwuje „{bp}” z falownikiem {wr} – encje sterujące 2.0 dla tego falownika nie zapisują. Mimo „Aktywny” tutaj nie przełącza",
   "hold.st_inv": "Niemożliwe z falownikiem {wr} – 2.0 nie przełącza Naładuj i utrzymaj",
   "auto.hint_fbm_inv_st": "Przyciski trybu nic nie przełączają z falownikiem {wr} – 2.0 nie steruje baterią tego falownika",
-  "hold.no_reserve_n": "Nie znaleziono rezerwy awaryjnej – Naładuj i utrzymaj nie przełącza"
+  "hold.no_reserve_n": "Nie znaleziono rezerwy awaryjnej – Naładuj i utrzymaj nie przełącza",
+  "full.days_hint": "Poniżej 7 dni zimą często ładuje z sieci do 100 % – to kosztuje prąd z sieci, a bateria częściej stoi pełna.",
+  "full.days_min_btn": "Zezwól od 1 dnia",
+  "full.days_min_t": "Pomocnik „{name}” nie pozwala jeszcze na mniej niż {d}.",
+  "full.days_min_yaml": "Pomocnik „{name}” nie pozwala na mniej niż {d}. Jest zdefiniowany w YAML: wpisz tam „min: 1” i przeładuj pomocników.",
+  "full.days_min_err": "Nie udało się: {e}",
+  "full.days_min_none": "Nie znaleziono pomocnika (tu można zmieniać tylko pomocników utworzonych w interfejsie)"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -7282,7 +7355,11 @@
   "hold.conf_dnote": " Do takrat hiša jemlje elektriko iz omrežja. Zadržuje se z zaporo praznjenja, ne z rezervo za izpad. Ni preizkušeno, ali razsmernik ob izpadu elektrike baterijo vseeno sprosti; zaporo mora takrat sprostiti avtomatizacija.",
   "stage.Nur erinnern": "Opomni",
   "full.title": "Polno polnjenje",
-  "full.confirm": "Aktivno: če baterija {n} dni ni bila polna, jo Home Assistant ob {t} napolni iz omrežja na 100 % – do {kwh} kWh iz omrežja na polnjenje, z majhno močjo in končno močjo od visoke napetosti celice (nastavitve v avtomatizaciji „čuvaj polnega polnjenja“).",
+  "full.confirm": {
+   "one": "Aktivno: če baterija {n} dan ni bila polna, jo Home Assistant ob {t} napolni iz omrežja na 100 % – do {kwh} kWh iz omrežja na polnjenje, z majhno močjo in končno močjo od visoke napetosti celice (nastavitve v avtomatizaciji „čuvaj polnega polnjenja“).",
+   "other": "Aktivno: če baterija {n} dni ni bila polna, jo Home Assistant ob {t} napolni iz omrežja na 100 % – do {kwh} kWh iz omrežja na polnjenje, z majhno močjo in končno močjo od visoke napetosti celice (nastavitve v avtomatizaciji „čuvaj polnega polnjenja“).",
+   "two": "Aktivno: če baterija {n} dneva ni bila polna, jo Home Assistant ob {t} napolni iz omrežja na 100 % – do {kwh} kWh iz omrežja na polnjenje, z majhno močjo in končno močjo od visoke napetosti celice (nastavitve v avtomatizaciji „čuvaj polnega polnjenja“)."
+  },
   "full.st_run": "polni iz omrežja na 100 % (čuvaj polnega polnjenja)",
   "full.st_unknown": "nazadnje polna: še ni znano – šteje od zdaj",
   "full.st_ok": "nazadnje polna {ago} ({date}) · na vrsti od {due}",
@@ -8094,7 +8171,13 @@
   "auto.hint_fbm_inv_obs": "2.0 „{bp}“ z razsmernikom {wr} samo opazuje – krmilne entitete 2.0 za ta razsmernik ne zapisujejo. Kljub „Aktivno“ tukaj ne preklaplja",
   "hold.st_inv": "Z razsmernikom {wr} ni mogoče – 2.0 ne preklaplja Napolni in zadrži",
   "auto.hint_fbm_inv_st": "Gumbi načina z razsmernikom {wr} nič ne preklapljajo – 2.0 baterije tega razsmernika ne krmili",
-  "hold.no_reserve_n": "Rezerve za izpad ni mogoče najti – Napolni in zadrži ne preklaplja"
+  "hold.no_reserve_n": "Rezerve za izpad ni mogoče najti – Napolni in zadrži ne preklaplja",
+  "full.days_hint": "Pod 7 dni pozimi pogosto polni iz omrežja na 100 % – to stane elektriko iz omrežja, baterija pa je pogosteje polna.",
+  "full.days_min_btn": "Dovoli od 1 dneva",
+  "full.days_min_t": "Pomočnik „{name}“ še ne dovoli manj kot {d}.",
+  "full.days_min_yaml": "Pomočnik „{name}“ ne dovoli manj kot {d}. Določen je v YAML: tam vpišite „min: 1“ in znova naložite pomočnike.",
+  "full.days_min_err": "Ni uspelo: {e}",
+  "full.days_min_none": "Pomočnika ni mogoče najti (tu je mogoče spreminjati le pomočnike, ustvarjene v vmesniku)"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -8207,7 +8290,10 @@
   "hold.conf_dnote": " Do tada kuća uzima struju iz mreže. Zadržava se blokadom pražnjenja, a ne rezervom. Nije ispitano otpušta li izmjenjivač bateriju pri nestanku struje unatoč tome; blokadu tada mora ukloniti automatizacija.",
   "stage.Nur erinnern": "Podsjeti",
   "full.title": "Puno punjenje",
-  "full.confirm": "Aktivno: ako baterija {n} dana nije bila puna, Home Assistant je u {t} puni iz mreže na 100 % – do {kwh} kWh iz mreže po punjenju, malom snagom i završnom snagom od visokog napona ćelije (postavke u automatizaciji „čuvar punog punjenja”).",
+  "full.confirm": {
+   "one": "Aktivno: ako baterija {n} dan nije bila puna, Home Assistant je u {t} puni iz mreže na 100 % – do {kwh} kWh iz mreže po punjenju, malom snagom i završnom snagom od visokog napona ćelije (postavke u automatizaciji „čuvar punog punjenja”).",
+   "other": "Aktivno: ako baterija {n} dana nije bila puna, Home Assistant je u {t} puni iz mreže na 100 % – do {kwh} kWh iz mreže po punjenju, malom snagom i završnom snagom od visokog napona ćelije (postavke u automatizaciji „čuvar punog punjenja”)."
+  },
   "full.st_run": "puni iz mreže na 100 % (čuvar punog punjenja)",
   "full.st_unknown": "zadnji put puna: još nepoznato – broji od sada",
   "full.st_ok": "zadnji put puna {ago} ({date}) · na redu od {due}",
@@ -9000,7 +9086,13 @@
   "auto.hint_fbm_inv_obs": "2.0 „{bp}” s izmjenjivačem {wr} samo promatra – upravljački entiteti 2.0 za ovaj izmjenjivač ne zapisuju. Unatoč „Aktivno” ovdje ne uključuje",
   "hold.st_inv": "S izmjenjivačem {wr} nije moguće – 2.0 ne uključuje Napuni i zadrži",
   "auto.hint_fbm_inv_st": "Tipke načina s izmjenjivačem {wr} ništa ne uključuju – 2.0 ne upravlja baterijom ovog izmjenjivača",
-  "hold.no_reserve_n": "Rezerva za nestanak struje nije pronađena – Napuni i zadrži ne uključuje"
+  "hold.no_reserve_n": "Rezerva za nestanak struje nije pronađena – Napuni i zadrži ne uključuje",
+  "full.days_hint": "Ispod 7 dana zimi često puni iz mreže na 100 % – to košta struju iz mreže, a baterija je češće puna.",
+  "full.days_min_btn": "Dopusti od 1 dana",
+  "full.days_min_t": "Pomoćnik „{name}” još ne dopušta manje od {d}.",
+  "full.days_min_yaml": "Pomoćnik „{name}” ne dopušta manje od {d}. Definiran je u YAML-u: tamo upišite „min: 1” i ponovno učitajte pomoćnike.",
+  "full.days_min_err": "Nije uspjelo: {e}",
+  "full.days_min_none": "Pomoćnik nije pronađen (ovdje se mogu mijenjati samo pomoćnici izrađeni u sučelju)"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -9113,7 +9205,11 @@
   "hold.conf_dnote": " Dovtedy berie dom prúd zo siete. Drží sa blokovaním vybíjania, nie záložnou rezervou. Nie je vyskúšané, či menič pri výpadku prúdu batériu aj tak uvoľní; blokovanie potom musí zrušiť automatizácia.",
   "stage.Nur erinnern": "Pripomenúť",
   "full.title": "Plné nabitie",
-  "full.confirm": "Aktívne: Ak batéria nebola {n} dní plná, Home Assistant ju o {t} nabije zo siete na 100 % – až {kwh} kWh zo siete na jedno nabitie, malým výkonom a od vysokého napätia článku koncovým výkonom (nastavenia v automatizácii „strážca plného nabitia“).",
+  "full.confirm": {
+   "one": "Aktívne: Ak batéria nebola {n} deň plná, Home Assistant ju o {t} nabije zo siete na 100 % – až {kwh} kWh zo siete na jedno nabitie, malým výkonom a od vysokého napätia článku koncovým výkonom (nastavenia v automatizácii „strážca plného nabitia“).",
+   "other": "Aktívne: Ak batéria nebola {n} dní plná, Home Assistant ju o {t} nabije zo siete na 100 % – až {kwh} kWh zo siete na jedno nabitie, malým výkonom a od vysokého napätia článku koncovým výkonom (nastavenia v automatizácii „strážca plného nabitia“).",
+   "few": "Aktívne: Ak batéria nebola {n} dni plná, Home Assistant ju o {t} nabije zo siete na 100 % – až {kwh} kWh zo siete na jedno nabitie, malým výkonom a od vysokého napätia článku koncovým výkonom (nastavenia v automatizácii „strážca plného nabitia“)."
+  },
   "full.st_run": "nabíja zo siete na 100 % (strážca plného nabitia)",
   "full.st_unknown": "naposledy plná: zatiaľ neznáme – počíta sa od teraz",
   "full.st_ok": "naposledy plná {ago} ({date}) · na rade od {due}",
@@ -9925,7 +10021,13 @@
   "auto.hint_fbm_inv_obs": "2.0 „{bp}“ so striedačom {wr} len sleduje – riadiace entity 2.0 pre tento striedač nezapisujú. Napriek „Aktívne“ tu nespína",
   "hold.st_inv": "So striedačom {wr} nie je možné – 2.0 nespína Nabiť a držať",
   "auto.hint_fbm_inv_st": "Tlačidlá režimu so striedačom {wr} nič nespínajú – 2.0 batériu tohto striedača neriadi",
-  "hold.no_reserve_n": "Záložná rezerva sa nenašla – Nabiť a držať nespína"
+  "hold.no_reserve_n": "Záložná rezerva sa nenašla – Nabiť a držať nespína",
+  "full.days_hint": "Pod 7 dní v zime často nabíja zo siete na 100 % – to stojí elektrinu zo siete a batéria je častejšie plná.",
+  "full.days_min_btn": "Povoliť od 1 dňa",
+  "full.days_min_t": "Pomocník „{name}“ zatiaľ nepovoľuje menej ako {d}.",
+  "full.days_min_yaml": "Pomocník „{name}“ nepovoľuje menej ako {d}. Je definovaný v YAML: tam zadajte „min: 1“ a znova načítajte pomocníkov.",
+  "full.days_min_err": "Nepodarilo sa: {e}",
+  "full.days_min_none": "Pomocník sa nenašiel (tu sa dajú meniť len pomocníci vytvorení v rozhraní)"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -10038,7 +10140,10 @@
   "hold.conf_dnote": " Tot dan neemt het huis stroom uit het net. Vastgehouden wordt via de ontlaadblokkade, niet via de noodstroomreserve. Of de omvormer de batterij bij een stroomstoring toch vrijgeeft, is niet getest; de automatisering moet de blokkade dan opheffen.",
   "stage.Nur erinnern": "Herinneren",
   "full.title": "Volledig laden",
-  "full.confirm": "Actief: was de batterij {n} dagen niet vol, dan laadt Home Assistant hem om {t} uit het net tot 100 % – tot {kwh} kWh netstroom per lading, met laag vermogen en eindvermogen vanaf hoge celspanning (instellingen in de automatisering „volledig-laden-bewaker”).",
+  "full.confirm": {
+   "one": "Actief: was de batterij {n} dag niet vol, dan laadt Home Assistant hem om {t} uit het net tot 100 % – tot {kwh} kWh netstroom per lading, met laag vermogen en eindvermogen vanaf hoge celspanning (instellingen in de automatisering „volledig-laden-bewaker”).",
+   "other": "Actief: was de batterij {n} dagen niet vol, dan laadt Home Assistant hem om {t} uit het net tot 100 % – tot {kwh} kWh netstroom per lading, met laag vermogen en eindvermogen vanaf hoge celspanning (instellingen in de automatisering „volledig-laden-bewaker”)."
+  },
   "full.st_run": "laadt uit het net tot 100 % (volledig-laden-bewaker)",
   "full.st_unknown": "laatst vol: nog niet bekend – telt vanaf nu",
   "full.st_ok": "laatst vol {ago} ({date}) · aan de beurt vanaf {due}",
@@ -10812,6 +10917,12 @@
   "auto.hint_fbm_inv_obs": "2.0 observeert “{bp}” met {wr} alleen – de stuurentiteiten van 2.0 voor deze omvormer schrijven niet. Ondanks “Actief” hier schakelt het niet",
   "hold.st_inv": "Niet mogelijk met {wr} – 2.0 schakelt Laden & vasthouden niet",
   "auto.hint_fbm_inv_st": "De modusknoppen schakelen niets met {wr} – 2.0 stuurt de batterij van deze omvormer niet",
-  "hold.no_reserve_n": "Noodstroomreserve niet gevonden – Laden & vasthouden schakelt niet"
+  "hold.no_reserve_n": "Noodstroomreserve niet gevonden – Laden & vasthouden schakelt niet",
+  "full.days_hint": "Onder 7 dagen laadt hij in de winter vaak uit het net tot 100 % – dat kost netstroom, en de batterij staat vaker vol.",
+  "full.days_min_btn": "Vanaf 1 dag toestaan",
+  "full.days_min_t": "De helper “{name}” staat minder dan {d} nog niet toe.",
+  "full.days_min_yaml": "De helper “{name}” staat minder dan {d} niet toe. Hij staat in YAML: zet daar “min: 1” en laad de helpers opnieuw.",
+  "full.days_min_err": "Mislukt: {e}",
+  "full.days_min_none": "Helper niet gevonden (hier kunnen alleen helpers uit de interface worden gewijzigd)"
  }
 }

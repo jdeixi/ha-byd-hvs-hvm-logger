@@ -770,6 +770,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
 - **Full charge at night or during the day** (from 1.38.0): switch "At night / During the day" in the card. "During the
   day" charges 30 minutes after the end of the calibration aid (default 10:30), so both get their turn on the same day.
   Grid charging during the day has not been tested on any system.
+- **Own check time, from 1 day** (from 1.70.0): any check time right in the "Full charge" row; "at the latest every … days"
+  from 1 day (button "Allow from 1 day" for older helpers set to 7–60).
 - **Weekly report** (blueprint `akku_wochenbericht_en.yaml`, optional, not only for Fronius): once a week, only if something
   happened: interventions and warnings of the automations, BMS calibrations, recharging and grid charging (estimated in
   kWh, with a price sensor also in money).

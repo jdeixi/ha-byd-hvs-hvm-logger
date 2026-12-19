@@ -279,7 +279,9 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   Neustart von Home Assistant braucht es dafür nicht (bis Paket 1.25.0 schon: vorher blieb der Helfer leer, und das
   Vollladen wurde nie fällig),
 - prüft täglich zur Prüfzeit (Standard 01:00, mit „Tagsüber“ am Vormittag – siehe unten), ob das länger her ist als eingestellt
-  (`input_number.akku_vollladen_tage`, Standard 14 Tage – ein Erfahrungswert, BYD nennt keinen Abstand),
+  (`input_number.akku_vollladen_tage`, Standard 14 Tage – ein Erfahrungswert, BYD nennt keinen Abstand; ab Paket 1.70.0
+  ab 1 Tag). Hat der Wächter selbst voll geladen, zählen die Tage ab dem Start dieser Ladung (ab Paket 1.70.0; vorher ab
+  dem Ende – darum kam die nächste Ladung meist einen Tag später als eingestellt),
 - Stufe **„Nur erinnern“**: Meldung, **„Aktiv“**: lädt über die Akku-Steuerung aus dem Netz auf 100 % („Laden aus Netz“,
   Ziel 100 %, eigene Leistung – Standard 1,5 kW – und Höchstdauer). Ziel, Leistung und Dauer der Akku-Steuerung werden
   vorher gemerkt (`input_text.akku_vollladen_merker`) und danach zurückgestellt, wenn sie noch auf den Werten des
@@ -295,8 +297,9 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   20–30 s am Stück darüber, der Abbruch braucht 1 Minute); mit kleiner Leistung ist das nicht gemessen. Wer seine
   Automation mit 3,65 V angelegt hat, stellt das Feld „Abbruch ab höchster Zelle“ dort auf 3,70 V.
 - **Ende:** sobald das BMS voll meldet (2 min über 99,5 %), wenn die Akku-Steuerung von sich aus endet (Ziel oder
-  Höchstdauer), bei Abbruch oder wenn jemand den Modus umstellt. Ein neuer Versuch frühestens nach 3 Tagen, damit nicht
-  jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht.
+  Höchstdauer), bei Abbruch oder wenn jemand den Modus umstellt. Wurde der Akku dabei nicht voll, kommt ein neuer Versuch
+  frühestens nach 3 Tagen, damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht (ab Paket 1.70.0
+  nur dann; vorher auch nach einer erfolgreichen Ladung).
 - Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Die Kalibrierhilfe
   möchte nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug. Mit „Tagsüber“ (unten)
   lädt der Wächter erst nach ihrem Fenster, dann kommen beide am selben Tag zum Zug.
@@ -317,6 +320,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   17:00). Die Vorankündigung kommt dann am Morgen. Zeitplan und Winter-Schonung nehmen die neue Prüfzeit von selbst.
   **Nicht getestet:** Laden aus dem Netz am Tag, während PV erzeugt. Beim ersten Mal dabei sein und Ladeleistung,
   Netzbezug und Ende ansehen.
+- **Eigene Uhrzeit** (ab Paket 1.70.0): Die Uhrzeit in derselben Zeile ist ein Feld; was dort steht, landet ebenso im Feld
+  `u`. Der Wächter prüft jede Minute, jede Uhrzeit wirkt.
 - Nach einem Neustart von Home Assistant während des Ladens räumt der Wächter beim Ende trotzdem auf (Merker
   `input_boolean.akku_vollladen_eingriff`).
 
