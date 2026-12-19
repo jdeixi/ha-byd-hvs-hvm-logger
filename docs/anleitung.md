@@ -1246,6 +1246,15 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Meldung gibt es nur für Admins: Für andere Benutzer gilt die Kartenkonfiguration (ab Werk ist die Karte für sie ohnehin
   nur lesend, `admin_only`). Tiefste und höchste Zellspannung und die letzte Kalibrierung findet die Karte unter 2.0
   auch über die Sensoren der Integration.
+  Ab 1.69.0 (Akku-Steuerung 0.53.0) mit einem **anderen Wechselrichter in 2.0** (SMA, Kostal, Sungrow): Fehlt einer
+  Funktion eine Entität, die nur ein Fronius hat (z. B. die Notstromreserve für Laden & Halten, Zeitplan, Reserve
+  nachführen, Entlade-Bremse, Winter-Schonung, Ausgleichs-Halten; die PV-Grenze der Lade-Bremse), zeigt die Karte
+  **„Mit SMA nicht möglich – schaltet nichts“** statt „2.0 nicht bereit“ – auf „Aus“ grau zur Auskunft, sonst orange mit
+  Hinweis (Stufe am besten auf „Aus“). Laden & Halten zeigt dann „Mit SMA nicht möglich – 2.0 schaltet Laden & Halten
+  nicht“ statt „Notstromreserve nicht gefunden (fronius_modbus …)“. Beobachtet 2.0 eine Funktion nur, weil die
+  Steuer-Entitäten dieses Wechselrichters nicht schreiben: **„Mit SMA nur beobachten – schaltet nicht“**. Mit Sungrow
+  ohne Speicher-Steuermodus gilt das für alle Funktionen, dazu der Hinweis, dass die Modus-Knöpfe nichts schalten.
+  Den Namen des Wechselrichters nennt 2.0 selbst.
 - **Handbetrieb** (ab 1.56.0, für Admins): Kasten über „Alles zurücksetzen“ mit „1 h“, „4 h“ und „Beenden“. So lange
   stellt die Automation Akku-Steuerung den Speicher-Steuermodus und die Netz-Lade-/Entladeleistung nicht zurück, auch
   wenn sie nicht zum Akku-Modus passen – zum Probieren von Hand, z. B. direkt in fronius_modbus. Sonst prüft sie alle
@@ -1771,7 +1780,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Neue Ansicht: keine Akku-Steuerung, kein Reiter „Steuerung“ | Die Zeile `type: custom:reiter-neo-card` allein zeigt sie nicht, auch nicht nach Updates. Fronius-Teil einrichten (Schritt 9), dann `control:` und den Reiter `akku-steuerung-neo-card` eintragen – siehe „Was erscheint wann“ unter [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch). Steht `control:` schon drin und fehlen Helfer, zeigt die Akku-Steuerung ab 0.25.0 oben einen gelben Kasten mit den fehlenden Helfern. Neu über „Karte hinzufügen“ eingefügt, trägt „Reiter Neo“ ab 1.29.0 beides selbst ein, wenn die Helfer da sind. Ab 1.43.0 einfacher: Karte bearbeiten → unter „Reiter“ „Steuerung“ ankreuzen. |
 | BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
 | „Laden & Halten“: Meldung „Achtung: Die Notstromreserve wurde nicht auf … % gesetzt“ | Der Akku wird dann nicht gehalten. Bei einem Wert über 95 % nimmt der Wechselrichter ihn womöglich nicht an: Mit dem Blueprint ab Paket 1.30.0 kommt das nur vor, wenn die „Höchste Notstromreserve“ angehoben wurde – dann wieder auf 95 % stellen. Mit einem älteren Blueprint: neu importieren. Sonst den Web-Zugang von fronius_modbus prüfen (Benutzer/Passwort) und ob der Wechselrichter erreichbar ist. Die Automation versucht es alle 15 Minuten wieder. |
-| „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. |
+| „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. Unter 2.0 mit einem anderen Wechselrichter heißt es ab 1.69.0 „Mit SMA nicht möglich“ (ohne Admin-Recht: „Notstromreserve nicht gefunden – Laden & Halten schaltet nicht“). |
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
 | Lade-Grenze greift nicht | Sie greift erst, wenn der Akku mit mindestens 80 % der Grenze lädt, nur im Akku-Modus „Automatik“, nur auf Stufe „Aktiv“ und ohne „Immer begrenzen“ erst ab dem eingestellten Ladestand. Greift die Lade-Bremse ein, wartet sie. |
 | Zeitplan: „wartet – läuft die Automation …?“ | Gibt es die Automation aus `fronius_akku_zeitplan.yaml` und ist sie eingeschaltet? Ist dort die „Notstromreserve“ eingetragen und gerade lesbar (fronius_modbus mit Web-Zugang)? |

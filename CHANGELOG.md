@@ -1,5 +1,28 @@
 # Änderungen
 
+## Unter 2.0 mit SMA, Kostal oder Sungrow: „Mit … nicht möglich“ (Akku-Steuerung 0.53.0) · Paket 1.69.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Ohne 2.0 und mit Fronius ändert sich
+nichts.
+
+- **Unter 2.0 (BYD HVS/HVM Manager) mit einem anderen Wechselrichter** zeigte die Karte Texte, die nur für Fronius
+  stimmen: Laden & Halten „Notstromreserve nicht gefunden (fronius_modbus mit Web-Zugang nötig)“, bei Zeitplan, Reserve
+  nachführen, Entlade-Bremse, Winter-Schonung, Ausgleichs-Halten, Lade-Bremse, Kalibrierhilfe und Einspeisen „2.0 nicht
+  bereit“. Diese Funktionen brauchen eine Entität, die nur ein Fronius hat. Ab der Fassung von 2.0, die das meldet, zeigt
+  die Karte **„Mit SMA nicht möglich – schaltet nichts“** (bzw. Kostal, Sungrow): auf Stufe „Aus“ grau zur Auskunft,
+  sonst orange mit Chip und Hinweis. Laden & Halten zeigt „Mit SMA nicht möglich – 2.0 schaltet Laden & Halten nicht“,
+  der Knopf ist gesperrt.
+- **Nur beobachten:** Beobachtet 2.0 eine Funktion auf „Aktiv“ nur, weil die Steuer-Entitäten dieses Wechselrichters
+  nicht schreiben, heißt es „Mit SMA nur beobachten – schaltet nicht“ statt „2.0 auf Beobachten“.
+- **Sungrow ohne Speicher-Steuermodus:** alle Funktionen „Mit Sungrow nicht möglich“, dazu der Hinweis, dass die
+  Modus-Knöpfe nichts schalten.
+- Ohne Admin-Recht (2.0 gibt den Stand nur Admins) heißt es unter 2.0 ohne Notstromreserve neutral „Notstromreserve
+  nicht gefunden – Laden & Halten schaltet nicht“.
+- **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 mit 2.0 und nachgebautem SMA- bzw. Sungrow-Wechselrichter (ohne
+  fronius_modbus): Stufe „Aus“ grau ohne Hinweis, Stufe an orange mit Chip und Hinweis, Laden & Halten gesperrt,
+  Steuerung/Vollladen/Sanftes Netzladen/Lastspitzen/Lade-Grenze unberührt, „nur beobachten“ bei Sanftes Netzladen „Aktiv“,
+  Englisch, ohne Admin-Recht; mit Fronius alles wie bisher. Dazu die Prüfstände „Alles zurücksetzen“ (ohne und mit 2.0)
+  und Fenster „Paket“.
+
 ## Kleinere Akkus: Lösen auf die Bezugsleistung des Akkus (Akku-Steuerung 0.52.0) · Paket 1.68.0
 Nach dem Update: Seite neu laden. Wer Lade-Bremse, Kalibrierhilfe oder Sanftes Netzladen benutzt: **Blueprints
 aktualisieren** (sonst gilt das Neue nicht). Keine Helfer, kein Neustart. Bei 12,8 kW Bezugsleistung ändert sich nichts.

@@ -876,7 +876,15 @@
   "kt.log_fail": "Achtung: Kapazitätstest – nicht alles zurückgestellt · zurück: {list}",
   "kt.log_kept": "von Hand geändert, so gelassen: {list}",
   "kt.log_reset": "Kapazitätstest durch „Alles zurücksetzen“ beendet · bleiben umgestellt: {list}",
-  "kt.rs_item": "Kapazitätstest wird beendet – bleiben umgestellt: {list}"
+  "kt.rs_item": "Kapazitätstest wird beendet – bleiben umgestellt: {list}",
+  "auto.wr_this": "diesem Wechselrichter",
+  "auto.st_fbm_inv": "Mit {wr} nicht möglich – schaltet nichts",
+  "auto.hint_fbm_inv": "„{bp}“ geht mit {wr} nicht – 2.0 schaltet es nicht, die Stufe allein schaltet nichts. Die Stufe hier am besten auf „Aus“ stellen",
+  "auto.st_fbm_inv_obs": "Mit {wr} nur beobachten – schaltet nicht",
+  "auto.hint_fbm_inv_obs": "2.0 beobachtet „{bp}“ mit {wr} nur – die Steuer-Entitäten von 2.0 für diesen Wechselrichter schreiben nicht. Trotz „Aktiv“ hier schaltet es nicht",
+  "hold.st_inv": "Mit {wr} nicht möglich – 2.0 schaltet Laden & Halten nicht",
+  "auto.hint_fbm_inv_st": "Die Modus-Knöpfe schalten mit {wr} nichts – 2.0 steuert den Akku dieses Wechselrichters nicht",
+  "hold.no_reserve_n": "Notstromreserve nicht gefunden – Laden & Halten schaltet nicht"
  },
  "en": {
   "title": "Battery control",
@@ -1755,7 +1763,15 @@
   "kt.log_fail": "Attention: capacity test – not everything restored · back: {list}",
   "kt.log_kept": "changed by hand, left as is: {list}",
   "kt.log_reset": "Capacity test ended by “Reset everything” · stay switched: {list}",
-  "kt.rs_item": "Capacity test is ended – stay switched: {list}"
+  "kt.rs_item": "Capacity test is ended – stay switched: {list}",
+  "auto.wr_this": "this inverter",
+  "auto.st_fbm_inv": "Not possible with {wr} – switches nothing",
+  "auto.hint_fbm_inv": "“{bp}” does not work with {wr} – 2.0 does not switch it, the stage alone switches nothing. Best set the stage here to “Off”",
+  "auto.st_fbm_inv_obs": "Only observes with {wr} – does not switch",
+  "auto.hint_fbm_inv_obs": "2.0 only observes “{bp}” with {wr} – the control entities of 2.0 for this inverter do not write. Despite “Active” here it does not switch",
+  "hold.st_inv": "Not possible with {wr} – 2.0 does not switch Charge & hold",
+  "auto.hint_fbm_inv_st": "The mode buttons switch nothing with {wr} – 2.0 does not control the battery of this inverter",
+  "hold.no_reserve_n": "Backup reserve not found – Charge & hold does not switch"
  },
  "it": {
   "title": "Controllo batteria",
@@ -2634,7 +2650,15 @@
   "kt.log_fail": "Attenzione: test di capacità – non tutto ripristinato · ripristinato: {list}",
   "kt.log_kept": "cambiato a mano, lasciato così: {list}",
   "kt.log_reset": "Test di capacità terminato da “Ripristina tutto” · restano cambiati: {list}",
-  "kt.rs_item": "Il test di capacità viene terminato – restano cambiati: {list}"
+  "kt.rs_item": "Il test di capacità viene terminato – restano cambiati: {list}",
+  "auto.wr_this": "questo inverter",
+  "auto.st_fbm_inv": "Non possibile con {wr} – non comanda nulla",
+  "auto.hint_fbm_inv": "«{bp}» non funziona con {wr} – 2.0 non lo comanda, il livello da solo non comanda nulla. Meglio impostare qui il livello su «Spento»",
+  "auto.st_fbm_inv_obs": "Con {wr} osserva soltanto – non comanda",
+  "auto.hint_fbm_inv_obs": "2.0 osserva soltanto «{bp}» con {wr} – le entità di controllo di 2.0 per questo inverter non scrivono. Nonostante «Attivo» qui non comanda",
+  "hold.st_inv": "Non possibile con {wr} – 2.0 non comanda Carica e mantieni",
+  "auto.hint_fbm_inv_st": "I pulsanti di modalità non comandano nulla con {wr} – 2.0 non controlla la batteria di questo inverter",
+  "hold.no_reserve_n": "Riserva di emergenza non trovata – Carica e mantieni non comanda"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3513,7 +3537,15 @@
   "kt.log_fail": "Attention : test de capacité – tout n'a pas été rétabli · rétabli : {list}",
   "kt.log_kept": "modifié à la main, laissé tel quel : {list}",
   "kt.log_reset": "Test de capacité terminé par « Tout réinitialiser » · restent changés : {list}",
-  "kt.rs_item": "Le test de capacité est terminé – restent changés : {list}"
+  "kt.rs_item": "Le test de capacité est terminé – restent changés : {list}",
+  "auto.wr_this": "cet onduleur",
+  "auto.st_fbm_inv": "Impossible avec {wr} – ne commande rien",
+  "auto.hint_fbm_inv": "« {bp} » ne fonctionne pas avec {wr} – 2.0 ne le commande pas, le niveau seul ne commande rien. Mieux vaut régler ici le niveau sur « Désactivé »",
+  "auto.st_fbm_inv_obs": "Observe seulement avec {wr} – ne commande pas",
+  "auto.hint_fbm_inv_obs": "2.0 ne fait qu'observer « {bp} » avec {wr} – les entités de commande de 2.0 pour cet onduleur n'écrivent pas. Malgré « Actif » ici, il ne commande pas",
+  "hold.st_inv": "Impossible avec {wr} – 2.0 ne commande pas Charger et maintenir",
+  "auto.hint_fbm_inv_st": "Les boutons de mode ne commandent rien avec {wr} – 2.0 ne pilote pas la batterie de cet onduleur",
+  "hold.no_reserve_n": "Réserve de secours introuvable – Charger et maintenir ne commande pas"
  },
  "es": {
   "title": "Control de batería",
@@ -4392,7 +4424,15 @@
   "kt.log_fail": "Atención: prueba de capacidad, no se restableció todo · restablecido: {list}",
   "kt.log_kept": "cambiado a mano, se deja así: {list}",
   "kt.log_reset": "Prueba de capacidad terminada por “Restablecer todo” · siguen cambiados: {list}",
-  "kt.rs_item": "Se termina la prueba de capacidad; siguen cambiados: {list}"
+  "kt.rs_item": "Se termina la prueba de capacidad; siguen cambiados: {list}",
+  "auto.wr_this": "este inversor",
+  "auto.st_fbm_inv": "No es posible con {wr} – no controla nada",
+  "auto.hint_fbm_inv": "«{bp}» no funciona con {wr} – 2.0 no lo controla, el nivel por sí solo no controla nada. Mejor poner aquí el nivel en «Apagado»",
+  "auto.st_fbm_inv_obs": "Con {wr} solo observa – no controla",
+  "auto.hint_fbm_inv_obs": "2.0 solo observa «{bp}» con {wr} – las entidades de control de 2.0 para este inversor no escriben. A pesar de «Activo» aquí no controla",
+  "hold.st_inv": "No es posible con {wr} – 2.0 no controla Cargar y mantener",
+  "auto.hint_fbm_inv_st": "Los botones de modo no controlan nada con {wr} – 2.0 no controla la batería de este inversor",
+  "hold.no_reserve_n": "Reserva de emergencia no encontrada – Cargar y mantener no controla"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -5271,7 +5311,15 @@
   "kt.log_fail": "Atenção: teste de capacidade – nem tudo reposto · reposto: {list}",
   "kt.log_kept": "alterado à mão, deixado assim: {list}",
   "kt.log_reset": "Teste de capacidade terminado por “Redefinir tudo” · continuam alterados: {list}",
-  "kt.rs_item": "O teste de capacidade é terminado – continuam alterados: {list}"
+  "kt.rs_item": "O teste de capacidade é terminado – continuam alterados: {list}",
+  "auto.wr_this": "este inversor",
+  "auto.st_fbm_inv": "Não é possível com {wr} – não controla nada",
+  "auto.hint_fbm_inv": "«{bp}» não funciona com {wr} – o 2.0 não o controla, o nível sozinho não controla nada. Melhor pôr aqui o nível em «Desligado»",
+  "auto.st_fbm_inv_obs": "Com {wr} só observa – não controla",
+  "auto.hint_fbm_inv_obs": "O 2.0 só observa «{bp}» com {wr} – as entidades de controlo do 2.0 para este inversor não escrevem. Apesar de «Ativo» aqui, não controla",
+  "hold.st_inv": "Não é possível com {wr} – o 2.0 não controla Carregar e manter",
+  "auto.hint_fbm_inv_st": "Os botões de modo não controlam nada com {wr} – o 2.0 não controla a bateria deste inversor",
+  "hold.no_reserve_n": "Reserva de emergência não encontrada – Carregar e manter não controla"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -6188,7 +6236,15 @@
   "kt.log_fail": "Pozor: test kapacity – nevráceno vše · vráceno: {list}",
   "kt.log_kept": "změněno ručně, ponecháno: {list}",
   "kt.log_reset": "Test kapacity ukončen přes „Vše resetovat“ · zůstávají přepnuté: {list}",
-  "kt.rs_item": "Test kapacity se ukončí – zůstávají přepnuté: {list}"
+  "kt.rs_item": "Test kapacity se ukončí – zůstávají přepnuté: {list}",
+  "auto.wr_this": "tohoto typu",
+  "auto.st_fbm_inv": "Se střídačem {wr} nelze – nic nespíná",
+  "auto.hint_fbm_inv": "„{bp}“ se střídačem {wr} nefunguje – 2.0 to nespíná, samotný stupeň nic nespíná. Stupeň zde nejlépe nastavte na „Vypnuto“",
+  "auto.st_fbm_inv_obs": "Se střídačem {wr} jen sleduje – nespíná",
+  "auto.hint_fbm_inv_obs": "2.0 „{bp}“ se střídačem {wr} jen sleduje – řídicí entity 2.0 pro tento střídač nezapisují. Přes „Aktivní“ zde nespíná",
+  "hold.st_inv": "Se střídačem {wr} nelze – 2.0 nespíná Nabít a držet",
+  "auto.hint_fbm_inv_st": "Tlačítka režimu se střídačem {wr} nic nespínají – 2.0 baterii tohoto střídače neřídí",
+  "hold.no_reserve_n": "Záložní rezerva nenalezena – Nabít a držet nespíná"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -7105,7 +7161,15 @@
   "kt.log_fail": "Uwaga: test pojemności – nie wszystko przywrócono · przywrócono: {list}",
   "kt.log_kept": "zmienione ręcznie, zostawione: {list}",
   "kt.log_reset": "Test pojemności zakończony przez „Zresetuj wszystko” · zostają przełączone: {list}",
-  "kt.rs_item": "Test pojemności zostanie zakończony – zostają przełączone: {list}"
+  "kt.rs_item": "Test pojemności zostanie zakończony – zostają przełączone: {list}",
+  "auto.wr_this": "tego typu",
+  "auto.st_fbm_inv": "Niemożliwe z falownikiem {wr} – nic nie przełącza",
+  "auto.hint_fbm_inv": "„{bp}” nie działa z falownikiem {wr} – 2.0 tego nie przełącza, sam poziom nic nie przełącza. Najlepiej ustaw tu poziom na „Wyłączony”",
+  "auto.st_fbm_inv_obs": "Z falownikiem {wr} tylko obserwuje – nie przełącza",
+  "auto.hint_fbm_inv_obs": "2.0 tylko obserwuje „{bp}” z falownikiem {wr} – encje sterujące 2.0 dla tego falownika nie zapisują. Mimo „Aktywny” tutaj nie przełącza",
+  "hold.st_inv": "Niemożliwe z falownikiem {wr} – 2.0 nie przełącza Naładuj i utrzymaj",
+  "auto.hint_fbm_inv_st": "Przyciski trybu nic nie przełączają z falownikiem {wr} – 2.0 nie steruje baterią tego falownika",
+  "hold.no_reserve_n": "Nie znaleziono rezerwy awaryjnej – Naładuj i utrzymaj nie przełącza"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -8022,7 +8086,15 @@
   "kt.log_fail": "Pozor: test kapacitete – ni vrnjeno vse · vrnjeno: {list}",
   "kt.log_kept": "ročno spremenjeno, puščeno: {list}",
   "kt.log_reset": "Test kapacitete končan s „Ponastavi vse“ · ostanejo preklopljene: {list}",
-  "kt.rs_item": "Test kapacitete se konča – ostanejo preklopljene: {list}"
+  "kt.rs_item": "Test kapacitete se konča – ostanejo preklopljene: {list}",
+  "auto.wr_this": "te vrste",
+  "auto.st_fbm_inv": "Z razsmernikom {wr} ni mogoče – nič ne preklaplja",
+  "auto.hint_fbm_inv": "„{bp}“ z razsmernikom {wr} ne deluje – 2.0 tega ne preklaplja, sama stopnja nič ne preklaplja. Stopnjo tu najbolje nastavite na „Izklopljeno“",
+  "auto.st_fbm_inv_obs": "Z razsmernikom {wr} samo opazuje – ne preklaplja",
+  "auto.hint_fbm_inv_obs": "2.0 „{bp}“ z razsmernikom {wr} samo opazuje – krmilne entitete 2.0 za ta razsmernik ne zapisujejo. Kljub „Aktivno“ tukaj ne preklaplja",
+  "hold.st_inv": "Z razsmernikom {wr} ni mogoče – 2.0 ne preklaplja Napolni in zadrži",
+  "auto.hint_fbm_inv_st": "Gumbi načina z razsmernikom {wr} nič ne preklapljajo – 2.0 baterije tega razsmernika ne krmili",
+  "hold.no_reserve_n": "Rezerve za izpad ni mogoče najti – Napolni in zadrži ne preklaplja"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -8920,7 +8992,15 @@
   "kt.log_fail": "Pažnja: test kapaciteta – nije vraćeno sve · vraćeno: {list}",
   "kt.log_kept": "ručno promijenjeno, ostavljeno: {list}",
   "kt.log_reset": "Test kapaciteta završen preko „Resetiraj sve” · ostaju prebačene: {list}",
-  "kt.rs_item": "Test kapaciteta se završava – ostaju prebačene: {list}"
+  "kt.rs_item": "Test kapaciteta se završava – ostaju prebačene: {list}",
+  "auto.wr_this": "ove vrste",
+  "auto.st_fbm_inv": "S izmjenjivačem {wr} nije moguće – ništa ne uključuje",
+  "auto.hint_fbm_inv": "„{bp}” ne radi s izmjenjivačem {wr} – 2.0 to ne uključuje, sama razina ništa ne uključuje. Razinu ovdje najbolje postavite na „Isključeno”",
+  "auto.st_fbm_inv_obs": "S izmjenjivačem {wr} samo promatra – ne uključuje",
+  "auto.hint_fbm_inv_obs": "2.0 „{bp}” s izmjenjivačem {wr} samo promatra – upravljački entiteti 2.0 za ovaj izmjenjivač ne zapisuju. Unatoč „Aktivno” ovdje ne uključuje",
+  "hold.st_inv": "S izmjenjivačem {wr} nije moguće – 2.0 ne uključuje Napuni i zadrži",
+  "auto.hint_fbm_inv_st": "Tipke načina s izmjenjivačem {wr} ništa ne uključuju – 2.0 ne upravlja baterijom ovog izmjenjivača",
+  "hold.no_reserve_n": "Rezerva za nestanak struje nije pronađena – Napuni i zadrži ne uključuje"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -9837,7 +9917,15 @@
   "kt.log_fail": "Pozor: test kapacity – nevrátené všetko · vrátené: {list}",
   "kt.log_kept": "zmenené ručne, ponechané: {list}",
   "kt.log_reset": "Test kapacity ukončený cez „Všetko resetovať“ · zostávajú prepnuté: {list}",
-  "kt.rs_item": "Test kapacity sa ukončí – zostávajú prepnuté: {list}"
+  "kt.rs_item": "Test kapacity sa ukončí – zostávajú prepnuté: {list}",
+  "auto.wr_this": "tohto typu",
+  "auto.st_fbm_inv": "So striedačom {wr} nie je možné – nič nespína",
+  "auto.hint_fbm_inv": "„{bp}“ so striedačom {wr} nefunguje – 2.0 to nespína, samotný stupeň nič nespína. Stupeň tu najlepšie nastavte na „Vypnuté“",
+  "auto.st_fbm_inv_obs": "So striedačom {wr} len sleduje – nespína",
+  "auto.hint_fbm_inv_obs": "2.0 „{bp}“ so striedačom {wr} len sleduje – riadiace entity 2.0 pre tento striedač nezapisujú. Napriek „Aktívne“ tu nespína",
+  "hold.st_inv": "So striedačom {wr} nie je možné – 2.0 nespína Nabiť a držať",
+  "auto.hint_fbm_inv_st": "Tlačidlá režimu so striedačom {wr} nič nespínajú – 2.0 batériu tohto striedača neriadi",
+  "hold.no_reserve_n": "Záložná rezerva sa nenašla – Nabiť a držať nespína"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -10716,6 +10804,14 @@
   "kt.log_fail": "Let op: capaciteitstest – niet alles teruggezet · terug: {list}",
   "kt.log_kept": "met de hand gewijzigd, zo gelaten: {list}",
   "kt.log_reset": "Capaciteitstest beëindigd door “Alles resetten” · blijven omgezet: {list}",
-  "kt.rs_item": "Capaciteitstest wordt beëindigd – blijven omgezet: {list}"
+  "kt.rs_item": "Capaciteitstest wordt beëindigd – blijven omgezet: {list}",
+  "auto.wr_this": "deze omvormer",
+  "auto.st_fbm_inv": "Niet mogelijk met {wr} – schakelt niets",
+  "auto.hint_fbm_inv": "“{bp}” werkt niet met {wr} – 2.0 schakelt het niet, de stand alleen schakelt niets. Zet de stand hier het beste op “Uit”",
+  "auto.st_fbm_inv_obs": "Met {wr} alleen observeren – schakelt niet",
+  "auto.hint_fbm_inv_obs": "2.0 observeert “{bp}” met {wr} alleen – de stuurentiteiten van 2.0 voor deze omvormer schrijven niet. Ondanks “Actief” hier schakelt het niet",
+  "hold.st_inv": "Niet mogelijk met {wr} – 2.0 schakelt Laden & vasthouden niet",
+  "auto.hint_fbm_inv_st": "De modusknoppen schakelen niets met {wr} – 2.0 stuurt de batterij van deze omvormer niet",
+  "hold.no_reserve_n": "Noodstroomreserve niet gevonden – Laden & vasthouden schakelt niet"
  }
 }

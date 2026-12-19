@@ -1274,6 +1274,14 @@ state of charge when the battery size is known; it usually hits the hourly consu
   report exists only for admins: for other users the card configuration applies (by default the card is read-only for
   them anyway, `admin_only`). Under 2.0 the card also finds the lowest and highest cell voltage and the last
   calibration through the integration's sensors.
+  From 1.69.0 (battery control 0.53.0) with **another inverter in 2.0** (SMA, Kostal, Sungrow): if a function lacks an
+  entity only a Fronius has (e.g. the backup reserve for charge & hold, schedule, reserve follow-up, discharge brake,
+  winter care, balancing hold; the PV limit of the charge brake), the card shows **"Not possible with SMA – switches
+  nothing"** instead of "2.0 not ready" – grey for information at "Off", otherwise orange with a hint (best set the stage
+  to "Off"). Charge & hold then shows "Not possible with SMA – 2.0 does not switch Charge & hold" instead of "Backup
+  reserve not found (fronius_modbus …)". If 2.0 only observes a function because the control entities of this inverter
+  do not write: **"Only observes with SMA – does not switch"**. With Sungrow without a storage control mode this applies
+  to all functions, plus a hint that the mode buttons switch nothing. 2.0 itself names the inverter.
 - **Manual mode** (from 1.56.0, for admins): a box above "Reset everything" with "1 h", "4 h" and "End". Until then the
   battery control automation does not reset the storage control mode and the grid charge/discharge power, even if they
   don't match the battery mode – for trying things by hand, e.g. directly in fronius_modbus. Otherwise it checks every
@@ -1794,7 +1802,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | New view: no battery control, no "Control" tab | The line `type: custom:reiter-neo-card` alone does not show them, not even after updates. Set up the Fronius part (step 9), then add `control:` and the `akku-steuerung-neo-card` tab – see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic). If `control:` is already there and helpers are missing, battery control from 0.25.0 shows a yellow box at the top listing them. Added anew via "Add card", "Tabs Neo" ("Reiter Neo" before 1.36.0) fills in both itself from 1.29.0 if the helpers exist. From 1.43.0 easier: Edit card → tick "Control" under "Tabs". |
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
 | Charge & hold: notification "Warning: the backup reserve was not set to … %" | The battery is then not held. With a value above 95 % the inverter may not accept it: with the blueprint from package 1.30.0 this only happens if the "Highest backup reserve" was raised – set it back to 95 %. With an older blueprint: import it again. Otherwise check the web access of fronius_modbus (user/password) and whether the inverter can be reached. The automation retries every 15 minutes. |
-| Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. |
+| Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. Under 2.0 with another inverter it reads "Not possible with SMA" from 1.69.0 (without admin rights: "Backup reserve not found – Charge & hold does not switch"). |
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |
 | Charge limit does not act | It only acts once the battery charges with at least 80 % of the limit, only in battery mode "Automatic", only at stage "Active" and, without "Always limit", only from the set state of charge. While the charge brake intervenes, it waits. |
 | Schedule: "waiting – is the … automation running …?" | Does the automation from `fronius_akku_zeitplan_en.yaml` exist and is it switched on? Is the backup reserve entered there and readable right now (fronius_modbus with web access)? |
