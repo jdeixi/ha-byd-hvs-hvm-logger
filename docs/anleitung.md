@@ -1335,7 +1335,8 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 
 ![Laden & Halten starten](bilder/de/08-laden-halten-starten.png)
 
-1. Ziel-Ladestand einstellen (oben) und **„Halten bis“** wählen – Feld oder Schnellwahl +6/+12/+24 h.
+1. Ziel-Ladestand einstellen (oben) und **„Halten bis“** wählen – Tag, Monat, Jahr und Uhrzeit eintippen oder Schnellwahl
+   +6/+12/+24 h.
 2. **„Starten …“** → Text prüfen → **Starten**.
 3. Liegt der Akku unter dem Ziel, wird zuerst aus dem Netz geladen, dann **hält** der Wechselrichter den Stand
    (Notstromreserve). Die Karte zeigt „lädt auf 90 % · hält danach bis …“ bzw. „hält 90 % bis …“, oben steht

@@ -1,9 +1,17 @@
 # Änderungen
 
-## Nach einem Fehlversuch beim Vollladen: kein Aussetzen umsonst (Akku-Steuerung 0.55.1) · Paket 1.71.1
+## Datum ohne Absturz der Mac-App, Vollladen nach einem Fehlversuch (Akku-Steuerung 0.55.1, Akku-Zellen 0.53.1) · Paket 1.71.1
 Nach dem Update: Seite neu laden und **Blueprints aktualisieren** (Zeitplan, Winter-Schonung, Ausgleichs-Halten). Keine
 Helfer, kein Neustart.
 
+- **Datumsfelder ohne Absturz der Mac-App:** „Halten bis“ (Laden & Halten) und das Ende in den Akku-Zellen („Modul
+  nachrüsten“ → Anfahren und halten) sind jetzt Zahlenfelder (Tag, Monat, Jahr, Stunde : Minute) statt des Datumsfelds
+  des Browsers. Dieses öffnet in der **Home-Assistant-App am Mac** eine Datumsauswahl, die es dort nicht gibt – die App
+  stürzt ab. Damit ist im Paket kein Datums- oder Uhrzeitfeld des Browsers mehr.
+- Reihenfolge und Trennzeichen wie in Home Assistant eingestellt (Profil → Datumsformat, sonst wie die Sprache: 21.12.2026,
+  12/21/2026 …). Nach zwei Ziffern springt es zum nächsten Feld, ebenso mit Punkt oder Strich. Übernommen wird beim
+  Verlassen oder mit Enter, nur ein gültiges Datum (den 31.02. gibt es nicht); Unvollständiges zeigt wieder den alten
+  Wert. Die Schnellwahl +6/+12/+24 h bleibt.
 - **Sperre mitgerechnet:** Wird der Akku beim Vollladen nicht voll, startet der Wächter erst nach „Neuer Versuch“ wieder
   (Feineinstellungen, Standard 3 Tage). Zeitplan, Winter-Schonung und Ausgleichs-Halten wussten das nicht: Sie hielten das
   Vollladen weiter für fällig und setzten in den Nächten dazwischen umsonst aus. Jetzt rechnen sie wie der Wächter zur
@@ -16,11 +24,19 @@ Helfer, kein Neustart.
   Kurve und „Demnächst“ rechnen das Vollladen erst ab dann. Auf „Nur erinnern“ bleibt alles wie bisher; der Wächter erinnert
   dort ohne Sperre.
 - **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12. Die Vorlage „Vollladen will laden“ aller drei Blueprints wurde gegen
-  echte Helfer gerendert, 13 Fälle. Darunter waren der Fehlversuch gestern, Sperren, die genau, 1 s nach und 1 h vor der
-  Prüfzeit enden, „Neuer Versuch“ aus den Feineinstellungen (5, 1, Unsinn → 3), ohne Merker und ein erfolgreicher Versuch.
+  echte Helfer gerendert, 14 Fälle. Darunter waren der Fehlversuch gestern, Sperren, die genau, 1 s nach und 1 h vor der
+  Prüfzeit enden, „Neuer Versuch“ aus den Feineinstellungen (5, 1, Unsinn → 3) und aus der Eingabe der Automation (1),
+  ohne Merker und ein erfolgreicher Versuch.
   Die Karte wurde mit 8 dieser Fälle geprüft (Startzeit, Zeile, Kurve, „Demnächst“), dazu „Nur erinnern“. Der Wächter lief an echten
   Prüfzeiten gegen die Vorhersage: genau 3 Tage → startet, 30 s weniger → gesperrt, „Neuer Versuch“ 1 → startet. Dazu die
   Prüfstände von 1.70.x und Zeitplan bzw. Winter-Schonung/Ausgleichs-Halten mit Vollladen (als echte Automationen).
+- **Geprüft (Datum):** im echten Browser mit Tastatureingaben, an einem Wegwerf-Home-Assistant 2026.12. „Halten bis“ zeigt
+  den Helfer; Klicken ohne Änderung schreibt nichts; Getipptes wird gesetzt, ohne zurückzuspringen; 31.02. und eine leere
+  Minute schreiben nichts; +6 h; Tippen und gleich „Starten …“ klicken öffnet die Rückfrage (der Klick geht nicht
+  verloren); Karte, Seite und Handy (Schrift 16 px, kein Zoom). Akku-Zellen: Vorgabe, Tippen und gleich „starten“ zeigt die
+  Rückfrage mit dem getippten Ende, 31.02. ändert nichts. Das Feld selbst in den Reihenfolgen Tag/Monat/Jahr,
+  Monat/Tag/Jahr und Jahr-Monat-Tag, mit Schaltjahr und zweistelligem Jahr. In der Mac-App selbst ist es noch nicht
+  angetippt.
 
 ## Alle Uhrzeitfelder ohne Absturz der Mac-App (Akku-Steuerung 0.55.0) · Paket 1.71.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.

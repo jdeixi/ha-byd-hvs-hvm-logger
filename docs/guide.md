@@ -1361,7 +1361,7 @@ settings (from 1.61.1).
 
 ![Start charge & hold](bilder/en/08-start-charge-hold.png)
 
-1. Set the target SOC (above) and choose **"Hold until"** – field or quick choice +6/+12/+24 h.
+1. Set the target SOC (above) and choose **"Hold until"** – type day, month, year and time, or quick choice +6/+12/+24 h.
 2. **"Start …"** → check the text → **Start**.
 3. If the battery is below the target, it first charges from the grid, then the inverter **holds** the level (backup
    reserve). The card shows "charging to 90 % · then holding until …" or "holding 90 % until …", the header says

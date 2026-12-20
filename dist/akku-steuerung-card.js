@@ -870,6 +870,147 @@ input:focus { outline: none; background: rgba(var(--rgb-primary-color, 3,169,244
   }
   attributeChangedCallback(n, o, x) { if (n === "value") this.value = x; }
 });
+// <aks-datum> (0.55.1, B-158 Teil 2): Datum mit Uhrzeit ohne Auswahl des Systems. Die Datumsfelder des Browsers (input, Typ date und
+// datetime-local) öffnen in der Home-Assistant-App am Mac eine Datumsauswahl (UIDatePicker), die es dort nicht gibt – die App stürzt
+// ab. Darum Zahlenfelder wie bei <aks-zeit>: Tag, Monat, Jahr (Reihenfolge und Trennzeichen wie in HA eingestellt), mit
+// mode="datetime-local" dazu Stunde : Minute. Nach außen wie das alte Feld: .value „JJJJ-MM-TT“ bzw. „JJJJ-MM-TTTHH:MM“ ("" solange
+// unvollständig oder ungültig – den 31.02. gibt es nicht), .type, data-* am Element, Fokus auf dem Element (delegatesFocus). „input“
+// bei jedem neuen gültigen Wert, „change“ einmal beim Verlassen oder mit Enter, nur wenn getippt wurde und der Wert gültig ist;
+// unvollständig verlassen zeigt wieder den alten Wert und meldet nichts. Alle Felder leer: „change“ mit "" nur mit Attribut „clear“.
+// „echo“: nach einer Eingabe nicht auf den alten Wert zurückspringen, bis HA den neuen zeigt (höchstens 5 s). data-name: Name für
+// Bildschirmleser (sonst der Text des umgebenden <label>).
+if (!customElements.get("aks-datum")) customElements.define("aks-datum", class extends HTMLElement {
+  static get observedAttributes() { return ["value", "mode", "order", "sep", "lang"]; }
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open", delegatesFocus: true });
+    this._v = ""; this._dirty = false; this._edit = false; this._want = null; this._out = null; this._rep = null; this._key = ""; this._f = {}; this._L = [];
+    this._build();
+  }
+  get type() { return this.getAttribute("mode") === "datetime-local" ? "datetime-local" : "date"; }
+  _build() {
+    const o = this.getAttribute("order"), ord = /^(dmy|mdy|ymd)$/.test(o || "") ? o : "dmy", dt = this.type === "datetime-local";
+    const s0 = this.getAttribute("sep"), sep = /^[./-]$/.test(s0 || "") ? s0 : ord === "mdy" ? "/" : ord === "ymd" ? "-" : ".", lang = this.getAttribute("lang") || undefined;
+    const key = [ord, sep, dt, lang].join("|");
+    if (key === this._key) return;
+    if (this._edit) { this._later = true; return; } // nicht während der Eingabe umbauen
+    this._key = key;
+    const N = { d: "day", m: "month", y: "year", h: "hour", i: "minute" }, E = { day: "day", month: "month", year: "year", hour: "hour", minute: "minute" };
+    let nm = (k) => E[k];
+    try { const D = new Intl.DisplayNames(lang, { type: "dateTimeField" }); nm = (k) => { try { return D.of(k) || E[k]; } catch (e) { return E[k]; } }; } catch (e) { /* älterer Browser */ }
+    const W = { d: 2, m: 2, y: 4, h: 2, i: 2 }, q = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const inp = (k) => `<input class="${k}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="${W[k]}" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="${q(nm(N[k]))}">`;
+    this.shadowRoot.innerHTML = `<style>:host { display: inline-flex; vertical-align: middle; max-width: 100%; }
+.tp { display: inline-flex; align-items: center; box-sizing: border-box; min-height: var(--aks-zeit-h, 0); padding: var(--aks-zeit-pad, 2px 6px);
+  border-radius: var(--aks-zeit-r, 8px); border: 1px solid var(--aks-zeit-bd, var(--divider-color, rgba(127,127,127,.3))); background: var(--aks-zeit-bg, var(--card-background-color)); }
+.tp:focus-within { border-color: var(--primary-color); }
+input { width: 2.1em; box-sizing: border-box; padding: 2px 0; border: 0; border-radius: 4px; background: none; font: inherit; font-size: var(--aks-zeit-fs, 13px);
+  text-align: center; font-variant-numeric: tabular-nums; color: var(--primary-text-color); }
+input.y { width: 3.3em; }
+input:focus { outline: none; background: rgba(var(--rgb-primary-color, 3,169,244), .14); }
+.s { font-size: var(--aks-zeit-fs, 13px); color: var(--secondary-text-color); }
+.g { display: inline-block; width: .6em; }</style><span class="tp" role="group">${ord.split("").map(inp).join(`<span class="s">${sep}</span>`)}${dt ? `<span class="g"></span>${inp("h")}<span class="s">:</span>${inp("i")}` : ""}</span>`;
+    const L = (this._L = [...this.shadowRoot.querySelectorAll("input")]);
+    this._f = Object.fromEntries(L.map((e) => [e.className, e]));
+    const voll = { d: (v) => v.length === 2 || (v.length === 1 && +v > 3), m: (v) => v.length === 2 || (v.length === 1 && +v > 1), y: (v) => v.length === 4,
+      h: (v) => v.length === 2 || (v.length === 1 && +v > 2), i: () => false };
+    L.forEach((el, n) => {
+      const k = el.className, weiter = () => { const x = L[n + 1]; if (x) { x.focus(); try { x.select(); } catch (e) { /* egal */ } } };
+      el.addEventListener("input", (e) => {
+        e.stopPropagation(); // nach außen nur das Element selbst (wie das alte Feld)
+        const raw = el.value, v = raw.replace(/\D/g, "").slice(0, W[k]);
+        if (v !== raw) el.value = v;
+        this._dirty = true;
+        if ((/\D/.test(raw) && v.length) || voll[k](v)) weiter(); // Punkt, Strich oder Doppelpunkt: zum nächsten Feld
+        this._melde(this._get(true));
+      });
+      el.addEventListener("focus", () => { this._edit = true; setTimeout(() => { try { el.select(); } catch (e) { /* egal */ } }, 0); });
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); el.blur(); }
+        else if (e.key === "Backspace" && el.value === "" && n > 0) { e.preventDefault(); L[n - 1].focus(); }
+      });
+      el.addEventListener("focusout", (e) => { if (L.includes(e.relatedTarget)) return; this._leave(); });
+    });
+    this._name();
+    this._show(this._want ? this._want.v : this._v);
+  }
+  _name() { const l = this.closest && this.closest("label"), t = this.dataset.name || (l ? l.textContent.trim() : ""), b = this.shadowRoot.querySelector(".tp"); if (b && t) b.setAttribute("aria-label", t); }
+  connectedCallback() { this._name(); }
+  // gültiger Wert aus den Feldern („JJJJ-MM-TT“ bzw. „JJJJ-MM-TTTHH:MM“) oder "" – 31.02. gibt es nicht; ein zweistelliges Jahr
+  // gilt erst beim Verlassen (lauf: während des Tippens)
+  _get(lauf) {
+    const g = (k) => (this._f[k] ? this._f[k].value : ""), d = g("d"), m = g("m"), y = g("y");
+    if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !(lauf ? /^\d{4}$/ : /^(\d{2}|\d{4})$/).test(y)) return "";
+    const Y = y.length === 2 ? 2000 + +y : +y, M = +m, D = +d, p = (n) => String(n).padStart(2, "0");
+    if (Y < 1970 || M < 1 || M > 12 || D < 1 || D > new Date(Y, M, 0).getDate()) return "";
+    const s = `${Y}-${p(M)}-${p(D)}`;
+    if (this.type !== "datetime-local") return s;
+    const h = g("h"), i = g("i");
+    return /^\d{1,2}$/.test(h) && /^\d{1,2}$/.test(i) && +h <= 23 && +i <= 59 ? `${s}T${p(+h)}:${p(+i)}` : "";
+  }
+  _leer() { return this._L.every((e) => e.value === ""); }
+  _show(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(v || "")), f = this._f, set = (k, x) => { if (f[k]) f[k].value = x || ""; };
+    set("y", m && m[1]); set("m", m && m[2]); set("d", m && m[3]); set("h", m && m[4]); set("i", m && m[5]);
+  }
+  _norm(x) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(x || ""));
+    if (!m) return "";
+    const s = `${m[1]}-${m[2]}-${m[3]}`;
+    return this.type !== "datetime-local" ? s : m[4] ? `${s}T${m[4]}:${m[5]}` : "";
+  }
+  _feuer(typ, v) { this._out = v; try { this.dispatchEvent(new Event(typ, { bubbles: true })); } finally { this._out = null; } }
+  // „input“ wie beim alten Feld: nur mit einem vollständigen, gültigen Wert, der sich geändert hat. Mit Attribut „live“ auch
+  // „change“ schon beim Tippen (Werte, die erst ein Knopf speichert – beim Verlassen ändert sich dann nichts mehr unter dem Klick)
+  _melde(v) {
+    if (!v || v === (this._rep == null ? this._v : this._rep)) return;
+    this._rep = v; this._feuer("input", v);
+    if (this.hasAttribute("live") && !this.hasAttribute("echo")) { this._v = v; this._rep = null; this._feuer("change", v); }
+  }
+  _leave() {
+    this._edit = false;
+    const v = this._get(), dirty = this._dirty, leer = this._leer(), rep = this._rep;
+    this._dirty = false; this._rep = null;
+    if (dirty && v !== this._v && (v || (leer && this.hasAttribute("clear")))) {
+      if (this.hasAttribute("echo")) { const w = (this._want = { v, at: Date.now() }); setTimeout(() => { if (this._want === w && !this._edit) { this._want = null; this._show(this._v); } }, 5100); } // kommt nichts von HA: alten Wert zeigen
+      else this._v = v;
+      this._show(v);
+      if (rep != null && rep !== v) this._feuer("input", v);
+      this._feuer("change", v);
+    } else {
+      this._show(this._want ? this._want.v : this._v);
+      if (rep != null && rep !== (this._want ? this._want.v : this._v)) this._feuer("input", this._want ? this._want.v : this._v); // unvollständig verlassen: wieder der alte Wert
+    }
+    if (this._later) { this._later = false; this._build(); }
+  }
+  get value() { return this._out != null ? this._out : this._get(); }
+  set value(x) {
+    const v = this._norm(x);
+    this._v = v;
+    if (this._want && (v === this._want.v || Date.now() - this._want.at >= 5000)) this._want = null; // bestätigt oder zu alt
+    if (!this._edit && !this._want) this._show(v);
+  }
+  checkValidity() { return !!this.value; }
+  attributeChangedCallback(n, o, x) { if (n === "value") this.value = x; else if (o !== x) this._build(); }
+});
+// Reihenfolge und Trennzeichen wie in HA eingestellt (Profil → Datumsformat), sonst wie die Sprache sie schreibt
+const aksDatumCache = new Map();
+const aksDatumArt = (hass, lang) => {
+  const f = (hass && hass.locale && hass.locale.date_format) || "language", key = f + "|" + (lang || "");
+  if (aksDatumCache.has(key)) return aksDatumCache.get(key);
+  let o = /^(DMY|MDY|YMD)$/.test(f) ? f.toLowerCase() : "", s = "";
+  try {
+    const P = new Intl.DateTimeFormat(f === "system" ? undefined : lang, { day: "numeric", month: "numeric", year: "numeric" }).formatToParts(new Date(2026, 11, 20));
+    const io = P.filter((p) => p.type === "day" || p.type === "month" || p.type === "year").map((p) => p.type[0]).join(""), lit = (P.find((p) => p.type === "literal") || {}).value || "";
+    if (!o) o = io;
+    if (o === io) s = (lit.match(/[./-]/) || [""])[0];
+  } catch (e) { /* älterer Browser */ }
+  const r = { order: /^(dmy|mdy|ymd)$/.test(o) ? o : "dmy", sep: s, lang: lang || "" };
+  aksDatumCache.set(key, r);
+  return r;
+};
+// Attribute am Element nachziehen (nur wenn anders – sonst baut es nicht neu)
+const aksDatumSetze = (el, hass, lang) => { const a = aksDatumArt(hass, lang); for (const k of ["order", "sep", "lang"]) if (a[k] ? el.getAttribute(k) !== a[k] : el.hasAttribute(k)) { if (a[k]) el.setAttribute(k, a[k]); else el.removeAttribute(k); } };
 const aksSetupGet = (c, pfad) => pfad.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), c);
 // Eingaben, die aus der Karte kommen: [Eingabe, Entität dieser Karte (sonst die Vorgabe), Vorgabe des Blueprints]
 const aksSetupCfg = (fn, c) => fn.cfg.map(([name, pfad, def]) => [name, aksSetupGet(c, pfad) || def, def]);
@@ -1711,7 +1852,7 @@ class AkkuSteuerungCard extends HTMLElement {
       <div class="hold">
         <div class="bh"><span class="bt">${this._t("hold.title")}</span><button class="hbtn"></button></div>
         <div class="hst"></div>
-        <div class="hrow"><span class="hn">${this._t("hold.until")}</span><input type="datetime-local" class="hin"><span class="hq">${[6, 12, 24].map((h) => `<button data-h="${h}">${this._t("hold.plus", { h })}</button>`).join("")}</span></div>
+        <div class="hrow"><span class="hn">${this._t("hold.until")}</span><aks-datum mode="datetime-local" class="hin" echo data-name="${String(this._t("hold.until")).replace(/"/g, "&quot;")}"></aks-datum><span class="hq">${[6, 12, 24].map((h) => `<button data-h="${h}">${this._t("hold.plus", { h })}</button>`).join("")}</span></div>
         <div class="hconfirm" hidden><p></p><div class="note" hidden></div><div class="warn" hidden></div><div class="btns"><button class="hgo">${this._t("btn.start")}</button><button class="hno">${this._t("btn.cancel")}</button></div></div>
       </div>` : ""}
       ${this._full ? `<div class="full">
@@ -1925,7 +2066,7 @@ class AkkuSteuerungCard extends HTMLElement {
     add("duration_entity", this._t(c.layout ? "own.charge" : "sl.duration"), (v) => `${Number(v).toLocaleString(this._lang(), { maximumFractionDigits: 2 })} h`);
     if (this._hold) {
       const h = c.hold, svc = (d, s, data) => { if (!this._readOnly()) this._hass.callService(d, s, data); };
-      // „Halten bis“ setzen: Feld (datetime-local, Ortszeit) oder Schnellwahl +6/+12/+24 h (auf 15 min aufgerundet)
+      // „Halten bis“ setzen: Feld (<aks-datum>, Ortszeit) oder Schnellwahl +6/+12/+24 h (auf 15 min aufgerundet)
       const setUntil = (ms) => {
         const d = new Date(ms), p = (n) => String(n).padStart(2, "0");
         svc("input_datetime", "set_datetime", { entity_id: h.until, datetime: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:00` });
@@ -3060,6 +3201,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const st = r.querySelector(".hst"); st.textContent = t; st.className = "hst " + cls;
     // Eingabefeld „Halten bis“ (nicht überschreiben, während es bedient wird)
     const inp = r.querySelector(".hin");
+    aksDatumSetze(inp, this._hass, this._lang());
     if (this.shadowRoot.activeElement !== inp) {
       const d = isFinite(until) ? new Date(until) : null, p = (n) => String(n).padStart(2, "0");
       inp.value = d ? `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` : "";
@@ -5395,7 +5537,7 @@ ha-card:not(.lpage, .lnow) .fine .sl { grid-template: "n v" auto "r r" auto / mi
 .hst.on { color: var(--aks-bat); font-weight: 500; } .hst.obs { color: var(--warning-color, #d68b00); }
 .hrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; font-size: 12.5px; color: var(--secondary-text-color); }
 .hn { min-width: 88px; }
-.hin { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); background: var(--card-background-color); color: var(--primary-text-color); color-scheme: light dark; min-width: 0; max-width: 100%; }
+.hin { --aks-zeit-pad: 3px 8px; min-width: 0; max-width: 100%; }
 .hq { display: inline-flex; gap: 4px; }
 .hq button { font: inherit; font-size: 12px; padding: 5px 8px; border: 0; border-radius: 8px; background: rgba(127,127,127,.12); color: var(--primary-text-color); cursor: pointer; }
 .hconfirm { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); }
@@ -5647,9 +5789,9 @@ ha-card.lpage { scroll-margin-top: calc(var(--header-height, 56px) + 84px); }
 .pg input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .pg input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--primary-text-color) 18%, transparent); } .pg input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--aks-bat); }
 .pg input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
-.pg aks-zeit { --aks-zeit-fs: 16px; --aks-zeit-h: 44px; --aks-zeit-r: 13px; --aks-zeit-bd: var(--pl); --aks-zeit-bg: var(--pb); --aks-zeit-pad: 2px 10px; }
+.pg :is(aks-zeit, aks-datum) { --aks-zeit-fs: 16px; --aks-zeit-h: 44px; --aks-zeit-r: 13px; --aks-zeit-bd: var(--pl); --aks-zeit-bg: var(--pb); --aks-zeit-pad: 2px 10px; }
 .pg .tp { min-height: 44px; border-radius: 13px; border-color: var(--pl); background: var(--pb); padding: 2px 10px; } .pg .tp input, .pg .tp .tps { font-size: 16px; }
-.pg :is(input[type=time], input[type=datetime-local], .xk input[type=number]) { min-height: 44px; font-size: 16px; border: 1px solid var(--pl); border-radius: 13px; background: var(--pb); } .pg .xk input[type=number] { width: 52px; }
+.pg .xk input[type=number] { min-height: 44px; font-size: 16px; border: 1px solid var(--pl); border-radius: 13px; background: var(--pb); } .pg .xk input[type=number] { width: 52px; }
 .pg .hrow { gap: 10px; margin-top: 18px; font-size: 15px; } .pg .hn { min-width: 0; color: var(--primary-text-color); } .pg .hq { gap: 6px; } .pg .hq button { min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--pb); font-size: 14px; }
 .pg .zf { gap: 10px 20px; margin-top: 16px; font-size: 15px; } .pg .x .sl, .pg .esl { margin-top: 18px; }
 .pg :is(.zd, .zm) { gap: 6px; } .pg :is(.zd, .zm) button { min-height: 44px; border-color: var(--pl); border-radius: 11px; background: none; font-size: 14px; } .pg :is(.zd, .zm) button[aria-pressed=true] { border-color: transparent; background: color-mix(in srgb, var(--aks-bat) 34%, transparent); font-weight: 600; } .pg .xm { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 18px; }
