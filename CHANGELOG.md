@@ -1,5 +1,19 @@
 # Änderungen
 
+## Unter 2.0: „Neuer Versuch“ aus dem Dialog von 2.0 (Akku-Steuerung 0.55.2) · Paket 1.71.2
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Nur mit 2.0 (BYD HVS/HVM Manager):** Nach einem Fehlversuch beim Vollladen rechnet die Karte den nächsten Versuch jetzt
+  mit den Tagen aus dem 2.0-Dialog „Vollladen“ → „Neuer Versuch“, wenn in ihren Feineinstellungen kein eigener Wert steht.
+  Bisher nahm sie dann 3 Tage, 2.0 selbst aber den Wert aus dem Dialog – die Zeile „neuer Versuch am …“, die Kurve und
+  „Demnächst“ konnten daneben liegen. Reihenfolge wie beim Wächter in 2.0: Feineinstellung, dann 2.0-Dialog, dann 3.
+- Braucht 2.0 ab 2.0.0b15; ältere Fassungen melden den Wert nicht, dann bleibt es bei 3. Den Wert von 2.0 bekommt die Karte
+  nur bei Administratoren (wie alle Angaben von 2.0); für andere Benutzer bleibt es bei 3.
+- Mit 1.x ändert sich nichts.
+- **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12 mit echtem 2.0 (Stand von main): 2.0 meldet 3, die Karte rechnet 3;
+  im 2.0-Dialog 5 bzw. 14 eingestellt, die Karte rechnet 5 bzw. 14; ein Feinwert geht vor; ohne Administrator 3. Dazu die
+  Rechnung der Karte einzeln (ältere 2.0 ohne Wert, ungültige Werte, Neuladen von 2.0) und unter 1.x der Prüfstand von 1.71.1.
+
 ## Datum ohne Absturz der Mac-App, Vollladen nach einem Fehlversuch (Akku-Steuerung 0.55.1, Akku-Zellen 0.53.1) · Paket 1.71.1
 Nach dem Update: Seite neu laden und **Blueprints aktualisieren** (Zeitplan, Winter-Schonung, Ausgleichs-Halten). Keine
 Helfer, kein Neustart.
