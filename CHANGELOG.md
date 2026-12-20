@@ -7,17 +7,20 @@ Helfer, kein Neustart.
 - **Sperre mitgerechnet:** Wird der Akku beim Vollladen nicht voll, startet der Wächter erst nach „Neuer Versuch“ wieder
   (Feineinstellungen, Standard 3 Tage). Zeitplan, Winter-Schonung und Ausgleichs-Halten wussten das nicht: Sie hielten das
   Vollladen weiter für fällig und setzten in den Nächten dazwischen umsonst aus. Jetzt rechnen sie wie der Wächter zur
-  Prüfzeit (Prüfzeit − Start des Fehlversuchs ≥ „Neuer Versuch“). Die Tage kommen aus den Feineinstellungen der Karte,
-  sonst 3. Das war schon vor 1.70.0 so.
+  Prüfzeit (Prüfzeit − Start des Fehlversuchs ≥ „Neuer Versuch“). Das war schon vor 1.70.0 so.
+- **Woher die Tage kommen:** aus den Feineinstellungen der Karte („Neuer Versuch frühestens nach“), sonst aus der neuen
+  Eingabe „Neuer Versuch des Vollladen-Wächters“ der drei Automationen (Vorgabe 3, wie im Wächter). Wer den Wert nur in der
+  Automation des Wächters geändert hat, stellt ihn am besten in den Feineinstellungen der Karte ein – dann rechnen alle mit
+  demselben Wert; die Karte selbst kennt nur diesen.
 - **Karte:** Die Zeile beim Vollladen sagt dann „letzter Versuch nicht voll, neuer Versuch am … um …“ statt „lädt um …“.
   Kurve und „Demnächst“ rechnen das Vollladen erst ab dann. Auf „Nur erinnern“ bleibt alles wie bisher; der Wächter erinnert
   dort ohne Sperre.
 - **Geprüft:** an einem Wegwerf-Home-Assistant 2026.12. Die Vorlage „Vollladen will laden“ aller drei Blueprints wurde gegen
   echte Helfer gerendert, 13 Fälle. Darunter waren der Fehlversuch gestern, Sperren, die genau, 1 s nach und 1 h vor der
   Prüfzeit enden, „Neuer Versuch“ aus den Feineinstellungen (5, 1, Unsinn → 3), ohne Merker und ein erfolgreicher Versuch.
-  Die Karte wurde mit denselben Fällen geprüft (Startzeit, Zeile, Kurve, „Demnächst“). Der Wächter lief an echten
-  Prüfzeiten gegen die Vorhersage: genau 3 Tage → startet, 30 s weniger → gesperrt, „Neuer Versuch“ 1 → startet. Dazu der
-  Prüfstand von 1.70.x.
+  Die Karte wurde mit 8 dieser Fälle geprüft (Startzeit, Zeile, Kurve, „Demnächst“), dazu „Nur erinnern“. Der Wächter lief an echten
+  Prüfzeiten gegen die Vorhersage: genau 3 Tage → startet, 30 s weniger → gesperrt, „Neuer Versuch“ 1 → startet. Dazu die
+  Prüfstände von 1.70.x und Zeitplan bzw. Winter-Schonung/Ausgleichs-Halten mit Vollladen (als echte Automationen).
 
 ## Alle Uhrzeitfelder ohne Absturz der Mac-App (Akku-Steuerung 0.55.0) · Paket 1.71.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.

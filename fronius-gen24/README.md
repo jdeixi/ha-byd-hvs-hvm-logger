@@ -301,7 +301,9 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   frühestens nach 3 Tagen, damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht (ab Paket 1.70.0
   nur dann; vorher auch nach einer erfolgreichen Ladung). Ab Paket 1.71.1 rechnen Zeitplan, Winter-Schonung,
   Ausgleichs-Halten und die Karte diese Sperre mit; vorher setzten sie in den Nächten dazwischen umsonst aus. Die Tage
-  kommen aus den Feineinstellungen der Karte („Neuer Versuch“), sonst 3.
+  kommen aus den Feineinstellungen der Karte („Neuer Versuch frühestens nach“), sonst aus der Eingabe „Neuer Versuch des
+  Vollladen-Wächters“ der drei Automationen (Vorgabe 3). Wer ihn nur in der Automation des Wächters geändert hat, stellt ihn
+  am besten in der Karte ein – die Karte kennt nur diesen Wert.
 - Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Die Kalibrierhilfe
   möchte nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug. Mit „Tagsüber“ (unten)
   lädt der Wächter erst nach ihrem Fenster, dann kommen beide am selben Tag zum Zug.

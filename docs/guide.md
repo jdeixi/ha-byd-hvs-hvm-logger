@@ -1244,6 +1244,7 @@ state of charge when the battery size is known; it usually hits the hourly consu
 - **After a failed attempt** (from 1.71.1): if the battery did not get full in the guard's last attempt, it only charges
   again after the days under "Try again after at least" (fine settings, default 3). The line then says "next attempt on … at …", and the schedule,
   winter care, balancing hold and the curve only count on the full charge from then on (with **Update blueprints**).
+  Best change the value in the card's fine settings, not only in the guard's automation – then all of them use the same.
 - **Skip the full charge** (from 1.26.0): in the "Full charge" section, "Skip next charge" skips the next check time,
   "Don't skip" takes that back. On "Active" the guard announces the charge beforehand; with the buttons in notifications,
   "Not tonight" works right from the message ([Fronius guide](../fronius-gen24/README.en.md#what-the-blueprints-do)).

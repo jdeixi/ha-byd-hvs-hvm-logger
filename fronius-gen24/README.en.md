@@ -308,7 +308,9 @@ guard from `fronius_akku_vollladen_en.yaml`:
   days at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
   only then; before also after a successful charge). From package 1.71.1 the schedule, winter care, balancing hold and
   the card take this lock into account; before, they paused for nothing in the nights in between. The days come from
-  the card's fine settings ("Try again after at least"), otherwise 3.
+  the card's fine settings ("Try again after at least"), otherwise from the input "New attempt of the full-charge guard"
+  of the three automations (default 3). If you changed it only in the guard's automation, best set it in the card – the
+  card only knows that value.
 - It does not start if the battery mode is not "Automatic" or charge & hold is running. The calibration aid wants a low
   state of charge at night – in nights with a full charge it does not get its turn. With "During the day" (below) the
   guard only charges after its window, so both get their turn on the same day.
