@@ -48,7 +48,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), die Kennzahl-Sensoren der Begleit-Integration (tiefste und höchste Zellspannung,
     Spreizung) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.70.1
+  author: ha-byd-hvs-hvm-logger 1.71.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -208,7 +208,9 @@ blueprint:
               domain: input_number
         full_values_entity:
           name: Feineinstellungen des Vollladen-Wächters (Text, optional)
-          description: Steht dort eine Prüfzeit (von der Akku-Steuerungs-Karte geschrieben), gilt sie statt der Eingabe darunter.
+          description: >-
+            Steht dort eine Prüfzeit (von der Akku-Steuerungs-Karte geschrieben), gilt sie statt der Eingabe darunter. Ebenso
+            „Neuer Versuch“ nach einem Fehlversuch (sonst 3 Tage).
           default: input_text.akku_vollladen_werte
           selector:
             entity:
@@ -432,6 +434,10 @@ variables:
   netz_aus: "{% set v = halten_werte.get('n') %}{{ v in [0, '0', 'false', 'off'] }}"
   full_check_time: >-
     {% set t = states(full_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set v = w.get('u') if w is mapping else none %}{{ v ~ ':00' if v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$') else full_check_time_in }}
+  # B-156: Nach einem Fehlversuch startet der Wächter frühestens nach „Neuer Versuch“ Tagen (Feinwert n der Karte, sonst 3 wie
+  # seine Vorgabe) – gerechnet zur Prüfzeit: Prüfzeit − Start des Versuchs ≥ n Tage
+  full_retry_days: >-
+    {% set t = states(full_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set v = w.get('n') if w is mapping else none %}{{ ([[v | float, 1] | max, 14] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else 3 }}
   jetzt: "{{ now().timestamp() | int }}"
   stufe: "{{ states(stage_entity) }}"
   halten: "{{ states(hold_entity) }}"
@@ -477,11 +483,12 @@ variables:
     {%- set m = states(full_memo_entity) -%}{%- set v = (m | from_json).t | default(0) | float(0) if m.startswith('{') else 0 -%}
     {%- set bezug = v if v > 0 and last >= v - 60 and last <= v + 46800 else last -%}
     {%- set tage = states(full_days_entity) | float(14) -%}
+    {%- set n = full_retry_days | float(3) -%}
     {%- set skip = state_attr(full_skip_entity, 'timestamp') | float(0) -%}
     {%- set ns = namespace(x=false) -%}
     {%- for d in [0, 1, 2] -%}
       {%- set c = as_timestamp(today_at(full_check_time) + timedelta(days=d)) -%}
-      {%- if jetzt <= c and c < bis_ts and c - bezug >= tage * 86400 - 1800 and skip <= c -%}{%- set ns.x = true -%}{%- endif -%}
+      {%- if jetzt <= c and c < bis_ts and c - bezug >= tage * 86400 - 1800 and skip <= c and not (v > 0 and last < v - 60 and c - v < n * 86400) -%}{%- set ns.x = true -%}{%- endif -%}
     {%- endfor -%}
     {{ ns.x and last > 0 and is_state(full_stage_entity, 'Aktiv') }}
   grund: >-

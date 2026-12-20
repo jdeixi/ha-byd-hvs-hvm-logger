@@ -1213,6 +1213,9 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Hat der Wächter selbst voll geladen, zählen die Tage ab dem Start dieser Ladung – „alle 1 Tag“ lädt also jeden Tag zur
   Prüfzeit. Die neue Zählung kommt mit **Blueprints aktualisieren** (Vollladen-Wächter; ab 1.70.1 auch Zeitplan,
   Winter-Schonung und Ausgleichs-Halten, die seinetwegen aussetzen).
+- **Nach einem Fehlversuch** (ab 1.71.1): Wurde der Akku beim letzten Versuch des Wächters nicht voll, lädt er erst nach
+  „Neuer Versuch“ (Feineinstellungen, Standard 3 Tage) wieder. Die Zeile sagt dann „neuer Versuch am … um …“, und Zeitplan,
+  Winter-Schonung, Ausgleichs-Halten und die Kurve rechnen erst ab dann mit dem Vollladen (mit **Blueprints aktualisieren**).
 - **Vollladen aussetzen** (ab 1.26.0): Im Abschnitt „Vollladen“ setzt „Nächste Ladung aussetzen“ die nächste Prüfzeit aus,
   „Doch nicht aussetzen“ nimmt das zurück. Auf „Aktiv“ kündigt der Wächter das Laden vorher an; mit den Knöpfen in
   Meldungen geht „Heute nicht“ direkt aus der Meldung ([Fronius-Anleitung](../fronius-gen24/README.md#was-die-blueprints-tun)).

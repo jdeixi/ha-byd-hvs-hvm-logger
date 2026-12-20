@@ -1241,6 +1241,9 @@ state of charge when the battery size is known; it usually hits the hourly consu
   If the guard itself charged the battery full, the days count from the start of that charge – "every 1 day" therefore
   charges every day at the check time. The new counting comes with **Update blueprints** (full-charge guard; from
   1.70.1 also schedule, winter care and balancing hold, which pause because of it).
+- **After a failed attempt** (from 1.71.1): if the battery did not get full in the guard's last attempt, it only charges
+  again after the days under "Try again after at least" (fine settings, default 3). The line then says "next attempt on … at …", and the schedule,
+  winter care, balancing hold and the curve only count on the full charge from then on (with **Update blueprints**).
 - **Skip the full charge** (from 1.26.0): in the "Full charge" section, "Skip next charge" skips the next check time,
   "Don't skip" takes that back. On "Active" the guard announces the charge beforehand; with the buttons in notifications,
   "Not tonight" works right from the message ([Fronius guide](../fronius-gen24/README.en.md#what-the-blueprints-do)).

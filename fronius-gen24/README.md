@@ -299,7 +299,9 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
 - **Ende:** sobald das BMS voll meldet (2 min über 99,5 %), wenn die Akku-Steuerung von sich aus endet (Ziel oder
   Höchstdauer), bei Abbruch oder wenn jemand den Modus umstellt. Wurde der Akku dabei nicht voll, kommt ein neuer Versuch
   frühestens nach 3 Tagen, damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht (ab Paket 1.70.0
-  nur dann; vorher auch nach einer erfolgreichen Ladung).
+  nur dann; vorher auch nach einer erfolgreichen Ladung). Ab Paket 1.71.1 rechnen Zeitplan, Winter-Schonung,
+  Ausgleichs-Halten und die Karte diese Sperre mit; vorher setzten sie in den Nächten dazwischen umsonst aus. Die Tage
+  kommen aus den Feineinstellungen der Karte („Neuer Versuch“), sonst 3.
 - Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Die Kalibrierhilfe
   möchte nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug. Mit „Tagsüber“ (unten)
   lädt der Wächter erst nach ihrem Fenster, dann kommen beide am selben Tag zum Zug.
@@ -1077,12 +1079,14 @@ actions:
               {% set voll = 0 if voll[-8:] == '00:00:00' else as_timestamp(voll, 0) %}  {# 00:00:00 = noch nicht bekannt #}
               {% set m = states('input_text.akku_vollladen_merker') %}
               {% set v = (m | from_json).t | default(0) | float(0) if m.startswith('{') else 0 %}
+              {% set fehl = v > 0 and voll < v - 60 %}  {# letzter Versuch des Wächters wurde nicht voll #}
               {% set voll = v if v > 0 and voll >= v - 60 and voll <= v + 46800 else voll %}  {# wie der Wächter: nach eigener Ladung ab deren Start #}
               {% set tage = states('input_number.akku_vollladen_tage') | float(14) %}
               {% set t = today_at('01:00') %}  {# Prüfzeit des Vollladen-Wächters #}
               {% set pruefung = as_timestamp(t if t > now() else t + timedelta(days=1)) %}
               {{ not (is_state('input_select.akku_vollladen', 'Aktiv') and voll > 0
-                      and pruefung - voll >= tage * 86400 - 1800) }}
+                      and pruefung - voll >= tage * 86400 - 1800
+                      and not (fehl and pruefung - v < 3 * 86400)) }}  {# nach einem Fehlversuch erst nach „Neuer Versuch“ (3 Tage) #}
         sequence:
           - action: input_number.set_value    # bisheriges Ziel merken
             target:

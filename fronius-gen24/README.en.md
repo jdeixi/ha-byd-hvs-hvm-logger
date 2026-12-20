@@ -306,7 +306,9 @@ guard from `fronius_akku_vollladen_en.yaml`:
 - **End:** as soon as the BMS reports full (2 min above 99.5 %), when the battery control ends by itself (target or maximum
   duration), at a cut-off or when someone changes the mode. If the battery did not get full, a new attempt follows after 3
   days at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
-  only then; before also after a successful charge).
+  only then; before also after a successful charge). From package 1.71.1 the schedule, winter care, balancing hold and
+  the card take this lock into account; before, they paused for nothing in the nights in between. The days come from
+  the card's fine settings ("Try again after at least"), otherwise 3.
 - It does not start if the battery mode is not "Automatic" or charge & hold is running. The calibration aid wants a low
   state of charge at night – in nights with a full charge it does not get its turn. With "During the day" (below) the
   guard only charges after its window, so both get their turn on the same day.
@@ -1081,12 +1083,14 @@ actions:
               {% set voll = 0 if voll[-8:] == '00:00:00' else as_timestamp(voll, 0) %}  {# 00:00:00 = not known yet #}
               {% set m = states('input_text.akku_vollladen_merker') %}
               {% set v = (m | from_json).t | default(0) | float(0) if m.startswith('{') else 0 %}
+              {% set fehl = v > 0 and voll < v - 60 %}  {# the guard's last attempt did not get full #}
               {% set voll = v if v > 0 and voll >= v - 60 and voll <= v + 46800 else voll %}  {# like the guard: after its own charge from its start #}
               {% set tage = states('input_number.akku_vollladen_tage') | float(14) %}
               {% set t = today_at('01:00') %}  {# check time of the full-charge guard #}
               {% set pruefung = as_timestamp(t if t > now() else t + timedelta(days=1)) %}
               {{ not (is_state('input_select.akku_vollladen', 'Aktiv') and voll > 0
-                      and pruefung - voll >= tage * 86400 - 1800) }}
+                      and pruefung - voll >= tage * 86400 - 1800
+                      and not (fehl and pruefung - v < 3 * 86400)) }}  {# after a failed attempt only after "New attempt" (3 days) #}
         sequence:
           - action: input_number.set_value    # remember the previous target
             target:
