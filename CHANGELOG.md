@@ -6,8 +6,9 @@ Helfer, kein Neustart.
 
 - **Datumsfelder ohne Absturz der Mac-App:** „Halten bis“ (Laden & Halten) und das Ende in den Akku-Zellen („Modul
   nachrüsten“ → Anfahren und halten) sind jetzt Zahlenfelder (Tag, Monat, Jahr, Stunde : Minute) statt des Datumsfelds
-  des Browsers. Dieses öffnet in der **Home-Assistant-App am Mac** eine Datumsauswahl, die es dort nicht gibt – die App
-  stürzt ab. Damit ist im Paket kein Datums- oder Uhrzeitfeld des Browsers mehr.
+  des Browsers. Dieses kann in der **Home-Assistant-App am Mac** eine Datumsauswahl öffnen, die es dort nicht gibt, und
+  die App abstürzen lassen – ein Absturzbericht zeigt genau diese Auswahl. Damit ist im Paket kein Datums- oder
+  Uhrzeitfeld des Browsers mehr.
 - Reihenfolge und Trennzeichen wie in Home Assistant eingestellt (Profil → Datumsformat, sonst wie die Sprache: 21.12.2026,
   12/21/2026 …). Nach zwei Ziffern springt es zum nächsten Feld, ebenso mit Punkt oder Strich. Übernommen wird beim
   Verlassen oder mit Enter, nur ein gültiges Datum (den 31.02. gibt es nicht); Unvollständiges zeigt wieder den alten
