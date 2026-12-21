@@ -1,5 +1,22 @@
 # Änderungen
 
+## Lastspitzen sagen, welche Automation fehlt; Feineinstellungen unter 2.0 (Akku-Steuerung 0.55.3) · Paket 1.71.3
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Lastspitzen:** „Spitzen kappen“ braucht eine zweite Automation, aus dem Blueprint `fronius_akku_netzziel.yaml`. Fehlte nur
+  sie, stand dort „Keine Automation – schaltet nichts“ – wie ganz ohne Automation, obwohl das Zählen und „Netzladen
+  begrenzen“ liefen. Jetzt steht dort **„Spitzen kappen: Automation fehlt“**, und der Hinweis nennt den Blueprint. Ohne
+  „Spitzen kappen“ gibt es wie bisher keine Meldung. Die Anleitungen (DE/EN) sagen es jetzt auch bei „Spitzen kappen“ und
+  in der Fehlersuche.
+- **Feineinstellungen, nur mit 2.0 (BYD HVS/HVM Manager):** Ohne alte Automation stand dort „Keine Automation aus dem Blueprint
+  gefunden …“. Unter 2.0 gibt es keine Blueprints mehr; jetzt nennt der Hinweis den Weg zum Dialog von 2.0. Stehen im Helfer
+  der Karte noch Werte, die früher in der Karte geändert wurden, nennt er sie: Sie gehen in 2.0 vor, auch wenn im Dialog etwas
+  anderes steht. Mit alter Automation bleiben die Regler; mit 1.x ändert sich nichts.
+- Texte in allen zwölf Sprachen.
+- **Geprüft:** im Browser an einem Wegwerf-Home-Assistant 2026.12 mit den echten Blueprints (keine, nur die erste, nur die
+  zweite, beide, zweite ausgeschaltet) und mit echtem 2.0 (Stand von main): alle acht Feineinstellungen, alte Werte im
+  Helfer, eigener Helfer in 2.0, mit und ohne alte Automation. Gegenversuch mit 0.55.2 zeigt den alten Text.
+
 ## Unter 2.0: „Neuer Versuch“ aus dem Dialog von 2.0 (Akku-Steuerung 0.55.2) · Paket 1.71.2
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

@@ -1262,11 +1262,15 @@ state of charge when the battery size is known; it usually hits the hourly consu
   automation; "Use the automation's values" undoes the changes. This needs the blueprints from 1.23.0 and one text helper
   "Battery … settings" per automation (maximum length 120, see the
   [Fronius guide](../fronius-gen24/README.en.md#installation), step 4). If something is missing, the card says what.
+  With the "BYD HVS/HVM Manager" integration (2.0) and no old automation there are no sliders here: the values are in the
+  2.0 dialog (Settings → Devices & services → BYD HVS/HVM Manager → Configure); from 1.71.3 the hint says so. If the helper
+  still holds values you changed in the card earlier, the hint names them – in 2.0 they take precedence.
 - **No automation** (from 1.40.0, for admins): a function's stage ("Observe", "Active") only switches together
   with its automation. If there is no automation from the function's blueprint, it says **"No automation – switches
   nothing"** in yellow instead of "ready", plus a hint on how to create one (Settings → Automations & scenes →
   Blueprints). The same applies if the automation is off or unavailable. A self-written or taken-over automation on the
-  stage helper also counts. In the compact view the chip says "⚠ No automation". On "Off" and without admin rights
+  stage helper also counts. In the compact view the chip says "⚠ No automation". If for the peak loads only the automation
+  for "Cap peaks" is missing, it says **"Cap peaks: automation missing"** from 1.71.3. On "Off" and without admin rights
   nothing changes. From 1.44.0 likewise if two or more automations from the function's blueprint are on for the same
   stage helper: **"Several automations on – switching twice"**, the hint names them (turn one off or delete it). From
   1.53.0 with the "BYD HVS/HVM Manager" integration (2.0): there 2.0 controls by itself and the old automation
@@ -1430,6 +1434,8 @@ settings (from 1.61.1).
    takes longer.
 3. **Cap peaks:** before the battery runs empty, a little power comes steadily from the grid. That way the battery keeps some charge
    for large loads. The emptier the battery, the more grid import; set the stages and months below.
+   This needs an **automation of its own** from `fronius_akku_netzziel_en.yaml` (cap peaks and feed-in), in addition to the one
+   from `fronius_akku_lastspitzen_en.yaml`. If it is missing, it says "Cap peaks: automation missing" here.
 4. Start with the stage **Observe**, check the logbook after a few days, then **Active**. Without a capacity charge, capping brings
    nothing; it costs a little more electricity.
 
@@ -1820,6 +1826,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Schedule: "waiting – is the … automation running …?" | Does the automation from `fronius_akku_zeitplan_en.yaml` exist and is it switched on? Is the backup reserve entered there and readable right now (fronius_modbus with web access)? |
 | "Peak loads" or "Feed-in" part is missing | It appears as soon as `input_select.akku_lastspitzen` or `input_select.akku_einspeisen` exists. As an admin, in the card "Helpers of the package missing" → **Show** → **Create** ([how to](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file again and restart Home Assistant. |
 | Peak loads: no bars | Does the automation from `fronius_akku_lastspitzen_en.yaml` exist and is it switched on? The first value comes after the first full quarter-hour. |
+| Peak loads: "Cap peaks: automation missing" (up to 1.71.2: "No automation – switches nothing" although the peak loads automation exists) | "Cap peaks" needs a second automation, from `fronius_akku_netzziel_en.yaml` (Settings → Automations & scenes → Blueprints). Without it, the card only counts and limits grid charging. If you do not want capping, switch "Cap peaks" off in the card. |
 | "Self-consumption" part is missing | It appears with `compact: true` or `self_consumption: true` if fronius_modbus with web access has the select "Self-consumption optimisation". |
 | Follow-down reserve: "Inverter reserve not found" | As for charge & hold, fronius_modbus needs web access. Other inverters: set `reserve_follow: { reserve: number.… }` in the card – but do not set it to "Active" on Sungrow, SMA or GoodWe (see "Follow-down reserve"). |
 | Follow-down reserve does not hold at the start value | Check the start value in the card (5 % after creating the helper). Stage "Active"? After switching on it takes 10 to 15 minutes. Up to 1.62.0 it did not hold at all if the battery fell below the start value during that time, or if the start value was set above the state of charge while running; the card kept showing "ready". Remedy: package 1.62.1 or later **and** "Update blueprints", or set the stage to "Off" and back to "Active" while the state of charge is already below the start value (it then holds after 10 to 15 minutes). Paused during charge & hold, the discharge brake, the calibration aid and "Charge from grid". Check the logbook "Akku Reserve nachführen". |

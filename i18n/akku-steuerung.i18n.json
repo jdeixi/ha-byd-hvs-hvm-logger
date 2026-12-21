@@ -896,7 +896,11 @@
   "full.days_min_err": "Ging nicht: {e}",
   "full.days_min_none": "Helfer nicht gefunden (nur Helfer aus der Oberfläche lassen sich hier ändern)",
   "tp.h": "Stunde",
-  "tp.m": "Minute"
+  "tp.m": "Minute",
+  "auto.st_none_ka": "Spitzen kappen: Automation fehlt",
+  "auto.hint_none_ka": "für „Spitzen kappen“ fehlt eine Automation aus dem Blueprint „{bp}“ – Spitzen werden nicht gekappt. Zählen und „Netzladen begrenzen“ gehen auch ohne sie. Anlegen: Einstellungen → Automationen & Szenen → Blueprints",
+  "fine.none20": "Mit 2.0 stellst du diese Werte in der Integration ein: Einstellungen → Geräte & Dienste → BYD HVS/HVM Manager → Konfigurieren.",
+  "fine.left20": "Im Helfer {id} stehen noch Werte, die hier in der Karte geändert wurden: {liste}. Sie gehen in 2.0 vor, bis du sie aus dem Helfer löschst."
  },
  "en": {
   "title": "Battery control",
@@ -1795,7 +1799,11 @@
   "full.days_min_err": "Failed: {e}",
   "full.days_min_none": "Helper not found (only helpers created in the UI can be changed here)",
   "tp.h": "Hour",
-  "tp.m": "Minute"
+  "tp.m": "Minute",
+  "auto.st_none_ka": "Cap peaks: automation missing",
+  "auto.hint_none_ka": "“Cap peaks” needs an automation from the blueprint “{bp}”, and there is none – peaks are not capped. Counting and “Limit grid charging” work without it. Create one: Settings → Automations & scenes → Blueprints",
+  "fine.none20": "With 2.0 you set these values in the integration: Settings → Devices & services → BYD HVS/HVM Manager → Configure.",
+  "fine.left20": "The helper {id} still holds values that were changed here in the card: {liste}. In 2.0 they take precedence until you delete them from the helper."
  },
  "it": {
   "title": "Controllo batteria",
@@ -2694,7 +2702,11 @@
   "full.days_min_err": "Non riuscito: {e}",
   "full.days_min_none": "Helper non trovato (qui si possono modificare solo gli helper creati dall'interfaccia)",
   "tp.h": "Ora",
-  "tp.m": "Minuto"
+  "tp.m": "Minuto",
+  "auto.st_none_ka": "Taglia i picchi: manca l'automazione",
+  "auto.hint_none_ka": "per «Taglia i picchi» manca un'automazione dal blueprint «{bp}» – i picchi non vengono tagliati. Il conteggio e «Limita la carica dalla rete» funzionano anche senza. Crearla: Impostazioni → Automazioni → Blueprint",
+  "fine.none20": "Con 2.0 questi valori si impostano nell'integrazione: Impostazioni → Dispositivi e servizi → BYD HVS/HVM Manager → Configura.",
+  "fine.left20": "Nell'helper {id} ci sono ancora valori modificati qui nella scheda: {liste}. In 2.0 hanno la precedenza finché non vengono eliminati dall'helper."
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3593,7 +3605,11 @@
   "full.days_min_err": "Échec : {e}",
   "full.days_min_none": "Entrée introuvable (seules les entrées créées dans l'interface peuvent être modifiées ici)",
   "tp.h": "Heure",
-  "tp.m": "Minute"
+  "tp.m": "Minute",
+  "auto.st_none_ka": "Écrêter les pics : automatisation manquante",
+  "auto.hint_none_ka": "pour « Écrêter les pics », il manque une automatisation issue du blueprint « {bp} » – les pics ne sont pas écrêtés. Le comptage et « Limiter la charge réseau » fonctionnent aussi sans elle. La créer : Paramètres → Automatisations → Blueprints",
+  "fine.none20": "Avec 2.0, ces valeurs se règlent dans l'intégration : Paramètres → Appareils et services → BYD HVS/HVM Manager → Configurer.",
+  "fine.left20": "L'entrée {id} contient encore des valeurs modifiées ici dans la carte : {liste}. Dans 2.0, elles sont prioritaires tant qu'elles ne sont pas supprimées de l'entrée."
  },
  "es": {
   "title": "Control de batería",
@@ -4492,7 +4508,11 @@
   "full.days_min_err": "No funcionó: {e}",
   "full.days_min_none": "Ayudante no encontrado (aquí solo se pueden cambiar ayudantes creados en la interfaz)",
   "tp.h": "Hora",
-  "tp.m": "Minuto"
+  "tp.m": "Minuto",
+  "auto.st_none_ka": "Recortar picos: falta la automatización",
+  "auto.hint_none_ka": "para «Recortar picos» falta una automatización del blueprint «{bp}» – los picos no se recortan. El recuento y «Limitar la carga de la red» funcionan también sin ella. Crearla: Ajustes → Automatizaciones → Blueprints",
+  "fine.none20": "Con 2.0, estos valores se ajustan en la integración: Ajustes → Dispositivos y servicios → BYD HVS/HVM Manager → Configurar.",
+  "fine.left20": "El ayudante {id} aún contiene valores cambiados aquí en la tarjeta: {liste}. En 2.0 tienen prioridad hasta que se borren del ayudante."
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -5391,7 +5411,11 @@
   "full.days_min_err": "Falhou: {e}",
   "full.days_min_none": "Auxiliar não encontrado (aqui só se podem alterar auxiliares criados na interface)",
   "tp.h": "Hora",
-  "tp.m": "Minuto"
+  "tp.m": "Minuto",
+  "auto.st_none_ka": "Cortar picos: falta a automação",
+  "auto.hint_none_ka": "para «Cortar picos» falta uma automação do blueprint «{bp}» – os picos não são cortados. A contagem e «Limitar carga da rede» funcionam também sem ela. Criar: Definições → Automações → Blueprints",
+  "fine.none20": "Com o 2.0, estes valores definem-se na integração: Definições → Dispositivos e serviços → BYD HVS/HVM Manager → Configurar.",
+  "fine.left20": "O auxiliar {id} ainda contém valores alterados aqui no cartão: {liste}. No 2.0 têm prioridade até serem apagados do auxiliar."
  },
  "cs": {
   "title": "Řízení baterie",
@@ -6329,7 +6353,11 @@
   "full.days_min_err": "Nepovedlo se: {e}",
   "full.days_min_none": "Pomocník nenalezen (zde lze měnit jen pomocníky vytvořené v rozhraní)",
   "tp.h": "Hodina",
-  "tp.m": "Minuta"
+  "tp.m": "Minuta",
+  "auto.st_none_ka": "Ořezávat špičky: chybí automatizace",
+  "auto.hint_none_ka": "pro „Ořezávat špičky“ chybí automatizace z blueprintu „{bp}“ – špičky se neořezávají. Počítání a „Omezit nabíjení ze sítě“ fungují i bez ní. Vytvořit: Nastavení → Automatizace → Blueprinty",
+  "fine.none20": "S 2.0 se tyto hodnoty nastavují v integraci: Nastavení → Zařízení a služby → BYD HVS/HVM Manager → Konfigurovat.",
+  "fine.left20": "V pomocníku {id} jsou ještě hodnoty změněné zde na kartě: {liste}. Ve 2.0 mají přednost, dokud je z pomocníka nesmažete."
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -7266,7 +7294,11 @@
   "full.days_min_err": "Nie udało się: {e}",
   "full.days_min_none": "Nie znaleziono pomocnika (tu można zmieniać tylko pomocników utworzonych w interfejsie)",
   "tp.h": "Godzina",
-  "tp.m": "Minuta"
+  "tp.m": "Minuta",
+  "auto.st_none_ka": "Ścinaj szczyty: brak automatyzacji",
+  "auto.hint_none_ka": "dla „Ścinaj szczyty” brakuje automatyzacji z blueprintu „{bp}” – szczyty nie są ścinane. Zliczanie i „Ogranicz ładowanie z sieci” działają także bez niej. Utwórz: Ustawienia → Automatyzacje → Blueprinty",
+  "fine.none20": "W 2.0 te wartości ustawia się w integracji: Ustawienia → Urządzenia oraz usługi → BYD HVS/HVM Manager → Konfiguruj.",
+  "fine.left20": "W pomocniku {id} są jeszcze wartości zmienione tutaj w karcie: {liste}. W 2.0 mają pierwszeństwo, dopóki nie zostaną usunięte z pomocnika."
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -8204,7 +8236,11 @@
   "full.days_min_err": "Ni uspelo: {e}",
   "full.days_min_none": "Pomočnika ni mogoče najti (tu je mogoče spreminjati le pomočnike, ustvarjene v vmesniku)",
   "tp.h": "Ura",
-  "tp.m": "Minuta"
+  "tp.m": "Minuta",
+  "auto.st_none_ka": "Reži konice: manjka avtomatizacija",
+  "auto.hint_none_ka": "za „Reži konice“ manjka avtomatizacija iz blueprinta „{bp}“ – konice se ne režejo. Štetje in „Omeji polnjenje iz omrežja“ delujeta tudi brez nje. Ustvari: Nastavitve → Avtomatizacije → Blueprinti",
+  "fine.none20": "Z 2.0 se te vrednosti nastavijo v integraciji: Nastavitve → Naprave in storitve → BYD HVS/HVM Manager → Konfiguriraj.",
+  "fine.left20": "V pomočniku {id} so še vrednosti, spremenjene tukaj na kartici: {liste}. V 2.0 imajo prednost, dokler jih ne izbrišete iz pomočnika."
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -9122,7 +9158,11 @@
   "full.days_min_err": "Nije uspjelo: {e}",
   "full.days_min_none": "Pomoćnik nije pronađen (ovdje se mogu mijenjati samo pomoćnici izrađeni u sučelju)",
   "tp.h": "Sat",
-  "tp.m": "Minuta"
+  "tp.m": "Minuta",
+  "auto.st_none_ka": "Reži vršna opterećenja: nedostaje automatizacija",
+  "auto.hint_none_ka": "za „Reži vršna opterećenja” nedostaje automatizacija iz blueprinta „{bp}” – vršna opterećenja se ne režu. Brojanje i „Ograniči punjenje iz mreže” rade i bez nje. Izradi: Postavke → Automatizacije → Blueprinti",
+  "fine.none20": "S 2.0 ove se vrijednosti postavljaju u integraciji: Postavke → Uređaji i usluge → BYD HVS/HVM Manager → Konfiguriraj.",
+  "fine.left20": "U pomoćniku {id} još su vrijednosti promijenjene ovdje na kartici: {liste}. U 2.0 imaju prednost dok ih ne izbrišete iz pomoćnika."
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -10060,7 +10100,11 @@
   "full.days_min_err": "Nepodarilo sa: {e}",
   "full.days_min_none": "Pomocník sa nenašiel (tu sa dajú meniť len pomocníci vytvorení v rozhraní)",
   "tp.h": "Hodina",
-  "tp.m": "Minúta"
+  "tp.m": "Minúta",
+  "auto.st_none_ka": "Orezávať špičky: chýba automatizácia",
+  "auto.hint_none_ka": "pre „Orezávať špičky“ chýba automatizácia z blueprintu „{bp}“ – špičky sa neorezávajú. Počítanie a „Obmedziť nabíjanie zo siete“ fungujú aj bez nej. Vytvoriť: Nastavenia → Automatizácie → Blueprinty",
+  "fine.none20": "S 2.0 sa tieto hodnoty nastavujú v integrácii: Nastavenia → Zariadenia a služby → BYD HVS/HVM Manager → Konfigurovať.",
+  "fine.left20": "V pomocníkovi {id} sú ešte hodnoty zmenené tu na karte: {liste}. V 2.0 majú prednosť, kým ich z pomocníka nevymažete."
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -10959,6 +11003,10 @@
   "full.days_min_err": "Mislukt: {e}",
   "full.days_min_none": "Helper niet gevonden (hier kunnen alleen helpers uit de interface worden gewijzigd)",
   "tp.h": "Uur",
-  "tp.m": "Minuut"
+  "tp.m": "Minuut",
+  "auto.st_none_ka": "Pieken afvlakken: automatisering ontbreekt",
+  "auto.hint_none_ka": "voor “Pieken afvlakken” ontbreekt een automatisering uit de blueprint “{bp}” – pieken worden niet afgevlakt. Tellen en “Netladen begrenzen” werken ook zonder. Aanmaken: Instellingen → Automatiseringen → Blueprints",
+  "fine.none20": "Met 2.0 stel je deze waarden in de integratie in: Instellingen → Apparaten en diensten → BYD HVS/HVM Manager → Configureren.",
+  "fine.left20": "In de helper {id} staan nog waarden die hier in de kaart zijn gewijzigd: {liste}. In 2.0 gaan ze voor, tot je ze uit de helper verwijdert."
  }
 }

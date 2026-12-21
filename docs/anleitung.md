@@ -1234,11 +1234,15 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   „Werte der Automation verwenden“ nimmt die Änderungen zurück. Dafür braucht es die Blueprints ab 1.23.0 und je
   Automation einen Text-Helfer „Akku … Werte“ (Höchstlänge 120, siehe
   [Fronius-Anleitung](../fronius-gen24/README.md#einbau), Schritt 4). Fehlt etwas, steht dort, was.
+  Mit der Integration „BYD HVS/HVM Manager“ (2.0) und ohne alte Automation gibt es hier keine Regler: Die Werte stehen im
+  Dialog von 2.0 (Einstellungen → Geräte & Dienste → BYD HVS/HVM Manager → Konfigurieren), ab 1.71.3 sagt das der Hinweis.
+  Stehen im Helfer noch Werte, die du früher in der Karte geändert hast, nennt er sie – sie gehen in 2.0 vor.
 - **Keine Automation** (ab 1.40.0, für Admins): Die Stufe einer Funktion („Nur beobachten“, „Aktiv“) schaltet nur
   zusammen mit ihrer Automation. Gibt es keine Automation aus dem Blueprint der Funktion, steht statt „bereit“ gelb
   **„Keine Automation – schaltet nichts“**, dazu ein Hinweis mit dem Weg zum Anlegen (Einstellungen → Automationen &
   Szenen → Blueprints). Ebenso, wenn die Automation aus oder nicht verfügbar ist. Eine selbst geschriebene oder
-  übernommene Automation am Stufen-Helfer zählt auch. In der Kompaktansicht zeigt der Chip „⚠ Keine Automation“. Auf
+  übernommene Automation am Stufen-Helfer zählt auch. In der Kompaktansicht zeigt der Chip „⚠ Keine Automation“. Fehlt bei
+  den Lastspitzen nur die Automation für „Spitzen kappen“, steht dort ab 1.71.3 **„Spitzen kappen: Automation fehlt“**. Auf
   „Aus“ und ohne Admin-Recht bleibt alles wie bisher. Ab 1.44.0 ebenso, wenn zwei oder mehr Automationen aus dem
   Blueprint der Funktion am selben Stufen-Helfer eingeschaltet sind: **„Mehrere Automationen an – schalten doppelt“**,
   der Hinweis nennt sie (eine ausschalten oder löschen). Ab 1.53.0 mit der Integration „BYD HVS/HVM Manager“ (2.0):
@@ -1407,6 +1411,8 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
    dann länger.
 3. **Spitzen kappen:** Wird der Akku leer, kommt vorher wenig Strom gleichmäßig aus dem Netz. So behält der Akku Vorrat für große
    Verbraucher. Je leerer der Akku, desto mehr Netzbezug; die Stufen und Monate stellst du darunter ein.
+   Das braucht eine **eigene Automation** aus `fronius_akku_netzziel.yaml` („Spitzen kappen und Einspeisen“), zusätzlich zu der
+   aus `fronius_akku_lastspitzen.yaml`. Fehlt sie, steht hier „Spitzen kappen: Automation fehlt“.
 4. Zuerst Stufe **Beobachten**, nach ein paar Tagen im Logbuch nachsehen, dann **Aktiv**. Ohne Leistungspreis bringt das Kappen
    nichts, es kostet etwas mehr Strom.
 
@@ -1799,6 +1805,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Zeitplan: „wartet – läuft die Automation …?“ | Gibt es die Automation aus `fronius_akku_zeitplan.yaml` und ist sie eingeschaltet? Ist dort die „Notstromreserve“ eingetragen und gerade lesbar (fronius_modbus mit Web-Zugang)? |
 | Teil „Lastspitzen“ oder „Einspeisen“ fehlt | Er erscheint, sobald `input_select.akku_lastspitzen` bzw. `input_select.akku_einspeisen` existiert. Als Admin in der Karte „Helfer des Pakets fehlen“ → **Ansehen** → **Anlegen** ([so geht es](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei neu kopieren und Home Assistant neu starten. |
 | Lastspitzen: keine Balken | Gibt es die Automation aus `fronius_akku_lastspitzen.yaml` und ist sie eingeschaltet? Der erste Wert kommt nach der ersten vollen Viertelstunde. |
+| Lastspitzen: „Spitzen kappen: Automation fehlt“ (bis 1.71.2: „Keine Automation – schaltet nichts“, obwohl es die Automation Lastspitzen gibt) | „Spitzen kappen“ braucht eine zweite Automation, aus `fronius_akku_netzziel.yaml` (Einstellungen → Automationen & Szenen → Blueprints). Ohne sie wird nur gezählt und das Netzladen begrenzt. Wer nicht kappen will, schaltet „Spitzen kappen“ in der Karte aus. |
 | Teil „Eigenverbrauch“ fehlt | Er erscheint mit `compact: true` oder `self_consumption: true`, wenn fronius_modbus mit Web-Zugang die Auswahl „Eigenverbrauchs-Optimierung“ hat. |
 | Reserve nachführen: „Reserve des Wechselrichters nicht gefunden“ | Wie bei Laden & Halten braucht fronius_modbus den Web-Zugang. Andere Wechselrichter: in der Karte `reserve_follow: { reserve: number.… }` angeben – bei Sungrow, SMA und GoodWe aber nicht auf „Aktiv“ stellen (siehe „Reserve nachführen“). |
 | Reserve nachführen hält nicht beim Startwert | Startwert in der Karte prüfen (nach dem Anlegen 5 %). Stufe „Aktiv“? Nach dem Einschalten dauert es 10 bis 15 Minuten. Bis 1.62.0 hielt sie gar nicht, wenn der Akku in dieser Zeit unter den Startwert fiel oder der Startwert bei laufendem Betrieb über den Ladestand gestellt wurde; die Karte zeigte dann weiter „bereit“. Abhilfe: Paket ab 1.62.1 **und** „Blueprints aktualisieren“, oder die Stufe auf „Aus“ und wieder auf „Aktiv“ stellen, wenn der Ladestand schon unter dem Startwert liegt (hält dann nach 10 bis 15 Minuten). Pausiert bei Laden & Halten, Entlade-Bremse, Kalibrierhilfe und „Laden aus Netz“. Logbuch „Akku Reserve nachführen“ ansehen. |
