@@ -1217,7 +1217,8 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   „Neuer Versuch“ (Feineinstellungen, Standard 3 Tage) wieder. Die Zeile sagt dann „neuer Versuch am … um …“, und Zeitplan,
   Winter-Schonung, Ausgleichs-Halten und die Kurve rechnen erst ab dann mit dem Vollladen (mit **Blueprints aktualisieren**).
   Den Wert am besten in den Feineinstellungen der Karte ändern, nicht nur in der Automation des Wächters – dann rechnen alle
-  mit demselben. Mit 2.0 (ab 1.71.2 und 2.0.0b15) nimmt die Karte ohne Feineinstellung den Wert aus dem 2.0-Dialog „Vollladen“.
+  mit demselben. Mit 2.0 (ab 1.71.2 und 2.0.0b15) nimmt die Karte ohne Feineinstellung den Wert aus dem 2.0-Dialog „Vollladen“ –
+  ab 1.71.4 erst, wenn die alte Automation aus ist.
 - **Vollladen aussetzen** (ab 1.26.0): Im Abschnitt „Vollladen“ setzt „Nächste Ladung aussetzen“ die nächste Prüfzeit aus,
   „Doch nicht aussetzen“ nimmt das zurück. Auf „Aktiv“ kündigt der Wächter das Laden vorher an; mit den Knöpfen in
   Meldungen geht „Heute nicht“ direkt aus der Meldung ([Fronius-Anleitung](../fronius-gen24/README.md#was-die-blueprints-tun)).
@@ -1254,6 +1255,10 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Antwortet 2.0 nicht (ältere Fassung), meldet die Karte unter 2.0 nur „Mehrere Automationen an“. Ab 1.53.0 meldet
   die Karte nichts davon, solange HA noch startet (Automationen und Integrationen laden dann noch). Die Zeile
   „Einrichtung: Die Automation fehlt …“ gibt es mit 2.0 ab 1.53.1 nicht mehr.
+  **Beim Umzug auf 2.0** (ab 1.71.4): Steht das Menü von 2.0 auf „Nur beobachten“ und ist die alte Automation noch an,
+  steuert sie weiter wie unter 1.x. Statuszeile und Fahrplan bleiben dann normal; in der Detailansicht der Funktion steht grau
+  **„Alte Automation steuert, 2.0 beobachtet“** mit den Schritten zum Umstellen. Erst wenn du die alte ausschaltest und 2.0
+  noch beobachtet, kommt „2.0 auf Beobachten – schaltet nicht“.
   Ab 1.58.0 (Akku-Steuerung 0.46.0) nimmt die Karte unter 2.0 für jede Funktion **die Helfer, die 2.0 liest** – 2.0
   meldet, wo eine Rolle von der Vorgabe abweicht (z. B. eigener Helfer für die Ladeleistung). Das gilt auch gegen die
   Angaben in der Kartenkonfiguration; nur „false“ (Funktion aus) bleibt. Das betrifft die Helfer und die tiefste/höchste

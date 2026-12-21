@@ -1,5 +1,25 @@
 # Änderungen
 
+## Umzug auf 2.0: alte Automation steuert, 2.0 beobachtet (Akku-Steuerung 0.55.4) · Paket 1.71.4
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Mit 1.x allein ändert sich nichts.
+
+- **Nur mit 2.0 (BYD HVS/HVM Manager), beim Umzug:** Steht das Menü von 2.0 auf „Nur beobachten“ und ist die alte Automation
+  noch an – so beginnt der Umzug laut Anleitung von 2.0 –, meldete die Karte „2.0 auf Beobachten – schaltet nicht“, obwohl
+  die alte Automation weiter steuert. Jetzt bleiben Statuszeile, Übersicht und Kompaktansicht normal; in der Detailansicht
+  steht grau **„Alte Automation steuert, 2.0 beobachtet“** mit den Schritten zum Umstellen. Ist die alte Automation aus und
+  2.0 beobachtet noch, warnt die Karte wie bisher.
+- **Fahrplan:** Er rechnet Vollladen und Zeitplan jetzt mit, solange die alte Automation sie ausführt – auch wenn 2.0 schon auf
+  „Aktiv“ steht und nur wegen der alten Automation beobachtet. Bisher fehlte der Zeitplan ganz und das Vollladen in der Rechnung.
+- **Vollladen nach einem Fehlversuch:** Solange die alte Automation an ist, zählen ihre Tage (Feineinstellung, sonst 3), nicht „Neuer
+  Versuch“ aus dem 2.0-Dialog.
+- **Zwei alte Automationen derselben Funktion:** „Mehrere Automationen an – schalten doppelt“ erscheint jetzt auch, während 2.0
+  beobachtet.
+- **Lastspitzen:** Fehlt in 2.0 nur das „Netzziel“, nennt der Hinweis jetzt „Spitzen kappen“ statt „Einspeisen“.
+- Texte in allen zwölf Sprachen.
+- **Geprüft:** im Browser an einem Wegwerf-Home-Assistant 2026.12 mit echtem 2.0 (Stand von main) und den echten Blueprints von
+  1.x: 2.0 beobachtet mit und ohne alte Automation, 2.0 „Aktiv“ mit alter Automation, zwei alte Automationen, Menü „Aus“,
+  Lastspitzen mit „Spitzen kappen“, Karte auf jeder Stufe, ohne Administrator. Gegenversuch mit 0.55.3 zeigt den Fehler.
+
 ## Lastspitzen sagen, welche Automation fehlt; Feineinstellungen unter 2.0 (Akku-Steuerung 0.55.3) · Paket 1.71.3
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

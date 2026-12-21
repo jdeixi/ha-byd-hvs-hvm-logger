@@ -1245,7 +1245,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   again after the days under "Try again after at least" (fine settings, default 3). The line then says "next attempt on … at …", and the schedule,
   winter care, balancing hold and the curve only count on the full charge from then on (with **Update blueprints**).
   Best change the value in the card's fine settings, not only in the guard's automation – then all of them use the same.
-  With 2.0 (from 1.71.2 and 2.0.0b15) the card takes the value from the 2.0 dialog "Full charge" if no fine setting is set.
+  With 2.0 (from 1.71.2 and 2.0.0b15) the card takes the value from the 2.0 dialog "Full charge" if no fine setting is set –
+  from 1.71.4 only once the old automation is off.
 - **Skip the full charge** (from 1.26.0): in the "Full charge" section, "Skip next charge" skips the next check time,
   "Don't skip" takes that back. On "Active" the guard announces the charge beforehand; with the buttons in notifications,
   "Not tonight" works right from the message ([Fronius guide](../fronius-gen24/README.en.md#what-the-blueprints-do)).
@@ -1282,6 +1283,10 @@ state of charge when the battery size is known; it usually hits the hourly consu
   reports "Several automations on" under 2.0. From 1.53.0 the card reports none of this while HA is still starting
   (automations and integrations are still loading then). From 1.53.1 the line "Setup: the automation is missing …"
   no longer appears with 2.0.
+  **While moving to 2.0** (from 1.71.4): if the 2.0 menu is set to "Observe" and the old automation is still on, it keeps
+  controlling as with 1.x. The status line and the schedule then stay normal; the function's detail view says in grey
+  **"Old automation in control, 2.0 observes"** with the steps to change over. Only when you turn the old one off while 2.0
+  still observes does it say "2.0 set to observe – does not switch".
   From 1.58.0 (battery control 0.46.0) the card uses, under 2.0, **the helpers 2.0 reads** for every function – 2.0
   reports where a role differs from the default (e.g. your own helper for the charge power). This also applies against
   the settings in the card configuration; only "false" (function off) stays. This covers the helpers and the lowest/
