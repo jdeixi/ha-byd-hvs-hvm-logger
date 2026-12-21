@@ -767,6 +767,18 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
   Einstellungen → Geräte & Dienste muss „Fronius Modbus“ stehen; „Fronius“ darf zusätzlich da sein. Am Wechselrichter
   **Modbus TCP** eingeschaltet und die Steuerung über Modbus erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
   Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
+- Für den Web-Zugang von fronius_modbus: **Firmware des GEN24 ab 1.40.7-1.**
+  - **Woran man es merkt:** Mit älterer Firmware (gemeldet mit 1.37.6-1) kommt „Anmeldung für die ausgewählte
+    Web-API-Rolle fehlgeschlagen“, obwohl das Passwort in der Weboberfläche des Wechselrichters stimmt. Sehr wahrscheinlicher
+    Grund: Die Anmeldung hat sich mit 1.38.6-1 geändert, und fronius_modbus 1.4.2 beherrscht nur die neue Art (im Code gelesen,
+    nicht an einem Gerät geprüft). Unter 1.40.7-1 warnt fronius_modbus außerdem vor Ausfällen mit eingeschalteter Solar API.
+  - **Abhilfe:** Firmware aktualisieren, das Passwort der gewählten Rolle (Kunde oder Techniker) in der Weboberfläche des
+    Wechselrichters neu setzen, Wechselrichter und Home Assistant neu starten, dann in fronius_modbus neu anmelden. Das
+    Update allein reichte nicht bei jedem.
+  - **1.42.9-1:** Bei einigen fiel damit Modbus aus, bei anderen läuft es ohne Probleme
+    ([Meldung bei fronius_modbus](https://github.com/callifo/fronius_modbus/issues/147)).
+  - **Ohne Web-Zugang:** Als Rolle „Ohne Web-API (nur Modbus)“ wählen. Dann fehlen unter anderem die „Notstromreserve“, die
+    „Eigenverbrauchs-Optimierung“ und die „Ziel-Einspeisung“, also alles, was unten „mit Web-Zugang“ verlangt.
 - Community-Integration **byd_hvs** (Ladestand, Leistung, Zellnummern).
 - Für Lade-Bremse und Sanftes Netzladen der Sensor `sensor.akku_hochste_zellspannung`, für Kalibrierhilfe und Entlade-Bremse
   `sensor.akku_tiefste_zellspannung` – beide legt die Begleit-Integration ab 0.9.0 selbst an (ohne sie: `helfer/byd_akku_zellen.yaml`,

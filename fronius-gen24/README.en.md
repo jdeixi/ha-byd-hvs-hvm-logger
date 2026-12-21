@@ -774,6 +774,18 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
   on at the inverter and control via Modbus allowed (in the
   Fronius web interface under Communication → Modbus; names depend on the firmware). For "Charge from grid", charging the
   battery from the grid may have to be allowed at the inverter first.
+- For the web access of fronius_modbus: **GEN24 firmware 1.40.7-1 or later.**
+  - **How to tell:** With older firmware (reported with 1.37.6-1) you get "Login failed for the selected Web API role",
+    although the password is right in the inverter's web interface. Very likely reason: the login changed with 1.38.6-1, and
+    fronius_modbus 1.4.2 only knows the new one (read in the code, not checked on a device). Below 1.40.7-1 fronius_modbus also
+    warns about outages with the Solar API switched on.
+  - **What to do:** update the firmware, set the password of the chosen role (customer or technician) again in the inverter's
+    web interface, restart the inverter and Home Assistant, then log in again in fronius_modbus. The update alone was not
+    enough for everyone.
+  - **1.42.9-1:** Modbus failed with it for some, for others it runs without problems
+    ([report at fronius_modbus](https://github.com/callifo/fronius_modbus/issues/147)).
+  - **Without web access:** choose the role "Without the web API (Modbus only)". Then the "Backup reserve", the
+    "Self-consumption optimisation" and the "Target feed-in" are missing, among others, so everything that needs "web access" below.
 - Community integration **byd_hvs** (state of charge, power, cell numbers).
 - For the charge brake and gentle grid charging the sensor `sensor.akku_hochste_zellspannung` (highest cell voltage), for the
   calibration aid and the discharge brake `sensor.akku_tiefste_zellspannung` (lowest cell voltage) – the companion
