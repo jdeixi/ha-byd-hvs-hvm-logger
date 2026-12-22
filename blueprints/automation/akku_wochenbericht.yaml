@@ -10,6 +10,7 @@ blueprint:
     Gezählt wird laufend: die Einträge der Automatiken im Logbuch (dieselben, die der Prüfstand der
     Akku-Steuerungs-Karte zeigt), Änderungen des Sensors „letzte Kalibrierung“ und jeder Anstieg des Ladestands, solange
     der Akku-Modus „Laden aus Netz“ ist (Netzladen) oder die Sonne nicht scheint (Nachladen durch den Wechselrichter).
+    Der Akku meldet den letzten Schritt oft erst kurz nach dem Ende – er zählt bis 2 Minuten danach noch zum Netzladen.
     Die Mengen sind aus dem Ladestand geschätzt (Prozentpunkte × Nennkapazität, ohne Ladeverluste). Lädt „Laden aus
     Netz“ tagsüber, zählt auch der Anteil der Sonne mit.
 
@@ -20,7 +21,7 @@ blueprint:
 
     Braucht: den Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.53.0
+  author: ha-byd-hvs-hvm-logger 1.73.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -218,7 +219,13 @@ variables:
     {%- set a = trigger.from_state.state if trigger.id == 'soc' and trigger.from_state else '' -%}
     {%- set b = trigger.to_state.state if trigger.id == 'soc' and trigger.to_state else '' -%}
     {{ (b | float - a | float) if a | is_number and b | is_number and 0 < b | float - a | float < 10 else 0 }}
-  netzmodus: "{{ is_state(mode_entity, 'Laden aus Netz') }}"
+  # „Laden aus Netz“ – auch noch 2 Minuten nach dem Wechsel auf „Automatik“: Der Akku meldet den letzten Schritt oft erst Sekunden
+  # danach (B-169, 1.73.0). Nach einem Neustart von Home Assistant sieht der Modus auch „gerade gewechselt“ aus; darum gilt das nur,
+  # wenn diese Automation da schon mindestens 1 Minute lief.
+  netzmodus: >-
+    {%- set m = states(mode_entity) -%}{%- set seit = as_timestamp(states[mode_entity].last_changed, 0) if m == 'Automatik' else 0 -%}
+    {{ m == 'Laden aus Netz' or (m == 'Automatik' and now().timestamp() - seit < 120
+       and seit > as_timestamp(this.last_changed if this else '', 0) + 60) }}
   nacht: >-
     {{ is_state('sun.sun', 'below_horizon') or (pv_entities | count > 0 and states(pv_entities[0]) | is_number
        and states(pv_entities[0]) | float < 50) }}

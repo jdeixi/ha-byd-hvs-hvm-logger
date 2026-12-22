@@ -1,8 +1,8 @@
 # Änderungen
 
 ## Netzladen in der Statistik, Akku-Steuerung mit 2.0 (PV-Auswertung 0.13.0, PV-Statistik 0.8.0, Akku-Steuerung 0.57.0) · Paket 1.73.0
-Nach dem Update: Seite neu laden. Keine Helfer, kein Neustart. „Blueprints aktualisieren“ (Akku-Steuerung) hat Zeit: Der neue Stand ändert
-nur etwas, wenn der Helfer „Akku-Modus“ fehlt.
+Nach dem Update: Seite neu laden. Keine Helfer, kein Neustart. Wer den Wochenbericht benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
+„Blueprints aktualisieren“). Für die Akku-Steuerung hat das Zeit: Der neue Stand ändert nur etwas, wenn der Helfer „Akku-Modus“ fehlt.
 
 - **Autarkie an Tagen mit Netzladen:** Die Tagesansicht der neuen Ansicht zählte jede Entladung des Akkus als eigenen Strom, auch wenn er
   vorher aus dem Netz geladen wurde. Monat, Jahr und die klassische Karte rechneten anders – derselbe Tag zeigte zwei Werte. Jetzt gilt
@@ -32,6 +32,9 @@ nur etwas, wenn der Helfer „Akku-Modus“ fehlt.
   Statuszeile des Zeitplans weist darauf hin.
 - **Blueprint „Akku-Steuerung“:** Fehlt der Helfer „Akku-Modus“ (nicht verfügbar oder gelöscht), meldete die Prüfung alle 5 Minuten
   „unavailable beendet: Höchstdauer abgelaufen“. Jetzt bleibt sie still. Geschaltet hat sie dabei nichts.
+- **Blueprint „Wochenbericht“:** Endete ein Netzladen, zählte der Bericht den letzten Schritt oft als „Wechselrichter hat aus dem Netz
+  nachgeladen“: Der Akku meldet ihn erst einige Sekunden nach dem Wechsel auf „Automatik“. Jetzt zählt er bis 2 Minuten danach zum
+  Netzladen. Falsch waren Anzahl und kWh der Nachladungen, die Kosten nicht. Die laufende Woche wird nicht nachträglich berichtigt.
 - Für die Anzeigen mit 2.0 und die Prüfzeit braucht es einen Administrator, alle anderen sehen es wie bisher. Texte in allen zwölf Sprachen.
 - **Geprüft:** Autarkie an 543 nachgestellten Tagen und 40 Tagen einer echten Anlage (Tag und Monatsbalken gleich); Akku-Steuerung im Browser an
   einem Wegwerf-Home-Assistant 2026.12 mit echtem 2.0 und nachgebautem Wechselrichter, mit und ohne alte Automation; der Blueprint

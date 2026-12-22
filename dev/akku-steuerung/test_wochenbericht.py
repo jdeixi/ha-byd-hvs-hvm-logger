@@ -50,6 +50,13 @@ class WDict(dict):  # HA: Ergebnis-Wörterbuch, str() = ursprünglicher Text
         return self.src
 
 
+def zeitstempel(v, default=None):  # wie as_timestamp in Home Assistant
+    try:
+        return (v if isinstance(v, datetime) else datetime.fromisoformat(v)).timestamp()
+    except (TypeError, ValueError):
+        return default
+
+
 def ha(r):
     v = native(r)
     return WDict(v, r.strip()) if isinstance(v, dict) else v
@@ -63,9 +70,20 @@ class Sim:
         self.attrs = {"sensor.strompreis": {"unit_of_measurement": "EUR/kWh"}, BREMSE: {"friendly_name": "Akku Lade-Bremse"},
                       ENTLADE: {"friendly_name": "Akku Entlade-Bremse"}, VOLL: {"friendly_name": "Akku Vollladen"}}
         self.notes, self.laeufe, self.fehler = [], 0, []
+        self.seit = {}  # letzter Wechsel je Entität (sonst: lange her)
+        self.start = t0 - timedelta(days=1)  # seit wann die Automation läuft (this.last_changed)
 
     def g(self, trig):
-        return dict(states=lambda e: self.st.get(e, "unknown"), is_state=lambda e, v: self.st.get(e) == v,
+        sim = self
+
+        class States:  # states('x') und states['x'].last_changed
+            def __call__(self, e):
+                return sim.st.get(e, "unknown")
+
+            def __getitem__(self, e):
+                return St(state=sim.st[e], last_changed=sim.seit.get(e, sim.now - timedelta(days=1))) if e in sim.st else None
+
+        return dict(states=States(), this={"last_changed": self.start.isoformat()}, as_timestamp=zeitstempel, is_state=lambda e, v: self.st.get(e) == v,
                     state_attr=lambda e, a: self.attrs.get(e, {}).get(a), now=lambda: self.now, trigger=trig)
 
     def render(self, t, ctx):
@@ -128,6 +146,8 @@ class Sim:
     def setze(self, eid, neu, tid):
         alt = self.st.get(eid)
         self.st[eid] = str(neu)
+        if alt != str(neu):
+            self.seit[eid] = self.now
         return self.run({"id": tid, "platform": "state", "entity_id": eid, "from_state": St(state=alt) if alt is not None else None,
                          "to_state": St(state=str(neu))})
 
@@ -241,6 +261,60 @@ def f5():
 
 
 fall("Laden aus Netz", f5)
+
+
+# 5b) B-169 (1.73.0): Der Akku meldet den letzten Schritt oft erst Sekunden nach „Automatik“ – das ist noch Netzladen, kein
+#     Nachladen durch den Wechselrichter. Nach 2 Minuten, nach „Entladen“ und gleich nach einem Neustart gilt das nicht.
+def f5b():
+    s = Sim(tag(0, 3, 23), soc=98)
+    s.setze(MODUS, "Laden aus Netz", "netz")
+    s.soc(99)
+    s.now += timedelta(minutes=5)
+    s.setze(MODUS, "Automatik", "x")
+    s.now += timedelta(seconds=19)
+    s.soc(100)
+    m1 = s.memo()
+    s.now += timedelta(seconds=101)  # genau 2 Minuten nach dem Wechsel
+    s.soc(99)
+    s.soc(100)
+    m2 = s.memo()
+    return m1.get("lk") == 256 and "n" not in m1 and m2.get("lk") == 256 and m2.get("n") == 1 and m2.get("nk") == 128, f"nach 19 s {m1}, nach 2 min {m2}"
+
+
+fall("letzter Schritt kurz nach „Automatik“ ist noch Netzladen", f5b)
+
+
+def f5c():
+    s = Sim(tag(0, 3, 13), nacht=False, soc=80)
+    s.setze(MODUS, "Laden aus Netz", "netz")
+    s.setze(MODUS, "Automatik", "x")
+    s.now += timedelta(seconds=30)
+    a = s.soc(81)
+    s.now += timedelta(seconds=100)
+    b = s.soc(82)
+    m = s.memo()
+    return (a, b) == (True, False) and m.get("lk") == 128 and "n" not in m, f"läuft {(a, b)}, Merker {m}"
+
+
+fall("… auch tagsüber, danach zählt die Sonne nicht", f5c)
+
+
+def f5d():
+    s = Sim(tag(0, 3, 23), soc=5)
+    s.start = s.now  # Neustart: Automation und Akku-Modus sind beide „gerade gewechselt“
+    s.seit[MODUS] = s.now + timedelta(seconds=8)
+    s.now += timedelta(seconds=40)
+    s.soc(6)
+    m = s.memo()
+    t = Sim(tag(0, 3, 13), nacht=False, soc=50)
+    t.start = t.now
+    t.seit[MODUS] = t.now - timedelta(seconds=8)
+    t.now += timedelta(seconds=40)
+    b = t.soc(51)
+    return m.get("n") == 1 and "lk" not in m and b is False, f"nachts {m}, tagsüber läuft {b}"
+
+
+fall("Neustart von Home Assistant: kein Netzladen", f5d)
 
 
 # 6) Kalibrierung: jede Änderung des Sensors zählt; nach „nicht verfügbar“ (Neustart) nicht

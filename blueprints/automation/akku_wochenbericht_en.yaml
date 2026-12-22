@@ -10,9 +10,10 @@ blueprint:
 
     Counting runs continuously: the automations' logbook entries (the same ones the check-up of the battery control
     card shows), changes of the “last calibration” sensor and every rise of the state of charge while the battery mode
-    is “Laden aus Netz” (charge from grid) or the sun is not shining (recharge by the inverter). The amounts are
-    estimated from the state of charge (percentage points × nominal capacity, without charging losses). If “Laden aus
-    Netz” charges during the day, the share from the sun is counted too.
+    is “Laden aus Netz” (charge from grid) or the sun is not shining (recharge by the inverter). The battery often
+    reports the last step only shortly after the end – up to 2 minutes later it still counts as charging from the
+    grid. The amounts are estimated from the state of charge (percentage points × nominal capacity, without charging
+    losses). If “Laden aus Netz” charges during the day, the share from the sun is counted too.
 
 
     The counters of the current week are in the helper “Battery weekly report memory”. Counting starts when the
@@ -21,7 +22,7 @@ blueprint:
 
     Needs: the helper from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.53.0
+  author: ha-byd-hvs-hvm-logger 1.73.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -214,7 +215,10 @@ variables:
     {%- set a = trigger.from_state.state if trigger.id == 'soc' and trigger.from_state else '' -%}
     {%- set b = trigger.to_state.state if trigger.id == 'soc' and trigger.to_state else '' -%}
     {{ (b | float - a | float) if a | is_number and b | is_number and 0 < b | float - a | float < 10 else 0 }}
-  netzmodus: "{{ is_state(mode_entity, 'Laden aus Netz') }}"
+  netzmodus: >-
+    {%- set m = states(mode_entity) -%}{%- set seit = as_timestamp(states[mode_entity].last_changed, 0) if m == 'Automatik' else 0 -%}
+    {{ m == 'Laden aus Netz' or (m == 'Automatik' and now().timestamp() - seit < 120
+       and seit > as_timestamp(this.last_changed if this else '', 0) + 60) }}
   nacht: >-
     {{ is_state('sun.sun', 'below_horizon') or (pv_entities | count > 0 and states(pv_entities[0]) | is_number
        and states(pv_entities[0]) | float < 50) }}
