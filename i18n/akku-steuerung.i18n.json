@@ -498,6 +498,7 @@
   "fp.n_zp_charge": "Zeitplan lädt bis {target} und hält bis {to}",
   "fp.n_zp_part": "Zeitplan lädt bis etwa {soc} statt {target} und hält bis {to}",
   "fp.n_zp_hold": "Zeitplan hält bis {to}, ohne zu laden",
+  "fp.n_zp_idle": "Zeitplan bis {to} (lädt derzeit nicht)",
   "fp.n_zp_skip": "Zeitplan setzt aus: {why}",
   "fp.n_full": "Vollladen fällig (lädt um {t})",
   "fp.n_full_moot": "Vollladen um {t} fällig – entfällt, wenn der Akku vorher voll wird",
@@ -909,7 +910,12 @@
   "own.obs": "nur beobachtet",
   "own.off": "schaltet nicht",
   "fp.busy_idle": "{name} ist eingestellt, schaltet aber nichts. Planen geht wieder nach „{btn}“.",
-  "fp.n_full_idle": "Vollladen fällig (lädt derzeit nicht)"
+  "fp.n_full_idle": "Vollladen fällig (lädt derzeit nicht)",
+  "now.still_charge": "Der Wechselrichter lädt weiter aus dem Netz",
+  "now.still_discharge": "Der Wechselrichter entlädt den Akku weiter",
+  "still.hint": "Von selbst endet das nicht: Weder 2.0 noch eine Automation steuert den Wechselrichter gerade.",
+  "own.still": "endet nicht von selbst",
+  "conf.reset_still": "Der Wechselrichter lädt oder entlädt noch, und nichts beendet das. Lade- und Entladerate auf 100 % und Steuerung auf Automatik zurücksetzen?"
  },
  "en": {
   "title": "Battery control",
@@ -1410,6 +1416,7 @@
   "fp.n_zp_charge": "Schedule charges to {target} and holds until {to}",
   "fp.n_zp_part": "Schedule charges to about {soc} instead of {target} and holds until {to}",
   "fp.n_zp_hold": "Schedule holds until {to} without charging",
+  "fp.n_zp_idle": "Schedule until {to} (does not charge at the moment)",
   "fp.n_zp_skip": "Schedule skips: {why}",
   "fp.n_full": "Full charge due (charges at {t})",
   "fp.n_full_moot": "Full charge due at {t} – not needed if the battery gets full before then",
@@ -1821,7 +1828,12 @@
   "own.obs": "only observed",
   "own.off": "does not switch",
   "fp.busy_idle": "{name} is set but switches nothing. Planning works again after “{btn}”.",
-  "fp.n_full_idle": "Full charge due (does not charge at the moment)"
+  "fp.n_full_idle": "Full charge due (does not charge at the moment)",
+  "now.still_charge": "The inverter keeps charging from the grid",
+  "now.still_discharge": "The inverter keeps discharging the battery",
+  "still.hint": "This does not end by itself: neither 2.0 nor an automation is controlling the inverter right now.",
+  "own.still": "does not end by itself",
+  "conf.reset_still": "The inverter is still charging or discharging, and nothing ends it. Reset charge and discharge rates to 100 % and control to Automatic?"
  },
  "it": {
   "title": "Controllo batteria",
@@ -2322,6 +2334,7 @@
   "fp.n_zp_charge": "Il programma orario carica fino a {target} e mantiene fino alle {to}",
   "fp.n_zp_part": "Il programma orario carica fino a circa {soc} invece di {target} e mantiene fino alle {to}",
   "fp.n_zp_hold": "Il programma orario mantiene fino alle {to} senza caricare",
+  "fp.n_zp_idle": "Programma orario fino alle {to} (al momento non carica)",
   "fp.n_zp_skip": "Il programma orario è sospeso: {why}",
   "fp.n_full": "Carica completa prevista (carica alle {t})",
   "fp.n_full_moot": "Carica completa prevista alle {t} – non serve se la batteria si riempie prima",
@@ -2733,7 +2746,12 @@
   "own.obs": "solo osservato",
   "own.off": "non commuta",
   "fp.busy_idle": "{name} è impostato ma non commuta nulla. La pianificazione torna possibile dopo «{btn}».",
-  "fp.n_full_idle": "Carica completa prevista (al momento non carica)"
+  "fp.n_full_idle": "Carica completa prevista (al momento non carica)",
+  "now.still_charge": "L'inverter continua a caricare dalla rete",
+  "now.still_discharge": "L'inverter continua a scaricare la batteria",
+  "still.hint": "Non finisce da solo: al momento né la 2.0 né un'automazione controlla l'inverter.",
+  "own.still": "non finisce da solo",
+  "conf.reset_still": "L'inverter sta ancora caricando o scaricando e nulla lo ferma. Ripristinare le percentuali di carica e scarica al 100 % e il controllo su Automatico?"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3234,6 +3252,7 @@
   "fp.n_zp_charge": "Le programme horaire charge jusqu'à {target} et maintient jusqu'à {to}",
   "fp.n_zp_part": "Le programme horaire charge jusqu'à environ {soc} au lieu de {target} et maintient jusqu'à {to}",
   "fp.n_zp_hold": "Le programme horaire maintient jusqu'à {to} sans charger",
+  "fp.n_zp_idle": "Programme horaire jusqu'à {to} (ne charge pas pour l'instant)",
   "fp.n_zp_skip": "Le programme horaire est suspendu : {why}",
   "fp.n_full": "Charge complète due (charge à {t})",
   "fp.n_full_moot": "Charge complète due à {t} – inutile si la batterie est pleine avant",
@@ -3645,7 +3664,12 @@
   "own.obs": "observé seulement",
   "own.off": "ne commande rien",
   "fp.busy_idle": "{name} est réglé mais ne commande rien. La planification est de nouveau possible après « {btn} ».",
-  "fp.n_full_idle": "Charge complète due (ne charge pas pour l'instant)"
+  "fp.n_full_idle": "Charge complète due (ne charge pas pour l'instant)",
+  "now.still_charge": "L'onduleur continue de charger depuis le réseau",
+  "now.still_discharge": "L'onduleur continue de décharger la batterie",
+  "still.hint": "Cela ne s'arrête pas tout seul : ni la 2.0 ni une automatisation ne pilote l'onduleur en ce moment.",
+  "own.still": "ne s'arrête pas tout seul",
+  "conf.reset_still": "L'onduleur charge ou décharge encore, et rien n'y met fin. Remettre les taux de charge et de décharge à 100 % et le pilotage sur Automatique ?"
  },
  "es": {
   "title": "Control de batería",
@@ -4146,6 +4170,7 @@
   "fp.n_zp_charge": "El horario carga hasta {target} y mantiene hasta las {to}",
   "fp.n_zp_part": "El horario carga hasta un {soc} aproximadamente en vez de {target} y mantiene hasta las {to}",
   "fp.n_zp_hold": "El horario mantiene hasta las {to} sin cargar",
+  "fp.n_zp_idle": "Horario hasta las {to} (ahora mismo no carga)",
   "fp.n_zp_skip": "El horario queda en pausa: {why}",
   "fp.n_full": "Toca la carga completa (carga a las {t})",
   "fp.n_full_moot": "Toca la carga completa a las {t} – no hace falta si la batería se llena antes",
@@ -4557,7 +4582,12 @@
   "own.obs": "solo observado",
   "own.off": "no actúa",
   "fp.busy_idle": "{name} está ajustado, pero no actúa. Se puede volver a planificar tras «{btn}».",
-  "fp.n_full_idle": "Toca la carga completa (ahora mismo no carga)"
+  "fp.n_full_idle": "Toca la carga completa (ahora mismo no carga)",
+  "now.still_charge": "El inversor sigue cargando desde la red",
+  "now.still_discharge": "El inversor sigue descargando la batería",
+  "still.hint": "No termina por sí solo: ahora mismo ni la 2.0 ni una automatización controla el inversor.",
+  "own.still": "no termina por sí solo",
+  "conf.reset_still": "El inversor sigue cargando o descargando y nada lo termina. ¿Restablecer las tasas de carga y descarga al 100 % y el control a Automático?"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -5058,6 +5088,7 @@
   "fp.n_zp_charge": "O horário carrega até {target} e mantém até às {to}",
   "fp.n_zp_part": "O horário carrega até cerca de {soc} em vez de {target} e mantém até às {to}",
   "fp.n_zp_hold": "O horário mantém até às {to} sem carregar",
+  "fp.n_zp_idle": "Horário até às {to} (de momento não carrega)",
   "fp.n_zp_skip": "O horário fica suspenso: {why}",
   "fp.n_full": "Carga completa devida (carrega às {t})",
   "fp.n_full_moot": "Carga completa devida às {t} – dispensada se a bateria ficar cheia antes",
@@ -5469,7 +5500,12 @@
   "own.obs": "apenas observado",
   "own.off": "não atua",
   "fp.busy_idle": "{name} está definido, mas não atua. O planeamento volta a ser possível após «{btn}».",
-  "fp.n_full_idle": "Carga completa devida (de momento não carrega)"
+  "fp.n_full_idle": "Carga completa devida (de momento não carrega)",
+  "now.still_charge": "O inversor continua a carregar da rede",
+  "now.still_discharge": "O inversor continua a descarregar a bateria",
+  "still.hint": "Isto não termina sozinho: neste momento nem a 2.0 nem uma automação controla o inversor.",
+  "own.still": "não termina sozinho",
+  "conf.reset_still": "O inversor ainda está a carregar ou a descarregar e nada o termina. Redefinir as taxas de carga e descarga para 100 % e o controlo para Automático?"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -6009,6 +6045,7 @@
   "fp.n_zp_charge": "Časový plán nabije na {target} a drží do {to}",
   "fp.n_zp_part": "Časový plán nabije asi na {soc} místo {target} a drží do {to}",
   "fp.n_zp_hold": "Časový plán drží do {to} bez nabíjení",
+  "fp.n_zp_idle": "Časový plán do {to} (momentálně se nenabíjí)",
   "fp.n_zp_skip": "Časový plán vynechává: {why}",
   "fp.n_full": "Plné nabití na řadě (nabije se v {t})",
   "fp.n_full_moot": "Plné nabití na řadě v {t} – odpadne, pokud se baterie nabije dříve",
@@ -6420,7 +6457,12 @@
   "own.obs": "jen pozorováno",
   "own.off": "nespíná",
   "fp.busy_idle": "{name} je nastaveno, ale nic nespíná. Plánovat lze znovu po „{btn}“.",
-  "fp.n_full_idle": "Plné nabití na řadě (momentálně se nenabíjí)"
+  "fp.n_full_idle": "Plné nabití na řadě (momentálně se nenabíjí)",
+  "now.still_charge": "Střídač dál nabíjí ze sítě",
+  "now.still_discharge": "Střídač dál vybíjí baterii",
+  "still.hint": "Samo to neskončí: střídač teď neřídí ani 2.0, ani žádná automatizace.",
+  "own.still": "samo neskončí",
+  "conf.reset_still": "Střídač ještě nabíjí nebo vybíjí a nic to neukončí. Resetovat rychlosti nabíjení a vybíjení na 100 % a řízení na „Automaticky“?"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -6959,6 +7001,7 @@
   "fp.n_zp_charge": "Harmonogram ładuje do {target} i utrzymuje do {to}",
   "fp.n_zp_part": "Harmonogram ładuje do około {soc} zamiast {target} i utrzymuje do {to}",
   "fp.n_zp_hold": "Harmonogram utrzymuje do {to} bez ładowania",
+  "fp.n_zp_idle": "Harmonogram do {to} (obecnie nie ładuje)",
   "fp.n_zp_skip": "Harmonogram pomija: {why}",
   "fp.n_full": "Należne pełne ładowanie (ładuje o {t})",
   "fp.n_full_moot": "Należne pełne ładowanie o {t} – zbędne, jeśli bateria naładuje się wcześniej",
@@ -7370,7 +7413,12 @@
   "own.obs": "tylko obserwacja",
   "own.off": "nie steruje",
   "fp.busy_idle": "{name} jest ustawione, ale niczym nie steruje. Planowanie będzie znów możliwe po „{btn}”.",
-  "fp.n_full_idle": "Należne pełne ładowanie (obecnie nie ładuje)"
+  "fp.n_full_idle": "Należne pełne ładowanie (obecnie nie ładuje)",
+  "now.still_charge": "Falownik nadal ładuje z sieci",
+  "now.still_discharge": "Falownik nadal rozładowuje baterię",
+  "still.hint": "Samo się to nie skończy: falownikiem nie steruje teraz ani 2.0, ani żadna automatyzacja.",
+  "own.still": "samo się nie skończy",
+  "conf.reset_still": "Falownik nadal ładuje lub rozładowuje i nic tego nie zakończy. Zresetować współczynniki ładowania i rozładowania do 100 % i sterowanie na „Automatyczny”?"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -7910,6 +7958,7 @@
   "fp.n_zp_charge": "Urnik napolni na {target} in drži do {to}",
   "fp.n_zp_part": "Urnik napolni na približno {soc} namesto {target} in drži do {to}",
   "fp.n_zp_hold": "Urnik drži do {to} brez polnjenja",
+  "fp.n_zp_idle": "Urnik do {to} (trenutno ne polni)",
   "fp.n_zp_skip": "Urnik izpusti: {why}",
   "fp.n_full": "Polno polnjenje na vrsti (polni ob {t})",
   "fp.n_full_moot": "Polno polnjenje na vrsti ob {t} – odpade, če se baterija napolni prej",
@@ -8321,7 +8370,12 @@
   "own.obs": "samo opazovano",
   "own.off": "ne preklaplja",
   "fp.busy_idle": "{name} je nastavljeno, vendar ničesar ne preklaplja. Načrtovanje bo spet mogoče po »{btn}«.",
-  "fp.n_full_idle": "Polno polnjenje na vrsti (trenutno ne polni)"
+  "fp.n_full_idle": "Polno polnjenje na vrsti (trenutno ne polni)",
+  "now.still_charge": "Razsmernik še naprej polni iz omrežja",
+  "now.still_discharge": "Razsmernik še naprej prazni baterijo",
+  "still.hint": "Samo se to ne konča: razsmernika trenutno ne krmili ne 2.0 ne avtomatizacija.",
+  "own.still": "ne konča se samo",
+  "conf.reset_still": "Razsmernik še polni ali prazni in nič tega ne konča. Ponastaviti hitrosti polnjenja in praznjenja na 100 % in upravljanje na „Samodejno“?"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -8841,6 +8895,7 @@
   "fp.n_zp_charge": "Raspored puni do {target} i zadržava do {to}",
   "fp.n_zp_part": "Raspored puni do otprilike {soc} umjesto {target} i zadržava do {to}",
   "fp.n_zp_hold": "Raspored zadržava do {to} bez punjenja",
+  "fp.n_zp_idle": "Raspored do {to} (trenutačno ne puni)",
   "fp.n_zp_skip": "Raspored preskače: {why}",
   "fp.n_full": "Puno punjenje na redu (puni u {t})",
   "fp.n_full_moot": "Puno punjenje na redu u {t} – otpada ako se baterija napuni prije",
@@ -9252,7 +9307,12 @@
   "own.obs": "samo promatrano",
   "own.off": "ne upravlja",
   "fp.busy_idle": "{name} je postavljeno, ali ništa ne upravlja. Planiranje je opet moguće nakon „{btn}“.",
-  "fp.n_full_idle": "Puno punjenje na redu (trenutačno ne puni)"
+  "fp.n_full_idle": "Puno punjenje na redu (trenutačno ne puni)",
+  "now.still_charge": "Izmjenjivač i dalje puni iz mreže",
+  "now.still_discharge": "Izmjenjivač i dalje prazni bateriju",
+  "still.hint": "Samo od sebe to ne prestaje: izmjenjivačem trenutačno ne upravlja ni 2.0 ni automatizacija.",
+  "own.still": "ne prestaje samo",
+  "conf.reset_still": "Izmjenjivač još puni ili prazni i ništa to ne prekida. Vratiti brzine punjenja i pražnjenja na 100 % i upravljanje na „Automatski”?"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -9792,6 +9852,7 @@
   "fp.n_zp_charge": "Časový plán nabije na {target} a drží do {to}",
   "fp.n_zp_part": "Časový plán nabije asi na {soc} namiesto {target} a drží do {to}",
   "fp.n_zp_hold": "Časový plán drží do {to} bez nabíjania",
+  "fp.n_zp_idle": "Časový plán do {to} (momentálne sa nenabíja)",
   "fp.n_zp_skip": "Časový plán vynecháva: {why}",
   "fp.n_full": "Plné nabitie na rade (nabije sa o {t})",
   "fp.n_full_moot": "Plné nabitie na rade o {t} – odpadne, ak sa batéria nabije skôr",
@@ -10203,7 +10264,12 @@
   "own.obs": "iba pozorované",
   "own.off": "nespína",
   "fp.busy_idle": "{name} je nastavené, ale nič nespína. Plánovať sa dá znova po „{btn}“.",
-  "fp.n_full_idle": "Plné nabitie na rade (momentálne sa nenabíja)"
+  "fp.n_full_idle": "Plné nabitie na rade (momentálne sa nenabíja)",
+  "now.still_charge": "Menič ďalej nabíja zo siete",
+  "now.still_discharge": "Menič ďalej vybíja batériu",
+  "still.hint": "Samo to neskončí: menič teraz neriadi ani 2.0, ani žiadna automatizácia.",
+  "own.still": "samo neskončí",
+  "conf.reset_still": "Menič ešte nabíja alebo vybíja a nič to neukončí. Resetovať rýchlosti nabíjania a vybíjania na 100 % a riadenie na „Automaticky“?"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -10704,6 +10770,7 @@
   "fp.n_zp_charge": "Tijdschema laadt tot {target} en houdt vast tot {to}",
   "fp.n_zp_part": "Tijdschema laadt tot ongeveer {soc} in plaats van {target} en houdt vast tot {to}",
   "fp.n_zp_hold": "Tijdschema houdt vast tot {to} zonder te laden",
+  "fp.n_zp_idle": "Tijdschema tot {to} (laadt momenteel niet)",
   "fp.n_zp_skip": "Tijdschema slaat over: {why}",
   "fp.n_full": "Volledig laden aan de beurt (laadt om {t})",
   "fp.n_full_moot": "Volledig laden aan de beurt om {t} – vervalt als de batterij eerder vol is",
@@ -11115,6 +11182,11 @@
   "own.obs": "alleen geobserveerd",
   "own.off": "schakelt niet",
   "fp.busy_idle": "{name} is ingesteld, maar schakelt niets. Plannen kan weer na ‘{btn}’.",
-  "fp.n_full_idle": "Volledig laden aan de beurt (laadt momenteel niet)"
+  "fp.n_full_idle": "Volledig laden aan de beurt (laadt momenteel niet)",
+  "now.still_charge": "De omvormer blijft uit het net laden",
+  "now.still_discharge": "De omvormer blijft de batterij ontladen",
+  "still.hint": "Dit stopt niet vanzelf: noch 2.0 noch een automatisering stuurt de omvormer nu aan.",
+  "own.still": "stopt niet vanzelf",
+  "conf.reset_still": "De omvormer laadt of ontlaadt nog, en niets beëindigt dat. Laad- en ontlaadsnelheid terugzetten naar 100 % en de besturing naar “Automatisch”?"
  }
 }

@@ -6,7 +6,9 @@ nur etwas, wenn der Helfer „Akku-Modus“ fehlt.
 
 - **Autarkie an Tagen mit Netzladen:** Die Tagesansicht der neuen Ansicht zählte jede Entladung des Akkus als eigenen Strom, auch wenn er
   vorher aus dem Netz geladen wurde. Monat, Jahr und die klassische Karte rechneten anders – derselbe Tag zeigte zwei Werte. Jetzt gilt
-  überall: **(Verbrauch − Netzbezug) ÷ Verbrauch**, nie unter 0. An Tagen ohne Netzladen ändert sich nichts, die Euro-Beträge auch nicht.
+  überall: **(Verbrauch − Netzbezug) ÷ Verbrauch**, nie unter 0. Auch ohne Netzladen weicht die Tagesansicht meist um 0–2 Punkte,
+  selten bis 6, von bisher ab: Jetzt zählt jeder Netzbezug, auch wenn im selben Abschnitt Sonne in den Akku oder ins Netz ging. Monat,
+  Jahr, die klassische Karte und die Euro-Beträge bleiben gleich.
 - **Neuer Hinweis in der Tagesansicht:** „… kWh gingen aus dem Netz in den Akku. Sie zählen als Netzbezug, nicht als eigener Strom.“ Er steht
   in der neuen Ansicht unter „Woher der Strom kam“, in der klassischen unter der Grafik.
 - **Neue Ansicht, Akku:** Die 24-Stunden-Kurve fehlte, wenn der Ladestand-Sensor von byd_hvs anders heißt als üblich (umbenannt oder
@@ -16,10 +18,18 @@ nur etwas, wenn der Helfer „Akku-Modus“ fehlt.
   „nur beobachtet“, der Fahrplan rechnet kein Netzladen, und die Rückfrage vor dem Start weist darauf hin. Dasselbe gilt, wenn die
   Akku-Steuerung in 2.0 aus ist und auch keine Automation den Akku-Modus bedient. Steuert noch die alte
   oder eine eigene Automation den Akku-Modus, bleibt alles wie bisher.
+- **Neue Warnung „Der Wechselrichter lädt weiter aus dem Netz“ (mit 2.0):** Wird die alte Automation mitten im Laden ausgeschaltet und 2.0
+  beobachtet nur, beendet das Laden niemand mehr. Die Karte sagt das jetzt deutlich, rechnet im Fahrplan bis 100 % weiter und bietet
+  „Zurücksetzen“ an. Das geht auch ohne das Skript `script.reset_charging`: Dann stellt die Karte den Speicher-Steuermodus auf „auto“.
 - **Prüfzeit des Vollladens:** Wer sie nicht in der Karte stellt, sondern in der Automation (Eingabe „Prüfzeit“), sah in der Karte trotzdem
-  01:00. Jetzt zeigt sie die Zeit der Automation. Mit 2.0 zeigt sie die Zeit aus dessen Dialog, sobald 2.0 sie mitschickt.
+  01:00. Jetzt zeigt sie die Zeit der Automation. Mit 2.0 zeigt sie die Zeit aus dessen Dialog, sobald 2.0 sie mitschickt. Ein
+  Tipp auf „Nachts“ oder „Tagsüber“ ändert nichts mehr, wenn die Hälfte schon gilt; beim Zurückwechseln gilt wieder die Zeit aus Automation
+  oder Dialog.
 - **Fälliges Vollladen, wenn nichts lädt:** Ist keine Automation dafür an oder beobachtet 2.0 nur, nannten „Demnächst“ im Fahrplan und die
   Statuszeile trotzdem eine Uhrzeit. Jetzt steht dort „Vollladen fällig (lädt derzeit nicht)“.
+- **Zeitplan und Laden & Halten, wenn 2.0 nur beobachtet:** Beide halten erst, wenn das Ziel erreicht ist, und ohne Laden kommt das nie.
+  Der Fahrplan zeichnet deshalb bis zur Reserve weiter fallend, „Demnächst“ sagt „Zeitplan bis … (lädt derzeit nicht)“, und die
+  Statuszeile des Zeitplans weist darauf hin.
 - **Blueprint „Akku-Steuerung“:** Fehlt der Helfer „Akku-Modus“ (nicht verfügbar oder gelöscht), meldete die Prüfung alle 5 Minuten
   „unavailable beendet: Höchstdauer abgelaufen“. Jetzt bleibt sie still. Geschaltet hat sie dabei nichts.
 - Für die Anzeigen mit 2.0 und die Prüfzeit braucht es einen Administrator, alle anderen sehen es wie bisher. Texte in allen zwölf Sprachen.

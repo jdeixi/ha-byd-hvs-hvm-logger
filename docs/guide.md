@@ -1212,7 +1212,9 @@ state of charge when the battery size is known; it usually hits the hourly consu
   hours – charging to the target (with the power and maximum duration you set), holding, then carrying on as usual. They
   are shaded in the chart, and "Coming up" lists each with target and end. If the time is too short for the target, it
   says roughly how far it gets; if the schedule is expected to skip a slot, it gives the reason. On "Observe" or without
-  an automation it switches nothing and is therefore not in the chart.
+  an automation it switches nothing and is therefore not in the chart. If the battery control of 2.0 only observes (from
+  1.73.0), nothing charges, and holding only starts at the target: the chart then keeps falling, and it says "Schedule until …
+  (does not charge at the moment)".
 - **Full charge due** (from 1.61.0): if it is set to "Active", the chart charges to 100 % from the check time, even without
   a schedule. If a time slot starts while it is charging, the schedule skips it. If the forecast says the sun fills the
   battery first, the full charge disappears from the chart and "Coming up" says so. The chart does not show a balancing
@@ -1300,6 +1302,9 @@ state of charge when the battery size is known; it usually hits the hourly consu
   timeline does not count on it. If the old automation or one of your own on the battery mode is still on, everything looks as usual. The mode does not end by itself – "Stop now" sets it back. If battery control is off in 2.0 and no
   automation serves the battery mode either, it says "does not switch". If a full charge is due meanwhile, it says "Full charge due
   (does not charge at the moment)" instead of a time.
+  **"The inverter keeps charging from the grid"** (from 1.73.0): the old automation was turned off in the middle of charging and 2.0 only
+  observes. Then nothing ends the charging, not even at the target. "Reset" sets the battery mode and the inverter to automatic. It is
+  best to turn the old automation off only while the battery mode is "Automatic".
   From 1.58.0 (battery control 0.46.0) the card uses, under 2.0, **the helpers 2.0 reads** for every function – 2.0
   reports where a role differs from the default (e.g. your own helper for the charge power). This also applies against
   the settings in the card configuration; only "false" (function off) stays. This covers the helpers and the lowest/
