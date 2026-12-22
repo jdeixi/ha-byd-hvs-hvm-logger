@@ -676,7 +676,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   Lade-Grenze und Entlade-Bremse) und den Wechselrichter zurück auf Automatik; ab 1.56.0 lässt der Kasten
   **Handbetrieb** darüber die Automation Akku-Steuerung den Wechselrichter 1 oder 4 Stunden lang nicht zurückstellen
   (zum Probieren von Hand; andere Automationen laufen weiter; ab 1.57.0 auch mit 2.0, wenn 2.0 seinen Helfer meldet). Ab 1.72.0 zeigt der Ladestand von selbst
-  eine Kommastelle, wenn es Zehntel gibt (`soc_decimals: 0` = ganze Prozent). Ab 1.26.0 steht oben auf der
+  eine Kommastelle, wenn es Zehntel gibt (`soc_decimals: 0` = ganze Prozent). Ab 1.73.0 sagt die Karte „Würde aus dem Netz laden“, wenn
+  die Akku-Steuerung von 2.0 nur beobachtet, und zeigt die Prüfzeit des Vollladens aus der Automation (beides für Admins). Ab 1.26.0 steht oben auf der
   Seite der **Fahrplan**: Ladestand der letzten 12 und Prognose der nächsten 24 Stunden mit Reserve, Sonne, Zeitplan und „Demnächst“;
   Laden & Halten lässt sich darin planen, indem man Ziel und „Halten bis“ mit dem Finger zieht. Daneben die
   Stellschrauben (Steuermodus, Notstromreserve, Netz-Ladeleistung, Ziel am Zähler), jeweils mit der Funktion, die sie hält.

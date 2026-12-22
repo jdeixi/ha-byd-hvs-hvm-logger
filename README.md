@@ -672,7 +672,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   runs the reset itself); from 1.56.0 the
   **manual mode** box above it lets the battery control automation leave the inverter alone for 1 or 4 hours (for trying
   things by hand; other automations keep running; from 1.57.0 also with 2.0 when 2.0 reports its helper). From 1.72.0 the state of charge shows one decimal
-  by itself if tenths are available (`soc_decimals: 0` = whole percent). From 1.26.0 the page starts with the **timeline**: state of charge of the
+  by itself if tenths are available (`soc_decimals: 0` = whole percent). From 1.73.0 the card says "Would charge from the grid" if the
+  battery control of 2.0 only observes, and shows the full charge check time from the automation (both for admins). From 1.26.0 the page starts with the **timeline**: state of charge of the
   last 12 hours and forecast for the next 24 with reserve, sun, schedule and "Coming up"; charge & hold can be planned in it by
   dragging the target and "hold until" with a finger. Next to it the settings at a glance (control mode, backup reserve,
   grid charge power, grid target), each with the function that holds it.

@@ -17,6 +17,8 @@ nur etwas, wenn der Helfer „Akku-Modus“ fehlt.
   Akku-Steuerung in 2.0 aus ist und auch keine Automation den Akku-Modus bedient. Steuert noch die alte Automation, bleibt alles wie bisher.
 - **Prüfzeit des Vollladens:** Wer sie nicht in der Karte stellt, sondern in der Automation (Eingabe „Prüfzeit“), sah in der Karte trotzdem
   01:00. Jetzt zeigt sie die Zeit der Automation. Mit 2.0 zeigt sie die Zeit aus dessen Dialog, sobald 2.0 sie mitschickt.
+- **Fälliges Vollladen, wenn nichts lädt:** Ist keine Automation dafür an oder beobachtet 2.0 nur, nannten „Demnächst“ im Fahrplan und die
+  Statuszeile trotzdem eine Uhrzeit. Jetzt steht dort „Vollladen fällig (lädt derzeit nicht)“.
 - **Blueprint „Akku-Steuerung“:** Fehlt der Helfer „Akku-Modus“ (nicht verfügbar oder gelöscht), meldete die Prüfung alle 5 Minuten
   „unavailable beendet: Höchstdauer abgelaufen“. Jetzt bleibt sie still. Geschaltet hat sie dabei nichts.
 - Für die Anzeigen mit 2.0 und die Prüfzeit braucht es einen Administrator, alle anderen sehen es wie bisher. Texte in allen zwölf Sprachen.

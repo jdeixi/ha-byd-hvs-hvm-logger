@@ -908,7 +908,8 @@
   "idle.off": "Die Akku-Steuerung von 2.0 läuft nicht: Der Wechselrichter bekommt keinen Befehl.",
   "own.obs": "nur beobachtet",
   "own.off": "schaltet nicht",
-  "fp.busy_idle": "{name} ist eingestellt, schaltet aber nichts. Planen geht wieder nach „{btn}“."
+  "fp.busy_idle": "{name} ist eingestellt, schaltet aber nichts. Planen geht wieder nach „{btn}“.",
+  "fp.n_full_idle": "Vollladen fällig (lädt derzeit nicht)"
  },
  "en": {
   "title": "Battery control",
@@ -1819,7 +1820,8 @@
   "idle.off": "The battery control of 2.0 is not running: the inverter gets no command.",
   "own.obs": "only observed",
   "own.off": "does not switch",
-  "fp.busy_idle": "{name} is set but switches nothing. Planning works again after “{btn}”."
+  "fp.busy_idle": "{name} is set but switches nothing. Planning works again after “{btn}”.",
+  "fp.n_full_idle": "Full charge due (does not charge at the moment)"
  },
  "it": {
   "title": "Controllo batteria",
@@ -2730,7 +2732,8 @@
   "idle.off": "Il controllo batteria della 2.0 non è attivo: l'inverter non riceve alcun comando.",
   "own.obs": "solo osservato",
   "own.off": "non commuta",
-  "fp.busy_idle": "{name} è impostato ma non commuta nulla. La pianificazione torna possibile dopo «{btn}»."
+  "fp.busy_idle": "{name} è impostato ma non commuta nulla. La pianificazione torna possibile dopo «{btn}».",
+  "fp.n_full_idle": "Carica completa prevista (al momento non carica)"
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3641,7 +3644,8 @@
   "idle.off": "Le pilotage batterie de la 2.0 ne tourne pas : l'onduleur ne reçoit aucune commande.",
   "own.obs": "observé seulement",
   "own.off": "ne commande rien",
-  "fp.busy_idle": "{name} est réglé mais ne commande rien. La planification est de nouveau possible après « {btn} »."
+  "fp.busy_idle": "{name} est réglé mais ne commande rien. La planification est de nouveau possible après « {btn} ».",
+  "fp.n_full_idle": "Charge complète due (ne charge pas pour l'instant)"
  },
  "es": {
   "title": "Control de batería",
@@ -4552,7 +4556,8 @@
   "idle.off": "El control de batería de la 2.0 no está en marcha: el inversor no recibe ninguna orden.",
   "own.obs": "solo observado",
   "own.off": "no actúa",
-  "fp.busy_idle": "{name} está ajustado, pero no actúa. Se puede volver a planificar tras «{btn}»."
+  "fp.busy_idle": "{name} está ajustado, pero no actúa. Se puede volver a planificar tras «{btn}».",
+  "fp.n_full_idle": "Toca la carga completa (ahora mismo no carga)"
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -5463,7 +5468,8 @@
   "idle.off": "A gestão da bateria da 2.0 não está a funcionar: o inversor não recebe nenhum comando.",
   "own.obs": "apenas observado",
   "own.off": "não atua",
-  "fp.busy_idle": "{name} está definido, mas não atua. O planeamento volta a ser possível após «{btn}»."
+  "fp.busy_idle": "{name} está definido, mas não atua. O planeamento volta a ser possível após «{btn}».",
+  "fp.n_full_idle": "Carga completa devida (de momento não carrega)"
  },
  "cs": {
   "title": "Řízení baterie",
@@ -6413,7 +6419,8 @@
   "idle.off": "Řízení baterie z 2.0 neběží: střídač nedostává žádný příkaz.",
   "own.obs": "jen pozorováno",
   "own.off": "nespíná",
-  "fp.busy_idle": "{name} je nastaveno, ale nic nespíná. Plánovat lze znovu po „{btn}“."
+  "fp.busy_idle": "{name} je nastaveno, ale nic nespíná. Plánovat lze znovu po „{btn}“.",
+  "fp.n_full_idle": "Plné nabití na řadě (momentálně se nenabíjí)"
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -7362,7 +7369,8 @@
   "idle.off": "Sterowanie baterią z 2.0 nie działa: falownik nie dostaje żadnego polecenia.",
   "own.obs": "tylko obserwacja",
   "own.off": "nie steruje",
-  "fp.busy_idle": "{name} jest ustawione, ale niczym nie steruje. Planowanie będzie znów możliwe po „{btn}”."
+  "fp.busy_idle": "{name} jest ustawione, ale niczym nie steruje. Planowanie będzie znów możliwe po „{btn}”.",
+  "fp.n_full_idle": "Należne pełne ładowanie (obecnie nie ładuje)"
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -8312,7 +8320,8 @@
   "idle.off": "Upravljanje baterije iz 2.0 ne teče: razsmernik ne dobi nobenega ukaza.",
   "own.obs": "samo opazovano",
   "own.off": "ne preklaplja",
-  "fp.busy_idle": "{name} je nastavljeno, vendar ničesar ne preklaplja. Načrtovanje bo spet mogoče po »{btn}«."
+  "fp.busy_idle": "{name} je nastavljeno, vendar ničesar ne preklaplja. Načrtovanje bo spet mogoče po »{btn}«.",
+  "fp.n_full_idle": "Polno polnjenje na vrsti (trenutno ne polni)"
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -9242,7 +9251,8 @@
   "idle.off": "Upravljanje baterijom iz 2.0 ne radi: izmjenjivač ne dobiva nikakvu naredbu.",
   "own.obs": "samo promatrano",
   "own.off": "ne upravlja",
-  "fp.busy_idle": "{name} je postavljeno, ali ništa ne upravlja. Planiranje je opet moguće nakon „{btn}“."
+  "fp.busy_idle": "{name} je postavljeno, ali ništa ne upravlja. Planiranje je opet moguće nakon „{btn}“.",
+  "fp.n_full_idle": "Puno punjenje na redu (trenutačno ne puni)"
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -10192,7 +10202,8 @@
   "idle.off": "Riadenie batérie z 2.0 nebeží: menič nedostáva žiadny príkaz.",
   "own.obs": "iba pozorované",
   "own.off": "nespína",
-  "fp.busy_idle": "{name} je nastavené, ale nič nespína. Plánovať sa dá znova po „{btn}“."
+  "fp.busy_idle": "{name} je nastavené, ale nič nespína. Plánovať sa dá znova po „{btn}“.",
+  "fp.n_full_idle": "Plné nabitie na rade (momentálne sa nenabíja)"
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -11103,6 +11114,7 @@
   "idle.off": "De batterijbesturing van 2.0 draait niet: de omvormer krijgt geen opdracht.",
   "own.obs": "alleen geobserveerd",
   "own.off": "schakelt niet",
-  "fp.busy_idle": "{name} is ingesteld, maar schakelt niets. Plannen kan weer na ‘{btn}’."
+  "fp.busy_idle": "{name} is ingesteld, maar schakelt niets. Plannen kan weer na ‘{btn}’.",
+  "fp.n_full_idle": "Volledig laden aan de beurt (laadt momenteel niet)"
  }
 }

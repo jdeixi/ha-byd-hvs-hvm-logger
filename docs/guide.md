@@ -1298,7 +1298,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   **Battery control in 2.0 set to "Observe only"** (from 1.73.0): if the battery mode is then "Charge from grid" or "Discharge",
   the inverter gets no command. The card says so: "Would charge from the grid to 90 %" at the top, "only observed" in the tiles, and the
   timeline does not count on it. The mode does not end by itself – "Stop now" sets it back. If battery control is off in 2.0 and no
-  automation serves the battery mode either, it says "does not switch".
+  automation serves the battery mode either, it says "does not switch". If a full charge is due meanwhile, it says "Full charge due
+  (does not charge at the moment)" instead of a time.
   From 1.58.0 (battery control 0.46.0) the card uses, under 2.0, **the helpers 2.0 reads** for every function – 2.0
   reports where a role differs from the default (e.g. your own helper for the charge power). This also applies against
   the settings in the card configuration; only "false" (function off) stays. This covers the helpers and the lowest/
