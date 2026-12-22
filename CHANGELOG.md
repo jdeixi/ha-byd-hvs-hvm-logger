@@ -1,5 +1,23 @@
 # Änderungen
 
+## Ladestand mit einer Kommastelle (Akku-Steuerung 0.56.0, Akku-Zellen 0.54.0, PV-Auswertung 0.12.0, Dashboard „BYD Akku“ 0.4.3) · Paket 1.72.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Der Ladestand zeigt jetzt von selbst eine Kommastelle, wenn es Zehntel gibt** – in der Kachel der Akku-Zellen, groß oben in
+  der Akku-Steuerung und in der Akku-Karte der neuen Ansicht. Volle 100 % stehen weiter ohne Komma.
+- **Woher die Zehntel kommen:** byd_hvs meldet den Ladestand des Akkus nur in ganzen Prozent, den des Turms aber in Zehnteln. Bei
+  einem Turm kommt die Kommastelle von dort; die ganze Zahl davor bleibt immer die des Akkus. Ein eigener `soc_entity` (etwa der
+  des Wechselrichters) zeigt seine Zehntel selbst.
+- **Ganze Prozent bleiben,** wo es keine Zehntel gibt: bei mehreren Türmen (wie der Akku daraus den Gesamtwert bildet, ist nicht
+  bekannt), ohne den Turm-Sensor, in der 24-Stunden-Kurve und bei „Tag abspielen“ mit byd_hvs.
+- **`soc_decimals`** gilt jetzt auch für die Kachel der Akku-Zellen und hat immer Vorrang: `0` = ganze Prozent wie bisher, `1` oder `2`
+  = so viele Stellen. Das Formular des Dashboards „BYD Akku“ erklärt es in allen zwölf Sprachen.
+- **Nur die Anzeige ändert sich.** Ziele, Reserve, Bremsen, Prognose und Automationen rechnen weiter mit dem Ladestand wie bisher.
+- **Modul-Fenster:** „SOC (BMS)“ springt nicht mehr zwischen „63,4 %“ und „64 %“, sondern zeigt auch „64,0 %“.
+- **Geprüft:** die Regel an acht Tagen echtem Verlauf einer Anlage mit einem Turm (nie ein Widerspruch zum Ladestand des Akkus, kein
+  Hin- und Herspringen, auch wenn der Turm-Sensor kurz ausfällt), alle Anzeigen im Browser mit simuliertem Akku von 320 px Breite
+  an. An einer Anlage mit mehreren Türmen nicht ausprobiert.
+
 ## Umzug auf 2.0: alte Automation steuert, 2.0 beobachtet (Akku-Steuerung 0.55.4) · Paket 1.71.4
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart. Mit 1.x allein ändert sich nichts.
 

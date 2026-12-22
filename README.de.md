@@ -247,6 +247,7 @@ trend:
 | `trend` | – | `{ entity, days }`: Tagesminimum eines Sensors aus der Langzeitstatistik (mV zum Median) |
 | `scale` | `auto` | Skala der Zellbalken: `auto`, `day` (fest auf den abgespielten Tag) oder `[3.0, 3.5]` (Volt); auch in der Karte umschaltbar |
 | `guides` | `[2.8]` + Lade-Bremse | Hilfslinien bei fester Skala (Volt); `false` = keine |
+| `soc_decimals` | von selbst | Nachkommastellen des Ladestands (ab 1.72.0): von selbst eine, wenn es Zehntel gibt (bei einem Turm aus dessen Sensor), sonst ganze Prozent; `0`, `1` oder `2` legt es fest |
 | `soc_estimate` | `true` | geschätzten Modul-SOC zeigen (siehe unten); `false` = aus |
 | `balance_gain` | `true` | experimentell (ab 1.51.0): Zeile „Ausgleich ‹exp.› 30 T +1,8 Ah“ im Modulkasten, nur wenn der Sensor dazu aktiviert ist (siehe unten); `false` = trotzdem ausblenden |
 | `module_lag` | `true` | experimentell (ab 1.52.0): Zeile „Rückstand ‹exp.› 1,0 Ah ±0,5“ im Modulkasten, nur wenn der Sensor „Rückstand je Modul (experimentell)“ aktiviert ist (siehe unten); `false` = trotzdem ausblenden |
@@ -674,8 +675,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   **Alles zurücksetzen** (für Admins): beendet, was läuft, stellt jede Funktion auf „Aktiv“ auf „Aus“ (außer Lade-Bremse,
   Lade-Grenze und Entlade-Bremse) und den Wechselrichter zurück auf Automatik; ab 1.56.0 lässt der Kasten
   **Handbetrieb** darüber die Automation Akku-Steuerung den Wechselrichter 1 oder 4 Stunden lang nicht zurückstellen
-  (zum Probieren von Hand; andere Automationen laufen weiter; ab 1.57.0 auch mit 2.0, wenn 2.0 seinen Helfer meldet). Ab 1.25.0 kann der Ladestand eine Kommastelle zeigen
-  (`soc_decimals: 1`, sinnvoll mit dem Ladestand des Wechselrichters in 0,1-%-Schritten). Ab 1.26.0 steht oben auf der
+  (zum Probieren von Hand; andere Automationen laufen weiter; ab 1.57.0 auch mit 2.0, wenn 2.0 seinen Helfer meldet). Ab 1.72.0 zeigt der Ladestand von selbst
+  eine Kommastelle, wenn es Zehntel gibt (`soc_decimals: 0` = ganze Prozent). Ab 1.26.0 steht oben auf der
   Seite der **Fahrplan**: Ladestand der letzten 12 und Prognose der nächsten 24 Stunden mit Reserve, Sonne, Zeitplan und „Demnächst“;
   Laden & Halten lässt sich darin planen, indem man Ziel und „Halten bis“ mit dem Finger zieht. Daneben die
   Stellschrauben (Steuermodus, Notstromreserve, Netz-Ladeleistung, Ziel am Zähler), jeweils mit der Funktion, die sie hält.

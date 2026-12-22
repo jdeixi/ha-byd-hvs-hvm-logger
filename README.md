@@ -245,6 +245,7 @@ trend:
 | `trend` | – | `{ entity, days }`: daily minimum of a sensor from the long-term statistics (mV to the median) |
 | `scale` | `auto` | scale of the cell bars: `auto`, `day` (fixed to the played-back day) or `[3.0, 3.5]` (volts); also switchable in the card |
 | `guides` | `[2.8]` + charge brake | guide lines with a fixed scale (volts); `false` = none |
+| `soc_decimals` | automatic | decimals of the state of charge (from 1.72.0): one by itself if tenths are available (with one tower from its sensor), otherwise whole percent; `0`, `1` or `2` sets it |
 | `soc_estimate` | `true` | show the estimated module SOC (see below); `false` = off |
 | `balance_gain` | `true` | experimental (from 1.51.0): line "Balancing ‹exp.› 30 d +1.8 Ah" in each module box, only when its sensor is enabled (see below); `false` = hide anyway |
 | `module_lag` | `true` | experimental (from 1.52.0): line "Lag ‹exp.› 1.0 Ah ±0.5" in each module box, only when the sensor "Module lag (experimental)" is enabled (see below); `false` = hide anyway |
@@ -670,8 +671,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic (from 1.67.0 also with 2.0, which then
   runs the reset itself); from 1.56.0 the
   **manual mode** box above it lets the battery control automation leave the inverter alone for 1 or 4 hours (for trying
-  things by hand; other automations keep running; from 1.57.0 also with 2.0 when 2.0 reports its helper). From 1.25.0 the state of charge can show one decimal (`soc_decimals: 1`, useful with the
-  inverter's state of charge in 0.1 % steps). From 1.26.0 the page starts with the **timeline**: state of charge of the
+  things by hand; other automations keep running; from 1.57.0 also with 2.0 when 2.0 reports its helper). From 1.72.0 the state of charge shows one decimal
+  by itself if tenths are available (`soc_decimals: 0` = whole percent). From 1.26.0 the page starts with the **timeline**: state of charge of the
   last 12 hours and forecast for the next 24 with reserve, sun, schedule and "Coming up"; charge & hold can be planned in it by
   dragging the target and "hold until" with a finger. Next to it the settings at a glance (control mode, backup reserve,
   grid charge power, grid target), each with the function that holds it.

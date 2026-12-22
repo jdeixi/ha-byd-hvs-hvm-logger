@@ -17,7 +17,7 @@
     "ed.steuerung": "Mit Akku-Steuerung",
     "ed.steuerung_h": "aus = ohne Reiter „Steuerung“ und ohne Bedienung im Akku",
     "ed.soc_decimals": "Nachkommastellen des Ladestands",
-    "ed.soc_decimals_h": "leer = 0; 1 zeigt 54,3 %"
+    "ed.soc_decimals_h": "leer = von selbst: eine Stelle, wenn es Zehntel gibt; 0 = immer ganze Prozent"
   },
   "en": {
     "name": "BYD battery",
@@ -37,7 +37,7 @@
     "ed.steuerung": "With battery control",
     "ed.steuerung_h": "off = no “Control” tab and no controls in the battery tab",
     "ed.soc_decimals": "Decimals of the state of charge",
-    "ed.soc_decimals_h": "empty = 0; 1 shows 54.3 %"
+    "ed.soc_decimals_h": "empty = automatic: one decimal if tenths are available; 0 = always whole percent"
   },
   "it": {
     "name": "Batteria BYD",
@@ -57,7 +57,7 @@
     "ed.steuerung": "Con controllo batteria",
     "ed.steuerung_h": "spento = senza scheda «Controllo» e senza comandi nella batteria",
     "ed.soc_decimals": "Decimali dello stato di carica",
-    "ed.soc_decimals_h": "vuoto = 0; 1 mostra 54,3 %"
+    "ed.soc_decimals_h": "vuoto = automatico: un decimale se ci sono i decimi; 0 = sempre percentuali intere"
   },
   "fr": {
     "name": "Batterie BYD",
@@ -77,7 +77,7 @@
     "ed.steuerung": "Avec pilotage de la batterie",
     "ed.steuerung_h": "désactivé = sans onglet « Pilotage » ni commandes dans la batterie",
     "ed.soc_decimals": "Décimales de l'état de charge",
-    "ed.soc_decimals_h": "vide = 0 ; 1 affiche 54,3 %"
+    "ed.soc_decimals_h": "vide = automatique : une décimale si les dixièmes existent ; 0 = toujours en pourcentages entiers"
   },
   "es": {
     "name": "Batería BYD",
@@ -97,7 +97,7 @@
     "ed.steuerung": "Con control de la batería",
     "ed.steuerung_h": "apagado = sin pestaña «Control» ni mandos en la batería",
     "ed.soc_decimals": "Decimales del estado de carga",
-    "ed.soc_decimals_h": "vacío = 0; 1 muestra 54,3 %"
+    "ed.soc_decimals_h": "vacío = automático: un decimal si hay décimas; 0 = siempre porcentajes enteros"
   },
   "pt": {
     "name": "Bateria BYD",
@@ -117,7 +117,7 @@
     "ed.steuerung": "Com controlo da bateria",
     "ed.steuerung_h": "desligado = sem separador «Controlo» nem comandos na bateria",
     "ed.soc_decimals": "Casas decimais do estado de carga",
-    "ed.soc_decimals_h": "vazio = 0; 1 mostra 54,3 %"
+    "ed.soc_decimals_h": "vazio = automático: uma casa decimal se houver décimas; 0 = sempre percentagens inteiras"
   },
   "cs": {
     "name": "Baterie BYD",
@@ -137,7 +137,7 @@
     "ed.steuerung": "S řízením baterie",
     "ed.steuerung_h": "vypnuto = bez karty „Řízení“ a bez ovládání v baterii",
     "ed.soc_decimals": "Desetinná místa stavu nabití",
-    "ed.soc_decimals_h": "prázdné = 0; 1 ukáže 54,3 %"
+    "ed.soc_decimals_h": "prázdné = automaticky: jedno místo, pokud jsou desetiny k dispozici; 0 = vždy celá procenta"
   },
   "pl": {
     "name": "Bateria BYD",
@@ -157,7 +157,7 @@
     "ed.steuerung": "Ze sterowaniem baterią",
     "ed.steuerung_h": "wył. = bez zakładki „Sterowanie” i bez obsługi w baterii",
     "ed.soc_decimals": "Miejsca po przecinku stanu naładowania",
-    "ed.soc_decimals_h": "puste = 0; 1 pokazuje 54,3 %"
+    "ed.soc_decimals_h": "puste = automatycznie: jedno miejsce, jeśli są dziesiąte części; 0 = zawsze pełne procenty"
   },
   "sl": {
     "name": "Baterija BYD",
@@ -177,7 +177,7 @@
     "ed.steuerung": "S krmiljenjem baterije",
     "ed.steuerung_h": "izklopljeno = brez zavihka »Krmiljenje« in brez upravljanja v bateriji",
     "ed.soc_decimals": "Decimalna mesta stanja napolnjenosti",
-    "ed.soc_decimals_h": "prazno = 0; 1 prikaže 54,3 %"
+    "ed.soc_decimals_h": "prazno = samodejno: eno mesto, če so na voljo desetinke; 0 = vedno celi odstotki"
   },
   "hr": {
     "name": "Baterija BYD",
@@ -197,7 +197,7 @@
     "ed.steuerung": "S upravljanjem baterijom",
     "ed.steuerung_h": "isključeno = bez kartice „Upravljanje” i bez upravljanja u bateriji",
     "ed.soc_decimals": "Decimale stanja napunjenosti",
-    "ed.soc_decimals_h": "prazno = 0; 1 prikazuje 54,3 %"
+    "ed.soc_decimals_h": "prazno = automatski: jedna decimala ako postoje desetinke; 0 = uvijek cijeli postoci"
   },
   "sk": {
     "name": "Batéria BYD",
@@ -217,7 +217,7 @@
     "ed.steuerung": "S riadením batérie",
     "ed.steuerung_h": "vypnuté = bez karty „Riadenie“ a bez ovládania v batérii",
     "ed.soc_decimals": "Desatinné miesta stavu nabitia",
-    "ed.soc_decimals_h": "prázdne = 0; 1 ukáže 54,3 %"
+    "ed.soc_decimals_h": "prázdne = automaticky: jedno miesto, ak sú k dispozícii desatiny; 0 = vždy celé percentá"
   },
   "nl": {
     "name": "BYD-batterij",
@@ -237,6 +237,6 @@
     "ed.steuerung": "Met batterijsturing",
     "ed.steuerung_h": "uit = zonder tabblad „Sturing” en zonder bediening in de batterij",
     "ed.soc_decimals": "Decimalen van de laadtoestand",
-    "ed.soc_decimals_h": "leeg = 0; 1 toont 54,3 %"
+    "ed.soc_decimals_h": "leeg = automatisch: één decimaal als er tienden zijn; 0 = altijd hele procenten"
   }
 }

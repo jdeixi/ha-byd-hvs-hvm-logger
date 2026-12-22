@@ -923,8 +923,8 @@ von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_
    # Winter-Schonung erscheint, sobald ihr Helfer existiert (ab 0.24.0; winter: false blendet sie aus)
    # Ausgleichs-Halten ebenso (ab 0.35.0; balance: false blendet es aus)
    # Lade-Grenze ebenso (ab 0.41.0; charge_cap: false blendet sie aus)
-   # soc_decimals: 1           # Ladestand oben mit Kommastelle (ab 0.20.0, 0–2, Standard 0); nur sinnvoll mit einem
-                               # soc_entity in 0,1-%-Schritten (Wechselrichter), byd_hvs liefert ganze Prozent
+   # soc_decimals: 0           # Nachkommastellen des Ladestands oben (0–2); ohne Angabe ab 0.56.0 eine, wenn es Zehntel gibt
+                               # (eigener soc_entity oder Turm-Sensor von byd_hvs bei einem Turm), sonst ganze Prozent
    reset_script: script.akku_raten_zuruecksetzen   # nur wenn selbst angelegt, siehe „Raten zurücksetzen“
    ```
    - `admin_only` (Standard `true`) blendet die Bedienung nur in der Karte für Nicht-Admins aus. Die eigentliche

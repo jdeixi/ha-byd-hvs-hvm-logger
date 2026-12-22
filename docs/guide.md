@@ -1014,14 +1014,14 @@ new view only appears if you add it.
 
   To change only the **battery card** (from 1.31.1): `akku:` with anything `akku-neo-card` understands
   ([settings, in German](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)). It is added to what the dashboard
-  finds by itself – the dashboard keeps setting itself up. For example the state of charge with one decimal place, or
+  finds by itself – the dashboard keeps setting itself up. For example the state of charge in whole percent, or
   a battery control helper that has a different name in your system (otherwise the card reports "helpers missing"
   although nothing is missing):
 
   ```yaml
   type: custom:byd-akku
   akku:
-    soc_decimals: 1
+    soc_decimals: 0
     control:
       power_entity: input_number.my_charging_power
   ```
@@ -1110,7 +1110,7 @@ tabs:
 
 | New card | Same settings as | In addition |
 |---|---|---|
-| `akku-neo-card` | `akku-zellen-card` | `control`: settings of the `akku-steuerung-card`, which puts battery control below the cells. From 1.25.0: `soc_decimals` (decimals of the large state of charge, 0–2, default 0; also passed on to battery control in the classic view) and `soc_entity` (own sensor for the large state of charge and its 24 h curve, e.g. the inverter's in 0.1 % steps; modules, estimates and "Play back a day" keep using `entities.soc`) |
+| `akku-neo-card` | `akku-zellen-card` | `control`: settings of the `akku-steuerung-card`, which puts battery control below the cells. From 1.25.0: `soc_decimals` (decimals of the state of charge, 0–2; without it, from 1.72.0, one if tenths are available, otherwise none; also applies to the classic view and battery control) and `soc_entity` (own sensor for the large state of charge and its 24 h curve, e.g. the inverter's in 0.1 % steps; modules, estimates and "Play back a day" keep using `entities.soc`) |
 | `akku-steuerung-neo-card` | `akku-steuerung-card` | takes `control` from the battery tab, which then only shows what is happening and gets a "Control" button |
 | `pv-statistik-neo-card` | `pv-statistik-card` | `vorschau`: settings of the solar forecast for the "expected" line (default: those of the solar forecast tab) |
 | `mppt-heatmap-neo-card` | `mppt-heatmap-card` | – |
@@ -1175,10 +1175,13 @@ other users still see the warning in red.
 
 <img src="bilder/en/22-check-up.png" width="420" alt="Check-up in the Automations window">
 
-**State of charge with a decimal** (from 1.25.0): `soc_decimals: 1` shows the large state of charge at the top with one
-decimal (0–2, default 0; a full 100 % always without). This only helps if `soc_entity` delivers decimals: byd_hvs reports
-the state of charge (`sensor.byd_state_of_charge`) in whole percent, the inverter (Fronius) in 0.1 % steps. Neither
-measures more than one decimal.
+**State of charge with a decimal** (from 1.72.0 by itself): the cards show the state of charge with one decimal if tenths
+are available, otherwise in whole percent; a full 100 % always without. byd_hvs reports the battery's state of charge
+(`sensor.byd_state_of_charge`) in whole percent only. With one tower the decimal comes from the tower's sensor
+(`sensor.byd_tower_1_soc_diagnosis`); the whole number in front of it stays the battery's. With several towers it stays at
+whole percent. Your own `soc_entity`, for example the inverter's (Fronius, 0.1 % steps), shows its own tenths. Calculations
+and switching keep using the state of charge as before; history and "Play back a day" also stay in whole percent with
+byd_hvs. `soc_decimals: 0` sets whole percent everywhere, `1` or `2` always that many decimals (since 1.25.0).
 
 ### Own page "Control"
 

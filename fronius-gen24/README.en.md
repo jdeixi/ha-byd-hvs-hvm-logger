@@ -927,8 +927,8 @@ fronius_modbus as the energy meters for battery charged/discharged (with the "Su
    # winter care appears as soon as its helper exists (from 0.24.0; winter: false hides it)
    # balancing hold likewise (from 0.35.0; balance: false hides it)
    # charge limit likewise (from 0.41.0; charge_cap: false hides it)
-   # soc_decimals: 1           # state of charge at the top with a decimal (from 0.20.0, 0–2, default 0); only useful
-                               # with a soc_entity in 0.1 % steps (inverter), byd_hvs reports whole percent
+   # soc_decimals: 0           # decimals of the state of charge at the top (0–2); without it, from 0.56.0, one if tenths are
+                               # available (own soc_entity or byd_hvs tower sensor with one tower), otherwise whole percent
    reset_script: script.akku_raten_zuruecksetzen   # only if you created it, see "Reset the rates"
    ```
    - `admin_only` (default `true`) only hides the controls in the card for non-admins. The actual lock in the background is

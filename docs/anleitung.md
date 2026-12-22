@@ -1030,13 +1030,13 @@ auf dem Reiter „Akku“.
 
   Soll nur die **Akku-Karte** anders eingestellt sein (ab 1.31.1): `akku:` mit allem, was `akku-neo-card` versteht
   ([Einstellungen](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)). Das kommt zu dem dazu, was das Dashboard
-  selbst findet – es richtet sich weiter selbst ein. Zum Beispiel der Ladestand mit einer Kommastelle, oder ein
+  selbst findet – es richtet sich weiter selbst ein. Zum Beispiel der Ladestand in ganzen Prozent, oder ein
   Helfer der Akku-Steuerung, der bei dir anders heißt (sonst meldet die Karte „Helfer fehlen“, obwohl nichts fehlt):
 
   ```yaml
   type: custom:byd-akku
   akku:
-    soc_decimals: 1
+    soc_decimals: 0
     control:
       power_entity: input_number.meine_ladeleistung
   ```
@@ -1148,10 +1148,13 @@ an denen du angemeldet bist, andere Benutzer sehen die Warnung weiter rot.
 
 <img src="bilder/de/22-pruefstand.png" width="420" alt="Prüfstand im Fenster Automatiken">
 
-**Ladestand mit Kommastelle** (ab 1.25.0): `soc_decimals: 1` zeigt den großen Ladestand oben mit einer Kommastelle
-(0–2, Standard 0; volle 100 % immer ohne Komma). Das lohnt sich nur, wenn `soc_entity` Nachkommastellen liefert: Der
-Ladestand von byd_hvs (`sensor.byd_state_of_charge`) kommt in ganzen Prozent, der des Wechselrichters (Fronius) in
-0,1-%-Schritten. Mehr als eine Stelle misst keiner der beiden.
+**Ladestand mit Kommastelle** (ab 1.72.0 von selbst): Die Karten zeigen den Ladestand mit einer Kommastelle, wenn es
+Zehntel gibt, sonst in ganzen Prozent; volle 100 % immer ohne Komma. byd_hvs meldet den Ladestand des Akkus
+(`sensor.byd_state_of_charge`) nur in ganzen Prozent. Bei einem Turm kommt die Kommastelle aus dessen Sensor
+(`sensor.byd_tower_1_soc_diagnosis`), die ganze Zahl davor bleibt die des Akkus. Bei mehreren Türmen bleibt es bei ganzen
+Prozent. Ein eigener `soc_entity`, etwa der des Wechselrichters (Fronius, 0,1-%-Schritte), zeigt seine Zehntel selbst.
+Gerechnet und geschaltet wird weiter mit dem Ladestand wie bisher; auch Verlauf und „Tag abspielen“ bleiben bei byd_hvs
+in ganzen Prozent. `soc_decimals: 0` stellt überall ganze Prozent ein, `1` oder `2` immer so viele Stellen (seit 1.25.0).
 
 ### Eigene Seite „Steuerung“
 
