@@ -1,5 +1,25 @@
 # Änderungen
 
+## Netzladen in der Statistik, Akku-Steuerung mit 2.0 (PV-Auswertung 0.13.0, PV-Statistik 0.8.0, Akku-Steuerung 0.57.0) · Paket 1.73.0
+Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+
+- **Autarkie an Tagen mit Netzladen:** Die Tagesansicht der neuen Ansicht zählte jede Entladung des Akkus als eigenen Strom, auch wenn er
+  vorher aus dem Netz geladen wurde. Monat, Jahr und die klassische Karte rechneten anders – derselbe Tag zeigte zwei Werte. Jetzt gilt
+  überall: **(Verbrauch − Netzbezug) ÷ Verbrauch**, nie unter 0. An Tagen ohne Netzladen ändert sich nichts, die Euro-Beträge auch nicht.
+- **Neuer Hinweis in der Tagesansicht:** „… kWh gingen aus dem Netz in den Akku. Sie zählen als Netzbezug, nicht als eigener Strom.“ Er steht
+  in der neuen Ansicht unter „Woher der Strom kam“, in der klassischen unter der Grafik.
+- **Neue Ansicht, Akku:** Die 24-Stunden-Kurve fehlte, wenn der Ladestand-Sensor von byd_hvs anders heißt als üblich (umbenannt oder
+  mit Seriennummer im Namen). Jetzt nimmt sie den gefundenen Sensor, wie die übrige Karte.
+- **Akku-Steuerung, nur mit 2.0 (BYD HVS/HVM Manager):** Steht dessen Akku-Steuerung auf „Nur beobachten“, behauptete die Karte „Der Akku
+  lädt aus dem Netz“, obwohl der Wechselrichter keinen Befehl bekam. Jetzt steht dort „Würde aus dem Netz auf 90 % laden“, die Kacheln sagen
+  „nur beobachtet“, der Fahrplan rechnet kein Netzladen, und die Rückfrage vor dem Start weist darauf hin. Dasselbe gilt, wenn die
+  Akku-Steuerung in 2.0 aus ist und auch keine Automation den Akku-Modus bedient. Steuert noch die alte Automation, bleibt alles wie bisher.
+- **Prüfzeit des Vollladens:** Wer sie nicht in der Karte stellt, sondern in der Automation (Eingabe „Prüfzeit“), sah in der Karte trotzdem
+  01:00. Jetzt zeigt sie die Zeit der Automation. Mit 2.0 zeigt sie die Zeit aus dessen Dialog, sobald 2.0 sie mitschickt.
+- Für die Anzeigen mit 2.0 und die Prüfzeit braucht es einen Administrator, alle anderen sehen es wie bisher. Texte in allen zwölf Sprachen.
+- **Geprüft:** Autarkie an 543 nachgestellten Tagen und 40 Tagen einer echten Anlage (Tag und Monatsbalken gleich); Akku-Steuerung im Browser an
+  einem Wegwerf-Home-Assistant 2026.12 mit echtem 2.0 und nachgebautem Wechselrichter, mit und ohne alte Automation. Gegenversuche mit 1.72.0 zeigen die Fehler.
+
 ## Ladestand mit einer Kommastelle (Akku-Steuerung 0.56.0, Akku-Zellen 0.54.0, PV-Auswertung 0.12.0, Dashboard „BYD Akku“ 0.4.3) · Paket 1.72.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
 

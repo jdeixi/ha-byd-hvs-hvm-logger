@@ -157,6 +157,12 @@ MPPT-Heatmap zeigt jede Stunde für sich (kein Feld unter 0 €, sonst wäre die
 Summe im Zeitraum und die Tagessumme ziehen die Netzladung aber ab 1.29.0 genauso ab (zum Preis ihrer Stunde, ein Tag
 nie unter 0 €) und stimmen damit mit den Balken überein. Vorher lag ihre Ersparnis an Netzladetagen darüber.
 
+**Autarkie:** (Verbrauch − Netzbezug) ÷ Verbrauch, nie unter 0 – ab 1.73.0 in jeder Ansicht gleich. Vorher zählte die
+Tagesansicht der neuen Ansicht jede Akku-Entladung als eigenen Strom, auch wenn sie nachts aus dem Netz kam. Was heute aus dem
+Netz in den Akku geht und erst morgen verbraucht wird, drückt die Autarkie heute und hebt sie morgen; über Wochen gleicht sich das
+aus. Der Balken „Woher der Strom kam“ zeigt weiter, was im Haus ankam (Sonne, Akku, Netz). Ging Strom aus dem Netz in den
+Akku, steht die Menge als Hinweis darunter, in der klassischen Karte unter der Grafik.
+
 ## MPPT-Heatmap (`custom:mppt-heatmap-card`)
 
 Eine Zeile je Uhrzeit, eine Spalte je Tag, Farbe = Energie je Stunde und String (oder je kWp). Zeigt Ausrichtung,

@@ -476,6 +476,9 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
   Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet: Strom, der aus dem Netz in den Akku geht,
   zählt als Netzbezug, nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht, wie bei den Balken;
   ab 1.29.0 auch in Summe und Tagessumme der Heatmap – ihre Felder zeigen weiter jede Stunde für sich).
+- **Autarkie** („vom Verbrauch selbst gedeckt“) = (Verbrauch − Netzbezug) ÷ Verbrauch, nie unter 0 – ab 1.73.0 auch in der
+  Tagesansicht der neuen Ansicht. Lädt der Akku aus dem Netz, sinkt sie an diesem Tag deutlich, und die Tagesansicht nennt die Menge
+  („… kWh gingen aus dem Netz in den Akku“). Verbraucht das Haus den Strom erst am nächsten Tag, steigt sie dort.
 - **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt alles in einer Karte – siehe
   [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch).
 - **Sprache:** Die Karten nehmen die Sprache von Home Assistant (Profil → Sprache). Fest einstellen je Karte mit
@@ -1216,6 +1219,8 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Hat der Wächter selbst voll geladen, zählen die Tage ab dem Start dieser Ladung – „alle 1 Tag“ lädt also jeden Tag zur
   Prüfzeit. Die neue Zählung kommt mit **Blueprints aktualisieren** (Vollladen-Wächter; ab 1.70.1 auch Zeitplan,
   Winter-Schonung und Ausgleichs-Halten, die seinetwegen aussetzen).
+  Hast du die Prüfzeit in der Automation eingestellt statt in der Karte, zeigt die Karte ab 1.73.0 Admins diese Zeit (vorher
+  01:00). Mit 2.0 ist es die Zeit aus dessen Dialog, sobald 2.0 sie mitschickt. Was in der Karte eingestellt ist, geht vor.
 - **Nach einem Fehlversuch** (ab 1.71.1): Wurde der Akku beim letzten Versuch des Wächters nicht voll, lädt er erst nach
   „Neuer Versuch“ (Feineinstellungen, Standard 3 Tage) wieder. Die Zeile sagt dann „neuer Versuch am … um …“, und Zeitplan,
   Winter-Schonung, Ausgleichs-Halten und die Kurve rechnen erst ab dann mit dem Vollladen (mit **Blueprints aktualisieren**).
@@ -1262,6 +1267,10 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   steuert sie weiter wie unter 1.x. Statuszeile und Fahrplan bleiben dann normal; in der Detailansicht der Funktion steht grau
   **„Alte Automation steuert, 2.0 beobachtet“** mit den Schritten zum Umstellen. Erst wenn du die alte ausschaltest und 2.0
   noch beobachtet, kommt „2.0 auf Beobachten – schaltet nicht“.
+  **Akku-Steuerung in 2.0 auf „Nur beobachten“** (ab 1.73.0): Steht der Akku-Modus dann auf „Laden aus Netz“ oder „Entladen“,
+  bekommt der Wechselrichter keinen Befehl. Die Karte sagt das: oben „Würde aus dem Netz auf 90 % laden“, in den Kacheln „nur
+  beobachtet“, und der Fahrplan rechnet nicht damit. Von selbst endet der Modus nicht – „Jetzt beenden“ stellt ihn zurück. Ist die
+  Akku-Steuerung in 2.0 aus und bedient auch keine Automation den Akku-Modus, steht dort „schaltet nicht“.
   Ab 1.58.0 (Akku-Steuerung 0.46.0) nimmt die Karte unter 2.0 für jede Funktion **die Helfer, die 2.0 liest** – 2.0
   meldet, wo eine Rolle von der Vorgabe abweicht (z. B. eigener Helfer für die Ladeleistung). Das gilt auch gegen die
   Angaben in der Kartenkonfiguration; nur „false“ (Funktion aus) bleibt. Das betrifft die Helfer und die tiefste/höchste

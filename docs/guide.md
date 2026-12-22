@@ -470,6 +470,9 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
   power would have cost without the system − what the grid import costs: energy charged into the battery from the grid
   counts as grid import, not as savings (since 1.27.1 also in the day view of the new view, like the bars; since 1.29.0
   also in the heatmap's period total and day total – its cells still show each hour on its own).
+- **Self-sufficiency** ("of consumption from your own power") = (consumption − grid import) ÷ consumption, never below 0 – from
+  1.73.0 also in the day view of the new view. If the battery charges from the grid, it drops clearly on that day, and the day view
+  names the amount ("… kWh went from the grid into the battery"). If the house uses that power only the next day, it rises there.
 - **New view:** `type: custom:reiter-neo-card` shows everything in one card – see
   [Everything in one view](#everything-in-one-view-new--classic).
 - **Language:** the cards follow the Home Assistant language (Profile → Language). To fix it per card use
@@ -1244,6 +1247,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   If the guard itself charged the battery full, the days count from the start of that charge – "every 1 day" therefore
   charges every day at the check time. The new counting comes with **Update blueprints** (full-charge guard; from
   1.70.1 also schedule, winter care and balancing hold, which pause because of it).
+  If you set the check time in the automation instead of in the card, the card shows admins that time from 1.73.0 (before:
+  01:00). With 2.0 it is the time from its dialog as soon as 2.0 sends it. A time set in the card takes precedence.
 - **After a failed attempt** (from 1.71.1): if the battery did not get full in the guard's last attempt, it only charges
   again after the days under "Try again after at least" (fine settings, default 3). The line then says "next attempt on … at …", and the schedule,
   winter care, balancing hold and the curve only count on the full charge from then on (with **Update blueprints**).
@@ -1290,6 +1295,10 @@ state of charge when the battery size is known; it usually hits the hourly consu
   controlling as with 1.x. The status line and the schedule then stay normal; the function's detail view says in grey
   **"Old automation in control, 2.0 observes"** with the steps to change over. Only when you turn the old one off while 2.0
   still observes does it say "2.0 set to observe – does not switch".
+  **Battery control in 2.0 set to "Observe only"** (from 1.73.0): if the battery mode is then "Charge from grid" or "Discharge",
+  the inverter gets no command. The card says so: "Would charge from the grid to 90 %" at the top, "only observed" in the tiles, and the
+  timeline does not count on it. The mode does not end by itself – "Stop now" sets it back. If battery control is off in 2.0 and no
+  automation serves the battery mode either, it says "does not switch".
   From 1.58.0 (battery control 0.46.0) the card uses, under 2.0, **the helpers 2.0 reads** for every function – 2.0
   reports where a role differs from the default (e.g. your own helper for the charge power). This also applies against
   the settings in the card configuration; only "false" (function off) stays. This covers the helpers and the lowest/
