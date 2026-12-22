@@ -48,7 +48,7 @@ blueprint:
     über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
     Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.56.0
+  author: ha-byd-hvs-hvm-logger 1.73.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -404,9 +404,14 @@ actions:
               - pruefung
           - condition: not
             conditions:
+              # B-154: Ohne den Helfer „Akku-Modus“ (nicht verfügbar oder nicht angelegt) läuft nichts, das enden könnte – sonst
+              # meldete die Prüfung alle 5 Minuten „unavailable beendet: Höchstdauer abgelaufen“
               - condition: state
                 entity_id: !input mode_entity
-                state: Automatik
+                state:
+                  - Automatik
+                  - unavailable
+                  - unknown
           - condition: template
             value_template: "{{ trigger.id not in ['start', 'pruefung'] or now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
         sequence:

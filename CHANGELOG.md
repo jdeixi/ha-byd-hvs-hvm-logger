@@ -1,7 +1,8 @@
 # Änderungen
 
 ## Netzladen in der Statistik, Akku-Steuerung mit 2.0 (PV-Auswertung 0.13.0, PV-Statistik 0.8.0, Akku-Steuerung 0.57.0) · Paket 1.73.0
-Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
+Nach dem Update: Seite neu laden. Keine Helfer, kein Neustart. „Blueprints aktualisieren“ (Akku-Steuerung) hat Zeit: Der neue Stand ändert
+nur etwas, wenn der Helfer „Akku-Modus“ fehlt.
 
 - **Autarkie an Tagen mit Netzladen:** Die Tagesansicht der neuen Ansicht zählte jede Entladung des Akkus als eigenen Strom, auch wenn er
   vorher aus dem Netz geladen wurde. Monat, Jahr und die klassische Karte rechneten anders – derselbe Tag zeigte zwei Werte. Jetzt gilt
@@ -16,9 +17,12 @@ Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
   Akku-Steuerung in 2.0 aus ist und auch keine Automation den Akku-Modus bedient. Steuert noch die alte Automation, bleibt alles wie bisher.
 - **Prüfzeit des Vollladens:** Wer sie nicht in der Karte stellt, sondern in der Automation (Eingabe „Prüfzeit“), sah in der Karte trotzdem
   01:00. Jetzt zeigt sie die Zeit der Automation. Mit 2.0 zeigt sie die Zeit aus dessen Dialog, sobald 2.0 sie mitschickt.
+- **Blueprint „Akku-Steuerung“:** Fehlt der Helfer „Akku-Modus“ (nicht verfügbar oder gelöscht), meldete die Prüfung alle 5 Minuten
+  „unavailable beendet: Höchstdauer abgelaufen“. Jetzt bleibt sie still. Geschaltet hat sie dabei nichts.
 - Für die Anzeigen mit 2.0 und die Prüfzeit braucht es einen Administrator, alle anderen sehen es wie bisher. Texte in allen zwölf Sprachen.
 - **Geprüft:** Autarkie an 543 nachgestellten Tagen und 40 Tagen einer echten Anlage (Tag und Monatsbalken gleich); Akku-Steuerung im Browser an
-  einem Wegwerf-Home-Assistant 2026.12 mit echtem 2.0 und nachgebautem Wechselrichter, mit und ohne alte Automation. Gegenversuche mit 1.72.0 zeigen die Fehler.
+  einem Wegwerf-Home-Assistant 2026.12 mit echtem 2.0 und nachgebautem Wechselrichter, mit und ohne alte Automation; der Blueprint
+  mit entferntem Helfer unter 2026.12 und 2024.11. Gegenversuche mit 1.72.0 zeigen die Fehler.
 
 ## Ladestand mit einer Kommastelle (Akku-Steuerung 0.56.0, Akku-Zellen 0.54.0, PV-Auswertung 0.12.0, Dashboard „BYD Akku“ 0.4.3) · Paket 1.72.0
 Nach dem Update: Seite neu laden. Keine Blueprints, keine Helfer, kein Neustart.
