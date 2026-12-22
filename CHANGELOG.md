@@ -14,7 +14,8 @@ nur etwas, wenn der Helfer „Akku-Modus“ fehlt.
 - **Akku-Steuerung, nur mit 2.0 (BYD HVS/HVM Manager):** Steht dessen Akku-Steuerung auf „Nur beobachten“, behauptete die Karte „Der Akku
   lädt aus dem Netz“, obwohl der Wechselrichter keinen Befehl bekam. Jetzt steht dort „Würde aus dem Netz auf 90 % laden“, die Kacheln sagen
   „nur beobachtet“, der Fahrplan rechnet kein Netzladen, und die Rückfrage vor dem Start weist darauf hin. Dasselbe gilt, wenn die
-  Akku-Steuerung in 2.0 aus ist und auch keine Automation den Akku-Modus bedient. Steuert noch die alte Automation, bleibt alles wie bisher.
+  Akku-Steuerung in 2.0 aus ist und auch keine Automation den Akku-Modus bedient. Steuert noch die alte
+  oder eine eigene Automation den Akku-Modus, bleibt alles wie bisher.
 - **Prüfzeit des Vollladens:** Wer sie nicht in der Karte stellt, sondern in der Automation (Eingabe „Prüfzeit“), sah in der Karte trotzdem
   01:00. Jetzt zeigt sie die Zeit der Automation. Mit 2.0 zeigt sie die Zeit aus dessen Dialog, sobald 2.0 sie mitschickt.
 - **Fälliges Vollladen, wenn nichts lädt:** Ist keine Automation dafür an oder beobachtet 2.0 nur, nannten „Demnächst“ im Fahrplan und die

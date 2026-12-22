@@ -1269,7 +1269,8 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   noch beobachtet, kommt „2.0 auf Beobachten – schaltet nicht“.
   **Akku-Steuerung in 2.0 auf „Nur beobachten“** (ab 1.73.0): Steht der Akku-Modus dann auf „Laden aus Netz“ oder „Entladen“,
   bekommt der Wechselrichter keinen Befehl. Die Karte sagt das: oben „Würde aus dem Netz auf 90 % laden“, in den Kacheln „nur
-  beobachtet“, und der Fahrplan rechnet nicht damit. Von selbst endet der Modus nicht – „Jetzt beenden“ stellt ihn zurück. Ist die
+  beobachtet“, und der Fahrplan rechnet nicht damit. Ist noch die alte oder eine eigene Automation am Akku-Modus an, bleibt die
+  Anzeige wie gewohnt. Von selbst endet der Modus nicht – „Jetzt beenden“ stellt ihn zurück. Ist die
   Akku-Steuerung in 2.0 aus und bedient auch keine Automation den Akku-Modus, steht dort „schaltet nicht“. Ist dabei ein Vollladen
   fällig, steht „Vollladen fällig (lädt derzeit nicht)“ statt einer Uhrzeit.
   Ab 1.58.0 (Akku-Steuerung 0.46.0) nimmt die Karte unter 2.0 für jede Funktion **die Helfer, die 2.0 liest** – 2.0

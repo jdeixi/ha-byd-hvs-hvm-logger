@@ -2357,13 +2357,12 @@ class AkkuSteuerungCard extends HTMLElement {
     return (z && aksFbmTime(aksFbmRes())) || ft[an || (z ? "" : L[0])] || AKS_FULL_NIGHT;
   }
   // B-152: Der Akku-Modus wirkt unter 2.0 gerade nicht: „obs“ (2.0 beobachtet nur), „off“ (dessen Akku-Steuerung läuft nicht), sonst null.
-  // „off“ nur, wenn auch keine andere eingeschaltete Automation am Akku-Modus hängt (selbst geschrieben oder „übernommen“) – die könnte steuern
+  // Beides nur, wenn keine andere eingeschaltete Automation am Akku-Modus hängt (selbst geschrieben oder „übernommen“) – die könnte steuern
   _idle20() {
     if (!this._fbm20() || !this._fineOk() || this._haStarting()) return null;
     const x = aksFbmIdle(aksFbmRes()), R = AKS_AUTO.res, on = (id) => (this._s(id) || {}).state === "on";
-    if (x && R && (R.bp.fronius_akku_steuerung || []).some(on)) return null; // die 1.x-Automation steuert
-    if (x !== "off") return x;
-    const L = R && R.hl[this._config.mode_entity];
+    if (!x || !R || (R.bp.fronius_akku_steuerung || []).some(on)) return null; // die 1.x-Automation steuert
+    const L = R.hl[this._config.mode_entity];
     return Array.isArray(L) && !L.some(on) ? x : null;
   }
   _fullIsDay(t = this._fullTime()) { const h = +t.slice(0, 2); return h >= 6 && h < 20; }
@@ -2852,14 +2851,13 @@ class AkkuSteuerungCard extends HTMLElement {
       const n = Math.round((d0 - l0) / 86400e3), ago = n <= 0 ? this._t("full.today") : this._t("full.ago", { n });
       due = this._fullRef(ts) + days * 86400e3 - 1800e3;
       // B-156: „Aktiv“ nach einem Fehlversuch – lädt erst wieder nach der Sperre, nicht zur nächsten Prüfzeit
-      const L = stufe === "Aktiv" ? this._fullLockEnd(ts) : 0, nx = L ? this._fullNext(Math.max(L, Date.now())) : 0;
+      const L = stufe === "Aktiv" ? this._fullLockEnd(ts) : 0, nx = L ? this._fullNext(Math.max(L, Date.now())) : 0, F = stufe === "Aktiv" ? this._fpFull() : null;
       if (Date.now() >= due && skip) t = this._t("full.st_due_skip", { ago, date: dd(ts), t: this._fpT(sk) });
+      // niemand lädt (keine Automation an oder 2.0 beobachtet nur): keinen Zeitpunkt versprechen, wie „Demnächst“ im Fahrplan
+      else if (Date.now() >= due && F && F.ab === Infinity) { t = this._t("full.st_due_off", { ago, date: dd(ts) }) + " · " + this._t("fp.n_full_idle"); cls = "obs"; }
       else if (Date.now() >= due && nx > this._fullNext(Date.now())) { t = this._t("full.st_due_lock", { ago, date: dd(ts), due: dd(nx), t: ft }); cls = "obs"; }
       else if (Date.now() >= due) {
-        // niemand lädt (keine Automation an oder 2.0 beobachtet nur): keine Uhrzeit versprechen, wie „Demnächst“ im Fahrplan
-        const F = stufe === "Aktiv" ? this._fpFull() : null;
-        if (F && F.ab === Infinity) t = this._t("full.st_due_off", { ago, date: dd(ts) }) + " · " + this._t("fp.n_full_idle");
-        else t = this._t(stufe === "Aktiv" ? "full.st_due_on" : stufe === "Nur erinnern" ? "full.st_due_obs" : "full.st_due_off", { ago, date: dd(ts), t: ft });
+        t = this._t(stufe === "Aktiv" ? "full.st_due_on" : stufe === "Nur erinnern" ? "full.st_due_obs" : "full.st_due_off", { ago, date: dd(ts), t: ft });
         cls = stufe === "Aus" ? "" : "obs";
       } else t = this._t("full.st_ok", { ago, date: dd(ts), due: dd(due) });
     }
