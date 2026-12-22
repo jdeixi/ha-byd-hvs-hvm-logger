@@ -762,6 +762,7 @@
   "rs.i_run": "{name}: wird beendet",
   "rs.i_lock": "{name}: Sperre am Wechselrichter wird gelöst",
   "rs.i_inv": "Wechselrichter wird von außen gesteuert: zurück auf Automatik",
+  "rs.i_inv_hand": "Wechselrichter wird von außen gesteuert: bitte den Speicher-Steuermodus von Hand auf „auto“ stellen",
   "rs.i_inv20": "Wechselrichter wird von außen gesteuert: zurück auf Automatik – das schreibt 2.0 nur, wenn seine Akku-Steuerung „Aktiv“ ist",
   "rs.i_stage": "Stufe „{name}“: Aktiv → Aus",
   "rs.nothing": "Es läuft nichts – der Wechselrichter steht schon auf Automatik.",
@@ -916,7 +917,10 @@
   "now.still_discharge": "Der Wechselrichter entlädt den Akku weiter",
   "still.hint": "Von selbst endet das nicht: Weder 2.0 noch eine Automation steuert den Wechselrichter gerade.",
   "own.still": "endet nicht von selbst",
-  "conf.reset_still": "Der Wechselrichter lädt oder entlädt noch, und nichts beendet das. Lade- und Entladerate auf 100 % und Steuerung auf Automatik zurücksetzen?"
+  "conf.reset_still": "Der Wechselrichter lädt oder entlädt noch, und nichts beendet das. Lade- und Entladerate auf 100 % und Steuerung auf Automatik zurücksetzen?",
+  "conf.reset_sel": "Der Wechselrichter wird gerade von außen gesteuert. Speicher-Steuermodus zurück auf „auto“ stellen?",
+  "conf.reset_still_sel": "Der Wechselrichter lädt oder entlädt noch, und nichts beendet das. Speicher-Steuermodus zurück auf „auto“ stellen?",
+  "conf.reset_hand": "Zurücksetzen geht hier nicht: Die Karte findet nicht genau einen Speicher-Steuermodus. Bitte stell ihn am richtigen Wechselrichter von Hand auf „auto“."
  },
  "en": {
   "title": "Battery control",
@@ -1681,6 +1685,7 @@
   "rs.i_run": "{name}: will be ended",
   "rs.i_lock": "{name}: lock on the inverter will be released",
   "rs.i_inv": "Inverter is controlled from outside: back to automatic",
+  "rs.i_inv_hand": "Inverter is controlled from outside: please set the storage control mode to “auto” by hand",
   "rs.i_inv20": "Inverter is controlled from outside: back to automatic – 2.0 only writes this if its battery control is “Active”",
   "rs.i_stage": "Stage “{name}”: Active → Off",
   "rs.nothing": "Nothing is running – the inverter is already on automatic.",
@@ -1835,7 +1840,10 @@
   "now.still_discharge": "The inverter keeps discharging the battery",
   "still.hint": "This does not end by itself: neither 2.0 nor an automation is controlling the inverter right now.",
   "own.still": "does not end by itself",
-  "conf.reset_still": "The inverter is still charging or discharging, and nothing ends it. Reset charge and discharge rates to 100 % and control to Automatic?"
+  "conf.reset_still": "The inverter is still charging or discharging, and nothing ends it. Reset charge and discharge rates to 100 % and control to Automatic?",
+  "conf.reset_sel": "The inverter is currently being controlled externally. Set the storage control mode back to “auto”?",
+  "conf.reset_still_sel": "The inverter is still charging or discharging, and nothing ends it. Set the storage control mode back to “auto”?",
+  "conf.reset_hand": "Resetting is not possible here: the card does not find exactly one storage control mode. Please set it to “auto” by hand on the right inverter."
  },
  "it": {
   "title": "Controllo batteria",
@@ -2600,6 +2608,7 @@
   "rs.i_run": "{name}: verrà terminato",
   "rs.i_lock": "{name}: il blocco sull'inverter verrà rimosso",
   "rs.i_inv": "L'inverter è controllato dall'esterno: di nuovo in automatico",
+  "rs.i_inv_hand": "L'inverter è controllato dall'esterno: imposta a mano la modalità di controllo dell'accumulo su “auto”",
   "rs.i_inv20": "L'inverter è controllato dall'esterno: di nuovo in automatico – la 2.0 lo scrive solo se il suo controllo batteria è «Attivo»",
   "rs.i_stage": "Livello “{name}”: Attivo → Spento",
   "rs.nothing": "Non è in corso nulla – l'inverter è già in automatico.",
@@ -2754,7 +2763,10 @@
   "now.still_discharge": "L'inverter continua a scaricare la batteria",
   "still.hint": "Non finisce da solo: al momento né la 2.0 né un'automazione controlla l'inverter.",
   "own.still": "non finisce da solo",
-  "conf.reset_still": "L'inverter sta ancora caricando o scaricando e nulla lo ferma. Ripristinare le percentuali di carica e scarica al 100 % e il controllo su Automatico?"
+  "conf.reset_still": "L'inverter sta ancora caricando o scaricando e nulla lo ferma. Ripristinare le percentuali di carica e scarica al 100 % e il controllo su Automatico?",
+  "conf.reset_sel": "L'inverter è attualmente controllato dall'esterno. Riportare la modalità di controllo dell'accumulo su “auto”?",
+  "conf.reset_still_sel": "L'inverter sta ancora caricando o scaricando e nulla lo ferma. Riportare la modalità di controllo dell'accumulo su “auto”?",
+  "conf.reset_hand": "Qui il ripristino non è possibile: la scheda non trova esattamente una modalità di controllo dell'accumulo. Impostala a mano su “auto” sull'inverter giusto."
  },
  "fr": {
   "title": "Pilotage batterie",
@@ -3519,6 +3531,7 @@
   "rs.i_run": "{name} : sera arrêté",
   "rs.i_lock": "{name} : le blocage sur l'onduleur sera levé",
   "rs.i_inv": "L'onduleur est piloté de l'extérieur : retour en automatique",
+  "rs.i_inv_hand": "L'onduleur est piloté de l'extérieur : veuillez régler à la main le mode de commande du stockage sur « auto »",
   "rs.i_inv20": "L'onduleur est piloté de l'extérieur : retour en automatique – la 2.0 ne l'écrit que si son pilotage de batterie est « Actif »",
   "rs.i_stage": "Niveau « {name} » : Actif → Désactivé",
   "rs.nothing": "Rien n'est en cours – l'onduleur est déjà en automatique.",
@@ -3673,7 +3686,10 @@
   "now.still_discharge": "L'onduleur continue de décharger la batterie",
   "still.hint": "Cela ne s'arrête pas tout seul : ni la 2.0 ni une automatisation ne pilote l'onduleur en ce moment.",
   "own.still": "ne s'arrête pas tout seul",
-  "conf.reset_still": "L'onduleur charge ou décharge encore, et rien n'y met fin. Remettre les taux de charge et de décharge à 100 % et le pilotage sur Automatique ?"
+  "conf.reset_still": "L'onduleur charge ou décharge encore, et rien n'y met fin. Remettre les taux de charge et de décharge à 100 % et le pilotage sur Automatique ?",
+  "conf.reset_sel": "L'onduleur est actuellement piloté de l'extérieur. Remettre le mode de commande du stockage sur « auto » ?",
+  "conf.reset_still_sel": "L'onduleur charge ou décharge encore, et rien n'y met fin. Remettre le mode de commande du stockage sur « auto » ?",
+  "conf.reset_hand": "Réinitialisation impossible ici : la carte ne trouve pas un seul mode de commande du stockage. Veuillez le régler à la main sur « auto » sur le bon onduleur."
  },
  "es": {
   "title": "Control de batería",
@@ -4438,6 +4454,7 @@
   "rs.i_run": "{name}: se terminará",
   "rs.i_lock": "{name}: se liberará el bloqueo en el inversor",
   "rs.i_inv": "El inversor se controla desde fuera: de vuelta a automático",
+  "rs.i_inv_hand": "El inversor se controla desde fuera: pon a mano el modo de control del almacenamiento en «auto»",
   "rs.i_inv20": "El inversor se controla desde fuera: de vuelta a automático – la 2.0 solo lo escribe si su control de batería está «Activo»",
   "rs.i_stage": "Nivel “{name}”: Activo → Apagado",
   "rs.nothing": "No hay nada en marcha – el inversor ya está en automático.",
@@ -4592,7 +4609,10 @@
   "now.still_discharge": "El inversor sigue descargando la batería",
   "still.hint": "No termina por sí solo: ahora mismo ni la 2.0 ni una automatización controla el inversor.",
   "own.still": "no termina por sí solo",
-  "conf.reset_still": "El inversor sigue cargando o descargando y nada lo termina. ¿Restablecer las tasas de carga y descarga al 100 % y el control a Automático?"
+  "conf.reset_still": "El inversor sigue cargando o descargando y nada lo termina. ¿Restablecer las tasas de carga y descarga al 100 % y el control a Automático?",
+  "conf.reset_sel": "El inversor está siendo controlado desde fuera. ¿Volver a poner el modo de control del almacenamiento en «auto»?",
+  "conf.reset_still_sel": "El inversor sigue cargando o descargando y nada lo termina. ¿Volver a poner el modo de control del almacenamiento en «auto»?",
+  "conf.reset_hand": "Aquí no se puede restablecer: la tarjeta no encuentra exactamente un modo de control del almacenamiento. Ponlo a mano en «auto» en el inversor correcto."
  },
  "pt": {
   "title": "Gestão da bateria",
@@ -5357,6 +5377,7 @@
   "rs.i_run": "{name}: será terminado",
   "rs.i_lock": "{name}: o bloqueio no inversor será libertado",
   "rs.i_inv": "O inversor é controlado externamente: de volta a automático",
+  "rs.i_inv_hand": "O inversor é controlado externamente: coloque manualmente o modo de controlo do armazenamento em “auto”",
   "rs.i_inv20": "O inversor é controlado externamente: de volta a automático – a 2.0 só o escreve se o seu controlo da bateria estiver «Ativo»",
   "rs.i_stage": "Nível “{name}”: Ativo → Desligado",
   "rs.nothing": "Não está nada a decorrer – o inversor já está em automático.",
@@ -5511,7 +5532,10 @@
   "now.still_discharge": "O inversor continua a descarregar a bateria",
   "still.hint": "Isto não termina sozinho: neste momento nem a 2.0 nem uma automação controla o inversor.",
   "own.still": "não termina sozinho",
-  "conf.reset_still": "O inversor ainda está a carregar ou a descarregar e nada o termina. Redefinir as taxas de carga e descarga para 100 % e o controlo para Automático?"
+  "conf.reset_still": "O inversor ainda está a carregar ou a descarregar e nada o termina. Redefinir as taxas de carga e descarga para 100 % e o controlo para Automático?",
+  "conf.reset_sel": "O inversor é atualmente controlado externamente. Repor o modo de controlo do armazenamento em “auto”?",
+  "conf.reset_still_sel": "O inversor ainda está a carregar ou a descarregar e nada o termina. Repor o modo de controlo do armazenamento em “auto”?",
+  "conf.reset_hand": "Aqui não é possível redefinir: o cartão não encontra exatamente um modo de controlo do armazenamento. Coloque-o manualmente em “auto” no inversor certo."
  },
  "cs": {
   "title": "Řízení baterie",
@@ -6315,6 +6339,7 @@
   "rs.i_run": "{name}: bude ukončeno",
   "rs.i_lock": "{name}: blokace ve střídači bude uvolněna",
   "rs.i_inv": "Střídač je řízen zvenčí: zpět na automatiku",
+  "rs.i_inv_hand": "Střídač je řízen zvenčí: nastavte prosím režim řízení úložiště ručně na „auto“",
   "rs.i_inv20": "Střídač je řízen zvenčí: zpět na automatiku – 2.0 to zapíše jen tehdy, když je její řízení baterie „Aktivní“",
   "rs.i_stage": "Stupeň „{name}“: Aktivní → Vypnuto",
   "rs.nothing": "Nic neběží – střídač už je na automatice.",
@@ -6469,7 +6494,10 @@
   "now.still_discharge": "Střídač dál vybíjí baterii",
   "still.hint": "Samo to neskončí: střídač teď neřídí ani 2.0, ani žádná automatizace.",
   "own.still": "samo neskončí",
-  "conf.reset_still": "Střídač ještě nabíjí nebo vybíjí a nic to neukončí. Resetovat rychlosti nabíjení a vybíjení na 100 % a řízení na „Automaticky“?"
+  "conf.reset_still": "Střídač ještě nabíjí nebo vybíjí a nic to neukončí. Resetovat rychlosti nabíjení a vybíjení na 100 % a řízení na „Automaticky“?",
+  "conf.reset_sel": "Střídač je právě řízen zvenčí. Vrátit režim řízení úložiště na „auto“?",
+  "conf.reset_still_sel": "Střídač ještě nabíjí nebo vybíjí a nic to neukončí. Vrátit režim řízení úložiště na „auto“?",
+  "conf.reset_hand": "Resetování zde není možné: karta nenašla právě jeden režim řízení úložiště. Nastavte ho prosím ručně na „auto“ na správném střídači."
  },
  "pl": {
   "title": "Sterowanie baterią",
@@ -7272,6 +7300,7 @@
   "rs.i_run": "{name}: zostanie zakończone",
   "rs.i_lock": "{name}: blokada w falowniku zostanie zwolniona",
   "rs.i_inv": "Falownik jest sterowany z zewnątrz: z powrotem na automatyczny",
+  "rs.i_inv_hand": "Falownik jest sterowany z zewnątrz: ustaw ręcznie tryb sterowania magazynem na „auto”",
   "rs.i_inv20": "Falownik jest sterowany z zewnątrz: z powrotem na automatyczny – 2.0 zapisuje to tylko przy sterowaniu akumulatorem w trybie „Aktywny”",
   "rs.i_stage": "Poziom „{name}”: Aktywny → Wyłączony",
   "rs.nothing": "Nic nie trwa – falownik jest już w trybie automatycznym.",
@@ -7426,7 +7455,10 @@
   "now.still_discharge": "Falownik nadal rozładowuje baterię",
   "still.hint": "Samo się to nie skończy: falownikiem nie steruje teraz ani 2.0, ani żadna automatyzacja.",
   "own.still": "samo się nie skończy",
-  "conf.reset_still": "Falownik nadal ładuje lub rozładowuje i nic tego nie zakończy. Zresetować współczynniki ładowania i rozładowania do 100 % i sterowanie na „Automatyczny”?"
+  "conf.reset_still": "Falownik nadal ładuje lub rozładowuje i nic tego nie zakończy. Zresetować współczynniki ładowania i rozładowania do 100 % i sterowanie na „Automatyczny”?",
+  "conf.reset_sel": "Falownik jest obecnie sterowany z zewnątrz. Przywrócić tryb sterowania magazynem na „auto”?",
+  "conf.reset_still_sel": "Falownik nadal ładuje lub rozładowuje i nic tego nie zakończy. Przywrócić tryb sterowania magazynem na „auto”?",
+  "conf.reset_hand": "Resetowanie nie jest tu możliwe: karta nie znajduje dokładnie jednego trybu sterowania magazynem. Ustaw go ręcznie na „auto” na właściwym falowniku."
  },
  "sl": {
   "title": "Upravljanje baterije",
@@ -8230,6 +8262,7 @@
   "rs.i_run": "{name}: bo končano",
   "rs.i_lock": "{name}: zapora v razsmerniku bo sproščena",
   "rs.i_inv": "Razsmernik je voden od zunaj: nazaj na samodejno",
+  "rs.i_inv_hand": "Razsmernik je voden od zunaj: način krmiljenja hranilnika ročno nastavite na „auto“",
   "rs.i_inv20": "Razsmernik je voden od zunaj: nazaj na samodejno – 2.0 to zapiše le, če je njeno krmiljenje baterije »Aktivno«",
   "rs.i_stage": "Stopnja „{name}“: Aktivno → Izklopljeno",
   "rs.nothing": "Nič ne teče – razsmernik je že na samodejnem.",
@@ -8384,7 +8417,10 @@
   "now.still_discharge": "Razsmernik še naprej prazni baterijo",
   "still.hint": "Samo se to ne konča: razsmernika trenutno ne krmili ne 2.0 ne avtomatizacija.",
   "own.still": "ne konča se samo",
-  "conf.reset_still": "Razsmernik še polni ali prazni in nič tega ne konča. Ponastaviti hitrosti polnjenja in praznjenja na 100 % in upravljanje na „Samodejno“?"
+  "conf.reset_still": "Razsmernik še polni ali prazni in nič tega ne konča. Ponastaviti hitrosti polnjenja in praznjenja na 100 % in upravljanje na „Samodejno“?",
+  "conf.reset_sel": "Razsmernik je trenutno voden od zunaj. Vrniti način krmiljenja hranilnika na „auto“?",
+  "conf.reset_still_sel": "Razsmernik še polni ali prazni in nič tega ne konča. Vrniti način krmiljenja hranilnika na „auto“?",
+  "conf.reset_hand": "Ponastavitev tukaj ni mogoča: kartica ne najde natanko enega načina krmiljenja hranilnika. Na pravem razsmerniku ga ročno nastavite na „auto“."
  },
  "hr": {
   "title": "Upravljanje baterijom",
@@ -9168,6 +9204,7 @@
   "rs.i_run": "{name}: bit će završeno",
   "rs.i_lock": "{name}: blokada u izmjenjivaču bit će otpuštena",
   "rs.i_inv": "Izmjenjivačem se upravlja izvana: natrag na automatski",
+  "rs.i_inv_hand": "Izmjenjivačem se upravlja izvana: ručno postavite način upravljanja spremnikom na „auto”",
   "rs.i_inv20": "Izmjenjivačem se upravlja izvana: natrag na automatski – 2.0 to upisuje samo ako je njezino upravljanje baterijom „Aktivno”",
   "rs.i_stage": "Razina „{name}”: Aktivno → Isključeno",
   "rs.nothing": "Ništa ne radi – izmjenjivač je već na automatskom.",
@@ -9322,7 +9359,10 @@
   "now.still_discharge": "Izmjenjivač i dalje prazni bateriju",
   "still.hint": "Samo od sebe to ne prestaje: izmjenjivačem trenutačno ne upravlja ni 2.0 ni automatizacija.",
   "own.still": "ne prestaje samo",
-  "conf.reset_still": "Izmjenjivač još puni ili prazni i ništa to ne prekida. Vratiti brzine punjenja i pražnjenja na 100 % i upravljanje na „Automatski”?"
+  "conf.reset_still": "Izmjenjivač još puni ili prazni i ništa to ne prekida. Vratiti brzine punjenja i pražnjenja na 100 % i upravljanje na „Automatski”?",
+  "conf.reset_sel": "Izmjenjivačem se trenutačno upravlja izvana. Vratiti način upravljanja spremnikom na „auto”?",
+  "conf.reset_still_sel": "Izmjenjivač još puni ili prazni i ništa to ne prekida. Vratiti način upravljanja spremnikom na „auto”?",
+  "conf.reset_hand": "Resetiranje ovdje nije moguće: kartica ne nalazi točno jedan način upravljanja spremnikom. Postavite ga ručno na „auto” na pravom izmjenjivaču."
  },
  "sk": {
   "title": "Riadenie batérie",
@@ -10126,6 +10166,7 @@
   "rs.i_run": "{name}: bude ukončené",
   "rs.i_lock": "{name}: blokovanie v meniči bude uvoľnené",
   "rs.i_inv": "Menič je riadený zvonka: späť na automatiku",
+  "rs.i_inv_hand": "Menič je riadený zvonka: nastavte režim riadenia úložiska ručne na „auto“",
   "rs.i_inv20": "Menič je riadený zvonka: späť na automatiku – 2.0 to zapíše len vtedy, keď je jej riadenie batérie „Aktívne“",
   "rs.i_stage": "Stupeň „{name}“: Aktívne → Vypnuté",
   "rs.nothing": "Nič nebeží – menič už je na automatike.",
@@ -10280,7 +10321,10 @@
   "now.still_discharge": "Menič ďalej vybíja batériu",
   "still.hint": "Samo to neskončí: menič teraz neriadi ani 2.0, ani žiadna automatizácia.",
   "own.still": "samo neskončí",
-  "conf.reset_still": "Menič ešte nabíja alebo vybíja a nič to neukončí. Resetovať rýchlosti nabíjania a vybíjania na 100 % a riadenie na „Automaticky“?"
+  "conf.reset_still": "Menič ešte nabíja alebo vybíja a nič to neukončí. Resetovať rýchlosti nabíjania a vybíjania na 100 % a riadenie na „Automaticky“?",
+  "conf.reset_sel": "Menič je práve riadený zvonka. Vrátiť režim riadenia úložiska na „auto“?",
+  "conf.reset_still_sel": "Menič ešte nabíja alebo vybíja a nič to neukončí. Vrátiť režim riadenia úložiska na „auto“?",
+  "conf.reset_hand": "Resetovanie tu nie je možné: karta nenašla práve jeden režim riadenia úložiska. Nastavte ho ručne na „auto“ na správnom meniči."
  },
  "nl": {
   "title": "Batterijbesturing",
@@ -11045,6 +11089,7 @@
   "rs.i_run": "{name}: wordt beëindigd",
   "rs.i_lock": "{name}: blokkering in de omvormer wordt opgeheven",
   "rs.i_inv": "Omvormer wordt van buitenaf aangestuurd: terug naar automatisch",
+  "rs.i_inv_hand": "Omvormer wordt van buitenaf aangestuurd: zet de opslagregelmodus met de hand op “auto”",
   "rs.i_inv20": "Omvormer wordt van buitenaf aangestuurd: terug naar automatisch – 2.0 schrijft dit alleen als zijn accusturing „Actief” staat",
   "rs.i_stage": "Stand “{name}”: Actief → Uit",
   "rs.nothing": "Er loopt niets – de omvormer staat al op automatisch.",
@@ -11199,6 +11244,9 @@
   "now.still_discharge": "De omvormer blijft de batterij ontladen",
   "still.hint": "Dit stopt niet vanzelf: noch 2.0 noch een automatisering stuurt de omvormer nu aan.",
   "own.still": "stopt niet vanzelf",
-  "conf.reset_still": "De omvormer laadt of ontlaadt nog, en niets beëindigt dat. Laad- en ontlaadsnelheid terugzetten naar 100 % en de besturing naar “Automatisch”?"
+  "conf.reset_still": "De omvormer laadt of ontlaadt nog, en niets beëindigt dat. Laad- en ontlaadsnelheid terugzetten naar 100 % en de besturing naar “Automatisch”?",
+  "conf.reset_sel": "De omvormer wordt momenteel van buitenaf aangestuurd. De opslagregelmodus terugzetten op “auto”?",
+  "conf.reset_still_sel": "De omvormer laadt of ontlaadt nog, en niets beëindigt dat. De opslagregelmodus terugzetten op “auto”?",
+  "conf.reset_hand": "Resetten kan hier niet: de kaart vindt niet precies één opslagregelmodus. Zet hem op de juiste omvormer met de hand op “auto”."
  }
 }

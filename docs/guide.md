@@ -1214,7 +1214,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   says roughly how far it gets; if the schedule is expected to skip a slot, it gives the reason. On "Observe" or without
   an automation it switches nothing and is therefore not in the chart. If the battery control of 2.0 only observes (from
   1.73.0), nothing charges, and holding only starts at the target: the chart then keeps falling, and it says "Schedule until …
-  (does not charge at the moment)".
+  (does not charge at the moment)". If the battery mode is on "Charge from grid" or "Discharge" by hand meanwhile, the schedule
+  skips its slots until you set it back.
 - **Full charge due** (from 1.61.0): if it is set to "Active", the chart charges to 100 % from the check time, even without
   a schedule. If a time slot starts while it is charging, the schedule skips it. If the forecast says the sun fills the
   battery first, the full charge disappears from the chart and "Coming up" says so. The chart does not show a balancing
@@ -1305,6 +1306,9 @@ state of charge when the battery size is known; it usually hits the hourly consu
   **"The inverter keeps charging from the grid"** (from 1.73.0): the old automation was turned off in the middle of charging and 2.0 only
   observes. Then nothing ends the charging, not even at the target. "Reset" sets the battery mode and the inverter to automatic. It is
   best to turn the old automation off only while the battery mode is "Automatic".
+  **Several inverters** (from 1.73.1): without `script.reset_charging`, "Reset" only switches if there is exactly one storage control
+  mode. Otherwise the card asks you to set it to "auto" by hand on the right inverter. The warning then also needs the register sensors
+  in the card configuration (`storctl_entity`, `outwrte_entity`, `inwrte_entity`).
   From 1.58.0 (battery control 0.46.0) the card uses, under 2.0, **the helpers 2.0 reads** for every function – 2.0
   reports where a role differs from the default (e.g. your own helper for the charge power). This also applies against
   the settings in the card configuration; only "false" (function off) stays. This covers the helpers and the lowest/
@@ -1339,9 +1343,11 @@ state of charge when the battery size is known; it usually hits the hourly consu
   never to a fixed value. This takes up to 5 minutes; the page shows what it is still waiting for. Then the card checks
   the inverter. If it is still stuck, the card sets control mode and self-consumption to automatic itself and calls the
   reset script if there is one (`reset_script`, otherwise `script.reset_charging`), as long as no brake is intervening.
+  With several inverters it does not switch the control mode itself (from 1.73.1): with a script it only calls that, without one it
+  asks you to set the mode to "auto" by hand.
   The final check only runs while the page is open (also after a reload). The logbook of the battery control shows the
   start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
-  times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it is
+  times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it
   was hidden when the "BYD HVS/HVM Manager" integration (2.0) is set up. **With 2.0** (from 1.67.0): the button is
   back as soon as 2.0 can reset by itself (2.0 then has the button "Reset everything" on its device; older versions of
   2.0 can't, then it stays hidden). It starts 2.0's run – same rules, but inside Home Assistant: the final check also

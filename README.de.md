@@ -797,7 +797,8 @@ Exporten des BYD-Loggers und um einmal den ganzen Verlauf zu lesen.
 Das BMS führt ein eigenes Ereignislog: Laden/Entladen Start/Stopp, Zellausgleich, SOC-Kalibrierungen, Uhr stellen,
 Fehler. `bmslog/byd_bmslog.py` schreibt es in eine SQLite-Datenbank (Standard `/config/byd_bmslog.db`) – **direkt aus
 dem Akku** (wie BYD Be Connect, Port 8080) oder aus einem Export `bmslog.xls` des BYD-Loggers. Doppelte Einträge
-werden erkannt; Exporte und direktes Lesen lassen sich mischen.
+werden erkannt; Exporte und direktes Lesen lassen sich mischen. Aus Be Connect geht nur die rohe Datei („Historical
+Data“), die übersetzte („Historical Info“) enthält die Datenbytes nicht und wird abgelehnt.
 
 ```bash
 python3 byd_bmslog.py read --host 192.168.1.50   # direkt aus dem Akku (Turm 1; mehrere Türme: --units 1,2,3)

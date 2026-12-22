@@ -1,5 +1,31 @@
 # Änderungen
 
+## „Zurücksetzen“ bei mehreren Wechselrichtern, Fahrplan mit 2.0 (Akku-Steuerung 0.57.1) · Paket 1.73.1
+Nach dem Update: Seite neu laden. Keine Helfer, keine Blueprints, kein Neustart.
+
+- **„Zurücksetzen“ ohne das Skript `script.reset_charging`:** Seit 1.73.0 stellt die Karte dann den Speicher-Steuermodus selbst auf „auto“.
+  Bei zwei Wechselrichtern konnte sie dabei den falschen nehmen. Jetzt stellt sie nur um, wenn es genau einen gibt. Sonst steht dort, dass du
+  ihn am richtigen Wechselrichter von Hand auf „auto“ stellen sollst. Die Rückfrage sagt jetzt auch, was wirklich passiert.
+  Mit dem Skript bleibt alles wie bisher.
+- **„Alles zurücksetzen“** (ohne 2.0) hält sich an dieselbe Regel. Steht bei zwei Wechselrichtern einer noch auf Laden oder Entladen, sagt
+  die Karte das; umstellen musst du ihn selbst, wenn es kein Skript gibt.
+- **Warnung „Der Wechselrichter lädt weiter aus dem Netz“ (mit 2.0):** Sie konnte vom falschen Wechselrichter kommen oder von der
+  Auswahl, die 2.0 beim Test mit SMA oder Kostal anlegt. Beides zählt nicht mehr. Bei mehreren Wechselrichtern warnt die Karte nur, wenn
+  die Register-Sensoren in der Kartenkonfiguration stehen.
+- **Fahrplan, wenn 2.0 nur beobachtet:** Steht der Akku-Modus von Hand auf „Laden aus Netz“ oder „Entladen“, beendet das niemand – der
+  Zeitplan setzt so lange aus. Die Karte sagte stattdessen „hält bis …“. Dasselbe gilt nach einem fälligen Vollladen.
+- **„Vollladen fällig (lädt derzeit nicht)“** stand in „Demnächst“ einen Tag zu spät.
+- **Statuszeile des Zeitplans:** Ist das Ziel zum Beginn schon erreicht, hält der Zeitplan nur. „Bekommt keinen Befehl“ stand dort zu Unrecht.
+- **Laden & Halten, wenn der Wechselrichter ungesteuert weiterlädt:** Die Kurve hörte nach der Höchstdauer auf zu steigen. Jetzt läuft sie bis 100 %.
+- **Vollladen „Nachts / Tagsüber“:** Kennt die Karte die Prüfzeit nicht (etwa, weil 2.0 sie nicht mitschickt), tat ein
+  Tipp auf „Nachts“ nichts. Jetzt stellt er 01:00 ein.
+- **BMS-Log, `byd_bmslog.py import`:** Be Connect bietet zwei Dateien an. Aus der übersetzten („Historical Info“) entstanden leere Einträge.
+  Jetzt lehnt das Skript sie ab und nennt die richtige („Historical Data“). Ist eine von mehreren Dateien unbrauchbar, speichert es nichts.
+  Einträge, die schon leer in der Datenbank stehen, bleiben dort.
+- **Geprüft:** mit den echten Kartenfunktionen und im Browser an einem Wegwerf-Home-Assistant 2026.12 mit echtem 2.0 und
+  nachgebautem Wechselrichter; der zweite Wechselrichter ist der Karte dabei nur untergeschoben. Gegenversuche mit 1.73.0 zeigen die
+  Fehler. Nicht an einer echten Anlage mit zwei Wechselrichtern geprüft.
+
 ## Netzladen in der Statistik, Akku-Steuerung mit 2.0 (PV-Auswertung 0.13.0, PV-Statistik 0.8.0, Akku-Steuerung 0.57.0) · Paket 1.73.0
 Nach dem Update: Seite neu laden. Keine Helfer, kein Neustart. Wer den Wochenbericht benutzt: **Blueprints aktualisieren** (Akku-Steuerung →
 „Blueprints aktualisieren“). Für die Akku-Steuerung hat das Zeit: Der neue Stand ändert nur etwas, wenn der Helfer „Akku-Modus“ fehlt.

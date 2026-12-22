@@ -1187,6 +1187,7 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   dort, wie weit er etwa kommt; setzt der Zeitplan voraussichtlich aus, steht der Grund dabei. Auf „Beobachten“ oder ohne
   Automation schaltet er nichts und fehlt deshalb in der Kurve. Beobachtet die Akku-Steuerung von 2.0 nur (ab 1.73.0), lädt
   niemand, und gehalten wird erst am Ziel: Die Kurve fällt dann weiter, und dort steht „Zeitplan bis … (lädt derzeit nicht)“.
+  Steht der Akku-Modus dabei von Hand auf „Laden aus Netz“ oder „Entladen“, setzt der Zeitplan aus, bis du ihn zurückstellst.
 - **Fälliges Vollladen** (ab 1.61.0): Steht es auf „Aktiv“, lädt die Kurve ab der Prüfzeit auf 100 %, auch ohne Zeitplan.
   Beginnt währenddessen ein Zeitfenster, setzt der Zeitplan aus. Macht die Sonne den Akku laut Prognose vorher voll,
   entfällt das Vollladen in der Kurve, und „Demnächst“ sagt es dazu. Ein Ausgleichs-Halten danach zeigt die Kurve nicht.
@@ -1277,6 +1278,9 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   **„Der Wechselrichter lädt weiter aus dem Netz“** (ab 1.73.0): Die alte Automation wurde mitten im Laden ausgeschaltet, und 2.0
   beobachtet nur. Dann beendet das Laden niemand, auch nicht am Ziel. „Zurücksetzen“ stellt den Akku-Modus und den Wechselrichter
   auf Automatik. Am besten schaltest du die alte Automation nur aus, wenn der Akku-Modus auf „Automatik“ steht.
+  **Mehrere Wechselrichter** (ab 1.73.1): Ohne `script.reset_charging` stellt „Zurücksetzen“ nur um, wenn es genau einen
+  Speicher-Steuermodus gibt. Sonst sagt die Karte, dass du ihn am richtigen Wechselrichter von Hand auf „auto“ stellen sollst. Auch
+  die Warnung kommt dann nur mit den Register-Sensoren in der Kartenkonfiguration (`storctl_entity`, `outwrte_entity`, `inwrte_entity`).
   Ab 1.58.0 (Akku-Steuerung 0.46.0) nimmt die Karte unter 2.0 für jede Funktion **die Helfer, die 2.0 liest** – 2.0
   meldet, wo eine Rolle von der Vorgabe abweicht (z. B. eigener Helfer für die Ladeleistung). Das gilt auch gegen die
   Angaben in der Kartenkonfiguration; nur „false“ (Funktion aus) bleibt. Das betrifft die Helfer und die tiefste/höchste
@@ -1312,7 +1316,8 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   festen Wert. Das dauert bis zu 5 Minuten; die Seite zeigt, worauf sie noch wartet. Dann kontrolliert die Karte den
   Wechselrichter. Hängt er noch, stellt sie Steuermodus und Eigenverbrauch selbst auf Automatik und ruft das
   Rücksetz-Skript auf, falls es eines gibt (`reset_script`, sonst `script.reset_charging`), solange keine Bremse
-  eingreift. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen). Im Logbuch der Akku-Steuerung
+  eingreift. Bei mehreren Wechselrichtern stellt sie den Steuermodus nicht selbst um (ab 1.73.1): Mit Skript ruft sie nur das
+  auf, ohne Skript sagt sie, dass du ihn von Hand auf „auto“ stellen sollst. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen). Im Logbuch der Akku-Steuerung
   stehen der Start mit den Stufen von vorher und das Ergebnis. Bei Notstrom ist der Knopf gesperrt. Feineinstellungen,
   Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus;
   ab 1.46.1 fehlte er, wenn die Integration „BYD HVS/HVM Manager“ (2.0) eingerichtet ist. **Mit 2.0** (ab 1.67.0):

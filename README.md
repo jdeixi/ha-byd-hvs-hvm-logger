@@ -792,7 +792,8 @@ importing BYD-Logger exports and for reading the whole history once.
 The BMS keeps its own event log: charge/discharge start/stop, cell balancing, SOC calibrations, clock setting, errors.
 `bmslog/byd_bmslog.py` writes it into an SQLite database (default `/config/byd_bmslog.db`) – **directly from the
 battery** (like BYD Be Connect, port 8080) or from a `bmslog.xls` export of the BYD-Logger. Duplicate entries are
-detected; exports and direct reading can be mixed.
+detected; exports and direct reading can be mixed. From Be Connect only the raw file ("Historical Data") works; the
+translated one ("Historical Info") does not contain the data bytes and is rejected.
 
 ```bash
 python3 byd_bmslog.py read --host 192.168.1.50   # directly from the battery (tower 1; several towers: --units 1,2,3)
