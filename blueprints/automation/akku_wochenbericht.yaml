@@ -185,6 +185,10 @@ triggers:
     entity_id: !input mode_entity
     to: Laden aus Netz
     id: netz
+  - trigger: state
+    entity_id: !input mode_entity
+    from: Laden aus Netz
+    id: netzende
   - trigger: time
     at: !input report_time
     id: bericht
@@ -219,13 +223,12 @@ variables:
     {%- set a = trigger.from_state.state if trigger.id == 'soc' and trigger.from_state else '' -%}
     {%- set b = trigger.to_state.state if trigger.id == 'soc' and trigger.to_state else '' -%}
     {{ (b | float - a | float) if a | is_number and b | is_number and 0 < b | float - a | float < 10 else 0 }}
-  # „Laden aus Netz“ – auch noch 2 Minuten nach dem Wechsel auf „Automatik“: Der Akku meldet den letzten Schritt oft erst Sekunden
-  # danach (B-169, 1.73.0). Nach einem Neustart von Home Assistant sieht der Modus auch „gerade gewechselt“ aus; darum gilt das nur,
-  # wenn diese Automation da schon mindestens 1 Minute lief.
+  # „Laden aus Netz“ – auch noch 2 Minuten nach dessen Ende (Merker „e“): Der Akku meldet den letzten Schritt oft erst Sekunden
+  # nach dem Wechsel auf „Automatik“ (B-169, 1.73.0). last_changed reicht nicht: Das ändert sich auch nach „Entladen“ und beim Neustart.
   netzmodus: >-
-    {%- set m = states(mode_entity) -%}{%- set seit = as_timestamp(states[mode_entity].last_changed, 0) if m == 'Automatik' else 0 -%}
-    {{ m == 'Laden aus Netz' or (m == 'Automatik' and now().timestamp() - seit < 120
-       and seit > as_timestamp(this.last_changed if this else '', 0) + 60) }}
+    {%- set e = states(memo_entity) | regex_findall('"e": *([0-9]{9,11})') -%}
+    {{ is_state(mode_entity, 'Laden aus Netz')
+       or (is_state(mode_entity, 'Automatik') and e | count > 0 and now().timestamp() - e[0] | int < 120) }}
   nacht: >-
     {{ is_state('sun.sun', 'below_horizon') or (pv_entities | count > 0 and states(pv_entities[0]) | is_number
        and states(pv_entities[0]) | float < 50) }}
@@ -237,7 +240,8 @@ conditions:
       {{ (trigger.id == 'bericht' and now().weekday() | string == report_day | string) or klasse | int >= 0 or (anstieg | float > 0 and (netzmodus or nacht))
          or (trigger.id == 'kal' and trigger.from_state is not none and trigger.to_state is not none
              and trigger.from_state.state not in ['unavailable', 'unknown'] and trigger.to_state.state not in ['unavailable', 'unknown'])
-         or (trigger.id == 'netz' and trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown']) }}
+         or (trigger.id == 'netz' and trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'])
+         or (trigger.id == 'netzende' and trigger.to_state is not none and trigger.to_state.state not in ['unavailable', 'unknown']) }}
 
 actions:
   - variables:
@@ -300,6 +304,7 @@ actions:
               {{ dict(memo, s=s, f=dict(f, **{k: v if (v // b) % 2 == 1 else v + b})) | to_json }}
             {%- elif trigger.id == 'kal' -%}{{ dict(memo, s=s, k=memo.get('k', 0) + 1) | to_json }}
             {%- elif trigger.id == 'netz' -%}{{ dict(memo, s=s, l=memo.get('l', 0) + 1) | to_json }}
+            {%- elif trigger.id == 'netzende' -%}{{ dict(memo, s=s, e=jetzt) | to_json }}
             {%- else -%}
               {%- set kwh = anstieg | float * capacity_kwh | float / 100 -%}{%- set kosten = (kwh * preis | float * 1000) | round(0) | int -%}
               {%- if netzmodus -%}{{ dict(memo, s=s, lk=memo.get('lk', 0) + (kwh * 1000) | round(0) | int, c=memo.get('c', 0) + kosten) | to_json }}

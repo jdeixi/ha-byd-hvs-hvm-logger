@@ -25,6 +25,7 @@ env.filters["to_json"] = lambda v: json.dumps(v, separators=(",", ":"), ensure_a
 env.filters["from_json"] = json.loads  # wie Home Assistant: ein Argument, wirft bei ungültigem JSON (B-035)
 env.tests["match"] = lambda v, pat, ignorecase=False: re.match(pat, str(v), re.I if ignorecase else 0) is not None
 env.filters["regex_replace"] = lambda v, find="", replace="", ignorecase=False: re.sub(find, replace, str(v), flags=re.I if ignorecase else 0)
+env.filters["regex_findall"] = lambda v, find="", ignorecase=False: re.findall(find, str(v), re.I if ignorecase else 0)
 env.tests["search"] = lambda v, pat, ignorecase=False: re.search(pat, str(v), re.I if ignorecase else 0) is not None
 env.from_string = functools.lru_cache(None)(env.from_string)
 
@@ -50,13 +51,6 @@ class WDict(dict):  # HA: Ergebnis-Wörterbuch, str() = ursprünglicher Text
         return self.src
 
 
-def zeitstempel(v, default=None):  # wie as_timestamp in Home Assistant
-    try:
-        return (v if isinstance(v, datetime) else datetime.fromisoformat(v)).timestamp()
-    except (TypeError, ValueError):
-        return default
-
-
 def ha(r):
     v = native(r)
     return WDict(v, r.strip()) if isinstance(v, dict) else v
@@ -70,20 +64,9 @@ class Sim:
         self.attrs = {"sensor.strompreis": {"unit_of_measurement": "EUR/kWh"}, BREMSE: {"friendly_name": "Akku Lade-Bremse"},
                       ENTLADE: {"friendly_name": "Akku Entlade-Bremse"}, VOLL: {"friendly_name": "Akku Vollladen"}}
         self.notes, self.laeufe, self.fehler = [], 0, []
-        self.seit = {}  # letzter Wechsel je Entität (sonst: lange her)
-        self.start = t0 - timedelta(days=1)  # seit wann die Automation läuft (this.last_changed)
 
     def g(self, trig):
-        sim = self
-
-        class States:  # states('x') und states['x'].last_changed
-            def __call__(self, e):
-                return sim.st.get(e, "unknown")
-
-            def __getitem__(self, e):
-                return St(state=sim.st[e], last_changed=sim.seit.get(e, sim.now - timedelta(days=1))) if e in sim.st else None
-
-        return dict(states=States(), this={"last_changed": self.start.isoformat()}, as_timestamp=zeitstempel, is_state=lambda e, v: self.st.get(e) == v,
+        return dict(states=lambda e: self.st.get(e, "unknown"), is_state=lambda e, v: self.st.get(e) == v,
                     state_attr=lambda e, a: self.attrs.get(e, {}).get(a), now=lambda: self.now, trigger=trig)
 
     def render(self, t, ctx):
@@ -146,10 +129,16 @@ class Sim:
     def setze(self, eid, neu, tid):
         alt = self.st.get(eid)
         self.st[eid] = str(neu)
-        if alt != str(neu):
-            self.seit[eid] = self.now
         return self.run({"id": tid, "platform": "state", "entity_id": eid, "from_state": St(state=alt) if alt is not None else None,
                          "to_state": St(state=str(neu))})
+
+    def modus(self, neu):  # Moduswechsel löst wie im Blueprint „netz“ (nach) und „netzende“ (von „Laden aus Netz“) aus
+        alt = self.st[MODUS]
+        for t in BLUE["triggers"]:
+            if t.get("entity_id") == MODUS and t.get("to", neu) == neu and t.get("from", alt) == alt and alt != neu:
+                self.st[MODUS] = alt
+                self.setze(MODUS, neu, t["id"])
+        self.st[MODUS] = neu
 
     def soc(self, x):
         return self.setze(SOC, x, "soc")
@@ -252,10 +241,10 @@ fall("tagsüber nicht, PV unter 50 W schon", f4)
 # 5) Laden aus Netz: Modus wechselt (1×), Ladestand 10 → 60 % in Schritten, auch tagsüber
 def f5():
     s = Sim(tag(0, 3, 13), nacht=False, soc=10)
-    s.setze(MODUS, "Laden aus Netz", "netz")
+    s.modus("Laden aus Netz")
     for x in range(11, 61):
         s.soc(x)
-    s.setze(MODUS, "Automatik", "x")
+    s.modus("Automatik")
     m = s.memo()
     return m.get("l") == 1 and m.get("lk") == 6400 and m.get("c") == 50 * 28 and "n" not in m, f"Merker {m}"
 
@@ -264,13 +253,13 @@ fall("Laden aus Netz", f5)
 
 
 # 5b) B-169 (1.73.0): Der Akku meldet den letzten Schritt oft erst Sekunden nach „Automatik“ – das ist noch Netzladen, kein
-#     Nachladen durch den Wechselrichter. Nach 2 Minuten, nach „Entladen“ und gleich nach einem Neustart gilt das nicht.
+#     Nachladen durch den Wechselrichter. Das gilt 2 Minuten lang und nur nach „Laden aus Netz“, nicht nach „Entladen“.
 def f5b():
     s = Sim(tag(0, 3, 23), soc=98)
-    s.setze(MODUS, "Laden aus Netz", "netz")
+    s.modus("Laden aus Netz")
     s.soc(99)
     s.now += timedelta(minutes=5)
-    s.setze(MODUS, "Automatik", "x")
+    s.modus("Automatik")
     s.now += timedelta(seconds=19)
     s.soc(100)
     m1 = s.memo()
@@ -286,8 +275,8 @@ fall("letzter Schritt kurz nach „Automatik“ ist noch Netzladen", f5b)
 
 def f5c():
     s = Sim(tag(0, 3, 13), nacht=False, soc=80)
-    s.setze(MODUS, "Laden aus Netz", "netz")
-    s.setze(MODUS, "Automatik", "x")
+    s.modus("Laden aus Netz")
+    s.modus("Automatik")
     s.now += timedelta(seconds=30)
     a = s.soc(81)
     s.now += timedelta(seconds=100)
@@ -300,21 +289,23 @@ fall("… auch tagsüber, danach zählt die Sonne nicht", f5c)
 
 
 def f5d():
-    s = Sim(tag(0, 3, 23), soc=5)
-    s.start = s.now  # Neustart: Automation und Akku-Modus sind beide „gerade gewechselt“
-    s.seit[MODUS] = s.now + timedelta(seconds=8)
-    s.now += timedelta(seconds=40)
-    s.soc(6)
-    m = s.memo()
-    t = Sim(tag(0, 3, 13), nacht=False, soc=50)
-    t.start = t.now
-    t.seit[MODUS] = t.now - timedelta(seconds=8)
-    t.now += timedelta(seconds=40)
-    b = t.soc(51)
-    return m.get("n") == 1 and "lk" not in m and b is False, f"nachts {m}, tagsüber läuft {b}"
+    aus = []
+    for nacht in (False, True):  # „Entladen“ → „Automatik“, danach steigt der Ladestand
+        s = Sim(tag(0, 3, 13), nacht=nacht, soc=50)
+        s.modus("Entladen")
+        s.now += timedelta(minutes=5)
+        s.modus("Automatik")
+        s.now += timedelta(seconds=30)
+        aus.append((s.soc(51), s.memo().get("lk"), s.memo().get("n")))
+    s = Sim(tag(0, 3, 13), nacht=False, soc=50)  # „Laden aus Netz“ → „Entladen“: Anstieg im Entladen ist kein Netzladen
+    s.modus("Laden aus Netz")
+    s.modus("Entladen")
+    s.now += timedelta(seconds=30)
+    aus.append((s.soc(51), s.memo().get("lk"), s.memo().get("n")))
+    return aus == [(False, None, None), (True, None, 1), (False, None, None)], f"am Tag, nachts, im Entladen: {aus}"
 
 
-fall("Neustart von Home Assistant: kein Netzladen", f5d)
+fall("nach „Entladen“ kein Netzladen", f5d)
 
 
 # 6) Kalibrierung: jede Änderung des Sensors zählt; nach „nicht verfügbar“ (Neustart) nicht
@@ -383,9 +374,9 @@ def f9():
             for msg in ("bremst: x", "würde (nur beobachtet)", "Achtung: x"):
                 s.log(e, msg)
         s.soc(int(float(s.st[SOC])) + 1)
-        s.setze(MODUS, "Laden aus Netz", "netz")
+        s.modus("Laden aus Netz")
         s.soc(int(float(s.st[SOC])) + 1)
-        s.setze(MODUS, "Automatik", "x")
+        s.modus("Automatik")
         s.setze(KAL, f"2026-12-{7 + d}T19:48:53+00:00", "kal")
     t = s.st[MEMO]
     return len(t) <= 255 and not s.fehler and all(v == 127 * (1 + 128 + 16384) for v in s.memo()["f"].values()), f"{len(t)} Zeichen: {t}"
