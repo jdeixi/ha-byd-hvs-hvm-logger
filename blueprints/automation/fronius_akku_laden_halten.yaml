@@ -552,12 +552,12 @@ actions:
                     {%- elif trigger.id == 'start' %}Zeit während eines Neustarts abgelaufen
                     {%- else %}Zeit abgelaufen{% endif %}
                   # Nach dem Ausschalten nur das Laden beenden, das da schon lief – nicht eines, das seither jemand gewählt hat (1.74.0).
-                  # 5 s Spielraum: Der eigene Start setzt „Laden aus Netz“ vielleicht gerade noch. Gleicher Kontext: Dieselbe Automation
-                  # (oder dasselbe Skript) hat ausgeschaltet und das Laden gewählt – dann will sie laden (B-187).
+                  # 5 s Spielraum: Der eigene Start setzt „Laden aus Netz“ vielleicht gerade noch. Kein Spielraum bei gleichem Kontext:
+                  # Dieselbe Automation (oder dasselbe Skript) hat ausgeschaltet und danach das Laden gewählt – dann will sie laden (B-187).
                   umgestellt: >-
                     {{ m_modus == 'Laden aus Netz' and (m_an or (trigger.id == 'aus' and states[mode_entity] is not none
-                       and states[mode_entity].context.id != trigger.to_state.context.id
-                       and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds() < 5)) }}
+                       and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds()
+                           < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5))) }}
               - if:
                   - condition: template
                     value_template: "{{ umgestellt }}"
@@ -960,6 +960,7 @@ actions:
       # Zurückschreiben, stünde sonst gleich ein zweites Ende mit zweiter Meldung an. Weiter versucht es der 15-Minuten-Takt
       # („nachholen“). Eigenes Ausschalten ist: nach „Halten bis“, oder der Kontext ist der dieser Automation, oder – der Kontext
       # gilt nur 5 s, und ein wartender Lauf überschreibt ihn – es läuft gerade ein Ende vor der Zeit (Stromausfall, „Entladen“).
+      # Das hat „Laden aus Netz“ immer schon beendet: Lädt der Akku noch, hat jemand anderes ausgeschaltet.
       - conditions:
           - condition: template
             value_template: >-
@@ -972,7 +973,8 @@ actions:
                   and (trigger.to_state.context.user_id is not none
                        or (as_timestamp(trigger.to_state.last_changed) < bis_ts
                            and trigger.to_state.context.id not in [k.get('id'), k.get('parent_id')]
-                           and not (laeuft and (ausfall or is_state(mode_entity, 'Entladen'))))))
+                           and not (laeuft and (is_state(mode_entity, 'Entladen')
+                                or (ausfall and not is_state(mode_entity, 'Laden aus Netz')))))))
                  or (trigger.id == 'ende' and an)
                  or (trigger.id == 'bis' and an and bis_ts <= now().timestamp() + 60)
                  or (trigger.id == 'ausfall' and an)
@@ -994,8 +996,8 @@ actions:
               # nicht die Automation, die ausgeschaltet hat (wie oben bei der Entladesperre)
               umgestellt: >-
                 {{ stop_charge and is_state(mode_entity, 'Laden aus Netz')
-                   and (trigger.id != 'aus' or (states[mode_entity].context.id != trigger.to_state.context.id
-                        and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds() < 5)) }}
+                   and (trigger.id != 'aus' or (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds()
+                        < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5)) }}
           - if:
               - condition: template
                 value_template: "{{ umgestellt }}"

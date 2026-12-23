@@ -520,8 +520,8 @@ actions:
                     {%- else %}time is up{% endif %}
                   umgestellt: >-
                     {{ m_modus == 'Laden aus Netz' and (m_an or (trigger.id == 'aus' and states[mode_entity] is not none
-                       and states[mode_entity].context.id != trigger.to_state.context.id
-                       and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds() < 5)) }}
+                       and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds()
+                           < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5))) }}
               - if:
                   - condition: template
                     value_template: "{{ umgestellt }}"
@@ -900,7 +900,8 @@ actions:
                   and (trigger.to_state.context.user_id is not none
                        or (as_timestamp(trigger.to_state.last_changed) < bis_ts
                            and trigger.to_state.context.id not in [k.get('id'), k.get('parent_id')]
-                           and not (laeuft and (ausfall or is_state(mode_entity, 'Entladen'))))))
+                           and not (laeuft and (is_state(mode_entity, 'Entladen')
+                                or (ausfall and not is_state(mode_entity, 'Laden aus Netz')))))))
                  or (trigger.id == 'ende' and an)
                  or (trigger.id == 'bis' and an and bis_ts <= now().timestamp() + 60)
                  or (trigger.id == 'ausfall' and an)
@@ -918,8 +919,8 @@ actions:
           - variables:
               umgestellt: >-
                 {{ stop_charge and is_state(mode_entity, 'Laden aus Netz')
-                   and (trigger.id != 'aus' or (states[mode_entity].context.id != trigger.to_state.context.id
-                        and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds() < 5)) }}
+                   and (trigger.id != 'aus' or (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds()
+                        < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5)) }}
           - if:
               - condition: template
                 value_template: "{{ umgestellt }}"

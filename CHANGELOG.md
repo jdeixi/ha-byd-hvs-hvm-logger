@@ -25,7 +25,8 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
   lang keine Befehle an, konnte sie stehen bleiben, obwohl die Meldung „Entladesperre gelöst“ sagte. Jetzt wartet das Ende sie ab und löst sie,
   notfalls bei einem späteren Versuch. Lädt der Wechselrichter nach dem Ende weiter aus dem Netz, sagen das die Meldung und die Karte.
 - **Weniger Fehlalarme am Ende:** Ist der Steuermodus beim Umstellen kurz nicht verfügbar, wartet das Ende bis zu 15 Sekunden, statt gleich
-  „weiter gesperrt“ zu melden. Misslingt es wirklich, kommt eine Meldung, danach höchstens eine je halbe Stunde.
+  „weiter gesperrt“ zu melden. Misslingt es wirklich, kommt eine Meldung, danach höchstens eine je halbe Stunde (nach einem
+  Neustart gleich wieder eine).
 - **„Laden aus Netz“ gewählt, während die Sperre noch versucht wird:** Die Versuche hören auf, statt das Laden wieder zu sperren.
 - **Wieder eingeschaltet, während die Notstromreserve nachgeholt wird:** Das neue Halten läuft weiter. Bisher schaltete der alte Lauf es aus.
 - **Reserve bleibt unten:** Ein Lauf, der noch wartete, konnte die Notstromreserve nach dem Ende (etwa bei Stromausfall) wieder anheben, und niemand
