@@ -65,7 +65,7 @@ Keine Helfer, kein Neustart.
 - **Wen es betrifft:** nur wer beim Sensor für die Akku-Leistung (bei „Lastspitzen“: Netzleistung, beim „Wochenbericht“: PV-Leistung) in Home
   Assistant die Einheit auf kW umgestellt oder einen anderen Sensor in kW eingetragen hat. byd_hvs liefert W, da ändert sich nichts.
 - **Blueprints:** Sie lasen die Zahl immer als Watt, aus 1,8 kW wurden 1,8 W. Lade-Bremse, Entlade-Bremse, Lade-Grenze, Kalibrierhilfe und „Lastspitzen“
-  griffen dadurch nie ein, **der Zellschutz fehlte also ganz**, und die Warnungen „lädt trotz Sperre“ und „entlädt trotz Entladesperre“ blieben aus.
+  griffen dadurch nie ein, **der Schutz durch die Bremsen fehlte also ganz**, und die Warnungen „lädt trotz Sperre“ und „entlädt trotz Entladesperre“ blieben aus.
   Der Wochenbericht zählte Laden mit Sonne als Netzladen, wenn dort ein PV-Sensor in kW eingetragen ist. Jetzt rechnen sie kW und MW um.
 - **Karten:** Akku-Zellen zeigte „Ruhe“, obwohl der Akku lud oder entlud, auch beim Abspielen eines Tages und bei „Modul nachrüsten“. Die
   Akku-Steuerung zeigte dasselbe, wenn ihre Sensoren für Lade- und Entladeleistung kW liefern, und der Reiter „Akku“ in „Alles in einer Ansicht“
