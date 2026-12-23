@@ -65,7 +65,7 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   calibration.
 - Three **PV cards**: statistics, MPPT heatmap, solar outlook.
 - **Data import:** bring in old values from the BYD-Logger and from Fronius Solar.web (step 7).
-- All cards in 12 languages (the data import in German and English).
+- All cards in 12 languages (the data import and Neo 3 in German and English).
 
 | HVM with 3 towers | Battery control with charge & hold, charge brake and calibration aid |
 |---|---|
@@ -1002,6 +1002,7 @@ three tabs. It works with the long-term statistics of the energy settings (batte
 Statistics, heatmap, solar forecast and battery in **one** card with tabs – with a new, calmer look and large numbers.
 The switch at the top right (⇆ on the phone) toggles between **New** and **Classic**: "Classic" shows the same data in the existing cards.
 Each device remembers its own choice, so the phone can differ from the PC.
+From 1.74.0 it also offers **[Neo 3](#neo-3)**, a third view for battery and control.
 
 ![New view: statistics](bilder/en/23-new-view-statistics.png)
 
@@ -1157,6 +1158,61 @@ tabs:
 - **Only the new version, without the switch:** put the new card directly on the dashboard, e.g. `type: custom:akku-neo-card`.
 - **Direct link:** `…/my-view#akku` opens the battery tab.
 - Extra tabs may hold any other card (set `name` and `card`).
+
+### Neo 3
+
+From 1.74.0 there is a third view for the **Battery** and **Control** tabs: the result on top, all values one tap deeper. All other
+tabs look the same as in "New". The default stays "New", each device remembers its choice.
+
+- **On the computer:** tap **Neo 3**, **New** or **Classic** at the top right.
+- **On the phone** and in narrow windows: tap ⇆ next to the tabs, then one of the three views.
+
+![Battery in Neo 3](bilder/en/44-neo3-battery.png)
+
+**Battery**
+
+- **Tower picture:** your battery with its real number of modules, filled up to the state of charge. Module 1 is at the top. If
+  the control is set up, a dashed line shows the reserve.
+- **Where the energy comes from:** yellow came from the sun, purple from the grid. This is calculated, not measured, and needs the
+  meters of grid and battery in the Energy dashboard and a few days on which the battery was charged.
+- **On the right**, on the phone below it, you see the result: is the battery fine, and does a module stand out? If the control is
+  set up, **Lasts** is added.
+- **Tap** a module to open its detail view, or the head of the tower to open the BMS log (with the companion integration).
+- **All values** opens the usual battery card with your battery picture next to it.
+- **View** changes the picture, on this device only: real picture, drawing, symbol or no picture, fill colour, fill level per
+  tower or per module, module numbers and the colours of the cells.
+
+![Control in Neo 3](bilder/en/45-neo3-control.png)
+
+**Control** (only with battery control)
+
+- **Now** tells you what the battery is doing and who controls it. **Step in** starts "Charge from the grid" and "Charge & hold".
+- **Next** shows the state of charge so far and the forecast for 24 hours, **Coming up** tells you what is due and when.
+- **Automations** are sorted by effect or by topic. Tap a function to open it.
+- **Everything on one page** (under "Tools") shows the usual page. These are the same functions, windows and confirmations; only
+  **Stop now** asks once more in Neo 3: tap it a second time within 6 seconds.
+
+For this, Neo 3 needs the separate "Control" tab. With battery control set up, the "BYD battery" dashboard and "Add card" create it by
+themselves; for your own configuration see [Everything in one view](#everything-in-one-view-new--classic). If the control is only shown below the cells, you find it
+in Neo 3 under **All values**; "Go to control" and "Lasts" then lead nowhere.
+
+**Limits:** Neo 3 is available in German and English only, in any other language the two tabs are in English. It has been checked in
+Chrome on a computer, also at phone width, but not yet specifically on real phones, in the apps and on wall displays. If something
+does not fit there, switch back to "New". If it says "Neo 3 does not fit the card version …", reload the page completely once
+(Ctrl+F5, Mac: Cmd+Shift+R).
+
+To set a default for all devices, add these keys to the battery card (`akku-neo-card`, or `akku:` in the "BYD battery" dashboard);
+what someone chose on a device takes precedence there. "New" and "Classic" ignore these keys. In dashboards written in YAML, put `"on"` and
+`"off"` in quotes:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `picture` | `photo` | battery picture: `photo`, `drawing`, `symbol` or `none` |
+| `fill` | `origin` | fill colour: `origin` or `plain` |
+| `level` | `tower` | fill level: `tower` or `module` |
+| `numbers` | `off` | module numbers in the picture: `"off"` (only for a module that stands out) or `"on"` |
+| `cell_colors` | `deviation` | cells: `deviation` (distance from the middle), `range` (as before), `gray` or `"off"` |
+| `control: group_by` | `stage` | automations by effect (`stage`) or by topic (`topic`) |
 
 ## On the phone
 

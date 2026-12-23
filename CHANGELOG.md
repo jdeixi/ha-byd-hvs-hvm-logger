@@ -1,11 +1,20 @@
 # Änderungen
 
-## Steuerung sicherer, wenn sich Läufe überschneiden; Hilfe nach dem Moduleinbau (Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, PV-Auswertung 0.13.1, Dashboard „BYD Akku“ 0.4.4, zehn Blueprints) · Paket 1.74.0
+## Neo 3, eine dritte Ansicht für Akku und Steuerung; Steuerung sicherer, wenn sich Läufe überschneiden (Neo 3 0.4.1, Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, PV-Auswertung 0.13.2, Dashboard „BYD Akku“ 0.4.4, zehn Blueprints) · Paket 1.74.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“,
 „Laden & Halten“, „Lade-Bremse“, „Vollladen“, „Kalibrierhilfe“, „Entlade-Bremse“, „Lade-Grenze“, „Ladesperre“, „Lastspitzen“ und „Wochenbericht“ sind neu.
 Keine Helfer, kein Neustart.
 
 **Die Lade-Bremse verhält sich anders:** Sie bleibt länger im Eingriff als bisher (siehe unten).
+
+**Neo 3** (neu, Vorgabe bleibt „Neu“)
+- „Alles in einer Ansicht“ und das Dashboard „BYD Akku“ haben rechts oben eine dritte Wahl: **Neo 3 | Neu | Klassisch**, am Handy unter ⇆. Neo 3 zeigt
+  die Reiter „Akku“ und „Steuerung“ mit dem Ergebnis zuerst, alle Werte sind einen Tipp tiefer. Die anderen Reiter bleiben gleich.
+- **Akku:** dein Turm als Bild, gefüllt bis zum Ladestand, woher der Strom darin kommt, ob es dem Akku gut geht und ob ein Modul auffällt.
+- **Steuerung:** was der Akku gerade tut, was als Nächstes ansteht und welche Automatik eingreift, nur beobachtet oder aus ist. Es sind dieselben
+  Funktionen und Rückfragen wie bisher, nur „Jetzt beenden“ fragt noch einmal nach. Dafür braucht es den Reiter „Steuerung“.
+- Nur auf Deutsch und Englisch, in anderen Sprachen sind diese beiden Reiter Englisch. Die Achse unter „Als Nächstes“ zählt immer bis 24 Stunden.
+  Geprüft in Chrome am Computer, noch nicht gezielt auf echten Handys und in den Apps. [Anleitung](docs/anleitung.md#neo-3).
 
 **Blueprint „Akku-Steuerung“**
 - **Ende eines Modus:** Endete ein Netzladen von selbst und war der Meldedienst langsam, schrieb die Automation erst nach der Meldung noch
@@ -71,7 +80,7 @@ Keine Helfer, kein Neustart.
   Akku-Steuerung zeigte dasselbe, wenn ihre Sensoren für Lade- und Entladeleistung kW liefern, und der Reiter „Akku“ in „Alles in einer Ansicht“
   „ruht“, auch beim Entlangfahren am Verlauf. Alle drei rechnen jetzt um.
 - **Noch offen:** Stand `sensor.byd_power` selbst auf kW, hat das Tagesarchiv die Leistung tausendmal zu klein gespeichert, ohne eingetragene
-  Akku-Zähler auch geladen und entladen. Stellst du den Sensor auf W, stimmen neue Tage; schon gespeicherte bleiben falsch.
+  Akku-Zähler auch geladen und entladen, und die kWh je 100 % fehlen. Stellst du den Sensor auf W, stimmen neue Tage; schon gespeicherte bleiben falsch.
 
 **Karten**
 - **Uhrzeiten wie im Profil:** Akku-Steuerung und Akku-Zellen zeigen Uhrzeiten jetzt im Uhrzeitformat deines Profils (12 oder 24 Stunden), auch an den

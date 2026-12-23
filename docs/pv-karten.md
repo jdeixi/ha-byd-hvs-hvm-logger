@@ -9,6 +9,7 @@ Währung und Zeitzone kommen aus den HA-Einstellungen; Monatsnamen „Jänner/J�
 Statistik, Heatmap, Sonnen-Vorschau und Akku in **einer** Karte mit Reitern – in einer neuen, ruhigeren Oberfläche mit
 großen Zahlen. Rechts oben schaltet man zwischen **Neu** und **Klassisch** um (am Handy mit ⇆): „Klassisch“ zeigt dieselben Daten in den
 bisherigen Karten. Die Wahl merkt sich jedes Gerät für sich, das Handy kann also anders stehen als der PC.
+Ab 1.74.0 steht dort auch **[Neo 3](anleitung.md#neo-3)**, eine dritte Ansicht für Akku und Steuerung.
 
 ![Neue Ansicht: Statistik](bilder/de/23-neue-ansicht-statistik.png)
 
@@ -108,6 +109,21 @@ tabs:
   was sie braucht, wofür sie Platz macht und was sie bremst. Oben steht, was der Akku gerade tut und welche Funktion
   steuert. Voraussetzung: Der Reiter „Akku“ hat `control`. Ohne diesen Reiter bleibt alles wie bisher.
 - Zusätzliche Reiter dürfen jede andere Karte enthalten (`name` und `card` angeben).
+
+### Neo 3 einstellen
+
+Neo 3 (ab 1.74.0) braucht keine Einstellungen. Was der Knopf „Ansicht“ ändert, gilt nur auf einem Gerät. Eine Vorgabe für alle Geräte
+steht bei der Akku-Karte (`akku-neo-card`, im Dashboard „BYD Akku“ unter `akku:`); was jemand auf einem Gerät gewählt hat, geht dort vor.
+„Neu“ und „Klassisch“ beachten diese Schlüssel nicht. In Dashboards, die du in YAML schreibst, gehören `"on"` und `"off"` in Anführungszeichen. Was Neo 3 zeigt: [Anleitung](anleitung.md#neo-3).
+
+| Schlüssel | Vorgabe | Bedeutung |
+|---|---|---|
+| `picture` | `photo` | Bild vom Akku: `photo` (echtes Bild), `drawing` (Zeichnung), `symbol` oder `none` |
+| `fill` | `origin` | Farbe der Füllung: `origin` (Herkunft) oder `plain` (einfarbig) |
+| `level` | `tower` | Füllstand: `tower` (ganzer Turm) oder `module` (je Modul) |
+| `numbers` | `off` | Modulnummern im Bild: `"off"` (nur bei einem auffälligen Modul) oder `"on"` |
+| `cell_colors` | `deviation` | Zellen: `deviation` (Abstand zur Mitte), `range` (wie bisher), `gray` oder `"off"` |
+| `control: group_by` | `stage` | Automatiken nach Wirkung (`stage`) oder nach Thema (`topic`) |
 
 ## PV-Statistik (`custom:pv-statistik-card`)
 

@@ -25,7 +25,8 @@ Battery monitoring for Home Assistant – BYD Battery-Box Premium HVS / HVM (1�
   before an announced grid shutdown; in a power outage the inverter releases the battery), charge block for adding a
   module, full-charge guard (charges to 100 % regularly), charge brake (cell protection), charge limit (highest charging power from PV), calibration aid (helps the BMS with its SOC fine calibration), discharge brake (protects a weak cell at the end of discharging), gentle grid charging (lowers the power near the end when charging from the grid), follow-down reserve (keeps a reserve in winter without the inverter recharging from the grid), schedule (charge & hold at fixed times), peak loads (show and lower the highest quarter-hour of the month), feed-in (from the battery at fixed times) winter care (does not let a weak cell sit almost empty for long) and balancing hold (takes the battery once into a window in which the BMS balances a lagging module); plus a weekly report and buttons in push notifications
 - plus three **PV cards**: statistics (day/month/year/total), MPPT heatmap, solar outlook
-- a **new view** with everything in one card (statistics, heatmap, solar forecast, battery) and a **New | Classic** switch;
+- a **new view** with everything in one card (statistics, heatmap, solar forecast, battery) and a **New | Classic** switch,
+  from 1.74.0 also **[Neo 3](docs/guide.md#neo-3)**: battery and control with the result first;
   with battery control also a **Control** tab that shows every function, its settings and how they depend on each other
 
 This shows early when a cell gets weaker: with an empty battery it drops below the others, the spread grows, and the
@@ -140,7 +141,7 @@ an update is said, from 1.35.2, in the first line of every release text ([After 
 | Daily archive | companion integration 0.4.0 or later, or `archiv/akku_archiv.py` + `archiv/akku_archiv_paket.yaml` | saves the previous day every night for "play back a day"; figures for "History & report" and the early warning; optionally also every poll as daily logs in the BYD-Logger format (companion integration 0.7.0 or later, step 7) |
 | BMS log (optional) | companion integration 0.2.0+ – or `bmslog/byd_bmslog.py` + `bmslog/bmslog_paket.yaml` | the BMS event log read directly from the battery into an SQLite database (by the companion integration itself every 3 h, or by the script daily); sensor "last SOC calibration", "BMS log" window in the battery cells card |
 | Fronius GEN24 | `fronius-gen24/` + `blueprints/automation/fronius_akku_*_en.yaml` | battery control, charge & hold, charge block (adding a module), full-charge guard, charge brake, charge limit, calibration aid, discharge brake, gentle grid charging, schedule, peak loads, feed-in, winter care, balancing hold (only GEN24 with fronius_modbus); follow-down reserve (`blueprints/automation/akku_reserve_nachfuehren_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_reserve_nachfuehren_en.yaml), any inverter with its minimum state of charge as a number); weekly report and buttons in notifications (`akku_wochenbericht_en.yaml`, `akku_knoepfe_en.yaml`) |
-| PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook; the new view is described in the [guide](docs/guide.md#everything-in-one-view-new--classic) |
+| PV cards | `docs/pv-karten.md` | statistics, MPPT heatmap, solar outlook; the new view and [Neo 3](docs/guide.md#neo-3) are described in the [guide](docs/guide.md#everything-in-one-view-new--classic) |
 
 Guides and blueprints are in English and German: the English blueprints end in `_en.yaml` and work exactly like the German
 ones. The importer script, archive script, BMS log script and the PV card docs are German only for now.
@@ -851,7 +852,8 @@ savings (in the day view of the new view as well since 1.27.1, in the heatmap's 
 
 **New view:** `type: custom:reiter-neo-card` shows statistics, heatmap, solar forecast and battery in one card with tabs.
 The switch at the top right toggles between **New** and **Classic** (the existing cards), remembered per device. Existing
-dashboards do not change. **Without YAML (from 1.31.0):** the same view as the **"BYD battery"** dashboard – Settings → Dashboards →
+dashboards do not change. From 1.74.0 it also offers **[Neo 3](docs/guide.md#neo-3)**, a third view for battery and control
+(German and English); the default stays "New". **Without YAML (from 1.31.0):** the same view as the **"BYD battery"** dashboard – Settings → Dashboards →
 Add dashboard → under "Community dashboards"; it sets itself up every time it is opened
 ([guide](docs/guide.md#everything-in-one-view-new--classic)). Settings: [guide](docs/guide.md#everything-in-one-view-new--classic). With battery control, an
 extra **Control** tab puts all its functions on one page ([guide](docs/guide.md#own-page-control)).
@@ -875,7 +877,8 @@ written.
 All cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
 Croatian, Slovak and Dutch**. They take the language of Home Assistant (Profile → Language); in Belgium that means
 Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`,
-`nl`). Unknown languages → German. Only the data import speaks just German and English so far; other languages see English.
+`nl`). Unknown languages → German. Only the data import and
+[Neo 3](docs/guide.md#neo-3) speak just German and English so far; other languages see English.
 
 - Numbers, date and time follow the Home Assistant settings.
 - Helper values that automations check ("Automatik", "Nur beobachten" …) stay German in HA; only their display in the

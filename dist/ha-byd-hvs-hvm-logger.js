@@ -7,7 +7,8 @@ import "./pv-statistik-card.js?v=0.8.0";
 import "./mppt-heatmap-card.js?v=0.8.4";
 import "./sonnen-vorschau-card.js?v=0.4.2";
 import "./reiter-card.js?v=0.3.1";
-import "./pv-auswertung-neo-card.js?v=0.13.1";
+import "./pv-auswertung-neo-card.js?v=0.13.2";
+import "./pv-auswertung-neo3-card.js?v=0.4.1";
 import "./daten-import-card.js?v=0.3.5";
 import "./byd-akku-dashboard-card.js?v=0.4.4";
 // Paket-Version und Adresse dieser Datei: Die Karte Akku-Zellen zeigt die Version in „Akku-Info“ und liest diese Datei

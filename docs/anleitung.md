@@ -65,7 +65,7 @@ Assistant im Dunkelmodus.</sub>
   angekündigten Abschaltung), **Lade-Bremse** als Zellschutz und **Kalibrierhilfe** für die SOC-Kalibrierung des BMS.
 - Drei **PV-Karten**: Statistik, MPPT-Heatmap, Sonnen-Vorschau.
 - **Daten-Import:** alte Werte aus dem BYD-Logger und aus Fronius Solar.web übernehmen (Schritt 7).
-- Alle Karten in 12 Sprachen (der Daten-Import in Deutsch und Englisch).
+- Alle Karten in 12 Sprachen (der Daten-Import und Neo 3 in Deutsch und Englisch).
 
 | HVM mit 3 Türmen | Akku-Steuerung mit Laden & Halten, Lade-Bremse und Kalibrierhilfe |
 |---|---|
@@ -1018,6 +1018,7 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
 Statistik, Heatmap, Sonnen-Vorschau und Akku in **einer** Karte mit Reitern – in einer neuen, ruhigeren Oberfläche mit
 großen Zahlen. Rechts oben schaltet man zwischen **Neu** und **Klassisch** um (am Handy mit ⇆): „Klassisch“ zeigt dieselben Daten in den
 bisherigen Karten. Die Wahl merkt sich jedes Gerät für sich, das Handy kann also anders stehen als der PC.
+Ab 1.74.0 steht dort auch **[Neo 3](#neo-3)**, eine dritte Ansicht für Akku und Steuerung.
 
 ![Neue Ansicht: Statistik](bilder/de/23-neue-ansicht-statistik.png)
 
@@ -1129,6 +1130,50 @@ ein wie „Karte hinzufügen“. `control:` im Reiter „Akku“ selbst bleibt Y
 - **Steuerung** (ab 1.22.0, nur mit der Akku-Steuerung): ein eigener Reiter neben „Akku“ mit allen Funktionen der
   Akku-Steuerung – siehe [Eigene Seite „Steuerung“](#eigene-seite-steuerung).
 - Eigene Einstellungen je Reiter: [pv-karten.md](pv-karten.md#alles-in-einer-ansicht-neu--klassisch).
+
+### Neo 3
+
+Ab 1.74.0 gibt es eine dritte Ansicht für die Reiter **Akku** und **Steuerung**: oben das Ergebnis, einen Tipp tiefer alle Werte. Alle
+anderen Reiter sehen aus wie in „Neu“. Die Vorgabe bleibt „Neu“, die Wahl merkt sich jedes Gerät.
+
+- **Am Computer:** rechts oben auf **Neo 3**, **Neu** oder **Klassisch**.
+- **Am Handy** und in schmalen Fenstern: ⇆ neben den Reitern, dann eine der drei Ansichten antippen.
+
+![Akku in Neo 3](bilder/de/44-neo3-akku.png)
+
+**Akku**
+
+- **Turmbild:** dein Akku mit seiner echten Zahl an Modulen, gefüllt bis zum Ladestand. Modul 1 ist oben. Mit eingerichteter
+  Steuerung zeigt eine gestrichelte Linie die Reserve.
+- **Woher der Strom kommt:** Gelb kam von der Sonne, Violett aus dem Netz. Das ist gerechnet, nicht gemessen, und braucht die
+  Zähler von Netz und Akku im Energie-Dashboard und ein paar Tage, an denen geladen wurde.
+- **Rechts**, am Handy darunter, steht das Ergebnis: Geht es dem Akku gut, und fällt ein Modul auf? Mit eingerichteter Steuerung
+  kommt **Reicht** dazu.
+- **Antippen:** ein Modul öffnet seine Detailansicht, der Kopf des Turms den BMS-Log (mit der Begleit-Integration).
+- **Alle Werte** öffnet die gewohnte Akku-Karte mit deinem Akku-Bild daneben.
+- **Ansicht** stellt das Bild um, nur auf diesem Gerät: echtes Bild, Zeichnung, Symbol oder kein Bild, Farbe der Füllung,
+  Füllstand je Turm oder je Modul, Modulnummern und die Farben der Zellen.
+
+![Steuerung in Neo 3](bilder/de/45-neo3-steuerung.png)
+
+**Steuerung** (nur mit der Akku-Steuerung)
+
+- **Jetzt** sagt, was der Akku tut und wer ihn steuert. **Eingreifen** startet „Aus dem Netz laden“ und „Laden & Halten“.
+- **Als Nächstes** zeigt den Ladestand bisher und die Prognose für 24 Stunden, **Demnächst** sagt, was wann ansteht.
+- **Automatiken** sind nach Wirkung oder nach Thema sortiert. Antippen öffnet eine Funktion.
+- **Alles auf einer Seite** (unter „Werkzeuge“) zeigt die gewohnte Seite. Es sind dieselben Funktionen, Fenster und Rückfragen; nur
+  **Jetzt beenden** fragt in Neo 3 noch einmal nach: innerhalb von 6 Sekunden ein zweites Mal antippen.
+
+Neo 3 braucht dafür den eigenen Reiter „Steuerung“. Das Dashboard „BYD Akku“ und „Karte hinzufügen“ legen ihn mit der Akku-Steuerung selbst an,
+in einer eigenen Konfiguration siehe [pv-karten.md](pv-karten.md). Steht die Steuerung nur unter den Zellen, findest du sie in Neo 3 unter **Alle Werte**; „Zur Steuerung“
+und „Reicht“ führen dann nirgendwohin.
+
+**Grenzen:** Neo 3 gibt es nur auf Deutsch und Englisch, in jeder anderen Sprache sind die beiden Reiter Englisch. Geprüft ist es in
+Chrome am Computer, auch in Handybreite, noch nicht gezielt auf echten Handys, in den Apps und auf Wanddisplays. Passt dort etwas
+nicht, schalte auf „Neu“ zurück. Steht dort „Neo 3 passt nicht zu der Kartenfassung …“, lade die Seite einmal ganz neu
+(Strg+F5, Mac: Cmd+Shift+R).
+
+Vorgaben für alle Geräte: [pv-karten.md](pv-karten.md#neo-3-einstellen).
 
 ## Am Handy
 

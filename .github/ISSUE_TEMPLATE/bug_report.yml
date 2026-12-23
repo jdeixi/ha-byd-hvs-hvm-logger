@@ -28,6 +28,7 @@ body:
         - Battery control (akku-steuerung-card)
         - Battery balance (akku-bilanz-card)
         - PV analysis Neo (pv-auswertung-neo-card)
+        - PV analysis Neo 3 (pv-auswertung-neo3-card)
         - PV statistics (pv-statistik-card)
         - MPPT heatmap (mppt-heatmap-card)
         - Sun preview (sonnen-vorschau-card)
