@@ -477,6 +477,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md).
   [Everything in one view](#everything-in-one-view-new--classic).
 - **Language:** the cards follow the Home Assistant language (Profile → Language). To fix it per card use
   `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`).
+- **Time:** from 1.74.0 the battery cells and battery control cards show times with 12 or 24 hours, as set in your profile
+  under “Time format”. Typing a time always uses 24 hours.
 
 ---
 

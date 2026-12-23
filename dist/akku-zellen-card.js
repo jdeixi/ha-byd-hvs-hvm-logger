@@ -914,9 +914,12 @@ class AkkuZellenCard extends HTMLElement {
   _s(id) { return id && this._hass ? this._hass.states[id] : undefined; }
   _v(key) {
     const R = this._rpSample();
-    if (R && key in AZ_RP_KEYS) { const v = R[AZ_RP_KEYS[key]]; return v == null || !isFinite(v) ? null : v; }
+    if (R && key in AZ_RP_KEYS) { const v = R[AZ_RP_KEYS[key]]; return v == null || !isFinite(v) ? null : key === "power" ? v / azWatt(this._s(this._ent(key))) : v; }
     const s = this._s(this._ent(key)); const v = s && !["unknown", "unavailable", ""].includes(s.state) ? parseFloat(s.state) : NaN; return isFinite(v) ? v : null;
   }
+  // Akku-Leistung in W, auch wenn der Sensor kW liefert (B-196); null = kein Wert. _v("power") bleibt die Zahl in der Einheit des Sensors
+  // (Neo 3 rechnet sie selbst um), die Werte der Wiedergabe (samples[].p) stehen immer in W.
+  _pwW() { const R = this._rpSample(); if (R) return R.p == null || !isFinite(R.p) ? null : R.p; const v = this._v("power"); return v == null ? null : v * azWatt(this._s(this._ent("power"))); }
   _t2(key) { const s = this._s(this._ent(key)); return s && !["unknown", "unavailable"].includes(s.state) ? s.state : null; }
   // ---- Sensoren von byd_hvs finden (B-111, 0.44.0) ----
   // Entität eines Kennwerts der Karte (soc, power, … wie unter entities:)
@@ -1078,7 +1081,7 @@ class AkkuZellenCard extends HTMLElement {
     if (s.m === "today") return this._t("mm.p_today");
     if (s.m === "24h") return this._t("mm.p_24h");
     const f = this._mmFrom();
-    return this._t("mm.p_reset", { when: `${new Date(f).toLocaleDateString(this._lang(), { day: "2-digit", month: "2-digit" })} ${new Date(f).toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" })}` });
+    return this._t("mm.p_reset", { when: `${new Date(f).toLocaleDateString(this._lang(), { day: "2-digit", month: "2-digit" })} ${this._uhr(f)}` });
   }
   // fester Bereich [lo, hi] in mV oder null (= Auto)
   _scaleRange() {
@@ -1177,7 +1180,7 @@ class AkkuZellenCard extends HTMLElement {
       }
       return first != null && first <= R.t - 480e3 ? true : null;
     }
-    const s = this._s(this._ent("power")), p = s ? parseFloat(s.state) : NaN;
+    const s = this._s(this._ent("power")), p = s ? parseFloat(s.state) * azWatt(s) : NaN;
     if (!isFinite(p)) return null;
     return Math.abs(p) < 60 && Date.now() - Date.parse(s.last_changed) >= 600e3;
   }
@@ -1280,7 +1283,7 @@ class AkkuZellenCard extends HTMLElement {
   _mlagTip0(x) {
     let t = this._t("ml.tip") + " ";
     if (x.st === "kein") {
-      const d = x.ll == null ? "–" : new Date(x.ll).toLocaleString(this._lang(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      const d = x.ll == null ? "–" : new Date(x.ll).toLocaleString(this._lang(), { day: "2-digit", month: "2-digit", ...azUhrArt(this._hass) });
       return t + this._t(`ml.tip_${x.why}`, { d, f: x.f || "–", t: x.t });
     }
     const a = this._n(x.amax), d = this._mlagDay(x.gem);
@@ -1522,7 +1525,7 @@ class AkkuZellenCard extends HTMLElement {
     const minName = minNo ? this._cellName(1, minNo) : lowC ? this._cellName(lowC[1], lowC[2]) : "";
     const maxName = maxNo ? this._cellName(1, maxNo) : highC ? this._cellName(highC[1], highC[2]) : "";
     const err = this._t2("error");
-    const soc = this._v("soc"), p = this._v("power"), diff = D.max - D.min;
+    const soc = this._v("soc"), p = this._pwW(), diff = D.max - D.min;
     const kpi = (label, val, cls = "", tip = "", sub = "") => `<div class="k ${cls}"${tip ? ` title="${tip}"` : ""}><div class="kl">${label}</div><div class="kv">${val}</div>${sub ? `<div class="ks">${sub}</div>` : ""}</div>`;
     // rein / raus und Wirkungsgrad: Akku-Zähler der Energie-Einstellungen (Standard) oder BMU
     // totB: ohne Akku-Zähler stehen die Zähler der BMU da – mit „gesamt“ dahinter, sonst liest man die Summe als Tageswert
@@ -1811,8 +1814,18 @@ const azDlgHtml = (T) => `<div class="dh">
   <div class="dsec"><div class="dsh"><span>${T("dlg.grid")}</span><span class="dhint">${T("dlg.grid_hint")}</span></div><div class="dgrid"></div></div>
   <div class="dsec"><div class="dsh"><span>${T("dlg.temps")}</span><span class="dtsum"></span></div><div class="dtemp"></div></div>
 </div></div>`;
+// B-195: Uhr (12 oder 24 Stunden) wie im Home-Assistant-Profil eingestellt. „Nach Sprache“ oder ohne Angabe: wie die Sprache sie schreibt.
+// Liefert die Angaben für toLocaleTimeString/toLocaleString. Die Uhrzeitfelder zum Eintippen bleiben bei 24 Stunden.
+const azUhrArt = (hass) => {
+  const f = hass && hass.locale && hass.locale.time_format, o = { hour: "2-digit", minute: "2-digit" };
+  if (f === "12" || f === "24") o.hourCycle = f === "12" ? "h12" : "h23";
+  else if (f === "system") try { o.hourCycle = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12 ? "h12" : "h23"; } catch (e) { /* älterer Browser */ }
+  return o;
+};
+// B-196: Faktor auf W. Leistungssensoren dürfen auch kW oder MW liefern (in HA lässt sich die Einheit je Entität umstellen);
+// ohne oder mit unbekannter Einheit gilt W wie bisher
+const azWatt = (s) => { const u = String((s && s.attributes && s.attributes.unit_of_measurement) || ""); return /^kw$/i.test(u) ? 1000 : u === "MW" ? 1e6 : u === "mW" ? 1e-3 : 1; };
 const AZ_LINE_COLORS = ["#e53935", "#fb8c00", "#8e24aa", "#00897b"];
-const azHHMM = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 Object.assign(AkkuZellenCard.prototype, {
   _openDetail(i) {
@@ -2025,7 +2038,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const cls = (dev) => (dev <= -c.alarm_mv ? "bad" : dev <= -c.warn_mv ? "warn" : dev >= c.warn_mv ? "hi" : "ok");
     const cellNo = (k) => mi * per + k; // k = 1..Zellen je Modul, Ergebnis = Zelle im Turm
     d.querySelector(".dtl").textContent = this._modName({ t: tw, m: X.m });
-    d.querySelector(".dst").textContent = X.live ? this._t("dlg.live") : X.soc != null ? this._t("dlg.at_soc", { time: azHHMM(X.t), soc: this._n(X.soc) }) : this._t("dlg.at", { time: azHHMM(X.t) });
+    d.querySelector(".dst").textContent = X.live ? this._t("dlg.live") : X.soc != null ? this._t("dlg.at_soc", { time: this._uhr(X.t), soc: this._n(X.soc) }) : this._t("dlg.at", { time: this._uhr(X.t) });
     const cv = X.cv.filter((v) => isFinite(v));
     if (!cv.length) {
       // nichts vom vorher gezeigten Modul stehen lassen; Zeitschieber und Verlauf bleiben bedienbar
@@ -2131,7 +2144,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const mml = d.querySelector(".dmml");
     mml.style.visibility = ME ? "" : "hidden";
     // B-126: Knöpfe statt Legende; „jetzt“ zeigt beim Zurückblättern die Uhrzeit (beide liegen übereinander, die Breite bleibt)
-    mml.innerHTML = ME || mmOn ? `${this._mmSegHtml(ML, `<span class="mmx"><span${X.live ? "" : " hidden"}>${this._e("mm.cur")}</span><span${X.live ? " hidden" : ""}>${azEsc(azHHMM(X.t))}</span></span>`)}${mmMode === "span" ? `<span class="lg">${this._e("mm.span")}</span>` : ""}<span class="lg">${azEsc(this._mmLabel(this._rp ? true : null))}</span>` : "";
+    mml.innerHTML = ME || mmOn ? `${this._mmSegHtml(ML, `<span class="mmx"><span${X.live ? "" : " hidden"}>${this._e("mm.cur")}</span><span${X.live ? " hidden" : ""}>${azEsc(this._uhr(X.t))}</span></span>`)}${mmMode === "span" ? `<span class="lg">${this._e("mm.span")}</span>` : ""}<span class="lg">${azEsc(this._mmLabel(this._rp ? true : null))}</span>` : "";
 
     // Auswahl-Info
     const selEl = d.querySelector(".dsel"), TS = this._twSeries(tw);
@@ -2141,7 +2154,7 @@ Object.assign(AkkuZellenCard.prototype, {
       if (TS.length) {
         let a = Infinity, at = 0, b = -Infinity, bt = 0;
         for (const x of TS) { const vv = x.cv[mi] && x.cv[mi][kk - 1]; if (!isFinite(vv)) continue; if (vv < a) { a = vv; at = x.t; } if (vv > b) { b = vv; bt = x.t; } }
-        if (isFinite(a)) ext = this._t("dlg.sel_ext", { min: this._n(a / 1000, 3), tmin: azHHMM(at), max: this._n(b / 1000, 3), tmax: azHHMM(bt) });
+        if (isFinite(a)) ext = this._t("dlg.sel_ext", { min: this._n(a / 1000, 3), tmin: this._uhr(at), max: this._n(b / 1000, 3), tmax: this._uhr(bt) });
       }
       const clo = ME && ME.lo[kk - 1], chi = ME && ME.hi[kk - 1];
       const mmx = clo > 1000 && chi > 1000 ? this._t("cell.mm", { lo: this._n(Math.min(clo, v) / 1000, 3), hi: this._n(Math.max(chi, v) / 1000, 3) }) : "";
@@ -2225,13 +2238,14 @@ Object.assign(AkkuZellenCard.prototype, {
     for (let v = Math.ceil(lo / stepV) * stepV; v <= hi; v += stepV) ax += `<line x1="${padL}" x2="${W - padR}" y1="${Yp(v).toFixed(1)}" y2="${Yp(v).toFixed(1)}" class="grid"/><text x="${padL - 5}" y="${(Yp(v) + 3.5).toFixed(1)}" text-anchor="end">${this._n(v / 1000, 2)}</text>`;
     for (const s of [0, 50, 100]) ax += `<text x="${W - padR + 4}" y="${(Ys(s) + 3.5).toFixed(1)}" class="socax">${s} %</text>`;
     const hrs = Math.max(1, (t1 - T0) / 3600e3), every = hrs > 12 ? 3 : hrs > 4 ? 1 : 0.5;
-    const first = Math.ceil(T0 / (every * 3600e3)) * every * 3600e3;
-    for (let t = first; t <= t1; t += every * 3600e3) ax += `<line x1="${Xp(t).toFixed(1)}" x2="${Xp(t).toFixed(1)}" y1="${padT}" y2="${H - padB}" class="gridv"/><text x="${Xp(t).toFixed(1)}" y="${H - 6}" text-anchor="middle">${azHHMM(t)}</text>`;
+    const zv = (-new Date(T0).getTimezoneOffset() % 60) * 6e4; // Zeitzonen mit halber Stunde: Striche auf volle Ortsstunden, sonst fehlt AM/PM (B-195)
+    const first = Math.ceil((T0 + zv) / (every * 3600e3)) * every * 3600e3 - zv;
+    for (let t = first; t <= t1; t += every * 3600e3) ax += `<line x1="${Xp(t).toFixed(1)}" x2="${Xp(t).toFixed(1)}" y1="${padT}" y2="${H - padB}" class="gridv"/><text x="${Xp(t).toFixed(1)}" y="${H - 6}" text-anchor="middle">${this._uhrAx(t)}</text>`;
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px">${soc}${ax}${band}<path class="medp" d="${medP}"/><path class="avgp" d="${avgP}"/>${ln}<line class="cur" x1="0" x2="0" y1="${padT}" y2="${H - padB}"/></svg>`;
     this._tl = { W, padL, padR, t0: T0, t1, Xp };
     leg.innerHTML = lines.map((l) => `<span class="lgi"><i style="background:${l.color}"></i>${this._cellName(tw, mi * per + l.kk)} (${azEsc(l.why)})</span>`).join("")
       + `<span class="lgi"><i class="lb"></i>${this._e("leg.all")}</span><span class="lgi"><i class="lm"></i>${this._e(this._multi ? "leg.med_tower" : "leg.med")}</span><span class="lgi"><i class="ls"></i>${this._e("kpi.soc")}</span>`
-      + (S.length ? `<span class="lgi">${this._e("leg.since", { time: azHHMM(S[0].t) })}</span>` : "");
+      + (S.length ? `<span class="lgi">${this._e("leg.since", { time: this._uhr(S[0].t) })}</span>` : "");
     this._moveCursor();
   },
   _moveCursor() {
@@ -2263,13 +2277,21 @@ Object.assign(AkkuZellenCard.prototype, {
   // Datumsnamen: Deutsch wie bisher (AZ_WD/AZ_MON, „Jänner“), andere Sprachen über Intl in der Kartensprache
   // (mit der Region von HA, wenn die Grundsprache gleich ist, z. B. en-GB)
   _deNames() { const l = this._lng || "de"; return l === "de" || l === "qps"; },
+  // Uhrzeit in der Uhr des Profils (B-195); _uhrAx: an den Achsen kurz („2 PM“, „2:30“), damit sich nichts überlappt
+  _uhr(t) { return new Date(t).toLocaleTimeString(this._lang(), azUhrArt(this._hass)); },
+  _uhr12() { return !!new Intl.DateTimeFormat(this._lang(), azUhrArt(this._hass)).resolvedOptions().hour12; },
+  _uhrAx(t, h) {
+    const d = new Date(t), H = h == null ? d.getHours() : h % 24, m = d.getMinutes();
+    if (!this._uhr12()) return h == null ? this._uhr(t) : `${h}:00`;
+    return m ? `${H % 12 || 12}:${String(m).padStart(2, "0")}` : `${H % 12 || 12} ${H < 12 ? "AM" : "PM"}`;
+  },
   _dfmt(t, o) {
     const ha = String(this._lang()), loc = ha.toLowerCase().split(/[-_]/)[0] === this._lng ? ha : this._lng;
     try { return new Intl.DateTimeFormat(loc, o).format(new Date(t)); } catch (e) { return new Date(t).toLocaleDateString(); }
   },
   _rpLabel(t, dayOnly) {
     const d = new Date(t), dd = this._deNames() ? `${AZ_WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.` : this._dfmt(t, { weekday: "short", day: "numeric", month: "numeric" });
-    return dayOnly ? dd : `${dd} ${azHHMM(t)}`;
+    return dayOnly ? dd : `${dd} ${this._uhr(t)}`;
   },
   async _rpIndex() {
     const base = this._rpBase();
@@ -2365,7 +2387,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const ser = (id) => (r[id] || []).map((x) => ({ t: (x.lu || x.lc || 0) * 1000, a: x.a || {}, s: x.s }));
     const M = L.mods.map((x) => ({ id: x.id, rows: ser(x.id).filter((y) => Array.isArray(y.a.cell_voltages)).map((y) => ({ t: y.t, cv: y.a.cell_voltages.map(Number), ct: (y.a.cell_temperatures || []).map(Number) })) }));
     const num = (id) => ser(id).map((x) => ({ t: x.t, v: parseFloat(x.s) })).filter((x) => isFinite(x.v));
-    const O = { soc: num(E.soc), p: num(E.power), u: num(E.voltage), tmin: num(E.temp_min), tmax: num(E.temp_max) };
+    const O = { soc: num(E.soc), p: ser(E.power).map((x) => ({ t: x.t, v: parseFloat(x.s) * azWatt({ attributes: x.a }) })).filter((x) => isFinite(x.v)), u: num(E.voltage), tmin: num(E.temp_min), tmax: num(E.temp_max) };
     const B = L.towers.map((x) => ({ t: x.t, rows: x.balancing ? ser(x.balancing).map((y) => ({ t: y.t, v: y.s })) : [] }));
     const TR = TW.map((x) => ({ t: x.t, soc: num(x.soc), ul: num(x.ul), ps: { i: 0 }, pu: { i: 0 } }));
     const ts = [...new Set(M.flatMap((m) => m.rows.map((x) => Math.round(x.t / 20000) * 20000)))].filter((t) => t >= a.getTime()).sort((x, y) => x - y);
@@ -2542,7 +2564,7 @@ Object.assign(AkkuZellenCard.prototype, {
   _rpChartHtml() {
     const r = this._rp;
     if (!r || !r.samples || !r.samples.length) return "";
-    const W = Math.max(260, Math.round((this.clientWidth || 640) - 54)), key = `${W}|${this._lng}|${this._config.power_positive}`;
+    const W = Math.max(260, Math.round((this.clientWidth || 640) - 54)), key = `${W}|${this._lng}|${this._config.power_positive}|${this._uhr12()}`;
     if (!r._g || r._g.key !== key) r._g = this._rpChartBuild(W, key);
     const g = r._g, R = this._rpSample();
     let cur = "";
@@ -2594,7 +2616,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const hs = narrow ? 6 : 3;
     for (let h = 0; h <= 24; h += hs) {
       const t = h === 24 ? d1 : new Date(new Date(d0).setHours(h, 0, 0, 0)).getTime(), x = X(t).toFixed(1);
-      s += `<line x1="${x}" x2="${x}" y1="${top}" y2="${top + PH}" class="grid"/><text x="${x}" y="${yB + BH + 11}" text-anchor="middle">${h}:00</text>`;
+      s += `<line x1="${x}" x2="${x}" y1="${top}" y2="${top + PH}" class="grid"/><text x="${x}" y="${yB + BH + 11}" text-anchor="middle">${h === 24 && !this._uhr12() ? "24:00" : this._uhrAx(t, h)}</text>`;
     }
     for (const v of [0, 50, 100]) s += `<text x="${W - padR + 5}" y="${(Ys(v) + 3.3).toFixed(1)}" class="sa">${v}</text>`;
     s += `<text x="${padL - 5}" y="${top - 5}" text-anchor="end" class="up">${kw ? "kW" : "W"}</text><text x="${W - padR + 5}" y="${top - 5}" class="us">%</text>`;
@@ -2633,7 +2655,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const zn = this._rpForced(r.samples.filter((x) => x.t >= d0 && x.t < d1), sg);
     for (const z of zn) {
       const x1 = X(z.a), x2 = Math.max(x1 + 2, X(z.b));
-      s += `<rect x="${x1.toFixed(1)}" y="${top}" width="${(x2 - x1).toFixed(1)}" height="${PH}" class="zn"><title>${azEsc(this._t("rpg.forced_tip", { a: azHHMM(z.a), b: azHHMM(z.b), wh: this._n(z.wh) }))}</title></rect>`;
+      s += `<rect x="${x1.toFixed(1)}" y="${top}" width="${(x2 - x1).toFixed(1)}" height="${PH}" class="zn"><title>${azEsc(this._t("rpg.forced_tip", { a: this._uhr(z.a), b: this._uhr(z.b), wh: this._n(z.wh) }))}</title></rect>`;
     }
     s += `<path d="${pb}" class="pb"/>${tl}<path d="${sl}" class="sl"/><rect x="${padL}" y="${yB}" width="${pw}" height="${BH}" rx="1.5" class="bt"/><path d="${bb}" class="bb"/>`;
     return { key, svg: s, W, H: yB + BH + 15, top, yB, BH, padL, pw, d0, d1, X, Ys, zn: zn.length, tws: TWS };
@@ -3071,7 +3093,7 @@ Object.assign(AkkuZellenCard.prototype, {
       return;
     }
     const day = (ms) => this._dfmt(ms, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
-    const hm = (ms) => this._dfmt(ms, { hour: "2-digit", minute: "2-digit" });
+    const hm = (ms) => this._uhr(ms);
     const when = (t) => { const ms = Date.parse(String(t).replace(" ", "T")); return isFinite(ms) ? `${this._dfmt(ms, { day: "2-digit", month: "2-digit", year: "numeric" })} ${hm(ms)}` : String(t || "–"); };
     const Z = J.zusammenfassung || {};
     const gen = Date.parse(J.erzeugt);
@@ -3174,7 +3196,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const cols = [];
     if (multi) cols.push({ key: "all", head: this._t("info.total"), mods: D.mods });
     for (const t of T) cols.push({ key: t.t, t: t.t, head: this._t("info.bms", { t: t.t }), mods: D.mods.filter((m) => m.t === t.t) });
-    const pw = V("power"), pwSign = this._config.power_positive === "charge" ? 1 : -1; // + = Laden
+    const pw = V("power") == null ? null : V("power") * azWatt(S("power")), pwSign = this._config.power_positive === "charge" ? 1 : -1; // + = Laden
     const powTxt = (w) => (w == null ? "–" : Math.abs(w) < 5 ? this._t("pw.idle") : this._t(w * pwSign > 0 ? "pw.charge" : "pw.discharge", { p: `${this._n(Math.abs(w))} W` }));
     const row = (label, fAll, fT, x) => ({ label, x, vals: cols.map((c) => (c.key === "all" || !multi ? fAll(c) : fT ? fT(c.t, c) : "")) }); // x: Erklärung im Bericht (B-100)
     const tw = (t, k) => `tower_${t}_${k}`;
@@ -3258,7 +3280,7 @@ Object.assign(AkkuZellenCard.prototype, {
       const w = rows[0].map((_, i) => Math.max(...rows.map((r) => String(r[i] ?? "").length)));
       return rows.map((r) => r.map((c, i) => String(c ?? "").padEnd(w[i])).join("  ").trimEnd()).join("\n");
     };
-    lines.push(`${this._t("info.title")} – ${this._autoTitle(this._layout())} – ${new Date().toLocaleString(this._lang())}`, "");
+    lines.push(`${this._t("info.title")} – ${this._autoTitle(this._layout())} – ${new Date().toLocaleString(this._lang(), { day: "2-digit", month: "2-digit", year: "numeric", ...azUhrArt(this._hass) })}`, "");
     const flat = (v) => (v && typeof v === "object" ? `${v.main} (${v.sub})` : v);
     lines.push(tbl([["", ...I.cols.map((c) => c.head)], ...I.rows.map((r) => [r.label, ...r.vals.map(flat)])]));
     if (I.note) lines.push("", I.note);
@@ -3398,7 +3420,7 @@ Object.assign(AkkuZellenCard.prototype, {
     if ((c && typeof c === "object" && c.control === false) || !this._s(E.hold) || !this._s(E.flag)) return null;
     const st = (id) => (this._s(id) || {}).state, num = (id) => { const v = parseFloat(st(id)); return isFinite(v) ? v : null; };
     const u = this._s(E.until), uts = u && u.attributes ? Number(u.attributes.timestamp) : NaN;
-    const ps = this._s(this._ent("power")), p = ps ? parseFloat(ps.state) : NaN, sign = this._config.power_positive === "charge" ? 1 : -1;
+    const ps = this._s(this._ent("power")), p = ps ? parseFloat(ps.state) * azWatt(ps) : NaN, sign = this._config.power_positive === "charge" ? 1 : -1;
     const on = st(E.hold) === "on", flag = st(E.flag) === "on", marker = st(E.marker) === "on", mode = st(E.mode);
     // Sperre greift nach 3 min nicht (Automation „Ladesperre“ fehlt oder ist aus?)
     const lc = (id) => { const x = this._s(id), t = x && Date.parse(x.last_changed); return isFinite(t) ? t : 0; };
@@ -3414,7 +3436,7 @@ Object.assign(AkkuZellenCard.prototype, {
   _rfCtlHtml(X) {
     const C = this._rfCtl();
     if (!C) return "";
-    const admin = this._isAdmin(), dt = (ms) => new Date(ms).toLocaleString(this._lang(), { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const admin = this._isAdmin(), dt = (ms) => new Date(ms).toLocaleString(this._lang(), { weekday: "short", day: "2-digit", month: "2-digit", ...azUhrArt(this._hass) });
     const uTxt = C.until ? dt(C.until) : "–", head = `<div class="ih">${this._e("rf.ctl_h")}</div>`;
     const multi = X.multi ? `<div class="bnote">${this._e("rf.ctl_multi")}</div>` : "";
     const err = this._rfErr ? `<div class="rwarn">${this._e("rf.ctl_err", { e: this._rfErr })}</div>` : "";
@@ -3479,7 +3501,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const byd = soc != null && soc >= AZ_RF_BYD[0] && soc <= AZ_RF_BYD[1]; // Regel der Service Guideline, unabhängig vom eingestellten Ziel
     const move = soc != null && kwh ? (Math.abs(soc - R.ziel) / 100) * kwh : null;
     // Zustand: Ruhe (|P| < 60 W seit ≥ 10 min), kurz in Ruhe, lädt/entlädt
-    const ps = this._s(this._ent("power")), p = ps ? parseFloat(ps.state) : NaN;
+    const ps = this._s(this._ent("power")), p = ps ? parseFloat(ps.state) * azWatt(ps) : NaN;
     const state = !isFinite(p) ? "?" : Math.abs(p) >= 60 ? "flow" : Date.now() - Date.parse(ps.last_changed) >= 600e3 ? "rest" : "short";
     const mods = D.mods.filter((m) => m.t === t).map((m) => {
       const cv = m.cv.filter((v) => isFinite(v) && v > 1000);
@@ -3524,7 +3546,7 @@ Object.assign(AkkuZellenCard.prototype, {
       const d0 = new Date(); d0.setHours(0, 0, 0, 0);
       const f0 = new Date(X.full.ts); f0.setHours(0, 0, 0, 0);
       const n = Math.round((d0 - f0) / 86400e3), dt = new Date(X.full.ts);
-      const txt = n <= 0 && X.full.src === "stat" ? this._t("rf.full_today", { time: dt.toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" }) })
+      const txt = n <= 0 && X.full.src === "stat" ? this._t("rf.full_today", { time: this._uhr(dt) })
         : this._t("rf.full_ago", { n: Math.max(0, n), date: dt.toLocaleDateString(this._lang(), { day: "2-digit", month: "2-digit" }) });
       full = [n <= AZ_RF_FRESH ? "ok" : "warn", txt, n > AZ_RF_FRESH];
     } else if (X.full && X.full.src && X.full.days >= 2) full = ["warn", this._t("rf.full_none", { n: X.full.days }), true];
@@ -4487,7 +4509,7 @@ Object.assign(AkkuZellenCard.prototype, {
     let bms = "";
     if (B) {
       const Z = B.zusammenfassung || {}, errs = (B.rows || []).filter((o) => o.cat === "err").slice(0, 30);
-      const when = (t) => { const ms = Date.parse(String(t).replace(" ", "T")); return isFinite(ms) ? new Date(ms).toLocaleString(L, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : String(t || "–"); };
+      const when = (t) => { const ms = Date.parse(String(t).replace(" ", "T")); return isFinite(ms) ? new Date(ms).toLocaleString(L, { day: "2-digit", month: "2-digit", year: "numeric", ...azUhrArt(this._hass) }) : String(t || "–"); };
       bms = `<h2>${esc(this._t("rep.bms"))}</h2><ul>${Z.letzte_kalibrierung ? `<li>${esc(this._t("bms.cal_last", { t: when(Z.letzte_kalibrierung), soc: this._bmsCalLast(Z), n: Z.kalibrierungen_30_tage != null ? Z.kalibrierungen_30_tage : "–" }))}</li>` : ""}
         <li>${esc(Z.letzter_fehler ? this._t("bms.fault_last", { t: Z.letzter_fehler }) : this._t("bms.no_fault"))}</li></ul>
         <h3>${esc(this._t("rep.errors", { n: B.tage || 90 }))}</h3>${errs.length ? `<table>${errs.map((o) => `<tr><th>${esc(when(o.t))}</th><td>${esc(o.event || "")}</td><td>${o.unit ? esc(this._t("tower", { t: o.unit })) : ""}</td></tr>`).join("")}</table>` : `<p>${esc(this._t("rep.no_errors"))}</p>`}`;
@@ -4503,7 +4525,7 @@ svg[data-xh]{cursor:crosshair;touch-action:pan-y;-webkit-user-select:none;user-s
 .xhb b{display:block;margin-bottom:3px}.xhb .r{display:flex;gap:6px;align-items:baseline;padding:0 3px;border-radius:3px}.xhb .r i{align-self:center}.xhb .r i{width:8px;height:8px;border-radius:50%;flex:none}
 .xhb .r span:last-child{margin-left:auto;padding-left:10px;white-space:nowrap;font-variant-numeric:tabular-nums}.xhb .warn{background:#fff3cd}.xhb .bad{background:#fde2e1}.xhb .min{font-weight:600}.xhb .mk{color:#6d4c41;margin-top:3px;white-space:normal}.xhb .tx{white-space:normal}.xhb .tx+.tx{margin-top:3px}
 @media print{body{margin:0}h2{break-after:avoid}table,svg{break-inside:avoid}.np,.xhb,.xhl{display:none!important}[data-tip]{text-decoration:none!important}}</style></head><body>
-<h1>${esc(title)}</h1><p class="meta">${esc(this._t("rep.created", { t: now.toLocaleString(L, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) }))} · ${esc(this._t("rf.c_full"))}: ${esc(full)}</p><p class="meta np xht" hidden>${esc(this._t("rep.xh_hint"))}</p>
+<h1>${esc(title)}</h1><p class="meta">${esc(this._t("rep.created", { t: now.toLocaleString(L, { day: "2-digit", month: "2-digit", year: "numeric", ...azUhrArt(this._hass) }) }))} · ${esc(this._t("rf.c_full"))}: ${esc(full)}</p><p class="meta np xht" hidden>${esc(this._t("rep.xh_hint"))}</p>
 <h2>${esc(this._t("rep.now"))}</h2>${now1}${mods}
 <h2>${esc(this._t("rep.hist"))}</h2><p>${esc(this._t("hist.intro"))}</p>${hist}
 ${cells}${rank}${bal}${cap}${marks}${trend}${bms}
@@ -4963,7 +4985,7 @@ Object.assign(AkkuZellenCard.prototype, {
     const p1 = rows.some((r) => r.t === "pk.st_dup1x") ? azPk1x(this._hass) : null; // B-148
     const tbl = (R) => { const w = R[0].map((_, i) => Math.max(...R.map((r) => String(r[i] ?? "").length))); return R.map((r) => r.map((c, i) => String(c ?? "").padEnd(w[i])).join("  ").trimEnd()).join("\n"); };
     const v = (x) => (x == null ? "–" : x === "?" ? this._t("pk.v_unk") : x);
-    return [`BYD HVS/HVM Logger – ${this._t("pk.title")} – ${new Date().toLocaleString(this._lang())}`,
+    return [`BYD HVS/HVM Logger – ${this._t("pk.title")} – ${new Date().toLocaleString(this._lang(), { day: "2-digit", month: "2-digit", year: "numeric", ...azUhrArt(this._hass) })}`,
       L ? this._t("ver.pkg", { v: L.paket }) : null,
       p1 ? `${this._t("pk.h1x", { v: p1.v || this._t("pk.v_unk") })} ${this._t(p1.dir === "/hacsfiles" ? "pk.h1x_hacs" : "pk.h1x_res")}` : null,
       ...this._pkEnv().map(([a, b]) => `${a}: ${b}`), "",

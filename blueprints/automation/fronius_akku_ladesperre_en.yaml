@@ -37,7 +37,7 @@ blueprint:
     Needs: the “charge & hold” automation (fronius_akku_laden_halten_en.yaml), the battery control and the helpers
     from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.61.5
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -101,7 +101,7 @@ blueprint:
       collapsed: true
       input:
         power_entity:
-          name: Battery power (W)
+          name: Battery power (W or kW)
           description: For the warning “charging despite the block”.
           default: sensor.byd_power
           selector:
@@ -210,7 +210,7 @@ triggers:
   - trigger: template
     id: laedt
     value_template: >-
-      {% set p = states(t_power) | float(0) %}
+      {% set p = states(t_power) | float(0) * {'kW': 1000, 'MW': 1000000}.get(state_attr(t_power, 'unit_of_measurement'), 1) %}
       {{ is_state(t_marker, 'on') and states(t_mode) == t_block and (0 - p if t_sign == 'discharge' else p) > 150 }}
     for:
       minutes: 5
@@ -405,7 +405,8 @@ actions:
               title: Battery – charge block has no effect
               message: >-
                 The control mode is “{{ option_block }}”, but the battery has been charging for 5 minutes ({{
-                states(power_entity) }} W). The block apparently has no effect on this inverter – the state of charge
-                can rise above the target. End charge & hold or check the inverter.
+                states(power_entity) }} {{ state_attr(power_entity, 'unit_of_measurement') or 'W' }}). The block
+                apparently has no effect on this inverter – the state of charge can rise above the target. End charge
+                & hold or check the inverter.
           - choose: []
             default: !input notify_actions

@@ -265,7 +265,7 @@ trend:
 | `steuerung` | – | Knopf „Steuerung“: die Akku-Steuerung (Abschnitt 8) mit diesen Optionen in einem Fenster, z. B. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
 | `bmslog` | automatisch | Knopf „BMS-Log“ oben rechts (Ereignislog des Akkus, siehe 8a); erscheint mit der Begleit-Integration, sobald `sensor.akku_letzte_kalibrierung_bms` existiert; `{ sensor }` für einen anderen Namen, `false` = aus |
 | `balancing_style` | `dots` | Ausgleich als Punkt (`dots`) oder Streifen im Balken (`bars`); auch in der Karte umschaltbar |
-| `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge` |
+| `power_positive` | `discharge` | Vorzeichen von `sensor.byd_power`: `discharge` (+ = entladen, so liefert es byd_hvs) oder `charge`; die Einheit (W, kW, MW) erkennt die Karte selbst (ab 1.74.0) |
 | `poll_options` / `poll_min` | 10…60 / 10 | Auswahl im Admin-Knopf „Abfrage“ (dazu „Aus“); stellt die Begleit-Integration ein, nicht byd_hvs |
 | `replay` | `true` | Wiedergabe-Leiste „Tag abspielen“; `false` blendet sie aus |
 | `history_days` | 10 | so viele Tage hält der HA-Verlauf (`recorder: purge_keep_days`) – so weit reicht die Wiedergabe ohne Archiv |
@@ -922,7 +922,7 @@ Nur der Daten-Import kann bisher Deutsch und Englisch; in anderen Sprachen ersch
   Simulation getestet.
 - LVS: sollte funktionieren, ungetestet.
 - `sensor.byd_power` ist bei byd_hvs beim Entladen positiv und beim Laden negativ (an einer HVS geprüft);
-  für andere Leistungssensoren `power_positive: charge` setzen.
+  für andere Leistungssensoren `power_positive: charge` setzen. Karten und Blueprints rechnen kW und MW ab 1.74.0 selbst um.
 - Akku-Bilanz: Rechnungen mit dem Statistik-Abzug einer Anlage (GEN24 + HVS 12,8 kWh) geprüft, die Karte selbst
   bisher nur mit der Simulation der Testseite. Andere Wechselrichter (AC-gekoppelte Akkus, andere Zähler): Rückmeldungen
   willkommen.

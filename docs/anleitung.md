@@ -483,6 +483,8 @@ Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
   [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch).
 - **Sprache:** Die Karten nehmen die Sprache von Home Assistant (Profil → Sprache). Fest einstellen je Karte mit
   `language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`).
+- **Uhrzeit:** Akku-Zellen und Akku-Steuerung zeigen Uhrzeiten ab 1.74.0 mit 12 oder 24 Stunden, wie in deinem Profil unter
+  „Uhrzeitformat“ eingestellt. Eingetippt wird immer mit 24 Stunden.
 
 ---
 

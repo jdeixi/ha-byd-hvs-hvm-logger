@@ -9,6 +9,7 @@ Steuermodus (Laden aus Netz +2,5 kW, sonst Hauslast 400 W).
 Aufruf (im Repository): python3 dev/akku-steuerung/test_blueprint.py   (braucht jinja2 und pyyaml)
 """
 import ast
+import functools
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -27,6 +28,7 @@ class L(yaml.SafeLoader):
 L.add_constructor("!input", lambda l, n: {"__input__": l.construct_scalar(n)})
 D = yaml.load(open(BP, encoding="utf-8"), Loader=L)
 env = jinja2.Environment(extensions=["jinja2.ext.loopcontrols"])
+env.from_string = functools.lru_cache(None)(env.from_string)  # jede Vorlage nur einmal übersetzen
 
 
 def flt(v, d="__x"):
@@ -115,6 +117,8 @@ class Sim:
         # Ladestand gibt es nicht („unknown“), Schreiben läuft ins Leere (HA meldet keinen Fehler)
         self.gone = list(gone)
         self.st, self.attrs, self.changed, self.ctx = {}, {}, {}, {}
+        # Kontext wie in Home Assistant: Jeder Lauf hat einen eigenen, die Automation (`this`) zeigt den zuletzt ausgelösten; er gilt 5 s
+        self.ids, self.lauf_id, self.this_id, self.this_seit = 0, None, "start", t0 - timedelta(hours=1)
         for e, v in {"input_select.akku_modus": "Automatik", "input_number.akku_ladeleistung": "2500", "input_number.akku_ziel": "25",
                      "input_number.akku_dauer": "6", "input_datetime.akku_ende": "2026-11-30 01:00:00", "select.steuermodus": "auto",
                      "number.netz_laden": "0", "number.netz_entladen": "0"}.items():
@@ -134,12 +138,16 @@ class Sim:
         self.peak = soc
 
     # ---- Zustände ----
+    def neue_id(self):
+        self.ids += 1
+        return f"k{self.ids}"
+
     def set(self, e, v, user, init=False):
         old = self.st.get(e)
         self.st[e] = str(v)
         if init or old != str(v):
             self.changed[e] = self.now
-            self.ctx[e] = user
+            self.ctx[e] = St(user_id=user, parent_id=None, id=(self.lauf_id if user is None else None) or self.neue_id())
         if not init and old != str(v):
             self.on_state(e, old, str(v), user)
 
@@ -147,7 +155,7 @@ class Sim:
         if e not in self.st:
             return None
         return St(entity_id=e, state=self.st[e], name=e, last_changed=self.changed[e], attributes=self.attrs.get(e, {}),
-                  context=St(user_id=self.ctx.get(e), parent_id=None))
+                  context=self.ctx.get(e) or St(user_id=None, parent_id=None, id=None))
 
     def is_gone(self):
         return any(a <= self.now < b for a, b in getattr(self, "gone", []))
@@ -186,28 +194,41 @@ class Sim:
         return [t for t in BLUE["triggers"] if t["trigger"] == "template"]
 
     def on_state(self, e, old, new, user):
-        trg = SimpleNamespace(entity_id=e, from_state=St(state=old), to_state=St(state=new, name=e, context=St(user_id=user)))
+        trg = SimpleNamespace(entity_id=e, from_state=St(state=old), to_state=St(state=new, name=e, last_changed=self.now, context=self.ctx[e]))
         for t in BLUE["triggers"]:
             if t["trigger"] != "state":
                 continue
             ids = t["entity_id"] if isinstance(t["entity_id"], list) else [t["entity_id"]]
             if e in ids:
-                self.queue.append({"id": t["id"], "entity_id": e, "from_state": trg.from_state, "to_state": trg.to_state})
+                self.ausloesen({"id": t["id"], "entity_id": e, "from_state": trg.from_state, "to_state": trg.to_state})
+
+    def ausloesen(self, trig):
+        """Oberste Bedingungen beim Auslösen prüfen, `this` festhalten, dann in die Schlange."""
+        trig = dict(trig, _this={"context": {"id": self.this_id}})
+        ctx = self.base_ctx(trig)
+        if not all(self.cond(c, ctx) for c in BLUE.get("conditions") or []):
+            return
+        trig["_lauf"] = self.this_id = self.neue_id()
+        self.this_seit = self.now
+        self.queue.append(trig)
 
     def check_triggers(self, prev_now):
+        ctx = self.g()  # Vorlagen-Auslöser kennen nur trigger_variables
+        for k, v in BLUE.get("trigger_variables", {}).items():
+            ctx[k] = self.render(v, ctx)
         for i, t in enumerate(self.tpl_triggers()):
-            v = self.render(t["value_template"], self.base_ctx({})) is True
+            v = self.render(t["value_template"], ctx) is True
             if v and not self.tpl_prev[i] and not any(a <= self.now < b for a, b in self.drop_template):
-                self.queue.append({"id": t["id"]})
+                self.ausloesen({"id": t["id"]})
             self.tpl_prev[i] = v
         ts = self.attrs.get("input_datetime.akku_ende", {}).get("timestamp")
         if ts and prev_now.timestamp() < ts <= self.now.timestamp():
-            self.queue.append({"id": "ende"})
+            self.ausloesen({"id": "ende"})
         if self.now.second == 0 and self.now.minute % 5 == 0:
-            self.queue.append({"id": "pruefung"})
+            self.ausloesen({"id": "pruefung"})
 
     def base_ctx(self, trig):
-        ctx = self.g({"trigger": trig})
+        ctx = self.g({"trigger": trig, "this": trig.get("_this")})
         for k, v in BLUE["variables"].items():
             ctx[k] = self.render(v, ctx) if isinstance(v, str) else v
         return ctx
@@ -224,9 +245,11 @@ class Sim:
         if k == "trigger":
             return ctx["trigger"]["id"] in (c["id"] if isinstance(c["id"], list) else [c["id"]])
         if k == "state":
-            return self.st.get(c["entity_id"]) == c["state"]
+            return self.st.get(c["entity_id"]) in (c["state"] if isinstance(c["state"], list) else [c["state"]])
         if k == "not":
-            return not all(self.cond(x, ctx) for x in c["conditions"])
+            return not any(self.cond(x, ctx) for x in c["conditions"])
+        if k == "or":
+            return any(self.cond(x, ctx) for x in c["conditions"])
         raise AssertionError("Bedingung " + k)
 
     def seq(self, seq, ctx):
@@ -265,6 +288,12 @@ class Sim:
                     if self.render(step["wait_template"], ctx) is True:
                         break
                     yield 1
+            elif "parallel" in step:  # alle Zweige zugleich, jeder mit eigenen Variablen; weiter geht es, wenn alle fertig sind
+                offen = [self.seq([z], dict(ctx)) for z in step["parallel"]]
+                while offen:
+                    offen = [z for z in offen if next(z, None) is not None]
+                    if offen:
+                        yield 1
             elif "action" in step:
                 try:
                     self.action(step, ctx)
@@ -355,15 +384,21 @@ class Sim:
                 if not self.queue:
                     return
                 assert len(self.queue) <= 10, "mehr als max: 10 Läufe in der Schlange"
-                self.cur = self.run(self.queue.pop(0))
+                trig = self.queue.pop(0)
+                self.cur, self.cur_id = self.run(trig), trig.get("_lauf")
+            self.lauf_id = self.cur_id  # nur, solange der Lauf selbst etwas tut
             try:
                 next(self.cur)
+                self.lauf_id = None
                 return  # Lauf wartet 1 s
             except StopIteration:
                 self.cur = None
             except Exception as e:  # z. B. Vorlagenfehler: HA bricht den Lauf ab
                 self.errors.append((self.now, f"{type(e).__name__}: {e}"))
                 self.cur = None
+            self.lauf_id = None
+            if self.now - self.this_seit > timedelta(seconds=5):
+                self.this_id = self.neue_id()
 
 
 T0 = datetime(2026, 12, 1, 21, 30, tzinfo=timezone.utc)
@@ -613,7 +648,8 @@ results.append(simulate("Laden & Halten: Ausfall 8 min am Ziel", 90, c_a8, user_
 def c_aus(s):
     e = [n for n in s.notes if n[1] == "ende"]
     return (folge(s) == ["charge_from_grid", "auto"] and len(s.scripts) == 1 and s.st["select.steuermodus"] == "auto" and not s.errors
-            and e and e[0][0] <= TZ15 + timedelta(seconds=5) and [t for t, o in s.writes if o == "auto"][0] <= TZ15 + timedelta(seconds=40),
+            and e and [t for t, o in s.writes if o == "auto"][0] <= TZ15 + timedelta(seconds=40)
+            and e[0][0] <= [t for t, o in s.writes if o == "auto"][0] + timedelta(seconds=5),  # ab 1.74.0 erst der Wechselrichter, dann die Meldung
             f"Folge {folge(s)}, Skript {len(s.scripts)}×, Ende-Meldung {e[0][0]:%H:%M:%S}, auto {[t for t, o in s.writes if o == 'auto'][0]:%H:%M:%S}")
 results.append(simulate("Laden & Halten endet während des Sperrens", 60, c_aus, user_events=START, halten=HAELT,
                         fail=[(TZ15 - timedelta(seconds=1), TZ15 + timedelta(seconds=10))],

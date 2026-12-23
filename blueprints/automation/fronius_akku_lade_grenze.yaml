@@ -30,7 +30,7 @@ blueprint:
     Braucht: Fronius GEN24 Plus mit der HACS-Integration fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet),
     BYD Battery-Box HVS/HVM über die HACS-Integration byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.63.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -46,7 +46,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Akku-Leistung (W)
+          name: Akku-Leistung (W oder kW)
           description: "+ = Entladen, − = Laden (wie byd_hvs liefert). Die Ladeleistung ist der negative Teil."
           default: sensor.byd_power
           selector:
@@ -283,7 +283,8 @@ actions:
       ab: "{{ [[werte.get('s', 80) | float(80), 0] | max, 100] | min }}"
       immer: "{{ werte.get('a', 0) | int(0) == 1 }}"
       soc: "{{ states(soc_entity) | float(-1) }}"
-      laden: "{{ [0, 0 - (states(power_entity) | float(0))] | max | round(0) }}"
+      # in W, auch wenn der Sensor kW liefert (B-196)
+      laden: "{{ [0, 0 - (states(power_entity) | float(0)) * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1)] | max | round(0) }}"
       automatik: "{{ is_state(mode_entity, 'Automatik') }}"
       notstrom: >-
         {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)

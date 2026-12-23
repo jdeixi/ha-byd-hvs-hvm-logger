@@ -263,7 +263,7 @@ trend:
 | `steuerung` | – | "Control" button: the battery control (section 8) with these options in a window, e.g. `{ mode_entity: input_select.akku_modus, …, compact: true }` |
 | `bmslog` | automatic | "BMS log" button at the top right (battery event log, see 8a); appears with the companion integration as soon as `sensor.akku_letzte_kalibrierung_bms` exists; `{ sensor }` for another name, `false` = off |
 | `balancing_style` | `dots` | balancing as a dot (`dots`) or a stripe in the bar (`bars`); also switchable in the card |
-| `power_positive` | `discharge` | sign of `sensor.byd_power`: `discharge` (+ = discharging, as byd_hvs delivers it) or `charge` |
+| `power_positive` | `discharge` | sign of `sensor.byd_power`: `discharge` (+ = discharging, as byd_hvs delivers it) or `charge`; the card detects the unit (W, kW, MW) itself (from 1.74.0) |
 | `poll_options` / `poll_min` | 10…60 / 10 | choices in the admin button "Polling" (plus "Off"); sets the companion integration, not byd_hvs |
 | `replay` | `true` | "play back a day" bar; `false` hides it |
 | `history_days` | 10 | how many days the HA history keeps (`recorder: purge_keep_days`) – that is how far playback reaches without the archive |
@@ -909,7 +909,7 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
   simulation.
 - LVS: should work, untested.
 - `sensor.byd_power` of byd_hvs is positive when discharging and negative when charging (checked on an HVS); for other
-  power sensors set `power_positive: charge`.
+  power sensors set `power_positive: charge`. From 1.74.0 cards and blueprints convert kW and MW themselves.
 - Battery balance: calculations checked with a statistics export of one system (GEN24 + HVS 12.8 kWh), the card itself
   so far only with the simulation of the test page. Other inverters (AC-coupled batteries, other meters): feedback
   welcome.

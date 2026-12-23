@@ -169,7 +169,7 @@ FW = {
     "akku_reserve_nachfuehren": ("values_entity", {"margin": ("a", "n", 1, 1.5), "confirm_minutes": ("m", "n", 0, 60)}),
     "fronius_akku_netzladen_sanft": ("values_entity", {"stage1_voltage": ("u", "n", 3.35, 3.5), "stage1_power": ("p", "n", 100, 12800),
                                      "stage2_voltage": ("v", "n", 3.35, 3.55), "stage2_power": ("q", "n", 100, 12800),
-                                     "hint_minutes": ("m", "n", 0, 180)}),
+                                     "hint_minutes": ("m", "n", 0, 180), "per_tower": ("t", "b")}),
     "fronius_akku_entlade_bremse": ("values_entity", {"stop_voltage": ("u", "n", 2.9, 3.2), "max_soc": ("s", "n", 5, 50),
                                     "exception_days": ("l", "n", 0, 90)}),
     "fronius_akku_kalibrierhilfe": ("values_entity", {"start_time": ("a", "t"), "end_time": ("e", "t"), "start_soc": ("s", "n", 5, 60),
@@ -216,6 +216,8 @@ for name, (eing, felder) in FW.items():
             faelle = [("23:30", "23:30:00"), ("00:05", "00:05:00"), ("24:00", inp), ("7:00", inp), ("abc", inp), (5, inp)]
         else:
             faelle = [(0, False), (1, True), (False, False), (True, True), ("0", False), ("abc", inp), (2, inp)]
+            if var == "per_tower":  # liest nur Zahlen; die Karte schreibt 1 und 0
+                faelle[3] = (True, inp)
         for x, soll in faelle:
             _, c = variablen(neu, vorg_neu, {helfer: json.dumps({k: x})}, NOW)
             pruefe(gleich(c[var], soll), f"{name}: {var} mit {k}={x!r} → {c[var]!r} (soll {soll!r})")
@@ -312,6 +314,8 @@ for zeile in open(os.path.join(HIER, "feinwerte_karte.jsonl"), encoding="utf-8")
     vorg = vorgaben(bp["blueprint"]["input"])
     _, c = variablen(bp, vorg, {vorg[eing]: x["state"]}, NOW)
     for var, (k, art, *_) in felder.items():
+        if var == "per_tower" and k not in x["shown"]:  # aufgenommen vor 1.63.0, da gab es den Schalter noch nicht
+            continue
         soll, ist = x["shown"][k], c[var]
         ok = str(ist)[:5] == soll and str(ist)[5:] == ":00" if art == "t" else ist is soll if art == "b" else gleich(ist, float(soll))
         pruefe(ok, f"Karte → {name} ({x['mode']}): {var} = {ist!r}, Karte zeigt {soll!r}")

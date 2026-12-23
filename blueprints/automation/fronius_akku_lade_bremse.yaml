@@ -43,7 +43,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Akku-Leistung (W)
+          name: Akku-Leistung (W oder kW)
           description: "+ = Entladen, − = Laden (wie byd_hvs liefert). Die Ladeleistung ist der negative Teil."
           default: sensor.byd_power
           selector:
@@ -228,7 +228,7 @@ triggers:
     id: takt
   # 10 Minuten nicht geladen – auch wenn die Leistung dabei um 0 W schwankt (B-190)
   - trigger: template
-    value_template: "{{ states(t_power) | is_number and states(t_power) | float > -50 }}"
+    value_template: "{{ states(t_power) | is_number and states(t_power) | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(t_power, 'unit_of_measurement'), 1) > -50 }}"
     for:
       minutes: 10
     id: ruhe
@@ -260,7 +260,8 @@ actions:
       start_v: "{{ states(brake_start_entity) | float(3.45) }}"
       frei_v: "{{ states(brake_release_entity) | float(3.37) }}"
       minp: "{{ states(brake_min_power_entity) | float(1800) }}"
-      laden: "{{ [0, 0 - (states(power_entity) | float(0))] | max }}"
+      # in W, auch wenn der Sensor kW liefert (B-196)
+      laden: "{{ [0, 0 - (states(power_entity) | float(0)) * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1)] | max }}"
       # B-190 (1.74.0): Seit 10 Minuten nicht geladen – vom Auslöser „ruhe“ oder, etwa nach einem Neustart, weil die Leistung so lange
       # unverändert ist. Ein kurzer Moment ohne Ladung (Wolke) zählt nicht: Sonst finge die Bremse mit hoher Leistung neu an.
       ruht: >-

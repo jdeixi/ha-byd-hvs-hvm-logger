@@ -35,7 +35,7 @@ blueprint:
     Braucht: die Automation „Laden & Halten“ (fronius_akku_laden_halten.yaml), die Akku-Steuerung und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.61.5
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -98,7 +98,7 @@ blueprint:
       collapsed: true
       input:
         power_entity:
-          name: Akku-Leistung (W)
+          name: Akku-Leistung (W oder kW)
           description: Für die Warnung „lädt trotz Sperre“.
           default: sensor.byd_power
           selector:
@@ -209,7 +209,7 @@ triggers:
   - trigger: template
     id: laedt
     value_template: >-
-      {% set p = states(t_power) | float(0) %}
+      {% set p = states(t_power) | float(0) * {'kW': 1000, 'MW': 1000000}.get(state_attr(t_power, 'unit_of_measurement'), 1) %}
       {{ is_state(t_marker, 'on') and states(t_mode) == t_block and (0 - p if t_sign == 'discharge' else p) > 150 }}
     for:
       minutes: 5
@@ -417,7 +417,7 @@ actions:
               title: Akku – Ladesperre wirkt nicht
               message: >-
                 Der Steuermodus steht auf „{{ option_block }}“, aber der Akku lädt seit 5 Minuten
-                ({{ states(power_entity) }} W). Die Sperre wirkt an diesem Wechselrichter offenbar nicht – der Ladestand
+                ({{ states(power_entity) }} {{ state_attr(power_entity, 'unit_of_measurement') or 'W' }}). Die Sperre wirkt an diesem Wechselrichter offenbar nicht – der Ladestand
                 kann über das Ziel steigen. Laden & Halten beenden oder den Wechselrichter prüfen.
           - choose: []
             default: !input notify_actions

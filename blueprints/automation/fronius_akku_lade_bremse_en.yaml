@@ -45,7 +45,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Battery power (W)
+          name: Battery power (W or kW)
           description: + = discharging, − = charging (as byd_hvs reports it). The charging power is the negative part.
           default: sensor.byd_power
           selector:
@@ -234,7 +234,7 @@ triggers:
     seconds: "/30"
     id: takt
   - trigger: template
-    value_template: "{{ states(t_power) | is_number and states(t_power) | float > -50 }}"
+    value_template: "{{ states(t_power) | is_number and states(t_power) | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(t_power, 'unit_of_measurement'), 1) > -50 }}"
     for:
       minutes: 10
     id: ruhe
@@ -264,7 +264,7 @@ actions:
       start_v: "{{ states(brake_start_entity) | float(3.45) }}"
       frei_v: "{{ states(brake_release_entity) | float(3.37) }}"
       minp: "{{ states(brake_min_power_entity) | float(1800) }}"
-      laden: "{{ [0, 0 - (states(power_entity) | float(0))] | max }}"
+      laden: "{{ [0, 0 - (states(power_entity) | float(0)) * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1)] | max }}"
       ruht: >-
         {%- set e = states[power_entity] -%}
         {{ e is not none and e.state | is_number and laden < 50

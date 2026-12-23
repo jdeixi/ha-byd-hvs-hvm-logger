@@ -1,8 +1,9 @@
 # Änderungen
 
-## Steuerung sicherer, wenn sich Läufe überschneiden; Hilfe nach dem Moduleinbau (Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, Dashboard „BYD Akku“ 0.4.4, fünf Blueprints) · Paket 1.74.0
+## Steuerung sicherer, wenn sich Läufe überschneiden; Hilfe nach dem Moduleinbau (Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, PV-Auswertung 0.13.1, Dashboard „BYD Akku“ 0.4.4, zehn Blueprints) · Paket 1.74.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“,
-„Laden & Halten“, „Lade-Bremse“, „Vollladen“ und „Kalibrierhilfe“ sind neu. Keine Helfer, kein Neustart.
+„Laden & Halten“, „Lade-Bremse“, „Vollladen“, „Kalibrierhilfe“, „Entlade-Bremse“, „Lade-Grenze“, „Ladesperre“, „Lastspitzen“ und „Wochenbericht“ sind neu.
+Keine Helfer, kein Neustart.
 
 **Die Lade-Bremse verhält sich anders:** Sie bleibt länger im Eingriff als bisher (siehe unten).
 
@@ -60,7 +61,23 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
 - Unmögliche Zellspannungen (außerhalb von 2,5 bis 4,0 V) starten sie nicht mehr, lösen sie nicht und zählen nicht als fertiger Durchgang.
 - Fiel nach zwei Stunden nur die Akku-Leistung kurz aus, galt das als „Akku entlädt nicht mehr“ und damit als fertiger Durchgang. Jetzt nicht mehr.
 
+**Leistungssensor in kW oder MW** (acht Blueprints und drei Karten)
+- **Wen es betrifft:** nur wer beim Sensor für die Akku-Leistung (bei „Lastspitzen“: Netzleistung, beim „Wochenbericht“: PV-Leistung) in Home Assistant die Einheit auf kW umgestellt oder
+  einen anderen Sensor in kW eingetragen hat. byd_hvs liefert W, da ändert sich nichts.
+- **Blueprints:** Sie lasen die Zahl immer als Watt, aus 1,8 kW wurden 1,8 W. Die Entlade-Bremse und „Lastspitzen“ griffen dadurch nie ein, die
+  Lade-Grenze begrenzte nie, die Lade-Bremse ging sofort auf die Mindestleistung und löste nach 10 Minuten, die Kalibrierhilfe hielt einen Durchgang zu
+  früh für fertig, und die Warnungen „lädt trotz Sperre“ und „entlädt trotz Entladesperre“ blieben aus. Der
+  Wochenbericht zählte Laden mit Sonne als Netzladen, wenn dort ein PV-Sensor in kW eingetragen ist. Jetzt rechnen sie kW und MW um.
+- **Karten:** Akku-Zellen zeigte „Ruhe“, obwohl der Akku lud oder entlud, auch beim Abspielen eines Tages und bei „Modul nachrüsten“. Die
+  Akku-Steuerung zeigte dasselbe, wenn ihre Sensoren für Lade- und Entladeleistung kW liefern, und der Reiter „Akku“ in „Alles in einer Ansicht“
+  „ruht“, auch beim Entlangfahren am Verlauf. Alle drei rechnen jetzt um.
+- **Noch offen:** Tage aus dem Tagesarchiv zeigen die Leistung zu klein, wenn `sensor.byd_power` selbst auf kW umgestellt war. Abhilfe: den Sensor auf
+  W stellen.
+
 **Karten**
+- **Uhrzeiten wie im Profil:** Akku-Steuerung und Akku-Zellen zeigen Uhrzeiten jetzt im Uhrzeitformat deines Profils (12 oder 24 Stunden), auch an den
+  Achsen. Auf Englisch stand unter „Demnächst“ „charges at 01:00“ neben „02:00 AM“, und die Einstellung im Profil galt gar nicht. Zum Eintippen bleiben es 24 Stunden,
+  ebenso in Texten, die fertig aus dem BMS-Log und den Blueprints kommen.
 - **Akku-Steuerung mit 2.0:** „Blueprints älter als das Paket“ nennt nur noch Vorlagen, die eine eingeschaltete Automation benutzt. Was 2.0 schon
   übernommen hat, braucht keine neue Fassung. Weggeklickt bleibt der Hinweis weg, bis eine neue Fassung dazukommt.
 - **Vollladen:** Wer kurz nach dem Öffnen der Seite erst „Tagsüber“ und dann wieder „Nachts“ tippte, bekam 01:00 statt der Prüfzeit aus der

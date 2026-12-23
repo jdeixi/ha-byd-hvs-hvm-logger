@@ -47,7 +47,7 @@ blueprint:
     sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.33.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -64,7 +64,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Akku-Leistung (W)
+          name: Akku-Leistung (W oder kW)
           description: "+ = Entladen, − = Laden (wie byd_hvs liefert)."
           default: sensor.byd_power
           selector:
@@ -270,7 +270,8 @@ variables:
   # ungültige Werte NIE als 0 V lesen (sonst würde ein ausgefallener Sensor die Bremse auslösen)
   umin: "{{ states(cell_min_entity) | float(none) }}"
   umin_ok: "{{ umin is number and 2.5 < umin < 3.6 }}"
-  leistung: "{{ states(power_entity) | float(0) }}"
+  # in W, auch wenn der Sensor kW liefert (B-196)
+  leistung: "{{ states(power_entity) | float(0) * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1) }}"
   soc: "{{ states(soc_entity) | float(none) }}"
   reserve: "{{ states(reserve_entity) | float(none) }}"
   eingriff: "{{ is_state(active_entity, 'on') }}"
@@ -327,6 +328,7 @@ triggers:
   # hält die Reserve? Entlädt der Akku trotz Eingriff weiter, steht das im Logbuch
   - trigger: numeric_state
     entity_id: !input power_entity
+    value_template: "{{ state.state | float(0) * {'kW': 1000, 'MW': 1000000}.get(state.attributes.get('unit_of_measurement'), 1) }}"
     above: 200
     for:
       minutes: 5

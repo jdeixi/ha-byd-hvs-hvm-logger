@@ -49,7 +49,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Akku-Leistung (W)
+          name: Akku-Leistung (W oder kW)
           description: "+ = Entladen, − = Laden (wie byd_hvs liefert)."
           default: sensor.byd_power
           selector:
@@ -317,7 +317,8 @@ actions:
   - variables:
       stufe: "{{ states(cal_mode_entity) }}"
       soc: "{{ states(soc_entity) | float(100) }}"
-      p: "{{ states(power_entity) | float(0) }}"
+      # in W, auch wenn der Sensor kW liefert (B-196)
+      p: "{{ states(power_entity) | float(0) * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1) }}"
       umin: "{{ states(cell_min_entity) | float(0) }}"
       towers: "{{ [states(towers_entity) | int(1), 1] | max }}"
       ubat: "{{ states(voltage_entity) | float(0) }}"

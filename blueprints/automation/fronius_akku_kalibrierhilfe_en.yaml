@@ -51,7 +51,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Battery power (W)
+          name: Battery power (W or kW)
           description: + = discharging, − = charging (as byd_hvs reports it).
           default: sensor.byd_power
           selector:
@@ -319,7 +319,7 @@ actions:
   - variables:
       stufe: "{{ states(cal_mode_entity) }}"
       soc: "{{ states(soc_entity) | float(100) }}"
-      p: "{{ states(power_entity) | float(0) }}"
+      p: "{{ states(power_entity) | float(0) * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1) }}"
       umin: "{{ states(cell_min_entity) | float(0) }}"
       towers: "{{ [states(towers_entity) | int(1), 1] | max }}"
       ubat: "{{ states(voltage_entity) | float(0) }}"

@@ -189,6 +189,7 @@ class Sim:
         self.now, self.soc = t0, soc
         self.user_events, self.modbus_tot = list(user_events), list(modbus_tot)
         self.st, self.attrs, self.changed, self.ctx = {}, {}, {}, {}
+        self.ids, self.this_ctx, self.this_seit = 0, {"id": "start", "parent_id": None, "user_id": None}, t0 - timedelta(hours=1)
         self.modbus_verloren, self.rueckfall, self.bremse = list(modbus_verloren), rueckfall, list(bremse)
         self.ha_aus, self.anzeige = list(ha_aus), dict(anzeige or {})
         self.direkt, self.direkt_seit = direkt, None
@@ -212,18 +213,22 @@ class Sim:
         self.tpl_prev = {}
 
     # ---- Zustände ----
-    def set(self, e, v, user, init=False, parent=None):
+    def neue_id(self):
+        self.ids += 1
+        return f"k{self.ids}"
+
+    def set(self, e, v, user, init=False, parent=None, cid=None):
         old = self.st.get(e)
         self.st[e] = str(v)
         if init or old != str(v):
             self.changed[e] = self.now
-            self.ctx[e] = (user, parent)
+            self.ctx[e] = St(id=cid or self.neue_id(), user_id=user, parent_id=parent)
         if not init and old != str(v):
             self.on_state(e, old, str(v), user, parent)
 
-    def set_dt(self, e, dt, init=False, user=None, parent=None):
+    def set_dt(self, e, dt, init=False, user=None, parent=None, cid=None):
         self.attrs[e] = {"timestamp": dt.timestamp()}
-        self.set(e, dt.strftime("%Y-%m-%d %H:%M:%S"), user, init=init, parent=parent)
+        self.set(e, dt.strftime("%Y-%m-%d %H:%M:%S"), user, init=init, parent=parent, cid=cid)
 
     def update_soc(self):
         self.st[SOC] = f"{self.soc:.1f}"
@@ -241,10 +246,10 @@ class Sim:
                 return sim.st.get(gueltig(e), "unknown")
 
             def __getitem__(self, e):
-                return St(state=sim.st[e], last_changed=sim.changed[e]) if gueltig(e) in sim.st else None
+                return St(state=sim.st[e], last_changed=sim.changed.get(e, sim.now), context=sim.ctx.get(e)) if gueltig(e) in sim.st else None
 
         g = dict(states=States(), is_state=lambda e, v: self.st.get(gueltig(e)) == v, state_attr=lambda e, a: self.attrs.get(gueltig(e), {}).get(a),
-                 now=lambda: self.now, timedelta=timedelta, none=None)
+                 now=lambda: self.now, timedelta=timedelta, none=None, as_timestamp=lambda d: d.timestamp())
         if extra:
             g.update(extra)
         return g
@@ -256,7 +261,7 @@ class Sim:
 
     # ---- Auslöser ----
     def on_state(self, e, old, new, user, parent):
-        to = St(state=new, name=e, context=St(user_id=user, parent_id=parent))
+        to = St(state=new, name=e, last_changed=self.now, context=self.ctx[e])
         for t in self.BLUE["triggers"]:
             if t["trigger"] != "state":
                 continue
@@ -281,6 +286,12 @@ class Sim:
         """Wie HA: oberste Variablen und Bedingungen beim Auslösen – ein wartender Lauf (queued) sieht später diese Werte."""
         ctx = self.base_ctx(trig)
         if all(self.cond(c, ctx) for c in self.BLUE.get("conditions") or []):
+            # Kontext wie in Home Assistant: Jeder Lauf hat einen eigenen (`_lauf`), die Automation (`this`) zeigt den zuletzt ausgelösten.
+            # Er gilt 5 s: Endet ein Lauf später, bekommt sie dabei einen neuen.
+            to = trig.get("to_state")
+            ctx["_lauf"] = self.neue_id()
+            self.this_ctx = {"id": ctx["_lauf"], "parent_id": to.context.id if to is not None else None, "user_id": None}
+            self.this_seit = self.now
             self.queue.append((trig, ctx))
 
     def trig_ctx(self):
@@ -319,7 +330,7 @@ class Sim:
                 self.fire({"id": t["id"]})
 
     def base_ctx(self, trig):
-        ctx = self.g({"trigger": trig})
+        ctx = self.g({"trigger": trig, "this": {"context": dict(self.this_ctx), "attributes": {"current": len(self.queue) + (self.cur is not None)}}})
         for part in ("trigger_variables", "variables"):
             for k, v in self.BLUE.get(part, {}).items():
                 ctx[k] = self.render(v, ctx) if isinstance(v, str) else v
@@ -373,8 +384,7 @@ class Sim:
                 for _ in range(int(float(self.render(step["delay"]["seconds"], ctx)))):
                     yield 1
             elif "wait_template" in step:
-                h, m, s = (int(x) for x in step["timeout"].split(":"))
-                for _ in range(h * 3600 + m * 60 + s):
+                for _ in range(self.dauer(step["timeout"], ctx)):
                     if self.render(step["wait_template"], ctx) is True:
                         break
                     yield 1
@@ -393,23 +403,31 @@ class Sim:
             else:
                 raise AssertionError("unbekannter Schritt " + str(step))
 
+    def dauer(self, t, ctx):
+        """Wartezeit in Sekunden: „00:02:00“, {minutes: 2} oder eine Vorlage, die Sekunden ergibt."""
+        if isinstance(t, dict):
+            return int(sum(float(self.render(t.get(k, 0), ctx)) * n for k, n in (("hours", 3600), ("minutes", 60), ("seconds", 1))))
+        t = str(self.render(t, ctx))
+        return int(sum(int(x) * n for x, n in zip(t.split(":"), (3600, 60, 1)))) if ":" in t else int(float(t))
+
     def action(self, step, ctx):
         a = step["action"]
         data = {k: self.render(v, ctx) for k, v in (step.get("data") or {}).items()}
         ent = self.render((step.get("target") or {}).get("entity_id"), ctx)
+        cid = ctx.get("_lauf")
         if a == "number.set_value" and ent == RES and (
                 (self.lehnt_ab is not None and float(data["value"]) >= self.lehnt_ab) or any(x <= self.now < y for x, y in self.web_tot)):
             self.abgelehnt.append((self.now, int(float(data["value"]))))  # Wechselrichter lehnt ab bzw. Web-Zugang weg: nichts ändert sich
         elif a == "number.set_value" and ent == RES:  # Web-Zugang: stört Modbus
             self.web.append((self.now, int(float(data["value"]))))
             self.stoer_bis = self.now + timedelta(seconds=STOER)
-            self.set(ent, int(float(data["value"])), None, parent="lh")
+            self.set(ent, int(float(data["value"])), None, parent="lh", cid=cid)
         elif a in ("input_select.select_option", "input_number.set_value"):
-            self.set(ent, data.get("option", data.get("value")), None, parent="lh")
+            self.set(ent, data.get("option", data.get("value")), None, parent="lh", cid=cid)
         elif a in ("input_boolean.turn_off", "input_boolean.turn_on"):
-            self.set(ent, "on" if a.endswith("on") else "off", None, parent="lh")
+            self.set(ent, "on" if a.endswith("on") else "off", None, parent="lh", cid=cid)
         elif a == "input_datetime.set_datetime":
-            self.set_dt(ent, datetime.fromtimestamp(float(data["timestamp"]), timezone.utc), parent="lh")
+            self.set_dt(ent, datetime.fromtimestamp(float(data["timestamp"]), timezone.utc), parent="lh", cid=cid)
         elif a == "select.select_option":  # Steuermodus über Modbus, geschrieben von Laden & Halten (ab 1.33.0)
             assert ent == STM, f"select.select_option auf {ent!r}"
             self.lh_modbus.append((self.now, data["option"]))
@@ -517,6 +535,8 @@ class Sim:
             except Exception as e:
                 self.errors.append((self.now, f"{type(e).__name__}: {e}"))
                 self.cur = None
+            if self.now - self.this_seit > timedelta(seconds=5):
+                self.this_ctx = {"id": self.neue_id(), "parent_id": None, "user_id": None}
 
 
 T0 = datetime(2026, 12, 2, 15, 30, tzinfo=timezone.utc)
@@ -618,6 +638,16 @@ R.append(simulate("Zeit abgelaufen beim Laden", 20, c5, soc=40, ziel=60, user_ev
 
 # 6) Schalter aus beim Laden → wie 5
 R.append(simulate("aus beim Laden", 20, c5, soc=40, ziel=60, user_events=start_halten() + [(at(6), HOLD, "off", U)]))
+
+# 6b) „Jetzt beenden“ am Handy bzw. eine andere Automation schaltet beim Laden aus (ab 1.74.0, B-187): das Laden endet gleich,
+#     die Reserve geht zurück, eine Meldung – nicht erst mit dem 15-Minuten-Takt
+def c6b(s):
+    k, laden = kollision(s), (s.changed[MODUS] - at(6)).total_seconds()
+    e = [m for t, a, m in s.notes if a == "ende"]
+    ok = not k and not s.errors and s.st[RES] == "5" and s.st[HOLD] == "off" and s.st[STM] == "auto" and s.st[MODUS] == "Automatik" and laden <= 3 and len(e) == 1
+    return ok, f"Laden endet nach {laden:.0f} s, Reserve {s.st[RES]} %, Meldungen „beendet“ {len(e)}"
+if "umgestellt" in open(BP, encoding="utf-8").read():
+    R.append(simulate("aus beim Laden durch eine andere Automation (Knopf)", 14, c6b, soc=40, ziel=60, user_events=start_halten() + [(at(6), HOLD, "off", (None, "knopf"))]))
 
 # 7) beim Laden „Entladen“ gewählt (Auslöser „geladen“ gilt nur ab „Laden aus Netz“) → Reserve zurück erst nach discharge_to_grid
 def c7(s):
@@ -852,12 +882,14 @@ if NEU_134:
     R.append(simulate("Sperre: Stromausfall im Halten", 20, m6, soc=60, eingaben=MB, user_events=start_halten() + [(at(10), BACKUP, "on", None)]))
 
 # M6b) Stromausfall, während der Lauf nach dem Laden auf die Akku-Steuerung wartet (ihr „auto“ hängt): Der wartende Lauf
-#      gibt sofort auf, der Ausfall-Lauf räumt auf – es wird nie gesperrt
+#      gibt sofort auf, der Ausfall-Lauf räumt auf – es wird nie gesperrt. Ab 1.74.0 (B-183) sagt die Meldung erst „beendet“, wenn der
+#      Wechselrichter nicht mehr „Laden aus Netz“ zeigt; bis dahin warnt sie einmal, und der Merker bleibt für eine späte Sperre an.
 def m6b(s):
-    aus = [t for t, a, m in s.notes if a == "ende"]
-    d = (aus[0] - (TZ + timedelta(seconds=40))).total_seconds() if aus else None
-    ok = (not s.errors and NIE_RESERVE(s) and s.st[HOLD] == "off" and s.st[MARKER] == "off" and not schrieb(s) and d is not None and d <= 3)
-    return ok, f"beendet {d:.0f} s nach dem Ausfall, nie gesperrt" if d is not None else f"nicht beendet; Schalter {s.st[HOLD]}"
+    d = (s.changed[HOLD] - (TZ + timedelta(seconds=40))).total_seconds() if s.st[HOLD] == "off" else None
+    warn = fehler(s)
+    ok = (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and not schrieb(s, BLOCK) and d is not None and 0 <= d <= 3
+          and len(ende_msg(s)) == 1 and len(warn) <= 1 and all("charge_from_grid" in m for m in warn))
+    return ok, f"Schalter aus {d:.0f} s nach dem Ausfall, nie gesperrt, Warnungen {len(warn)}" if d is not None else f"nicht beendet; Schalter {s.st[HOLD]}"
 if NEU_134:
     R.append(simulate("Sperre: Stromausfall während der Wartezeit", 30, m6b, soc=46, eingaben=MB, modbus_tot=[(TZ, TZ + timedelta(minutes=5))],
                       user_events=start_halten() + [(TZ + timedelta(seconds=40), BACKUP, "on", None)]))

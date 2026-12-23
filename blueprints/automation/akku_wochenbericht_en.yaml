@@ -22,7 +22,7 @@ blueprint:
 
     Needs: the helper from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.73.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -85,7 +85,7 @@ blueprint:
             entity:
               domain: sensor
         pv_entities:
-          name: PV power (W, optional)
+          name: PV power (W or kW, optional)
           description: >-
             Below 50 W counts like “sun has set”: if the state of charge rises then, the inverter is recharging from
             the grid. Without a sensor only the night counts (sun.sun).
@@ -225,7 +225,7 @@ variables:
        or (is_state(mode_entity, 'Automatik') and e | count > 0 and now().timestamp() - e[0] | int < 120) }}
   nacht: >-
     {{ is_state('sun.sun', 'below_horizon') or (pv_entities | count > 0 and states(pv_entities[0]) | is_number
-       and states(pv_entities[0]) | float < 50) }}
+       and states(pv_entities[0]) | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(pv_entities[0], 'unit_of_measurement'), 1) < 50) }}
 
 conditions:
   - condition: template

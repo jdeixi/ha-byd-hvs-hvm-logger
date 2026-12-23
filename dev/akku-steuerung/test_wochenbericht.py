@@ -308,6 +308,26 @@ def f5d():
 fall("nach „Entladen“ kein Netzladen", f5d)
 
 
+# 5e) B-196: PV-Sensor in kW oder MW – Sonnenladung zählt nicht als Netzladung; unter 50 W zählt sie wie bei W
+def f5e():
+    r = {}
+    for unit, tags, abends in (("W", "3200", "20"), ("kW", "3.2", "0.02"), ("MW", "0.0032", "0.00002"), (None, "3200", "20")):
+        pv = BLUE["variables"]["pv_entities"]
+        BLUE["variables"]["pv_entities"] = ["sensor.pv"]
+        try:
+            for wert, w in ((tags, "Sonne"), (abends, "Abend")):
+                s = Sim(tag(0, 0), nacht=False, soc=55)
+                s.st["sensor.pv"] = wert
+                s.attrs["sensor.pv"] = {"unit_of_measurement": unit} if unit else {}
+                r[unit, w] = s.soc(56)
+        finally:
+            BLUE["variables"]["pv_entities"] = pv
+    return all(v == (w == "Abend") for (_, w), v in r.items()), f"zählt: {r}"
+
+
+fall("PV-Leistung in W, kW, MW", f5e)
+
+
 # 6) Kalibrierung: jede Änderung des Sensors zählt; nach „nicht verfügbar“ (Neustart) nicht
 def f6():
     s = Sim(tag(0, 3))

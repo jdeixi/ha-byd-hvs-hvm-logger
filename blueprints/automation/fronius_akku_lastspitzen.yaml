@@ -20,7 +20,7 @@ blueprint:
     Braucht: die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml), einen Zähler für den Netzbezug (kWh oder Wh) und
     die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.26.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -37,7 +37,7 @@ blueprint:
                 - domain: sensor
                   device_class: energy
         grid_power_entity:
-          name: Netzleistung jetzt (W)
+          name: Netzleistung jetzt (W oder kW)
           description: Netzbezug positiv, Einspeisung negativ, z. B. „Wirkleistung“ des Fronius Smart Meter.
           selector:
             entity:
@@ -220,7 +220,10 @@ actions:
       an: "{{ stufe in ['Aktiv', 'Nur beobachten'] and (werte.get('la', 1) if werte is mapping else 1) | int(1) == 1 }}"
       grenze: "{{ [(werte.get('l', 2000) if werte is mapping else 2000) | float(2000), 500] | max }}"
       ist: "{{ states(grid_charge_entity) | float(none) }}"
-      bezug: "{{ states(grid_power_entity) | float(none) }}"
+      # in W, auch wenn der Sensor kW liefert (B-196)
+      bezug: >-
+        {% set b = states(grid_power_entity) %}
+        {{ b | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(grid_power_entity, 'unit_of_measurement'), 1) if b | is_number else none }}
       sanft: >-
         {% set t = states(soft_memo_entity) %}{% if is_state(soft_stage_entity, 'Aktiv') and t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
       # höchstens so viel wie die Akku-Steuerung und die erreichte Stufe von „Sanftes Netzladen“

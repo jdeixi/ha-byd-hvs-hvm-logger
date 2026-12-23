@@ -135,7 +135,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Akku-Leistung (W)
+          name: Akku-Leistung (W oder kW)
           description: >-
             Nur für „Halten über Entladesperre“: Entlädt der Akku trotz Sperre 5 Minuten lang mit mehr als 150 W, setzt
             die Automation die Sperre neu und warnt.
@@ -425,7 +425,7 @@ triggers:
   - trigger: template
     id: entlaedt
     value_template: >-
-      {% set p = states(t_power) | float(0) if t_power not in ['', none] else 0 %}
+      {% set p = states(t_power) | float(0) * {'kW': 1000, 'MW': 1000000}.get(state_attr(t_power, 'unit_of_measurement'), 1) if t_power not in ['', none] else 0 %}
       {{ t_marker not in ['', none] and is_state(t_marker, 'on') and t_mode not in ['', none] and states(t_mode) == t_block
          and (p if t_sign == 'discharge' else 0 - p) > 150 }}
     for:
@@ -925,7 +925,7 @@ actions:
                   name: Akku Laden & Halten
                   entity_id: !input hold_entity
                   message: >-
-                    {% if fall == 'entlaedt' %}Akku entlädt trotz Entladesperre ({{ states(power_entity) }} W) – Sperre neu geschrieben
+                    {% if fall == 'entlaedt' %}Akku entlädt trotz Entladesperre ({{ states(power_entity) }} {{ state_attr(power_entity, 'unit_of_measurement') or 'W' }}) – Sperre neu geschrieben
                     {%- elif ok and trigger.id == 'bremse_frei' %}Lade-Bremse gelöst – Entladesperre wieder gesetzt (Steuermodus stand auf „{{ ist }}“)
                     {%- elif ok %}Entladesperre neu gesetzt (Steuermodus stand auf „{{ ist }}“)
                     {%- else %}Entladesperre nicht gesetzt (Steuermodus „{{ states(storage_mode_entity) }}“){% endif %}
@@ -942,7 +942,7 @@ actions:
                   title: Akku – Laden & Halten
                   message: >-
                     {% if fall == 'entlaedt' %}Achtung: Der Steuermodus steht auf „{{ option_block }}“, aber der Akku entlädt seit 5 Minuten
-                    ({{ states(power_entity) }} W). Die Sperre wurde neu geschrieben. Bleibt es dabei, wirkt sie an diesem Wechselrichter nicht –
+                    ({{ states(power_entity) }} {{ state_attr(power_entity, 'unit_of_measurement') or 'W' }}). Die Sperre wurde neu geschrieben. Bleibt es dabei, wirkt sie an diesem Wechselrichter nicht –
                     Laden & Halten beenden oder den Wechselrichter prüfen.
                     {%- elif ok and frisch %}{% if trigger.id == 'geladen' and m_soc >= 0 and stand < m_ziel - 0.5 %}Laden vor dem Ziel beendet – {% endif %}Hält {{ stand | int }} % bis {{ m_bis_txt }} (Entladen gesperrt).
                     Der Akku entlädt sich bis dahin nicht, das Haus nimmt den Strom aus dem Netz; Sonne darf weiter laden.

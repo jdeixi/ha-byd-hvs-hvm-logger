@@ -358,7 +358,7 @@ const AKS_I18N = {
 };
 // I18N-END
 // BLUEPRINTS-START (von tools/blueprint_stand.py erzeugt – Stand je Blueprint = Paket-Version seiner letzten Änderung)
-const AKS_BLUEPRINTS = {"akku_knoepfe":"1.26.0","akku_knoepfe_en":"1.26.0","akku_reserve_nachfuehren":"1.62.6","akku_reserve_nachfuehren_en":"1.62.6","akku_wochenbericht":"1.73.0","akku_wochenbericht_en":"1.73.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.26.0","byd_akku_zellwarnung_en":"1.26.0","fronius_akku_ausgleich":"1.71.1","fronius_akku_ausgleich_en":"1.71.1","fronius_akku_entlade_bremse":"1.33.0","fronius_akku_entlade_bremse_en":"1.33.0","fronius_akku_kalibrierhilfe":"1.74.0","fronius_akku_kalibrierhilfe_en":"1.74.0","fronius_akku_lade_bremse":"1.74.0","fronius_akku_lade_bremse_en":"1.74.0","fronius_akku_lade_grenze":"1.63.0","fronius_akku_lade_grenze_en":"1.63.0","fronius_akku_laden_halten":"1.74.0","fronius_akku_laden_halten_en":"1.74.0","fronius_akku_ladesperre":"1.61.5","fronius_akku_ladesperre_en":"1.61.5","fronius_akku_lastspitzen":"1.26.0","fronius_akku_lastspitzen_en":"1.26.0","fronius_akku_netzladen_sanft":"1.68.0","fronius_akku_netzladen_sanft_en":"1.68.0","fronius_akku_netzziel":"1.44.7","fronius_akku_netzziel_en":"1.44.7","fronius_akku_steuerung":"1.74.0","fronius_akku_steuerung_en":"1.74.0","fronius_akku_vollladen":"1.74.0","fronius_akku_vollladen_en":"1.74.0","fronius_akku_winter_schonung":"1.71.1","fronius_akku_winter_schonung_en":"1.71.1","fronius_akku_zeitplan":"1.71.1","fronius_akku_zeitplan_en":"1.71.1"};
+const AKS_BLUEPRINTS = {"akku_knoepfe":"1.26.0","akku_knoepfe_en":"1.26.0","akku_reserve_nachfuehren":"1.62.6","akku_reserve_nachfuehren_en":"1.62.6","akku_wochenbericht":"1.74.0","akku_wochenbericht_en":"1.74.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.26.0","byd_akku_zellwarnung_en":"1.26.0","fronius_akku_ausgleich":"1.71.1","fronius_akku_ausgleich_en":"1.71.1","fronius_akku_entlade_bremse":"1.74.0","fronius_akku_entlade_bremse_en":"1.74.0","fronius_akku_kalibrierhilfe":"1.74.0","fronius_akku_kalibrierhilfe_en":"1.74.0","fronius_akku_lade_bremse":"1.74.0","fronius_akku_lade_bremse_en":"1.74.0","fronius_akku_lade_grenze":"1.74.0","fronius_akku_lade_grenze_en":"1.74.0","fronius_akku_laden_halten":"1.74.0","fronius_akku_laden_halten_en":"1.74.0","fronius_akku_ladesperre":"1.74.0","fronius_akku_ladesperre_en":"1.74.0","fronius_akku_lastspitzen":"1.74.0","fronius_akku_lastspitzen_en":"1.74.0","fronius_akku_netzladen_sanft":"1.68.0","fronius_akku_netzladen_sanft_en":"1.68.0","fronius_akku_netzziel":"1.44.7","fronius_akku_netzziel_en":"1.44.7","fronius_akku_steuerung":"1.74.0","fronius_akku_steuerung_en":"1.74.0","fronius_akku_vollladen":"1.74.0","fronius_akku_vollladen_en":"1.74.0","fronius_akku_winter_schonung":"1.71.1","fronius_akku_winter_schonung_en":"1.71.1","fronius_akku_zeitplan":"1.71.1","fronius_akku_zeitplan_en":"1.71.1"};
 // BLUEPRINTS-END
 // HELFER-START (von tools/helfer_tabelle.py erzeugt – die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml und …_en.yaml:
 // [Entitäts-ID, [Name deutsch, Name englisch], Felder zum Anlegen])
@@ -1095,6 +1095,17 @@ input:focus { outline: none; background: rgba(var(--rgb-primary-color, 3,169,244
   checkValidity() { return !!this.value; }
   attributeChangedCallback(n, o, x) { if (n === "value") this.value = x; else if (o !== x) this._build(); }
 });
+// B-195: Uhr (12 oder 24 Stunden) wie im Home-Assistant-Profil eingestellt. „Nach Sprache“ oder ohne Angabe: wie die Sprache sie schreibt.
+// Liefert die Angaben für toLocaleTimeString/toLocaleString. Die Uhrzeitfelder zum Eintippen bleiben bei 24 Stunden.
+const aksUhrArt = (hass) => {
+  const f = hass && hass.locale && hass.locale.time_format, o = { hour: "2-digit", minute: "2-digit" };
+  if (f === "12" || f === "24") o.hourCycle = f === "12" ? "h12" : "h23";
+  else if (f === "system") try { o.hourCycle = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12 ? "h12" : "h23"; } catch (e) { /* älterer Browser */ }
+  return o;
+};
+// B-196: Faktor auf W. Leistungssensoren dürfen auch kW oder MW liefern (in HA lässt sich die Einheit je Entität umstellen);
+// ohne oder mit unbekannter Einheit gilt W wie bisher
+const aksWatt = (s) => { const u = String((s && s.attributes && s.attributes.unit_of_measurement) || ""); return /^kw$/i.test(u) ? 1000 : u === "MW" ? 1e6 : u === "mW" ? 1e-3 : 1; };
 // Reihenfolge und Trennzeichen wie in HA eingestellt (Profil → Datumsformat), sonst wie die Sprache sie schreibt
 const aksDatumCache = new Map();
 const aksDatumArt = (hass, lang) => {
@@ -1552,8 +1563,8 @@ class AkkuSteuerungCard extends HTMLElement {
     this._setupCheck(); // fehlt die Automation zu einer Grundfunktion? (höchstens alle 10 min, nur für Admins)
     // Sprache erst mit hass bekannt: bei Wechsel (auch beim ersten Mal) neu beschriften
     const lng = aksLang(this._config, hass);
-    const cal = this._hasCal(), dis = this._hasDis(), gr = this._hasGrid(), hold = this._hasHold(), full = this._hasFull(), res = this._hasRes(), zp = this._hasPlan(), eig = !!this._eigEnt("mode"), xs = this._xList().join();
-    if (lng !== this._lng || cal !== this._cal || dis !== this._dis || gr !== this._gr || hold !== this._hold || full !== this._full || res !== this._res || zp !== this._zp || eig !== this._eig || xs !== this._xs) { this._lng = lng; this._cal = cal; this._dis = dis; this._gr = gr; this._hold = hold; this._full = full; this._res = res; this._zp = zp; this._eig = eig; this._xs = xs; this._build(); return; }
+    const cal = this._hasCal(), dis = this._hasDis(), gr = this._hasGrid(), hold = this._hasHold(), full = this._hasFull(), res = this._hasRes(), zp = this._hasPlan(), eig = !!this._eigEnt("mode"), xs = this._xList().join(), uf = (hass && hass.locale && hass.locale.time_format) || ""; // B-195: die Achse bei „Einspeisen“ entsteht nur beim Aufbau
+    if (lng !== this._lng || cal !== this._cal || dis !== this._dis || gr !== this._gr || hold !== this._hold || full !== this._full || res !== this._res || zp !== this._zp || eig !== this._eig || xs !== this._xs || uf !== this._uf) { this._lng = lng; this._cal = cal; this._dis = dis; this._gr = gr; this._hold = hold; this._full = full; this._res = res; this._zp = zp; this._eig = eig; this._xs = xs; this._uf = uf; this._build(); return; }
     this._update();
   }
   // B-110: Knopf „Paket“ – Fenster, Prüfungen und Texte kommen aus der Akku-Zellen-Karte (Element byd-paket-fenster), damit beide
@@ -1647,7 +1658,7 @@ class AkkuSteuerungCard extends HTMLElement {
       };
       this._fwA = { chg: one("storage_charge_power", /(speicher_ladeleistung|storage_charge_power)$/), dis: one("storage_discharge_power", /(speicher_entladeleistung|storage_discharge_power)$/) };
     }
-    const a = this._v(c.charge_entity || this._fwA.chg), b = this._v(c.discharge_entity || this._fwA.dis);
+    const w = (id) => { const v = this._v(id); return v == null ? null : v * aksWatt(this._s(id)); }, a = w(c.charge_entity || this._fwA.chg), b = w(c.discharge_entity || this._fwA.dis); // in W, auch wenn der Sensor kW liefert (B-196)
     return { chg: a || 0, dis: b || 0, known: a != null || b != null };
   }
   _lang() { return (this._hass && ((this._hass.locale && this._hass.locale.language) || this._hass.language)) || "de"; }
@@ -1922,7 +1933,9 @@ class AkkuSteuerungCard extends HTMLElement {
     if (soh > 0 && soh <= 100) t += this._t("ctip.soh", { c: n(Math.abs(w) / 1000 / (cap * soh / 100), 2), cap: n(cap * soh / 100, 1), soh: Math.round(soh) });
     return t;
   }
-  _time(ms) { return new Date(ms).toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" }); }
+  _time(ms) { return new Date(ms).toLocaleTimeString(this._lang(), aksUhrArt(this._hass)); }
+  // volle Stunde an einer Achse: „18“, mit 12-Stunden-Uhr „6 PM“ (wie in Akku-Zellen)
+  _stdAx(h) { return new Intl.DateTimeFormat(this._lang(), aksUhrArt(this._hass)).resolvedOptions().hour12 ? `${h % 12 || 12} ${h % 24 < 12 ? "AM" : "PM"}` : String(h); }
 
   _build() {
     const c = this._config;
@@ -2417,6 +2430,8 @@ class AkkuSteuerungCard extends HTMLElement {
   _stuckTxt() { const x = this._stuck20(); return x ? `${this._t(x === "c" ? "now.still_charge" : "now.still_discharge")}. ${this._t("still.hint")}` : ""; }
   // wie _idle20, aber nur, wenn gerade auch wirklich nichts läuft. Für die Zukunft (Zeitplan, Vollladen, Rückfragen) gilt _idle20
   _idleNow() { return this._stuck20() ? null : this._idle20(); }
+  // die Prüfzeit zum Anzeigen, in der Uhr des Profils (B-195); gerechnet und gespeichert wird mit _fullTime()
+  _fullTimeTxt() { const [h, m] = this._fullTime().split(":"); return this._hm(+h * 60 + +m); }
   _fullIsDay(t = this._fullTime()) { const h = +t.slice(0, 2); return h >= 6 && h < 20; }
   // „Tagsüber“: 30 min nach dem Ende des Zeitfensters der Kalibrierhilfe (sonst 10:00), frühestens 10:30, spätestens 17:00
   _fullDayTime() {
@@ -2639,7 +2654,7 @@ class AkkuSteuerungCard extends HTMLElement {
         <div class="zconfirm xconfirm" hidden><p>${t("confirm")}</p><div class="btns"><button class="xgo">${this._t("brake.activate")}</button><button class="xno">${this._t("btn.cancel")}</button></div></div>
         ${k === "winter" || k === "balance" ? "" : k === "charge_cap" ? `${sl("p", t("max"), 500, 10000, 100)}${sw("t")}<div class="zhint xtw" hidden></div>${sw("a")}${sl("s", t("from"), 20, 95, 5)}<div class="zhint">${t("hint")}</div>` : k === "peaks" ? `<div class="pbox"></div>${sw("la")}${sl("l", t("max"), 1000, 10000, 100)}${sw("ka")}
         <div class="xk">${[0, 1, 2].map((i) => `<label class="sl"><span class="sn">${this._t("peaks.below")} <input type="number" data-p="k.${i}.0" min="6" max="90"> %</span><input type="range" data-p="k.${i}.1" min="100" max="5000" step="100"><span class="sv"></span></label>`).join("")}${months}</div>`
-      : `<div class="zbar"></div><div class="zax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+      : `<div class="zbar"></div><div class="zax">${[0, 6, 12, 18, 24].map((h) => `<span>${this._stdAx(h)}</span>`).join("")}</div>
         <div class="zf"><label>${this._t("zp.from")}<aks-zeit data-p="a" echo${this._tpA()}></aks-zeit></label><label>${this._t("zp.to")}<aks-zeit data-p="e" echo${this._tpA()}></aks-zeit></label></div>
         ${sl("p", this._t("sl.power"), 200, 10000, 100)}${sl("s", t("until"), 10, 90, 5)}${months}<div class="zhint">${t("hint")}</div>`}
       </div>`;
@@ -2686,7 +2701,7 @@ class AkkuSteuerungCard extends HTMLElement {
     let t, cls = "";
     if (k === "peaks") {
       const p = this._peak();
-      t = p ? this._t("peaks.now", { month: this._mon(p.m, "long"), kw: this._kwh1(p.kw), when: p.at.toLocaleString(this._lang(), { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) }) : this._t("peaks.none");
+      t = p ? this._t("peaks.now", { month: this._mon(p.m, "long"), kw: this._kwh1(p.kw), when: p.at.toLocaleString(this._lang(), { day: "numeric", month: "numeric", ...aksUhrArt(this._hass) }) }) : this._t("peaks.none");
       if (w < 0) { t += " · " + this._t("peaks.st_draw", { p: this._kw(-w) }); cls = "on"; }
       html(q(".pbox"), this._peakBars(v.l));
       q(".s-la").textContent = this._t("peaks.la_sub", { p: this._kw(v.l) }); q(".s-ka").textContent = this._t("peaks.ka_sub");
@@ -2860,7 +2875,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const L = this._zpSlots(), now = new Date(), wd = now.getDay() || 7, pct = (m) => ((m / 1440) * 100).toFixed(2);
     const bar = L.filter((s) => s.on).flatMap((s) => (s.b > s.a ? [[s.a, s.b, wd, s]] : [[s.a, 1440, wd, s], [0, s.b, wd === 1 ? 7 : wd - 1, s]]))
       .map(([a, b, d, s]) => `<i class="${s.tgt ? "c" : "h"}${s.days.includes(String(d)) ? "" : " dim"}" style="left:${pct(a)}%;width:${pct(b - a)}%"></i>`).join("");
-    const html = !L.length ? "" : `<div class="zbar">${bar}<b style="left:${pct(now.getHours() * 60 + now.getMinutes())}%"></b></div><div class="zax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`
+    const html = !L.length ? "" : `<div class="zbar">${bar}<b style="left:${pct(now.getHours() * 60 + now.getMinutes())}%"></b></div><div class="zax">${[0, 6, 12, 18, 24].map((h) => `<span>${this._stdAx(h)}</span>`).join("")}</div>`
       + `<div class="zleg"><span class="c">${this._t("zp.leg_charge")}</span><span class="h">${this._t("zp.leg_hold")}</span></div>`
       + L.map((s, i) => `<div class="zrow${s.on ? "" : " off"}${this._zEdit && this._zEdit.i === i ? " ed" : ""}" data-i="${i}"><button class="zt"><b>${this._hm(s.a)} – ${this._hm(s.b)} · ${this._zpDays(s.days)}</b><span>${s.tgt ? this._t("zp.row_charge", { target: pc(s.tgt) }) : this._t("zp.row_hold")}</span></button>`
         + `<button class="zsw" role="switch" aria-checked="${s.on}" aria-label="${this._hm(s.a)} – ${this._hm(s.b)}"></button></div>`).join("");
@@ -2940,8 +2955,8 @@ class AkkuSteuerungCard extends HTMLElement {
     const box = r.querySelector(".fconfirm");
     box.hidden = !this._fPending;
     const cap = this._capKwh();
-    const ft = this._fullTime();
-    box.querySelector("p").textContent = this._t("full.confirm", { n: Math.round(days), kwh: cap != null ? cap.toLocaleString(this._lang(), { maximumFractionDigits: 1 }) : "?", t: ft });
+    const ft = this._fullTime(), ftx = this._fullTimeTxt();
+    box.querySelector("p").textContent = this._t("full.confirm", { n: Math.round(days), kwh: cap != null ? cap.toLocaleString(this._lang(), { maximumFractionDigits: 1 }) : "?", t: ftx });
     // „zuletzt voll“: genau 00:00:00 = noch nicht bekannt (neuer Helfer)
     const ls = this._s(f.last), ts = ls && ls.attributes && !/00:00:00$/.test(String(ls.state)) ? Number(ls.attributes.timestamp) * 1000 : 0;
     const d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -2962,9 +2977,9 @@ class AkkuSteuerungCard extends HTMLElement {
       if (Date.now() >= due && skip) t = this._t("full.st_due_skip", { ago, date: dd(ts), t: this._fpT(sk) });
       // niemand lädt (keine Automation an oder 2.0 beobachtet nur): keinen Zeitpunkt versprechen, wie „Demnächst“ im Fahrplan
       else if (Date.now() >= due && F && F.ab === Infinity) { t = this._t("full.st_due_off", { ago, date: dd(ts) }) + " · " + this._t("fp.n_full_idle"); cls = "obs"; }
-      else if (Date.now() >= due && nx > this._fullNext(Date.now())) { t = this._t("full.st_due_lock", { ago, date: dd(ts), due: dd(nx), t: ft }); cls = "obs"; }
+      else if (Date.now() >= due && nx > this._fullNext(Date.now())) { t = this._t("full.st_due_lock", { ago, date: dd(ts), due: dd(nx), t: ftx }); cls = "obs"; }
       else if (Date.now() >= due) {
-        t = this._t(stufe === "Aktiv" ? "full.st_due_on" : stufe === "Nur erinnern" ? "full.st_due_obs" : "full.st_due_off", { ago, date: dd(ts), t: ft });
+        t = this._t(stufe === "Aktiv" ? "full.st_due_on" : stufe === "Nur erinnern" ? "full.st_due_obs" : "full.st_due_off", { ago, date: dd(ts), t: ftx });
         cls = stufe === "Aus" ? "" : "obs";
       } else t = this._t("full.st_ok", { ago, date: dd(ts), due: dd(due) });
     }
@@ -3346,7 +3361,7 @@ class AkkuSteuerungCard extends HTMLElement {
     st.textContent = t + last + bms; st.className = "cst " + cls;
   }
   // Datum mit Wochentag und Uhrzeit: „Sa., 29.11., 18:00“
-  _dt(ms) { return new Date(ms).toLocaleString(this._lang(), { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+  _dt(ms) { return new Date(ms).toLocaleString(this._lang(), { weekday: "short", day: "2-digit", month: "2-digit", ...aksUhrArt(this._hass) }); }
   // seit wann der Schalter an ist (ms); kurz nach dem Start ist „nicht angehoben“ noch normal
   _holdSince() { const s = this._s(this._config.hold.switch), t = s && Date.parse(s.last_changed); return isFinite(t) ? t : 0; }
   _holdUntil() { const s = this._s(this._config.hold.until), ts = s && s.attributes ? Number(s.attributes.timestamp) : NaN; return isFinite(ts) && ts > 86400 ? ts * 1000 : NaN; }
@@ -4069,7 +4084,7 @@ class AkkuSteuerungCard extends HTMLElement {
       const F = due.skip ? null : this._fpFull(), V = F && S && S.pts.length > 1 && F.t <= S.pts[S.pts.length - 1][0] ? S.full : null, weg = !!V && !V.an && V.voll;
       let t = Math.max(V && F.ab !== Infinity ? V.an || V.t : due.t, now); // lädt es nie, bleibt der Tag, an dem es fällig ist (B-174)
       if (F && isFinite(F.ab)) for (const d = new Date(t); d.getTime() < F.ab; t = d.getTime()) d.setDate(d.getDate() + 1);
-      L.push({ t, k: "full", day: !due.skip, est: weg || (!!V && !V.an && t > due.t && !(F.ab > due.t)), txt: this._t(due.skip ? "fp.n_full_skip" : due.v !== "Aktiv" ? "fp.n_full_rem" : F && F.ab === Infinity ? "fp.n_full_idle" : weg ? "fp.n_full_moot" : "fp.n_full", { t: this._fullTime() }) });
+      L.push({ t, k: "full", day: !due.skip, est: weg || (!!V && !V.an && t > due.t && !(F.ab > due.t)), txt: this._t(due.skip ? "fp.n_full_skip" : due.v !== "Aktiv" ? "fp.n_full_rem" : F && F.ab === Infinity ? "fp.n_full_idle" : weg ? "fp.n_full_moot" : "fp.n_full", { t: this._fullTimeTxt() }) });
     }
     if (S && S.out && S.out.t > now + 300e3) L.push({ t: S.out.t, txt: this._t(S.out.sun ? "fp.n_sun" : "fp.n_res"), est: 1 });
     return L.sort((a, b) => a.t - b.t).slice(0, 6);
@@ -4163,7 +4178,7 @@ class AkkuSteuerungCard extends HTMLElement {
     let s = `<svg viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" role="img" aria-label="${esc(this._t("fp.aria"))}">`;
     for (let v = 0; v <= ymax; v += ystep) s += `<line x1="${pl}" x2="${W - pr}" y1="${f(y(v))}" y2="${f(y(v))}" class="gl"/><text x="${pl - 5}" y="${f(y(v) + 4)}" text-anchor="end">${v} %</text>`;
     const d0 = new Date(T0); d0.setMinutes(0, 0, 0); d0.setHours(Math.ceil(d0.getHours() / 3) * 3);
-    for (let t = d0.getTime(); t <= T1; t += 3 * H) { const d = new Date(t), hr = d.getHours(); if (t < T0 + H || t > T1 - H || (small && hr % 6)) continue; s += `<text x="${f(x(t))}" y="${Hh - 4}" text-anchor="middle"${hr ? "" : ' class="lb"'}>${hr ? hr : esc(d.toLocaleDateString(this._lang(), { weekday: "short" }).replace(/\.$/, ""))}</text>`; }
+    for (let t = d0.getTime(); t <= T1; t += 3 * H) { const d = new Date(t), hr = d.getHours(); if (t < T0 + H || t > T1 - H || (small && hr % 6)) continue; s += `<text x="${f(x(t))}" y="${Hh - 4}" text-anchor="middle"${hr ? "" : ' class="lb"'}>${hr ? this._stdAx(hr) : esc(d.toLocaleDateString(this._lang(), { weekday: "short" }).replace(/\.$/, ""))}</text>`; }
     // Sonne (Prognose): Balken am Boden, nur relativ
     const pvL = this._nt && this._nt.ok ? [...this._nt.pv].filter(([t]) => t >= T0 && t < T1) : [], pvM = Math.max(0.5, ...pvL.map((p) => p[1])), bw = Math.max(2, (x(H) - x(0)) * 0.6);
     for (const [t, kw] of pvL) if (kw > 0.02) { const hh = (kw / pvM) * (Hh - pt - pb) * 0.28; s += `<rect x="${f(x(t + H / 2) - bw / 2)}" y="${f(y(0) - hh)}" width="${f(bw)}" height="${f(hh)}" rx="2" class="fpv"/>`; }
@@ -5220,7 +5235,7 @@ class AkkuSteuerungCard extends HTMLElement {
     if (pl) {
       const id = this._fnStage(this._fn).id, at = (e) => (typeof e.when === "number" ? e.when * 1000 : Date.parse(e.when)), L = (this._rvRows || []).filter((e) => e.entity_id === id && e.message).slice(-5).reverse();
       pl.hidden = !L.length;
-      html(pl.lastElementChild, L.map((e) => `<div class="bl"><span>${esc(new Date(at(e)).toLocaleString(this._lang(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", ""))}</span><span>${esc(e.message)}</span></div>`).join(""));
+      html(pl.lastElementChild, L.map((e) => `<div class="bl"><span>${esc(new Date(at(e)).toLocaleString(this._lang(), { day: "2-digit", month: "2-digit", ...aksUhrArt(this._hass) }).replace(",", ""))}</span><span>${esc(e.message)}</span></div>`).join(""));
     }
     r.querySelectorAll(".pg .sl input[type=range]").forEach((i) => i.style.setProperty("--f", `${(((+i.value - +i.min) / Math.max(1e-9, +i.max - +i.min)) * 100).toFixed(1)}%`));
     this._rsRender();

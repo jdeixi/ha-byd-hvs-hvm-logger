@@ -32,7 +32,7 @@ blueprint:
     Battery-Box HVS/HVM via the HACS integration byd_hvs and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.63.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -48,7 +48,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Battery power (W)
+          name: Battery power (W or kW)
           description: + = discharging, − = charging (as byd_hvs reports it). The charging power is the negative part.
           default: sensor.byd_power
           selector:
@@ -288,7 +288,7 @@ actions:
       ab: "{{ [[werte.get('s', 80) | float(80), 0] | max, 100] | min }}"
       immer: "{{ werte.get('a', 0) | int(0) == 1 }}"
       soc: "{{ states(soc_entity) | float(-1) }}"
-      laden: "{{ [0, 0 - (states(power_entity) | float(0))] | max | round(0) }}"
+      laden: "{{ [0, 0 - (states(power_entity) | float(0)) * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1)] | max | round(0) }}"
       automatik: "{{ is_state(mode_entity, 'Automatik') }}"
       notstrom: >-
         {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)

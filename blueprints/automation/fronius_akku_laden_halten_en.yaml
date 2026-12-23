@@ -136,7 +136,7 @@ blueprint:
             entity:
               domain: sensor
         power_entity:
-          name: Battery power (W)
+          name: Battery power (W or kW)
           description: >-
             Only for “Hold via discharge block”: if the battery discharges for 5 minutes at more than 150 W despite
             the block, the automation sets the block again and warns.
@@ -414,7 +414,7 @@ triggers:
   - trigger: template
     id: entlaedt
     value_template: >-
-      {% set p = states(t_power) | float(0) if t_power not in ['', none] else 0 %}
+      {% set p = states(t_power) | float(0) * {'kW': 1000, 'MW': 1000000}.get(state_attr(t_power, 'unit_of_measurement'), 1) if t_power not in ['', none] else 0 %}
       {{ t_marker not in ['', none] and is_state(t_marker, 'on') and t_mode not in ['', none] and states(t_mode) == t_block
          and (p if t_sign == 'discharge' else 0 - p) > 150 }}
     for:
@@ -859,10 +859,10 @@ actions:
                   entity_id: !input hold_entity
                   message: >-
                     {% if fall == 'entlaedt' %}battery discharges despite the discharge block ({{ states(power_entity)
-                    }} W) – block written again {%- elif ok and trigger.id == 'bremse_frei' %}charge brake released –
-                    discharge block set again (control mode was “{{ ist }}”) {%- elif ok %}discharge block set again
-                    (control mode was “{{ ist }}”) {%- else %}discharge block not set (control mode “{{
-                    states(storage_mode_entity) }}”){% endif %}
+                    }} {{ state_attr(power_entity, 'unit_of_measurement') or 'W' }}) – block written again {%- elif ok
+                    and trigger.id == 'bremse_frei' %}charge brake released – discharge block set again (control mode
+                    was “{{ ist }}”) {%- elif ok %}discharge block set again (control mode was “{{ ist }}”) {%- else
+                    %}discharge block not set (control mode “{{ states(storage_mode_entity) }}”){% endif %}
           - if:
               - condition: template
                 value_template: >-
@@ -874,16 +874,17 @@ actions:
                   title: Battery – charge & hold
                   message: >-
                     {% if fall == 'entlaedt' %}Warning: the control mode is “{{ option_block }}”, but the battery has
-                    been discharging for 5 minutes ({{ states(power_entity) }} W). The block was written again. If it
-                    stays that way, it has no effect on this inverter – end charge & hold or check the inverter. {%-
-                    elif ok and frisch %}{% if trigger.id == 'geladen' and m_soc >= 0 and stand < m_ziel - 0.5
-                    %}Charging ended before the target – {% endif %}Holding {{ stand | int }} % until {{ m_bis_txt }}
-                    (discharging blocked). The battery does not discharge until then, the house takes its power from
-                    the grid; the sun may still charge. {{ warnsatz }} {%- elif ok %}The discharge block was no longer
-                    set (control mode “{{ ist }}”) and was set again. Still holding until {{ m_bis_txt }}. {%- else
-                    %}Warning: the storage control mode could not be set to “{{ option_block }}” (it is “{{
-                    states(storage_mode_entity) }}”). The battery is NOT being held right now. Check the inverter or
-                    fronius_modbus; retrying every 5 minutes.{% endif %}
+                    been discharging for 5 minutes ({{ states(power_entity) }} {{ state_attr(power_entity,
+                    'unit_of_measurement') or 'W' }}). The block was written again. If it stays that way, it has no
+                    effect on this inverter – end charge & hold or check the inverter. {%- elif ok and frisch %}{% if
+                    trigger.id == 'geladen' and m_soc >= 0 and stand < m_ziel - 0.5 %}Charging ended before the target
+                    – {% endif %}Holding {{ stand | int }} % until {{ m_bis_txt }} (discharging blocked). The battery
+                    does not discharge until then, the house takes its power from the grid; the sun may still charge.
+                    {{ warnsatz }} {%- elif ok %}The discharge block was no longer set (control mode “{{ ist }}”) and
+                    was set again. Still holding until {{ m_bis_txt }}. {%- else %}Warning: the storage control mode
+                    could not be set to “{{ option_block }}” (it is “{{ states(storage_mode_entity) }}”). The battery
+                    is NOT being held right now. Check the inverter or fronius_modbus; retrying every 5 minutes.{%
+                    endif %}
               - choose: []
                 default: !input notify_actions
           - stop: Discharge block checked

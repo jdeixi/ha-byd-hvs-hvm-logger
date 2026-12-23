@@ -46,7 +46,7 @@ for f in sorted(BP.glob("*.yaml")):
     for m in STELLE.finditer(f.read_text(encoding="utf-8")):
         stellen.append((f.name, m.group(0), m.group(2)))
 muster = sorted({s[2] for s in stellen}, key=len)
-check("42 abgesicherte Stellen in 20 Dateien (ab 1.42.0 mit dem Ausgleichs-Halten)", len(stellen) == 42 and len({s[0] for s in stellen}) == 20, (len(stellen), len({s[0] for s in stellen})))
+check("48 abgesicherte Stellen in 20 Dateien (Stand 1.74.0)", len(stellen) == 48 and len({s[0] for s in stellen}) == 20, (len(stellen), len({s[0] for s in stellen})))
 check("genau zwei Muster (flach, verschachtelt)", len(muster) == 2, muster)
 FLACH, VERSCH = muster[0], muster[-1]
 check("verschachtelt nur im Wochenbericht", {s[0] for s in stellen if s[2] == VERSCH} == {"akku_wochenbericht.yaml", "akku_wochenbericht_en.yaml"})
