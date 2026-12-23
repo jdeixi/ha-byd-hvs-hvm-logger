@@ -855,8 +855,8 @@ dashboards do not change. **Without YAML (from 1.31.0):** the same view as the *
 Add dashboard → under "Community dashboards"; it sets itself up every time it is opened
 ([guide](docs/guide.md#everything-in-one-view-new--classic)). Settings: [guide](docs/guide.md#everything-in-one-view-new--classic). With battery control, an
 extra **Control** tab puts all its functions on one page ([guide](docs/guide.md#own-page-control)).
-The one line only shows what is there without further setup: the "BMS log" button and "History" need the companion
-integration (step 2), battery control and the "Control" tab need the Fronius part (step 8) and settings of their own in
+The one line only shows what is there without further setup: the "BMS log" button and the full "History" need the companion
+integration (step 2; without it "History" only shows "Cycles"), battery control and the "Control" tab need the Fronius part (step 8) and settings of their own in
 the card. Updates don't change that. From 1.29.0 "Tabs Neo" ("Reiter Neo" before 1.36.0) fills in battery control and its tab itself when added
 via "Add card", if the helpers already exist; from 1.30.0 also the trend if the key-figure sensor exists. If the helpers
 exist but the battery card has no `control:`, the battery info says so from 1.30.0 (admins); `control: false` means

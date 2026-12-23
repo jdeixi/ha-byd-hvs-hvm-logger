@@ -49,11 +49,13 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   Wechselrichter lud aber mit `charge_from_grid` bis 100 % weiter und gab danach nichts mehr ans Haus ab. Dazu
   vergleicht die Automation **alle 5 Minuten** (und nach einem Neustart) Akku-Modus und Steuermodus: „Automatik“, aber
   `charge_from_grid`/`discharge_to_grid` → zurück auf `auto` (mit den eigenen Aktionen, z. B. Raten zurücksetzen);
-  „Laden aus Netz“/„Entladen“, aber `auto` → Modus erneut setzen. Nur, wenn der Akku-Modus seit 2 Minuten steht;
-  andere Steuermodi (`block_charging` der Ladesperre, `block_discharging` von Laden & Halten, `pv_charge_limit` der
-  Lade-Bremse, `discharge_limit` der Kalibrierhilfe) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
+  „Laden aus Netz“/„Entladen“, aber `auto` → Modus erneut setzen. Ab Paket 1.74.0 auch, wenn der Wechselrichter dabei auf
+  dem entgegengesetzten Modus oder auf `block_discharging` steht. Nur, wenn der Akku-Modus seit 2 Minuten steht;
+  andere Steuermodi (`block_charging` der Ladesperre, `pv_charge_limit` der Lade-Bremse, `discharge_limit` der
+  Kalibrierhilfe und bei „Automatik“ `block_discharging` von Laden & Halten) bleiben unberührt. Verpasste Ziele oder Endzeiten beendet die Prüfung ebenfalls. Meldungen:
   „korrigiert“ bzw. „Achtung … ließ sich nicht stellen“ (bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch
-  jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %.
+  jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %. Steht der Wechselrichter nach
+  den Versuchen auf einem Steuermodus, den die Prüfung nicht ändert, sagt die Meldung ab 1.74.0, dass man ihn selbst stellen muss.
   Ab Paket 1.47.0: Steht der Steuermodus **gleich nach einer Korrektur** (bis 1 Minute) wieder auf dem alten Wert, kommt
   zusätzlich „Achtung: Der Speicher-Steuermodus stand gleich nach der Korrektur wieder auf …“ – meist schreibt dann ein
   zweites Programm über Modbus dazwischen (siehe „Nur eine Steuerung über Modbus“ unten); Hinweise gibt das Protokoll von
@@ -194,7 +196,8 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
   5 Versuche), aber nur, wenn er noch auf der Sperre steht; danach die „Zusätzlichen Aktionen nach dem Lösen“. Steht
   er schon auf `auto`, schreibt die Automation einmal `auto` nach, damit keine Entlade-Rate von 0 % stehen bleibt.
   Gelingt das Lösen nicht, bleibt der Merker an, die Karte zeigt „die Entladesperre ist noch nicht gelöst“, und alle
-  5 Minuten folgt ein neuer Versuch.
+  5 Minuten folgt ein neuer Versuch. Ab Paket 1.74.0 bleibt er auch an, solange der Wechselrichter bei „Automatik“ noch aus dem
+  Netz lädt, höchstens 15 Minuten: Dann kann eine Sperre noch unterwegs sein. Die Karte zeigt nach einigen Minuten „Der Wechselrichter lädt weiter aus dem Netz“.
 - **Unterschied zur Notstromreserve:** Gehalten wird der Stand, der gerade da ist – es gibt kein Ziel als
   Untergrenze. PV und Netzladen dürfen weiter laden; entladen wird bis zum Ende gar nicht, auch nicht, was die Sonne
   inzwischen dazugeladen hat. Die Obergrenze von 95 % gilt nicht, die Notstromreserve wird nicht angefasst.
@@ -218,7 +221,7 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
   es bei der 5-Minuten-Prüfung.
   Die Ladesperre (Modul nachrüsten) verträgt sich nicht damit, beide Sperren stehen im selben Steuermodus: Ist ihr
   Schalter beim Start an, hält Laden & Halten wie bisher über die Notstromreserve. Die Kalibrierhilfe pausiert
-  während Laden & Halten ohnehin. Die Akku-Steuerung lässt die Sperre bei ihrer Prüfung unberührt; am Ende von
+  während Laden & Halten ohnehin. Die Akku-Steuerung lässt die Sperre bei „Automatik“ unberührt; am Ende von
   „Laden aus Netz“ setzt sie sie ab Paket 1.38.0 selbst (siehe „Ablauf“).
 - **In der Karte:** Status „hält bei … % bis … · Entladen gesperrt, Laden bleibt frei“; auf der Seite steht in
   der Kachel „Steuermodus“ „Entladen gesperrt“ mit Laden & Halten, und die Zeile zum Wechselrichter meldet die Sperre

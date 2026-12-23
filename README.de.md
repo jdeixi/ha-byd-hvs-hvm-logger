@@ -862,8 +862,8 @@ Dashboards → Dashboard hinzufügen → unter „Community-Dashboards“; es ri
 ([Anleitung](docs/anleitung.md#alles-in-einer-ansicht-neu--klassisch)). Einstellungen:
 [`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch). Mit der Akku-Steuerung bringt ein
 weiterer Reiter **Steuerung** alle ihre Funktionen auf eine Seite ([Anleitung](docs/anleitung.md#eigene-seite-steuerung)).
-Die eine Zeile zeigt nur, was ohne weitere Einrichtung da ist: Knopf „BMS-Log“ und „Verlauf“ kommen erst mit der
-Begleit-Integration (Schritt 2), Akku-Steuerung und Reiter „Steuerung“ erst mit dem Fronius-Teil (Schritt 8) und eigenen
+Die eine Zeile zeigt nur, was ohne weitere Einrichtung da ist: Knopf „BMS-Log“ und der volle „Verlauf“ kommen erst mit der
+Begleit-Integration (Schritt 2; ohne sie zeigt „Verlauf“ nur „Zyklen“), Akku-Steuerung und Reiter „Steuerung“ erst mit dem Fronius-Teil (Schritt 8) und eigenen
 Einstellungen der Karte. Updates ändern daran nichts. Ab 1.29.0 trägt „Reiter Neo“ über „Karte hinzufügen“ die
 Steuerung und ihren Reiter selbst ein, wenn die Helfer schon da sind; ab 1.30.0 auch den Trend, wenn es den
 Kennzahl-Sensor gibt. Gibt es die Helfer, die Akku-Karte hat aber kein `control:`, steht das ab 1.30.0 in der Akku-Info

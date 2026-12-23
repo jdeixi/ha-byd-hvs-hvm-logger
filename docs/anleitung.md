@@ -684,10 +684,41 @@ der Fronius-Anleitung machen.
 
 Ohne Fronius geht es z. B. mit der Steuerung des eigenen Wechselrichters oder indem man wartet, bis der Hausverbrauch
 den Akku leert. Den Einbau macht am besten der
-Installateur nach der BYD-Anleitung; danach in BYD Be Connect die Modulzahl anpassen. Anschließend zeigt die Karte das
-neue Modul – dort und unter [Verlauf & Bericht](#verlauf--bericht) sieht man, ob seine Zellen zu den anderen passen.
-Danach den Akku einmal voll laden.
+Installateur (Fachbetrieb) nach der BYD-Anleitung, denn an den Modulen liegt lebensgefährliche Spannung an; danach in BYD Be Connect die Modulzahl anpassen. Anschließend zeigt die Karte das
+neue Modul. Danach den Akku einmal voll laden.
 Ausblenden: `retrofit: false`.
+
+### Nach dem Einbau
+
+Nach dem ersten Vollladen, wenn der Akku das nächste Mal fast leer ist (unter etwa 10 %), prüfen, ob die neuen Module zu den
+alten passen – in den Modulkästen und unter [Verlauf & Bericht](#verlauf--bericht). Hatten sie beim Einbau weniger Ladung als die alten, sieht das so aus:
+
+- Fast leer stehen die Zellen der neuen Module **deutlich tiefer** als die der alten; innerhalb jedes Moduls liegen sie eng
+  beieinander. In der Mitte sieht man davon wenig, dort ist die Spannung von LFP sehr flach.
+- Die Anzeige des Ladestands **springt**: beim Laden oben plötzlich auf 100 %, beim Entladen plötzlich nach unten.
+- Es kommt **weniger Energie** heraus als erwartet: Leer ist der Akku, sobald das Modul mit der wenigsten Ladung leer ist,
+  voll, sobald das mit der meisten voll ist.
+
+**Was hilft:** Das BMS gleicht die Module von selbst an, aber mit wenig Strom. Ein großer Unterschied braucht **Wochen**.
+Steht der Akku meist fast leer (Winter), gleicht das BMS kaum aus, dann dauert es länger. Den Akku normal benutzen und
+regelmäßig voll laden; die Module einzeln laden muss man nicht. Ob es vorangeht, zeigt der Vergleich über mehrere Wochen: Der Abstand der neuen
+Module bei fast leerem Akku wird kleiner.
+
+**Messen (experimentell):** Zwei [Sensoren der Begleit-Integration](#6-warnung-aufs-handy) helfen, beide ab Werk ausgeschaltet:
+„Rückstand je Modul“ schätzt, wie viel Ladung einem Modul fehlt; „Ausgleich aufgeholt“ rechnet, wie viel das BMS in 30 Tagen
+ausgeglichen hat. Bei großem Rückstand und kurz nach einem Umbau sind sie nicht geprüft.
+
+- **Modul dazu:** „Ausgleich aufgeholt“ zählt nur Tage mit der neuen Modulzahl, „Rückstand je Modul“ fängt neu an zu lernen.
+- **Modul getauscht** (gleiche Zahl): Beide merken den Tausch nicht. „Ausgleich aufgeholt“ enthält 30 Tage lang noch das
+  alte Modul. „Rückstand je Modul“ rechnet noch einige Monate zum Teil mit dessen Werten, auch der Dauerverlust kann dann
+  falsch sein. So lange beiden nicht vertrauen.
+
+**Wird es nach einigen Wochen nicht besser,** schaltet der Akku ab oder meldet er Fehler: den Installateur oder BYD fragen.
+Module wieder ausbauen und einzeln angleichen ist Arbeit für den Fachbetrieb – an den Modulen liegt lebensgefährliche Spannung an, und
+alle Module müssen beim Zusammenstecken wieder bei 25–35 % stehen, höchstens 5 % auseinander.
+
+Wie schnell das BMS ausgleicht und wann es das tut, ist nur an einer einzigen HVS beobachtet und keine Angabe von BYD. An
+anderen Anlagen, besonders HVM, kann es anders sein.
 
 ## Verlauf & Bericht
 
@@ -1020,7 +1051,8 @@ auf dem Reiter „Akku“.
   auf **Ansehen** und legen sie mit **Anlegen** gleich dort an. Andere Benutzer sehen nur den Hinweis.
 - **Es schreibt nichts** und ändert kein anderes Dashboard. Weg damit: Einstellungen → Dashboards → löschen.
 - **Anpassen:** im Dashboard ✏ – „Dashboard bearbeiten“ zeigt ab 1.43.0 ein Formular (Home Assistant ab 2024.11):
-  Titel, Reiter beim Öffnen, „Mit Akku-Steuerung“, Nachkommastellen des Ladestands. Für alles Weitere auf den Code-Editor
+  Titel, Reiter beim Öffnen (danach merkt sich jedes Gerät den zuletzt angetippten Reiter), „Mit Akku-Steuerung“, Nachkommastellen
+  des Ladestands. Für alles Weitere auf den Code-Editor
   umschalten: **Code-Editor anzeigen** (2024.11) bzw. ⋮ → **In YAML bearbeiten** (neuere Versionen). Dort steht die Zeile
   `type: custom:byd-akku`; darunter darf `card:` stehen, mit allem, was `reiter-neo-card` versteht
   ([Einstellungen](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)) – zum Beispiel ein anderer Start-Reiter:
@@ -1071,7 +1103,7 @@ den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten 
 |---|---|
 | Statistik, Heatmap, Sonnen-Vorschau | sofort, mit dem Energie-Dashboard |
 | Reiter „Akku“ mit Modulen, Akku-Info, Bilanz, „Tag abspielen“ (so weit der HA-Verlauf reicht, meist 10 Tage) | sofort, mit byd_hvs |
-| Knopf „BMS-Log“, „Verlauf“, ältere Tage abspielen | mit der Begleit-Integration (Schritt 3): installieren, unter Geräte & Dienste hinzufügen, Seite neu laden (erscheint sie dort nicht: Home Assistant einmal neu starten). „Verlauf“ füllt sich ab der ersten Nacht. |
+| Knopf „BMS-Log“, der volle „Verlauf“ (Module, Zellen, Ausgleich, Kapazität), ältere Tage abspielen | mit der Begleit-Integration (Schritt 3): installieren, unter Geräte & Dienste hinzufügen, Seite neu laden (erscheint sie dort nicht: Home Assistant einmal neu starten). Der „Verlauf“ füllt sich ab der ersten Nacht. Seinen Knopf gibt es auch ohne sie, dann zeigt er nur „Zyklen“. |
 | Akku-Steuerung unter den Zellen | nur mit Fronius GEN24 Plus: erst den Fronius-Teil einrichten (Schritt 9), dann im Reiter „Akku“ `control:` eintragen ([Beispiel](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)) |
 | Reiter „Steuerung“ | zusätzlich eine Zeile `custom:akku-steuerung-neo-card` in `tabs` ([Eigene Seite „Steuerung“](#eigene-seite-steuerung)) |
 
@@ -1622,6 +1654,8 @@ Was man dazu wissen muss:
 - Die neuen Fassungen stehen in der Datei `ha-byd-hvs-hvm-logger-blueprints.js`, die mit den Karten installiert wird;
   die Karte lädt sie erst beim Aktualisieren, aus dem eigenen Home Assistant, nicht aus dem Internet. Wer die Karten
   von Hand kopiert: diese Datei mitkopieren.
+- **Mit 2.0 (BYD HVS/HVM Manager, ab 1.74.0):** Die Liste nennt nur noch Blueprints, die eine **eingeschaltete** Automation
+  benutzt. Was 2.0 schon übernommen hat, braucht keine neue Fassung.
 - Abschalten: `blueprints: false` in der Karte. In `layout: now` gibt es die Zeile nicht.
 - Skripte aktualisiert die Karte nicht – dafür gilt die Tabelle oben. Fehlende Helfer legt sie an, siehe nächster
   Abschnitt.

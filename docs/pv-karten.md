@@ -42,7 +42,7 @@ den passenden Teilen. Updates ändern daran nichts: Sie tauschen nur die Karten 
 |---|---|
 | Statistik, Heatmap, Sonnen-Vorschau | sofort, mit dem Energie-Dashboard |
 | Reiter „Akku“ mit Modulen, Akku-Info, Bilanz, „Tag abspielen“ (so weit der HA-Verlauf reicht, meist 10 Tage) | sofort, mit byd_hvs |
-| Knopf „BMS-Log“, „Verlauf“, ältere Tage abspielen | mit der Begleit-Integration ([Anleitung, Schritt 3](anleitung.md#3-karten-installieren)): installieren, unter Geräte & Dienste hinzufügen, Seite neu laden (erscheint sie dort nicht: Home Assistant einmal neu starten). „Verlauf“ füllt sich ab der ersten Nacht. |
+| Knopf „BMS-Log“, der volle „Verlauf“ (Module, Zellen, Ausgleich, Kapazität), ältere Tage abspielen | mit der Begleit-Integration ([Anleitung, Schritt 3](anleitung.md#3-karten-installieren)): installieren, unter Geräte & Dienste hinzufügen, Seite neu laden (erscheint sie dort nicht: Home Assistant einmal neu starten). Der „Verlauf“ füllt sich ab der ersten Nacht. Seinen Knopf gibt es auch ohne sie, dann zeigt er nur „Zyklen“. |
 | Akku-Steuerung unter den Zellen | nur mit Fronius GEN24 Plus: erst den [Fronius-Teil](../fronius-gen24/README.md#einbau) einrichten, dann im Reiter „Akku“ `control:` eintragen (Beispiel unten) |
 | Reiter „Steuerung“ | zusätzlich eine Zeile `custom:akku-steuerung-neo-card` in `tabs` (Beispiel unten) |
 

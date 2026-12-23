@@ -60,12 +60,14 @@ the German ones. You can swap them at any time: create a new automation from the
   `charge_from_grid` up to 100 % and then gave nothing to the house. In addition, the automation compares battery mode
   and control mode **every 5 minutes** (and after a restart): "Automatic" but `charge_from_grid`/`discharge_to_grid` →
   back to `auto` (with your own actions, e.g. reset the rates); "Charge from grid"/"Discharge" but `auto` → set the mode
-  again. Only if the battery mode has been unchanged for 2 minutes; other control modes (`block_charging` of the charge
-  block, `block_discharging` of charge & hold, `pv_charge_limit` of the charge brake, `discharge_limit` of the calibration
-  aid) are left alone. The check also
+  again. From package 1.74.0 also if the inverter is on the opposite mode or on `block_discharging` instead. Only if the
+  battery mode has been unchanged for 2 minutes; other control modes (`block_charging` of the charge block, `pv_charge_limit`
+  of the charge brake, `discharge_limit` of the calibration aid and, on "Automatic", `block_discharging` of charge & hold)
+  are left alone. The check also
   ends missed targets or end times. Notifications: "corrected" or "Warning … could not be set" (during a longer outage
   every 30 minutes at most, in the logbook every time). So in the worst case the battery charges a few minutes too long
-  instead of up to 100 %.
+  instead of up to 100 %. If the inverter is on a control mode after the attempts that the check does not change, the
+  notification says from 1.74.0 that you have to set it yourself.
   From package 1.47.0: if the control mode is back at the old value **right after a correction** (within 1 minute), there
   is also "Warning: right after the correction the storage control mode was back at …" – usually a second program is
   then writing via Modbus in between (see "Only one control via Modbus" below); the fronius_modbus log gives hints. As a
@@ -202,6 +204,8 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   only if it is still on the block; then the "Additional actions after releasing the discharge block". If it is already on
   `auto`, the automation writes `auto` once more so that no discharge rate of 0 % is left behind. If releasing fails, the
   flag stays on, the card shows "the discharge block has not been released yet", and a new attempt follows every 5 minutes.
+  From package 1.74.0 it also stays on while the inverter is still charging from the grid on "Automatic", for up to 15 minutes: a
+  block may still be on its way then. After a few minutes the card then shows "The inverter keeps charging from the grid".
 - **Difference from the backup reserve:** it holds whatever level the battery has – there is no target as a lower limit. PV
   and grid charging may still charge; nothing is discharged until the end, not even what the sun has added in the meantime.
   The 95 % ceiling does not apply, and the backup reserve is not touched.
@@ -224,7 +228,7 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   battery could discharge until then. If the battery mode was changed in the 2 minutes before, it stays with the 5-minute
   check. The charge block (adding a module) does not go together with it, both blocks live in the same control mode: if its switch is
   on at the start, charge & hold holds via the backup reserve as before. The calibration aid pauses during charge & hold
-  anyway. The battery control leaves the block alone at its check; at the end of "Charge from grid" it sets it itself
+  anyway. On "Automatic" the battery control leaves the block alone; at the end of "Charge from grid" it sets it itself
   from package 1.38.0 (see "Sequence").
 - **In the card:** status "holding at … % until … · discharging blocked, charging stays possible"; on the page the tile
   "Control mode" says "Discharging blocked" with charge & hold, and the inverter line does not report the block as outside

@@ -13,8 +13,8 @@ blueprint:
     Prüfung: Jeder Schreibbefehl an den Steuermodus wird kontrolliert (stimmt der Zustand danach?) und bis zu fünfmal
     wiederholt (über gut zwei Minuten verteilt) – kurze Modbus-Aussetzer des Wechselrichters überbrückt das. Dazu
     vergleicht die Automation alle 5 Minuten den Steuermodus mit dem Akku-Modus: Steht der Akku-Modus auf „Automatik“,
-    der Steuermodus aber noch auf „Laden aus Netz“/„Entladen“ (oder umgekehrt auf „auto“, obwohl ein Modus läuft),
-    stellt sie ihn richtig und meldet das. Ziel und Höchstdauer werden dabei mitgeprüft. Andere Steuermodi (Ladesperre,
+    der Steuermodus aber noch auf „Laden aus Netz“/„Entladen“ (oder umgekehrt auf „auto“, „Entladen sperren“ oder dem
+    entgegengesetzten Modus, obwohl ein Modus läuft), stellt sie ihn richtig und meldet das. Ziel und Höchstdauer werden dabei mitgeprüft. Andere Steuermodi (Ladesperre,
     Lade-Bremse, Kalibrierhilfe) bleiben unberührt. Lässt sich der Steuermodus nicht setzen, kommt eine Warnung
     (bei einem längeren Ausfall höchstens alle 30 Minuten, ins Logbuch jedes Mal). Steht er gleich nach einer Korrektur
     (bis 1 Minute) wieder auf dem alten Wert, warnt sie ebenso (ab Paket 1.47.0): Meist schreibt dann ein zweites Programm
@@ -48,7 +48,7 @@ blueprint:
     über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
     Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.73.2
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -429,12 +429,21 @@ actions:
                   - Automatik
                   - unavailable
                   - unknown
+          # B-182 (1.74.0): Ziel und Ende hier frisch lesen – hat dieser Lauf gewartet, kann inzwischen jemand einen anderen Modus
+          # gestartet haben. In „Ende“ steht dann noch das alte Ende: Das neue setzt erst der Lauf nach dem Moduswechsel. So lange zählt
+          # die Höchstdauer nicht – höchstens 10 Minuten, falls sich „Ende“ gar nicht setzen lässt. Nach einem Neustart sind beide gleich alt.
           - condition: template
-            value_template: "{{ trigger.id not in ['start', 'pruefung'] or now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
+            value_template: >-
+              {%- set m = states[mode_entity] -%}{%- set e = states[end_entity] -%}
+              {%- set altes_ende = trigger.id != 'start' and m is not none and e is not none
+                 and (m.last_changed - e.last_changed).total_seconds() > 5 and (now() - m.last_changed).total_seconds() < 600 -%}
+              {{ (now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) - 2 and not altes_ende)
+                 or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100))
+                 or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}
         sequence:
           - variables:
               ziel_erreicht: "{{ (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
-              grund: "{{ 'Ziel-Ladestand erreicht' if trigger.id == 'ziel' or (trigger.id != 'ende' and ziel_erreicht) else 'Höchstdauer abgelaufen' }}"
+              grund: "{{ 'Ziel-Ladestand erreicht' if trigger.id != 'ende' and ziel_erreicht else 'Höchstdauer abgelaufen' }}"
               war: "{{ states(mode_entity) }}"
               # ab 1.38.0 (B-038): Hält „Laden & Halten“ über die Entladesperre, gleich auf „Entladen sperren“ – ohne den Umweg
               # über „auto“, in dem der Akku rund 20 s entladen konnte. Zustände hier gelesen (bei „queued“ wären die von oben alt).
@@ -490,17 +499,29 @@ actions:
               entity_id: !input mode_entity
             data:
               option: Automatik
+          # Ist der Wechselrichter gerade nicht erreichbar, bis 15 s warten: Ein Befehl jetzt ginge verloren (B-178, 1.74.0)
+          - if:
+              - condition: template
+                value_template: "{{ states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
+            then:
+              - wait_template: "{{ states(storage_mode_entity) not in ['unavailable', 'unknown'] or not is_state(mode_entity, 'Automatik') }}"
+                timeout: "00:00:15"
+                continue_on_timeout: true
           # B-175 (1.73.2): Den Steuermodus gleich hier auf „auto“ stellen, vor der Meldung. Der Abgleich nach dem Wechsel auf
           # „Automatik“ ist ein eigener Lauf und wartet, bis dieser fertig ist – antwortet der Meldedienst nicht (Handy nicht
           # erreichbar: rund 10 s), lud oder entlud der Akku so lange weiter. Nur, solange noch der beendete Modus eingestellt
-          # ist: Sperren und Begrenzungen anderer Automationen bleiben. Kontrolle, Wiederholung und Zusatz-Aktionen macht
-          # weiter der Abgleich. Die eigene Entladesperre (oben) gleich wieder lösen, wenn „Laden & Halten“ endete, während
-          # der Wechselrichter sie gerade annahm: Es sah sie noch nicht und löst sie darum nicht selbst.
+          # ist: Sperren und Begrenzungen anderer Automationen bleiben. Kontrolle und Wiederholung macht weiter der
+          # Abgleich. Die eigene Entladesperre (oben) gleich wieder lösen, wenn „Laden & Halten“ endete, während
+          # der Wechselrichter sie gerade annahm: Es sah sie noch nicht und löst sie darum nicht selbst. Steht er schon auf „auto“
+          # (von selbst zurückgefallen), einmal nachschreiben – das richtet auch die Raten (bis 1.73.2 machte das der Abgleich).
           - if:
               - condition: template
                 value_template: >-
                   {{ is_state(mode_entity, 'Automatik')
                      and (is_state(storage_mode_entity, option_charge if war == 'Laden aus Netz' else option_discharge)
+                          or (is_state(storage_mode_entity, option_auto)
+                              and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                                       and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')))
                           or (sperre_direkt and is_state(storage_mode_entity, option_block)
                               and not (is_state(hold_entity, 'on') and is_state(block_marker_entity, 'on')))) }}
             then:
@@ -510,7 +531,26 @@ actions:
                   entity_id: !input storage_mode_entity
                 data:
                   option: !input option_auto
+          # bis 16 s nach dem Wechsel auf „Automatik“ warten, ob „auto“ ankommt
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ is_state(mode_entity, 'Automatik')
+                     and states(storage_mode_entity) in [option_charge if war == 'Laden aus Netz' else option_discharge, 'unavailable', 'unknown'] }}
+            then:
+              - wait_template: "{{ is_state(storage_mode_entity, option_auto) or not is_state(mode_entity, 'Automatik') }}"
+                timeout: "{{ [16 - (now() - states[mode_entity].last_changed).total_seconds(), 1] | max | round(0) | int }}"
+                continue_on_timeout: true
+          # B-178 (1.74.0): Steht „auto“ dann (spätestens 15 s nach dem Wechsel auf „Automatik“), laufen auch die Zusatz-Aktionen hier, und
+          # der Abgleich danach schreibt nichts mehr („ende_fertig“, dieselbe Bedingung). Sonst käme sein Schreiben (Modbus) nach einer
+          # langsamen Meldung mit der Notstromreserve von Laden & Halten (Web-Zugang, 20 s nach „auto“) zusammen – beides zugleich
+          # stört den Wechselrichter. Zusatz-Aktionen und Meldung nebeneinander: Hängt oder scheitert das eine, läuft das andere doch.
           - variables:
+              ende_auto: >-
+                {{ is_state(mode_entity, 'Automatik') and is_state(storage_mode_entity, option_auto)
+                   and (states[storage_mode_entity].last_changed - states[mode_entity].last_changed).total_seconds() <= 15
+                   and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                            and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
               direkt_gesperrt: >-
                 {{ sperre_direkt and is_state(storage_mode_entity, option_block)
                    and is_state(hold_entity, 'on') and is_state(block_marker_entity, 'on') }}
@@ -519,8 +559,25 @@ actions:
               message: >-
                 {{ war }} beendet: {{ grund }}. Akku {{ states(soc_entity) | round(0, default='?') }} %,
                 {{ 'Akku-Modus zurück auf Automatik, das Entladen bleibt für Laden & Halten gesperrt.' if direkt_gesperrt else 'zurück auf Automatik.' }}
-          - choose: []
-            default: !input notify_actions
+          - parallel:
+              - if:
+                  - condition: template
+                    value_template: "{{ ende_auto }}"
+                then:
+                  - delay:
+                      seconds: 3
+                  # nur, wenn „auto“ noch gilt: Hat in den 3 s jemand gesperrt oder begrenzt, höben die Zusatz-Aktionen das wieder auf
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {{ states(storage_mode_entity) in [option_auto, 'unavailable', 'unknown']
+                             and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                                      and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+                    then:
+                      - choose: []
+                        default: !input auto_actions
+              - choose: []
+                default: !input notify_actions
   # B-073 (1.47.0): Stand vor dem Abgleich, für den Rückfall-Hinweis ganz unten. Hier oben auf der obersten Ebene, weil
   # Variablen aus verschachtelten Zweigen in älteren Home-Assistant-Versionen außen nicht sichtbar sind.
   # rf_korrektur ist dieselbe Bedingung wie „korrektur“ im Abgleich.
@@ -529,15 +586,21 @@ actions:
       rf_vorher: "{{ states(storage_mode_entity) }}"
       rf_soll: "{{ {'Automatik': option_auto, 'Laden aus Netz': option_charge, 'Entladen': option_discharge}.get(rf_modus, '') }}"
       rf_start: "{{ now().timestamp() }}"
+      # Was Prüfung und Neustart richtigstellen. Bei „Automatik“ nur „Laden“ und „Entladen“ – alles andere kann von einer anderen
+      # Automation oder von Hand sein. Läuft ein Modus, ab 1.74.0 auch der entgegengesetzte (B-182) und die Entladesperre (B-183):
+      # Beide heißen, dass der Befehl nach dem Moduswechsel nicht ankam. Danach richtet sich auch die Warnung unten.
+      rf_abw: >-
+        {{ {'Automatik': [option_charge, option_discharge], 'Laden aus Netz': [option_auto, option_discharge, option_block],
+            'Entladen': [option_auto, option_charge, option_block]}.get(rf_modus, []) }}
       rf_melden: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
       rf_korrektur: >-
         {{ trigger.id in ['pruefung', 'start'] and not gesperrt and not hand and rf_soll != ''
            and states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
-           and ((rf_modus == 'Automatik' and rf_vorher in [option_charge, option_discharge])
-                or (rf_modus in ['Laden aus Netz', 'Entladen'] and rf_vorher == option_auto)) }}
+           and rf_vorher in rf_abw }}
   # Abgleich: Speicher-Steuermodus passend zum Akku-Modus setzen – mit Kontrolle und Wiederholung.
   # Nach einem Moduswechsel immer; bei Prüfung und Neustart nur, wenn er sichtbar nicht passt (und der Akku-Modus
-  # seit 2 Minuten steht). Andere Steuermodi (Sperren, Begrenzungen anderer Automationen) bleiben unberührt.
+  # seit 2 Minuten steht). Andere Steuermodi (Sperren, Begrenzungen anderer Automationen) bleiben unberührt – bei laufendem Modus
+  # außer der Entladesperre (B-183) und dem entgegengesetzten Modus (B-182): Das sind dann liegen gebliebene Befehle („rf_abw“ oben).
   - if:
       - condition: template
         value_template: "{{ trigger.id in ['modus', 'pruefung', 'start'] and not gesperrt }}"
@@ -549,8 +612,7 @@ actions:
           ruhig: "{{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120 }}"
           abweichung: >-
             {{ trigger.id in ['pruefung', 'start'] and ruhig and ist not in ['unavailable', 'unknown', '']
-               and ((modus == 'Automatik' and ist in [option_charge, option_discharge])
-                    or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
+               and modus == rf_modus and ist in rf_abw }}
           korrektur: "{{ abweichung and not hand }}"
           # ab 1.38.0: Steht nach dem Ende von „Laden aus Netz“ schon „Entladen sperren“ für Laden & Halten (siehe oben), nicht
           # mit „auto“ überschreiben – das höbe die Sperre auf, und 3 s später setzten die Zusatz-Aktionen die Raten zurück
@@ -576,6 +638,20 @@ actions:
                and trigger.from_state is not none and trigger.from_state.state == 'Laden aus Netz'
                and ist not in [option_auto, option_charge, option_discharge, option_block, 'unavailable', 'unknown', '']
                and states[storage_mode_entity].last_changed > states[mode_entity].last_changed }}
+          # B-178 (1.74.0): Der Lauf, der den Modus beendet hat, hat „auto“ gestellt und die Zusatz-Aktionen ausgeführt („ende_auto“
+          # oben) – nicht noch einmal schreiben. Wählt jemand „Automatik“ selbst, gilt das nicht: Noch einmal „auto“ richtet auch Raten.
+          # Stand „auto“ schon vor dem Wechsel, gilt es nur, wenn wirklich dieser Lauf beendet hat (gleicher Kontext wie beim letzten
+          # Auslösen) und nicht eine andere Automation. Im Zweifel lieber zweimal schreiben als gar nicht.
+          ende_fertig: >-
+            {{ trigger.id == 'modus' and modus == 'Automatik' and ist == option_auto
+               and trigger.to_state is not none and trigger.to_state.context.user_id is none
+               and ((states[storage_mode_entity].last_changed - states[mode_entity].last_changed).total_seconds() >= 0
+                    or (this is defined and this is not none and this.context is defined and this.context is not none
+                        and this.context.id == trigger.to_state.context.id))
+               and trigger.from_state is not none and trigger.from_state.state in ['Laden aus Netz', 'Entladen']
+               and (states[storage_mode_entity].last_changed - states[mode_entity].last_changed).total_seconds() <= 15
+               and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                        and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
       # Handbetrieb: nicht zurückstellen, nur ins Logbuch (bei der Prüfung höchstens alle 30 Minuten)
       - if:
           - condition: template
@@ -590,62 +666,102 @@ actions:
                 Der Speicher-Steuermodus steht auf „{{ ist }}“, der Akku-Modus ist „{{ modus }}“ – nicht zurückgestellt.
       - if:
           - condition: template
-            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt and not seither_gestellt }}"
+            value_template: >-
+              {{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt and not seither_gestellt and not ende_fertig }}
         then:
           # bis zu 5 Versuche: setzen, bis 10 s auf den neuen Zustand warten, sonst 10/20/30/40 s Pause
+          # B-184 (1.74.0): vor jedem Versuch noch einmal lesen. War der Wechselrichter gerade nicht verfügbar, stand die Entladesperre
+          # von Laden & Halten vielleicht schon, ohne dass „sperre_bleibt“ sie sah – dann nicht mit „auto“ aufheben.
           - repeat:
               sequence:
-                - action: select.select_option
-                  continue_on_error: true
-                  target:
-                    entity_id: !input storage_mode_entity
-                  data:
-                    option: "{{ soll }}"
-                - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
-                  timeout: "00:00:10"
-                  continue_on_timeout: true
                 - if:
                     - condition: template
-                      value_template: "{{ not is_state(storage_mode_entity, soll) and repeat.index < 5 }}"
+                      value_template: >-
+                        {{ not (soll == option_auto and is_state(storage_mode_entity, option_block)
+                                and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                                and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
                   then:
-                    - delay:
-                        seconds: "{{ repeat.index * 10 }}"
+                    - action: select.select_option
+                      continue_on_error: true
+                      target:
+                        entity_id: !input storage_mode_entity
+                      data:
+                        option: "{{ soll }}"
+                    - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
+                      timeout: "00:00:10"
+                      continue_on_timeout: true
+                    - if:
+                        - condition: template
+                          value_template: "{{ not is_state(storage_mode_entity, soll) and repeat.index < 5 }}"
+                      then:
+                        - delay:
+                            seconds: "{{ repeat.index * 10 }}"
               until:
                 - condition: template
-                  value_template: "{{ is_state(storage_mode_entity, soll) or repeat.index >= 5 }}"
+                  value_template: >-
+                    {{ is_state(storage_mode_entity, soll) or repeat.index >= 5
+                       or (soll == option_auto and is_state(storage_mode_entity, option_block)
+                           and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                           and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+          # Hier festhalten, ob es geklappt hat: Stellt eine andere Automation (Lade-Grenze, Lade-Bremse) den Steuermodus um, während
+          # unten die Zusatz-Aktionen oder die Meldung laufen, ist das kein Fehler dieses Laufs.
+          - variables:
+              gesetzt: "{{ is_state(storage_mode_entity, soll) }}"
           - if:
               - condition: template
-                value_template: "{{ is_state(storage_mode_entity, soll) }}"
+                value_template: "{{ gesetzt }}"
             then:
               # die Leistung schreibt ab 1.44.6 der Block „Leistung“ ganz unten (mit Kontrolle und Wiederholung)
-              - if:
-                  - condition: template
-                    value_template: "{{ korrektur }}"
-                then:
-                  - variables:
-                      anlass: korrektur
-                      title: Akku-Steuerung korrigiert
-                      message: "Der Speicher-Steuermodus stand auf „{{ ist }}“, obwohl der Akku-Modus „{{ modus }}“ ist – auf „{{ soll }}“ gestellt."
-                  - action: logbook.log
-                    data:
-                      name: Akku-Steuerung
-                      message: "{{ message }}"
-                      entity_id: !input mode_entity
-                  - choose: []
-                    default: !input notify_actions
-              - if:
-                  - condition: template
-                    value_template: "{{ modus == 'Automatik' }}"
-                then:
-                  - delay:
-                      seconds: 3
-                  - choose: []
-                    default: !input auto_actions
-            else:
+              # Zusatz-Aktionen und Meldung nebeneinander (ab 1.74.0, B-180): Hängt oder scheitert das eine, läuft das andere doch
+              - parallel:
+                  - if:
+                      - condition: template
+                        value_template: "{{ modus == 'Automatik' }}"
+                    then:
+                      - delay:
+                          seconds: 3
+                      - if:
+                          - condition: template
+                            value_template: "{{ states(storage_mode_entity) in [option_auto, 'unavailable', 'unknown'] }}"
+                        then:
+                          - choose: []
+                            default: !input auto_actions
+                  - if:
+                      - condition: template
+                        value_template: "{{ korrektur }}"
+                    then:
+                      - variables:
+                          anlass: korrektur
+                          title: Akku-Steuerung korrigiert
+                          message: "Der Speicher-Steuermodus stand auf „{{ ist }}“, obwohl der Akku-Modus „{{ modus }}“ ist – auf „{{ soll }}“ gestellt."
+                      - action: logbook.log
+                        data:
+                          name: Akku-Steuerung
+                          message: "{{ message }}"
+                          entity_id: !input mode_entity
+                      - choose: []
+                        default: !input notify_actions
+          # nicht gesetzt – und auch keine Entladesperre von Laden & Halten, die jetzt steht (B-184)
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not gesetzt
+                     and not (soll == option_auto and is_state(storage_mode_entity, option_block)
+                              and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                              and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+            then:
               - variables:
                   anlass: fehler
                   title: Akku-Steuerung – Achtung
-                  message: "Achtung: Der Speicher-Steuermodus ließ sich nicht auf „{{ soll }}“ stellen (steht auf „{{ states(storage_mode_entity) }}“, Akku-Modus „{{ modus }}“). Die Automation versucht es alle 5 Minuten wieder."
+                  # B-183 (1.74.0): „versucht es wieder“ nur, wenn die Prüfung diesen Steuermodus auch richtigstellt (rf_abw)
+                  message: >-
+                    Achtung: Der Speicher-Steuermodus ließ sich nicht auf „{{ soll }}“ stellen (steht auf „{{ states(storage_mode_entity) }}“, Akku-Modus „{{ modus }}“).
+                    {% if states(storage_mode_entity) in rf_abw and not hand %}Die Automation versucht es alle 5 Minuten wieder.
+                    {%- elif states(storage_mode_entity) in rf_abw %}Der Handbetrieb läuft noch: Erst danach versucht es die Automation wieder. Bitte den Steuermodus in
+                    fronius_modbus selbst auf „{{ soll }}“ stellen.
+                    {%- elif states(storage_mode_entity) in ['unavailable', 'unknown'] %}Der Wechselrichter ist gerade nicht erreichbar. Bitte danach nachsehen, ob er auf „{{ soll }}“ steht.
+                    {%- else %}Das kann auch eine Sperre oder Begrenzung sein, darum ändert die Prüfung es nicht. Bitte den Steuermodus in
+                    fronius_modbus selbst auf „{{ soll }}“ stellen.{% endif %}
               - action: logbook.log
                 data:
                   name: Akku-Steuerung
@@ -758,7 +874,7 @@ actions:
               message: >-
                 Achtung: Die {{ 'Netz-Ladeleistung' if l_modus == 'Laden aus Netz' else 'Netz-Entladeleistung' }} ließ
                 sich nicht auf {{ l_soll }} W stellen (steht auf {{ states(l_ent) }} W, Akku-Modus „{{ l_modus }}“).
-                Die Automation versucht es alle 5 Minuten wieder.
+                {{ 'Der Handbetrieb läuft noch: Erst danach versucht es die Automation wieder.' if hand else 'Die Automation versucht es alle 5 Minuten wieder.' }}
           - action: logbook.log
             data:
               name: Akku-Steuerung

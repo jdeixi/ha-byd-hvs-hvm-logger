@@ -14,15 +14,15 @@ blueprint:
     Check: every write to the control mode is verified (is the state right afterwards?) and repeated up to five times
     (spread over a good two minutes) – this bridges short Modbus dropouts of the inverter. In addition the automation
     compares the control mode with the battery mode every 5 minutes: if the battery mode is “Automatik” but the
-    control mode is still “charge from grid”/“discharge” (or the other way round “auto” although a mode is running),
-    it corrects it and reports it. Target and maximum duration are checked as well. Other control modes (charge block,
-    charge brake, calibration aid) are left alone. If the control mode cannot be set, there is a warning (during a
-    longer outage every 30 minutes at most, in the logbook every time). If it is back at the old value right after a
-    correction (within 1 minute), there is a warning as well (from package 1.47.0): usually a second program is then
-    writing to the inverter via Modbus; the fronius_modbus log gives hints. The same goes for the grid charge or
-    discharge power (from package 1.44.6): it is verified after writing and written up to three times; if it is at 0 W
-    or above the set power while a mode is running, the check writes it again and reports it. Less is left as it is –
-    “gentle grid charging” and “peak loads” set that on purpose.
+    control mode is still “charge from grid”/“discharge” (or the other way round “auto”, “block discharging” or the
+    opposite mode although a mode is running), it corrects it and reports it. Target and maximum duration are checked
+    as well. Other control modes (charge block, charge brake, calibration aid) are left alone. If the control mode
+    cannot be set, there is a warning (during a longer outage every 30 minutes at most, in the logbook every time). If
+    it is back at the old value right after a correction (within 1 minute), there is a warning as well (from package
+    1.47.0): usually a second program is then writing to the inverter via Modbus; the fronius_modbus log gives hints.
+    The same goes for the grid charge or discharge power (from package 1.44.6): it is verified after writing and
+    written up to three times; if it is at 0 W or above the set power while a mode is running, the check writes it
+    again and reports it. Less is left as it is – “gentle grid charging” and “peak loads” set that on purpose.
 
 
     Optional lock: if user IDs are entered, the automation takes back changes by other users to mode, power, target,
@@ -51,7 +51,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.73.2
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -428,13 +428,19 @@ actions:
                   - unavailable
                   - unknown
           - condition: template
-            value_template: "{{ trigger.id not in ['start', 'pruefung'] or now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
+            value_template: >-
+              {%- set m = states[mode_entity] -%}{%- set e = states[end_entity] -%}
+              {%- set altes_ende = trigger.id != 'start' and m is not none and e is not none
+                 and (m.last_changed - e.last_changed).total_seconds() > 5 and (now() - m.last_changed).total_seconds() < 600 -%}
+              {{ (now().timestamp() >= state_attr(end_entity, 'timestamp') | float(0) - 2 and not altes_ende)
+                 or (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100))
+                 or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}
         sequence:
           - variables:
               ziel_erreicht: "{{ (is_state(mode_entity, 'Laden aus Netz') and states(soc_entity) | float(0) >= states(target_entity) | float(100)) or (is_state(mode_entity, 'Entladen') and states(soc_entity) | float(100) <= states(target_entity) | float(0)) }}"
               grund: >-
-                {{ 'Target state of charge reached' if trigger.id == 'ziel' or (trigger.id != 'ende' and
-                ziel_erreicht) else 'Maximum duration over' }}
+                {{ 'Target state of charge reached' if trigger.id != 'ende' and ziel_erreicht else 'Maximum duration
+                over' }}
               war: "{{ states(mode_entity) }}"
               sperre_direkt: >-
                 {{ war == 'Laden aus Netz' and hold_entity not in ['', none] and is_state(hold_entity, 'on')
@@ -489,9 +495,19 @@ actions:
               option: Automatik
           - if:
               - condition: template
+                value_template: "{{ states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
+            then:
+              - wait_template: "{{ states(storage_mode_entity) not in ['unavailable', 'unknown'] or not is_state(mode_entity, 'Automatik') }}"
+                timeout: "00:00:15"
+                continue_on_timeout: true
+          - if:
+              - condition: template
                 value_template: >-
                   {{ is_state(mode_entity, 'Automatik')
                      and (is_state(storage_mode_entity, option_charge if war == 'Laden aus Netz' else option_discharge)
+                          or (is_state(storage_mode_entity, option_auto)
+                              and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                                       and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')))
                           or (sperre_direkt and is_state(storage_mode_entity, option_block)
                               and not (is_state(hold_entity, 'on') and is_state(block_marker_entity, 'on')))) }}
             then:
@@ -501,7 +517,21 @@ actions:
                   entity_id: !input storage_mode_entity
                 data:
                   option: !input option_auto
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ is_state(mode_entity, 'Automatik')
+                     and states(storage_mode_entity) in [option_charge if war == 'Laden aus Netz' else option_discharge, 'unavailable', 'unknown'] }}
+            then:
+              - wait_template: "{{ is_state(storage_mode_entity, option_auto) or not is_state(mode_entity, 'Automatik') }}"
+                timeout: "{{ [16 - (now() - states[mode_entity].last_changed).total_seconds(), 1] | max | round(0) | int }}"
+                continue_on_timeout: true
           - variables:
+              ende_auto: >-
+                {{ is_state(mode_entity, 'Automatik') and is_state(storage_mode_entity, option_auto)
+                   and (states[storage_mode_entity].last_changed - states[mode_entity].last_changed).total_seconds() <= 15
+                   and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                            and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
               direkt_gesperrt: >-
                 {{ sperre_direkt and is_state(storage_mode_entity, option_block)
                    and is_state(hold_entity, 'on') and is_state(block_marker_entity, 'on') }}
@@ -511,19 +541,37 @@ actions:
                 “{{ war }}” ended: {{ grund }}. Battery {{ states(soc_entity) | round(0, default='?') }} %, {{
                 'battery mode back to automatic, discharging stays blocked for charge & hold.' if direkt_gesperrt else
                 'back to automatic.' }}
-          - choose: []
-            default: !input notify_actions
+          - parallel:
+              - if:
+                  - condition: template
+                    value_template: "{{ ende_auto }}"
+                then:
+                  - delay:
+                      seconds: 3
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {{ states(storage_mode_entity) in [option_auto, 'unavailable', 'unknown']
+                             and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                                      and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+                    then:
+                      - choose: []
+                        default: !input auto_actions
+              - choose: []
+                default: !input notify_actions
   - variables:
       rf_modus: "{{ states(mode_entity) }}"
       rf_vorher: "{{ states(storage_mode_entity) }}"
       rf_soll: "{{ {'Automatik': option_auto, 'Laden aus Netz': option_charge, 'Entladen': option_discharge}.get(rf_modus, '') }}"
       rf_start: "{{ now().timestamp() }}"
+      rf_abw: >-
+        {{ {'Automatik': [option_charge, option_discharge], 'Laden aus Netz': [option_auto, option_discharge, option_block],
+            'Entladen': [option_auto, option_charge, option_block]}.get(rf_modus, []) }}
       rf_melden: "{{ trigger.id != 'pruefung' or now().minute % 30 < 5 }}"
       rf_korrektur: >-
         {{ trigger.id in ['pruefung', 'start'] and not gesperrt and not hand and rf_soll != ''
            and states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120
-           and ((rf_modus == 'Automatik' and rf_vorher in [option_charge, option_discharge])
-                or (rf_modus in ['Laden aus Netz', 'Entladen'] and rf_vorher == option_auto)) }}
+           and rf_vorher in rf_abw }}
   - if:
       - condition: template
         value_template: "{{ trigger.id in ['modus', 'pruefung', 'start'] and not gesperrt }}"
@@ -535,8 +583,7 @@ actions:
           ruhig: "{{ states[mode_entity] is not none and (now() - states[mode_entity].last_changed).total_seconds() > 120 }}"
           abweichung: >-
             {{ trigger.id in ['pruefung', 'start'] and ruhig and ist not in ['unavailable', 'unknown', '']
-               and ((modus == 'Automatik' and ist in [option_charge, option_discharge])
-                    or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
+               and modus == rf_modus and ist in rf_abw }}
           korrektur: "{{ abweichung and not hand }}"
           sperre_bleibt: >-
             {{ trigger.id == 'modus' and modus == 'Automatik'
@@ -552,6 +599,16 @@ actions:
                and trigger.from_state is not none and trigger.from_state.state == 'Laden aus Netz'
                and ist not in [option_auto, option_charge, option_discharge, option_block, 'unavailable', 'unknown', '']
                and states[storage_mode_entity].last_changed > states[mode_entity].last_changed }}
+          ende_fertig: >-
+            {{ trigger.id == 'modus' and modus == 'Automatik' and ist == option_auto
+               and trigger.to_state is not none and trigger.to_state.context.user_id is none
+               and ((states[storage_mode_entity].last_changed - states[mode_entity].last_changed).total_seconds() >= 0
+                    or (this is defined and this is not none and this.context is defined and this.context is not none
+                        and this.context.id == trigger.to_state.context.id))
+               and trigger.from_state is not none and trigger.from_state.state in ['Laden aus Netz', 'Entladen']
+               and (states[storage_mode_entity].last_changed - states[mode_entity].last_changed).total_seconds() <= 15
+               and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                        and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
       - if:
           - condition: template
             value_template: "{{ hand and abweichung and soll != '' and (trigger.id != 'pruefung' or now().minute % 30 < 5) }}"
@@ -565,65 +622,96 @@ actions:
                 storage control mode is “{{ ist }}”, the battery mode is “{{ modus }}” – not reset.
       - if:
           - condition: template
-            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt and not seither_gestellt }}"
+            value_template: >-
+              {{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt and not seither_gestellt and not ende_fertig }}
         then:
           - repeat:
               sequence:
-                - action: select.select_option
-                  continue_on_error: true
-                  target:
-                    entity_id: !input storage_mode_entity
-                  data:
-                    option: "{{ soll }}"
-                - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
-                  timeout: "00:00:10"
-                  continue_on_timeout: true
                 - if:
                     - condition: template
-                      value_template: "{{ not is_state(storage_mode_entity, soll) and repeat.index < 5 }}"
+                      value_template: >-
+                        {{ not (soll == option_auto and is_state(storage_mode_entity, option_block)
+                                and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                                and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
                   then:
-                    - delay:
-                        seconds: "{{ repeat.index * 10 }}"
+                    - action: select.select_option
+                      continue_on_error: true
+                      target:
+                        entity_id: !input storage_mode_entity
+                      data:
+                        option: "{{ soll }}"
+                    - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
+                      timeout: "00:00:10"
+                      continue_on_timeout: true
+                    - if:
+                        - condition: template
+                          value_template: "{{ not is_state(storage_mode_entity, soll) and repeat.index < 5 }}"
+                      then:
+                        - delay:
+                            seconds: "{{ repeat.index * 10 }}"
               until:
                 - condition: template
-                  value_template: "{{ is_state(storage_mode_entity, soll) or repeat.index >= 5 }}"
+                  value_template: >-
+                    {{ is_state(storage_mode_entity, soll) or repeat.index >= 5
+                       or (soll == option_auto and is_state(storage_mode_entity, option_block)
+                           and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                           and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+          - variables:
+              gesetzt: "{{ is_state(storage_mode_entity, soll) }}"
           - if:
               - condition: template
-                value_template: "{{ is_state(storage_mode_entity, soll) }}"
+                value_template: "{{ gesetzt }}"
             then:
-              - if:
-                  - condition: template
-                    value_template: "{{ korrektur }}"
-                then:
-                  - variables:
-                      anlass: korrektur
-                      title: Battery control corrected
-                      message: >-
-                        The storage control mode was “{{ ist }}” although the battery mode is “{{ modus }}” – set to
-                        “{{ soll }}”.
-                  - action: logbook.log
-                    data:
-                      name: Battery control
-                      message: "{{ message }}"
-                      entity_id: !input mode_entity
-                  - choose: []
-                    default: !input notify_actions
-              - if:
-                  - condition: template
-                    value_template: "{{ modus == 'Automatik' }}"
-                then:
-                  - delay:
-                      seconds: 3
-                  - choose: []
-                    default: !input auto_actions
-            else:
+              - parallel:
+                  - if:
+                      - condition: template
+                        value_template: "{{ modus == 'Automatik' }}"
+                    then:
+                      - delay:
+                          seconds: 3
+                      - if:
+                          - condition: template
+                            value_template: "{{ states(storage_mode_entity) in [option_auto, 'unavailable', 'unknown'] }}"
+                        then:
+                          - choose: []
+                            default: !input auto_actions
+                  - if:
+                      - condition: template
+                        value_template: "{{ korrektur }}"
+                    then:
+                      - variables:
+                          anlass: korrektur
+                          title: Battery control corrected
+                          message: >-
+                            The storage control mode was “{{ ist }}” although the battery mode is “{{ modus }}” – set
+                            to “{{ soll }}”.
+                      - action: logbook.log
+                        data:
+                          name: Battery control
+                          message: "{{ message }}"
+                          entity_id: !input mode_entity
+                      - choose: []
+                        default: !input notify_actions
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not gesetzt
+                     and not (soll == option_auto and is_state(storage_mode_entity, option_block)
+                              and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                              and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+            then:
               - variables:
                   anlass: fehler
                   title: Battery control – warning
                   message: >-
                     Warning: the storage control mode could not be set to “{{ soll }}” (it is “{{
-                    states(storage_mode_entity) }}”, battery mode “{{ modus }}”). The automation retries every 5
-                    minutes.
+                    states(storage_mode_entity) }}”, battery mode “{{ modus }}”). {% if states(storage_mode_entity) in
+                    rf_abw and not hand %}The automation retries every 5 minutes. {%- elif states(storage_mode_entity)
+                    in rf_abw %}Manual mode is still on: the automation retries only after that. Please set the
+                    control mode in fronius_modbus to “{{ soll }}” yourself. {%- elif states(storage_mode_entity) in
+                    ['unavailable', 'unknown'] %}The inverter cannot be reached right now. Please check afterwards
+                    whether it is on “{{ soll }}”. {%- else %}This can also be a block or a limit, so the check does
+                    not change it. Please set the control mode in fronius_modbus to “{{ soll }}” yourself.{% endif %}
               - action: logbook.log
                 data:
                   name: Battery control
@@ -720,8 +808,9 @@ actions:
               title: Battery control – warning
               message: >-
                 Warning: the {{ 'grid charge power' if l_modus == 'Laden aus Netz' else 'grid discharge power' }}
-                could not be set to {{ l_soll }} W (it is {{ states(l_ent) }} W, battery mode “{{ l_modus }}”). The
-                automation retries every 5 minutes.
+                could not be set to {{ l_soll }} W (it is {{ states(l_ent) }} W, battery mode “{{ l_modus }}”). {{
+                'Manual mode is still on: the automation retries only after that.' if hand else 'The automation
+                retries every 5 minutes.' }}
           - action: logbook.log
             data:
               name: Battery control

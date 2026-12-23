@@ -1,5 +1,56 @@
 # Änderungen
 
+## Steuerung sicherer, wenn sich Läufe überschneiden; Hilfe nach dem Moduleinbau (Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, Dashboard „BYD Akku“ 0.4.4, zwei Blueprints) · Paket 1.74.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“ und
+„Laden & Halten“ sind neu. Keine Helfer, kein Neustart.
+
+**Blueprint „Akku-Steuerung“**
+- **Ende eines Modus:** Endete ein Netzladen von selbst und war der Meldedienst langsam, schrieb die Automation erst nach der Meldung noch
+  einmal „auto“ und führte erst dann die Zusatz-Aktionen aus. Dauerte die Meldung rund 20 Sekunden, fiel das genau mit dem Moment zusammen, in
+  dem Laden & Halten die Notstromreserve anhebt. Jetzt stellt ein Lauf den Wechselrichter, führt die Zusatz-Aktionen gleich danach aus und
+  schickt die Meldung daneben.
+- **Neuer Modus bleibt:** Wartete die 5-Minuten-Prüfung, das alte Ende oder das alte Ziel noch hinter einem langen Lauf und startete jemand
+  inzwischen einen neuen Modus, wurde der gleich wieder beendet. Jetzt gelten nur noch Ziel und Endzeit des neuen Modus.
+- **Prüfung stellt mehr richtig:** Steht der Wechselrichter bei laufendem „Laden aus Netz“ oder „Entladen“ auf dem entgegengesetzten Modus oder auf
+  „Entladen sperren“, setzt die Prüfung ihn neu. Bisher tat sie das nur bei „auto“.
+- **Ehrlichere Warnung:** Lässt sich der Steuermodus nicht stellen, steht „versucht es alle 5 Minuten wieder“ nur noch da, wenn das auch stimmt. Sonst sagt
+  die Warnung, dass du nachsehen oder ihn selbst stellen musst – auch im Handbetrieb, denn da versucht es die Automation erst danach wieder.
+- **Entladesperre bleibt:** War der Wechselrichter kurz nicht erreichbar, konnte die Wiederholung eine Entladesperre von Laden & Halten, die inzwischen
+  stand, mit „auto“ aufheben.
+- **Zusatz-Aktionen nach einer Korrektur** laufen jetzt auch, wenn der Meldedienst fehlt oder hängt. Sperrt oder begrenzt in den 3 Sekunden davor
+  eine andere Automation, entfallen sie, denn sie höben das wieder auf.
+
+**Blueprint „Laden & Halten“**
+- **Halten endet, während die Entladesperre noch unterwegs ist:** Kam die Sperre erst nach dem Ende an und nahm der Wechselrichter danach eine Zeit
+  lang keine Befehle an, konnte sie stehen bleiben, obwohl die Meldung „Entladesperre gelöst“ sagte. Jetzt wartet das Ende sie ab und löst sie,
+  notfalls bei einem späteren Versuch. Lädt der Wechselrichter nach dem Ende weiter aus dem Netz, sagen das die Meldung und die Karte.
+- **Weniger Fehlalarme am Ende:** Ist der Steuermodus beim Umstellen kurz nicht verfügbar, wartet das Ende bis zu 15 Sekunden, statt gleich
+  „weiter gesperrt“ zu melden. Misslingt es wirklich, kommt eine Meldung, danach höchstens eine je halbe Stunde.
+- **„Laden aus Netz“ gewählt, während die Sperre noch versucht wird:** Die Versuche hören auf, statt das Laden wieder zu sperren.
+- **Wieder eingeschaltet, während die Notstromreserve nachgeholt wird:** Das neue Halten läuft weiter. Bisher schaltete der alte Lauf es aus.
+- **Reserve bleibt unten:** Ein Lauf, der noch wartete, konnte die Notstromreserve nach dem Ende (etwa bei Stromausfall) wieder anheben, und niemand
+  stellte sie zurück. Jetzt sieht er vorher nach, ob Laden & Halten noch läuft. Nach einem Neustart steht „wieder gestellt“ nur noch in der Meldung,
+  wenn die Reserve wirklich zurück ist.
+
+**Karten**
+- **Akku-Steuerung mit 2.0:** „Blueprints älter als das Paket“ nennt nur noch Vorlagen, die eine eingeschaltete Automation benutzt. Was 2.0 schon
+  übernommen hat, braucht keine neue Fassung. Weggeklickt bleibt der Hinweis weg, bis eine neue Fassung dazukommt.
+- **Vollladen:** Wer kurz nach dem Öffnen der Seite erst „Tagsüber“ und dann wieder „Nachts“ tippte, bekam 01:00 statt der Prüfzeit aus der
+  Automation (mit 2.0: aus dessen Dialog). Jetzt gilt wieder diese.
+- **Statuszeile des Zeitplans:** Ist das Ziel schon erreicht und hält das Zeitfenster nur, steht dort „hält“ statt „lädt bis …“, wie bei „Demnächst“.
+- **„Demnächst“ ohne Verbrauchsprofil** sagt jetzt auch dann, dass der Zeitplan aussetzt, wenn ein Vollladen schon vor dem Zeitfenster beginnt
+  und lange lädt.
+- **Dashboard „BYD Akku“:** Beim Feld „Beim Öffnen“ steht jetzt, dass sich danach jedes Gerät den zuletzt angetippten Reiter merkt.
+- **Akku-Zellen:** Die Info sagt genauer, was ohne Begleit-Integration fehlt: Den Knopf „Verlauf & Bericht“ gibt es, er zeigt dann nur „Zyklen“.
+
+**Anleitung**
+- Neu: [Nach dem Einbau](docs/anleitung.md#nach-dem-einbau) – woran man erkennt, dass neue Module weniger Ladung hatten als die alten, was hilft und
+  wann der Fachbetrieb gefragt ist. Das Fenster „Modul nachrüsten“ verweist darauf.
+
+**Geprüft:** Blueprints an Wegwerf-Home-Assistants 2026.12 und 2024.11 mit nachgebautem Wechselrichter (hängt, nimmt nichts an, ist kurz nicht
+verfügbar) und einem Meldedienst, der hängt oder fehlt, dazu mit 960 zufälligen Abläufen in einer Simulation; die Karten mit ihren echten
+Funktionen und im Browser mit echtem 2.0. Gegenversuche mit 1.73.2 zeigen die Fehler. Nicht an einer echten Anlage geprüft.
+
 ## Wechselrichter zuerst, Meldung danach (Akku-Steuerung 0.57.2, zwei Blueprints) · Paket 1.73.2
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“ und
 „Laden & Halten“ sind neu. Keine Helfer, kein Neustart.

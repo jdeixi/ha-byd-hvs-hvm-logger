@@ -41,7 +41,7 @@ blueprint:
     (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
     Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.73.2
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -536,13 +536,26 @@ actions:
             then:
               - variables:
                   nachgeholt: "{{ not m_an and trigger.id != 'aus' }}"
+                  # Das Ende selbst: der erste Lauf (Schalter noch an), Ausschalten von Hand oder ein Neustart. Schaltet dieser Ablauf den
+                  # Schalter aus und bleibt der Merker an, kommen die wartenden Läufe („aus“, „geladen“, Takte) gleich noch einmal hier vorbei:
+                  # Die warten und warnen dann nicht noch einmal (ab 1.74.0). Eigenes Ausschalten: nach „Halten bis“, oder der Kontext ist der
+                  # dieser Automation. Personen, der Knopf „Jetzt beenden“ und andere Automationen zählen als Ausschalten von Hand.
+                  erstes: >-
+                    {%- set k = (this.context if this is defined and this is not none and this.context is defined else none) or {} -%}
+                    {{ m_an or trigger.id == 'start' or (trigger.id == 'aus' and (trigger.to_state.context.user_id is not none
+                       or (as_timestamp(trigger.to_state.last_changed) < m_bis
+                           and trigger.to_state.context.id not in [k.get('id'), k.get('parent_id')]))) }}
                   grund: >-
                     {% if not m_an %}ausgeschaltet
                     {%- elif m_ausfall %}Stromausfall erkannt
                     {%- elif m_modus == 'Entladen' %}„Entladen“ gewählt
                     {%- elif trigger.id == 'start' %}Zeit während eines Neustarts abgelaufen
                     {%- else %}Zeit abgelaufen{% endif %}
-                  umgestellt: "{{ (m_an or trigger.id == 'aus') and m_modus == 'Laden aus Netz' }}"
+                  # Nach dem Ausschalten nur das Laden beenden, das da schon lief – nicht eines, das seither jemand gewählt hat (1.74.0).
+                  # 5 s Spielraum: Der eigene Start setzt „Laden aus Netz“ vielleicht gerade noch.
+                  umgestellt: >-
+                    {{ m_modus == 'Laden aus Netz' and (m_an or (trigger.id == 'aus' and states[mode_entity] is not none
+                       and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds() < 5)) }}
               - if:
                   - condition: template
                     value_template: "{{ umgestellt }}"
@@ -561,6 +574,41 @@ actions:
                   - wait_template: "{{ states(storage_mode_entity) != option_block }}"
                     timeout: "00:01:00"
                     continue_on_timeout: true
+              # B-183 (1.74.0): Der Akku-Modus ist „Automatik“, der Wechselrichter zeigt aber noch „Laden aus Netz“: Die Akku-Steuerung
+              # stellt ihn gerade um – vielleicht auf die Entladesperre, die sie am Ziel direkt setzt. Darum abwarten, was kommt. Der
+              # Schalter geht vorher aus: Dann löst die Akku-Steuerung ihre Sperre selbst wieder. Tut sie es nicht, geschieht es unten.
+              # Nur in den ersten 15 Minuten nach dem Moduswechsel: Steht „Automatik“ schon länger, hat jemand „Laden“ selbst gestellt
+              # (Handbetrieb), oder der Wechselrichter nimmt nichts an – eine Sperre kommt dann nicht mehr.
+              # Ist der Steuermodus beim Schreiben kurz nicht verfügbar, heißt das „noch nicht fertig“, nicht „gesperrt“.
+              - if:
+                  - condition: template
+                    value_template: "{{ m_wr_da and (erstes or trigger.id == 'abgleich') and states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
+                then:
+                  - wait_template: "{{ states(storage_mode_entity) not in ['unavailable', 'unknown'] }}"
+                    timeout: "00:00:15"
+                    continue_on_timeout: true
+              - variables:
+                  laedt_noch: >-
+                    {{ m_wr_da and is_state(mode_entity, 'Automatik') and is_state(storage_mode_entity, 'charge_from_grid')
+                       and (now() - states[mode_entity].last_changed).total_seconds() < 900 }}
+              - if:
+                  - condition: template
+                    value_template: "{{ laedt_noch and erstes }}"
+                then:
+                  - if:
+                      - condition: template
+                        value_template: "{{ m_an and is_state(hold_entity, 'on') }}"
+                    then:
+                      - action: input_boolean.turn_off
+                        target:
+                          entity_id: !input hold_entity
+                  - wait_template: >-
+                      {{ states(storage_mode_entity) not in ['charge_from_grid', 'unavailable', 'unknown'] or not is_state(mode_entity, 'Automatik') }}
+                    timeout: "00:01:00"
+                    continue_on_timeout: true
+                  - wait_template: "{{ states(storage_mode_entity) != option_block }}"
+                    timeout: "00:00:15"
+                    continue_on_timeout: true
               # Sperre lösen – nur, wenn der Steuermodus noch auf der Sperre steht. Bis zu 5 Versuche wie in der
               # Akku-Steuerung: setzen, bis 10 s auf den neuen Zustand warten, sonst 10/20/30/40 s Pause.
               - variables:
@@ -577,7 +625,9 @@ actions:
                             entity_id: "{{ storage_mode_entity }}"
                           data:
                             option: "{{ option_auto }}"
-                        - wait_template: "{{ states(storage_mode_entity) != option_block }}"
+                        # kurz nicht verfügbar ist noch nicht gelöst: abwarten, sonst fielen die weiteren
+                        # Versuche und die Zusatz-Aktionen aus (1.74.0)
+                        - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
                           timeout: "00:00:10"
                           continue_on_timeout: true
                         - if:
@@ -601,11 +651,12 @@ actions:
               # Steht der Steuermodus schon auf „auto“ (der Wechselrichter ist selbst zurückgefallen, oder die Sperre fiel,
               # während Home Assistant aus war), kann die Entlade-Rate noch auf 0 % stehen: einmal „auto“ nachschreiben –
               # fronius_modbus schreibt dann nur die Register, die nicht passen. Nur bei Akku-Modus „Automatik“, sonst
-              # schreibt gerade die Akku-Steuerung; andere Steuermodi (Lade-Bremse, Kalibrierhilfe) bleiben unberührt.
+              # schreibt gerade die Akku-Steuerung (auch, wenn eben noch „Laden aus Netz“ stand); andere Steuermodi (Lade-Bremse,
+              # Kalibrierhilfe) bleiben unberührt.
               - if:
                   - condition: template
                     value_template: >-
-                      {{ m_merker and m_wr_da and not sperre_steht and is_state(storage_mode_entity, option_auto)
+                      {{ m_merker and m_wr_da and not sperre_steht and not laedt_noch and is_state(storage_mode_entity, option_auto)
                          and is_state(mode_entity, 'Automatik') }}
                 then:
                   - action: select.select_option
@@ -619,9 +670,20 @@ actions:
                   - choose: []
                     default: !input auto_actions
               # gelöst gilt erst, wenn der Steuermodus lesbar ist und nicht mehr auf der Sperre steht – sonst bleibt der
-              # Merker an, und der 5-Minuten-Takt versucht es wieder
+              # Merker an, und der 5-Minuten-Takt versucht es wieder. Ebenso, solange er bei „Automatik“ noch „Laden aus Netz“ zeigt
+              # (B-183, höchstens 15 Minuten): Die Sperre kann dann noch kommen.
+              - if:
+                  - condition: template
+                    value_template: "{{ m_wr_da and states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
+                then:
+                  - wait_template: "{{ states(storage_mode_entity) not in ['unavailable', 'unknown'] }}"
+                    timeout: "00:00:15"
+                    continue_on_timeout: true
               - variables:
-                  frei: "{{ not m_wr_da or states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+                  frei: >-
+                    {{ not m_wr_da or (states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown']
+                       and not (is_state(storage_mode_entity, 'charge_from_grid') and is_state(mode_entity, 'Automatik')
+                                and (now() - states[mode_entity].last_changed).total_seconds() < 900)) }}
               - if:
                   - condition: template
                     value_template: "{{ m_merker and frei }}"
@@ -634,7 +696,7 @@ actions:
               # B-175 (1.73.2): vor der Meldung – scheitert sie (Meldedienst gibt es nicht mehr), bliebe der Schalter sonst an.
               - if:
                   - condition: template
-                    value_template: "{{ m_an and is_state(hold_entity, 'on') }}"
+                    value_template: "{{ m_an and not laedt_noch and is_state(hold_entity, 'on') }}"
                 then:
                   - action: input_boolean.turn_off
                     target:
@@ -642,17 +704,22 @@ actions:
               # melden: das Ende einmal; misslungenes Lösen sofort, im 5-Minuten-Takt nur zur vollen und halben Stunde
               - if:
                   - condition: template
-                    value_template: "{{ frei or trigger.id not in ['abgleich', 'bremse_frei'] or now().minute % 30 < 5 }}"
+                    value_template: >-
+                      {{ frei or erstes or (trigger.id in ['abgleich', 'bremse_frei'] and (trigger.now if trigger.now is defined else now()).minute % 30 < 5
+                         and states[hold_entity] is not none and (now() - states[hold_entity].last_changed).total_seconds() > 600) }}
                 then:
                   - variables:
                       anlass: "{{ 'ende' if frei else 'fehler' }}"
                       knoepfe: []
                       title: Akku – Laden & Halten beendet
                       message: >-
-                        {% if frei and nachgeholt %}Entladesperre nachträglich gelöst – der Akku darf wieder entladen.
+                        {% if frei and nachgeholt and (sperre_steht or is_state(storage_mode_entity, option_auto)) %}{% if sperre_steht %}Entladesperre nachträglich gelöst{% else %}Der Speicher-Steuermodus steht wieder auf „{{ option_auto }}“{% endif %} – der Akku darf wieder entladen.
+                        {%- elif frei and nachgeholt %}Die Entladesperre ist nicht mehr gesetzt (Speicher-Steuermodus „{{ states(storage_mode_entity) }}“, Akku-Modus „{{ states(mode_entity) }}“).
                         {%- elif frei %}Beendet ({{ grund }}).{% if m_merker %} Entladesperre gelöst.{% endif %} Akku {{ states(soc_entity) | float(0) | round(0) }} %.
+                        {%- elif is_state(storage_mode_entity, 'charge_from_grid') %}Beendet ({{ grund }}), aber der Speicher-Steuermodus steht noch auf „charge_from_grid“ –
+                        der Akku lädt vielleicht weiter. Wechselrichter bzw. fronius_modbus prüfen. Die Akku-Steuerung versucht es weiter, im Handbetrieb aber erst danach.
                         {%- else %}Beendet ({{ grund }}), aber der Speicher-Steuermodus steht noch auf „{{ states(storage_mode_entity) }}“ –
-                        das Entladen ist weiter gesperrt. Wechselrichter bzw. fronius_modbus prüfen; neuer Versuch alle 5 Minuten.{% endif %}
+                        das Entladen ist {{ 'weiter' if is_state(storage_mode_entity, option_block) else 'vielleicht noch' }} gesperrt. Wechselrichter bzw. fronius_modbus prüfen; neuer Versuch alle 5 Minuten.{% endif %}
                   - choose: []
                     default: !input notify_actions
               - stop: Laden & Halten beendet
@@ -810,7 +877,8 @@ actions:
                      and (ist == option_block or not ruhig or ist in ['charge_from_grid', 'discharge_to_grid', 'unavailable', 'unknown']) }}
             then:
               - stop: Sperre steht oder die Akku-Steuerung ist noch nicht fertig
-          # setzen: bis zu 5 Versuche (wie oben); bricht ab, wenn der Schalter ausgeht
+          # setzen: bis zu 5 Versuche (wie oben); bricht ab, wenn der Schalter ausgeht oder jemand den Akku-Modus wechselt – sonst
+          # überschriebe der nächste Versuch ein gerade gewähltes „Laden aus Netz“ (B-184, 1.74.0)
           - repeat:
               sequence:
                 - action: select.select_option
@@ -819,18 +887,30 @@ actions:
                     entity_id: "{{ storage_mode_entity }}"
                   data:
                     option: "{{ option_block }}"
-                - wait_template: "{{ is_state(storage_mode_entity, option_block) }}"
+                - wait_template: "{{ is_state(storage_mode_entity, option_block) or not is_state(mode_entity, 'Automatik') }}"
                   timeout: "00:00:10"
                   continue_on_timeout: true
                 - if:
                     - condition: template
-                      value_template: "{{ not is_state(storage_mode_entity, option_block) and repeat.index < 5 and is_state(hold_entity, 'on') }}"
+                      value_template: >-
+                        {{ not is_state(storage_mode_entity, option_block) and repeat.index < 5 and is_state(hold_entity, 'on')
+                           and is_state(mode_entity, 'Automatik') }}
                   then:
-                    - delay:
-                        seconds: "{{ repeat.index * 10 }}"
+                    - wait_template: "{{ not is_state(hold_entity, 'on') or not is_state(mode_entity, 'Automatik') }}"
+                      timeout: "{{ repeat.index * 10 }}"
+                      continue_on_timeout: true
               until:
                 - condition: template
-                  value_template: "{{ is_state(storage_mode_entity, option_block) or repeat.index >= 5 or not is_state(hold_entity, 'on') }}"
+                  value_template: >-
+                    {{ is_state(storage_mode_entity, option_block) or repeat.index >= 5 or not is_state(hold_entity, 'on')
+                       or not is_state(mode_entity, 'Automatik') }}
+          # Nach „Laden aus Netz“ sperrt der Auslöser „geladen“ wieder, „Entladen“ beendet das Halten – keine Meldung, dass es hält.
+          # Ebenso, wenn der Schalter inzwischen aus ist: Der wartende Lauf „aus“ löst die Sperre (der Merker ist noch an).
+          - if:
+              - condition: template
+                value_template: "{{ not is_state(mode_entity, 'Automatik') or not is_state(hold_entity, 'on') }}"
+            then:
+              - stop: Akku-Modus inzwischen gewechselt oder Laden & Halten ausgeschaltet
           - variables:
               ok: "{{ is_state(storage_mode_entity, option_block) }}"
               stand: "{{ states(soc_entity) | float(0) | round(0) }}"
@@ -926,9 +1006,10 @@ actions:
                   seconds: 20
           # B-085: Während des Wartens wieder eingeschaltet → der neue Start übernimmt. „Vorher“ bleibt gemerkt, die Reserve
           # stellt der Start selbst ein. (Sonst schaltete dieser Lauf den neuen Start am Ende wieder aus, und die Reserve blieb oben.)
+          # Ab 1.74.0 (B-179) auch beim Nachholen: War der Schalter beim Auslösen aus, gehört ein „an“ jetzt dem neuen Start.
           - if:
               - condition: template
-                value_template: "{{ trigger.id == 'aus' and is_state(hold_entity, 'on') }}"
+                value_template: "{{ (trigger.id == 'aus' or not an) and is_state(hold_entity, 'on') }}"
             then:
               - stop: Laden & Halten wurde wieder eingeschaltet
           - if:
@@ -955,10 +1036,11 @@ actions:
                   entity_id: !input before_entity
                 data:
                   value: 0
-          # Schalter aus – vor der Meldung (B-175, siehe oben)
+          # Schalter aus – vor der Meldung (B-175, siehe oben). Nur, wenn er beim Auslösen an war (B-179): Schaltet ihn jemand ein,
+          # während die Reserve gerade nachgeholt wird, wartet der neue Start schon.
           - if:
               - condition: template
-                value_template: "{{ trigger.id != 'aus' and is_state(hold_entity, 'on') }}"
+                value_template: "{{ trigger.id != 'aus' and an and is_state(hold_entity, 'on') }}"
             then:
               - action: input_boolean.turn_off
                 target:
@@ -972,7 +1054,7 @@ actions:
                   knoepfe: []
                   title: Akku – Laden & Halten beendet
                   message: >-
-                    {% if trigger.id == 'nachholen' or (trigger.id == 'start' and not an) %}Notstromreserve nachträglich wieder auf {{ vorher | int }} % gestellt.
+                    {% if ok and (trigger.id == 'nachholen' or (trigger.id == 'start' and not an)) %}Notstromreserve nachträglich wieder auf {{ vorher | int }} % gestellt.
                     {%- elif ok and vorher >= 5 %}Beendet ({{ grund }}). Notstromreserve wieder {{ vorher | int }} %, Akku {{ soc | round(0) }} %.
                     {%- elif ok %}Beendet ({{ grund }}).
                     {%- else %}Beendet ({{ grund }}), aber die Notstromreserve steht noch auf {{ states(reserve_entity) }} % statt {{ vorher | int }} % – der Akku wird weiter gehalten. Neuer Versuch alle 15 Minuten.{% endif %}
@@ -1156,6 +1238,15 @@ actions:
                 data:
                   timestamp: "{{ grenze_ts | int }}"
               - stop: Halten bis begrenzt
+          # B-179 (1.74.0): Hat dieser Lauf gewartet, kann das Halten inzwischen beendet sein (z. B. Stromausfall) – „an“ und „vorher“
+          # stammen vom Auslösen. Dann nicht wieder anheben: „vorher“ steht auf 0, und niemand stellte die Reserve zurück.
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not is_state(hold_entity, 'on') or states(before_entity) | float(0) < 5 or not is_state(mode_entity, 'Automatik')
+                     or now().timestamp() >= (state_attr(until_entity, 'timestamp') | float(0)) - 60 }}
+            then:
+              - stop: Halten inzwischen beendet oder Akku-Modus gewechselt
           - choose:
               # Ziel im Halten angehoben → noch einmal laden (danach hält der Auslöser „geladen“ den neuen Stand)
               - conditions:
@@ -1189,7 +1280,7 @@ actions:
                   - if:
                       - condition: template
                         value_template: >-
-                          {{ not is_state(hold_entity, 'on') or not is_state(mode_entity, 'Automatik')
+                          {{ not is_state(hold_entity, 'on') or states(before_entity) | float(0) < 5 or not is_state(mode_entity, 'Automatik')
                              or now().timestamp() >= (state_attr(until_entity, 'timestamp') | float(0)) - 60 }}
                     then:
                       - stop: Halten inzwischen beendet oder Akku-Modus gewechselt

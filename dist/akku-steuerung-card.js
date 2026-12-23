@@ -178,7 +178,7 @@ const AKS_USES = { zp: ["hold"], winter: ["hold"], balance: ["hold"], hold: ["ch
 const AKS_STG = ":is(.zseg, .fseg, .rseg, .bseg, .cseg)"; // Stufen-Knöpfe einer Funktion
 const AKS_XRUN = ["winter", "balance", "charge_cap"]; // Funktionen der x-Familie, die „läuft“ aus ihrem Merker lesen (nicht aus dem Zielwert am Zähler)
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.57.2";
+const AKS_VERSION = "0.58.0";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -262,9 +262,11 @@ function aksOhneAkku(H, soc, cap, key = "bout") {
   }
   return out;
 }
+const AKS_FLAT_H = 15; // % je Stunde
 function aksFpSim(o) {
   const step = 300e3, end = o.now + (o.hours || 24) * 3600e3, P = o.plan, Z = o.zp, W = (Z && Z.L) || [], pts = [[o.now, o.soc]], win = [];
   let x = o.soc, kwh = 0, reach = null, stop = null, out = null, dark = false, last = (Z && Z.last) || 0, full = (o.full && o.full.t) || 0, fAn = 0, fT = full; // Vollladen: gestartet um, nächste Prüfzeit
+  let frisch = o.now; // bis dahin ist der Ladestand bekannt (nur flat)
   let busy = o.busy || 0, hang = !!o.hang; // busy: so lange steht der Akku-Modus nicht auf „Automatik“; hang: der Vollladen-Wächter hat ihn umgestellt, aber nichts lädt
   const keep = (q, v) => Math.max(o.res, Math.max(5, Math.min(q.target, Math.floor(v), q.max || 100)));
   // q = der Plan, w = das Zeitfenster dazu (null: der Plan selbst), k = "plan" | "zp" | "full"
@@ -299,6 +301,9 @@ function aksFpSim(o) {
       const F = o.full, d = new Date(full), frei = !run && t >= busy && full >= (F.ab || 0);
       if (F.hang && !run && t >= busy) { busy = Infinity; hang = true; } // stellt den Akku-Modus um, der Wechselrichter bekommt aber keinen Befehl
       d.setDate(d.getDate() + 1); full = fT = d.getTime();
+      // Ohne Verbrauchsprofil (flat) weiß niemand, wie leer der Akku dann ist: für jede Stunde, seit der Ladestand bekannt war, 15 % abziehen (viel,
+      // damit das Vollladen eher zu lang gerechnet wird), höchstens bis zur Reserve (B-180)
+      if (frei && o.flat && x > o.res) x = Math.max(o.res, x - ((t - frisch) / 3600e3) * AKS_FLAT_H);
       if (frei) fAn = t, run = o.flat && !(o.cap > 0) ? null : begin({ target: 100, until: t + F.dur * 3600e3, p: F.p, dur: F.dur, net: true, free: 1 }, t, null, "full");
     }
     nx = t + step;
@@ -306,6 +311,7 @@ function aksFpSim(o) {
     for (const w of W) for (const b of [w.from, w.to]) if (b > t && b < nx) nx = b; // Beginn und Ende der Zeitfenster genau treffen
     const hh = (nx - t) / 3600e3, h0 = Math.floor(t / 3600e3) * 3600e3, sun = o.pv ? o.pv.get(h0) || 0 : 0, load = o.prof ? o.prof[new Date(t).getHours()] : null;
     const net = load != null && o.k100 > 0 ? load - sun : null, off = !run || run.idle, free = off || run.k !== "plan"; // off: nichts lädt oder hält; free: nicht im Plan selbst
+    if (run && !run.idle) frisch = nx; // lädt oder hält: Der Ladestand ist bekannt
     if (o.drift) x = Math.min(100, x + ((o.drift / 1000) * hh / o.cap) * 100);
     else if (run && run.ch) {
       const q = run.q, e = run.w, add = Math.min(q.target - x, ((q.p / 1000) * hh / o.cap) * 100);
@@ -349,7 +355,7 @@ const AKS_I18N = {
 };
 // I18N-END
 // BLUEPRINTS-START (von tools/blueprint_stand.py erzeugt – Stand je Blueprint = Paket-Version seiner letzten Änderung)
-const AKS_BLUEPRINTS = {"akku_knoepfe":"1.26.0","akku_knoepfe_en":"1.26.0","akku_reserve_nachfuehren":"1.62.6","akku_reserve_nachfuehren_en":"1.62.6","akku_wochenbericht":"1.73.0","akku_wochenbericht_en":"1.73.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.26.0","byd_akku_zellwarnung_en":"1.26.0","fronius_akku_ausgleich":"1.71.1","fronius_akku_ausgleich_en":"1.71.1","fronius_akku_entlade_bremse":"1.33.0","fronius_akku_entlade_bremse_en":"1.33.0","fronius_akku_kalibrierhilfe":"1.68.0","fronius_akku_kalibrierhilfe_en":"1.68.0","fronius_akku_lade_bremse":"1.68.0","fronius_akku_lade_bremse_en":"1.68.0","fronius_akku_lade_grenze":"1.63.0","fronius_akku_lade_grenze_en":"1.63.0","fronius_akku_laden_halten":"1.73.2","fronius_akku_laden_halten_en":"1.73.2","fronius_akku_ladesperre":"1.61.5","fronius_akku_ladesperre_en":"1.61.5","fronius_akku_lastspitzen":"1.26.0","fronius_akku_lastspitzen_en":"1.26.0","fronius_akku_netzladen_sanft":"1.68.0","fronius_akku_netzladen_sanft_en":"1.68.0","fronius_akku_netzziel":"1.44.7","fronius_akku_netzziel_en":"1.44.7","fronius_akku_steuerung":"1.73.2","fronius_akku_steuerung_en":"1.73.2","fronius_akku_vollladen":"1.70.0","fronius_akku_vollladen_en":"1.70.0","fronius_akku_winter_schonung":"1.71.1","fronius_akku_winter_schonung_en":"1.71.1","fronius_akku_zeitplan":"1.71.1","fronius_akku_zeitplan_en":"1.71.1"};
+const AKS_BLUEPRINTS = {"akku_knoepfe":"1.26.0","akku_knoepfe_en":"1.26.0","akku_reserve_nachfuehren":"1.62.6","akku_reserve_nachfuehren_en":"1.62.6","akku_wochenbericht":"1.73.0","akku_wochenbericht_en":"1.73.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.26.0","byd_akku_zellwarnung_en":"1.26.0","fronius_akku_ausgleich":"1.71.1","fronius_akku_ausgleich_en":"1.71.1","fronius_akku_entlade_bremse":"1.33.0","fronius_akku_entlade_bremse_en":"1.33.0","fronius_akku_kalibrierhilfe":"1.68.0","fronius_akku_kalibrierhilfe_en":"1.68.0","fronius_akku_lade_bremse":"1.68.0","fronius_akku_lade_bremse_en":"1.68.0","fronius_akku_lade_grenze":"1.63.0","fronius_akku_lade_grenze_en":"1.63.0","fronius_akku_laden_halten":"1.74.0","fronius_akku_laden_halten_en":"1.74.0","fronius_akku_ladesperre":"1.61.5","fronius_akku_ladesperre_en":"1.61.5","fronius_akku_lastspitzen":"1.26.0","fronius_akku_lastspitzen_en":"1.26.0","fronius_akku_netzladen_sanft":"1.68.0","fronius_akku_netzladen_sanft_en":"1.68.0","fronius_akku_netzziel":"1.44.7","fronius_akku_netzziel_en":"1.44.7","fronius_akku_steuerung":"1.74.0","fronius_akku_steuerung_en":"1.74.0","fronius_akku_vollladen":"1.70.0","fronius_akku_vollladen_en":"1.70.0","fronius_akku_winter_schonung":"1.71.1","fronius_akku_winter_schonung_en":"1.71.1","fronius_akku_zeitplan":"1.71.1","fronius_akku_zeitplan_en":"1.71.1"};
 // BLUEPRINTS-END
 // HELFER-START (von tools/helfer_tabelle.py erzeugt – die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml und …_en.yaml:
 // [Entitäts-ID, [Name deutsch, Name englisch], Felder zum Anlegen])
@@ -378,7 +384,9 @@ const aksBpOld = (list) => Object.keys(list || {}).map((path) => {
 }).filter(Boolean).sort((x, y) => (x.path < y.path ? -1 : x.path > y.path ? 1 : 0));
 const AKS_BP = { at: 0, busy: null, run: false, list: null, cards: new Set() }; // für alle Karten der Seite gemeinsam: eine Abfrage je 10 min
 const aksBpAll = () => { for (const k of AKS_BP.cards) if (k.isConnected) k._bpHint(); else AKS_BP.cards.delete(k); };
-const aksBpSig = () => (AKS_BP.list || []).map((b) => `${b.path}@${b.neu}`).join("|");
+// Steht etwas in der Liste, das beim Wegklicken (weg) noch nicht dabei war? Wird sie nur kürzer (Umzug auf 2.0), bleibt der Hinweis weg (0.58.0)
+const aksBpNeu = (sig, weg) => { const alt = new Set((weg || "").split("|")); return !!sig && sig.split("|").some((b) => !alt.has(b)); };
+const aksBpSig = (L) => L.map((b) => `${b.path}@${b.neu}`).join("|");
 /* Helfer anlegen (B-021): Fehlen Helfer des Pakets, bietet die Karte Admins an, sie anzulegen – dieselben, die
    fronius-gen24/akku_steuerung_helfer.yaml anlegt (Tabelle AKS_HELPERS), ohne YAML und ohne Neustart. */
 const AKS_BASE = { mode_entity: "input_select.akku_modus", power_entity: "input_number.akku_ladeleistung", target_entity: "input_number.akku_ziel_ladestand",
@@ -764,11 +772,11 @@ const AKS_AUTO = { at: 0, busy: null, res: null, n: -1, cards: new Set() }; // f
 async function aksAutoScan(hass, helpers) {
   const list = (await hass.callWS({ type: "blueprint/list", domain: "automation" })) || {};
   const rel = async (type, id) => ((await hass.callWS({ type: "search/related", item_type: type, item_id: id })) || {}).automation || [];
-  const bp = {}, name = {};
+  const bp = {}, name = {}, pf = {}; // pf (ab 0.58.0, B-170): Automationen je Blueprint-Datei
   // alle Blueprints des Pakets: Automationen daraus zählen nie als „andere am Helfer“ (der Wochenbericht nennt alle Stufen-Helfer)
   for (const b of new Set([...Object.values(AKS_AUTO_BP), ...Object.keys(AKS_BLUEPRINTS).map((x) => x.replace(/_en$/, ""))])) {
     const paths = Object.keys(list).filter((x) => { const y = aksSetupBase(x); return y === b || y === b + "_en"; });
-    bp[b] = [...new Set((await Promise.all(paths.map((x) => rel("automation_blueprint", x)))).flat())];
+    bp[b] = [...new Set((await Promise.all(paths.map(async (x) => (pf[x] = await rel("automation_blueprint", x))))).flat())];
     const m = paths.map((x) => list[x] && list[x].metadata).find((x) => x && x.name);
     if (m) name[b] = String(m.name);
   }
@@ -778,7 +786,7 @@ async function aksAutoScan(hass, helpers) {
   // ft (ab 0.57.0, B-157): Prüfzeit, die in der Automation Vollladen eingetragen ist (Eingabe „Prüfzeit“) – sie gilt, solange der Helfer keine nennt
   const ft = {};
   for (const id of bp.fronius_akku_vollladen || []) { try { ft[id] = aksUhr(((((await hass.callWS({ type: "automation/config", entity_id: id })) || {}).config || {}).variables || {}).check_time_in); } catch (err) { /* nicht lesbar: wie bisher */ } }
-  return { bp, name, hl, at, ft };
+  return { bp, name, hl, at, ft, pf };
 }
 const aksAutoAll = () => { for (const k of AKS_AUTO.cards) if (k.isConnected) { if (k._hass) k.hass = k._hass; } else AKS_AUTO.cards.delete(k); };
 /* B-101 Teil 2 (0.39.0): Mit 2.0 (Fronius Battery Manager) meldet die Integration je Funktion, was sie tut – Abo
@@ -2017,7 +2025,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const bpd = r.querySelector(".bpd");
     r.querySelector(".bph").addEventListener("click", (ev) => {
       if (ev.target.closest(".bps")) this._bpOpen();
-      else if (ev.target.closest(".bpx")) { try { localStorage.setItem("aks-bp-weg", aksBpSig()); } catch (err) { /* ohne Speicher bleibt der Hinweis */ } aksBpAll(); }
+      else if (ev.target.closest(".bpx")) { try { localStorage.setItem("aks-bp-weg", aksBpSig(this._bpList())); } catch (err) { /* ohne Speicher bleibt der Hinweis */ } aksBpAll(); }
     });
     bpd.addEventListener("click", (ev) => {
       if (ev.target === bpd || ev.target.closest(".bpc, .bpno")) { if (!(this._bp && this._bp.run)) bpd.close(); }
@@ -2269,7 +2277,7 @@ class AkkuSteuerungCard extends HTMLElement {
       // B-155 (0.54.0): Uhrzeit selbst einstellen – schreibt wie „Nachts / Tagsüber“ nur das Feld u der Feinwerte
       // Zwei Zahlenfelder statt das Uhrzeitfeld des Browsers (input, Typ time) (0.54.2, Absturz der Mac-App); geschrieben wird beim Verlassen beider Felder.
       // Bis HA die neue Uhrzeit zeigt, nicht auf die alte zurückspringen (_fwWant); leer oder ungültig: wieder die gültige zeigen.
-      aksTpBind(r.querySelector(".fwi"), (v) => { if (v && v !== this._fullTime()) { this._fwWant = { v, at: Date.now() }; this._fullSetU(v); } setTimeout(() => this._update(), 0); }); // nur hinein- und hinausklicken schreibt nichts
+      aksTpBind(r.querySelector(".fwi"), (v) => { if (v && v !== this._fullTime()) { this._fwWant = { v, at: Date.now() }; this._fwN = 0; this._fullSetU(v); } setTimeout(() => this._update(), 0); }); // nur hinein- und hinausklicken schreibt nichts
       if (c.layout && this._s(c.full.days)) {
         const fs = document.createElement("div"); fs.className = "fsliders"; r.querySelector(".full").append(fs);
         add("days", this._t("pg.days"), (n) => this._t("pg.day_n", { n: Math.round(n) }), fs, c.full);
@@ -2430,9 +2438,21 @@ class AkkuSteuerungCard extends HTMLElement {
     const b = this._fullBase(), eig = typeof u === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(u);
     // Nennt die Quelle keine Zeit (01:00 ist dann nur die Vorgabe der Karte), schreibt auch der schon gedrückte Knopf (B-174) – aber erst,
     // wenn sie geantwortet hat: Vorher gilt vielleicht 03:15 aus dem Dialog, und 01:00 bliebe für immer stehen (B-177)
+    // B-180 (0.58.0): Umgekehrt nach „Tagsüber“ gleich „Nachts“, bevor sie geantwortet hat: die eben geschriebene Zeit nur herausnehmen –
+    // dann gilt wieder die der Quelle, sonst 01:00. Ohne Admin-Rechte antwortet sie nie, da bleibt es bei 01:00
+    const offen = !b && this._fineOk() && !this._fullAsked();
     if ((eig || b || !this._fullAsked()) && this._fullIsDay() === (w === "d")) return;
-    this._fwWant = null;
+    this._fwWant = null; this._fwN = offen && w === "n" ? Date.now() : 0;
+    if (this._fwN) return this._fullSetU(null);
     this._fullSetU(b && this._fullIsDay(b) === (w === "d") ? null : w === "d" ? this._fullDayTime() : AKS_FULL_NIGHT);
+  }
+  // „Nachts“ gewählt, bevor die Quelle geantwortet hatte: Nennt sie jetzt eine Zeit am Tag, gilt trotzdem die Wahl (01:00)
+  _fullNacht() {
+    if (!this._fwN) return;
+    const weit = Date.now() - this._fwN, f = this._config.full, u = f && f.values ? this._json(f.values).u : null;
+    if (weit > 900e3) this._fwN = 0;
+    else if (u != null) { if (weit > 5000) this._fwN = 0; } // noch nicht übernommen – oder inzwischen eine andere Zeit gesetzt
+    else if (this._fullBase() || this._fullAsked()) { this._fwN = 0; if (this._fullIsDay()) this._fullSetU(AKS_FULL_NIGHT); }
   }
   // Prüfzeit „HH:MM“ in das Feld u des Helfers „Akku Vollladen Werte“ (Feinwerte; der Blueprint und 2.0 lesen sie dort)
   _fullSetU(u) {
@@ -2796,6 +2816,7 @@ class AkkuSteuerungCard extends HTMLElement {
   // das nächste Zeitfenster, wie es auch „Demnächst“ im Fahrplan zeigt (why = setzt aus); null: später als in 24 h oder Zeitplan nicht „Aktiv“
   // Grund in Worten: Ist es das Vollladen, das den Akku-Modus bis dahin umstellt, sagt das mehr als „steht nicht auf Automatik“ –
   // jetzt steht er ja dort (B-177)
+  // Auch, wenn die Karte dessen Prüfzeit nicht kennt (ohne Admin-Rechte): Der Satz nennt keine Uhrzeit, „steht nicht auf Automatik“ wäre falsch
   _zpWhy(w) {
     const F = w.why === "modus" && (this._s(this._config.mode_entity) || {}).state === "Automatik" ? this._fpFull() : null;
     return this._t("zp.why_" + (F && F.t <= w.from ? "voll" : w.why));
@@ -2823,7 +2844,7 @@ class AkkuSteuerungCard extends HTMLElement {
         const day = n < 2 ? new Intl.RelativeTimeFormat(this._lang(), { numeric: "auto" }).format(n, "day") : this._wd(new Date(z.from).getDay() || 7);
         w = obs ? null : this._zpNext(z);
         t = w && w.why ? this._t("zp.st_next_skip", { day, from: this._time(z.from), why: this._zpWhy(w) })
-          : this._t(z.tgt ? "zp.st_next" : "zp.st_next_hold", { day, from: this._time(z.from), target: pc(z.tgt), to });
+          : this._t(z.tgt && !(w && !w.charge && !w.idle) ? "zp.st_next" : "zp.st_next_hold", { /* B-180: Ziel dann schon erreicht → hält nur, wie „Demnächst“ */ day, from: this._time(z.from), target: pc(z.tgt), to });
       }
       // will laden, aber den Wechselrichter steuert gerade niemand: dazusagen (B-152)
       const idle = !obs && this._holdNet() && (z.s === "run" ? (this._s(this._config.mode_entity) || {}).state === "Laden aus Netz" && this._idleNow() : z.s === "next" && z.tgt && !(w && w.why) && this._zpNeeds(z, w) && this._idle20());
@@ -2949,6 +2970,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const fw = r.querySelector(".fwrow");
     if (fw) {
       fw.hidden = this._readOnly() || !(f.values && this._s(f.values));
+      this._fullNacht();
       const day = this._fullIsDay(ft);
       fw.querySelectorAll(".fwhen button").forEach((x) => x.setAttribute("aria-pressed", String((x.dataset.w === "d") === day)));
       // „um {t}“: Text vor und nach der Uhrzeit aus der Übersetzung, dazwischen das Feld (nicht überschreiben, während es bedient wird)
@@ -3361,7 +3383,8 @@ class AkkuSteuerungCard extends HTMLElement {
     else if (on && mode === "Laden aus Netz" && this._idle20()) { t = this._t("idle." + this._idle20()); cls = "obs"; } // B-152
     else if (on && mode === "Laden aus Netz") { t = this._t("hold.st_charge", { target: pc(target), until: uTxt }); cls = "on"; }
     // Entladesperre: beendet, aber noch nicht gelöst · hält · wartet auf die Lade-Bremse · Sperre fehlt (der Blueprint setzt sie alle 5 min neu)
-    else if (dm && !on) { t = this._t(calm ? "hold.st_drestore" : "hold.st_dfree"); cls = calm ? "obs" : ""; }
+    // ab 0.58.0 (B-183): Der Merker bleibt auch an, solange der Wechselrichter noch aus dem Netz lädt – dann steht (noch) keine Sperre
+    else if (dm && !on) { const c1 = this._forcedNow() === "c", gew = mode !== "Automatik"; t = this._t(!calm || (gew && c1) ? "hold.st_dfree" : c1 ? "now.still_charge" : "hold.st_drestore"); cls = calm && !(gew && c1) ? "obs" : ""; }
     else if (dm && (seen || (seen == null && calm))) { t = this._t("hold.st_dhold", { soc: pc(soc), until: uTxt }); cls = "on"; held = true; }
     else if (dm && (this._s(c.brake_active_entity) || {}).state === "on") t = this._t("hold.st_dbrake");
     else if (dm && calm) { t = this._t("hold.st_dwait"); cls = "obs"; }
@@ -4324,13 +4347,21 @@ class AkkuSteuerungCard extends HTMLElement {
       .then(() => { AKS_BP.busy = null; aksBpAll(); });
     return AKS_BP.busy;
   }
+  // die veralteten Blueprints, um die es geht. Unter 2.0 (B-170, ab 0.58.0) nur, was noch eine eingeschaltete Automation benutzt: Nach dem
+  // Umzug liegen die Vorlagen nur noch für den Weg zurück da. Solange die Abfrage der Automationen fehlt, keine
+  _bpList() {
+    const L = AKS_BP.list || [];
+    if (!this._fbm20()) return L;
+    const pf = (AKS_AUTO.res && AKS_AUTO.res.pf) || {};
+    return L.filter((b) => (pf[b.path] || []).some((id) => (this._s(id) || {}).state === "on"));
+  }
   _bpHint() {
     const e = this.shadowRoot && this.shadowRoot.querySelector(".bph");
     if (!e) return;
-    const n = this._bpOk() && AKS_BP.list ? AKS_BP.list.length : 0, sig = n ? aksBpSig() : "";
+    const L = this._bpOk() ? this._bpList() : [], n = L.length, sig = n ? aksBpSig(L) : "";
     let weg = null;
     try { weg = localStorage.getItem("aks-bp-weg"); } catch (err) { /* ohne Speicher bleibt der Hinweis */ }
-    const k = n && sig !== weg ? sig + "#" + this._lng : "";
+    const k = aksBpNeu(sig, weg) ? sig + "#" + this._lng : "";
     if ((e.dataset.k || "") === k) return;
     e.dataset.k = k; e.hidden = !k; e.textContent = "";
     if (!k) return;
@@ -4348,7 +4379,7 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _bpName(id) { const s = this._hass && this._hass.states[id]; return (s && s.attributes && s.attributes.friendly_name) || id; }
   _bpOpen() {
-    const d = this.shadowRoot.querySelector(".bpd"), L = (AKS_BP.list || []).slice(), h = this._hass;
+    const d = this.shadowRoot.querySelector(".bpd"), L = this._bpList().slice(), h = this._hass;
     if (!d || !L.length || !this._bpOk()) return;
     const s = (this._bp = { L, sel: new Set(L.map((x) => x.path)), rel: {}, res: {}, anyway: false, run: false, fin: false, err: null, weg: [] });
     // welche Automationen die Blueprints nutzen – zur Anzeige und für die Prüfung nach dem Aktualisieren
@@ -4974,7 +5005,7 @@ class AkkuSteuerungCard extends HTMLElement {
           + `<span class="bpn"><b>${esc(this._setupName(k))}</b><em>${sub}</em>${!x.there.length && x.why.length ? why(x.why) : ""}</span></label>`;
       };
       const fehltHelfer = blk.some((x) => x.why.some((w) => w[0] === "missing")) && this._helpOk() && this._helpIds().length;
-      const alt = blk.some((x) => x.why.some((w) => w[0] === "old")) && this._bpOk() && (AKS_BP.list || []).length;
+      const alt = blk.some((x) => x.why.some((w) => w[0] === "old")) && this._bpOk() && this._bpList().length;
       h = rem + (can.length || blk.length ? step(1) + `<p>${T("setup.intro")}</p>` : `<p>${T("setup.fn.all")}</p>`) + `<div class="bpl">${I.map(row).join("")}</div>`
         + (can.length ? `<ul class="bpnote"><li>${T("setup.note.keep")}</li>${can.some((x) => x.fn.off) ? `<li>${T("setup.note.off", { name: this._setupName("steuerung") })}</li>` : ""}`
           + `${can.some((x) => x.fn.k === "hold") ? `<li>${T("setup.note.hold", { name: this._setupName("hold") })}</li>` : ""}`

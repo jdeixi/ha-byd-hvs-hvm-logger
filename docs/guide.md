@@ -670,11 +670,42 @@ sets the storage control mode back to `auto`. An option of the Fronius integrati
 [If Home Assistant fails](../fronius-gen24/README.en.md#if-home-assistant-fails)). During a power outage the inverter only
 releases discharging. Not yet tested on a real system: do the "test the charge block" steps from the Fronius guide first.
 
-Without Fronius, use your own inverter's control or wait until the house load empties the battery. The installation is best done by the installer according
-to the BYD manual; afterwards adjust the number of modules in BYD Be Connect. The card then shows the new module, so
-you can see whether its cells match the others (also under [History & report](#history--report)). Then charge the
-battery to 100 % once.
+Without Fronius, use your own inverter's control or wait until the house load empties the battery. The installation is best done by the installer (a
+qualified specialist) according to the BYD manual, because the voltage on the modules is life-threatening; afterwards adjust the number of modules in BYD Be Connect. The card then shows the new module. Then
+charge the battery to 100 % once.
 Hide it with `retrofit: false`.
+
+### After the installation
+
+After the first full charge, the next time the battery is almost empty (below about 10 %), check whether the new modules match
+the old ones – in the module boxes and under [History & report](#history--report). If they held less charge than the old ones when they were installed, it looks like this:
+
+- When the battery is almost empty, the cells of the new modules are **clearly lower** than those of the old ones; within each
+  module they are close together. In the middle you see little of this, because the voltage of LFP is very flat there.
+- The SOC display **jumps**: suddenly to 100 % at the top when charging, suddenly downwards when discharging.
+- You get **less energy** out than expected: the battery is empty as soon as the module with the least charge is empty, and
+  full as soon as the one with the most is full.
+
+**What helps:** the BMS evens out the modules by itself, but with little current. A large difference takes **weeks**. If the
+battery is almost empty most of the time (winter), the BMS hardly balances and it takes longer. Use the battery normally and
+charge it fully on a regular basis; there is no need to charge modules separately. A comparison over several weeks shows whether it is working:
+the gap of the new modules at an almost empty battery gets smaller.
+
+**Measuring (experimental):** two [sensors of the companion integration](#6-alert-on-your-phone) help, both disabled by default:
+"Module lag" estimates how much charge a module is missing; "Balancing caught up" calculates how much the BMS has evened out in
+30 days. They have not been checked with a large gap or shortly after a change of modules.
+
+- **Module added:** "Balancing caught up" only counts days with the new number of modules, "Module lag" starts learning again.
+- **Module replaced** (same number): neither notices the swap. "Balancing caught up" still includes the old module for 30 days.
+  "Module lag" keeps using some of its values for several months, and the steady loss may be wrong, too. Do not rely on either
+  during that time.
+
+**If it does not get better after a few weeks,** or if the battery switches off or reports errors: ask the installer or BYD.
+Removing modules again and equalising them individually is work for a specialist – the voltage on the modules is life-threatening, and
+all modules must be back at 25–35 %, no more than 5 % apart, when they are put together.
+
+How fast the BMS balances and when it does so has only been observed on a single HVS and is not a statement by BYD. It may be
+different on other systems, especially HVM.
 
 ## History & report
 
@@ -1004,7 +1035,7 @@ new view only appears if you add it.
   create them right there with **Create**. Other users only see the note.
 - **It writes nothing** and changes no other dashboard. To get rid of it: Settings → Dashboards → delete.
 - **Adjusting it:** in the dashboard click ✏ – from 1.43.0 "Edit dashboard" shows a form (Home Assistant 2024.11 or
-  newer): title, tab on opening, "With battery control", decimals of the state of charge. For anything else switch to
+  newer): title, tab on opening (after that, each device remembers the tab last tapped), "With battery control", decimals of the state of charge. For anything else switch to
   the code editor: **Show code editor** (2024.11) or ⋮ → **Edit in YAML** (newer versions). There you see the line
   `type: custom:byd-akku`; below it you may put `card:` with anything `reiter-neo-card` understands
   ([settings, in German](pv-karten.md#alles-in-einer-ansicht-neu--klassisch)) – for example a different start tab:
@@ -1056,7 +1087,7 @@ the matching parts. Updates don't change that: they only replace the cards, your
 |---|---|
 | Statistics, heatmap, solar forecast | right away, with the Energy dashboard |
 | "Battery" tab with modules, battery info, balance, "Play back a day" (as far as the HA history goes, usually 10 days) | right away, with byd_hvs |
-| "BMS log" button, "History", playing back older days | with the companion integration (step 3): install, add it under Devices & services, reload the page (if it is not offered there, restart Home Assistant once). "History" fills from the first night on. |
+| "BMS log" button, the full "History" (modules, cells, balancing, capacity), playing back older days | with the companion integration (step 3): install, add it under Devices & services, reload the page (if it is not offered there, restart Home Assistant once). "History" fills from the first night on. Its button is there without it, too, but then only shows "Cycles". |
 | Battery control below the cells | only with a Fronius GEN24 Plus: set up the Fronius part first (step 9), then add `control:` to the battery tab (example below) |
 | "Control" tab | in addition one line `custom:akku-steuerung-neo-card` in `tabs` ([Own page "Control"](#own-page-control)) |
 
@@ -1644,6 +1675,8 @@ What you need to know:
 - The new versions are in the file `ha-byd-hvs-hvm-logger-blueprints.js`, which is installed with the cards; the card
   loads it only when updating, from your own Home Assistant, not from the internet. If you copy the cards by hand:
   copy this file too.
+- **With 2.0 (BYD HVS/HVM Manager, from 1.74.0):** the list only names blueprints that an automation which is **switched on**
+  uses. What 2.0 has already taken over needs no new version.
 - Switch it off: `blueprints: false` in the card. In `layout: now` the line does not appear.
 - The card does not update scripts – for those the table above applies. It creates missing helpers, see the next
   section.
