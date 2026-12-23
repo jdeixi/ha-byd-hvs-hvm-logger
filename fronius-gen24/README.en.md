@@ -741,8 +741,8 @@ From `akku_knoepfe_en.yaml` (from package 1.26.0): carries out the buttons in pu
 
 - **"Not tonight"** in the advance notice of the full-charge guard skips exactly this check time (like "Skip next charge" in
   the card, but only until one minute after the check time).
-- **"Stop now"** in the messages of charge & hold switches charge & hold off; the reserve goes back as with the button in
-  the card.
+- **"Stop now"** in the messages of charge & hold switches charge & hold off: grid charging in progress ends, and the
+  reserve goes back as with the button in the card.
 - **Fixed rules:** from the lock screen you can only stop or skip, never start anything. The buttons only work for the
   people entered in the automation (the user of the app), with no entry for nobody. "Stop now" is valid for at most 12
   hours after the message, "Not tonight" only until the announced check time.

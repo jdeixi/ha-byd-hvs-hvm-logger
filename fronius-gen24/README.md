@@ -734,8 +734,8 @@ Aus `akku_knoepfe.yaml` (ab Paket 1.26.0): führt die Knöpfe in Push-Meldungen 
 
 - **„Heute nicht“** in der Vorankündigung des Vollladen-Wächters setzt genau diese Prüfzeit aus (wie „Nächste Ladung
   aussetzen“ in der Karte, aber nur bis eine Minute nach der Prüfzeit).
-- **„Jetzt beenden“** in den Meldungen von Laden & Halten schaltet Laden & Halten aus; die Reserve geht wie beim Knopf in
-  der Karte zurück.
+- **„Jetzt beenden“** in den Meldungen von Laden & Halten schaltet Laden & Halten aus: Ein laufendes Netzladen endet, die
+  Reserve geht wie beim Knopf in der Karte zurück.
 - **Feste Regeln:** Vom Sperrbildschirm lässt sich nur beenden oder aussetzen, nie etwas starten. Die Knöpfe wirken nur
   für die Personen, die in der Automation eingetragen sind (der Benutzer der App), ohne Eintrag für niemanden. „Jetzt
   beenden“ gilt höchstens 12 Stunden nach der Meldung, „Heute nicht“ nur bis zur angekündigten Prüfzeit.

@@ -520,6 +520,7 @@ actions:
                     {%- else %}time is up{% endif %}
                   umgestellt: >-
                     {{ m_modus == 'Laden aus Netz' and (m_an or (trigger.id == 'aus' and states[mode_entity] is not none
+                       and states[mode_entity].context.id != trigger.to_state.context.id
                        and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds() < 5)) }}
               - if:
                   - condition: template
@@ -890,8 +891,16 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ (trigger.id == 'aus' and vorher >= 5 and trigger.to_state.context.parent_id is none
-                  and (trigger.to_state.context.user_id is not none or as_timestamp(trigger.to_state.last_changed) < bis_ts))
+              {%- set th = this if this is defined and this is not none else {} -%}
+              {%- set k = th.get('context') or {} -%}
+              {%- set laeuft = (th.get('attributes') or {}).get('current') | int(0) > 0 -%}
+              {%- set ausfall = (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+                  or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) -%}
+              {{ (trigger.id == 'aus' and vorher >= 5
+                  and (trigger.to_state.context.user_id is not none
+                       or (as_timestamp(trigger.to_state.last_changed) < bis_ts
+                           and trigger.to_state.context.id not in [k.get('id'), k.get('parent_id')]
+                           and not (laeuft and (ausfall or is_state(mode_entity, 'Entladen'))))))
                  or (trigger.id == 'ende' and an)
                  or (trigger.id == 'bis' and an and bis_ts <= now().timestamp() + 60)
                  or (trigger.id == 'ausfall' and an)
@@ -907,7 +916,10 @@ actions:
                 %}time ran out during a restart {%- else %}caught up{% endif %}
               stop_charge: "{{ trigger.id in ['aus', 'ende', 'bis', 'ausfall'] or (trigger.id == 'start' and an) }}"
           - variables:
-              umgestellt: "{{ stop_charge and is_state(mode_entity, 'Laden aus Netz') }}"
+              umgestellt: >-
+                {{ stop_charge and is_state(mode_entity, 'Laden aus Netz')
+                   and (trigger.id != 'aus' or (states[mode_entity].context.id != trigger.to_state.context.id
+                        and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds() < 5)) }}
           - if:
               - condition: template
                 value_template: "{{ umgestellt }}"

@@ -31,6 +31,9 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
 - **Reserve bleibt unten:** Ein Lauf, der noch wartete, konnte die Notstromreserve nach dem Ende (etwa bei Stromausfall) wieder anheben, und niemand
   stellte sie zurück. Jetzt sieht er vorher nach, ob Laden & Halten noch läuft. Nach einem Neustart steht „wieder gestellt“ nur noch in der Meldung,
   wenn die Reserve wirklich zurück ist.
+- **„Jetzt beenden“ am Handy** (und jede andere Automation, die den Schalter ausschaltet): Hält Laden & Halten über die Notstromreserve, lud der Akku
+  danach weiter bis zum Ziel, und die Reserve ging erst nach bis zu 15 Minuten zurück. Jetzt endet das Laden sofort, die Reserve folgt gleich
+  danach. Wählt nach dem Ausschalten jemand „Laden aus Netz“ neu, läuft dieses Laden weiter.
 
 **Karten**
 - **Akku-Steuerung mit 2.0:** „Blueprints älter als das Paket“ nennt nur noch Vorlagen, die eine eingeschaltete Automation benutzt. Was 2.0 schon
@@ -48,7 +51,7 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
   wann der Fachbetrieb gefragt ist. Das Fenster „Modul nachrüsten“ verweist darauf.
 
 **Geprüft:** Blueprints an Wegwerf-Home-Assistants 2026.12 und 2024.11 mit nachgebautem Wechselrichter (hängt, nimmt nichts an, ist kurz nicht
-verfügbar) und einem Meldedienst, der hängt oder fehlt, dazu mit 960 zufälligen Abläufen in einer Simulation; die Karten mit ihren echten
+verfügbar) und einem Meldedienst, der hängt oder fehlt, dazu mit 1920 zufälligen Abläufen in einer Simulation; die Karten mit ihren echten
 Funktionen und im Browser mit echtem 2.0. Gegenversuche mit 1.73.2 zeigen die Fehler. Nicht an einer echten Anlage geprüft.
 
 ## Wechselrichter zuerst, Meldung danach (Akku-Steuerung 0.57.2, zwei Blueprints) · Paket 1.73.2
