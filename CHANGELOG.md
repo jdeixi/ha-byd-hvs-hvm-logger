@@ -62,17 +62,16 @@ Keine Helfer, kein Neustart.
 - Fiel nach zwei Stunden nur die Akku-Leistung kurz aus, galt das als „Akku entlädt nicht mehr“ und damit als fertiger Durchgang. Jetzt nicht mehr.
 
 **Leistungssensor in kW oder MW** (acht Blueprints und drei Karten)
-- **Wen es betrifft:** nur wer beim Sensor für die Akku-Leistung (bei „Lastspitzen“: Netzleistung, beim „Wochenbericht“: PV-Leistung) in Home Assistant die Einheit auf kW umgestellt oder
-  einen anderen Sensor in kW eingetragen hat. byd_hvs liefert W, da ändert sich nichts.
-- **Blueprints:** Sie lasen die Zahl immer als Watt, aus 1,8 kW wurden 1,8 W. Die Entlade-Bremse und „Lastspitzen“ griffen dadurch nie ein, die
-  Lade-Grenze begrenzte nie, die Lade-Bremse ging sofort auf die Mindestleistung und löste nach 10 Minuten, die Kalibrierhilfe hielt einen Durchgang zu
-  früh für fertig, und die Warnungen „lädt trotz Sperre“ und „entlädt trotz Entladesperre“ blieben aus. Der
-  Wochenbericht zählte Laden mit Sonne als Netzladen, wenn dort ein PV-Sensor in kW eingetragen ist. Jetzt rechnen sie kW und MW um.
+- **Wen es betrifft:** nur wer beim Sensor für die Akku-Leistung (bei „Lastspitzen“: Netzleistung, beim „Wochenbericht“: PV-Leistung) in Home
+  Assistant die Einheit auf kW umgestellt oder einen anderen Sensor in kW eingetragen hat. byd_hvs liefert W, da ändert sich nichts.
+- **Blueprints:** Sie lasen die Zahl immer als Watt, aus 1,8 kW wurden 1,8 W. Lade-Bremse, Entlade-Bremse, Lade-Grenze, Kalibrierhilfe und „Lastspitzen“
+  griffen dadurch nie ein, **der Zellschutz fehlte also ganz**, und die Warnungen „lädt trotz Sperre“ und „entlädt trotz Entladesperre“ blieben aus.
+  Der Wochenbericht zählte Laden mit Sonne als Netzladen, wenn dort ein PV-Sensor in kW eingetragen ist. Jetzt rechnen sie kW und MW um.
 - **Karten:** Akku-Zellen zeigte „Ruhe“, obwohl der Akku lud oder entlud, auch beim Abspielen eines Tages und bei „Modul nachrüsten“. Die
   Akku-Steuerung zeigte dasselbe, wenn ihre Sensoren für Lade- und Entladeleistung kW liefern, und der Reiter „Akku“ in „Alles in einer Ansicht“
   „ruht“, auch beim Entlangfahren am Verlauf. Alle drei rechnen jetzt um.
-- **Noch offen:** Tage aus dem Tagesarchiv zeigen die Leistung zu klein, wenn `sensor.byd_power` selbst auf kW umgestellt war. Abhilfe: den Sensor auf
-  W stellen.
+- **Noch offen:** Stand `sensor.byd_power` selbst auf kW, hat das Tagesarchiv die Leistung tausendmal zu klein gespeichert, ohne eingetragene
+  Akku-Zähler auch geladen und entladen. Stellst du den Sensor auf W, stimmen neue Tage; schon gespeicherte bleiben falsch.
 
 **Karten**
 - **Uhrzeiten wie im Profil:** Akku-Steuerung und Akku-Zellen zeigen Uhrzeiten jetzt im Uhrzeitformat deines Profils (12 oder 24 Stunden), auch an den

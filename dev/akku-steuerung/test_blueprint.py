@@ -649,7 +649,7 @@ def c_aus(s):
     e = [n for n in s.notes if n[1] == "ende"]
     return (folge(s) == ["charge_from_grid", "auto"] and len(s.scripts) == 1 and s.st["select.steuermodus"] == "auto" and not s.errors
             and e and [t for t, o in s.writes if o == "auto"][0] <= TZ15 + timedelta(seconds=40)
-            and e[0][0] <= [t for t, o in s.writes if o == "auto"][0] + timedelta(seconds=5),  # ab 1.74.0 erst der Wechselrichter, dann die Meldung
+            and timedelta(0) <= e[0][0] - [t for t, o in s.writes if o == "auto"][0] <= timedelta(seconds=5),  # ab 1.74.0 erst der Wechselrichter, dann die Meldung
             f"Folge {folge(s)}, Skript {len(s.scripts)}×, Ende-Meldung {e[0][0]:%H:%M:%S}, auto {[t for t, o in s.writes if o == 'auto'][0]:%H:%M:%S}")
 results.append(simulate("Laden & Halten endet während des Sperrens", 60, c_aus, user_events=START, halten=HAELT,
                         fail=[(TZ15 - timedelta(seconds=1), TZ15 + timedelta(seconds=10))],

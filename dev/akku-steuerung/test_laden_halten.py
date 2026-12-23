@@ -883,13 +883,13 @@ if NEU_134:
 
 # M6b) Stromausfall, während der Lauf nach dem Laden auf die Akku-Steuerung wartet (ihr „auto“ hängt): Der wartende Lauf
 #      gibt sofort auf, der Ausfall-Lauf räumt auf – es wird nie gesperrt. Ab 1.74.0 (B-183) sagt die Meldung erst „beendet“, wenn der
-#      Wechselrichter nicht mehr „Laden aus Netz“ zeigt; bis dahin warnt sie einmal, und der Merker bleibt für eine späte Sperre an.
+#      Wechselrichter nicht mehr „Laden aus Netz“ zeigt; bis dahin warnt sie genau einmal, und der Merker bleibt für eine späte Sperre an.
 def m6b(s):
     d = (s.changed[HOLD] - (TZ + timedelta(seconds=40))).total_seconds() if s.st[HOLD] == "off" else None
-    warn = fehler(s)
+    warn, ende = fehler(s), [t for t, a, m in s.notes if a == "ende"]
     ok = (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and not schrieb(s, BLOCK) and d is not None and 0 <= d <= 3
-          and len(ende_msg(s)) == 1 and len(warn) <= 1 and all("charge_from_grid" in m for m in warn))
-    return ok, f"Schalter aus {d:.0f} s nach dem Ausfall, nie gesperrt, Warnungen {len(warn)}" if d is not None else f"nicht beendet; Schalter {s.st[HOLD]}"
+          and len(ende) == 1 and ende[0] >= s.changed[STM] and len(warn) == 1 and "charge_from_grid" in warn[0])
+    return ok, f"Schalter aus {d:.0f} s nach dem Ausfall, nie gesperrt, Warnungen {len(warn)}, „auto“ {s.changed[STM]:%H:%M:%S}, beendet {', '.join(f'{t:%H:%M:%S}' for t in ende)}" if d is not None else f"nicht beendet; Schalter {s.st[HOLD]}"
 if NEU_134:
     R.append(simulate("Sperre: Stromausfall während der Wartezeit", 30, m6b, soc=46, eingaben=MB, modbus_tot=[(TZ, TZ + timedelta(minutes=5))],
                       user_events=start_halten() + [(TZ + timedelta(seconds=40), BACKUP, "on", None)]))
