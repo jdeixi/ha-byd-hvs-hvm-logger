@@ -315,7 +315,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
   the card's fine settings ("Try again after at least"), otherwise from the input "New attempt of the full-charge guard"
   of the three automations (default 3). If you changed it only in the guard's automation, best set it in the card – the
   card only knows that value.
-- It does not start if the battery mode is not "Automatic" or charge & hold is running. The calibration aid wants a low
+- It does not start if the battery mode is not "Automatic" or charge & hold is running. If charge & hold ends up to 5 minutes
+  after the check time, the guard starts after it (from package 1.74.0) – e.g. when a time window ends exactly then. The calibration aid wants a low
   state of charge at night – in nights with a full charge it does not get its turn. With "During the day" (below) the
   guard only charges after its window, so both get their turn on the same day.
 - In the battery control card: section **"Full charge"** with the stage (Off / Remind / Active) and "last full … · due from
@@ -343,10 +344,15 @@ guard from `fronius_akku_vollladen_en.yaml`:
 
 - Every 30 s: when the highest cell reaches the start value (default 3.45 V), the PV charge limit is set to 80 % of the
   current charging power (rounded to 100 W), then further in 20 % steps, never below the minimum power (default 1.8 kW).
-- It releases below the release value (default 3.37 V), with a full battery (≥ 99.5 %), when no longer charging, at stage
-  "Off" or when the battery mode is not "Automatic": PV charge limit to the release power (default 12,800 W; from package
+- It releases below the release value (default 3.37 V), when the battery has not charged for 10 minutes, at stage "Off" or
+  when the battery mode is not "Automatic": PV charge limit to the release power (default 12,800 W; from package
   1.68.0 at most the maximum of the number, i.e. the battery's reference power – the calibration aid does the same),
   control mode back to `auto`, then optionally your own actions.
+- **No early release** (from package 1.74.0): a cloud or a state of charge from 99.5 % no longer releases the brake. Before, it then
+  started again with high power although the highest cell was still above the release value. With a full battery it keeps lowering the
+  power if the cell rises. While it intervenes, the discharge block (charge & hold), the charge limit and the calibration aid wait.
+- It skips cell voltages outside 2.5 to 4.0 V and short dropouts of the sensor (from 1.74.0). If the value is missing for
+  10 minutes, it releases. If only the battery power is missing, this does not count as "not charging".
 - Stages: "Off", "Observe" (logbook only, no intervention) and "Active". Every step is in the logbook at the entity
   "Battery charge brake" (with cell name such as `M4.16`, voltage, charging power, state of charge).
 - If the inverter is changed from outside, the brake resets itself.
@@ -411,7 +417,7 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
 - It also releases at the end of the time window, as soon as the battery charges, at a stage other than "Active", in a
   battery mode other than "Automatic" and while the charge brake is intervening; after that again after one hour at the
   earliest. It only limits when the inverter is set to `auto` and the battery is discharging at that moment; if the inverter
-  is not reachable, it waits.
+  is not reachable, it waits. It skips cell voltages outside 2.5 to 4.0 V (from package 1.74.0); they do not count as a complete run.
 - **If the battery stands still** for 10 minutes before the 2 hours are over, it releases and does not count a run. This
   happens when another automation holds the reserve at the state of charge (e.g. follow-down reserve or the discharge brake).
 - **During charge & hold it pauses:** the battery does not discharge then, so the BMS cannot calibrate. It does not limit,

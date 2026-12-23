@@ -307,7 +307,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   kommen aus den Feineinstellungen der Karte („Neuer Versuch frühestens nach“), sonst aus der Eingabe „Neuer Versuch des
   Vollladen-Wächters“ der drei Automationen (Vorgabe 3). Wer ihn nur in der Automation des Wächters geändert hat, stellt ihn
   am besten in der Karte ein – die Karte kennt nur diesen Wert.
-- Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Die Kalibrierhilfe
+- Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Endet Laden & Halten bis zu
+  5 Minuten nach der Prüfzeit, startet der Wächter danach (ab Paket 1.74.0) – etwa, wenn ein Zeitfenster genau dann aufhört. Die Kalibrierhilfe
   möchte nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug. Mit „Tagsüber“ (unten)
   lädt der Wächter erst nach ihrem Fenster, dann kommen beide am selben Tag zum Zug.
 - In der Akku-Steuerungs-Karte: Abschnitt **„Vollladen“** mit Stufe (Aus / Erinnern / Aktiv) und „zuletzt voll … ·
@@ -337,10 +338,15 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
 - Alle 30 s: Erreicht die höchste Zelle den Startwert (Standard 3,45 V), wird die PV-Ladebegrenzung auf 80 % der
   aktuellen Ladeleistung gesetzt (auf 100 W gerundet), dann weiter in 20-%-Schritten, nie unter die Mindestleistung
   (Standard 1,8 kW).
-- Gelöst wird unter dem Freigabewert (Standard 3,37 V), bei vollem Akku (≥ 99,5 %), wenn nicht mehr geladen wird,
-  bei Stufe „Aus“ oder wenn der Akku-Modus nicht „Automatik“ ist: PV-Ladebegrenzung auf die Freigabeleistung
+- Gelöst wird unter dem Freigabewert (Standard 3,37 V), wenn der Akku 10 Minuten nicht geladen hat, bei Stufe „Aus“ oder
+  wenn der Akku-Modus nicht „Automatik“ ist: PV-Ladebegrenzung auf die Freigabeleistung
   (Standard 12 800 W; ab Paket 1.68.0 höchstens der Höchstwert der Zahl, also die Bezugsleistung des Akkus – ebenso die
   Kalibrierhilfe), Steuermodus zurück auf `auto`, danach optional eigene Aktionen.
+- **Kein zu frühes Lösen** (ab Paket 1.74.0): Eine Wolke oder ein Ladestand ab 99,5 % löst die Bremse nicht mehr. Vorher fing sie
+  danach mit hoher Leistung neu an, obwohl die höchste Zelle noch über dem Freigabewert lag. Bei vollem Akku senkt sie weiter, wenn die
+  Zelle steigt. Solange sie eingreift, warten Entladesperre (Laden & Halten), Lade-Grenze und Kalibrierhilfe.
+- Zellspannungen außerhalb von 2,5 bis 4,0 V und kurze Ausfälle des Sensors überspringt sie (ab 1.74.0). Fehlt der Wert
+  10 Minuten lang, löst sie. Fällt nur die Akku-Leistung aus, zählt das nicht als „lädt nicht“.
 - Stufen: „Aus“, „Nur beobachten“ (nur Logbuch, kein Eingriff) und „Aktiv“. Jeder Schritt steht im Logbuch bei
   der Entität „Akku Lade-Bremse“ (mit Zellname wie `M4.16`, Spannung, Ladeleistung, Ladestand).
 - Wird der Wechselrichter von außen umgestellt, setzt sich die Bremse zurück.
@@ -405,6 +411,7 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
 - Gelöst wird außerdem am Ende des Zeitfensters, sobald der Akku lädt, bei Stufe ≠ „Aktiv“, bei Akku-Modus
   ≠ „Automatik“ und solange die Lade-Bremse eingreift; danach frühestens nach einer Stunde wieder. Begrenzt wird nur,
   wenn der Wechselrichter auf `auto` steht und der Akku gerade entlädt; ist der Wechselrichter nicht erreichbar, wartet sie.
+  Zellspannungen außerhalb von 2,5 bis 4,0 V überspringt sie (ab Paket 1.74.0), sie zählen nicht als fertiger Durchgang.
 - **Steht der Akku** vor Ablauf der 2 Stunden 10 Minuten lang, löst sie und zählt keinen Durchgang. Das kommt vor, wenn eine
   andere Automation die Reserve auf dem Ladestand hält (z. B. Reserve nachführen oder die Entlade-Bremse).
 - **Während Laden & Halten pausiert sie:** Der Akku entlädt sich dann nicht, das BMS kann also nicht kalibrieren. Sie

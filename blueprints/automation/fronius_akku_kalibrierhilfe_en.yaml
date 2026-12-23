@@ -35,7 +35,7 @@ blueprint:
     via byd_hvs, sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.68.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -346,7 +346,8 @@ actions:
         {%- set e = expand(cal_active_entity) | first | default(none) -%}
         {{ (now() - e.last_changed).total_seconds() if e is not none else 999999 }}
       pause_ok: "{{ eingriff or merker_s | float >= 3600 }}"
-      durch_fenster: "{{ umin > 0 and umin < stop_voltage | float(3.14) }}"
+      umin_ok: "{{ states(cell_min_entity) | is_number and 2.5 < umin < 4.0 }}"
+      durch_fenster: "{{ umin_ok and umin < stop_voltage | float(3.14) }}"
       fertig: >-
         {{ eingriff and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and halten_s | float >= 300)) }}
   - choose:
@@ -420,7 +421,7 @@ actions:
           - condition: template
             value_template: >-
               {{ not eingriff and stufe == 'Aktiv' and im_fenster and faellig and automatik and not bremse
-                 and soc <= start_soc | float(30) and umin >= stop_voltage | float(3.14) and ubat > 0
+                 and soc <= start_soc | float(30) and umin_ok and umin >= stop_voltage | float(3.14) and ubat > 0
                  and wr == option_auto and pause_ok and not halten and halten_s | float >= 300 and p >= 50 }}
         sequence:
           - action: select.select_option
@@ -450,7 +451,7 @@ actions:
             value_template: >-
               {{ trigger.id == 'takt' and stufe == 'Nur beobachten' and now().minute == 0 and im_fenster and faellig
                  and automatik and not bremse and p >= 50 and not halten and soc <= start_soc | float(30)
-                 and umin >= stop_voltage | float(3.14) and ubat > 0 }}
+                 and umin_ok and umin >= stop_voltage | float(3.14) and ubat > 0 }}
         sequence:
           - action: logbook.log
             data:

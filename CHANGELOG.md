@@ -1,8 +1,10 @@
 # Änderungen
 
-## Steuerung sicherer, wenn sich Läufe überschneiden; Hilfe nach dem Moduleinbau (Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, Dashboard „BYD Akku“ 0.4.4, zwei Blueprints) · Paket 1.74.0
-Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“ und
-„Laden & Halten“ sind neu. Keine Helfer, kein Neustart.
+## Steuerung sicherer, wenn sich Läufe überschneiden; Hilfe nach dem Moduleinbau (Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, Dashboard „BYD Akku“ 0.4.4, fünf Blueprints) · Paket 1.74.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“,
+„Laden & Halten“, „Lade-Bremse“, „Vollladen“ und „Kalibrierhilfe“ sind neu. Keine Helfer, kein Neustart.
+
+**Die Lade-Bremse verhält sich anders:** Sie bleibt länger im Eingriff als bisher (siehe unten).
 
 **Blueprint „Akku-Steuerung“**
 - **Ende eines Modus:** Endete ein Netzladen von selbst und war der Meldedienst langsam, schrieb die Automation erst nach der Meldung noch
@@ -36,6 +38,22 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
   danach weiter bis zum Ziel, und die Reserve ging erst nach bis zu 15 Minuten zurück. Jetzt endet das Laden sofort, die Reserve folgt gleich
   danach. Wählt nach dem Ausschalten jemand „Laden aus Netz“ neu, läuft dieses Laden weiter.
 
+**Blueprint „Lade-Bremse“**
+- **Löst nicht mehr zu früh:** Bisher genügte ein kurzer Moment ohne Ladung (Wolke) oder ein Ladestand von 99,5 %. Die Bremse löste, obwohl die
+  höchste Zelle noch über dem Freigabewert lag, und fing gleich danach mit hoher Leistung neu an. Jetzt löst sie in „Automatik“ erst unter dem
+  Freigabewert oder wenn der Akku 10 Minuten nicht geladen hat. Bei vollem Akku senkt sie weiter, wenn die Zelle steigt.
+- **Sensor kurz weg:** Ein Ausfall der höchsten Zellspannung oder ein unmöglicher Wert galt als 0 V und löste die Bremse. Jetzt überspringt sie
+  das und löst erst, wenn der Wert 10 Minuten fehlt. Fällt die Akku-Leistung aus, zählt das nicht mehr als „lädt nicht“.
+- Solange die Bremse eingreift, warten Entladesperre (Laden & Halten), Lade-Grenze und Kalibrierhilfe – nach einer Ladepause also bis zu
+  10 Minuten länger als bisher.
+
+**Blueprint „Vollladen“**
+- **Laden & Halten endet genau zur Prüfzeit** (etwa ein Zeitfenster bis 01:00): Es schrieb noch die Notstromreserve zurück, und das Vollladen fiel für
+  diesen Tag aus. Jetzt wartet es bis zu 5 Minuten auf das Ende und startet dann. „Demnächst“ in der Karte rechnet das mit.
+
+**Blueprint „Kalibrierhilfe“**
+- Unmögliche Zellspannungen (außerhalb von 2,5 bis 4,0 V) starten sie nicht mehr, lösen sie nicht und zählen nicht als fertiger Durchgang.
+
 **Karten**
 - **Akku-Steuerung mit 2.0:** „Blueprints älter als das Paket“ nennt nur noch Vorlagen, die eine eingeschaltete Automation benutzt. Was 2.0 schon
   übernommen hat, braucht keine neue Fassung. Weggeklickt bleibt der Hinweis weg, bis eine neue Fassung dazukommt.
@@ -46,6 +64,7 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
   und lange lädt.
 - **Dashboard „BYD Akku“:** Beim Feld „Beim Öffnen“ steht jetzt, dass sich danach jedes Gerät den zuletzt angetippten Reiter merkt.
 - **Akku-Zellen:** Die Info sagt genauer, was ohne Begleit-Integration fehlt: Den Knopf „Verlauf & Bericht“ gibt es, er zeigt dann nur „Zyklen“.
+- **Akku-Zellen „⏱ Abfrage“:** Der Hinweis sagt jetzt, dass die Werte nicht schneller als etwa alle 20 s kommen, auch wenn 10 oder 15 s eingestellt sind.
 
 **Anleitung**
 - Neu: [Nach dem Einbau](docs/anleitung.md#nach-dem-einbau) – woran man erkennt, dass neue Module weniger Ladung hatten als die alten, was hilft und

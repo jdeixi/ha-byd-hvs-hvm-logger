@@ -4,8 +4,10 @@ blueprint:
     Zellschutz beim Laden (wie der BYD-Logger mit Ladeleistungsbegrenzung): Erreicht die höchste Zelle den Startwert
     (Standard 3,45 V), senkt die Bremse die PV-Ladeleistung des Wechselrichters alle 30 s um 20 %
     (auf 100 W gerundet), nie unter die Mindestleistung (Standard 1,8 kW).
-    Unter dem Freigabewert (Standard 3,37 V), bei vollem Akku (≥ 99,5 %), ohne Ladung oder wenn der Akku-Modus
-    nicht „Automatik“ ist, wird gelöst: PV-Ladebegrenzung auf die Freigabeleistung, Speicher-Steuermodus zurück auf „auto“.
+    Unter dem Freigabewert (Standard 3,37 V), nach 10 Minuten ohne Ladung oder wenn der Akku-Modus nicht „Automatik“
+    ist, wird gelöst: PV-Ladebegrenzung auf die Freigabeleistung, Speicher-Steuermodus zurück auf „auto“. Eine Wolke oder
+    ein voller Akku allein löst sie nicht mehr (ab Paket 1.74.0). Zellspannungen außerhalb von 2,5 bis 4,0 V und kurze
+    Ausfälle des Sensors überspringt sie; fehlt der Wert 10 Minuten, löst sie.
     Wird der Wechselrichter anderweitig umgestellt, setzt sich die Bremse zurück. Jeder Schritt steht im Logbuch.
     Mit der Lade-Grenze (ab Paket 1.53.0): Begrenzt sie gerade, gibt die Bremse beim Lösen an sie zurück – PV-Ladebegrenzung
     auf die Grenze, der Steuermodus bleibt auf „PV-Ladebegrenzung“.
@@ -24,7 +26,7 @@ blueprint:
     unter 100 % hängen. Dann unter „Zusätzliche Aktionen nach dem Lösen“ ein Skript eintragen, das die Raten
     wieder auf 100 % setzt (z. B. per modbus.write_register, siehe README).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.68.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -188,7 +190,9 @@ blueprint:
           selector:
             action: {}
 
-mode: single
+# queued statt single (1.74.0): Der Auslöser „ruhe“ kommt nur einmal und ginge sonst verloren, wenn gerade ein Takt läuft
+mode: queued
+max: 3
 max_exceeded: silent
 # genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
 trace:
@@ -215,10 +219,19 @@ variables:
   option_pv_limit: !input option_pv_limit
   release_power: !input release_power
 
+trigger_variables:
+  t_power: !input power_entity
+
 triggers:
   - trigger: time_pattern
     seconds: "/30"
     id: takt
+  # 10 Minuten nicht geladen – auch wenn die Leistung dabei um 0 W schwankt (B-190)
+  - trigger: template
+    value_template: "{{ states(t_power) | is_number and states(t_power) | float > -50 }}"
+    for:
+      minutes: 10
+    id: ruhe
   - trigger: state
     entity_id:
       - !input brake_mode_entity
@@ -230,16 +243,30 @@ triggers:
 
 conditions:
   - condition: template
-    value_template: "{{ trigger.id != 'takt' or states(cell_max_entity) | float(0) >= states(brake_start_entity) | float(3.45) or states(brake_limit_entity) | float(0) > 0 or is_state(brake_active_entity, 'on') }}"
+    value_template: >-
+      {{ trigger.id not in ['takt', 'ruhe'] or states(brake_limit_entity) | float(0) > 0 or is_state(brake_active_entity, 'on')
+         or (trigger.id == 'takt' and states(cell_max_entity) | float(0) >= states(brake_start_entity) | float(3.45)) }}
 
 actions:
   - variables:
       stufe: "{{ states(brake_mode_entity) }}"
       umax: "{{ states(cell_max_entity) | float(0) }}"
+      # B-190 (1.74.0): Fällt der Sensor aus oder meldet er Unmögliches, ist das kein niedriger Wert – weder lösen noch bremsen.
+      # Erst nach 10 Minuten ohne gültigen Wert lösen.
+      zelle_ok: "{{ states(cell_max_entity) | is_number and 2.5 < umax < 4.0 }}"
+      zelle_weg: >-
+        {%- set e = states[cell_max_entity] -%}
+        {{ not zelle_ok and (e is none or (now() - e.last_changed).total_seconds() >= 600) }}
       start_v: "{{ states(brake_start_entity) | float(3.45) }}"
       frei_v: "{{ states(brake_release_entity) | float(3.37) }}"
       minp: "{{ states(brake_min_power_entity) | float(1800) }}"
       laden: "{{ [0, 0 - (states(power_entity) | float(0))] | max }}"
+      # B-190 (1.74.0): Seit 10 Minuten nicht geladen – vom Auslöser „ruhe“ oder, etwa nach einem Neustart, weil die Leistung so lange
+      # unverändert ist. Ein kurzer Moment ohne Ladung (Wolke) zählt nicht: Sonst finge die Bremse mit hoher Leistung neu an.
+      ruht: >-
+        {%- set e = states[power_entity] -%}
+        {{ e is not none and e.state | is_number and laden < 50
+           and (trigger.id == 'ruhe' or (now() - e.last_changed).total_seconds() >= 600) }}
       soc: "{{ states(soc_entity) | float(0) }}"
       grenze: "{{ states(brake_limit_entity) | float(0) }}"
       eingriff: "{{ is_state(brake_active_entity, 'on') }}"
@@ -257,10 +284,10 @@ actions:
       # lösen
       - conditions:
           - condition: template
-            value_template: "{{ grenze > 0 and wr not in ['unavailable', 'unknown', 'none', ''] and (stufe == 'Aus' or (stufe == 'Nur beobachten' and eingriff) or not automatik or umax < frei_v or soc >= 99.5 or laden < 50) }}"
+            value_template: "{{ grenze > 0 and wr not in ['unavailable', 'unknown', 'none', ''] and (stufe == 'Aus' or (stufe == 'Nur beobachten' and eingriff) or not automatik or (zelle_ok and umax < frei_v) or ruht or zelle_weg) }}"
         sequence:
           - variables:
-              grund: "{{ 'Bremse ausgeschaltet' if stufe == 'Aus' else 'auf Beobachten umgestellt' if stufe == 'Nur beobachten' and eingriff else 'anderer Akku-Modus gewählt' if not automatik else 'Akku voll' if soc >= 99.5 else 'lädt nicht mehr' if laden < 50 else 'höchste Zelle unter ' ~ frei_v ~ ' V' }}"
+              grund: "{{ 'Bremse ausgeschaltet' if stufe == 'Aus' else 'auf Beobachten umgestellt' if stufe == 'Nur beobachten' and eingriff else 'anderer Akku-Modus gewählt' if not automatik else 'höchste Zelle unter ' ~ frei_v ~ ' V' if zelle_ok and umax < frei_v else 'lädt seit 10 Minuten nicht' if ruht else 'höchste Zellspannung fehlt seit 10 Minuten' }}"
           - if:
               - condition: template
                 value_template: "{{ eingriff and automatik and wr == option_pv_limit }}"
@@ -311,12 +338,12 @@ actions:
               name: Akku Lade-Bremse
               entity_id: !input brake_mode_entity
               message: >-
-                gelöst ({{ grund }}) · höchste Zelle {{ zelle }} {{ '%.3f' | format(umax) }} V · Ladestand {{ soc | round(0) }} %{{
+                gelöst ({{ grund }}){{ ' · höchste Zelle ' ~ zelle ~ ' ' ~ '%.3f' | format(umax) ~ ' V' if zelle_ok else '' }} · Ladestand {{ soc | round(0) }} %{{
                 ' · zurück an die Lade-Grenze (' ~ ((grenze_lg / 1000) | round(1) | string).replace('.', ',').replace(',0', '') ~ ' kW)' if grenze_lg > 0 and eingriff and automatik and wr == option_pv_limit else '' }}
-      # bremsen (oder weiter bremsen)
+      # bremsen (oder weiter bremsen – dann auch über 99,5 %, denn ein voller Akku löst nicht mehr, B-190)
       - conditions:
           - condition: template
-            value_template: "{{ stufe != 'Aus' and automatik and umax >= start_v and laden > minp and soc < 99.5 and neu < (grenze if grenze > 0 else 99999) - 50 }}"
+            value_template: "{{ stufe != 'Aus' and automatik and zelle_ok and umax >= start_v and laden > minp and (soc < 99.5 or grenze > 0) and neu < (grenze if grenze > 0 else 99999) - 50 }}"
         sequence:
           - action: input_number.set_value
             target:

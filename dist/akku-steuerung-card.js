@@ -285,7 +285,7 @@ function aksFpSim(o) {
     // Ein laufendes Vollladen (voll) dauert dagegen lange, da setzt es aus
     const hand = !!run && run.k === "plan" && !!run.q.free && !run.q.voll && !(o.cap > 0);
     if (cur && cur.from > last && !(run && (run.w || run.q.zp || (!run.q.free && run.q.until <= t + 300e3)))) {
-      const why = run && !hand ? (run.q.free ? "modus" : "halten") : t < busy ? "modus" : full >= t && full < cur.to ? "voll" : !hand && !cur.tgt && x < 10 ? "leer" : cur.to - t < 900e3 ? "kurz" : "";
+      const why = run && !hand ? (run.q.free ? "modus" : "halten") : t < busy ? "modus" : full && full < cur.to ? "voll" : !hand && !cur.tgt && x < 10 ? "leer" : cur.to - t < 900e3 ? "kurz" : "";
       last = cur.from;
       const e = { ...cur, t };
       if (why) e.why = why;
@@ -297,7 +297,9 @@ function aksFpSim(o) {
       }
       win.push(e);
     }
-    if (full && t >= full) { // Prüfzeit des Vollladens
+    // Endet Laden & Halten weniger als 5 Minuten nach der Prüfzeit, wartet der Wächter darauf und startet dann (B-189)
+    const bald = !!(full && t >= full && run) && run.k !== "full" && !run.q.free && run.q.until < full + 300e3;
+    if (full && t >= full && !bald) { // Prüfzeit des Vollladens
       const F = o.full, d = new Date(full), frei = !run && t >= busy && full >= (F.ab || 0);
       if (F.hang && !run && t >= busy) { busy = Infinity; hang = true; } // stellt den Akku-Modus um, der Wechselrichter bekommt aber keinen Befehl
       d.setDate(d.getDate() + 1); full = fT = d.getTime();
@@ -308,6 +310,7 @@ function aksFpSim(o) {
     }
     nx = t + step;
     if (full > t && full < nx) nx = full;
+    if (bald && run.q.until > t && run.q.until < nx) nx = run.q.until;
     for (const w of W) for (const b of [w.from, w.to]) if (b > t && b < nx) nx = b; // Beginn und Ende der Zeitfenster genau treffen
     const hh = (nx - t) / 3600e3, h0 = Math.floor(t / 3600e3) * 3600e3, sun = o.pv ? o.pv.get(h0) || 0 : 0, load = o.prof ? o.prof[new Date(t).getHours()] : null;
     const net = load != null && o.k100 > 0 ? load - sun : null, off = !run || run.idle, free = off || run.k !== "plan"; // off: nichts lädt oder hält; free: nicht im Plan selbst
@@ -355,7 +358,7 @@ const AKS_I18N = {
 };
 // I18N-END
 // BLUEPRINTS-START (von tools/blueprint_stand.py erzeugt – Stand je Blueprint = Paket-Version seiner letzten Änderung)
-const AKS_BLUEPRINTS = {"akku_knoepfe":"1.26.0","akku_knoepfe_en":"1.26.0","akku_reserve_nachfuehren":"1.62.6","akku_reserve_nachfuehren_en":"1.62.6","akku_wochenbericht":"1.73.0","akku_wochenbericht_en":"1.73.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.26.0","byd_akku_zellwarnung_en":"1.26.0","fronius_akku_ausgleich":"1.71.1","fronius_akku_ausgleich_en":"1.71.1","fronius_akku_entlade_bremse":"1.33.0","fronius_akku_entlade_bremse_en":"1.33.0","fronius_akku_kalibrierhilfe":"1.68.0","fronius_akku_kalibrierhilfe_en":"1.68.0","fronius_akku_lade_bremse":"1.68.0","fronius_akku_lade_bremse_en":"1.68.0","fronius_akku_lade_grenze":"1.63.0","fronius_akku_lade_grenze_en":"1.63.0","fronius_akku_laden_halten":"1.74.0","fronius_akku_laden_halten_en":"1.74.0","fronius_akku_ladesperre":"1.61.5","fronius_akku_ladesperre_en":"1.61.5","fronius_akku_lastspitzen":"1.26.0","fronius_akku_lastspitzen_en":"1.26.0","fronius_akku_netzladen_sanft":"1.68.0","fronius_akku_netzladen_sanft_en":"1.68.0","fronius_akku_netzziel":"1.44.7","fronius_akku_netzziel_en":"1.44.7","fronius_akku_steuerung":"1.74.0","fronius_akku_steuerung_en":"1.74.0","fronius_akku_vollladen":"1.70.0","fronius_akku_vollladen_en":"1.70.0","fronius_akku_winter_schonung":"1.71.1","fronius_akku_winter_schonung_en":"1.71.1","fronius_akku_zeitplan":"1.71.1","fronius_akku_zeitplan_en":"1.71.1"};
+const AKS_BLUEPRINTS = {"akku_knoepfe":"1.26.0","akku_knoepfe_en":"1.26.0","akku_reserve_nachfuehren":"1.62.6","akku_reserve_nachfuehren_en":"1.62.6","akku_wochenbericht":"1.73.0","akku_wochenbericht_en":"1.73.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.26.0","byd_akku_zellwarnung_en":"1.26.0","fronius_akku_ausgleich":"1.71.1","fronius_akku_ausgleich_en":"1.71.1","fronius_akku_entlade_bremse":"1.33.0","fronius_akku_entlade_bremse_en":"1.33.0","fronius_akku_kalibrierhilfe":"1.74.0","fronius_akku_kalibrierhilfe_en":"1.74.0","fronius_akku_lade_bremse":"1.74.0","fronius_akku_lade_bremse_en":"1.74.0","fronius_akku_lade_grenze":"1.63.0","fronius_akku_lade_grenze_en":"1.63.0","fronius_akku_laden_halten":"1.74.0","fronius_akku_laden_halten_en":"1.74.0","fronius_akku_ladesperre":"1.61.5","fronius_akku_ladesperre_en":"1.61.5","fronius_akku_lastspitzen":"1.26.0","fronius_akku_lastspitzen_en":"1.26.0","fronius_akku_netzladen_sanft":"1.68.0","fronius_akku_netzladen_sanft_en":"1.68.0","fronius_akku_netzziel":"1.44.7","fronius_akku_netzziel_en":"1.44.7","fronius_akku_steuerung":"1.74.0","fronius_akku_steuerung_en":"1.74.0","fronius_akku_vollladen":"1.74.0","fronius_akku_vollladen_en":"1.74.0","fronius_akku_winter_schonung":"1.71.1","fronius_akku_winter_schonung_en":"1.71.1","fronius_akku_zeitplan":"1.71.1","fronius_akku_zeitplan_en":"1.71.1"};
 // BLUEPRINTS-END
 // HELFER-START (von tools/helfer_tabelle.py erzeugt – die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml und …_en.yaml:
 // [Entitäts-ID, [Name deutsch, Name englisch], Felder zum Anlegen])

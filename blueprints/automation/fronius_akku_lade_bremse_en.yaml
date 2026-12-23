@@ -5,11 +5,13 @@ blueprint:
     Cell protection while charging (like the BYD-Logger with its charging power limitation): when the highest cell
     reaches the start value (default 3.45 V), the brake lowers the PV charging power of the inverter by 20 % every 30
     s (rounded to 100 W), never below the minimum power (default 1.8 kW). Below the release value (default 3.37 V),
-    with a full battery (≥ 99.5 %), when not charging or when the battery mode is not “Automatik” (automatic), it
-    releases: PV charge limit to the release power, storage control mode back to “auto”. If something else changes the
-    inverter, the brake resets itself. Every step is written to the logbook. With the charge limit (from package
-    1.53.0): if it is limiting right now, the brake hands back to it when releasing – PV charge limit to the limit,
-    the control mode stays on “PV charge limit”.
+    after 10 minutes without charging or when the battery mode is not “Automatik” (automatic), it releases: PV charge
+    limit to the release power, storage control mode back to “auto”. A cloud or a full battery alone no longer
+    releases it (from package 1.74.0). It skips cell voltages outside 2.5 to 4.0 V and short dropouts of the sensor;
+    if the value is missing for 10 minutes, it releases. If something else changes the inverter, the brake resets
+    itself. Every step is written to the logbook. With the charge limit (from package 1.53.0): if it is limiting right
+    now, the brake hands back to it when releasing – PV charge limit to the limit, the control mode stays on “PV
+    charge limit”.
 
 
     Stages (helper “Battery charge brake”): “Aus” (off), “Nur beobachten” (observe only – writes to the logbook, does
@@ -26,7 +28,7 @@ blueprint:
     100 %. In that case enter a script under “Additional actions after releasing” that sets the rates back to 100 %
     (e.g. with modbus.write_register, see the guide).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.68.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -197,7 +199,8 @@ blueprint:
           selector:
             action: {}
 
-mode: single
+mode: queued
+max: 3
 max_exceeded: silent
 trace:
   stored_traces: 20
@@ -223,10 +226,18 @@ variables:
   option_pv_limit: !input option_pv_limit
   release_power: !input release_power
 
+trigger_variables:
+  t_power: !input power_entity
+
 triggers:
   - trigger: time_pattern
     seconds: "/30"
     id: takt
+  - trigger: template
+    value_template: "{{ states(t_power) | is_number and states(t_power) | float > -50 }}"
+    for:
+      minutes: 10
+    id: ruhe
   - trigger: state
     entity_id:
       - !input brake_mode_entity
@@ -238,16 +249,26 @@ triggers:
 
 conditions:
   - condition: template
-    value_template: "{{ trigger.id != 'takt' or states(cell_max_entity) | float(0) >= states(brake_start_entity) | float(3.45) or states(brake_limit_entity) | float(0) > 0 or is_state(brake_active_entity, 'on') }}"
+    value_template: >-
+      {{ trigger.id not in ['takt', 'ruhe'] or states(brake_limit_entity) | float(0) > 0 or is_state(brake_active_entity, 'on')
+         or (trigger.id == 'takt' and states(cell_max_entity) | float(0) >= states(brake_start_entity) | float(3.45)) }}
 
 actions:
   - variables:
       stufe: "{{ states(brake_mode_entity) }}"
       umax: "{{ states(cell_max_entity) | float(0) }}"
+      zelle_ok: "{{ states(cell_max_entity) | is_number and 2.5 < umax < 4.0 }}"
+      zelle_weg: >-
+        {%- set e = states[cell_max_entity] -%}
+        {{ not zelle_ok and (e is none or (now() - e.last_changed).total_seconds() >= 600) }}
       start_v: "{{ states(brake_start_entity) | float(3.45) }}"
       frei_v: "{{ states(brake_release_entity) | float(3.37) }}"
       minp: "{{ states(brake_min_power_entity) | float(1800) }}"
       laden: "{{ [0, 0 - (states(power_entity) | float(0))] | max }}"
+      ruht: >-
+        {%- set e = states[power_entity] -%}
+        {{ e is not none and e.state | is_number and laden < 50
+           and (trigger.id == 'ruhe' or (now() - e.last_changed).total_seconds() >= 600) }}
       soc: "{{ states(soc_entity) | float(0) }}"
       grenze: "{{ states(brake_limit_entity) | float(0) }}"
       eingriff: "{{ is_state(brake_active_entity, 'on') }}"
@@ -263,13 +284,14 @@ actions:
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ grenze > 0 and wr not in ['unavailable', 'unknown', 'none', ''] and (stufe == 'Aus' or (stufe == 'Nur beobachten' and eingriff) or not automatik or umax < frei_v or soc >= 99.5 or laden < 50) }}"
+            value_template: "{{ grenze > 0 and wr not in ['unavailable', 'unknown', 'none', ''] and (stufe == 'Aus' or (stufe == 'Nur beobachten' and eingriff) or not automatik or (zelle_ok and umax < frei_v) or ruht or zelle_weg) }}"
         sequence:
           - variables:
               grund: >-
                 {{ 'brake switched off' if stufe == 'Aus' else 'changed to observing' if stufe == 'Nur beobachten' and
-                eingriff else 'other battery mode selected' if not automatik else 'battery full' if soc >= 99.5 else
-                'no longer charging' if laden < 50 else 'highest cell below ' ~ frei_v ~ ' V' }}
+                eingriff else 'other battery mode selected' if not automatik else 'highest cell below ' ~ frei_v ~ '
+                V' if zelle_ok and umax < frei_v else 'not charging for 10 minutes' if ruht else 'highest cell voltage
+                missing for 10 minutes' }}
           - if:
               - condition: template
                 value_template: "{{ eingriff and automatik and wr == option_pv_limit }}"
@@ -317,13 +339,13 @@ actions:
               name: Battery charge brake
               entity_id: !input brake_mode_entity
               message: >-
-                released ({{ grund }}) · highest cell {{ zelle }} {{ '%.3f' | format(umax) }} V · state of charge {{
-                soc | round(0) }} %{{ ' · back to the charge limit (' ~ ((grenze_lg / 1000) | round(1) |
-                string).replace('.0', '') ~ ' kW)' if grenze_lg > 0 and eingriff and automatik and wr ==
-                option_pv_limit else '' }}
+                released ({{ grund }}){{ ' · highest cell ' ~ zelle ~ ' ' ~ '%.3f' | format(umax) ~ ' V' if zelle_ok
+                else '' }} · state of charge {{ soc | round(0) }} %{{ ' · back to the charge limit (' ~ ((grenze_lg /
+                1000) | round(1) | string).replace('.0', '') ~ ' kW)' if grenze_lg > 0 and eingriff and automatik and
+                wr == option_pv_limit else '' }}
       - conditions:
           - condition: template
-            value_template: "{{ stufe != 'Aus' and automatik and umax >= start_v and laden > minp and soc < 99.5 and neu < (grenze if grenze > 0 else 99999) - 50 }}"
+            value_template: "{{ stufe != 'Aus' and automatik and zelle_ok and umax >= start_v and laden > minp and (soc < 99.5 or grenze > 0) and neu < (grenze if grenze > 0 else 99999) - 50 }}"
         sequence:
           - action: input_number.set_value
             target:

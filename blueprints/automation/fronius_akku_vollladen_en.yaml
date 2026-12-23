@@ -37,16 +37,17 @@ blueprint:
     neither starts nor reminds, and the gap to the next attempt stays untouched.
 
 
-    It does not start if the battery mode is not “Automatik” (automatic) or charge & hold is running. The calibration
-    aid wants a low state of charge at night – in nights with a full charge it does not get its turn. With “During the
-    day” the guard only charges after its window, so both get their turn on the same day.
+    It does not start if the battery mode is not “Automatik” (automatic) or charge & hold is running; if it ends up to
+    5 minutes after the check time, the guard starts after it (from package 1.74.0). The calibration aid wants a low
+    state of charge at night – in nights with a full charge it does not get its turn. With “During the day” the guard
+    only charges after its window, so both get their turn on the same day.
 
 
     Needs: the “battery control” automation (fronius_akku_steuerung_en.yaml) and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml; for the cell protection the sensor “highest cell voltage”
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.70.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -122,7 +123,9 @@ blueprint:
               domain: input_select
         hold_entity:
           name: Switch “charge & hold” (optional)
-          description: If charge & hold is running, the guard does not start.
+          description: >-
+            If charge & hold is running, the guard does not start. If it ends up to 5 minutes after the check time,
+            the guard starts after it (from package 1.74.0).
           default: input_boolean.akku_laden_halten
           selector:
             entity:
@@ -574,6 +577,21 @@ actions:
           - condition: template
             value_template: "{{ trigger.id == 'pruefen' and faellig and stufe in ['Nur erinnern', 'Aktiv'] }}"
         sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ stufe == 'Aktiv' and not eingriff and not gesperrt and skip_ts <= now().timestamp()
+                     and is_state(hold_entity, 'on') and modus in ['Automatik', 'Laden aus Netz'] }}
+            then:
+              - wait_template: "{{ not is_state(hold_entity, 'on') and is_state(mode_entity, 'Automatik') }}"
+                timeout: "00:05:00"
+                continue_on_timeout: true
+          - variables:
+              stufe: "{{ states(stage_entity) }}"
+              eingriff: "{{ is_state(marker_entity, 'on') }}"
+              modus: "{{ states(mode_entity) }}"
+              soc: "{{ states(soc_entity) | float(-1) }}"
+              skip_ts: "{{ state_attr(skip_entity, 'timestamp') | float(0) }}"
           - choose:
               - conditions:
                   - condition: template
@@ -604,7 +622,7 @@ actions:
               - conditions:
                   - condition: template
                     value_template: >-
-                      {{ eingriff or modus != 'Automatik' or is_state(hold_entity, 'on')
+                      {{ stufe != 'Aktiv' or eingriff or modus != 'Automatik' or is_state(hold_entity, 'on')
                          or gesperrt }}
                 sequence:
                   - action: logbook.log
@@ -612,7 +630,7 @@ actions:
                       name: Battery full charge
                       entity_id: !input stage_entity
                       message: |-
-                        due (not full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}), not started today: {{ 'already running' if eingriff else 'battery mode “' ~ modus ~ '”' if modus != 'Automatik'
+                        due (not full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}), not started today: {{ 'stage “' ~ stufe ~ '”' if stufe != 'Aktiv' else 'already running' if eingriff else 'battery mode “' ~ modus ~ '”' if modus != 'Automatik'
                            else 'charge & hold is running' if is_state(hold_entity, 'on') else 'last attempt less than ' ~ (retry_days | int) ~ (' day ago' if retry_days | int == 1 else ' days ago') }}
             default:
               - variables:

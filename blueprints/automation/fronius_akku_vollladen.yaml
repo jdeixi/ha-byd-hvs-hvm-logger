@@ -35,7 +35,8 @@ blueprint:
     der Abstand zum nächsten Versuch bleibt unberührt.
 
 
-    Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft. Die Kalibrierhilfe
+    Nicht gestartet wird, wenn der Akku-Modus nicht „Automatik“ ist oder Laden & Halten läuft; endet es bis zu 5 Minuten
+    nach der Prüfzeit, startet der Wächter danach (ab Paket 1.74.0). Die Kalibrierhilfe
     wünscht sich nachts einen niedrigen Ladestand – in Nächten mit Vollladen kommt sie nicht zum Zug. Mit „Tagsüber“
     lädt der Wächter erst nach ihrem Fenster, dann kommen beide am selben Tag zum Zug.
 
@@ -44,7 +45,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.70.0
+  author: ha-byd-hvs-hvm-logger 1.74.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -120,7 +121,7 @@ blueprint:
               domain: input_select
         hold_entity:
           name: Schalter „Laden & Halten“ (optional)
-          description: Läuft Laden & Halten, startet der Wächter nicht.
+          description: Läuft Laden & Halten, startet der Wächter nicht. Endet es bis zu 5 Minuten nach der Prüfzeit, startet er danach (ab Paket 1.74.0).
           default: input_boolean.akku_laden_halten
           selector:
             entity:
@@ -595,6 +596,23 @@ actions:
           - condition: template
             value_template: "{{ trigger.id == 'pruefen' and faellig and stufe in ['Nur erinnern', 'Aktiv'] }}"
         sequence:
+          # B-189 (1.74.0): Endet Laden & Halten genau jetzt (etwa ein Zeitfenster bis zur Prüfzeit), schreibt es noch die
+          # Notstromreserve zurück und ist erst Sekunden später aus. Höchstens 5 Minuten darauf warten, dann neu lesen.
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ stufe == 'Aktiv' and not eingriff and not gesperrt and skip_ts <= now().timestamp()
+                     and is_state(hold_entity, 'on') and modus in ['Automatik', 'Laden aus Netz'] }}
+            then:
+              - wait_template: "{{ not is_state(hold_entity, 'on') and is_state(mode_entity, 'Automatik') }}"
+                timeout: "00:05:00"
+                continue_on_timeout: true
+          - variables:
+              stufe: "{{ states(stage_entity) }}"
+              eingriff: "{{ is_state(marker_entity, 'on') }}"
+              modus: "{{ states(mode_entity) }}"
+              soc: "{{ states(soc_entity) | float(-1) }}"
+              skip_ts: "{{ state_attr(skip_entity, 'timestamp') | float(0) }}"
           - choose:
               # ausgesetzt („Nächste Ladung aussetzen“): nur ins Logbuch, der Abstand zum nächsten Versuch bleibt unberührt
               - conditions:
@@ -627,7 +645,7 @@ actions:
               - conditions:
                   - condition: template
                     value_template: >-
-                      {{ eingriff or modus != 'Automatik' or is_state(hold_entity, 'on')
+                      {{ stufe != 'Aktiv' or eingriff or modus != 'Automatik' or is_state(hold_entity, 'on')
                          or gesperrt }}
                 sequence:
                   - action: logbook.log
@@ -636,7 +654,7 @@ actions:
                       entity_id: !input stage_entity
                       message: >-
                         fällig (seit {{ seit_tagen }} {{ 'Tag' if seit_tagen == 1 else 'Tagen' }} nicht voll), heute nicht gestartet:
-                        {{ 'läuft schon' if eingriff else 'Akku-Modus „' ~ modus ~ '“' if modus != 'Automatik'
+                        {{ 'Stufe „' ~ stufe ~ '“' if stufe != 'Aktiv' else 'läuft schon' if eingriff else 'Akku-Modus „' ~ modus ~ '“' if modus != 'Automatik'
                            else 'Laden & Halten läuft' if is_state(hold_entity, 'on') else 'letzter Versuch vor weniger als ' ~ (retry_days | int)
                            ~ (' Tag' if retry_days | int == 1 else ' Tagen') }}
             # aktiv: starten

@@ -1555,6 +1555,8 @@ settings (from 1.61.1).
 
 - Stages **Off / Observe / Active**. When the highest cell reaches the start value while charging (default 3.45 V), HA
   lowers the PV charging power in 20 % steps (never below "Min. power") and releases it below "Release below".
+  If the cell does not drop that far, it only releases once the battery has not charged for 10 minutes (from 1.74.0; before, a
+  cloud or a state of charge of 99.5 % was enough).
 - In "Observe" it only writes to the logbook what it would do. "Recent interventions" at the bottom lists the entries.
 
 **Charge limit** (from 1.53.0)

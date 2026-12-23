@@ -1533,6 +1533,8 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 
 - Stufen **Aus / Beobachten / Aktiv**. Erreicht die höchste Zelle beim Laden den Startwert (Standard 3,45 V), senkt
   HA die PV-Ladeleistung in 20-%-Schritten (nie unter „Mindestens“) und gibt sie unter „Freigabe unter“ wieder frei.
+  Kommt die Zelle nicht so weit herunter, gibt sie erst frei, wenn der Akku 10 Minuten nicht geladen hat (ab 1.74.0; vorher
+  genügten eine Wolke oder 99,5 % Ladestand).
 - In „Beobachten“ steht nur im Logbuch, was sie tun würde. „Letzte Eingriffe“ unten zeigt die Einträge.
 
 **Lade-Grenze** (ab 1.53.0)
