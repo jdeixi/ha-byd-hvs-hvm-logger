@@ -1215,7 +1215,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   an automation it switches nothing and is therefore not in the chart. If the battery control of 2.0 only observes (from
   1.73.0), nothing charges, and holding only starts at the target: the chart then keeps falling, and it says "Schedule until …
   (does not charge at the moment)". If the battery mode is on "Charge from grid" or "Discharge" by hand meanwhile, the schedule
-  skips its slots until you set it back.
+  skips its slots until you set it back. If it is expected to skip the next slot, the status line of the schedule says so too
+  (from 1.73.2). Without a forecast the card only gives reasons it can see without one (battery mode, charge & hold, full charge due).
 - **Full charge due** (from 1.61.0): if it is set to "Active", the chart charges to 100 % from the check time, even without
   a schedule. If a time slot starts while it is charging, the schedule skips it. If the forecast says the sun fills the
   battery first, the full charge disappears from the chart and "Coming up" says so. The chart does not show a balancing

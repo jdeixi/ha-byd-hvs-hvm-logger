@@ -51,7 +51,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.73.0
+  author: ha-byd-hvs-hvm-logger 1.73.2
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -301,7 +301,19 @@ triggers:
     minutes: "/5"
     id: pruefung
 
-conditions: []
+conditions:
+  - condition: or
+    conditions:
+      - condition: not
+        conditions:
+          - condition: trigger
+            id:
+              - direkt
+              - einstellung
+      - condition: template
+        value_template: >-
+          {{ erlaubt | count > 0 and trigger.to_state is defined and trigger.to_state is not none
+             and trigger.to_state.context.user_id is not none and trigger.to_state.context.user_id not in erlaubt }}
 
 actions:
   - variables:
@@ -475,8 +487,24 @@ actions:
               entity_id: !input mode_entity
             data:
               option: Automatik
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ is_state(mode_entity, 'Automatik')
+                     and (is_state(storage_mode_entity, option_charge if war == 'Laden aus Netz' else option_discharge)
+                          or (sperre_direkt and is_state(storage_mode_entity, option_block)
+                              and not (is_state(hold_entity, 'on') and is_state(block_marker_entity, 'on')))) }}
+            then:
+              - action: select.select_option
+                continue_on_error: true
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: !input option_auto
           - variables:
-              direkt_gesperrt: "{{ sperre_direkt and is_state(storage_mode_entity, option_block) }}"
+              direkt_gesperrt: >-
+                {{ sperre_direkt and is_state(storage_mode_entity, option_block)
+                   and is_state(hold_entity, 'on') and is_state(block_marker_entity, 'on') }}
               anlass: ende
               title: Battery control ended
               message: >-
@@ -511,9 +539,19 @@ actions:
                     or (modus in ['Laden aus Netz', 'Entladen'] and ist == option_auto)) }}
           korrektur: "{{ abweichung and not hand }}"
           sperre_bleibt: >-
-            {{ trigger.id == 'modus' and modus == 'Automatik' and ist == option_block
+            {{ trigger.id == 'modus' and modus == 'Automatik'
                and hold_entity not in ['', none] and is_state(hold_entity, 'on')
-               and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}
+               and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')
+               and (ist == option_block
+                    or (ist == option_auto and trigger.from_state is not none and trigger.from_state.state == 'Laden aus Netz'
+                        and not (brake_active_entity not in ['', none] and is_state(brake_active_entity, 'on'))
+                        and option_block in (state_attr(storage_mode_entity, 'options') or []))) }}
+          seither_gestellt: >-
+            {{ trigger.id == 'modus' and modus == 'Automatik'
+               and trigger.to_state is not none and trigger.to_state.context.user_id is none
+               and trigger.from_state is not none and trigger.from_state.state == 'Laden aus Netz'
+               and ist not in [option_auto, option_charge, option_discharge, option_block, 'unavailable', 'unknown', '']
+               and states[storage_mode_entity].last_changed > states[mode_entity].last_changed }}
       - if:
           - condition: template
             value_template: "{{ hand and abweichung and soll != '' and (trigger.id != 'pruefung' or now().minute % 30 < 5) }}"
@@ -527,7 +565,7 @@ actions:
                 storage control mode is “{{ ist }}”, the battery mode is “{{ modus }}” – not reset.
       - if:
           - condition: template
-            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt }}"
+            value_template: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt and not seither_gestellt }}"
         then:
           - repeat:
               sequence:

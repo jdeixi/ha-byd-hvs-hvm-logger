@@ -1,5 +1,43 @@
 # Änderungen
 
+## Wechselrichter zuerst, Meldung danach (Akku-Steuerung 0.57.2, zwei Blueprints) · Paket 1.73.2
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“ und
+„Laden & Halten“ sind neu. Keine Helfer, kein Neustart.
+
+- **Netzladen oder Entladen endet sofort (Blueprint Akku-Steuerung):** Bei erreichtem Ziel oder abgelaufener Höchstdauer schickte die
+  Automation erst die Meldung und stellte dann den Wechselrichter auf „auto“. Antwortete der Meldedienst nicht (Handy nicht erreichbar: rund
+  10 Sekunden je Gerät), lud oder entlud der Akku so lange weiter. Jetzt kommt erst der Wechselrichter, dann die Meldung. Verstellt nach dem
+  Netzladen eine andere Automation den Steuermodus (Ladesperre, Lade-Grenze), während die Meldung noch läuft, bleibt ihr Wert stehen.
+- **Verbindungsabbrüche verstopfen die Akku-Steuerung nicht mehr:** Fiel die Verbindung zum Wechselrichter mehrmals kurz aus, während ein Lauf
+  noch wartete, war die Warteschlange der Automation voll („Maximum number of runs exceeded“ im Protokoll), und weitere Auslöser gingen
+  verloren. Solche Wechsel starten sie jetzt gar nicht mehr. Die Sperre für nicht erlaubte Benutzer wirkt wie bisher.
+- **Laden & Halten schaltet sich aus, auch wenn die Meldung scheitert (Blueprint):** Gab es den eingetragenen Meldedienst nicht mehr, etwa nach
+  einem Handywechsel, brach die Automation am Ende ab. Der Schalter blieb an, und der Zeitplan startete danach kein Zeitfenster mehr.
+  **Steht bei Laden & Halten noch der Knopf „Beenden“, obwohl die Zeit vorbei ist: einmal drücken**, am besten vor „Blueprints aktualisieren“, und
+  in der Automation den neuen Meldedienst eintragen.
+- **Vollladen „Nachts“ (Fehler aus 1.73.1):** Ein Tipp auf das schon gedrückte „Nachts“ stellte 01:00 ein, wenn die Karte die Prüfzeit noch nicht
+  kannte – kurz nach dem
+  Öffnen der Seite, nach einer Unterbrechung oder (mit `admin_only: false`) ohne Admin-Rechte. Stand in der Automation oder in 2.0 eine andere Zeit, galt sie dann
+  nicht mehr. **Prüfe kurz die Uhrzeit beim Vollladen, wenn du 1.73.1 benutzt hast.** Steht dort 01:00 und du hattest eine andere Zeit, trag
+  sie im Feld daneben wieder ein. Ein Tipp auf das schon gedrückte „Nachts“ ändert jetzt nichts, solange die Karte darauf noch keine Antwort hat.
+- **Statuszeile des Zeitplans:** Sie sagte „startet morgen um 02:00“, während „Demnächst“ dasselbe Zeitfenster aussetzte. Jetzt steht in beiden
+  dasselbe, etwa „setzt morgen um 02:00 voraussichtlich aus: Vollladen ist fällig“.
+- **Ohne Verbrauchsprofil** (keine Solarprognose oder kein Netzbezug in den Energie-Einstellungen) nannte „Demnächst“ nie, dass der Zeitplan
+  aussetzt. Jetzt nennt es die Gründe, die es auch ohne Prognose kennt: Akku-Modus, Laden & Halten, fälliges Vollladen (das entfällt, wenn die
+  Sonne den Akku vorher voll macht). Läuft gerade ein Netzladen von Hand und kennt die Karte die Akkugröße nicht, sagt sie kein Aussetzen voraus.
+- **Zeitplan, wenn 2.0 die Akku-Steuerung und Laden & Halten nur beobachtet:** Hält der Zeitplan nur, weil das Ziel schon erreicht ist, sah alles in
+  Ordnung aus. Jetzt steht wieder dabei, dass der Wechselrichter keinen Befehl bekommt (Rückschritt aus 1.73.1).
+- **Wechselrichter lädt ungesteuert weiter (mit 2.0):** Die Kurve im Fahrplan steigt jetzt bis 100 % und bleibt dort (wenn die Karte die
+  Akkugröße kennt). In 1.73.1 stimmte das nur,
+  wenn „Halten bis“ spät genug lag; danach fiel sie, und „Demnächst“ sagte, der Akku erreiche die Reserve.
+- **„Alles zurücksetzen“ bei mehreren Wechselrichtern:** Die Karte sagte „Es läuft nichts – der Wechselrichter steht schon auf Automatik“, ohne es zu
+  wissen. Jetzt sagt sie, dass sie es hier nicht weiß, auch im Logbuch. Greift Lade-Bremse, Lade-Grenze oder Kalibrierhilfe gerade ein, steht der
+  Satz auch nicht mehr da: Dann ist der Wechselrichter nicht auf Automatik.
+- **Französisch:** Der Text, wenn „Zurücksetzen“ nicht geht, sagte, es gebe keinen Speicher-Steuermodus. Gemeint war: keinen oder mehrere.
+- **Geprüft:** Blueprints an Wegwerf-Home-Assistants 2026.12 und 2024.11 mit nachgebautem Wechselrichter und einem Meldedienst, der hängt oder
+  fehlt; die Karte mit ihren echten Funktionen und im Browser mit echtem 2.0. Gegenversuche mit 1.73.1 zeigen die Fehler. Nicht an einer
+  echten Anlage geprüft.
+
 ## „Zurücksetzen“ bei mehreren Wechselrichtern, Fahrplan mit 2.0 (Akku-Steuerung 0.57.1) · Paket 1.73.1
 Nach dem Update: Seite neu laden. Keine Helfer, keine Blueprints, kein Neustart.
 

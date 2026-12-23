@@ -1188,6 +1188,8 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Automation schaltet er nichts und fehlt deshalb in der Kurve. Beobachtet die Akku-Steuerung von 2.0 nur (ab 1.73.0), lädt
   niemand, und gehalten wird erst am Ziel: Die Kurve fällt dann weiter, und dort steht „Zeitplan bis … (lädt derzeit nicht)“.
   Steht der Akku-Modus dabei von Hand auf „Laden aus Netz“ oder „Entladen“, setzt der Zeitplan aus, bis du ihn zurückstellst.
+  Setzt er das nächste Zeitfenster voraussichtlich aus, sagt das ab 1.73.2 auch die Statuszeile beim Zeitplan. Ohne
+  Prognose nennt die Karte nur Gründe, die sie auch so kennt (Akku-Modus, Laden & Halten, fälliges Vollladen).
 - **Fälliges Vollladen** (ab 1.61.0): Steht es auf „Aktiv“, lädt die Kurve ab der Prüfzeit auf 100 %, auch ohne Zeitplan.
   Beginnt währenddessen ein Zeitfenster, setzt der Zeitplan aus. Macht die Sonne den Akku laut Prognose vorher voll,
   entfällt das Vollladen in der Kurve, und „Demnächst“ sagt es dazu. Ein Ausgleichs-Halten danach zeigt die Kurve nicht.

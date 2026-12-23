@@ -41,7 +41,7 @@ blueprint:
     (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
     Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.47.1
+  author: ha-byd-hvs-hvm-logger 1.73.2
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -629,6 +629,16 @@ actions:
                   - action: input_boolean.turn_off
                     target:
                       entity_id: !input block_marker_entity
+              # Schalter aus – aber nur, wenn er bei Beginn dieses Laufs an war (Zeit, Stromausfall, „Entladen“). War er
+              # schon aus und ist jetzt wieder an, hat ihn jemand inzwischen neu eingeschaltet: Der Start wartet schon.
+              # B-175 (1.73.2): vor der Meldung – scheitert sie (Meldedienst gibt es nicht mehr), bliebe der Schalter sonst an.
+              - if:
+                  - condition: template
+                    value_template: "{{ m_an and is_state(hold_entity, 'on') }}"
+                then:
+                  - action: input_boolean.turn_off
+                    target:
+                      entity_id: !input hold_entity
               # melden: das Ende einmal; misslungenes Lösen sofort, im 5-Minuten-Takt nur zur vollen und halben Stunde
               - if:
                   - condition: template
@@ -645,15 +655,6 @@ actions:
                         das Entladen ist weiter gesperrt. Wechselrichter bzw. fronius_modbus prüfen; neuer Versuch alle 5 Minuten.{% endif %}
                   - choose: []
                     default: !input notify_actions
-              # Schalter aus – aber nur, wenn er bei Beginn dieses Laufs an war (Zeit, Stromausfall, „Entladen“). War er
-              # schon aus und ist jetzt wieder an, hat ihn jemand inzwischen neu eingeschaltet: Der Start wartet schon.
-              - if:
-                  - condition: template
-                    value_template: "{{ m_an and is_state(hold_entity, 'on') }}"
-                then:
-                  - action: input_boolean.turn_off
-                    target:
-                      entity_id: !input hold_entity
               - stop: Laden & Halten beendet
 
           # ---------- Start ----------
@@ -674,6 +675,9 @@ actions:
                   - condition: template
                     value_template: "{{ hindernis | trim != '' }}"
                 then:
+                  - action: input_boolean.turn_off
+                    target:
+                      entity_id: !input hold_entity
                   - variables:
                       anlass: fehler
                       knoepfe: []
@@ -681,9 +685,6 @@ actions:
                       message: "{{ hindernis | trim }}"
                   - choose: []
                     default: !input notify_actions
-                  - action: input_boolean.turn_off
-                    target:
-                      entity_id: !input hold_entity
                   - stop: Laden & Halten nicht gestartet
               # zu weit in der Zukunft → begrenzen
               - if:
@@ -954,6 +955,14 @@ actions:
                   entity_id: !input before_entity
                 data:
                   value: 0
+          # Schalter aus – vor der Meldung (B-175, siehe oben)
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id != 'aus' and is_state(hold_entity, 'on') }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
           - if:
               - condition: template
                 value_template: "{{ trigger.id != 'nachholen' or ok }}"
@@ -969,13 +978,6 @@ actions:
                     {%- else %}Beendet ({{ grund }}), aber die Notstromreserve steht noch auf {{ states(reserve_entity) }} % statt {{ vorher | int }} % – der Akku wird weiter gehalten. Neuer Versuch alle 15 Minuten.{% endif %}
               - choose: []
                 default: !input notify_actions
-          - if:
-              - condition: template
-                value_template: "{{ trigger.id != 'aus' and is_state(hold_entity, 'on') }}"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: !input hold_entity
 
       # ---------- Start ----------
       - conditions:
@@ -995,6 +997,9 @@ actions:
               - condition: template
                 value_template: "{{ bis_ts <= now().timestamp() + 300 }}"
             then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
               - variables:
                   anlass: fehler
                   knoepfe: []
@@ -1002,15 +1007,15 @@ actions:
                   message: "„Halten bis“ ({{ bis_ts | timestamp_custom('%d.%m. %H:%M') }}) liegt nicht in der Zukunft."
               - choose: []
                 default: !input notify_actions
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: !input hold_entity
               - stop: Ende liegt nicht in der Zukunft
           # Notstromreserve muss lesbar sein
           - if:
               - condition: template
                 value_template: "{{ vorher < 5 and not (states(reserve_entity) | is_number) }}"
             then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input hold_entity
               - variables:
                   anlass: fehler
                   knoepfe: []
@@ -1018,9 +1023,6 @@ actions:
                   message: "Die Notstromreserve ist nicht lesbar ({{ states(reserve_entity) }}). Ist fronius_modbus mit Web-Zugang eingerichtet?"
               - choose: []
                 default: !input notify_actions
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: !input hold_entity
               - stop: Notstromreserve nicht lesbar
           # zu weit in der Zukunft → begrenzen
           - if:
