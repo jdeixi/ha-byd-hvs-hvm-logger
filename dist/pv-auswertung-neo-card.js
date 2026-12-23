@@ -507,7 +507,7 @@ const Reiter = (Base) => class extends Base {
     $$(".bar button span", R).forEach((s, i) => { const k = KIND[c.tabs[i].card && c.tabs[i].card.type]; if (!c.tabs[i].name && k) s.textContent = T("tab." + k); }); if (c.back && c.back.path && !c.back.name) $(".back", R).textContent = "‹ " + T("tab.back");
     $$("[data-v=neu],[data-v=alt]", w).forEach((x) => x.setAttribute("aria-pressed", String((x.dataset.v === "alt") === this._alt)));
   }
-  connectedCallback() { super.connectedCallback(); this._mid(); RK.add(this); }
+  connectedCallback() { super.connectedCallback(); this._mid(); RK.add(this); if (customElements.get("reiter-neo3-card")) n3Da(this); }
   disconnectedCallback() { RK.delete(this); if (super.disconnectedCallback) super.disconnectedCallback(); }
   _update() { super._update(); this._mid(); }
   /* schmale Leiste: gewählten Reiter in die Mitte holen */
@@ -670,15 +670,16 @@ class ReiterNeoEditor extends HTMLElement {
 try { const K = (globalThis.HA_BYD_KARTEN = globalThis.HA_BYD_KARTEN || {}), e = (K["pv-auswertung-neo"] = K["pv-auswertung-neo"] || { alle: [] }); e.alle.push(PAN_VERSION); if (!customElements.get("reiter-neo-card-editor")) { e.v = PAN_VERSION; } } catch (e) { /* ohne globalThis/customElements */ }
 customElements.get("reiter-neo-card-editor") || customElements.define("reiter-neo-card-editor", ReiterNeoEditor);
 /* Neo-Karten: [klassische Karte, Neo-Element, Bauplan, Text-Schlüssel für die Kartenauswahl (null = nicht in der Auswahl)] */
-const RK = new Set(); // Reiterkarten, die gerade in der Seite stehen
+/* (0.13.2) Neo 3 ergänzt die dritte Wahl erst mit dem nächsten hass. HA baut eine wartende Reiterkarte aber, kurz bevor Neo 3 sich einhängt: Jede Karte bekommt ihr
+   hass darum einmal neu, sobald reiter-neo3-card da ist (die gibt es erst, wenn Reiterkarte und Neo-3-Datei geladen sind, egal in welcher Reihenfolge) – sonst fehlte
+   „Neo 3“ bis zur nächsten Zustandsänderung. Der Zeitgeber lässt Neo 3 vorher fertig werden. RK: Reiterkarten, die gerade in der Seite stehen */
+const RK = new Set(), n3Da = (k) => setTimeout(() => { if (k._hass && !k._n3da) { k._n3da = true; k.hass = k._hass; } });
 const NEO = [["pv-statistik-card", "pv-statistik-neo-card", Statistik, "statistik"], ["mppt-heatmap-card", "mppt-heatmap-neo-card", Heatmap, "heatmap"], ["sonnen-vorschau-card", "sonnen-vorschau-neo-card", Vorschau, "vorschau"],
   ["akku-steuerung-card", "akku-steuerung-neo-card", Steuerung, null], ["akku-zellen-card", "akku-neo-card", Akku, "akku"], ["reiter-card", "reiter-neo-card", Reiter, "reiter"]];
 /* Sprache der Kartenauswahl (ab 0.10.0): beim Laden gibt es hass noch nicht – gespeicherte Sprache des Dashboards, sonst Browser, sonst Englisch */
 const panPick = (() => { try { let l = ""; try { l = JSON.parse(localStorage.getItem("selectedLanguage") || '""') || ""; } catch (e) { l = ""; } l = String(l || navigator.language || "en").toLowerCase().split(/[-_]/)[0]; return PAN_I18N[l] ? l : "en"; } catch (e) { return "en"; } })();
 window.customCards = window.customCards || [];
-/* (0.13.2) Neo 3 ergänzt die dritte Wahl erst mit dem nächsten hass. HA baut eine wartende Reiterkarte aber, kurz bevor Neo 3 sich einhängt: Sie bekommt ihr hass
-   danach einmal neu, sonst fehlte „Neo 3“ bis zur nächsten Zustandsänderung. Der Zeitgeber wartet, bis Neo 3 mit allen Schritten fertig ist. */
-customElements.whenDefined("akku-neo3-card").then(() => setTimeout(() => RK.forEach((k) => { if (k._hass) k.hass = k._hass; })));
+customElements.whenDefined("reiter-neo3-card").then(() => RK.forEach(n3Da));
 for (const [old, neu, make, k] of NEO) customElements.whenDefined(old).then(() => {
   if (customElements.get(neu)) return; customElements.define(neu, make(customElements.get(old)));
   if (k) window.customCards.push({ type: neu, name: panT(panPick, "pick." + k) + " Neo", description: panT(panPick, "pick.desc", { name: panT(panPick, k === "akku" ? "pick.akku_alt" : "pick." + k) }) });
