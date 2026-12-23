@@ -40,19 +40,25 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
 
 **Blueprint „Lade-Bremse“**
 - **Löst nicht mehr zu früh:** Bisher genügte ein kurzer Moment ohne Ladung (Wolke) oder ein Ladestand von 99,5 %. Die Bremse löste, obwohl die
-  höchste Zelle noch über dem Freigabewert lag, und fing gleich danach mit hoher Leistung neu an. Jetzt löst sie in „Automatik“ erst unter dem
-  Freigabewert oder wenn der Akku 10 Minuten nicht geladen hat. Bei vollem Akku senkt sie weiter, wenn die Zelle steigt.
+  höchste Zelle noch über dem Freigabewert lag. Nach einer Wolke fing sie mit hoher Leistung neu an, bei vollem Akku griff sie gar nicht mehr ein.
+  Jetzt löst sie in „Automatik“ erst unter dem Freigabewert oder wenn der Akku 10 Minuten nicht geladen hat. Bei vollem Akku senkt sie weiter,
+  wenn die Zelle steigt.
 - **Sensor kurz weg:** Ein Ausfall der höchsten Zellspannung oder ein unmöglicher Wert galt als 0 V und löste die Bremse. Jetzt überspringt sie
   das und löst erst, wenn der Wert 10 Minuten fehlt. Fällt die Akku-Leistung aus, zählt das nicht mehr als „lädt nicht“.
-- Solange die Bremse eingreift, warten Entladesperre (Laden & Halten), Lade-Grenze und Kalibrierhilfe – nach einer Ladepause also bis zu
-  10 Minuten länger als bisher.
+- **Von „Nur beobachten“ auf „Aktiv“:** Hatte sie beim Beobachten schon bis zur Mindestleistung heruntergezählt, griff sie danach oft lange nicht ein.
+  Jetzt fängt sie bei der aktuellen Ladeleistung an. Bis dahin blockiert der alte Wert die Lade-Grenze nicht mehr.
+- **Befehl kam nicht an:** Zeigt der Wechselrichter eine höhere Begrenzung als gewollt, schreibt die Bremse sie noch einmal. Bisher tat sie das nicht
+  mehr, sobald sie bei der Mindestleistung war.
+- Solange die Bremse eingreift, warten Entladesperre (Laden & Halten), Lade-Grenze und Kalibrierhilfe. Das dauert jetzt länger als bisher: nach
+  einer Ladepause bis zu 10 Minuten, bei vollem Akku und Sonne auch Stunden. Entlädt der Akku, löst sie meist bald.
 
 **Blueprint „Vollladen“**
 - **Laden & Halten endet genau zur Prüfzeit** (etwa ein Zeitfenster bis 01:00): Es schrieb noch die Notstromreserve zurück, und das Vollladen fiel für
-  diesen Tag aus. Jetzt wartet es bis zu 5 Minuten auf das Ende und startet dann. „Demnächst“ in der Karte rechnet das mit.
+  diesen Tag aus. Jetzt wartet es bis zu 5 Minuten auf das Ende und startet dann. „Demnächst“ in der Karte rechnet das vorher schon mit.
 
 **Blueprint „Kalibrierhilfe“**
 - Unmögliche Zellspannungen (außerhalb von 2,5 bis 4,0 V) starten sie nicht mehr, lösen sie nicht und zählen nicht als fertiger Durchgang.
+- Fiel nach zwei Stunden nur die Akku-Leistung kurz aus, galt das als „Akku entlädt nicht mehr“ und damit als fertiger Durchgang. Jetzt nicht mehr.
 
 **Karten**
 - **Akku-Steuerung mit 2.0:** „Blueprints älter als das Paket“ nennt nur noch Vorlagen, die eine eingeschaltete Automation benutzt. Was 2.0 schon

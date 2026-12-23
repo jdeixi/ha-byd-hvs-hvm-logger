@@ -321,7 +321,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
 - **Vorankündigung** (ab Paket 1.26.0, nur „Aktiv“): Standard 3 Stunden vor der Prüfzeit kommt eine Meldung, wenn zu
   dieser Prüfzeit geladen wird – nur, wenn dann wirklich gestartet würde. Dann bleibt Zeit zum Aussetzen, in der
   Karte oder mit dem Knopf „Heute nicht“ in der Meldung (siehe „Knöpfe in Meldungen“ unten). Eingabe „Vorankündigung“,
-  0 = aus. In der Meldung steht `{{ anlass }}` = `vorschau`.
+  0 = aus. In der Meldung steht `{{ anlass }}` = `vorschau`. Läuft zu diesem Zeitpunkt gerade Laden & Halten (etwa ein
+  Zeitfenster) oder „Laden aus Netz“, kommt keine Vorankündigung, auch wenn das Vollladen danach startet.
 - **Nachts / Tagsüber** (ab Paket 1.38.0): Schalter in der Karte, Abschnitt „Vollladen“. Er schreibt die Prüfzeit in
   die Feineinstellungen (`input_text.akku_vollladen_werte`, Feld `u`): „Nachts“ 01:00, „Tagsüber“ 30 Minuten nach dem
   Ende des Fensters der Kalibrierhilfe (Feineinstellung „bis“, Standard 10:00 → 10:30; frühestens 10:30, spätestens
@@ -343,8 +344,9 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   (Standard 12 800 W; ab Paket 1.68.0 höchstens der Höchstwert der Zahl, also die Bezugsleistung des Akkus – ebenso die
   Kalibrierhilfe), Steuermodus zurück auf `auto`, danach optional eigene Aktionen.
 - **Kein zu frühes Lösen** (ab Paket 1.74.0): Eine Wolke oder ein Ladestand ab 99,5 % löst die Bremse nicht mehr. Vorher fing sie
-  danach mit hoher Leistung neu an, obwohl die höchste Zelle noch über dem Freigabewert lag. Bei vollem Akku senkt sie weiter, wenn die
-  Zelle steigt. Solange sie eingreift, warten Entladesperre (Laden & Halten), Lade-Grenze und Kalibrierhilfe.
+  nach einer Wolke mit hoher Leistung neu an, und bei vollem Akku griff sie nicht mehr ein, obwohl die höchste Zelle noch über dem
+  Freigabewert lag. Bei vollem Akku senkt sie jetzt weiter, wenn die Zelle steigt. Solange sie eingreift, warten Entladesperre (Laden &
+  Halten), Lade-Grenze und Kalibrierhilfe – bei vollem Akku und Sonne auch Stunden.
 - Zellspannungen außerhalb von 2,5 bis 4,0 V und kurze Ausfälle des Sensors überspringt sie (ab 1.74.0). Fehlt der Wert
   10 Minuten lang, löst sie. Fällt nur die Akku-Leistung aus, zählt das nicht als „lädt nicht“.
 - Stufen: „Aus“, „Nur beobachten“ (nur Logbuch, kein Eingriff) und „Aktiv“. Jeder Schritt steht im Logbuch bei

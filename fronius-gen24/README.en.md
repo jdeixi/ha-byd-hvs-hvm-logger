@@ -328,7 +328,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
 - **Advance notice** (from package 1.26.0, "Active" only): by default 3 hours before the check time a message comes if it
   will charge at this check time – only if it really would start then. That leaves time to skip it, in the card or with
   the button "Not tonight" in the message (see "Buttons in notifications" below). Input "Advance notice", 0 = off. In the
-  message, `{{ anlass }}` is `vorschau`.
+  message, `{{ anlass }}` is `vorschau`. If charge & hold (e.g. a time window) or "Charge from grid" is running at that
+  moment, there is no advance notice, even if the full charge starts afterwards.
 - **At night / During the day** (from package 1.38.0): switch in the card, section "Full charge". It writes the check
   time into the fine settings (`input_text.akku_vollladen_werte`, field `u`): "At night" 01:00, "During the day" 30
   minutes after the end of the calibration aid's window (fine setting "to", default 10:00 → 10:30; 10:30 at the earliest,
@@ -348,9 +349,10 @@ guard from `fronius_akku_vollladen_en.yaml`:
   when the battery mode is not "Automatic": PV charge limit to the release power (default 12,800 W; from package
   1.68.0 at most the maximum of the number, i.e. the battery's reference power – the calibration aid does the same),
   control mode back to `auto`, then optionally your own actions.
-- **No early release** (from package 1.74.0): a cloud or a state of charge from 99.5 % no longer releases the brake. Before, it then
-  started again with high power although the highest cell was still above the release value. With a full battery it keeps lowering the
-  power if the cell rises. While it intervenes, the discharge block (charge & hold), the charge limit and the calibration aid wait.
+- **No early release** (from package 1.74.0): a cloud or a state of charge from 99.5 % no longer releases the brake. Before, it
+  started again with high power after a cloud, and with a full battery it no longer intervened, although the highest cell was still above
+  the release value. With a full battery it now keeps lowering the power if the cell rises. While it intervenes, the discharge block
+  (charge & hold), the charge limit and the calibration aid wait – with a full battery and sun even for hours.
 - It skips cell voltages outside 2.5 to 4.0 V and short dropouts of the sensor (from 1.74.0). If the value is missing for
   10 minutes, it releases. If only the battery power is missing, this does not count as "not charging".
 - Stages: "Off", "Observe" (logbook only, no intervention) and "Active". Every step is in the logbook at the entity

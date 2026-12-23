@@ -298,7 +298,7 @@ function aksFpSim(o) {
       win.push(e);
     }
     // Endet Laden & Halten weniger als 5 Minuten nach der Prüfzeit, wartet der Wächter darauf und startet dann (B-189)
-    const bald = !!(full && t >= full && run) && run.k !== "full" && !run.q.free && run.q.until < full + 300e3;
+    const bald = !!(full && t >= full && run) && run.k !== "full" && !run.q.free && run.q.until < full + 300e3 && (full >= (o.full.ab || 0) || !!o.full.hang);
     if (full && t >= full && !bald) { // Prüfzeit des Vollladens
       const F = o.full, d = new Date(full), frei = !run && t >= busy && full >= (F.ab || 0);
       if (F.hang && !run && t >= busy) { busy = Infinity; hang = true; } // stellt den Akku-Modus um, der Wechselrichter bekommt aber keinen Befehl

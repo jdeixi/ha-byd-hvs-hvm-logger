@@ -354,9 +354,9 @@ actions:
       # B-191 (1.74.0): Unmögliche Werte (Aussetzer, Messfehler) sind weder „unter dem Stoppwert“ noch hoch genug zum Begrenzen
       umin_ok: "{{ states(cell_min_entity) | is_number and 2.5 < umin < 4.0 }}"
       durch_fenster: "{{ umin_ok and umin < stop_voltage | float(3.14) }}"
-      # (nicht während Laden & Halten: dann steht der Akku, ohne dass das BMS kalibrieren konnte)
+      # (nicht während Laden & Halten: dann steht der Akku, ohne dass das BMS kalibrieren konnte; und nicht, wenn nur die Leistung fehlt)
       fertig: >-
-        {{ eingriff and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and halten_s | float >= 300)) }}
+        {{ eingriff and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and states(power_entity) | is_number and halten_s | float >= 300)) }}
   - choose:
       # 1) Lösen
       - conditions:
@@ -372,7 +372,7 @@ actions:
                    else 'Stufe ' ~ stufe if stufe != 'Aktiv' else 'Zeitfenster vorbei' if not im_fenster
                    else 'Akku lädt' if laden else 'Laden & Halten läuft' if halten
                    else 'tiefste Zelle unter ' ~ stop_voltage ~ ' V nach weniger als 2 h' if durch_fenster else 'anderer Akku-Modus' if not automatik
-                   else 'Lade-Bremse greift ein' if bremse else 'Akku steht nach weniger als 2 h' if steht
+                   else 'Lade-Bremse greift ein' if bremse else ('Akku steht nach weniger als 2 h' if states(power_entity) | is_number else 'Akku-Leistung fehlt seit 10 Minuten') if steht
                    else 'Wechselrichter anderweitig umgestellt (' ~ wr ~ ')' }}
           - if:
               - condition: template

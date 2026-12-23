@@ -349,7 +349,7 @@ actions:
       umin_ok: "{{ states(cell_min_entity) | is_number and 2.5 < umin < 4.0 }}"
       durch_fenster: "{{ umin_ok and umin < stop_voltage | float(3.14) }}"
       fertig: >-
-        {{ eingriff and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and halten_s | float >= 300)) }}
+        {{ eingriff and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and states(power_entity) | is_number and halten_s | float >= 300)) }}
   - choose:
       - conditions:
           - condition: template
@@ -364,7 +364,7 @@ actions:
                    else 'stage ' ~ stufe if stufe != 'Aktiv' else 'time window over' if not im_fenster
                    else 'battery is charging' if laden else 'charge & hold is running' if halten
                    else 'lowest cell below ' ~ stop_voltage ~ ' V after less than 2 h' if durch_fenster else 'other battery mode' if not automatik
-                   else 'charge brake is intervening' if bremse else 'battery at rest after less than 2 h' if steht
+                   else 'charge brake is intervening' if bremse else ('battery at rest after less than 2 h' if states(power_entity) | is_number else 'battery power missing for 10 minutes') if steht
                    else 'inverter changed by something else (' ~ wr ~ ')' }}
           - if:
               - condition: template

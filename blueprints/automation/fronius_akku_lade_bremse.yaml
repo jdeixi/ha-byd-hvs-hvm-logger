@@ -270,12 +270,23 @@ actions:
       soc: "{{ states(soc_entity) | float(0) }}"
       grenze: "{{ states(brake_limit_entity) | float(0) }}"
       eingriff: "{{ is_state(brake_active_entity, 'on') }}"
+      # Auf „Aktiv“ zählt die gemerkte Grenze nur, solange die Bremse wirklich eingreift. Sonst stammt sie aus „Nur beobachten“ oder
+      # von einem gescheiterten Schreibbefehl: Dann fängt sie bei der jetzigen Ladeleistung an, statt nichts zu tun (1.74.0).
+      grenze_an: "{{ grenze if eingriff or stufe != 'Aktiv' else 0 }}"
+      # Sekunden seit dem letzten Schritt: Nach einem hängenden Befehl laufen wartende Takte sonst direkt hintereinander (1.74.0)
+      schritt_s: >-
+        {%- set z = [states[brake_limit_entity], states[brake_active_entity]] | reject('none') | map(attribute='last_changed') | list -%}
+        {{ (now() - (z | max)).total_seconds() if z else 999 }}
       wr: "{{ states(storage_mode_entity) }}"
+      # Der Wechselrichter zeigt eine höhere Begrenzung als gewollt (der Schreibbefehl kam nicht an): noch einmal schreiben, auch wenn die
+      # Mindestleistung schon erreicht ist (1.74.0)
+      offen: >-
+        {{ eingriff and wr == option_pv_limit and states(pv_limit_entity) | is_number and states(pv_limit_entity) | float(0) > grenze + 200 }}
       automatik: "{{ is_state(mode_entity, 'Automatik') }}"
       nr: "{{ states(cell_max_no_entity) | int(0) }}"
       zellen: "{{ states(cells_per_module_entity) | int(0) }}"
       zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
-      neu: "{{ [minp, (((grenze if grenze > 0 else laden) * 0.8) / 100) | round(0) * 100] | max }}"
+      neu: "{{ [minp, (((grenze_an if grenze_an > 0 else laden) * 0.8) / 100) | round(0) * 100] | max }}"
       # Lade-Grenze (ab Paket 1.53.0): begrenzt sie gerade, ihre Grenze in W, sonst 0
       grenze_lg: >-
         {% set t = states(cap_memo_entity) %}{% set m = (t | from_json) if t.startswith('{') else {} %}
@@ -343,7 +354,7 @@ actions:
       # bremsen (oder weiter bremsen – dann auch über 99,5 %, denn ein voller Akku löst nicht mehr, B-190)
       - conditions:
           - condition: template
-            value_template: "{{ stufe != 'Aus' and automatik and zelle_ok and umax >= start_v and laden > minp and (soc < 99.5 or grenze > 0) and neu < (grenze if grenze > 0 else 99999) - 50 }}"
+            value_template: "{{ stufe != 'Aus' and automatik and zelle_ok and umax >= start_v and laden > minp and (soc < 99.5 or grenze_an > 0) and (neu < (grenze_an if grenze_an > 0 else 99999) - 50 or offen) and (grenze_an == 0 or schritt_s >= 25) }}"
         sequence:
           - action: input_number.set_value
             target:
@@ -405,3 +416,13 @@ actions:
               name: Akku Lade-Bremse
               entity_id: !input brake_mode_entity
               message: "Wechselrichter wurde anderweitig umgestellt ({{ wr }}) – Bremse zurückgesetzt"
+      # Rest aus „Nur beobachten“ oder von einem gescheiterten Befehl: Die Lade-Grenze hielte ihn für einen Eingriff und wartete (1.74.0)
+      - conditions:
+          - condition: template
+            value_template: "{{ stufe == 'Aktiv' and not eingriff and grenze > 0 }}"
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: !input brake_limit_entity
+            data:
+              value: 0

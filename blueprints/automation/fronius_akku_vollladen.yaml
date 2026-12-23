@@ -126,6 +126,20 @@ blueprint:
           selector:
             entity:
               domain: input_boolean
+        before_entity:
+          name: Gemerkte Notstromreserve von „Laden & Halten“ (optional)
+          description: Solange dort ein Wert steht, stellt Laden & Halten die Notstromreserve noch zurück – der Wächter wartet darauf (höchstens 5 Minuten).
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
+        block_marker_entity:
+          name: Merker „hält über Entladesperre“ von „Laden & Halten“ (optional)
+          description: Solange er an ist, löst Laden & Halten die Entladesperre noch – der Wächter wartet darauf (höchstens 5 Minuten).
+          default: input_boolean.akku_halten_sperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
         values_entity:
           name: Feineinstellungen (Text, optional)
           description: >-
@@ -307,6 +321,8 @@ variables:
   power_entity: !input power_entity
   duration_entity: !input duration_entity
   hold_entity: !input hold_entity
+  before_entity: !input before_entity
+  block_marker_entity: !input block_marker_entity
   gentle_entity: !input gentle_entity
   soc_entity: !input soc_entity
   cell_max_entity: !input cell_max_entity
@@ -598,15 +614,26 @@ actions:
         sequence:
           # B-189 (1.74.0): Endet Laden & Halten genau jetzt (etwa ein Zeitfenster bis zur Prüfzeit), schreibt es noch die
           # Notstromreserve zurück und ist erst Sekunden später aus. Höchstens 5 Minuten darauf warten, dann neu lesen.
+          # versuch: Der Abstand zum nächsten Versuch zählt ab der Prüfzeit, nicht ab dem späteren Start (sonst ein Tag mehr).
+          - variables:
+              versuch: "{{ now().timestamp() | int }}"
+              gewartet: >-
+                {{ stufe == 'Aktiv' and not eingriff and not gesperrt and skip_ts <= now().timestamp()
+                   and modus in ['Automatik', 'Laden aus Netz'] and (is_state(hold_entity, 'on')
+                   or states(before_entity) | float(0) >= 5 or is_state(block_marker_entity, 'on')) }}
           - if:
               - condition: template
-                value_template: >-
-                  {{ stufe == 'Aktiv' and not eingriff and not gesperrt and skip_ts <= now().timestamp()
-                     and is_state(hold_entity, 'on') and modus in ['Automatik', 'Laden aus Netz'] }}
+                value_template: "{{ gewartet }}"
             then:
-              - wait_template: "{{ not is_state(hold_entity, 'on') and is_state(mode_entity, 'Automatik') }}"
+              - wait_template: >-
+                  {{ not is_state(hold_entity, 'on') and is_state(mode_entity, 'Automatik')
+                     and states(before_entity) | float(0) < 5 and not is_state(block_marker_entity, 'on') }}
                 timeout: "00:05:00"
                 continue_on_timeout: true
+              # Laden & Halten beendet beim Ausschalten auch ein „Laden aus Netz“, das bis zu 5 s danach begann – es wäre unseres.
+              # Nicht länger: Ein Zeitfenster des Zeitplans, das jetzt beginnt, startete sonst vorher.
+              - delay:
+                  seconds: 6
           - variables:
               stufe: "{{ states(stage_entity) }}"
               eingriff: "{{ is_state(marker_entity, 'on') }}"
@@ -646,8 +673,18 @@ actions:
                   - condition: template
                     value_template: >-
                       {{ stufe != 'Aktiv' or eingriff or modus != 'Automatik' or is_state(hold_entity, 'on')
-                         or gesperrt }}
+                         or gesperrt or (gewartet and soc > full_soc) }}
                 sequence:
+                  # gerade voll: merken – der Auslöser „voll“ braucht 2 Minuten und käme vielleicht nicht mehr
+                  - if:
+                      - condition: template
+                        value_template: "{{ gewartet and soc > full_soc }}"
+                    then:
+                      - action: input_datetime.set_datetime
+                        target:
+                          entity_id: !input last_entity
+                        data:
+                          timestamp: "{{ now().timestamp() | int }}"
                   - action: logbook.log
                     data:
                       name: Akku Vollladen
@@ -655,7 +692,7 @@ actions:
                       message: >-
                         fällig (seit {{ seit_tagen }} {{ 'Tag' if seit_tagen == 1 else 'Tagen' }} nicht voll), heute nicht gestartet:
                         {{ 'Stufe „' ~ stufe ~ '“' if stufe != 'Aktiv' else 'läuft schon' if eingriff else 'Akku-Modus „' ~ modus ~ '“' if modus != 'Automatik'
-                           else 'Laden & Halten läuft' if is_state(hold_entity, 'on') else 'letzter Versuch vor weniger als ' ~ (retry_days | int)
+                           else 'Laden & Halten läuft' if is_state(hold_entity, 'on') else 'Akku ist gerade voll' if gewartet and soc > full_soc else 'letzter Versuch vor weniger als ' ~ (retry_days | int)
                            ~ (' Tag' if retry_days | int == 1 else ' Tagen') }}
             # aktiv: starten
             default:
@@ -670,7 +707,7 @@ actions:
                 data:
                   value: >-
                     {{ {'z': states(target_entity) | float(80), 'p': states(power_entity) | float(2000),
-                        'd': states(duration_entity) | float(2), 't': now().timestamp() | int, 'ps': p_soll | float, 'ds': d_soll | float} | to_json }}
+                        'd': states(duration_entity) | float(2), 't': versuch, 'ps': p_soll | float, 'ds': d_soll | float} | to_json }}
               - action: input_number.set_value
                 target:
                   entity_id: !input target_entity
