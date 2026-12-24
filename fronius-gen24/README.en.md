@@ -786,6 +786,7 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
   on at the inverter and control via Modbus allowed (in the
   Fronius web interface under Communication → Modbus; names depend on the firmware). For "Charge from grid", charging the
   battery from the grid may have to be allowed at the inverter first.
+  - **Still using the old "Fronius Modbus" by redpomodoro?** Do not delete it; [switch over](#switching-from-redpomodoro) instead.
 - For the web access of fronius_modbus: **GEN24 firmware 1.40.7-1 or later.**
   - **How to tell:** With older firmware (reported with 1.37.6-1) you get "Login failed for the selected Web API role",
     although the password is right in the inverter's web interface. Very likely reason: the login changed with 1.38.6-1, and
@@ -819,13 +820,58 @@ Status: 17 checks in the simulation (`dev/akku-steuerung/test_knoepfe.py`); not 
 - For peak loads a meter for the grid import (kWh or Wh) and the current grid power, e.g. from the Fronius Smart Meter.
 - For capping peaks and feed-in fronius_modbus **with web access** (select "Self-consumption optimisation" and number "Target
   feed-in").
-- Home Assistant 2024.10 or later.
+- Home Assistant 2024.10 or later; fronius_modbus 1.4.2 itself needs 2026.9 or newer.
 
 Tip, independent of the blueprints: for the battery energy in the daily archive (capacity, "Usable capacity"), the energy
 meters of the GEN24 are more accurate than the BMS, which reports too little current at low load. In the companion
 integration 0.5.0 or later, enter "Storage charging lifetime energy" and "Storage discharging lifetime energy" of
 fronius_modbus as the energy meters for battery charged/discharged (with the "SunSpec" integration,
 `…_mppt_module_2_lifetime_energy` and `…_mppt_module_3_lifetime_energy` work too; README, step 7).
+
+### Switching from redpomodoro
+
+Do you still have the old "Fronius Modbus" integration by **redpomodoro** (last version 0.1.9)? This package needs the one by
+callifo. If you switch over instead of starting from scratch, almost all entities and their history are kept:
+
+1. **Do not delete it:** leave the integration under Devices & services, even if it no longer loads or a message asks you to
+   delete it. Otherwise entities and history can be lost.
+2. Switch off your own automations that control the battery. If the old integration still runs, also set "Storage Control
+   Mode" to "Auto", otherwise charging or a block keeps running during the switch. If it no longer loads, set "Storage Control
+   Mode" to "Auto" right after the switch.
+3. Take a backup and update Home Assistant to 2026.9 or newer. The old integration no longer loads after that; this is normal.
+   Do **not** install a 0.3.x version of "Fronius Modbus" in between: most of the old entities would be lost for good.
+4. Swap the integration. The way depends on the version Home Assistant has now:
+   - **2026.11 or newer, in the Marketplace:** a repair message asks you to uninstall the old one. Do not do that. Delete only
+     the folder `config/custom_components/fronius_modbus` (for example with a file editor or via Samba) and restart Home
+     Assistant. Then install "Fronius Modbus" by callifo in the Marketplace and restart once more. Details are in
+     [callifo's guide](https://github.com/callifo/fronius_modbus/wiki/Migration#switch-to-this-repository).
+   - **2026.9 and 2026.10, in HACS:** first remove the old repository. If HACS asks you to delete the configuration of the
+     integration before that, choose "Ignore". Then download "Fronius Modbus" by callifo and restart Home Assistant only after
+     that. The other way round, HACS deletes the new files.
+
+   If Home Assistant reports "Integration fronius_modbus not found" in between, do **not** choose "Remove previous
+   configurations": that deletes the old entry. Do not add "Fronius Modbus" again at the end either; the old entry is taken
+   over.
+5. Home Assistant then asks you to log in: choose the role and enter the password of the Fronius web interface (firmware 1.40.7-1
+   or later, see above). Without the login the "Backup reserve" is missing, among others.
+6. Select sensors with a new entity ID again. Their old values move with them. These are the power sensors and energy counters of
+   the PV strings: MPPT1 becomes "MPPT module 0", MPPT2 becomes "MPPT module 1". If the system language of Home Assistant is
+   German or you renamed the inverter device or these entities, the power sensors and energy counters for charging and
+   discharging the battery change too. Check here:
+   - **Settings → Dashboards → Energy** (if that opens the Energy dashboard, tap the pencil at the top right). The cards of this
+     package calculate with the counters there as well.
+   - **Settings → Devices & services → BYD HVS/HVM Logger → Configure**, if "Battery charged – energy counter" and "Battery
+     discharged – energy counter" are set there.
+   - **Your dashboards, automations and scripts.** Options and states have new names there too, for example `charge_from_grid`
+     instead of "Charge from Grid" for the control mode. "Storage power" is gone; there are separate sensors for charging and
+     discharging power. Only then switch your automations back on.
+
+**Already deleted?** Read [this section](https://github.com/callifo/fronius_modbus/wiki/Migration#if-you-already-deleted-019)
+before you set it up again. The old entities only come back at the first setup, and only until about 30 days after deleting.
+**Already went through 0.3.x?** Then the history can still be
+[copied to the new entities](https://github.com/callifo/fronius_modbus/wiki/Migration#if-you-already-went-through-03x).
+
+As of December 2026, according to callifo's description and the source code. We have not tried the switch ourselves.
 
 ## Installation
 

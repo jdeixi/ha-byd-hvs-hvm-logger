@@ -388,7 +388,8 @@ Only for **Symo/Primo GEN24 Plus** (Verto Plus: supported by fronius_modbus, unt
 community integration **Fronius Modbus** (`fronius_modbus`; not the built-in "Fronius", which is not enough for this –
 check under Settings → Devices & services) and Modbus TCP on the inverter
 enabled, control allowed. Details
-in the [Fronius guide](../fronius-gen24/README.en.md).
+in the [Fronius guide](../fronius-gen24/README.en.md). Still using the old "Fronius Modbus" by redpomodoro? Do not delete it;
+[switch over](../fronius-gen24/README.en.md#switching-from-redpomodoro) instead.
 
 1. **Helpers:** from battery control card 0.28.0 the card creates them: put the card on the dashboard first (point 4),
    then, as an admin, **"Helpers of the package missing" → Show → Create** – no file and no restart

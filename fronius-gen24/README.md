@@ -779,6 +779,7 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
   Einstellungen → Geräte & Dienste muss „Fronius Modbus“ stehen; „Fronius“ darf zusätzlich da sein. Am Wechselrichter
   **Modbus TCP** eingeschaltet und die Steuerung über Modbus erlaubt (in der Fronius-Weboberfläche unter Kommunikation → Modbus; Bezeichnungen je nach Firmware-Stand).
   Für „Laden aus Netz“ muss das Laden der Batterie aus dem Netz am Wechselrichter gegebenenfalls erst erlaubt werden.
+  - **Noch die alte „Fronius Modbus“ von redpomodoro?** Nicht löschen, sondern [umsteigen](#umstieg-von-redpomodoro).
 - Für den Web-Zugang von fronius_modbus: **Firmware des GEN24 ab 1.40.7-1.**
   - **Woran man es merkt:** Mit älterer Firmware (gemeldet mit 1.37.6-1) kommt „Anmeldung für die ausgewählte
     Web-API-Rolle fehlgeschlagen“, obwohl das Passwort in der Weboberfläche des Wechselrichters stimmt. Sehr wahrscheinlicher
@@ -812,13 +813,61 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
 - Für Lastspitzen ein Zähler für den Netzbezug (kWh oder Wh) und die aktuelle Netzleistung, z. B. vom Fronius Smart Meter.
 - Für Spitzen kappen und Einspeisen fronius_modbus **mit Web-Zugang** (Auswahl „Eigenverbrauchs-Optimierung“ und Zahl
   „Ziel-Einspeisung“).
-- Home Assistant ab 2024.10.
+- Home Assistant ab 2024.10; fronius_modbus 1.4.2 selbst braucht 2026.9 oder neuer.
 
 Tipp, unabhängig von den Blueprints: Für die Akku-Energie im Tagesarchiv (Kapazität, „Nutzbare Kapazität“) sind die
 Energiezähler des GEN24 genauer als das BMS, das bei kleiner Last zu wenig Strom meldet. In der Begleit-Integration ab
 0.5.0 als „Akku geladen/entladen – Energiezähler“ „Speicher-Ladeenergie gesamt“ und „Speicher-Entladeenergie gesamt“
 von fronius_modbus eintragen (mit der Integration „SunSpec“ gehen auch `…_mppt_module_2_lifetime_energy` und
 `…_mppt_module_3_lifetime_energy`; README, Schritt 7).
+
+### Umstieg von redpomodoro
+
+Hast du noch die alte Integration „Fronius Modbus“ von **redpomodoro** (letzte Fassung 0.1.9)? Dieses Paket braucht die von
+callifo. Steig um, statt neu anzufangen, dann bleiben fast alle Entitäten und ihr Verlauf erhalten:
+
+1. **Nicht löschen:** Lass die Integration unter Geräte & Dienste stehen, auch wenn sie nicht mehr lädt oder eine Meldung dich
+   zum Löschen auffordert. Sonst können Entitäten und Verlauf verloren gehen.
+2. Schalte eigene Automationen aus, die den Akku steuern. Läuft die alte Integration noch, stell außerdem „Storage Control
+   Mode“ auf „Auto“, sonst läuft ein Laden oder eine Sperre während des Umstiegs weiter. Lädt sie nicht mehr, stell den
+   „Speicher-Steuermodus“ gleich nach dem Umstieg auf „Automatisch“.
+3. Mach eine Sicherung und bring Home Assistant auf 2026.9 oder neuer. Die alte Integration lädt danach nicht mehr, das ist
+   normal. Installiere **keine** Fassung 0.3.x von „Fronius Modbus“ als Zwischenschritt: Dabei gehen die meisten alten
+   Entitäten endgültig verloren.
+4. Tausche die Integration aus. Der Weg hängt davon ab, welche Version Home Assistant jetzt hat:
+   - **Ab 2026.11, im Marketplace:** Eine Reparatur-Meldung fordert dich auf, die alte zu deinstallieren. Mach das nicht. Lösche
+     nur den Ordner `config/custom_components/fronius_modbus` (zum Beispiel mit einem Datei-Editor oder über Samba) und starte
+     Home Assistant neu. Installiere dann im Marketplace „Fronius Modbus“ von callifo und starte noch einmal neu. Genauer
+     steht es in [callifos Anleitung](https://github.com/callifo/fronius_modbus/wiki/Migration#switch-to-this-repository)
+     (auf Englisch).
+   - **2026.9 und 2026.10, in HACS:** Entferne zuerst das alte Repository. Verlangt HACS, vorher die Konfiguration der
+     Integration zu löschen, wähle „Ignorieren“ („Ignore“). Lade dann „Fronius Modbus“ von callifo herunter und starte Home
+     Assistant erst danach neu. Andersherum löscht HACS die neuen Dateien.
+
+   Meldet Home Assistant zwischendurch „Integration fronius_modbus nicht gefunden“, wähle **nicht** „Vorherige Konfigurationen
+   entfernen“: Das löscht den alten Eintrag. Füge „Fronius Modbus“ am Ende auch nicht neu hinzu, der alte Eintrag wird
+   übernommen.
+5. Home Assistant fragt danach nach der Anmeldung: Wähle die Rolle und gib das Passwort der Fronius-Weboberfläche ein (Firmware
+   ab 1.40.7-1, siehe oben). Ohne Anmeldung fehlt unter anderem die „Notstromreserve“.
+6. Wähle Sensoren mit neuer Entitäts-ID neu. Ihre alten Werte ziehen mit um. Es sind Leistung und Energiezähler der PV-Stränge:
+   Aus MPPT1 wird „MPPT-Modul 0“, aus MPPT2 „MPPT-Modul 1“. Ist die Systemsprache von Home Assistant Deutsch oder hast du das
+   Gerät des Wechselrichters oder diese Entitäten umbenannt, sind es auch Leistung und Energiezähler fürs Laden und Entladen
+   des Akkus. Sieh hier nach:
+   - **Einstellungen → Dashboards → Energie** (öffnet sich das Energie-Dashboard, oben rechts auf den Stift tippen). Mit den
+     Zählern dort rechnen auch die Karten dieses Pakets.
+   - **Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → Konfigurieren**, falls dort „Akku geladen – Energiezähler“ und
+     „Akku entladen – Energiezähler“ eingetragen sind.
+   - **Deine Dashboards, Automationen und Skripte.** Auch Optionen und Zustände heißen dort neu, zum Beispiel beim Steuermodus
+     `charge_from_grid` statt „Charge from Grid“. „Storage power“ fällt weg, dafür gibt es Lade- und Entladeleistung einzeln.
+     Schalte deine Automationen erst danach wieder ein.
+
+**Schon gelöscht?** Lies [diesen Abschnitt](https://github.com/callifo/fronius_modbus/wiki/Migration#if-you-already-deleted-019) (auf
+Englisch), bevor du neu einrichtest. Die alten Entitäten kommen nur beim ersten Einrichten zurück, und nur bis etwa 30 Tage nach
+dem Löschen. **Schon über 0.3.x gegangen?** Dann lässt sich der Verlauf noch
+[auf die neuen Entitäten kopieren](https://github.com/callifo/fronius_modbus/wiki/Migration#if-you-already-went-through-03x)
+(auf Englisch).
+
+Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den Umstieg nicht selbst ausprobiert.
 
 ## Einbau
 

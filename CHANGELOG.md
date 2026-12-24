@@ -10,6 +10,9 @@ Nach dem Update: Seite neu laden. Keine Helfer, keine Blueprints, kein Neustart.
 - Lesen, Vergleichen, Schreiben und Zurücknehmen sind gleich geblieben. Die Spalten eines Solar.web-Exports erkennt die Karte
   weiterhin nur auf Deutsch sicher, in anderen Sprachen wählt man sie von Hand.
 - Die Übersetzungen sind maschinell erstellt und nicht von Muttersprachlern geprüft. Wer einen Fehler findet, meldet ihn bitte.
+- **Anleitung:** neuer Abschnitt für alle, die noch die alte Integration „Fronius Modbus“ von redpomodoro haben. Bitte nicht löschen, auch
+  wenn Home Assistant dazu auffordert, sondern [umsteigen](fronius-gen24/README.md#umstieg-von-redpomodoro). So bleiben fast alle Entitäten
+  und ihr Verlauf erhalten.
 
 ## Neo 3, eine dritte Ansicht für Akku und Steuerung; Steuerung sicherer, wenn sich Läufe überschneiden (Neo 3 0.4.1, Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, PV-Auswertung 0.13.2, Dashboard „BYD Akku“ 0.4.4, zehn Blueprints) · Paket 1.74.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“,

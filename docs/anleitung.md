@@ -394,7 +394,8 @@ Nur für **Symo/Primo GEN24 Plus** (Verto Plus: von fronius_modbus unterstützt,
 Community-Integration **Fronius Modbus** (`fronius_modbus`; nicht die eingebaute „Fronius“, sie reicht dafür nicht – unter
 Einstellungen → Geräte & Dienste prüfen) und Modbus TCP am Wechselrichter
 an, Steuerung erlaubt.
-Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md).
+Ausführlich in der [Fronius-Anleitung](../fronius-gen24/README.md). Noch die alte „Fronius Modbus“ von redpomodoro? Nicht
+löschen, sondern [umsteigen](../fronius-gen24/README.md#umstieg-von-redpomodoro).
 
 1. **Helfer:** Ab Akku-Steuerung 0.28.0 legt die Karte sie an: zuerst die Karte aufs Dashboard (Punkt 4), dann als
    Admin **„Helfer des Pakets fehlen“ → Ansehen → Anlegen** – ohne Datei und ohne Neustart
