@@ -45,7 +45,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.74.0
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:

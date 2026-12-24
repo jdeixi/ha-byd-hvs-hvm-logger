@@ -67,7 +67,7 @@ blueprint:
     charge or reserve of the inverter (Fronius GEN24: “Backup reserve” of fronius_modbus with web access) and the
     helpers from fronius-gen24/akku_steuerung_helfer_en.yaml (or equivalent UI helpers).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.62.6
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -591,7 +591,7 @@ actions:
                     Warning: the battery keeps discharging although the reserve should hold it (state of charge {{
                     soc_txt }}, reserve {{ res_jetzt }} %, start value {{ start }} %). The BMS's own consumption does
                     not lower it this fast. Please check: does the inverter hold this reserve (Fronius: is backup
-                    power set up)? Is the sensor entered as “state of charge” the one the inverter uses? Does another
+                    power set up)? Is the sensor entered as “State of charge” the one the inverter uses? Does another
                     automation change the reserve or the storage control? The reserve is still lowered down to the
                     lower limit of {{ unter }} %.
               - action: logbook.log
@@ -600,7 +600,7 @@ actions:
                   entity_id: !input stage_entity
                   message: >-
                     Warning: the battery keeps discharging despite the reserve (state of charge {{ soc_txt }}, reserve
-                    {{ res_jetzt }} %) – does the inverter hold this reserve? Is the “state of charge” sensor the one
+                    {{ res_jetzt }} %) – does the inverter hold this reserve? Is the “State of charge” sensor the one
                     it uses?
               - choose: []
                 default: !input notify_actions

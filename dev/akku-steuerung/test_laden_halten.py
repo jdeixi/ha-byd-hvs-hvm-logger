@@ -924,7 +924,7 @@ if NEU_134:
 def m8(s):
     e = ende_msg(s)
     ok = (not s.errors and NIE_RESERVE(s) and s.st[HOLD] == "off" and s.st[MARKER] == "off" and s.st[STM] == "discharge_to_grid" and not schrieb(s, "auto")
-          and len(e) == 1 and "Entladen" in e[0] and e and [t for t, a, m in s.notes if a == "ende"][0] <= at(10, 5))
+          and len(e) == 1 and hat(e[0], ("„Entladen“ gewählt", "“Discharge” selected")) and [t for t, a, m in s.notes if a == "ende"][0] <= at(10, 5))
     return ok, f"Steuermodus {s.st[STM]}, Merker {s.st[MARKER]}, Meldung „{e[0][:60]}…“" if e else f"nicht beendet; Schalter {s.st[HOLD]}"
 if NEU_134:
     R.append(simulate("Sperre: Entladen von Hand", 15, m8, soc=60, eingaben=MB, user_events=start_halten() + [(at(10), MODUS, "Entladen", U)]))

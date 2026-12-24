@@ -47,7 +47,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer_en.yaml; for the cell protection the sensor “highest cell voltage”
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.74.0
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -644,7 +644,7 @@ actions:
                         (set: {{ 'every day' if tage | int == 1 else 'every ' ~ (tage | int) ~ ' days' }}). Charge it
                         to 100 % once – then the state of charge of the BMS is at its most accurate again. You can do
                         this with the battery control (“Charge from grid”, target 100 %) or automatically with the
-                        stage “Aktiv”.
+                        stage “Active”.
                   - choose: []
                     default: !input notify_actions
               - conditions:
@@ -730,7 +730,7 @@ actions:
                     The battery has not been full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}. Now
                     charging from the grid to 100 % – {% if soc >= 0 %}about {{ ((100 - soc) / 100 * capacity_kwh) |
                     round(1) }} kWh, {% endif %}with {{ p_soll | int }} W, at most {{ d_soll }} h. {% if
-                    is_state(gentle_entity, 'Aktiv') %}Towards the end “gentle grid charging” lowers the power. {%-
+                    is_state(gentle_entity, 'Aktiv') %}Towards the end “Gentle grid charging” lowers the power. {%-
                     else %}{{ taper_power | int }} W final power as soon as the highest cell gets high.{% endif %}
               - choose: []
                 default: !input notify_actions

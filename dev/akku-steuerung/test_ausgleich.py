@@ -231,7 +231,7 @@ EN_MUSTER = {
     "bricht ab: tiefste Zelle im Halten unter 3.20": "aborts: lowest cell below 3.20 V while holding",
     "bricht ab: Laden & Halten hält über die Entladesperre": "aborts: charge & hold holds via the discharge block",
     "bricht ab: Stromausfall": "aborts: power outage", "bricht ab: Akku-Modus": "aborts: battery mode",
-    "bricht ab": "aborts", "hält sich heraus: Ziel": "stays out: target", "hält sich heraus: „Halten bis“": "stays out: “hold until”",
+    "bricht ab": "aborts", "hält sich heraus: Ziel": "stays out: target", "hält sich heraus: „Halten bis“": "stays out: “Hold until”",
     "endet: Stufe": "ends: stage", "bricht ab: nach 6 Stunden": "aborts: after 6 hours",
     "Laden & Halten hat 10 min": "charge & hold has not ended 10 min",
 }

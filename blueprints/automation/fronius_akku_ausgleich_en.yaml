@@ -51,7 +51,7 @@ blueprint:
     (fronius_akku_laden_halten_en.yaml), the key-figure sensors of the companion integration (lowest and highest cell
     voltage, spread) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.71.1
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -611,7 +611,7 @@ actions:
               entity_id: !input stage_entity
               message: >-
                 ended{% if zurueck %} · target back to {{ m_z | int }} %{% endif %}{% if stufe == 'Aktiv' %} · stage
-                back to “Nur beobachten” (observe only; choose “Aktiv” again for a new run){% endif %} · {{ lage }}
+                back to “Observe” (choose “Active” again for a new run){% endif %} · {{ lage }}
       - conditions:
           - condition: template
             value_template: "{{ aufgabe == 'schalter_aus' }}"
@@ -629,7 +629,7 @@ actions:
               name: Battery balancing hold
               entity_id: !input stage_entity
               message: >-
-                charge & hold has not ended 10 min after “hold until” – is the “charge & hold” automation running?
+                charge & hold has not ended 10 min after “Hold until” – is the “Charge & hold” automation running?
                 Switch off · {{ lage }}
       - conditions:
           - condition: template
@@ -645,7 +645,7 @@ actions:
               name: Battery balancing hold
               entity_id: !input stage_entity
               message: >-
-                stays out: {{ 'target' if ziel_jetzt != m_g else '“hold until”' }} changed by hand – charge & hold
+                stays out: {{ 'target' if ziel_jetzt != m_g else '“Hold until”' }} changed by hand – charge & hold
                 keeps running like this, nothing is restored
       - conditions:
           - condition: template

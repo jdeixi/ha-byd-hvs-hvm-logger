@@ -97,7 +97,7 @@ Fronius aber nie getestet. Nur Stufe 3 braucht einen Fronius GEN24.
 
 - [ ] Integration **byd_hvs** installieren ([↗ im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bbr111&repository=byd_hvs)) und einrichten
       ([↗ Einrichtung starten](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs))
-- [ ] in ihren Optionen **Module zusammenfassen** einschalten, Abfrageintervall 30–60 s
+- [ ] in ihren Optionen **Zelldaten pro Modul aggregieren** einschalten, Abfrageintervall 30–60 s
       ([↗ byd_hvs öffnen](https://my.home-assistant.io/redirect/integration/?domain=byd_hvs)) – [Abschnitt 1](#1-voraussetzung-integration-byd_hvs)
 - [ ] dieses Paket installieren: **„HA BYD HVS/HVM Logger – Karten“** ([↗ im Marketplace öffnen](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger)),
       danach den Browser neu laden – [Abschnitt 2](#2-karten-installieren)
@@ -151,7 +151,7 @@ zu tun ist, sagt ab 1.35.2 die erste Zeile jedes Release-Textes ([Nach jedem Upd
 Die Karte liest die Werte der Community-Integration **byd_hvs** (BYD HVS/HVM/LVS Battery). Dort in den **Optionen**
 ([↗ byd_hvs öffnen](https://my.home-assistant.io/redirect/integration/?domain=byd_hvs)):
 
-- **Module zusammenfassen** (`aggregate_modules`) **einschalten** – sonst gibt es die Modul-Sensoren
+- **Zelldaten pro Modul aggregieren** (`aggregate_modules`) **einschalten** – sonst gibt es die Modul-Sensoren
   `sensor.byd_tower_<t>_module_<m>` mit den Zellspannungen nicht.
 - **Abfrageintervall** setzen: Vorgabe sind 600 s; für die Karte sind 30–60 s sinnvoll (mindestens 10 s). Der
   experimentelle „Rückstand je Modul“ lernt am schnellsten mit „⏱ Abfrage“ auf 20 s (siehe Akku-Zellen).

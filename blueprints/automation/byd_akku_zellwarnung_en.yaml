@@ -6,7 +6,7 @@ blueprint:
     or the BMS reports an error. At most once per quiet period (errors always).
 
 
-    Needs the byd_hvs integration with “aggregate modules” and the three template sensors of this package
+    Needs the byd_hvs integration with “Aggregate cell data per module” and the three template sensors of this package
     (sensor.akku_tiefste_zellspannung, sensor.akku_zellen_spreizung, sensor.akku_schwachste_zelle_abweichung). The
     variables title, message and url are available in the notification.
 
@@ -15,7 +15,7 @@ blueprint:
     rest (on an HVS with an aged cell e.g. ~430 mV compared with ~230 mV). With 10 minutes of waiting time and 350 mV
     there were no false alarms in one month, with 250 mV there were ten.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.26.0
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:

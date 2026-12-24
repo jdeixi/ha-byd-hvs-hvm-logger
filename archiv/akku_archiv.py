@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Akku-Tagesarchiv für „Tag abspielen“ in der Akku-Zellen-Karte – aus der Home-Assistant-Datenbank (nur lesend).
 
-Liest die Modul-Sensoren der Integration byd_hvs (Attribut cell_voltages, Option „Module zusammenfassen“) aller
+Liest die Modul-Sensoren der Integration byd_hvs (Attribut cell_voltages, Option „Zelldaten pro Modul aggregieren“) aller
 Türme, dazu Ladestand, Leistung, Spannung, Temperaturen und Ausgleich eines Tages aus der SQLite-Datenbank von HA
 und schreibt <out>/JJJJMMTT.json sowie <out>/index.json. Gibt es für den Tag schon eine Datei aus dem BYD-Logger
 (byd_log_import.py --archiv), bleiben deren Werte vor dem ersten HA-Wert erhalten. Bei mehreren Türmen stehen ab 1.8.0
@@ -1300,7 +1300,7 @@ def _run(out, db, prefix, day, catchup, allow_today, energy=None, logs=None, log
     try:
         layout = discover(con, prefix)
         if not layout:
-            sys.exit(f"Keine Modul-Sensoren sensor.{prefix}_tower_<t>_module_<m> in der Datenbank – byd_hvs mit „Module zusammenfassen“ einrichten.")
+            sys.exit(f"Keine Modul-Sensoren sensor.{prefix}_tower_<t>_module_<m> in der Datenbank – byd_hvs mit „Zelldaten pro Modul aggregieren“ einrichten.")
         done = []
         for d in days:
             r = build(con, d, layout, prefix)

@@ -95,7 +95,7 @@ inverters other than Fronius. Only stage 3 needs a Fronius GEN24.
 
 - [ ] install the **byd_hvs** integration ([↗ open in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=bbr111&repository=byd_hvs)) and set it up
       ([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs))
-- [ ] in its options turn on **Aggregate modules**, polling interval 30–60 s ([↗ open byd_hvs](https://my.home-assistant.io/redirect/integration/?domain=byd_hvs)) –
+- [ ] in its options turn on **Aggregate cell data per module**, set **Scan Interval** to 30–60 s ([↗ open byd_hvs](https://my.home-assistant.io/redirect/integration/?domain=byd_hvs)) –
       [section 1](#1-requirement-the-byd_hvs-integration)
 - [ ] install this package: **"HA BYD HVS/HVM Logger – Karten"** ([↗ open in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger)), then reload
       the browser – [section 2](#2-install-the-cards)
@@ -151,9 +151,9 @@ ones. The importer script, archive script, BMS log script and the PV card docs a
 The card reads the values of the community integration **byd_hvs** (BYD HVS/HVM/LVS Battery). In its **options**
 ([↗ open byd_hvs](https://my.home-assistant.io/redirect/integration/?domain=byd_hvs)):
 
-- **Turn on "aggregate modules"** (`aggregate_modules`) – otherwise there are no module sensors
+- **Turn on "Aggregate cell data per module"** (`aggregate_modules`) – otherwise there are no module sensors
   `sensor.byd_tower_<t>_module_<m>` with the cell voltages.
-- **Polling interval:** the default is 600 s; 30–60 s make sense for the card (at least 10 s). The experimental "Module
+- **Scan Interval** (polling interval): the default is 600 s; 30–60 s make sense for the card (at least 10 s). The experimental "Module
   lag" learns fastest with "⏱ Polling" at 20 s (see Akku-Zellen).
 - The card does **not** need the single-cell sensors (one entity per cell) – turn them off in the options or disable
   them if you don't want them.
