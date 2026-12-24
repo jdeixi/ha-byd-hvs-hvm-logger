@@ -6,7 +6,7 @@ Nach dem Update: Seite neu laden. Keine Helfer, keine Blueprints, kein Neustart.
 - Die Karte „Daten-Import“ gibt es jetzt auch auf Italienisch, Französisch, Spanisch, Portugiesisch, Tschechisch, Polnisch,
   Slowenisch, Kroatisch, Slowakisch und Niederländisch. Bisher erschien sie dort auf Englisch. Sie nimmt die Sprache von Home
   Assistant; festlegen lässt sie sich mit `language:`. In jeder anderen Sprache bleibt es bei Englisch.
-- Am Handy ragte die Spaltenauswahl bei langen Spaltennamen rechts aus der Karte (auf Englisch immer). Behoben.
+- Am Handy ragte die Spaltenauswahl bei langen Spaltennamen rechts aus der Karte, vor allem auf Englisch. Behoben.
 - Lesen, Vergleichen, Schreiben und Zurücknehmen sind gleich geblieben. Die Spalten eines Solar.web-Exports erkennt die Karte
   weiterhin nur auf Deutsch sicher, in anderen Sprachen wählt man sie von Hand.
 - Die Übersetzungen sind maschinell erstellt und nicht von Muttersprachlern geprüft. Wer einen Fehler findet, meldet ihn bitte.
