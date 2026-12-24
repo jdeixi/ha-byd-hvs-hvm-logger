@@ -21,7 +21,7 @@ blueprint:
 
     Braucht: den Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.74.0
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -209,10 +209,11 @@ variables:
     ~ ('#' ~ u[1] if u | length > 1 else '')) if dashboard_url else '' }}
   knoepfe: >-
     {{ [{'action': 'URI', 'title': 'Prüfstand öffnen', 'uri': url}] if url else [] }}
-  # wie der Prüfstand der Karte: Warnung, „würde“ (Nur beobachten) oder Eingriff; sonst zählt der Eintrag nicht
+  # wie der Prüfstand der Karte: Warnung, „würde“ (Nur beobachten) oder Eingriff; sonst zählt der Eintrag nicht. „begrenzt nicht
+  # mehr“ (Lastspitzen, ausgeschaltet während einer Begrenzung) ist ein Ende, kein Eingriff (B-204, 1.75.0)
   warn_re: 'ließ sich nicht|^Achtung|could not be set|^Warning'
   would_re: 'nur beobachtet|observed only'
-  did_re: '^(senkt|hält ab jetzt|Reserve (wieder )?auf den Startwert|bremst|begrenzt|startet:|holt|speist|beendet:|lowers|holding from now on|Reserve (back )?to the start value|brakes|limits|starts:|draws|feeds|ended:)|Ladeleistung auf \d+ W gesenkt|charging power lowered to \d+ W'
+  did_re: '^(senkt|hält ab jetzt|Reserve (wieder )?auf den Startwert|bremst|begrenzt(?! nicht)|startet:|holt|speist|beendet:|lowers|holding from now on|Reserve (back )?to the start value|brakes|limits|starts:|draws|feeds|ended:)|Ladeleistung auf \d+ W gesenkt|charging power lowered to \d+ W'
   klasse: >-
     {%- set d = trigger.event.data if trigger.id == 'log' else {} -%}{%- set msg = d.get('message', '') | string -%}
     {%- if trigger.id != 'log' or d.get('entity_id') not in stage_entities -%}-1

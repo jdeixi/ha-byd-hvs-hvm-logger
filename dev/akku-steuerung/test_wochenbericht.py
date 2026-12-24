@@ -39,6 +39,7 @@ BLUE = resolve({k: v for k, v in WBY.items() if k != "blueprint"}, EIN)
 MEMO, SOC, MODUS, KAL = EIN["memo_entity"], EIN["soc_entity"], EIN["mode_entity"], EIN["calibration_entity"]
 STUFEN = EIN["stage_entities"]
 BREMSE, ENTLADE, VOLL = "input_select.akku_lade_bremse", "input_select.akku_entlade_bremse", "input_select.akku_vollladen"
+SPITZEN = "input_select.akku_lastspitzen"
 ZEIT = BLUE["triggers"][-1]["at"]
 
 
@@ -189,6 +190,24 @@ def f1():
 
 
 fall("Einordnung der Logbuch-Einträge", f1)
+
+
+# 1b) B-204: Lastspitzen ausgeschaltet, während sie begrenzen: „begrenzt nicht mehr …“ ist das Ende, kein Eingriff. Beginnt die
+# Begrenzung am Montag und endet am Dienstag so, bleibt es bei einem Tag – deutsch wie englisch
+def f1b():
+    erg = []
+    for an, aus in (("begrenzt das Laden aus dem Netz: 5000 → 2400 W · Netzbezug 6900 W, Obergrenze 4300 W", "begrenzt nicht mehr · Netz-Ladeleistung wieder 5000 W"),
+                    ("limits charging from the grid: 5000 → 2400 W · grid import 6900 W, limit 4300 W", "no longer limiting · grid charging power back to 5000 W")):
+        s = Sim(tag(0, 0, 23))
+        a = s.log(SPITZEN, an)
+        s.now = tag(0, 1, 1)
+        b = s.log(SPITZEN, aus)
+        erg.append((a, b, s.memo().get("f"), s.fehler))
+    soll = (True, False, {str(STUFEN.index(SPITZEN)): 2 ** 0}, [])  # nur das Bit des Montags
+    return erg == [soll, soll], f"deutsch {erg[0]}, englisch {erg[1]}"
+
+
+fall("Lastspitzen: „begrenzt nicht mehr“ zählt nicht", f1b)
 
 
 # 2) Tage zählen, nicht Einträge: Mo, Mo, Mi → 2 Tage
