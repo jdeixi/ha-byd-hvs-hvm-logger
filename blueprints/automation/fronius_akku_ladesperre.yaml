@@ -35,7 +35,7 @@ blueprint:
     Braucht: die Automation „Laden & Halten“ (fronius_akku_laden_halten.yaml), die Akku-Steuerung und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.74.0
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:

@@ -252,7 +252,7 @@ blueprint:
             entity:
               domain: input_text
     zeiten:
-      name: Zeiten
+      name: Times
       icon: mdi:clock-outline
       input:
         start_time:
@@ -323,7 +323,7 @@ blueprint:
               unit_of_measurement: mV
               mode: box
         end_spread:
-          name: Ausgeglichen unter
+          name: Balanced below
           description: If the spread stays below this for that long (input below), the run ends.
           default: 20
           selector:
@@ -333,7 +333,7 @@ blueprint:
               unit_of_measurement: mV
               mode: box
         end_minutes:
-          name: … so lange
+          name: … for that long
           default: 45
           selector:
             number:
@@ -562,7 +562,7 @@ actions:
         charges to {{ oben }} %, then lowers to {{ fenster }} % and holds until {{ bis_ts | timestamp_custom('%d %b
         %H:%M') }}
       grund_txt: |-
-        {{ {'halten': 'charge & hold is already running', 'modus': 'battery mode is “' ~ states(mode_entity) ~ '”',
+        {{ {'halten': 'charge & hold is already running', 'modus': 'battery mode is “' ~ {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(states(mode_entity), states(mode_entity)) ~ '”',
             'notstrom': 'power outage detected', 'kalib': 'the calibration aid is intervening', 'voll': 'full charge is due',
             'art': 'charge & hold holds via the discharge block – so the battery does not discharge into the window',
             'netz': 'charge & hold does not charge from the grid',
@@ -572,7 +572,7 @@ actions:
         {{ {'zelle_hoch': 'a cell above ' ~ ('%.2f' | format(cell_max_abort | float(3.65))) ~ ' V',
             'soc_hoch': 'state of charge above ' ~ (soc_abort | int) ~ ' %', 'notstrom': 'power outage detected',
             'sperre': 'charge & hold holds via the discharge block – so the battery does not discharge into the window',
-            'modus': 'battery mode is “' ~ states(mode_entity) ~ '”',
+            'modus': 'battery mode is “' ~ {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(states(mode_entity), states(mode_entity)) ~ '”',
             'zelle_tief': 'lowest cell below ' ~ ('%.2f' | format(hold_cell_min | float(3.2))) ~ ' V while holding',
             'oben_nicht': 'after ' ~ (top_hours | int) ~ ' hours still not at ' ~ oben ~ ' %'}.get(abbruch, '') }}
   - choose:
@@ -655,7 +655,7 @@ actions:
               warum: >-
                 {{ 'stufe' if aufgabe == 'stufe' else abbruch if aufgabe == 'abbruch' else aufgabe }}
               warum_txt: |-
-                {{ 'stage “' ~ stufe ~ '”' if aufgabe == 'stufe'
+                {{ 'stage “' ~ {'Aus': 'Off', 'Nur beobachten': 'Observe', 'Nur erinnern': 'Remind', 'Aktiv': 'Active'}.get(stufe, stufe) ~ '”' if aufgabe == 'stufe'
                    else abbruch_txt if aufgabe == 'abbruch'
                    else 'window missed: after ' ~ (check_minutes | int) ~ ' min lowest cell not above '
                         ~ ('%.2f' | format(window_cell_min | float(3.21))) ~ ' V or spread below '

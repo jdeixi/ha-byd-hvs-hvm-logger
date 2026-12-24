@@ -34,12 +34,12 @@ The easiest way to update is in the card (from 0.27.0), for imported and for cop
 [Updating blueprints in the card](../docs/guide.md#updating-blueprints-in-the-card).
 
 **German option values.** The automations and the card check for fixed values, so these stay German in Home Assistant.
-The card shows them in your language:
+The card shows them in your language, and from package 1.75.0 the messages of the `…_en.yaml` files show them in English:
 
-| Value in Home Assistant | Meaning |
+| Value in Home Assistant | Shown in English as |
 |---|---|
-| `Automatik` / `Laden aus Netz` / `Entladen` | automatic / charge from grid / discharge |
-| `Aus` / `Nur beobachten` / `Nur erinnern` / `Aktiv` | off / observe only / remind only / active |
+| `Automatik` / `Laden aus Netz` / `Entladen` | Automatic / Charge from grid / Discharge |
+| `Aus` / `Nur beobachten` / `Nur erinnern` / `Aktiv` | Off / Observe (only logs what it would do) / Remind (only sends a reminder) / Active |
 
 The same goes for the entity IDs (e.g. `input_select.akku_modus`). The `…_en.yaml` files have exactly the same logic as
 the German ones. You can swap them at any time: create a new automation from the other blueprint and delete the old one.

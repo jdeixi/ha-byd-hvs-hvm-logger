@@ -1,9 +1,11 @@
 # Änderungen
 
-## Daten-Import in allen zwölf Sprachen (Daten-Import 0.4.0, Akku-Zellen 0.54.2, Akku-Steuerung 0.58.2, sechs Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
+## Daten-Import in allen zwölf Sprachen (Daten-Import 0.4.0, Akku-Zellen 0.54.2, Akku-Steuerung 0.58.3, vierzehn Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“). In der Funktion ändert
-sich nur der „Wochenbericht“; bei „Ausgleichs-Halten“, „Laden & Halten“, „Vollladen“, „Reserve nachführen“ und „Zellwarnung“ sind es nur Texte,
-fast alle auf Englisch. Keine Helfer, kein Neustart. Begleit-Integration 1.5.2 ändert nur Texte (Update mit Neustart, wann es passt).
+sich nur der „Wochenbericht“. Bei den anderen dreizehn sind es nur Texte, fast alle auf Englisch: „Akku-Steuerung“, „Ausgleichs-Halten“,
+„Entlade-Bremse“, „Kalibrierhilfe“, „Laden & Halten“, „Lade-Grenze“, „Ladesperre“, „Reserve nachführen“, „Sanftes Netzladen“, „Vollladen“,
+„Winter-Schonung“, „Zeitplan“ und „Zellwarnung“. Auf Deutsch ändert sich davon nur die Beschreibung der „Zellwarnung“, die übrigen bekommen nur
+den neuen Stand. Keine Helfer, kein Neustart. Begleit-Integration 1.5.2 ändert nur Texte (Update mit Neustart, wann es passt).
 
 - Die Karte „Daten-Import“ gibt es jetzt auch auf Italienisch, Französisch, Spanisch, Portugiesisch, Tschechisch, Polnisch,
   Slowenisch, Kroatisch, Slowakisch und Niederländisch. Bisher erschien sie dort auf Englisch. Sie nimmt die Sprache von Home
@@ -19,8 +21,11 @@ fast alle auf Englisch. Keine Helfer, kein Neustart. Begleit-Integration 1.5.2 �
   „Zellwarnung“ und die Begleit-Integration. byd_hvs selbst gibt es nur auf Deutsch und Englisch, deshalb steht in den anderen Sprachen der
   englische Name.
 - **Englische Texte:** Neun Meldungen von „Ausgleichs-Halten“, „Laden & Halten“, „Vollladen“ und „Reserve nachführen“ und fünf Texte der Karte
-  „Akku-Steuerung“ nennen Stufen, Regler und Felder jetzt so, wie die Karte sie zeigt, zum Beispiel “Observe”. Wo eine Meldung den Wert eines Helfers
-  einsetzt, steht er weiter auf Deutsch, so wie im Helfer selbst. Die Steuerung ist unverändert.
+  „Akku-Steuerung“ nennen Stufen, Regler und Felder jetzt so, wie die Karte sie zeigt, zum Beispiel “Observe”. Die Steuerung ist unverändert.
+- **Englische Meldungen zeigen Modus und Stufe auf Englisch:** Bisher stand dort der deutsche Wert des Helfers, zum Beispiel “Laden aus Netz” ended.
+  Jetzt steht “Charge from grid” ended, mit denselben Wörtern wie in der Karte. Betrifft elf Blueprints. Die Helfer selbst behalten ihre deutschen
+  Werte, denn darauf prüfen Automationen und Karte. Meldungen, die schon im Logbuch stehen, bleiben, wie sie sind. Dazu
+  sind drei Beschriftungen im englischen Blueprint „Ausgleichs-Halten“ übersetzt, die noch deutsch waren.
 - **Anleitung:** neuer Abschnitt für alle, die noch die alte Integration „Fronius Modbus“ von redpomodoro haben. Bitte nicht löschen, auch
   wenn Home Assistant dazu auffordert, sondern [umsteigen](fronius-gen24/README.md#umstieg-von-redpomodoro). So bleiben fast alle Entitäten
   und ihr Verlauf erhalten.

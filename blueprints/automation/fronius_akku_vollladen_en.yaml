@@ -667,7 +667,7 @@ actions:
                       name: Battery full charge
                       entity_id: !input stage_entity
                       message: |-
-                        due (not full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}), not started today: {{ 'stage “' ~ stufe ~ '”' if stufe != 'Aktiv' else 'already running' if eingriff else 'battery mode “' ~ modus ~ '”' if modus != 'Automatik'
+                        due (not full for {{ seit_tagen }} {{ 'day' if seit_tagen == 1 else 'days' }}), not started today: {{ 'stage “' ~ {'Aus': 'Off', 'Nur beobachten': 'Observe', 'Nur erinnern': 'Remind', 'Aktiv': 'Active'}.get(stufe, stufe) ~ '”' if stufe != 'Aktiv' else 'already running' if eingriff else 'battery mode “' ~ {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(modus, modus) ~ '”' if modus != 'Automatik'
                            else 'charge & hold is running' if is_state(hold_entity, 'on') else 'the battery is full right now' if gewartet and soc > full_soc else 'last attempt less than ' ~ (retry_days | int) ~ (' day ago' if retry_days | int == 1 else ' days ago') }}
             default:
               - variables:

@@ -26,7 +26,7 @@ blueprint:
     Needs: the automations “Battery control” (fronius_akku_steuerung_en.yaml) and “Charge & hold”
     (fronius_akku_laden_halten_en.yaml) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.71.1
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -304,7 +304,9 @@ actions:
                     data:
                       name: Battery schedule
                       entity_id: !input stage_entity
-                      message: "skips: battery mode is “{{ states(mode_entity) }}”"
+                      message: >-
+                        skips: battery mode is “{{ {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge from grid',
+                        'Entladen': 'Discharge'}.get(states(mode_entity), states(mode_entity)) }}”
               - conditions:
                   - condition: template
                     value_template: >-
@@ -321,7 +323,9 @@ actions:
                       name: Battery schedule
                       entity_id: !input stage_entity
                       message: >-
-                        ends charge & hold early ({{ 'stage ' ~ stufe if stufe != 'Aktiv' else 'time slot changed' }})
+                        ends charge & hold early ({{ 'stage ' ~ {'Aus': 'Off', 'Nur beobachten': 'Observe', 'Nur
+                        erinnern': 'Remind', 'Aktiv': 'Active'}.get(stufe, stufe) if stufe != 'Aktiv' else 'time slot
+                        changed' }})
               - conditions:
                   - condition: template
                     value_template: >-
@@ -367,7 +371,7 @@ actions:
                 {{ 'halten' if halten == 'on' else 'modus' if not is_state(mode_entity, 'Automatik') else 'voll' if voll
                    else 'leer' if nur_halten and soc < 10 else 'kurz' if bis_ts - jetzt < 900 else '' }}
               grund_txt: |-
-                {{ {'halten': 'charge & hold is already running', 'modus': 'battery mode is “' ~ states(mode_entity) ~ '”',
+                {{ {'halten': 'charge & hold is already running', 'modus': 'battery mode is “' ~ {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(states(mode_entity), states(mode_entity)) ~ '”',
                     'voll': 'full charge is due', 'leer': 'state of charge below 10 %', 'kurz': 'less than 15 minutes left'}.get(grund, '') }}
               vorhaben: >-
                 {% if nur_halten %}holds{% elif soc >= ziel - 0.5 %}holds {{ ziel }} %{% else %}charges to {{ ziel }}

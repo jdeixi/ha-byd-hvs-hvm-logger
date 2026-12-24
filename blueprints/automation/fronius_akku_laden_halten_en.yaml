@@ -658,15 +658,17 @@ actions:
                         %}{% if sperre_steht %}Discharge block released afterwards{% else %}The storage control mode
                         is back on “{{ option_auto }}”{% endif %} – the battery may discharge again. {%- elif frei and
                         nachgeholt %}The discharge block is no longer set (storage control mode “{{
-                        states(storage_mode_entity) }}”, battery mode “{{ states(mode_entity) }}”). {%- elif frei
-                        %}Ended ({{ grund }}).{% if m_merker %} Discharge block released.{% endif %} Battery {{
-                        states(soc_entity) | float(0) | round(0) }} %. {%- elif is_state(storage_mode_entity,
-                        'charge_from_grid') %}Ended ({{ grund }}), but the storage control mode is still on
-                        “charge_from_grid” – the battery may keep charging. Check the inverter or fronius_modbus.
-                        Battery control keeps trying, but in manual mode only after it ends. {%- else %}Ended ({{
-                        grund }}), but the storage control mode is still on “{{ states(storage_mode_entity) }}” –
-                        discharging is {{ 'still' if is_state(storage_mode_entity, option_block) else 'possibly still'
-                        }} blocked. Check the inverter or fronius_modbus; retrying every 5 minutes.{% endif %}
+                        states(storage_mode_entity) }}”, battery mode “{{ {'Automatik': 'Automatic', 'Laden aus Netz':
+                        'Charge from grid', 'Entladen': 'Discharge'}.get(states(mode_entity), states(mode_entity))
+                        }}”). {%- elif frei %}Ended ({{ grund }}).{% if m_merker %} Discharge block released.{% endif
+                        %} Battery {{ states(soc_entity) | float(0) | round(0) }} %. {%- elif
+                        is_state(storage_mode_entity, 'charge_from_grid') %}Ended ({{ grund }}), but the storage
+                        control mode is still on “charge_from_grid” – the battery may keep charging. Check the
+                        inverter or fronius_modbus. Battery control keeps trying, but in manual mode only after it
+                        ends. {%- else %}Ended ({{ grund }}), but the storage control mode is still on “{{
+                        states(storage_mode_entity) }}” – discharging is {{ 'still' if is_state(storage_mode_entity,
+                        option_block) else 'possibly still' }} blocked. Check the inverter or fronius_modbus; retrying
+                        every 5 minutes.{% endif %}
                   - choose: []
                     default: !input notify_actions
               - stop: Charge & hold ended

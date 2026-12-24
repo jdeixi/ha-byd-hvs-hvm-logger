@@ -892,8 +892,8 @@ erscheint es auf Englisch.
 
 - Zahlen, Datum und Uhrzeit folgen den Einstellungen von Home Assistant.
 - Werte von Helfern, auf die Automationen prüfen („Automatik“, „Nur beobachten“ …), bleiben in HA deutsch;
-  übersetzt wird nur ihre Anzeige in der Karte. Logbuch-Einträge und Meldungen schreibt die Automation: deutsch, mit
-  den Blueprints `…_en.yaml` englisch.
+  übersetzt wird nur ihre Anzeige: in der Karte, ab Paket 1.75.0 auch in den Meldungen der englischen Blueprints.
+  Logbuch-Einträge und Meldungen schreibt die Automation: deutsch, mit den Blueprints `…_en.yaml` englisch.
 - Die Übersetzungen sind maschinell erstellt und noch nicht von Muttersprachlern geprüft – Verbesserungen gern als
   Issue oder Pull Request (Texte in `i18n/<karte>.i18n.json`).
 - Auf Englisch gibt es auch die Blueprints (`…_en.yaml`, gleiche Logik), die [Fronius-Anleitung](fronius-gen24/README.en.md),

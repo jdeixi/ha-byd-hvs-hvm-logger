@@ -882,9 +882,9 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
 [Neo 3](docs/guide.md#neo-3) speaks just German and English so far; other languages see English.
 
 - Numbers, date and time follow the Home Assistant settings.
-- Helper values that automations check ("Automatik", "Nur beobachten" …) stay German in HA; only their display in the
-  card is translated. Logbook entries and notifications are written by the automation: English with the `_en.yaml`
-  blueprints, German with the others.
+- Helper values that automations check ("Automatik", "Nur beobachten" …) stay German in HA; only their display is
+  translated: in the card, and from package 1.75.0 also in the messages of the English blueprints. Logbook entries and
+  notifications are written by the automation: English with the `_en.yaml` blueprints, German with the others.
 - The translations are machine-made and not yet checked by native speakers – improvements welcome as an issue or pull
   request (texts in `i18n/<card>.i18n.json`).
 

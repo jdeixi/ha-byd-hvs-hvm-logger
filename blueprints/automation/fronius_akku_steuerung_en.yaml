@@ -51,7 +51,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.74.0
+  author: ha-byd-hvs-hvm-logger 1.75.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -382,8 +382,9 @@ actions:
               anlass: sperre
               title: Battery control locked
               message: >-
-                {{ wer }} tried to set {{ trigger.to_state.name }} to “{{ trigger.to_state.state }}”. Only approved
-                users may control the battery – reset.
+                {{ wer }} tried to set {{ trigger.to_state.name }} to “{{ {'Automatik': 'Automatic', 'Laden aus Netz':
+                'Charge from grid', 'Entladen': 'Discharge'}.get(trigger.to_state.state, trigger.to_state.state) }}”.
+                Only approved users may control the battery – reset.
           - choose: []
             default: !input notify_actions
       - conditions:
@@ -538,9 +539,10 @@ actions:
               anlass: ende
               title: Battery control ended
               message: >-
-                “{{ war }}” ended: {{ grund }}. Battery {{ states(soc_entity) | round(0, default='?') }} %, {{
-                'battery mode back to automatic, discharging stays blocked for charge & hold.' if direkt_gesperrt else
-                'back to automatic.' }}
+                “{{ {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(war,
+                war) }}” ended: {{ grund }}. Battery {{ states(soc_entity) | round(0, default='?') }} %, {{ 'battery
+                mode back to automatic, discharging stays blocked for charge & hold.' if direkt_gesperrt else 'back to
+                automatic.' }}
           - parallel:
               - if:
                   - condition: template
@@ -619,7 +621,8 @@ actions:
               entity_id: !input mode_entity
               message: >-
                 Manual mode until {{ state_attr(manual_entity, 'timestamp') | timestamp_custom('%d %b %H:%M') }}: The
-                storage control mode is “{{ ist }}”, the battery mode is “{{ modus }}” – not reset.
+                storage control mode is “{{ ist }}”, the battery mode is “{{ {'Automatik': 'Automatic', 'Laden aus
+                Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(modus, modus) }}” – not reset.
       - if:
           - condition: template
             value_template: >-
@@ -683,8 +686,9 @@ actions:
                           anlass: korrektur
                           title: Battery control corrected
                           message: >-
-                            The storage control mode was “{{ ist }}” although the battery mode is “{{ modus }}” – set
-                            to “{{ soll }}”.
+                            The storage control mode was “{{ ist }}” although the battery mode is “{{ {'Automatik':
+                            'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(modus,
+                            modus) }}” – set to “{{ soll }}”.
                       - action: logbook.log
                         data:
                           name: Battery control
@@ -705,13 +709,15 @@ actions:
                   title: Battery control – warning
                   message: >-
                     Warning: the storage control mode could not be set to “{{ soll }}” (it is “{{
-                    states(storage_mode_entity) }}”, battery mode “{{ modus }}”). {% if states(storage_mode_entity) in
-                    rf_abw and not hand %}The automation retries every 5 minutes. {%- elif states(storage_mode_entity)
-                    in rf_abw %}Manual mode is still on: the automation retries only after that. Please set the
-                    control mode in fronius_modbus to “{{ soll }}” yourself. {%- elif states(storage_mode_entity) in
-                    ['unavailable', 'unknown'] %}The inverter cannot be reached right now. Please check afterwards
-                    whether it is on “{{ soll }}”. {%- else %}This can also be a block or a limit, so the check does
-                    not change it. Please set the control mode in fronius_modbus to “{{ soll }}” yourself.{% endif %}
+                    states(storage_mode_entity) }}”, battery mode “{{ {'Automatik': 'Automatic', 'Laden aus Netz':
+                    'Charge from grid', 'Entladen': 'Discharge'}.get(modus, modus) }}”). {% if
+                    states(storage_mode_entity) in rf_abw and not hand %}The automation retries every 5 minutes. {%-
+                    elif states(storage_mode_entity) in rf_abw %}Manual mode is still on: the automation retries only
+                    after that. Please set the control mode in fronius_modbus to “{{ soll }}” yourself. {%- elif
+                    states(storage_mode_entity) in ['unavailable', 'unknown'] %}The inverter cannot be reached right
+                    now. Please check afterwards whether it is on “{{ soll }}”. {%- else %}This can also be a block or
+                    a limit, so the check does not change it. Please set the control mode in fronius_modbus to “{{
+                    soll }}” yourself.{% endif %}
               - action: logbook.log
                 data:
                   name: Battery control
@@ -808,9 +814,10 @@ actions:
               title: Battery control – warning
               message: >-
                 Warning: the {{ 'grid charge power' if l_modus == 'Laden aus Netz' else 'grid discharge power' }}
-                could not be set to {{ l_soll }} W (it is {{ states(l_ent) }} W, battery mode “{{ l_modus }}”). {{
-                'Manual mode is still on: the automation retries only after that.' if hand else 'The automation
-                retries every 5 minutes.' }}
+                could not be set to {{ l_soll }} W (it is {{ states(l_ent) }} W, battery mode “{{ {'Automatik':
+                'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(l_modus, l_modus)
+                }}”). {{ 'Manual mode is still on: the automation retries only after that.' if hand else 'The
+                automation retries every 5 minutes.' }}
           - action: logbook.log
             data:
               name: Battery control
@@ -840,10 +847,11 @@ actions:
               title: Battery control – warning
               message: >-
                 Warning: right after the correction the storage control mode was back at “{{ rf_vorher }}” (it had
-                been set to “{{ rf_soll }}”, battery mode “{{ rf_modus }}”). Usually a second program is then writing
-                to the inverter via Modbus – another Modbus tool, a second integration or an automation. Only one of
-                them may control the storage. The fronius_modbus log gives hints (Settings → System → Logs). The
-                automation sets it right again at every check (every 5 minutes).
+                been set to “{{ rf_soll }}”, battery mode “{{ {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge
+                from grid', 'Entladen': 'Discharge'}.get(rf_modus, rf_modus) }}”). Usually a second program is then
+                writing to the inverter via Modbus – another Modbus tool, a second integration or an automation. Only
+                one of them may control the storage. The fronius_modbus log gives hints (Settings → System → Logs).
+                The automation sets it right again at every check (every 5 minutes).
           - action: logbook.log
             data:
               name: Battery control
