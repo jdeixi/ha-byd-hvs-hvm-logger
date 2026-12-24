@@ -846,8 +846,8 @@ callifo. If you switch over instead of starting from scratch, almost all entitie
      Assistant. Then install "Fronius Modbus" by callifo in the Marketplace and restart once more. Details are in
      [callifo's guide](https://github.com/callifo/fronius_modbus/wiki/Migration#switch-to-this-repository).
    - **2026.9 and 2026.10, in HACS:** first remove the old repository. If HACS asks you to delete the configuration of the
-     integration before that, choose "Ignore". Then download "Fronius Modbus" by callifo and restart Home Assistant only after
-     that. The other way round, HACS deletes the new files.
+     integration before that, choose "Ignore" and then confirm the removal. Then download "Fronius Modbus" by callifo and restart
+     Home Assistant only after that. The other way round, HACS deletes the new files.
 
    If Home Assistant reports "Integration fronius_modbus not found" in between, do **not** choose "Remove previous
    configurations": that deletes the old entry. Do not add "Fronius Modbus" again at the end either; the old entry is taken
@@ -855,9 +855,9 @@ callifo. If you switch over instead of starting from scratch, almost all entitie
 5. Home Assistant then asks you to log in: choose the role and enter the password of the Fronius web interface (firmware 1.40.7-1
    or later, see above). Without the login the "Backup reserve" is missing, among others.
 6. Select sensors with a new entity ID again. Their old values move with them. These are the power sensors and energy counters of
-   the PV strings: MPPT1 becomes "MPPT module 0", MPPT2 becomes "MPPT module 1". If the system language of Home Assistant is
-   German or you renamed the inverter device or these entities, the power sensors and energy counters for charging and
-   discharging the battery change too. Check here:
+   the PV strings: MPPT1 becomes "MPPT module 0", MPPT2 becomes "MPPT module 1". Often the power sensors and energy counters for
+   charging and discharging the battery change too: if the system language of Home Assistant is German, if you renamed the inverter
+   device, or if you gave these battery sensors entity IDs of your own. Check here:
    - **Settings → Dashboards → Energy** (if that opens the Energy dashboard, tap the pencil at the top right). The cards of this
      package calculate with the counters there as well.
    - **Settings → Devices & services → BYD HVS/HVM Logger → Configure**, if "Battery charged – energy counter" and "Battery

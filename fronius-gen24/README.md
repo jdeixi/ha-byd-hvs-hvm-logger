@@ -841,8 +841,8 @@ callifo. Steig um, statt neu anzufangen, dann bleiben fast alle Entitäten und i
      steht es in [callifos Anleitung](https://github.com/callifo/fronius_modbus/wiki/Migration#switch-to-this-repository)
      (auf Englisch).
    - **2026.9 und 2026.10, in HACS:** Entferne zuerst das alte Repository. Verlangt HACS, vorher die Konfiguration der
-     Integration zu löschen, wähle „Ignorieren“ („Ignore“). Lade dann „Fronius Modbus“ von callifo herunter und starte Home
-     Assistant erst danach neu. Andersherum löscht HACS die neuen Dateien.
+     Integration zu löschen, wähle „Ignore“ (ignorieren) und bestätige danach das Entfernen. Lade dann „Fronius Modbus“ von
+     callifo herunter und starte Home Assistant erst danach neu. Andersherum löscht HACS die neuen Dateien.
 
    Meldet Home Assistant zwischendurch „Integration fronius_modbus nicht gefunden“, wähle **nicht** „Vorherige Konfigurationen
    entfernen“: Das löscht den alten Eintrag. Füge „Fronius Modbus“ am Ende auch nicht neu hinzu, der alte Eintrag wird
@@ -850,9 +850,9 @@ callifo. Steig um, statt neu anzufangen, dann bleiben fast alle Entitäten und i
 5. Home Assistant fragt danach nach der Anmeldung: Wähle die Rolle und gib das Passwort der Fronius-Weboberfläche ein (Firmware
    ab 1.40.7-1, siehe oben). Ohne Anmeldung fehlt unter anderem die „Notstromreserve“.
 6. Wähle Sensoren mit neuer Entitäts-ID neu. Ihre alten Werte ziehen mit um. Es sind Leistung und Energiezähler der PV-Stränge:
-   Aus MPPT1 wird „MPPT-Modul 0“, aus MPPT2 „MPPT-Modul 1“. Ist die Systemsprache von Home Assistant Deutsch oder hast du das
-   Gerät des Wechselrichters oder diese Entitäten umbenannt, sind es auch Leistung und Energiezähler fürs Laden und Entladen
-   des Akkus. Sieh hier nach:
+   Aus MPPT1 wird „MPPT-Modul 0“, aus MPPT2 „MPPT-Modul 1“. Oft sind es auch Leistung und Energiezähler fürs Laden und Entladen
+   des Akkus: wenn die Systemsprache von Home Assistant Deutsch ist, wenn du das Gerät des Wechselrichters umbenannt hast oder
+   wenn du diesen Akku-Sensoren eigene Entitäts-IDs gegeben hast. Sieh hier nach:
    - **Einstellungen → Dashboards → Energie** (öffnet sich das Energie-Dashboard, oben rechts auf den Stift tippen). Mit den
      Zählern dort rechnen auch die Karten dieses Pakets.
    - **Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → Konfigurieren**, falls dort „Akku geladen – Energiezähler“ und
