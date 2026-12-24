@@ -517,7 +517,8 @@ type: custom:daten-import-card
 - **Limits:** costs in euros are not filled in. The column names of a German Solar.web export are recognised reliably; for
   other languages you can pick the columns by hand.
 
-Settings (all optional): `language: de` or `en`, `time_zone:` (time zone of the files, otherwise that of Home Assistant),
+Settings (all optional): `language:` (12 languages, otherwise that of Home Assistant; from 1.75.0, before that only `de`
+and `en`), `time_zone:` (time zone of the files, otherwise that of Home Assistant),
 `entities:` with `spread`, `weak`, `lowest`, `highest` if the sensors from step 4 have other names.
 
 <details><summary>For older Home Assistant versions or without a browser: the Python script <code>importer/byd_log_import.py</code></summary>
@@ -877,8 +878,8 @@ written.
 All cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
 Croatian, Slovak and Dutch**. They take the language of Home Assistant (Profile → Language); in Belgium that means
 Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`,
-`nl`). Unknown languages → German. Only the data import and
-[Neo 3](docs/guide.md#neo-3) speak just German and English so far; other languages see English.
+`nl`). Unknown languages → German, in the data import English. Only
+[Neo 3](docs/guide.md#neo-3) speaks just German and English so far; other languages see English.
 
 - Numbers, date and time follow the Home Assistant settings.
 - Helper values that automations check ("Automatik", "Nur beobachten" …) stay German in HA; only their display in the

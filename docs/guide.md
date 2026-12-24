@@ -65,7 +65,7 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   calibration.
 - Three **PV cards**: statistics, MPPT heatmap, solar outlook.
 - **Data import:** bring in old values from the BYD-Logger and from Fronius Solar.web (step 7).
-- All cards in 12 languages (the data import and Neo 3 in German and English).
+- All cards in 12 languages (Neo 3 in German and English, the data import in all 12 from 1.75.0).
 
 | HVM with 3 towers | Battery control with charge & hold, charge brake and calibration aid |
 |---|---|

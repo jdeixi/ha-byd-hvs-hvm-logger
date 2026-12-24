@@ -1,5 +1,15 @@
 # Änderungen
 
+## Daten-Import in allen zwölf Sprachen (Daten-Import 0.4.0) · Paket 1.75.0
+Nach dem Update: Seite neu laden. Keine Helfer, keine Blueprints, kein Neustart.
+
+- Die Karte „Daten-Import“ gibt es jetzt auch auf Italienisch, Französisch, Spanisch, Portugiesisch, Tschechisch, Polnisch,
+  Slowenisch, Kroatisch, Slowakisch und Niederländisch. Bisher erschien sie dort auf Englisch. Sie nimmt die Sprache von Home
+  Assistant; festlegen lässt sie sich mit `language:`. In jeder anderen Sprache bleibt es bei Englisch.
+- Es ändern sich nur Texte: Lesen, Vergleichen, Schreiben und Zurücknehmen sind gleich geblieben. Die Spalten eines Solar.web-Exports
+  erkennt die Karte weiterhin nur auf Deutsch sicher, in anderen Sprachen wählt man sie von Hand.
+- Die Übersetzungen sind maschinell erstellt und nicht von Muttersprachlern geprüft. Wer einen Fehler findet, meldet ihn bitte.
+
 ## Neo 3, eine dritte Ansicht für Akku und Steuerung; Steuerung sicherer, wenn sich Läufe überschneiden (Neo 3 0.4.1, Akku-Steuerung 0.58.0, Akku-Zellen 0.54.1, PV-Auswertung 0.13.2, Dashboard „BYD Akku“ 0.4.4, zehn Blueprints) · Paket 1.74.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) – „Akku-Steuerung“,
 „Laden & Halten“, „Lade-Bremse“, „Vollladen“, „Kalibrierhilfe“, „Entlade-Bremse“, „Lade-Grenze“, „Ladesperre“, „Lastspitzen“ und „Wochenbericht“ sind neu.

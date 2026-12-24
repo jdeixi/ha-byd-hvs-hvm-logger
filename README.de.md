@@ -517,8 +517,9 @@ type: custom:daten-import-card
 - **Grenzen:** Kosten in Euro werden nicht nachgetragen. Die Excel-Spalten erkennt die Karte auf Deutsch sicher; bei anderen
   Sprachen kann man sie von Hand auswählen.
 
-Einstellungen (alle freiwillig): `language: de` oder `en`, `time_zone:` (Zeitzone der Dateien, sonst die von Home
-Assistant), `entities:` mit `spread`, `weak`, `lowest`, `highest`, falls die Sensoren aus Schritt 4 anders heißen.
+Einstellungen (alle freiwillig): `language:` (12 Sprachen, sonst die von Home Assistant; ab 1.75.0, davor nur `de` und
+`en`), `time_zone:` (Zeitzone der Dateien, sonst die von Home Assistant), `entities:` mit `spread`, `weak`, `lowest`,
+`highest`, falls die Sensoren aus Schritt 4 anders heißen.
 
 <details><summary>Für ältere Home-Assistant-Versionen oder ohne Browser: das Python-Skript <code>importer/byd_log_import.py</code></summary>
 
@@ -885,9 +886,9 @@ und „Alles in einer Ansicht“ ein Formular, ebenso **Dashboard bearbeiten** b
 Alle Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
 Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch und Niederländisch**. Sie nehmen die Sprache von Home
 Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französisch. Festlegen je Karte mit
-`language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Unbekannte Sprachen → Deutsch.
-Nur der Daten-Import und [Neo 3](docs/anleitung.md#neo-3) können bisher Deutsch und Englisch; in anderen Sprachen
-erscheinen sie auf Englisch.
+`language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Unbekannte Sprachen → Deutsch,
+beim Daten-Import Englisch. Nur [Neo 3](docs/anleitung.md#neo-3) kann bisher Deutsch und Englisch; in anderen Sprachen
+erscheint es auf Englisch.
 
 - Zahlen, Datum und Uhrzeit folgen den Einstellungen von Home Assistant.
 - Werte von Helfern, auf die Automationen prüfen („Automatik“, „Nur beobachten“ …), bleiben in HA deutsch;

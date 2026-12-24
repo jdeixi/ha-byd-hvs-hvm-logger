@@ -65,7 +65,7 @@ Assistant im Dunkelmodus.</sub>
   angekündigten Abschaltung), **Lade-Bremse** als Zellschutz und **Kalibrierhilfe** für die SOC-Kalibrierung des BMS.
 - Drei **PV-Karten**: Statistik, MPPT-Heatmap, Sonnen-Vorschau.
 - **Daten-Import:** alte Werte aus dem BYD-Logger und aus Fronius Solar.web übernehmen (Schritt 7).
-- Alle Karten in 12 Sprachen (der Daten-Import und Neo 3 in Deutsch und Englisch).
+- Alle Karten in 12 Sprachen (Neo 3 in Deutsch und Englisch, der Daten-Import ab 1.75.0 in allen 12).
 
 | HVM mit 3 Türmen | Akku-Steuerung mit Laden & Halten, Lade-Bremse und Kalibrierhilfe |
 |---|---|

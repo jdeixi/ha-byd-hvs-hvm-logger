@@ -9,8 +9,8 @@ import "./sonnen-vorschau-card.js?v=0.4.2";
 import "./reiter-card.js?v=0.3.1";
 import "./pv-auswertung-neo-card.js?v=0.13.2";
 import "./pv-auswertung-neo3-card.js?v=0.4.1";
-import "./daten-import-card.js?v=0.3.5";
+import "./daten-import-card.js?v=0.4.0";
 import "./byd-akku-dashboard-card.js?v=0.4.4";
 // Paket-Version und Adresse dieser Datei: Die Karte Akku-Zellen zeigt die Version in „Akku-Info“ und liest diese Datei
 // einmal ungecacht nach – steht dort eine neuere Version, läuft im Browser noch eine alte Fassung (Hinweis in der Karte).
-globalThis.HA_BYD_LOGGER = { paket: "1.74.0", url: import.meta.url };
+globalThis.HA_BYD_LOGGER = { paket: "1.75.0", url: import.meta.url };
