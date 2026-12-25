@@ -1584,8 +1584,8 @@ settings (from 1.61.1).
   Right after setting it up it says "not known yet – counting from now"; within 10 minutes the guard enters the current
   time and counts from then. No restart is needed for this.
 - If the battery has not been full for longer than set (default 14 days), "Remind" sends a notification; "Active"
-  charges it from the grid to 100 % at night – at low power, with a final power from high cell voltage (or via "gentle
-  grid charging") – and then restores target, power and duration of the battery control.
+  charges it from the grid to 100 % at night – at low power, only 500 W (adjustable) once the voltage of the highest cell gets
+  high (or via "gentle grid charging") – and then restores target, power and duration of the battery control.
 - Why: the BMS SOC is most accurate after a full charge. Details in the [Fronius guide](../fronius-gen24/README.en.md).
 
 **Follow-down reserve** – for winter with little PV

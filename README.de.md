@@ -707,10 +707,10 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   aus, bleibt das Laden gesperrt. Noch nicht an einer echten Anlage getestet.
 - **Vollladen-Wächter** (Blueprint `fronius_akku_vollladen.yaml`, optional): Der Ladestand des BMS ist nach einem
   Vollladen am genauesten. War der Akku länger nicht voll als eingestellt (Standard 14 Tage), erinnert er („Nur
-  erinnern“) oder lädt nachts aus dem Netz auf 100 % („Aktiv“) – mit kleiner Leistung, Endleistung ab hoher Zelle und
-  Abbruch über 3,70 V (ist „Sanftes Netzladen“ aktiv, übernimmt es das Senken); Ziel, Leistung und Dauer der
-  Akku-Steuerung stellt er danach zurück. Abschnitt „Vollladen“ in
-  der Akku-Steuerungs-Karte.
+  erinnern“) oder lädt nachts aus dem Netz auf 100 % („Aktiv“) – mit kleiner Leistung, nur noch 500 W
+  (einstellbar), sobald die höchste Zelle eine hohe Spannung hat, und Abbruch über 3,70 V (ist „Sanftes Netzladen“
+  aktiv, übernimmt es das Senken); Ziel, Leistung und Dauer der Akku-Steuerung stellt er danach zurück. Abschnitt
+  „Vollladen“ in der Akku-Steuerungs-Karte.
 - **Lade-Bremse** (Blueprint `fronius_akku_lade_bremse.yaml`): erreicht die höchste Zelle beim Laden den
   Startwert (z. B. 3,45 V), senkt HA die PV-Ladeleistung in 20-%-Schritten, nie unter eine Mindestleistung – wie
   die Ladeleistungsbegrenzung des BYD-Loggers. Erst mit „Nur beobachten“ testen.

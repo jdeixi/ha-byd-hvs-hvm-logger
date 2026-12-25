@@ -271,7 +271,7 @@
   "src.compare": "Comparación",
   "src.string": "String {n}",
   "src.plane": "Superficie {n}",
-  "sub.corrected": "con corrección según sus propias mediciones",
+  "sub.corrected": "con corrección según tus propias mediciones",
   "tip.none": {
    "one": "apenas excedente solar en el próximo {n} día",
    "other": "apenas excedente solar en los próximos {n} días"
@@ -299,7 +299,7 @@
    "other": " (sin contar {n} días con nieve o fallos)"
   },
   "note.few_days": "Aún hay pocos días medidos para una corrección – los valores son las previsiones sin corregir.",
-  "note.raw": "Previsiones sin corregir (para una corrección, indique forecast_today_entities o compare.today_entity).",
+  "note.raw": "Previsiones sin corregir (para una corrección, indica forecast_today_entities o compare.today_entity).",
   "note.y_bad": "Ayer solo {act} en lugar de los {exp} previstos.",
   "note.today_weak": "Hoy, hasta ahora, {act} en lugar de los {exp} previstos.",
   "note.snow_today": {

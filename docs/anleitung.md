@@ -1551,8 +1551,9 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
   Gleich nach dem Anlegen steht dort „noch nicht bekannt – zählt ab jetzt“; spätestens 10 Minuten später trägt der
   Wächter die aktuelle Zeit ein und zählt ab dann. Ein Neustart ist dafür nicht nötig.
 - Ist der Akku länger als eingestellt nicht voll gewesen (Standard 14 Tage), kommt bei „Erinnern“ eine Meldung; bei
-  „Aktiv“ lädt Home Assistant ihn nachts aus dem Netz auf 100 % – mit kleiner Leistung, ab hoher Zellspannung mit
-  Endleistung (oder über „Sanftes Netzladen“) – und stellt danach Ziel, Leistung und Dauer der Akku-Steuerung zurück.
+  „Aktiv“ lädt Home Assistant ihn nachts aus dem Netz auf 100 % – mit kleiner Leistung, nur noch 500 W (einstellbar), sobald
+  die höchste Zelle eine hohe Spannung hat (oder über „Sanftes Netzladen“) – und stellt danach Ziel, Leistung und Dauer
+  der Akku-Steuerung zurück.
 - Warum: Der Ladestand des BMS ist nach einem Vollladen am genauesten. Einzelheiten in der Fronius-Anleitung.
 
 **Reserve nachführen** – für den Winter mit wenig PV

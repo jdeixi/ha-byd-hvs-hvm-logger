@@ -702,8 +702,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   stays blocked. Not yet tested on a real system.
 - **Full-charge guard** (blueprint `fronius_akku_vollladen_en.yaml`, optional): the BMS SOC is most accurate after a full
   charge. If the battery has not been full for longer than set (default 14 days), it reminds you ("remind") or charges
-  it from the grid to 100 % at night ("active") – at low power, with a final power once the highest cell gets high and
-  a cut-off above 3.70 V (with "gentle grid charging" active, that one lowers the power); target, power and duration
+  it from the grid to 100 % at night ("active") – at low power, only 500 W (adjustable) once the voltage of the highest cell gets
+  high, and a cut-off above 3.70 V (with "gentle grid charging" active, that one lowers the power); target, power and duration
   of the battery control are restored afterwards. Section "Full
   charge" in the battery control card.
 - **Charge brake** (blueprint `fronius_akku_lade_bremse_en.yaml`): when the highest cell reaches the start value while

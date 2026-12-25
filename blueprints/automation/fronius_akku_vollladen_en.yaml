@@ -731,6 +731,6 @@ actions:
                     charging from the grid to 100 % – {% if soc >= 0 %}about {{ ((100 - soc) / 100 * capacity_kwh) |
                     round(1) }} kWh, {% endif %}with {{ p_soll | int }} W, at most {{ d_soll }} h. {% if
                     is_state(gentle_entity, 'Aktiv') %}Towards the end “Gentle grid charging” lowers the power. {%-
-                    else %}{{ taper_power | int }} W final power as soon as the highest cell gets high.{% endif %}
+                    else %}Only {{ taper_power | int }} W once the voltage of the highest cell gets high.{% endif %}
               - choose: []
                 default: !input notify_actions

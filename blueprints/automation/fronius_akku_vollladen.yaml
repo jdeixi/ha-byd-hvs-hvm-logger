@@ -756,6 +756,6 @@ actions:
                     {% if soc >= 0 %}etwa {{ ((100 - soc) / 100 * capacity_kwh) | round(1) }} kWh, {% endif %}mit
                     {{ p_soll | int }} W, höchstens {{ d_soll }} h.
                     {% if is_state(gentle_entity, 'Aktiv') %}Gegen Ende senkt „Sanftes Netzladen“ die Leistung.
-                    {%- else %}Ab {{ taper_power | int }} W Endleistung, sobald die höchste Zelle hoch steigt.{% endif %}
+                    {%- else %}Nur noch {{ taper_power | int }} W, sobald die Spannung der höchsten Zelle hoch steigt.{% endif %}
               - choose: []
                 default: !input notify_actions

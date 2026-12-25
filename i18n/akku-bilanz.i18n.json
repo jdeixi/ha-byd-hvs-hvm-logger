@@ -495,8 +495,8 @@
   "life.note_months_ok": "Les statistiques à long terme y sont fausses, le rendement est donc incertain – sans ces mois, environ {eta}. Vérifier sous Paramètres → Outils → Statistiques (anciennes versions : Outils de développement → Statistiques).",
   "byd.miss": "Aucun état de charge de byd_hvs.",
   "byd.miss_dis": "Le capteur d'état de charge est désactivé dans Home Assistant – activez-le dans byd_hvs → Entités.",
-  "byd.miss_id": "Attendu sous {id}. S'il porte un autre nom chez toi, renseigne {opt} dans la carte.",
-  "byd.miss_user": "{opt} {id} ne fournit aucune valeur – vérifie l'orthographe.",
+  "byd.miss_id": "Attendu sous {id}. S'il porte un autre nom chez vous, renseignez {opt} dans la carte.",
+  "byd.miss_user": "{opt} {id} ne fournit aucune valeur – vérifiez l'orthographe.",
   "byd.link": "Dépannage"
  },
  "es": {
@@ -745,8 +745,8 @@
   "life.note_months_ok": "Aí as estatísticas de longo prazo não estão certas, por isso o rendimento é incerto – sem estes meses, cerca de {eta}. Verificar em Configuração → Ferramentas → Estatísticas (versões anteriores: Ferramentas de programação → Estatísticas).",
   "byd.miss": "Sem estado de carga do byd_hvs.",
   "byd.miss_dis": "O sensor do estado de carga está desativado no Home Assistant – ative-o em byd_hvs → Entidades.",
-  "byd.miss_id": "Esperado como {id}. Se no teu caso tiver outro nome, define {opt} no cartão.",
-  "byd.miss_user": "{opt} {id} não devolve nenhum valor – verifica a grafia.",
+  "byd.miss_id": "Esperado como {id}. Se no seu caso tiver outro nome, defina {opt} no cartão.",
+  "byd.miss_user": "{opt} {id} não devolve nenhum valor – verifique a grafia.",
   "byd.link": "Resolução de problemas"
  },
  "cs": {
@@ -874,8 +874,8 @@
   "life.note_months_ok": "Dlouhodobé statistiky tam nesedí, účinnost je proto nejistá – bez těchto měsíců odhadem {eta}. Zkontrolujte v Nastavení → Nástroje → Statistiky (starší verze: Nástroje pro vývojáře → Statistiky).",
   "byd.miss": "Žádný stav nabití z byd_hvs.",
   "byd.miss_dis": "Senzor stavu nabití je v Home Assistantu vypnutý – zapněte ho u byd_hvs → Entity.",
-  "byd.miss_id": "Očekáváno jako {id}. Pokud se u tebe jmenuje jinak, nastav {opt} v kartě.",
-  "byd.miss_user": "{opt} {id} nevrací žádnou hodnotu – zkontroluj zápis.",
+  "byd.miss_id": "Očekáváno jako {id}. Pokud se u vás jmenuje jinak, nastavte {opt} v kartě.",
+  "byd.miss_user": "{opt} {id} nevrací žádnou hodnotu – zkontrolujte zápis.",
   "byd.link": "Řešení problémů"
  },
  "pl": {
@@ -1132,8 +1132,8 @@
   "life.note_months_ok": "Tam dolgoročna statistika ni pravilna, zato je izkoristek negotov – brez teh mesecev ocenjeno {eta}. Preverite v Nastavitve → Orodja → Statistics (starejše različice: Orodja za razvijalce → Statistika).",
   "byd.miss": "Ni stanja napolnjenosti iz byd_hvs.",
   "byd.miss_dis": "Senzor stanja napolnjenosti je v Home Assistantu izklopljen – vklopite ga pri byd_hvs → Entitete.",
-  "byd.miss_id": "Pričakovano kot {id}. Če se pri tebi imenuje drugače, nastavi {opt} v kartici.",
-  "byd.miss_user": "{opt} {id} ne vrača vrednosti – preveri zapis.",
+  "byd.miss_id": "Pričakovano kot {id}. Če se pri vas imenuje drugače, nastavite {opt} v kartici.",
+  "byd.miss_user": "{opt} {id} ne vrača vrednosti – preverite zapis.",
   "byd.link": "Odpravljanje težav"
  },
  "hr": {
@@ -1253,14 +1253,14 @@
   "card.desc": "Što baterija donosi (€), njezin životopis i odgovara li sustavu – iz statistike energije",
   "life.eta_bad_sub": "provjerite statistiku",
   "life.eta_young_sub": "još premalo podataka",
-  "life.note_eta_bad": "Učinkovitost „–”: Više van nego unutra: ispražnjeno {o} kWh, a napunjeno samo {c} kWh (od {d}) – toliko baterija ne može predati, čak ni ako je na početku bila puna. Obično nedostaje dio dugoročne statistike ili je zamijenjeno brojilo. Provjerite u Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
+  "life.note_eta_bad": "Učinkovitost „–”: Više van nego unutra: ispražnjeno {o} kWh, a napunjeno samo {c} kWh (od {d}) – toliko baterija ne može predati, čak ni ako je na početku bila puna. Obično nedostaje dio dugoročne statistike ili je zamijenjeno brojilo. Provjerite pod Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
   "life.note_eta_young": "Učinkovitost „–”: Ispražnjeno {o} kWh i napunjeno {c} kWh (od {d}): baterija je na početku statistike bila napunjena. Učinkovitost postaje smislena tek nakon daljnjih punjenja.",
   "life.note_months": "Mjeseci u kojima je više izašlo nego ušlo – više nego što puna baterija može dati: {list}.",
-  "life.note_months_ok": "Ondje dugoročna statistika nije točna, pa je učinkovitost nesigurna – bez tih mjeseci procjena {eta}. Provjerite u Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
+  "life.note_months_ok": "Ondje dugoročna statistika nije točna, pa je učinkovitost nesigurna – bez tih mjeseci procjena {eta}. Provjerite pod Postavke → Alati → Statistics (starije verzije: Razvojni alati → Statistika).",
   "byd.miss": "Nema stanja napunjenosti iz byd_hvs.",
   "byd.miss_dis": "Senzor stanja napunjenosti isključen je u Home Assistantu – uključite ga kod byd_hvs → Entiteti.",
-  "byd.miss_id": "Očekivano kao {id}. Ako se kod tebe zove drukčije, postavi {opt} u kartici.",
-  "byd.miss_user": "{opt} {id} ne vraća vrijednost – provjeri pravopis.",
+  "byd.miss_id": "Očekivano kao {id}. Ako se kod vas zove drukčije, postavite {opt} u kartici.",
+  "byd.miss_user": "{opt} {id} ne vraća vrijednost – provjerite pravopis.",
   "byd.link": "Rješavanje problema"
  },
  "sk": {
@@ -1382,14 +1382,14 @@
   "card.desc": "Čo batéria prináša (€), jej životopis a či sa hodí k elektrárni – zo štatistiky energie",
   "life.eta_bad_sub": "skontrolovať štatistiky",
   "life.eta_young_sub": "zatiaľ málo údajov",
-  "life.note_eta_bad": "Účinnosť „–“: Viac von ako dnu: vybité {o} kWh, ale nabité len {c} kWh (od {d}) – toľko batéria dodať nemôže, ani keby bola na začiatku plná. Zvyčajne chýba časť dlhodobých štatistík alebo bol vymenený merač. Skontrolujte v Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistiky).",
+  "life.note_eta_bad": "Účinnosť „–“: Viac von ako dnu: vybité {o} kWh, ale nabité len {c} kWh (od {d}) – toľko batéria dodať nemôže, ani keby bola na začiatku plná. Zvyčajne chýba časť dlhodobých štatistík alebo bol vymenený merač. Skontrolujte v časti Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistika).",
   "life.note_eta_young": "Účinnosť „–“: Vybité {o} kWh a nabité {c} kWh (od {d}): batéria bola na začiatku štatistík nabitá. Účinnosť bude vypovedať až po ďalších nabíjaniach.",
   "life.note_months": "Mesiace, keď viac vyšlo ako vošlo – viac, než môže dať plná batéria: {list}.",
-  "life.note_months_ok": "Dlhodobé štatistiky tam nesedia, účinnosť je preto neistá – bez týchto mesiacov odhadom {eta}. Skontrolujte v Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistiky).",
+  "life.note_months_ok": "Dlhodobé štatistiky tam nesedia, účinnosť je preto neistá – bez týchto mesiacov odhadom {eta}. Skontrolujte v časti Nastavenia → Nástroje → Štatistiky (staršie verzie: Vývojárske nástroje → Štatistika).",
   "byd.miss": "Žiadny stav nabitia z byd_hvs.",
   "byd.miss_dis": "Senzor stavu nabitia je v Home Assistante vypnutý – zapnite ho pri byd_hvs → Entity.",
-  "byd.miss_id": "Očakávané ako {id}. Ak sa u teba volá inak, nastav {opt} v karte.",
-  "byd.miss_user": "{opt} {id} nevracia žiadnu hodnotu – skontroluj zápis.",
+  "byd.miss_id": "Očakávané ako {id}. Ak sa u vás volá inak, nastavte {opt} v karte.",
+  "byd.miss_user": "{opt} {id} nevracia žiadnu hodnotu – skontrolujte zápis.",
   "byd.link": "Riešenie problémov"
  },
  "nl": {

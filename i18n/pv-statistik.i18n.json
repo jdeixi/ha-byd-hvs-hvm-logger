@@ -342,7 +342,7 @@
   "legend.cons_sun": "Consumo solar",
   "legend.own_saved": "energía propia (ahorrada)",
   "legend.import_paid": "Importación de red (pagada)",
-  "legend.hint": "Toque una barra para ver detalles",
+  "legend.hint": "Toca una barra para ver detalles",
   "tip.own_power": "energía propia",
   "tip.without_pv": "sin FV habría costado",
   "tip.saved": "ahorrado",

@@ -1,11 +1,11 @@
 # Änderungen
 
-## Daten-Import und Neo 3 in allen zwölf Sprachen (Daten-Import 0.4.0, Neo 3 0.5.0, Akku-Zellen 0.54.3, Akku-Steuerung 0.59.0, vierzehn Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
+## Daten-Import und Neo 3 in allen zwölf Sprachen (Daten-Import 0.4.0, Neo 3 0.5.0, Akku-Zellen 0.54.4, Akku-Steuerung 0.59.1, Akku-Bilanz 0.6.3, PV-Auswertung 0.13.3, PV-Statistik 0.8.1, MPPT-Heatmap 0.8.5, Sonnen-Vorschau 0.4.3, Dashboard „BYD Akku“ 0.4.5, vierzehn Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“). In der Funktion ändert
 sich nur der „Wochenbericht“. Bei den anderen dreizehn sind es nur Texte, fast alle auf Englisch: „Akku-Steuerung“, „Ausgleichs-Halten“,
 „Entlade-Bremse“, „Kalibrierhilfe“, „Laden & Halten“, „Lade-Grenze“, „Ladesperre“, „Reserve nachführen“, „Sanftes Netzladen“, „Vollladen“,
-„Winter-Schonung“, „Zeitplan“ und „Zellwarnung“. Auf Deutsch ändert sich davon nur die Beschreibung der „Zellwarnung“, die übrigen bekommen nur
-den neuen Stand. Keine Helfer, kein Neustart. Begleit-Integration 1.5.2 ändert nur Texte (Update mit Neustart, wann es passt).
+„Winter-Schonung“, „Zeitplan“ und „Zellwarnung“. Auf Deutsch ändern sich davon nur die Beschreibung der „Zellwarnung“ und die Startmeldung von
+„Vollladen“, die übrigen bekommen nur den neuen Stand. Keine Helfer, kein Neustart. Begleit-Integration 1.5.2 ändert nur Texte (Update mit Neustart, wann es passt).
 
 - Die Karte „Daten-Import“ gibt es jetzt auch auf Italienisch, Französisch, Spanisch, Portugiesisch, Tschechisch, Polnisch,
   Slowenisch, Kroatisch, Slowakisch und Niederländisch. Bisher erschien sie dort auf Englisch. Sie nimmt die Sprache von Home
@@ -35,6 +35,15 @@ den neuen Stand. Keine Helfer, kein Neustart. Begleit-Integration 1.5.2 ändert 
   Jetzt steht “Charge from grid” ended, mit denselben Wörtern wie in der Karte. Betrifft elf Blueprints. Die Helfer selbst behalten ihre deutschen
   Werte, denn darauf prüfen Automationen und Karte. Meldungen, die schon im Logbuch stehen, bleiben, wie sie sind. Dazu
   sind drei Beschriftungen im englischen Blueprint „Ausgleichs-Halten“ übersetzt, die noch deutsch waren.
+- **Menüs heißen in den Karten jetzt wie in Home Assistant:** In zehn Sprachen standen Wege wie „Einstellungen → Automationen & Szenen →
+  Blueprints“ mit Namen da, die es in Home Assistant so nicht gibt. Jetzt sind es die Namen aus Home Assistant 2026.12, geprüft in allen zwölf
+  Sprachen. In älteren Fassungen heißen einzelne Menüs etwas anders, zum Beispiel auf Spanisch „Ajustes“ statt „Configuración“.
+- **Ein Wort je Sache:** Für den Reiter „Steuerung“, den Steuermodus, „Laden & Halten“, den Durchgang der Kalibrierhilfe, den Akku, den
+  Wechselrichter, die Automation und das BMS-Log gab es in einigen Sprachen zwei Wörter, dazu wechselte die Anrede zwischen Du und Sie. Das ist
+  jetzt einheitlich. Betrifft nicht Deutsch und Englisch. Muttersprachler haben auch diese Texte nicht geprüft.
+- **Klarer gesagt:** Nach „Alles zurücksetzen“ steht jetzt „zusätzlich gestellt“ statt „nachgeholfen“, auch im Logbuch. Die Meldung beim Start von
+  „Vollladen“ sagt „Nur noch 500 W, sobald die Spannung der höchsten Zelle hoch steigt“ statt „Ab 500 W Endleistung …“. Beides in allen
+  Sprachen, in denen es den Text gibt.
 - **Anleitung:** neuer Abschnitt für alle, die noch die alte Integration „Fronius Modbus“ von redpomodoro haben. Bitte nicht löschen, auch
   wenn Home Assistant dazu auffordert, sondern [umsteigen](fronius-gen24/README.md#umstieg-von-redpomodoro). So bleiben fast alle Entitäten
   und ihr Verlauf erhalten.
