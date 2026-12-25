@@ -1,6 +1,6 @@
 # Änderungen
 
-## Daten-Import und Neo 3 in allen zwölf Sprachen (Daten-Import 0.4.0, Neo 3 0.5.0, Akku-Zellen 0.54.3, Akku-Steuerung 0.58.3, vierzehn Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
+## Daten-Import und Neo 3 in allen zwölf Sprachen (Daten-Import 0.4.0, Neo 3 0.5.0, Akku-Zellen 0.54.3, Akku-Steuerung 0.59.0, vierzehn Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“). In der Funktion ändert
 sich nur der „Wochenbericht“. Bei den anderen dreizehn sind es nur Texte, fast alle auf Englisch: „Akku-Steuerung“, „Ausgleichs-Halten“,
 „Entlade-Bremse“, „Kalibrierhilfe“, „Laden & Halten“, „Lade-Grenze“, „Ladesperre“, „Reserve nachführen“, „Sanftes Netzladen“, „Vollladen“,
@@ -18,6 +18,11 @@ den neuen Stand. Keine Helfer, kein Neustart. Begleit-Integration 1.5.2 ändert 
   Tageskurve jetzt „Höchstwert 90 %“ statt „höchstens 90 %“, sonst ist alles gleich.
 - Die Übersetzungen von Daten-Import und Neo 3 sind maschinell erstellt und nicht von Muttersprachlern geprüft. Wer einen Fehler findet,
   meldet ihn bitte.
+- **Kostal und SMA unter 2.0:** Nimmt 2.0 „Laden aus Netz“ oder „Entladen“ mit diesem Wechselrichter gerade nicht an, sagt die Karte
+  „Akku-Steuerung“ das jetzt und zeigt den Grund aus 2.0. Bisher sprang der Modus ohne Erklärung auf „Automatik“ zurück. Dazu ist der Satz für
+  Funktionen neu gefasst, die 2.0 mit Kostal oder SMA vorerst nur beobachtet. Beides erscheint erst mit einer Fassung von 2.0, die diese
+  Wechselrichter steuern kann; 2.0.0b19 kann das noch nicht. Mit Fronius und ohne 2.0 ändert sich nichts. Geprüft mit einem nachgebauten SMA,
+  nicht mit echten Geräten und nicht mit einem Kostal.
 - **Wochenbericht:** Schaltete man „Lastspitzen“ aus, während es gerade das Netzladen begrenzte, galt auch das Ende der Begrenzung als Eingriff.
   Lag es an einem anderen Tag als der Beginn, stand im Bericht ein Tag zu viel. Betraf nur den Bericht und nur deutsche Meldungen.
 - **Option in byd_hvs heißt jetzt überall wie auf dem Schirm:** „Zelldaten pro Modul aggregieren“ statt „Module zusammenfassen“, auf Englisch

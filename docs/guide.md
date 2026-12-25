@@ -1414,9 +1414,15 @@ state of charge when the battery size is known; it usually hits the hourly consu
   winter care, balancing hold; the PV limit of the charge brake), the card shows **"Not possible with SMA – switches
   nothing"** instead of "2.0 not ready" – grey for information at "Off", otherwise orange with a hint (best set the stage
   to "Off"). Charge & hold then shows "Not possible with SMA – 2.0 does not switch Charge & hold" instead of "Backup
-  reserve not found (fronius_modbus …)". If 2.0 only observes a function because the control entities of this inverter
-  do not write: **"Only observes with SMA – does not switch"**. With Sungrow without a storage control mode this applies
-  to all functions, plus a hint that the mode buttons switch nothing. 2.0 itself names the inverter.
+  reserve not found (fronius_modbus …)". If 2.0 only observes a function with this inverter for now: **"Only observes
+  with SMA – does not switch"**. With Sungrow without a storage control mode no function switches anything, plus a hint
+  that the mode buttons switch nothing. 2.0 itself names the inverter.
+  From 1.75.0 (battery control 0.59.0): if your 2.0 can control a **Kostal or SMA** by hand, the card says when 2.0 does
+  not accept "Charge from grid" or "Discharge" at the moment, and shows the reason given by 2.0. It appears at the top and
+  under "Charge from grid" if the control is locked (e.g. after "Stop SMA control now") or if 2.0 may no longer
+  control although its battery control is set to "Active" (e.g. after a firmware update of the inverter; only admins see
+  this). If only one of the two commands is not allowed, it is shown in grey under "Charge from grid". The confirmation
+  before starting always names the reason. It comes in the language of Home Assistant.
 - **Manual mode** (from 1.56.0, for admins): a box above "Reset everything" with "1 h", "4 h" and "End". Until then the
   battery control automation does not reset the storage control mode and the grid charge/discharge power, even if they
   don't match the battery mode – for trying things by hand, e.g. directly in fronius_modbus. Otherwise it checks every

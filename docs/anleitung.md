@@ -1377,10 +1377,16 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   nachführen, Entlade-Bremse, Winter-Schonung, Ausgleichs-Halten; die PV-Grenze der Lade-Bremse), zeigt die Karte
   **„Mit SMA nicht möglich – schaltet nichts“** statt „2.0 nicht bereit“ – auf „Aus“ grau zur Auskunft, sonst orange mit
   Hinweis (Stufe am besten auf „Aus“). Laden & Halten zeigt dann „Mit SMA nicht möglich – 2.0 schaltet Laden & Halten
-  nicht“ statt „Notstromreserve nicht gefunden (fronius_modbus …)“. Beobachtet 2.0 eine Funktion nur, weil die
-  Steuer-Entitäten dieses Wechselrichters nicht schreiben: **„Mit SMA nur beobachten – schaltet nicht“**. Mit Sungrow
-  ohne Speicher-Steuermodus gilt das für alle Funktionen, dazu der Hinweis, dass die Modus-Knöpfe nichts schalten.
-  Den Namen des Wechselrichters nennt 2.0 selbst.
+  nicht“ statt „Notstromreserve nicht gefunden (fronius_modbus …)“. Beobachtet 2.0 eine Funktion mit diesem
+  Wechselrichter vorerst nur: **„Mit SMA nur beobachten – schaltet nicht“**. Mit Sungrow ohne Speicher-Steuermodus
+  schaltet keine Funktion, dazu der Hinweis, dass die Modus-Knöpfe nichts schalten. Den Namen des Wechselrichters nennt
+  2.0 selbst.
+  Ab 1.75.0 (Akku-Steuerung 0.59.0): Kann deine 2.0 einen **Kostal oder SMA** von Hand steuern, sagt die Karte, wenn 2.0
+  „Laden aus Netz“ oder „Entladen“ gerade nicht annimmt, und zeigt den Grund aus 2.0. Er steht oben und bei „Laden aus
+  Netz“, wenn die Steuerung gesperrt ist (z. B. nach „SMA-Steuerung sofort beenden“) oder wenn 2.0 nicht mehr steuern
+  darf, obwohl die Akku-Steuerung dort auf „Aktiv“ steht (z. B. nach einem Firmware-Update des Wechselrichters; das sehen
+  nur Admins). Ist nur einer der beiden Befehle nicht erlaubt, steht es grau bei „Laden aus Netz“. Die Rückfrage vor dem
+  Starten nennt den Grund immer. Er kommt in der Sprache von Home Assistant.
 - **Handbetrieb** (ab 1.56.0, für Admins): Kasten über „Alles zurücksetzen“ mit „1 h“, „4 h“ und „Beenden“. So lange
   stellt die Automation Akku-Steuerung den Speicher-Steuermodus und die Netz-Lade-/Entladeleistung nicht zurück, auch
   wenn sie nicht zum Akku-Modus passen – zum Probieren von Hand, z. B. direkt in fronius_modbus. Sonst prüft sie alle
