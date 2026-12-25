@@ -853,8 +853,8 @@ savings (in the day view of the new view as well since 1.27.1, in the heatmap's 
 
 **New view:** `type: custom:reiter-neo-card` shows statistics, heatmap, solar forecast and battery in one card with tabs.
 The switch at the top right toggles between **New** and **Classic** (the existing cards), remembered per device. Existing
-dashboards do not change. From 1.74.0 it also offers **[Neo 3](docs/guide.md#neo-3)**, a third view for battery and control
-(German and English); the default stays "New". **Without YAML (from 1.31.0):** the same view as the **"BYD battery"** dashboard – Settings → Dashboards →
+dashboards do not change. From 1.74.0 it also offers **[Neo 3](docs/guide.md#neo-3)**, a third view for battery and control;
+the default stays "New". **Without YAML (from 1.31.0):** the same view as the **"BYD battery"** dashboard – Settings → Dashboards →
 Add dashboard → under "Community dashboards"; it sets itself up every time it is opened
 ([guide](docs/guide.md#everything-in-one-view-new--classic)). Settings: [guide](docs/guide.md#everything-in-one-view-new--classic). With battery control, an
 extra **Control** tab puts all its functions on one page ([guide](docs/guide.md#own-page-control)).
@@ -878,8 +878,8 @@ written.
 All cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
 Croatian, Slovak and Dutch**. They take the language of Home Assistant (Profile → Language); in Belgium that means
 Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`,
-`nl`). Unknown languages → German, in the data import English. Only
-[Neo 3](docs/guide.md#neo-3) speaks just German and English so far; other languages see English.
+`nl`). Unknown languages → German, in the data import and in
+[Neo 3](docs/guide.md#neo-3) English.
 
 - Numbers, date and time follow the Home Assistant settings.
 - Helper values that automations check ("Automatik", "Nur beobachten" …) stay German in HA; only their display is

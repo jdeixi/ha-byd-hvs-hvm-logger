@@ -65,7 +65,7 @@ Assistant im Dunkelmodus.</sub>
   angekündigten Abschaltung), **Lade-Bremse** als Zellschutz und **Kalibrierhilfe** für die SOC-Kalibrierung des BMS.
 - Drei **PV-Karten**: Statistik, MPPT-Heatmap, Sonnen-Vorschau.
 - **Daten-Import:** alte Werte aus dem BYD-Logger und aus Fronius Solar.web übernehmen (Schritt 7).
-- Alle Karten in 12 Sprachen (Neo 3 in Deutsch und Englisch, der Daten-Import ab 1.75.0 in allen 12).
+- Alle Karten in 12 Sprachen (Neo 3 und der Daten-Import ab 1.75.0, davor auf Deutsch und Englisch).
 
 | HVM mit 3 Türmen | Akku-Steuerung mit Laden & Halten, Lade-Bremse und Kalibrierhilfe |
 |---|---|
@@ -1169,7 +1169,8 @@ Neo 3 braucht dafür den eigenen Reiter „Steuerung“. Das Dashboard „BYD Ak
 in einer eigenen Konfiguration siehe [pv-karten.md](pv-karten.md). Steht die Steuerung nur unter den Zellen, findest du sie in Neo 3 unter **Alle Werte**; „Zur Steuerung“
 und „Reicht“ führen dann nirgendwohin.
 
-**Grenzen:** Neo 3 gibt es nur auf Deutsch und Englisch, in jeder anderen Sprache sind die beiden Reiter Englisch. Geprüft ist es in
+**Grenzen:** Neo 3 gibt es ab 1.75.0 in 12 Sprachen, davor auf Deutsch und Englisch. In jeder anderen Sprache sind die beiden Reiter
+Englisch. Die Übersetzungen sind maschinell erstellt und nicht von Muttersprachlern geprüft. Geprüft ist Neo 3 in
 Chrome am Computer, auch in Handybreite, noch nicht gezielt auf echten Handys, in den Apps und auf Wanddisplays. Passt dort etwas
 nicht, schalte auf „Neu“ zurück. Steht dort „Neo 3 passt nicht zu der Kartenfassung …“, lade die Seite einmal ganz neu
 (Strg+F5, Mac: Cmd+Shift+R).

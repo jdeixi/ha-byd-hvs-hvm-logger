@@ -860,7 +860,7 @@ Tagessumme der Heatmap).
 **Neue Ansicht:** `type: custom:reiter-neo-card` zeigt Statistik, Heatmap, Sonnen-Vorschau und Akku in einer Karte mit
 Reitern. Rechts oben schaltet jeder für sein Gerät zwischen **Neu** und **Klassisch** (den bisherigen Karten) um.
 Bestehende Dashboards ändern sich dadurch nicht. Ab 1.74.0 gibt es dort auch **[Neo 3](docs/anleitung.md#neo-3)**, eine dritte Ansicht
-für Akku und Steuerung (Deutsch und Englisch); Vorgabe bleibt „Neu“. **Ohne YAML (ab 1.31.0):** dieselbe Ansicht als Dashboard **„BYD Akku“** – Einstellungen →
+für Akku und Steuerung; Vorgabe bleibt „Neu“. **Ohne YAML (ab 1.31.0):** dieselbe Ansicht als Dashboard **„BYD Akku“** – Einstellungen →
 Dashboards → Dashboard hinzufügen → unter „Community-Dashboards“; es richtet sich bei jedem Öffnen selbst ein
 ([Anleitung](docs/anleitung.md#alles-in-einer-ansicht-neu--klassisch)). Einstellungen:
 [`docs/pv-karten.md`](docs/pv-karten.md#alles-in-einer-ansicht-neu--klassisch). Mit der Akku-Steuerung bringt ein
@@ -887,8 +887,7 @@ Alle Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französis
 Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch und Niederländisch**. Sie nehmen die Sprache von Home
 Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französisch. Festlegen je Karte mit
 `language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Unbekannte Sprachen → Deutsch,
-beim Daten-Import Englisch. Nur [Neo 3](docs/anleitung.md#neo-3) kann bisher Deutsch und Englisch; in anderen Sprachen
-erscheint es auf Englisch.
+beim Daten-Import und bei [Neo 3](docs/anleitung.md#neo-3) Englisch.
 
 - Zahlen, Datum und Uhrzeit folgen den Einstellungen von Home Assistant.
 - Werte von Helfern, auf die Automationen prüfen („Automatik“, „Nur beobachten“ …), bleiben in HA deutsch;

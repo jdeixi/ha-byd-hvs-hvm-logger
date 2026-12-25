@@ -1,6 +1,6 @@
 # Änderungen
 
-## Daten-Import in allen zwölf Sprachen (Daten-Import 0.4.0, Akku-Zellen 0.54.2, Akku-Steuerung 0.58.3, vierzehn Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
+## Daten-Import und Neo 3 in allen zwölf Sprachen (Daten-Import 0.4.0, Neo 3 0.5.0, Akku-Zellen 0.54.3, Akku-Steuerung 0.58.3, vierzehn Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“). In der Funktion ändert
 sich nur der „Wochenbericht“. Bei den anderen dreizehn sind es nur Texte, fast alle auf Englisch: „Akku-Steuerung“, „Ausgleichs-Halten“,
 „Entlade-Bremse“, „Kalibrierhilfe“, „Laden & Halten“, „Lade-Grenze“, „Ladesperre“, „Reserve nachführen“, „Sanftes Netzladen“, „Vollladen“,
@@ -13,7 +13,11 @@ den neuen Stand. Keine Helfer, kein Neustart. Begleit-Integration 1.5.2 ändert 
 - Am Handy ragte die Spaltenauswahl bei langen Spaltennamen rechts aus der Karte, vor allem auf Englisch. Behoben.
 - Lesen, Vergleichen, Schreiben und Zurücknehmen sind gleich geblieben. Die Spalten eines Solar.web-Exports erkennt die Karte
   weiterhin nur auf Deutsch sicher, in anderen Sprachen wählt man sie von Hand.
-- Die Übersetzungen sind maschinell erstellt und nicht von Muttersprachlern geprüft. Wer einen Fehler findet, meldet ihn bitte.
+- **Neo 3** spricht jetzt dieselben zwölf Sprachen, mit Zahlen, Datum und Himmelsrichtungen wie dort üblich. Bisher waren die beiden Reiter
+  „Akku“ und „Steuerung“ außer auf Deutsch immer Englisch. In jeder anderen Sprache bleibt es bei Englisch. Auf Deutsch steht unter der
+  Tageskurve jetzt „Höchstwert 90 %“ statt „höchstens 90 %“, sonst ist alles gleich.
+- Die Übersetzungen von Daten-Import und Neo 3 sind maschinell erstellt und nicht von Muttersprachlern geprüft. Wer einen Fehler findet,
+  meldet ihn bitte.
 - **Wochenbericht:** Schaltete man „Lastspitzen“ aus, während es gerade das Netzladen begrenzte, galt auch das Ende der Begrenzung als Eingriff.
   Lag es an einem anderen Tag als der Beginn, stand im Bericht ein Tag zu viel. Betraf nur den Bericht und nur deutsche Meldungen.
 - **Option in byd_hvs heißt jetzt überall wie auf dem Schirm:** „Zelldaten pro Modul aggregieren“ statt „Module zusammenfassen“, auf Englisch

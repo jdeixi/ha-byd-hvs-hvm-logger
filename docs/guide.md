@@ -65,7 +65,7 @@ in dark mode. The cards are fully translated, the blueprints come in English and
   calibration.
 - Three **PV cards**: statistics, MPPT heatmap, solar outlook.
 - **Data import:** bring in old values from the BYD-Logger and from Fronius Solar.web (step 7).
-- All cards in 12 languages (Neo 3 in German and English, the data import in all 12 from 1.75.0).
+- All cards in 12 languages (Neo 3 and the data import from 1.75.0, before that in German and English).
 
 | HVM with 3 towers | Battery control with charge & hold, charge brake and calibration aid |
 |---|---|
@@ -1197,7 +1197,8 @@ For this, Neo 3 needs the separate "Control" tab. With battery control set up, t
 themselves; for your own configuration see [Everything in one view](#everything-in-one-view-new--classic). If the control is only shown below the cells, you find it
 in Neo 3 under **All values**; "Go to control" and "Lasts" then lead nowhere.
 
-**Limits:** Neo 3 is available in German and English only, in any other language the two tabs are in English. It has been checked in
+**Limits:** From 1.75.0 Neo 3 speaks 12 languages, before that German and English. In any other language the two tabs are in English.
+The translations are machine-made and have not been checked by native speakers. Neo 3 has been checked in
 Chrome on a computer, also at phone width, but not yet specifically on real phones, in the apps and on wall displays. If something
 does not fit there, switch back to "New". If it says "Neo 3 does not fit the card version …", reload the page completely once
 (Ctrl+F5, Mac: Cmd+Shift+R).
