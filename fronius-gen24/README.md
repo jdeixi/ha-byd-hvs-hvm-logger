@@ -721,7 +721,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Ladestand an, aber mindestens 5 % unter dem oberen Ziel. Findet sie bis 65 % nichts, endet der Durchgang („kein Fenster
   gefunden“). Abstand, Dauer und untere Grenze sind Eingaben der Automation.
   - **Abfrageintervall:** Ein einzelner Messwert reicht nie, es braucht danach einen zweiten. Am besten fragt byd_hvs alle
-    30–60 s ab. Bei 10 Minuten (Vorgabe von byd_hvs) geht es auch, sie hält dann im Modell bis zu 1 % tiefer an.
+    30–60 s ab. Bei 10 Minuten (Vorgabe von byd_hvs) geht es auch, sie hält dann im Modell meist 1 %, höchstens 4 % tiefer an.
   - **Braucht** die Modul-Sensoren von byd_hvs mit den Zellspannungen (`sensor.byd_tower_1_module_1` …, Attribut
     `cell_voltages`) und mindestens zwei Module je Turm; heißen sie anders, das Präfix in der Automation eintragen.
   - **Lädt der Akku zwischendurch** (Sonne; `sensor.byd_power` unter −50 W), zählt der Abstand nicht, und danach erst wieder,
@@ -730,7 +730,9 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
     das auch, wenn Home Assistant beim Laden aus war; nur wenn der Akku dabei bis zum oberen Ziel kam, sieht sie das nicht und
     hält tiefer als nötig. Fehlt der Leistungs-Sensor, zählt nur der Ladestand.
   - **Angehalten wird nur, wenn der angezeigte Ladestand gerade gefallen ist.** Bleibt die Anzeige stehen, hält die Suche nicht an:
-    Ein Ziel über dem echten Stand würde den Akku aus dem Netz laden. In ganzen Prozent hält sie darum bis zu 1 % tiefer an.
+    Ein Ziel über dem echten Stand würde den Akku aus dem Netz laden. In ganzen Prozent hält sie darum im Modell meist 1 %,
+    höchstens 2 % tiefer an. Läuft die Anzeige dem Akku ständig hinterher, erkennt die Suche das nicht. Fragt der Wechselrichter dasselbe
+    BMS, sieht er denselben Wert und lädt trotzdem nicht nach.
     Auch das feste Ziel gilt erst ab dann – ob die Zellwerte fehlen oder jemand die Suche mitten im Durchgang ausschaltet.
   - **Sind die Zellwerte 10 Minuten lang nicht lesbar,** gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte
     (Helfer `input_text.akku_ausgleich_gelernt`), sonst das „Fenster“. Stehen sie in einem Turm 30 Minuten still, gelten sie als

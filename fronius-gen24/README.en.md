@@ -727,7 +727,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   stops at the rounded-down state of charge, but at least 5 % below the upper target. If it finds nothing down to 65 %, the run
   ends ("no window found"). Gap, duration and lower limit are inputs of the automation.
   - **Polling interval:** a single reading is never enough, it takes a second one after it. Best let byd_hvs poll every
-    30–60 s. Every 10 minutes (the default of byd_hvs) works too; in the model it then stops up to 1 % lower.
+    30–60 s. Every 10 minutes (the default of byd_hvs) works too; in the model it then usually stops 1 % lower, at most 4 %.
   - **Needs** the module sensors of byd_hvs with the cell voltages (`sensor.byd_tower_1_module_1` …, attribute
     `cell_voltages`) and at least two modules per tower; if they are named differently, enter the prefix in the automation.
   - **If the battery charges in between** (sun; `sensor.byd_power` below −50 W), the gap does not count, and afterwards only once
@@ -736,7 +736,9 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
     it also works if Home Assistant was off during the charging; only if the battery reached the upper target in that time does
     it miss that and stops lower than necessary. Without the power sensor, only the state of charge counts.
   - **It only stops when the displayed state of charge has just dropped.** If the display stands still, the search does not stop:
-    a target above the real state would charge the battery from the grid. In whole percent it therefore stops up to 1 % lower.
+    a target above the real state would charge the battery from the grid. In whole percent it therefore usually stops 1 % lower
+    in the model, at most 2 %. If the display constantly lags behind the battery, the search cannot tell. If the inverter asks the same BMS,
+    it sees the same value and does not charge from the grid anyway.
     The fixed target also only applies from then on – whether the cell values are missing or the search is switched off during a run.
   - **If the cell values cannot be read for 10 minutes,** a fixed target applies: the middle one of the last three targets
     found (helper `input_text.akku_ausgleich_gelernt`), otherwise the "window". If they do not change in a tower for 30 minutes,
