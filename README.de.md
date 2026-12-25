@@ -776,7 +776,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   auf 70 % (das Haus entlädt hinein) und hält dort bis zum nächsten Mittag. Sie prüft Zellspannung und Spreizung und endet
   gleich, wenn das Fenster nicht passt (ein gesunder Akku endet sofort). Ein Durchgang je „Aktiv“, danach steht sie auf „Nur
   beobachten“. Wie viel das am Rückstand ändert, ist nicht nachgemessen. Steht nach dem Anlegen auf „Aus“; erst „Nur
-  beobachten“. Lief noch an keiner echten Anlage.
+  beobachten“. Lief noch an keiner echten Anlage. Ab 1.77.0 kann sie das Ziel zwischen 65 und 75 % selbst suchen
+  (experimentell, Vorgabe aus).
 - **Vollladen aussetzen** (ab 1.26.0): „Nächste Ladung aussetzen“ in der Karte (Helfer `input_datetime.akku_vollladen_aussetzen`);
   auf „Aktiv“ kündigt der Vollladen-Wächter das Laden standardmäßig 3 Stunden vorher an.
 - **Vollladen nachts oder tagsüber** (ab 1.38.0): Schalter „Nachts / Tagsüber“ in der Karte. „Tagsüber“ lädt 30 Minuten

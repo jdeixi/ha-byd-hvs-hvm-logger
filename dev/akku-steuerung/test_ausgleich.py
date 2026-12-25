@@ -30,9 +30,10 @@ UMIN, UMAX, SPREAD = "sensor.akku_tiefste_zellspannung", "sensor.akku_hochste_ze
 KAL, NOT = "input_boolean.kal", "binary_sensor.notstrom"
 FULL, FLAST, FDAYS = "input_select.akku_vollladen", "input_datetime.akku_zuletzt_voll", "input_number.akku_vollladen_tage"
 FWERTE, FSKIP = "input_text.akku_vollladen_werte", "input_datetime.akku_vollladen_aussetzen"
-FEIN = "input_text.akku_ausgleich_werte"  # Feineinstellungen der Karte: f = Fenster
+FEIN = "input_text.akku_ausgleich_werte"  # Feineinstellungen der Karte: f = Fenster, a = Ziel selbst suchen
+LERN, KALZEIT = "input_text.akku_ausgleich_gelernt", "sensor.kalibriert"
 EIN = dict(cell_min_entity=UMIN, cell_max_entity=UMAX, spread_entity=SPREAD, soc_entity=SOC, backup_entities=[NOT],
-           grid_status_entities=[], stage_entity=STUFE, memo_entity=MEMO, values_entity=FEIN, hold_entity=HOLD, until_entity=BIS,
+           grid_status_entities=[], stage_entity=STUFE, memo_entity=MEMO, values_entity=FEIN, learn_entity=LERN, cal_last_entity=KALZEIT, hold_entity=HOLD, until_entity=BIS,
            before_entity=VORHER, target_entity=ZIEL, mode_entity=MODUS, block_marker_entity=MARKER, cal_active_entity=KAL,
            reserve_entity=RES, full_stage_entity=FULL, full_last_entity=FLAST, full_days_entity=FDAYS,
            full_values_entity=FWERTE, full_check_time="01:00:00", full_skip_entity=FSKIP)
@@ -40,7 +41,7 @@ EIN = {**vorgaben(AG["blueprint"]["input"]), **EIN}  # eigene Vorgaben, nicht in
 OHNE = {k: v for k, v in AG.items() if k != "blueprint"}
 BLUE2 = resolve(OHNE, EIN)
 START = [t["at"] for t in BLUE2["triggers"] if t["id"] == "start"][0]
-ERLAUBT = {("input_text.set_value", MEMO), ("input_number.set_value", ZIEL), ("input_datetime.set_datetime", BIS),
+ERLAUBT = {("input_text.set_value", MEMO), ("input_text.set_value", LERN), ("input_number.set_value", ZIEL), ("input_datetime.set_datetime", BIS),
            ("input_boolean.turn_on", HOLD), ("input_boolean.turn_off", HOLD), ("input_select.select_option", STUFE),
            ("logbook.log", None)}
 
@@ -77,11 +78,23 @@ class Zellen:
         return umin, umin + mv / 1000, mv
 
 
+def module(s, unter=lambda soc: max(3.0, (73.6 - soc) * 8), n=5, schwach=1, tuerme=1):
+    """Modul-Sensoren: je 32 Zellen. Das schwache Modul (im letzten Turm) liegt beim Entladen `unter(Ladestand)` mV unter den anderen –
+    Vorgabe: ab 71,7 % 15 mV; beim Laden liegen alle beisammen."""
+    d = 3.0 if s.st.get(MODUS) == "Laden aus Netz" else unter(s.soc)
+    return {(t, m): [3290 - (d if (t, m) == (tuerme, schwach) else 0) + (z % 3 - 1) for z in range(32)]
+            for t in range(1, tuerme + 1) for m in range(1, n + 1)}
+
+
 class S(Sim):
     entladen_endet = True
 
     def __init__(self, t0, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", zellen=None, kal="off",
-                 notstrom="off", skip=None, ohne_lh=False, fein="", eingaben=None, wechsel=None, **kw):
+                 notstrom="off", skip=None, ohne_lh=False, fein="", eingaben=None, wechsel=None, mod=None, alter=None, lern="", kal_ts=None, soc_weg=(), **kw):
+        self.spur_memo = ""  # alle Stände des Merkers
+        self.soc_weg = soc_weg  # Zeiträume, in denen der Ladestand nicht lesbar ist
+        self.mod, self.alter = mod, alter or (lambda s: 30)  # Modul-Sensoren (Funktion → {(Turm, Modul): cell_voltages}), Alter der Meldung in s
+        self.kal_ts = kal_ts
         self.blue = resolve(OHNE, {**EIN, **eingaben}) if eingaben else BLUE2  # eingaben: in der Automation anders eingestellt
         self.wechsel = wechsel and (wechsel[0], resolve(OHNE, {**EIN, **wechsel[1]}))  # ab dann andere Eingaben (Automation im Durchgang geändert)
         self.ohne_lh = ohne_lh  # die Automation „Laden & Halten“ fehlt: niemand lädt, hält oder beendet
@@ -90,8 +103,9 @@ class S(Sim):
         self.wer, self.fremd, self.e4, self.lang, self.tief_fenster = None, [], [], 0, 999.0
         self.zellen = zellen or Zellen()
         super().__init__(t0, **kw)
-        for e, v in {STUFE: stufe, MEMO: memo, FULL: full, FDAYS: "14.0", FWERTE: "", FEIN: fein, KAL: kal, NOT: notstrom}.items():
+        for e, v in {STUFE: stufe, MEMO: memo, FULL: full, FDAYS: "14.0", FWERTE: "", FEIN: fein, LERN: lern, KAL: kal, NOT: notstrom}.items():
             self.set(e, v, None, init=True)
+        self.st[KALZEIT] = "unknown" if self.kal_ts is None else (t0 + timedelta(seconds=self.kal_ts)).isoformat()
         self.set_dt(FLAST, t0 - timedelta(seconds=voll_vor), init=True)
         self.set_dt(FSKIP, t0 + timedelta(seconds=skip) if skip is not None else t0 - timedelta(days=30), init=True)
         self.zellen_setzen()
@@ -107,8 +121,32 @@ class S(Sim):
         def heute(s):
             x = [int(i) for i in str(s).split(":")] + [0]
             return self.now.replace(hour=x[0], minute=x[1], second=x[2], microsecond=0)
-        return super().g({"today_at": heute, "as_timestamp": lambda d: d.timestamp(), "dict": dict,
-                          "expand": lambda e: [St(last_changed=self.changed[e])] if e in self.changed else [], **(extra or {})})
+
+        def zeit(d, sonst="__x"):  # wie Home Assistant: Datum oder Text mit Datum, sonst der Ersatzwert
+            try:
+                return (datetime.fromisoformat(d) if isinstance(d, str) else d).timestamp()
+            except (TypeError, ValueError, AttributeError):
+                if sonst == "__x":
+                    raise
+                return sonst
+
+        def aufklappen(e):
+            if "_tower_" in e:
+                t, m = re.fullmatch(r"sensor\.byd_tower_(\d+)_module_(\d+)", e).groups()
+                w = (self.mod(self) if self.mod else {}) or {}
+                if (int(t), int(m)) not in w:
+                    return []
+                cv = w[int(t), int(m)]
+                return [St(state="unavailable" if cv is None else "3.29", attributes={} if cv is None else {"cell_voltages": cv},
+                           last_reported=self.now - timedelta(seconds=self.alter(self)))]
+            return [St(last_changed=self.changed[e])] if e in self.changed else []
+
+        return super().g({"today_at": heute, "as_timestamp": zeit, "dict": dict, "expand": aufklappen, **(extra or {})})
+
+    def update_soc(self):
+        super().update_soc()
+        if any(a <= self.now < b for a, b in self.soc_weg):
+            self.st[SOC] = "unavailable"
 
     def check_triggers(self, prev):
         self.prev = self.prev or prev
@@ -144,6 +182,7 @@ class S(Sim):
             wert = data["value"] if isinstance(data["value"], str) else json.dumps(data["value"], separators=(",", ":"))
             self.lang = max(self.lang, len(wert))
             assert len(wert) <= 255, "Merker zu lang"
+            self.spur_memo += wert.replace(" ", "") + "\n"
             self.set(step["target"]["entity_id"], wert, None, parent="ag")
             return
         super().action(step, ctx)
@@ -240,6 +279,10 @@ EN_MUSTER = {
     "bricht ab": "aborts", "hält sich heraus: Ziel": "stays out: target", "hält sich heraus: „Halten bis“": "stays out: “Hold until”",
     "endet: Stufe": "ends: stage", "bricht ab: nach 6 Stunden": "aborts: after 6 hours",
     "Laden & Halten hat 10 min": "charge & hold has not ended 10 min",
+    "Fenster gefunden": "window found", "endet: kein Fenster gefunden": "ends: no window found", "Lädt aus dem Netz": "Lädt aus dem Netz",
+    "Zellwerte der Module seit 10 min": "cell values of the modules unreadable for 10 min", "Suche ausgeschaltet": "search switched off",
+    "würde hier anhalten": "would stop here", "hätte bis 65 %": "would have found no window", "würde hier": "would stop", "hätte bis": "would have found",
+    "hätte nicht suchen können": "would not have been able to search",
 }
 
 
@@ -249,6 +292,10 @@ def tx(muster):
 
 def wann(s, muster):
     return [t for t, m in s.log if re.match(tx(muster), m)]
+
+
+def wann_text(s, muster):
+    return " ".join(m for _, m in s.log if re.match(tx(muster), m))
 
 
 def schreibt(s):
@@ -363,5 +410,96 @@ lauf("Karte beim Senken auf 60: kommt trotzdem ins Fenster", lambda s: fenster(7
      user_events=[(h(3, 30), FEIN, '{"f": 60}', U)], merken=M, stunden=9)
 lauf("Karte im Fenster geändert: hält weiter, kein „von Hand geändert“", lambda s: fenster(70)(s) and not wann(s, "hält sich heraus: Ziel")
      and s.st[RES] == "70" and s.st[HOLD] == "on", user_events=[(h(7), FEIN, '{"f": 60}', U)], merken=M, stunden=9)
+# 1.77.0 (experimentell): Ziel selbst suchen. Modellmodul 1 liegt ab 71,7 % 15 mV unter den anderen → nach 3 min hält es bei 71 %
+AN = '{"a": 1}'
+
+
+def suche(s, ziel, *muster, geladen=1):  # gefunden, dort gehalten, nie aus dem Netz nachgeladen
+    return all(wann(s, m) for m in muster) and s.spur["9"][:2] == ("on", str(ziel)) and s.spur["9"][3] == ziel and abs(s.tief_fenster - ziel) < 0.7 \
+        and sum(1 for _, _, m in s.notes if m and re.match(tx("Lädt aus dem Netz"), m)) == geladen
+
+
+def fest(s, ziel, grund="Zellwerte der Module seit 10 min"):  # Rückfall aufs feste Ziel
+    return wann(s, grund) and wann(s, "im Fenster") and s.spur["9"][:2] == ("on", str(ziel)) and s.spur["9"][3] == ziel
+
+
+Q = dict(merken=(h(9),), stunden=9.5, zellen=Zellen(aus_mv=1.0))
+G = lambda **k: json.dumps({"o": 80, **{a: v for i, z in enumerate(k["z"]) for a, v in (("abc"[i], z), ("abc"[i] + "t", int(T0.timestamp()) - k.get("vor", 86400) - i * 86400))}, **k.get("mehr", {})}, separators=(",", ":"))
+lauf("Suche (Karte): hält bei 71, sobald Modul 1 3 min 15 mV tiefer liegt, merkt sich 71", lambda s: suche(s, 71, "Fenster gefunden", "im Fenster", "Fenster passt")
+     and json.loads(s.st[LERN])["a"] == 71 and json.loads(s.st[LERN])["o"] == 80 and re.search(r"(Modul|module) 1 ", s.log[2][1]), fein=AN, mod=module, **Q)
+lauf("Suche (Eingabe der Automation): dasselbe, ganzer Durchgang bis zum Ende", lambda s: wann(s, "Fenster gefunden") and wann(s, "endet: ausgeglichen") and zurueck(s),
+     eingaben={"search": True}, mod=module)
+lauf("Eingabe an, Schalter der Karte aus: festes Ziel 70", lambda s: fenster(70)(s) and not wann(s, "Fenster gefunden") and not s.st[LERN], eingaben={"search": True}, fein='{"a": 0}',
+     mod=module, merken=M, stunden=9)
+lauf("Suche: Abstand schon oben groß genug: zählt erst ab 79 %, hält höchstens bei 75", lambda s: suche(s, 75, "Fenster gefunden", "im Fenster", "Fenster passt") and wann(s, "Fenster gefunden")[0] > h(3, 34), fein=AN,
+     mod=lambda s: module(s, lambda x: 30), merken=(h(9),), stunden=9.5, zellen=Zellen(extra=lambda s: (3.26, 3.3, 40)))
+lauf("Suche: nie ein Abstand: endet bei 65, Ziel und Stufe zurück", lambda s: wann(s, "endet: kein Fenster gefunden") and not wann(s, "im Fenster") and zurueck(s) and not s.st[LERN]
+     and s.soc > 50, fein=AN, mod=lambda s: module(s, lambda x: 9), stunden=12)
+lauf("Suche: Abstand erst bei 65,9: hält bei 65", lambda s: suche(s, 65, "Fenster gefunden", "im Fenster"), fein=AN, mod=lambda s: module(s, lambda x: 25 if x < 65.9 else 9),
+     merken=(h(9),), stunden=9.5, zellen=Zellen(aus_mv=1.0))
+lauf("Suche: nur 2 min Abstand, dann wieder weniger: sucht weiter, hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN,
+     mod=lambda s: module(s, lambda x: 25 if 75.0 < x < 75.12 else max(3.0, (73.6 - x) * 8)), **Q)
+lauf("Suche: kleinerer Abstand und kürzer (10 mV, 2 min) aus der Automation", lambda s: suche(s, 72, "Fenster gefunden"), eingaben={"search": True, "search_mv": 10, "search_minutes": 2}, mod=module, **Q)
+lauf("Suche: untere Grenze 70: endet dort", lambda s: wann(s, "endet: kein Fenster gefunden") and "70 %" in s.log[2][1] and zurueck(s), eingaben={"search": True, "search_low": 72, "top": 75},
+     mod=lambda s: module(s, lambda x: 9), stunden=9)
+lauf("Suche: zwei Türme, Modul 3 im zweiten Turm hinkt", lambda s: suche(s, 71, "Fenster gefunden") and "T2.M3" in s.log[2][1], fein=AN, mod=lambda s: module(s, schwach=3, tuerme=2), **Q)
+MUELL = {"kein Modul-Sensor": lambda s: {}, "nicht verfügbar": lambda s: {**module(s), (1, 3): None}, "None zwischen den Werten": lambda s: {**module(s), (1, 2): [3290, None] * 16},
+         "Text": lambda s: {**module(s), (1, 2): "3290"}, "Texte in der Liste": lambda s: {**module(s), (1, 2): ["3290"] * 32}, "leere Liste": lambda s: {**module(s), (1, 2): []},
+         "Wörterbuch": lambda s: {**module(s), (1, 2): {"a": 3290}}, "Zahl statt Liste": lambda s: {**module(s), (1, 2): 3290}, "in Volt": lambda s: {k: [x / 1000 for x in v] for k, v in module(s).items()},
+         "nur ein Modul": lambda s: module(s, n=1), "Nullen": lambda s: {**module(s), (1, 1): [0] * 32}}
+for name, m in MUELL.items():
+    lauf(f"Suche, Zellwerte: {name}: nach 10 min festes Ziel 70", lambda s: fest(s, 70) and not wann(s, "Fenster gefunden") and not s.st[LERN], fein=AN, mod=m, **Q)
+lauf("Suche, Zellwerte seit 20 min nicht gemeldet: festes Ziel 70", lambda s: fest(s, 70), fein=AN, mod=module, alter=lambda s: 1200, **Q)
+lauf("Suche: Zellwerte fallen bei 72 % aus: festes Ziel höchstens beim Ladestand", lambda s: fest(s, 68), fein='{"a": 1, "f": 74}',
+     mod=lambda s: None if s.soc < 69 and s.st.get(MODUS) != "Laden aus Netz" and s.now > h(3) else module(s, lambda x: 9), merken=(h(9),), stunden=9.5, zellen=Zellen(aus_mv=1.0))
+lauf("Suche: Zellwerte 4 min weg: sucht weiter", lambda s: suche(s, 71, "Fenster gefunden") and not wann(s, "Zellwerte der Module seit 10 min"), fein=AN,
+     mod=lambda s: None if h(4) <= s.now < h(4, 4) else module(s), **Q)
+lauf("Suche, Ersatz: mittlerer der drei gemerkten Werte", lambda s: fest(s, 73), fein=AN, lern=G(z=[75, 73, 69]), **Q)
+lauf("Suche, Ersatz: bei zweien der höhere", lambda s: fest(s, 74), fein=AN, lern=G(z=[72, 74]), **Q)
+lauf("Suche, Ersatz: gemerkt für ein anderes oberes Ziel: festes Ziel 70", lambda s: fest(s, 70), fein=AN, lern=G(z=[75, 73, 69], mehr={"o": 85}), **Q)
+lauf("Suche, Ersatz: älter als 60 Tage: festes Ziel 70", lambda s: fest(s, 70), fein=AN, lern=G(z=[75, 73, 69], vor=61 * 86400), **Q)
+lauf("Suche, Ersatz: BMS seither kalibriert: festes Ziel 70", lambda s: fest(s, 70), fein=AN, lern=G(z=[75, 73, 69]), kal_ts=-3600, **Q)
+lauf("Suche, Ersatz: Gemerktes nicht lesbar: festes Ziel 70", lambda s: fest(s, 70), fein=AN, lern="{kaputt", **Q)
+lauf("Suche merkt sich höchstens drei, neueste zuerst", lambda s: [json.loads(s.st[LERN]).get(k) for k in "abc"] == [71, 75, 73] and suche(s, 71, "Fenster passt") and "75, 73, 69" in s.log[2][1], fein=AN,
+     lern=G(z=[75, 73, 69]), mod=module, **Q)
+lauf("Suche: Helfer zum Merken fehlt: hält trotzdem", lambda s: suche(s, 71, "Fenster passt"), fein=AN, eingaben={"learn_entity": "input_text.gibt_es_nicht"}, mod=module, **Q)
+lauf("Suche: Helfer-Felder geleert, Präfix mit Schreibfehler: läuft weiter", lambda s: suche(s, 71, "Fenster passt"), fein=AN,
+     eingaben={"learn_entity": "", "cal_last_entity": "", "prefix": " sensor.BYD_ "}, mod=module, **Q)
+lauf("Suche beim Suchen ausgeschaltet: festes Ziel 70", lambda s: fest(s, 70, "Suche ausgeschaltet"), fein=AN, mod=module, user_events=[(h(3, 30), FEIN, "", U)], **Q)
+lauf("Suche beim Senken eingeschaltet: dieser Durchgang bleibt bei 70", lambda s: fenster(70)(s) and not wann(s, "Fenster gefunden"), mod=module, user_events=[(h(3, 30), FEIN, AN, U)], merken=M, stunden=9)
+lauf("Suche: Ziel von Hand geändert: hält sich heraus", lambda s: wann(s, "hält sich heraus: Ziel") and not wann(s, "Fenster gefunden") and s.st[STUFE] == "Aktiv" and float(s.st[ZIEL]) == 60, fein=AN,
+     mod=module, user_events=[(h(4), ZIEL, "60.0", U)], stunden=8)
+lauf("Suche: Stromausfall: bricht ab, Ziel zurück", lambda s: wann(s, "bricht ab: Stromausfall") and zurueck(s), fein=AN, mod=module, user_events=[(h(4), NOT, "on", None)], stunden=6)
+lauf("Suche: Home Assistant 30 min aus: sucht danach weiter", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=module, aus=((h(4), h(4, 30)),), **Q)
+# Durchsicht vom 25.12.: Ausfälle und Änderungen mitten in der Suche
+WEG = (h(7, 20), h(7, 45))  # rund 67 %
+WEGMOD = lambda s: None if WEG[0] <= s.now < WEG[1] else module(s, lambda x: 25 if x < 66.4 else 9)
+lauf("Suche: Ladestand und Zellwerte 25 min weg: Reserve bleibt bei 65, sucht danach weiter", lambda s: not wann(s, "Zellwerte der Module seit 10 min") and s.spur["7.7"][1] == "65"
+     and s.spur["7.7"][3] == 65 and wann(s, "Fenster gefunden") and int(s.spur["9"][3]) <= 66, fein=AN, lern=G(z=[75, 74]), mod=WEGMOD, soc_weg=(WEG,), merken=(h(7, 42), h(9)), stunden=9.5, zellen=Zellen(aus_mv=1.0))
+lauf("Suche: Ladestand kommt wieder, Zellwerte nicht: festes Ziel höchstens beim Ladestand", lambda s: wann(s, "Zellwerte der Module seit 10 min")[0] >= WEG[1] and s.spur["7.7"][1] == "65" and int(s.spur["9"][1]) <= 67
+     and sum(1 for _, _, m in s.notes if m and re.match(tx("Lädt aus dem Netz"), m)) == 1, fein=AN, lern=G(z=[75, 74]), mod=lambda s: None if s.now >= WEG[0] else module(s, lambda x: 9), soc_weg=(WEG,),
+     merken=(h(7, 42), h(9)), stunden=9.5, zellen=Zellen(aus_mv=1.0))
+lauf("Suche: Reserve kommt beim Fund nicht an: meldet kein Fenster, merkt sich nichts", lambda s: wann(s, "Fenster gefunden") and not wann(s, "im Fenster") and not s.st[LERN] and s.st[RES] == "65", fein=AN,
+     mod=module, web_tot=((h(5), h(7)),), **Q)
+lauf("Suche: untere Grenze im Durchgang auf 70 gestellt: gilt erst beim nächsten, lädt nicht nach", lambda s: suche(s, 66, "Fenster gefunden", "im Fenster"), eingaben={"search": True},
+     wechsel=(h(4), {"search": True, "search_low": 70}), mod=lambda s: module(s, lambda x: 25 if x < 66.9 else 9), **Q)
+lauf("Suche: untere Grenze im Durchgang auf 60 gestellt: endet trotzdem bei 65", lambda s: wann(s, "endet: kein Fenster gefunden") and "65 %" in s.log[2][1] and zurueck(s), eingaben={"search": True},
+     wechsel=(h(4), {"search": True, "search_low": 60}), mod=lambda s: module(s, lambda x: 9), stunden=12)
+lauf("Suche nach dem Fund ausgeschaltet: die älteren gemerkten Ziele bleiben", lambda s: [json.loads(s.st[LERN]).get(k) for k in "abc"] == [71, 75, 73] and wann(s, "Fenster passt"), fein=AN,
+     lern=G(z=[75, 73, 69]), mod=module, user_events=[(h(6, 8), FEIN, "", U)], **Q)
+B = dict(stufe="Nur beobachten", fein=AN, soc=100, stunden=13)
+nichts = lambda s: all(e[2] in (MEMO, None, STUFE) for e in s.e4) and s.st[HOLD] == "off" and float(s.st[ZIEL]) == 50 and not s.st[LERN]
+lauf("beobachtet: entlädt von selbst durch den Bereich: „würde hier anhalten“, einmal, schaltet nichts", lambda s: len(wann(s, "würde hier anhalten")) == 1
+     and re.search(r"71 %.*(Modul|module) 1 .*100 %", " ".join(m for _, m in s.log)) and nichts(s), mod=module, **B)
+lauf("beobachtet: nichts gefunden: „hätte bis 65 %“", lambda s: len(wann(s, "hätte bis 65 %")) == 1 and nichts(s), mod=lambda s: module(s, lambda x: 9), **B)
+lauf("beobachtet: Zellwerte fehlen: sagt das", lambda s: len(wann(s, "hätte nicht suchen können")) == 1 and nichts(s), **B)
+lauf("beobachtet: kein Fund und „nicht lesbar“ zählen im Rückblick nicht als Eingriff", lambda s: len(wann(s, "hätte bis 65 %")) == 1 and not re.search("nur beobachtet|observed only", wann_text(s, "hätte bis 65 %")),
+     mod=lambda s: module(s, lambda x: 9), **B)
+lauf("beobachtet: Home Assistant aus, während der Akku durch den Bereich entlädt: kein Fund von weiter unten", lambda s: not wann(s, "würde hier anhalten") and len(wann(s, "hätte bis 65 %")) == 1 and nichts(s),
+     mod=lambda s: module(s, lambda x: 30 if x < 60 else 3), aus=((h(1), h(12, 30)),), **{**B, "stunden": 14})
+lauf("beobachtet: Suche ausgeschaltet und unten wieder an: Merker vergisst „war oben“, kein falscher Eintrag", lambda s: '"o":0' in s.spur_memo and not wann(s, "würde hier") and not wann(s, "hätte bis"),
+     mod=module, user_events=[(h(2), FEIN, "", U), (h(12, 40), FEIN, AN, U)], **{**B, "stunden": 14})
+lauf("beobachtet, Suche aus: sagt nichts", lambda s: not wann(s, "würde hier") and not wann(s, "hätte bis") and nichts(s), mod=module, **{**B, "fein": ""})
+lauf("beobachtet: war nie am oberen Ziel: sagt nichts", lambda s: not wann(s, "würde hier") and not wann(s, "hätte bis") and nichts(s), mod=module, **{**B, "soc": 78})
 print(f"\n{sum(R)}/{len(R)} Abläufe ok, längster Merker {max(LANG or [0])} Zeichen")
 sys.exit(0 if all(R) else 1)

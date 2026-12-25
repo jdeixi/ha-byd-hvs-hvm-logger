@@ -1,5 +1,20 @@
 # Änderungen
 
+## Ausgleichs-Halten: Ziel selbst suchen, experimentell (Akku-Steuerung 0.61.0, ein Blueprint) · Paket 1.77.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Ausgleichs-Halten“.
+Danach **Helfer anlegen**: Neu ist `input_text.akku_ausgleich_gelernt`. Kein Neustart. Am besten nicht, während ein Durchgang läuft. Wer den
+Schalter nicht anrührt, merkt von der Änderung nichts.
+
+- Neuer Schalter **„Ziel selbst suchen (experimentell)“** in den Feineinstellungen des Ausgleichs-Haltens, Vorgabe aus. Statt auf ein festes
+  Ziel zu senken, vergleicht die Automation beim Entladen jede Minute die Module. Liegt eines 3 Minuten lang mindestens 15 mV unter den anderen
+  seines Turms, hält sie dort an, zwischen 65 % und 5 % unter dem oberen Ziel. Findet sie nichts, endet der Durchgang.
+- **Zuerst mit „Nur beobachten“ laufen lassen.** Entlädt der Akku von selbst durch diesen Bereich, steht im Logbuch, wo sie angehalten hätte.
+- Sind die Zellwerte der Module 10 Minuten lang nicht lesbar, gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte, sonst das
+  „Fenster“. Alle bisherigen Prüfungen und Abbrüche bleiben.
+- **Nicht belegt:** Der Mehrertrag ist nur gerechnet, die Grenzen stammen von einer Anlage. Hinkt nur eine einzelne Zelle statt eines ganzen
+  Moduls, findet die Suche nichts. An einer echten Anlage lief sie noch nicht.
+- Braucht die Modul-Sensoren von byd_hvs mit den Zellspannungen und mindestens zwei Module je Turm.
+
 ## Ausgleichs-Halten in ganzen Prozent (Akku-Steuerung 0.60.0, zwei Blueprints) · Paket 1.76.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Ausgleichs-Halten“ und
 „Winter-Schonung“. Danach **Helfer anlegen**: Neu ist `input_text.akku_ausgleich_werte`. Ohne ihn läuft alles, nur das Fenster lässt sich

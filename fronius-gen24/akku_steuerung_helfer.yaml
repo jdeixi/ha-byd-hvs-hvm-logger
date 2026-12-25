@@ -438,6 +438,11 @@ input_text:
     name: Akku Ausgleichs-Halten Werte
     icon: mdi:tune-vertical
     max: 120
+  # Ausgleichs-Halten, „Ziel selbst suchen“ (experimentell): die letzten drei gefundenen Ziele (JSON, schreibt die Automation)
+  akku_ausgleich_gelernt:
+    name: Akku Ausgleichs-Halten gelernt
+    icon: mdi:magnify
+    max: 120
 
   # Spitzen kappen und Einspeisen: gesetzter Zielwert, Stufe (JSON, schreibt die Automation)
   akku_netzziel_merker:

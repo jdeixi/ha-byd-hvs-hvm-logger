@@ -710,17 +710,33 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Laden & Halten 10 Minuten nach „Halten bis“ nicht (etwa weil seine Automation fehlt), schaltet es den Schalter selbst aus.
 - **Stufen** „Aus“ (nach dem Anlegen), „Nur beobachten“ (schreibt ins Logbuch „würde starten …“) und „Aktiv“; Helfer
   `input_select.akku_ausgleich` und `input_text.akku_ausgleich_merker` (bis 255 Zeichen) aus dem Helfer-Paket. In der
-  Karte steht es unter „Zellschutz“. Zeiten und Grenzen stehen in der Automation (Eingaben). Nur das Fenster lässt sich ab
-  1.76.0 auch in der Karte ändern (Feineinstellungen, Helfer `input_text.akku_ausgleich_werte`): 50 bis 80 % in ganzen Prozent,
-  mindestens 5 % unter dem oberen Ziel. Bis 1.75 rundete die Automation auf 5 %. Im Zweifel etwas höher
+  Karte steht es unter „Zellschutz“. Zeiten und Grenzen stehen in der Automation (Eingaben). In der Karte ändern lassen sich
+  nur „Ziel selbst suchen“ (ab 1.77.0, siehe unten) und ab 1.76.0 das Fenster (Feineinstellungen, Helfer
+  `input_text.akku_ausgleich_werte`): 50 bis 80 % in ganzen Prozent, mindestens 5 % unter dem oberen Ziel. Bis 1.75 rundete die Automation auf 5 %. Im Zweifel etwas höher
   wählen: Liegt das Ziel zu tief, gleicht das BMS gar nicht mehr aus. Ist schon gesenkt, gilt eine Änderung erst beim nächsten
   Durchgang.
+- **Ziel selbst suchen (experimentell, ab 1.77.0):** Schalter in den Feineinstellungen der Karte oder Eingabe der Automation,
+  Vorgabe aus. Statt auf ein festes Ziel zu senken, vergleicht die Automation beim Entladen jede Minute die Module (Mitte der
+  Zellen je Modul). Liegt eines 3 Minuten lang mindestens 15 mV unter den anderen seines Turms, hält sie beim abgerundeten
+  Ladestand an, aber mindestens 5 % unter dem oberen Ziel. Findet sie bis 65 % nichts, endet der Durchgang („kein Fenster
+  gefunden“). Abstand, Dauer und untere Grenze sind Eingaben der Automation.
+  - **Braucht** die Modul-Sensoren von byd_hvs mit den Zellspannungen (`sensor.byd_tower_1_module_1` …, Attribut
+    `cell_voltages`) und mindestens zwei Module je Turm; heißen sie anders, das Präfix in der Automation eintragen.
+  - **Sind die Zellwerte 10 Minuten lang nicht lesbar,** gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte
+    (Helfer `input_text.akku_ausgleich_gelernt`), sonst das „Fenster“. Aus dem Netz nachgeladen wird dafür nicht. Gemerkte
+    Werte zählen 60 Tage und nur für dasselbe obere Ziel; steht in der Automation der Sensor „BMS letzte Kalibrierung“ der
+    Begleit-Integration, auch nur bis zur nächsten Kalibrierung.
+  - **„Nur beobachten“:** War der Akku am oberen Ziel und entlädt dann von selbst, steht im Logbuch „würde hier anhalten: Ziel
+    … %“ oder „hätte bis 65 % kein Fenster gefunden“. Das zeigt vorab, ob die Suche am eigenen Akku etwas findet. Kam der Akku
+    von 100 %, kann ein echter Durchgang anders ausfallen.
+  - **Nicht belegt:** Der Mehrertrag gegenüber einem festen Ziel ist nur gerechnet. 15 mV und 3 Minuten stammen aus den
+    Aufzeichnungen einer Anlage. Gesucht wird ein hinkendes Modul; hinkt nur eine einzelne Zelle, findet die Suche nichts.
 - **Belegt und nicht belegt:** An einer HVS mit einem hinkenden Modul glich das BMS im Fenster in Ruhe fast die ganze Zeit
   aus. Wie viel das am Rückstand ändert, ist nicht nachgemessen. Die Grenzen (3,21 V, 20–25 mV) sind aus Logs einer
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 43 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 86 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**
@@ -1064,7 +1080,8 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
      Braucht die Blueprints ab Paket 1.23.0 und die Text-Helfer (siehe Einbau, Schritt 4); sonst steht dort ein Hinweis.
      Ab 0.26.0 gibt es bei Laden & Halten zusätzlich „Höchste Notstromreserve“; die Zeile erscheint nur mit dem Blueprint
      ab Paket 1.30.0. Ab 0.29.0 kommt „Halten über Entladesperre (Modbus)“ dazu (Blueprint ab Paket 1.33.0).
-     Das Fenster des Ausgleichs-Haltens gibt es dort ab 0.60.0 (Blueprint ab Paket 1.76.0).
+     Das Fenster des Ausgleichs-Haltens gibt es dort ab 0.60.0 (Blueprint ab Paket 1.76.0), „Ziel selbst suchen
+     (experimentell)“ ab 0.61.0 (Blueprint ab Paket 1.77.0).
    - **Kompaktansicht** (`compact: true`, ab 0.14.0): oben Ladestand, Status und Modus-Knöpfe, darunter je Automatik
      (Laden & Halten, Zeitplan, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Lastspitzen, Einspeisen) ein
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen
@@ -1390,7 +1407,11 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
 - **Ausgleichs-Halten testen:** zuerst einige Tage „Nur beobachten“ und das Logbuch („Akku Ausgleichs-Halten“) ansehen:
   Zur Startzeit steht dort „würde starten …“ oder „würde aussetzen: …“. Für einen Durchgang „Aktiv“ wählen, wenn der
   Akku am Nachmittag unter 45 % liegt und bis zum nächsten Mittag niemand Laden & Halten braucht. Danach steht die Stufe
-  wieder auf „Nur beobachten“, Ziel und Notstromreserve wie vorher.
+  wieder auf „Nur beobachten“, Ziel und Notstromreserve wie vorher. „Ziel selbst suchen“ zuerst mit „Nur beobachten“
+  einschalten und warten, bis der Akku einmal von selbst durch 80 bis 65 % entlädt. Im Logbuch steht dann „würde hier
+  anhalten …“ mit einem Ziel zwischen 65 und 75 % oder „hätte bis 65 % kein Fenster gefunden“ (kein Modul hinkt deutlich
+  genug). Steht dort „hätte nicht suchen können“, waren die Zellwerte nicht lesbar: Präfix der Modul-Sensoren, Attribut
+  `cell_voltages`, mindestens zwei Module je Turm und Werte nicht älter als 10 Minuten prüfen.
 - **Knöpfe testen:** Laden & Halten kurz starten, in der Meldung am Handy „Jetzt beenden“ antippen – Laden & Halten muss
   enden. Mit einer anderen Person oder ohne Eintrag darf nichts passieren.
 - **Ladesperre testen** (bevor man sie für einen Modul-Einbau braucht), an einem Tag mit PV-Überschuss:

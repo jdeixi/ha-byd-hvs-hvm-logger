@@ -428,6 +428,11 @@ input_text:
     name: Battery balancing hold settings
     icon: mdi:tune-vertical
     max: 120
+  # Balancing hold, “find the target by itself” (experimental): the last three targets found (JSON, written by the automation)
+  akku_ausgleich_gelernt:
+    name: Battery balancing hold learned
+    icon: mdi:magnify
+    max: 120
 
   # Cap peaks and feed-in: target value set, step (JSON, written by the automation)
   akku_netzziel_merker:

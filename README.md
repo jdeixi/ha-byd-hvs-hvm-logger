@@ -768,7 +768,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   low – in winter almost never. So the automation charges once from the grid to 80 %, lowers the target to 70 % (the house
   discharges into it) and holds there until the next noon. It checks cell voltage and spread and ends right away if the
   window does not fit (a healthy battery ends at once). One run per "Active", afterwards it is on "Observe". How much that
-  changes the gap has not been measured. It is "Off" after creation; first "Observe". Not yet run on a real system.
+  changes the gap has not been measured. It is "Off" after creation; first "Observe". Not yet run on a real system. From
+  1.77.0 it can find the target between 65 and 75 % by itself (experimental, off by default).
 - **Skip the full charge** (from 1.26.0): "Skip next charge" in the card (helper `input_datetime.akku_vollladen_aussetzen`); on
   "Active" the full-charge guard announces the charge 3 hours ahead by default.
 - **Full charge at night or during the day** (from 1.38.0): switch "At night / During the day" in the card. "During the

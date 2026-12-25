@@ -1325,6 +1325,11 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Halten („Fenster“) in den Feineinstellungen, in ganzen Prozent und mindestens 5 % unter dem oberen Ziel. Im Zweifel etwas
   höher wählen: Liegt es zu tief, gleicht das BMS gar nicht mehr aus. Ist schon gesenkt, gilt eine Änderung erst beim nächsten
   Durchgang.
+  **Ziel selbst suchen (experimentell, ab 1.77.0):** Mit diesem Schalter in den Feineinstellungen hält die Automation beim Entladen
+  an, sobald ein Modul 3 Minuten lang mindestens 15 mV unter den anderen seines Turms liegt. Vorgabe aus. Zuerst mit „Nur
+  beobachten“ laufen lassen: Entlädt der Akku von selbst durch 80 bis 65 %, steht im Logbuch, wo sie angehalten hätte. Der
+  Mehrertrag ist nur gerechnet, die Grenzen stammen von einer Anlage
+  ([Einzelheiten](../fronius-gen24/README.md)).
 - **C-Rate:** Hinter jeder Lade- und Entladeleistung des Akkus steht sie in Klammern, z. B. „2,5 kW (0,20 C)“, bezogen auf die
   Nennkapazität. Seit 1.75.1 auch in den Feineinstellungen, bei der Lade-Grenze, in den Statuszeilen und im Fahrplan. Gilt eine
   Leistung je Turm, gilt die C-Rate für einen Turm. Werte am Netzanschluss (Lastspitzen, Einspeisen, Eigenverbrauch) haben
@@ -1338,7 +1343,7 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Mit der Integration „BYD HVS/HVM Manager“ (2.0) und ohne alte Automation gibt es hier keine Regler: Die Werte stehen im
   Dialog von 2.0 (Einstellungen → Geräte & Dienste → BYD HVS/HVM Manager → Konfigurieren), ab 1.71.3 sagt das der Hinweis.
   Stehen im Helfer noch Werte, die du früher in der Karte geändert hast, nennt er sie – sie gehen in 2.0 vor.
-  Ausnahme: Das Fenster des Ausgleichs-Haltens liest 2.0 bisher nicht von dort.
+  Ausnahme: Fenster und „Ziel selbst suchen“ des Ausgleichs-Haltens liest 2.0 bisher nicht von dort.
 - **Keine Automation** (ab 1.40.0, für Admins): Die Stufe einer Funktion („Nur beobachten“, „Aktiv“) schaltet nur
   zusammen mit ihrer Automation. Gibt es keine Automation aus dem Blueprint der Funktion, steht statt „bereit“ gelb
   **„Keine Automation – schaltet nichts“**, dazu ein Hinweis mit dem Weg zum Anlegen (Einstellungen → Automationen &
@@ -1730,7 +1735,7 @@ Was man dazu wissen muss:
 
 Die Akku-Steuerung braucht Helfer (Modus, Leistung, Ziel, die Stufen der Funktionen …). Bisher kamen sie nur aus der
 Datei `fronius-gen24/akku_steuerung_helfer.yaml` – kopieren, prüfen, neu starten, und bei jeder Version mit neuen
-Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 64 Helfer mit denselben
+Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 65 Helfer mit denselben
 Entitäts-IDs, Grenzen und Vorgaben wie in der Datei – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
 Helfer selbst angelegt. Nur für Admins.
 

@@ -135,7 +135,7 @@ def render(t, ctx):
 
 def glob(st, now):
     return {"states": lambda e: st.get(e, "unknown"), "is_state": lambda e, v: st.get(e) == v, "now": lambda: now,
-            "state_attr": lambda e, a: None, "none": None, "expand": lambda *e: [], "as_timestamp": lambda t: t.timestamp() if hasattr(t, "timestamp") else None,
+            "state_attr": lambda e, a: None, "none": None, "expand": lambda *e: [], "as_timestamp": lambda t, d=None: t.timestamp() if hasattr(t, "timestamp") else d,
             "strptime": datetime.strptime, "timedelta": timedelta,
             "today_at": lambda s="00:00": now.replace(hour=int(str(s)[:2]), minute=int(str(s)[3:5]), second=0, microsecond=0)}
 
@@ -178,8 +178,9 @@ FW = {
     "fronius_akku_zeitplan": ("full_values_entity", {"full_check_time": ("u", "t")}),
     "fronius_akku_winter_schonung": ("values_entity", {"cell_voltage": ("u", "n", 2.9, 3.2), "max_soc": ("s", "n", 3, 15),
                                      "low_hours": ("h", "n", 1, 48), "target": ("z", "n", 10, 30), "hold_hours": ("d", "n", 2, 72)}),
-    "fronius_akku_ausgleich": ("values_entity", {"window": ("f", "n", 50, 80)}),  # ab 1.76.0
+    "fronius_akku_ausgleich": ("values_entity", {"window": ("f", "n", 50, 80), "search": ("a", "b")}),  # ab 1.76.0, a ab 1.77.0
 }
+VAR = {"search": "suche"}  # heißt im Blueprint anders als die Eingabe
 OHNE = {"fehlt": None, "unknown": "unknown", "unavailable": "unavailable", "leer": "", "{}": "{}", "kaputt": '{"p": 1',
         "Liste": "[1, 2]", "null": "null", "fremde Schlüssel": '{"zz": 5, "x": "a"}'}
 
@@ -221,7 +222,7 @@ for name, (eing, felder) in FW.items():
                 faelle[3] = (True, inp)
         for x, soll in faelle:
             _, c = variablen(neu, vorg_neu, {helfer: json.dumps({k: x})}, NOW)
-            pruefe(gleich(c[var], soll), f"{name}: {var} mit {k}={x!r} → {c[var]!r} (soll {soll!r})")
+            pruefe(gleich(c[VAR.get(var, var)], soll), f"{name}: {var} mit {k}={x!r} → {c[VAR.get(var, var)]!r} (soll {soll!r})")
 
 
 # ---- Einspeisen: Mindest-Vorhersage (in den Variablen der Aktion) ----
@@ -315,9 +316,9 @@ for zeile in open(os.path.join(HIER, "feinwerte_karte.jsonl"), encoding="utf-8")
     vorg = vorgaben(bp["blueprint"]["input"])
     _, c = variablen(bp, vorg, {vorg[eing]: x["state"]}, NOW)
     for var, (k, art, *_) in felder.items():
-        if var == "per_tower" and k not in x["shown"]:  # aufgenommen vor 1.63.0, da gab es den Schalter noch nicht
+        if var in ("per_tower", "search") and k not in x["shown"]:  # aufgenommen vor 1.63.0 bzw. 1.77.0, da gab es den Schalter noch nicht
             continue
-        soll, ist = x["shown"][k], c[var]
+        soll, ist = x["shown"][k], c[VAR.get(var, var)]
         ok = str(ist)[:5] == soll and str(ist)[5:] == ":00" if art == "t" else ist is soll if art == "b" else gleich(ist, float(soll))
         pruefe(ok, f"Karte → {name} ({x['mode']}): {var} = {ist!r}, Karte zeigt {soll!r}")
 

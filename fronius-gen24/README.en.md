@@ -716,17 +716,33 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   itself.
 - **Stages** "Off" (after creation), "Observe" (writes "would start …" to the logbook) and "Active"; helpers
   `input_select.akku_ausgleich` and `input_text.akku_ausgleich_merker` (up to 255 characters) from the helper package. In
-  the card it is under "Cell protection". Times and limits are in the automation (inputs). Only the window can also be changed
-  in the card from 1.76.0 (fine settings, helper `input_text.akku_ausgleich_werte`): 50 to 80 % in whole percent, at least 5 %
-  below the upper target. Up to 1.75 the automation rounded to 5 %. If in doubt, choose a little
+  the card it is under "Cell protection". Times and limits are in the automation (inputs). Only "Find the target by itself" (from
+  1.77.0, see below) and, from 1.76.0, the window can also be changed in the card (fine settings, helper
+  `input_text.akku_ausgleich_werte`): 50 to 80 % in whole percent, at least 5 % below the upper target. Up to 1.75 the automation rounded to 5 %. If in doubt, choose a little
   higher: if the target is too low, the BMS stops balancing altogether. Once lowered, a change takes effect from the next
   run.
+- **Find the target by itself (experimental, from 1.77.0):** switch in the fine settings of the card or input of the
+  automation, off by default. Instead of lowering to a fixed target, the automation compares the modules every minute while
+  discharging (median of the cells per module). If one lies at least 15 mV below the others of its tower for 3 minutes, it
+  stops at the rounded-down state of charge, but at least 5 % below the upper target. If it finds nothing down to 65 %, the run
+  ends ("no window found"). Gap, duration and lower limit are inputs of the automation.
+  - **Needs** the module sensors of byd_hvs with the cell voltages (`sensor.byd_tower_1_module_1` …, attribute
+    `cell_voltages`) and at least two modules per tower; if they are named differently, enter the prefix in the automation.
+  - **If the cell values cannot be read for 10 minutes,** a fixed target applies: the middle one of the last three targets
+    found (helper `input_text.akku_ausgleich_gelernt`), otherwise the "window". The battery is not recharged from the grid for
+    this. Remembered values count for 60 days and only for the same upper target; if the sensor "BMS last calibration" of the
+    companion integration is entered in the automation, also only until the next calibration.
+  - **"Observe":** if the battery was at the upper target and then discharges by itself, the logbook says "would stop here:
+    target … %" or "would have found no window down to 65 %". That shows in advance whether the search finds anything on your
+    battery. If the battery came from 100 %, a real run may turn out differently.
+  - **Not proven:** the extra yield over a fixed target is only calculated. 15 mV and 3 minutes come from the recordings of
+    one system. It looks for a lagging module; if only a single cell lags, the search finds nothing.
 - **Proven and not proven:** on an HVS with one lagging module the BMS balanced almost all the time in the window at rest.
   How much that changes the gap has not been measured. The limits (3.21 V, 20–25 mV) are read from logs of one firmware and
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 43 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 86 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**
@@ -1065,7 +1081,8 @@ As of December 2026, according to callifo's description and the source code. We 
      blueprints from package 1.23.0 and the text helpers (see installation, step 4); otherwise it shows a hint.
      From 0.26.0 charge & hold also has "Highest backup reserve"; the row only appears with the blueprint from package
      1.30.0. From 0.29.0 there is also "Hold via discharge block (Modbus)" (blueprint from package 1.33.0).
-     The window of the balancing hold is there from 0.60.0 (blueprint from package 1.76.0).
+     The window of the balancing hold is there from 0.60.0 (blueprint from package 1.76.0), "Find the target by itself
+     (experimental)" from 0.61.0 (blueprint from package 1.77.0).
    - **Compact view** (`compact: true`): at the top state of charge, status and mode buttons, below one chip per automation
      (charge & hold, schedule, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake,
      peak loads, feed-in)
@@ -1380,7 +1397,11 @@ default.
 - **Test the balancing hold:** first a few days on "Observe" and look at the logbook ("Battery balancing hold"): at the
   start time it says "would start …" or "would skip: …". For one run choose "Active" when the battery is below 45 % in the
   afternoon and nobody needs charge & hold until the next noon. Afterwards the stage is back on "Observe", target and backup
-  reserve as before.
+  reserve as before. Switch on "Find the target by itself" on "Observe" first and wait until the battery discharges
+  through 80 to 65 % by itself once. The logbook then says "would stop here …" with a target between 65 and 75 %, or "would have
+  found no window down to 65 %" (no module lags clearly enough). If it says "would not have been able to search", the cell values
+  could not be read: check the prefix of the module sensors, the attribute `cell_voltages`, at least two modules per tower and
+  values no older than 10 minutes.
 - **Test the buttons:** start charge & hold briefly and tap "Stop now" in the message on the phone – charge & hold must end.
   With another person or no entry nothing may happen.
 - **Test the charge block** (before you need it for installing a module), on a day with surplus PV:

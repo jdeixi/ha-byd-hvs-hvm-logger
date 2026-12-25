@@ -36,6 +36,16 @@ blueprint:
     not described by the manufacturer. So run it with “Nur beobachten” (observe only) first and look at the logbook.
 
 
+    Experimental (from 1.77.0, off by default): “Find the target by itself”. Instead of lowering to a fixed target,
+    the automation lets the battery discharge slowly into the house and compares the modules every minute. If one of
+    them lies at least 15 mV below the others of its tower for 3 minutes, it stops at the current state of charge, but
+    no higher than 5 % below the upper target. If it finds nothing down to 65 %, the run ends. If the cell values of
+    the modules cannot be read for 10 minutes, the fixed target applies. All checks and aborts stay. The extra yield
+    is only calculated, and the limits come from one system. If only a single cell lags instead of a whole module, the
+    search finds nothing. On “Nur beobachten” (observe only) it writes to the logbook where it would have stopped, as
+    soon as the battery discharges through the range by itself.
+
+
     The automation never writes to the inverter itself. Charging and holding are done by battery control and charge &
     hold with their power and maximum duration. For this, charge & hold needs “Charge from the grid up to the target
     first” (default) and must hold via the backup reserve (default). If the card's fine settings say otherwise, the
@@ -51,7 +61,7 @@ blueprint:
     (fronius_akku_laden_halten_en.yaml), the key-figure sensors of the companion integration (lowest and highest cell
     voltage, spread) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.76.0
+  author: ha-byd-hvs-hvm-logger 1.77.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -128,6 +138,16 @@ blueprint:
             “Thresholds”; if the helper or the value is missing, the input applies. Values outside the range of the
             input count as the limit.
           default: input_text.akku_ausgleich_werte
+          selector:
+            entity:
+              domain: input_text
+        learn_entity:
+          name: Targets found last (text, optional)
+          description: >-
+            Only for “Find the target by itself”: here the automation remembers the last three targets found. Their
+            middle value is the fallback when the cell values cannot be read. Without this helper, the “window”
+            applies then.
+          default: input_text.akku_ausgleich_gelernt
           selector:
             entity:
               domain: input_text
@@ -402,6 +422,71 @@ blueprint:
               unit_of_measurement: h
               mode: box
 
+    suche:
+      name: Find the target by itself (experimental)
+      icon: mdi:magnify
+      collapsed: true
+      input:
+        search:
+          name: Find the target by itself
+          description: >-
+            Experimental. Off: fixed target (“window”) as before. If the switch is set in the card (fine settings),
+            that one applies. Run it with “Nur beobachten” (observe only) first and look at the logbook.
+          default: false
+          selector:
+            boolean: {}
+        prefix:
+          name: Prefix of the module sensors
+          description: >-
+            Start of the sensor names without “sensor.”, usually “byd” (the sensor of the first module is then
+            sensor.byd_tower_1_module_1).
+          default: byd
+          selector:
+            text: {}
+        search_mv:
+          name: Gap at least
+          description: >-
+            How far the weakest module must lie below the others of its tower (median of its cells against their
+            mean).
+          default: 15
+          selector:
+            number:
+              min: 10
+              max: 60
+              unit_of_measurement: mV
+              mode: box
+        search_minutes:
+          name: … for that long
+          default: 3
+          selector:
+            number:
+              min: 1
+              max: 30
+              unit_of_measurement: min
+              mode: box
+        search_low:
+          name: Search down to at most
+          description: If nothing is found down to here, the run ends. At least 5 % below the upper target.
+          default: 65
+          selector:
+            number:
+              min: 50
+              max: 75
+              step: 1
+              unit_of_measurement: "%"
+              mode: box
+        cal_last_entity:
+          name: Last BMS calibration (optional)
+          description: >-
+            If the BMS recalibrates its state of charge, targets found earlier no longer apply. This is the sensor
+            “BMS last calibration” of the companion integration; on an English Home Assistant it is usually
+            sensor.byd_hvs_hvm_logger_bms_last_calibration – then select it here. Without it, remembered targets count
+            for 60 days.
+          default: sensor.byd_hvs_hvm_logger_bms_letzte_kalibrierung
+          selector:
+            entity:
+              domain: sensor
+
 mode: queued
 max: 5
 max_exceeded: silent
@@ -426,6 +511,13 @@ variables:
   stage_entity: !input stage_entity
   memo_entity: !input memo_entity
   values_entity: !input values_entity
+  learn_entity: !input learn_entity
+  search_in: !input search
+  prefix: !input prefix
+  search_mv: !input search_mv
+  search_minutes: !input search_minutes
+  search_low: !input search_low
+  cal_last_entity: !input cal_last_entity
   hold_entity: !input hold_entity
   until_entity: !input until_entity
   before_entity: !input before_entity
@@ -460,6 +552,8 @@ variables:
     {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
   window: >-
     {% set v = werte.get('f') %}{{ ([[v | float, 50] | max, 80] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else window_in }}
+  suche: "{% set v = werte.get('a') %}{{ true if v in [1, '1', 'true', 'on'] else false if v in [0, '0', 'false', 'off'] else search_in in [true, 'true', 'on'] }}"
+  modul_id: "{% set p = (prefix | string | lower | replace('sensor.', '') | trim).strip('_') %}{{ p if p is match('^[a-z0-9]+(_[a-z0-9]+)*$') else 'byd' }}"
   halten_werte: >-
     {% set t = states(hold_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
   sperre_art: "{% set v = halten_werte.get('s') %}{{ v in [1, '1', 'true', 'on'] }}"
@@ -483,9 +577,27 @@ variables:
   m_n: "{{ merker.get('n', 0) | int(0) }}"
   m_w: "{{ merker.get('w', '') }}"
   m_d: "{{ merker.get('d', '') }}"
+  m_x: "{{ merker.get('x', 0) | int(0) }}"
+  m_u: "{{ merker.get('u', 0) | int(0) }}"
+  m_v: "{{ merker.get('v', 0) | int(0) }}"
+  m_o: "{{ merker.get('o', 0) | int(0) }}"
   oben: "{{ (m_g if m_s == 'laden' and m_g > 0 else [[top_in | float(80) | round(0), 60] | max, 85] | min) | int }}"
   fenster_neu: "{{ [[window | float(70) | round(0), 50] | max, oben - 5] | min | int }}"
-  fenster: "{{ (m_g if m_s in ['senken', 'fenster'] and m_g > 0 else fenster_neu) | int }}"
+  such_unten: "{{ (m_g if m_s == 'senken' and m_x == 1 and m_g > 0 else [[search_low | float(65) | round(0), 50] | max, oben - 5] | min) | int }}"
+  gelernt_roh: >-
+    {% set t = states(learn_entity or 'input_text.keiner') %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+  gelernt: >-
+    {%- set ab = [jetzt - 5184000, as_timestamp(states(cal_last_entity or 'sensor.keiner'), 0) | float(0)] | max -%}
+    {%- set ns = namespace(l=[]) -%}
+    {%- if (suche or m_x == 2) and gelernt_roh.get('o', 0) | int(0) == oben -%}
+      {%- for k in ['a', 'b', 'c'] -%}
+        {%- set z = gelernt_roh.get(k, 0) | int(0) -%}{%- set t = gelernt_roh.get(k ~ 't', 0) | int(0) -%}
+        {%- if 50 <= z <= 85 and t > ab -%}{%- set ns.l = ns.l + [[z, t]] -%}{%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+    {{ ns.l }}
+  ersatz: "{% set l = gelernt | map('first') | sort | list %}{{ [[l[(l | count) // 2], 50] | max, oben - 5] | min | int if l | count > 0 else fenster_neu }}"
+  fenster: "{{ (m_g if m_s in ['senken', 'fenster'] and m_g > 0 else ersatz) | int }}"
   soc: "{{ states(soc_entity) | float(none) }}"
   umin: "{{ states(cell_min_entity) | float(none) }}"
   umax: "{{ states(cell_max_entity) | float(none) }}"
@@ -493,6 +605,36 @@ variables:
   umin_ok: "{{ umin is number and 2.5 < umin < 3.8 }}"
   umax_ok: "{{ umax is number and 2.5 < umax < 3.8 }}"
   spread_ok: "{{ spread is number and 0 <= spread < 1000 }}"
+  modul: >-
+    {%- set ns = namespace(ok=true, mv=-1, t=0, m=0, n=0) -%}
+    {%- if suche and stufe in ['Nur beobachten', 'Aktiv'] -%}
+      {%- set soll = states('sensor.' ~ modul_id ~ '_modules') | int(0) -%}
+      {%- for t in range(1, 5) -%}
+        {%- set tn = namespace(l=[]) -%}
+        {%- for m in range(1, 9) -%}
+          {%- for s in expand('sensor.' ~ modul_id ~ '_tower_' ~ t ~ '_module_' ~ m) -%}
+            {%- set cv = s.attributes.get('cell_voltages') -%}
+            {%- set z = cv | select('number') | list if cv is iterable and cv is not string and cv is not mapping else [] -%}
+            {%- if z | count > 0 and z | count == cv | count and z | min >= 2000 and z | max <= 4000 and (now() - s.last_reported).total_seconds() <= 600 -%}
+              {%- set z = z | sort -%}{%- set k = z | count -%}
+              {%- set tn.l = tn.l + [[(z[(k - 1) // 2] + z[k // 2]) / 2, m]] -%}
+            {%- else -%}{%- set ns.ok = false -%}{%- endif -%}
+          {%- endfor -%}
+        {%- endfor -%}
+        {%- set k = tn.l | count -%}
+        {%- if k > 0 -%}
+          {%- set ns.n = ns.n + 1 -%}
+          {%- if k < 2 or (soll > 0 and k != soll) -%}{%- set ns.ok = false -%}
+          {%- else -%}
+            {%- set tief = tn.l | sort | first -%}
+            {%- set d = (tn.l | map('first') | sum - tief[0]) / (k - 1) - tief[0] -%}
+            {%- if d > ns.mv -%}{%- set ns.mv = d -%}{%- set ns.t = t -%}{%- set ns.m = tief[1] -%}{%- endif -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+    {{ [ns.mv, ('T' ~ ns.t ~ '.M' if ns.n > 1 else '') ~ ns.m] if ns.ok and ns.mv >= 0 else [] }}
+  weit: "{{ modul | count == 2 and modul[0] >= search_mv | float(15) }}"
   reserve: "{{ states(reserve_entity) | float(none) }}"
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
   bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
@@ -546,8 +688,17 @@ variables:
       {%- elif abbruch != '' -%}abbruch
       {%- elif m_s == 'laden' -%}
         {{ 'senken' if is_state(mode_entity, 'Automatik') and reserve is number and reserve >= oben - 1 and soc is number and soc >= oben - 1 else '' }}
+      {%- elif m_s == 'senken' and m_x == 1 -%}
+        {%- if not suche -%}{{ 'ersatz' if soc is number else '' }}
+        {%- elif modul | count != 2 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 600 and soc is number else '' }}
+        {%- elif weit and soc is number and soc <= oben - 1 -%}
+          {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 else '' }}
+        {%- elif soc is number and soc <= such_unten + 0.5 and reserve is number and reserve <= such_unten + 0.5 -%}leer
+        {%- elif m_u > 0 or m_v > 0 -%}uv_null
+        {%- endif -%}
       {%- elif m_s == 'senken' -%}
-        {{ 'fenster' if soc is number and soc <= fenster + 0.5 and reserve is number and reserve <= fenster + 0.5 else '' }}
+        {{ 'fenster' if soc is number and soc <= fenster + 0.5 and reserve is number and reserve <= fenster + 0.5
+           and ('x' not in merker or reserve >= fenster - 1) else '' }}
       {%- elif m_s == 'fenster' -%}
         {%- if m_c == 0 -%}
           {%- if jetzt - m_f >= check_minutes | float(20) * 60 -%}
@@ -564,6 +715,14 @@ variables:
       {%- if stufe == 'Nur beobachten' -%}beobachten
       {%- elif grund != '' -%}aussetzen
       {%- else -%}starten{%- endif -%}
+    {%- elif stufe == 'Nur beobachten' and not suche and m_o > 0 -%}o_weg
+    {%- elif stufe == 'Nur beobachten' and suche and soc is number -%}
+      {%- if soc >= oben -%}{{ 'o_oben' if m_o == 0 or m_u > 0 or (soc >= 99 and m_o < 2) else '' }}
+      {%- elif m_o > 0 and weit and soc <= oben - 1 and (soc >= such_unten or m_u > 0) -%}
+        {{ 'u_merken' if m_u == 0 else 'o_fund' if jetzt - m_u >= search_minutes | float(3) * 60 else '' }}
+      {%- elif m_o > 0 and soc < such_unten -%}o_leer
+      {%- elif m_u > 0 -%}uv_null
+      {%- endif -%}
     {%- endif -%}
 
 conditions:
@@ -577,8 +736,17 @@ actions:
         umin_ok else '–' }} V · highest {{ '%.3f' | format(umax) if umax_ok else '–' }} V · spread {{ spread |
         round(0) | int if spread_ok else '–' }} mV
       vorhaben: >-
-        charges to {{ oben }} %, then lowers to {{ fenster }} % and holds until {{ bis_ts | timestamp_custom('%d %b
-        %H:%M') }}
+        charges to {{ oben }} %, {% if suche %}finds the window by itself while discharging (experimental, down to {{
+        such_unten }} % at most){% else %}then lowers to {{ fenster }} %{% endif %} and holds until {{ bis_ts |
+        timestamp_custom('%d %b %H:%M') }}{% if suche and modul | count != 2 %} · cell values of the modules cannot be
+        read right now – if that stays so, {{ fenster }} % applies{% endif %}
+      ziel_neu: >-
+        {%- set s = (soc // 1) | int if soc is number else such_unten -%}
+        {{ [[s, such_unten] | max, oben - 5] | min if aufgabe in ['gefunden', 'o_fund'] else [[ersatz, s] | min, 50] | max if aufgabe == 'ersatz'
+           else such_unten if suche else fenster }}
+      fund_txt: >-
+        {% if modul | count == 2 %}module {{ modul[1] }} is {{ modul[0] | round(0) | int }} mV below the others{%
+        endif %}
       grund_txt: |-
         {{ {'halten': 'charge & hold is already running', 'modus': 'battery mode is “' ~ {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(states(mode_entity), states(mode_entity)) ~ '”',
             'notstrom': 'power outage detected', 'kalib': 'the calibration aid is intervening', 'voll': 'full charge is due',
@@ -667,7 +835,7 @@ actions:
                 keeps running like this, nothing is restored
       - conditions:
           - condition: template
-            value_template: "{{ aufgabe in ['stufe', 'abbruch', 'verfehlt', 'ausgeglichen'] }}"
+            value_template: "{{ aufgabe in ['stufe', 'abbruch', 'verfehlt', 'ausgeglichen', 'leer'] }}"
         sequence:
           - variables:
               warum: >-
@@ -678,6 +846,8 @@ actions:
                    else 'window missed: after ' ~ (check_minutes | int) ~ ' min lowest cell not above '
                         ~ ('%.2f' | format(window_cell_min | float(3.21))) ~ ' V or spread below '
                         ~ (window_spread_min | int) ~ ' mV – the BMS probably does not balance here' if aufgabe == 'verfehlt'
+                   else 'no window found: down to ' ~ such_unten ~ ' % no module stayed for ' ~ (search_minutes | int) ~ ' min at least '
+                        ~ (search_mv | int) ~ ' mV below the others' if aufgabe == 'leer'
                    else 'balanced: spread ' ~ (end_minutes | int) ~ ' min below ' ~ (end_spread | int) ~ ' mV' }}
           - action: input_text.set_value
             target:
@@ -694,8 +864,8 @@ actions:
               name: Battery balancing hold
               entity_id: !input stage_entity
               message: >-
-                {{ 'ends' if aufgabe in ['verfehlt', 'ausgeglichen', 'stufe'] else 'aborts' }}: {{ warum_txt }} · {{
-                lage }}
+                {{ 'ends' if aufgabe in ['verfehlt', 'ausgeglichen', 'stufe', 'leer'] else 'aborts' }}: {{ warum_txt
+                }} · {{ lage }}
       - conditions:
           - condition: template
             value_template: "{{ aufgabe == 'senken' }}"
@@ -704,19 +874,73 @@ actions:
             target:
               entity_id: !input memo_entity
             data:
-              value: "{{ dict(merker, s='senken', g=fenster) | to_json }}"
+              value: "{{ (dict(merker, s='senken', g=ziel_neu, x=1, u=0, v=0) if suche else dict(merker, s='senken', g=ziel_neu)) | to_json }}"
           - action: input_number.set_value
             target:
               entity_id: !input target_entity
             data:
-              value: "{{ fenster }}"
+              value: "{{ ziel_neu }}"
           - action: logbook.log
             data:
               name: Battery balancing hold
               entity_id: !input stage_entity
               message: >-
-                holds at the top ({{ oben }} %): target {{ fenster }} % – the house discharges the battery into the
-                window · {{ lage }}
+                holds at the top ({{ oben }} %): {% if suche %}looks for the window while the house discharges the
+                battery – down to {{ ziel_neu }} % at most{% else %}target {{ ziel_neu }} % – the house discharges the
+                battery into the window{% endif %} · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe in ['u_merken', 'v_merken', 'uv_null', 'o_oben', 'o_weg'] }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {{ (dict(merker, o=(2 if soc >= 99 or m_o == 2 else 1), u=0) if aufgabe == 'o_oben'
+                    else dict(merker, o=0, u=0) if aufgabe == 'o_weg'
+                    else dict(merker, u=(jetzt if aufgabe == 'u_merken' else 0), v=(jetzt if aufgabe == 'v_merken' else 0))) | to_json }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe in ['gefunden', 'ersatz'] }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, g=ziel_neu, x=(2 if aufgabe == 'gefunden' else 0), u=0, v=0) | to_json }}"
+          - action: input_number.set_value
+            target:
+              entity_id: !input target_entity
+            data:
+              value: "{{ ziel_neu }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: >-
+                {% if aufgabe == 'gefunden' %}window found: {{ fund_txt }} – holds at {{ ziel_neu }} %{% if gelernt |
+                count > 0 %} (before: {{ gelernt | map('first') | join(', ') }} %){% endif %}{% elif suche %}cell
+                values of the modules unreadable for 10 min – fixed target {{ ziel_neu }} %{% else %}search switched
+                off – fixed target {{ ziel_neu }} %{% endif %} · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ aufgabe in ['o_fund', 'o_leer'] }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: "{{ dict(merker, o=0, u=0) | to_json }}"
+          - action: logbook.log
+            data:
+              name: Battery balancing hold
+              entity_id: !input stage_entity
+              message: >-
+                {% if aufgabe == 'o_fund' %}would stop here (observed only): target {{ ziel_neu }} %, {{ fund_txt }}{%
+                elif modul | count == 2 %}would have found no window down to {{ such_unten }} %{% else %}would not
+                have been able to search: cell values of the modules cannot be read{% endif %}{% if m_o == 2 %} · came
+                from 100 %, not from {{ oben }} % – a real run may turn out differently{% endif %} · {{ lage }}
       - conditions:
           - condition: template
             value_template: "{{ aufgabe == 'fenster' }}"
@@ -740,6 +964,20 @@ actions:
               entity_id: !input memo_entity
             data:
               value: "{{ dict(merker, c=1) | to_json }}"
+          - if:
+              - condition: template
+                value_template: "{{ m_x == 2 and expand(learn_entity or 'input_text.keiner') | count > 0 }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input learn_entity
+                data:
+                  value: >-
+                    {%- set ns = namespace(d={'o': oben}) -%}
+                    {%- for z in ([[m_g | int, jetzt]] + gelernt)[:3] -%}
+                      {%- set k = ['a', 'b', 'c'][loop.index0] -%}{%- set ns.d = dict(ns.d, **{k: z[0], k ~ 't': z[1]}) -%}
+                    {%- endfor -%}
+                    {{ ns.d | to_json }}
           - action: logbook.log
             data:
               name: Battery balancing hold
@@ -782,7 +1020,9 @@ actions:
             target:
               entity_id: !input memo_entity
             data:
-              value: "{{ {'s': 'beob', 'w': grund, 'd': now().date() | string} | to_json }}"
+              value: >-
+                {%- set b = {'s': 'beob', 'w': grund, 'd': now().date() | string} -%}
+                {{ (dict(b, o=m_o, u=m_u) if m_o > 0 and suche else b) | to_json }}
           - action: logbook.log
             data:
               name: Battery balancing hold

@@ -1362,6 +1362,11 @@ state of charge when the battery size is known; it usually hits the hourly consu
   first a few days on "Observe". From 1.76.0 the target for holding ("Window") is in the fine settings, in whole percent and at
   least 5 % below the upper target. If in doubt, choose a little higher: if it is too low, the BMS stops balancing altogether.
   Once the target has been lowered, a change takes effect from the next run.
+  **Find the target by itself (experimental, from 1.77.0):** with this switch in the fine settings, the automation stops
+  discharging as soon as one module lies at least 15 mV below the others of its tower for 3 minutes. Off by default. Run it on
+  "Observe" first: when the battery discharges through 80 to 65 % by itself, the logbook shows where it would have stopped. The
+  extra yield is only calculated, and the limits come from one system
+  ([details](../fronius-gen24/README.en.md)).
 - **C-rate:** It follows every charge and discharge power of the battery in brackets, e.g. "2.5 kW (0.20 C)", relative to the
   nominal capacity. Since 1.75.1 also in the fine settings, for the charge limit, in the status lines and in the timeline. If a
   power applies per tower, the C-rate applies to one tower. Values at the grid connection (peak loads, feed-in, self-consumption)
@@ -1375,7 +1380,7 @@ state of charge when the battery size is known; it usually hits the hourly consu
   With the "BYD HVS/HVM Manager" integration (2.0) and no old automation there are no sliders here: the values are in the
   2.0 dialog (Settings → Devices & services → BYD HVS/HVM Manager → Configure); from 1.71.3 the hint says so. If the helper
   still holds values you changed in the card earlier, the hint names them – in 2.0 they take precedence.
-  Exception: 2.0 does not read the window of the balancing hold from there so far.
+  Exception: 2.0 does not read the window and "Find the target by itself" of the balancing hold from there so far.
 - **No automation** (from 1.40.0, for admins): a function's stage ("Observe", "Active") only switches together
   with its automation. If there is no automation from the function's blueprint, it says **"No automation – switches
   nothing"** in yellow instead of "ready", plus a hint on how to create one (Settings → Automations & scenes →
@@ -1760,7 +1765,7 @@ What you need to know:
 
 The battery control needs helpers (mode, power, target, the stages of the functions …). So far they only came from the
 file `fronius-gen24/akku_steuerung_helfer_en.yaml` – copy, check, restart, and again with every version that brings new
-helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 64 helpers with the same
+helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 65 helpers with the same
 entity IDs, limits and defaults as in the file – just as if you had created them yourself under Settings → Devices &
 services → Helpers. Admins only.
 
