@@ -22,7 +22,7 @@ They go with the card `custom:akku-steuerung-card`.
 | Peak loads | `blueprints/automation/fronius_akku_lastspitzen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen_en.yaml) | shows the highest quarter-hour of grid import per month and, if you want, limits charging from the grid; **the limiting has not run on a real system yet** |
 | Cap peaks and feed-in | `blueprints/automation/fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) | draws power steadily from the grid when the battery is almost empty, so that the battery keeps some charge for large loads; feeds in from the battery at fixed times in summer; **only the grid draw was tested briefly on a GEN24** |
 | Winter care | `blueprints/automation/fronius_akku_winter_schonung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung_en.yaml) | winter with a weak module: if the battery is almost empty and the lowest cell stays below the threshold for many hours, it starts charge & hold (briefly charge to 10 % and hold); default "Off"; **not yet run on a real system** |
-| Balancing hold | `blueprints/automation/fronius_akku_ausgleich_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich_en.yaml) | Tower with one module that lags behind: charges once via charge & hold to 80 %, lowers to 72 % and holds there so the BMS balances; one run per "Active"; default "Off"; **not yet run on a real system** |
+| Balancing hold | `blueprints/automation/fronius_akku_ausgleich_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich_en.yaml) | Tower with one module that lags behind: charges once via charge & hold to 80 %, lowers to 70 % and holds there so the BMS balances; one run per "Active"; default "Off"; **not yet run on a real system** |
 | Weekly report | `blueprints/automation/akku_wochenbericht_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht_en.yaml) | once a week a message on what the automations did, how often the BMS calibrated and the inverter recharged – only if something happened; not only for Fronius |
 | Buttons in notifications | `blueprints/automation/akku_knoepfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe_en.yaml) | carries out "Not tonight" (full charge) and "Stop now" (charge & hold) in push notifications of the app; never starts anything |
 
@@ -730,10 +730,17 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
     30–60 s. Every 10 minutes (the default of byd_hvs) works too; in the model it then stops up to 1 % lower.
   - **Needs** the module sensors of byd_hvs with the cell voltages (`sensor.byd_tower_1_module_1` …, attribute
     `cell_voltages`) and at least two modules per tower; if they are named differently, enter the prefix in the automation.
+  - **If the battery charges in between** (sun; `sensor.byd_power` below −50 W), the gap does not count, and afterwards only once
+    the state of charge is as low as before the charging, or the battery was back at the upper target. The gap then differs from
+    discharging from the top, and the 15 mV only fit that case. For this the automation remembers the lowest state of charge, so
+    it also works if Home Assistant was off during the charging; only if the battery reached the upper target in that time does
+    it miss that and stops lower than necessary. Without the power sensor, only the state of charge counts. If the state
+    of charge comes in whole percent only (byd_hvs), charging by less than 1 % in between may go unnoticed.
   - **If the cell values cannot be read for 10 minutes,** a fixed target applies: the middle one of the last three targets
-    found (helper `input_text.akku_ausgleich_gelernt`), otherwise the "window". The battery is not recharged from the grid for
-    this. Remembered values count for 60 days and only for the same upper target; if the sensor "BMS last calibration" of the
-    companion integration is entered in the automation, also only until the next calibration.
+    found (helper `input_text.akku_ausgleich_gelernt`), otherwise the "window". If they do not change in a tower for 30 minutes,
+    they count as unreadable. The battery is not recharged from the grid for this: if the state of charge stands still as well,
+    the target stays at the lower limit. Remembered values count for 60 days and only for the same upper target; if the sensor
+    "BMS last calibration" of the companion integration is entered in the automation, also only until the next calibration.
   - **"Observe":** if the battery was at the upper target and then discharges by itself, the logbook says "would stop here:
     target … %" or "would have found no window down to 65 %". That shows in advance whether the search finds anything on your
     battery. If the battery came from 100 %, a real run may turn out differently.
@@ -744,7 +751,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 99 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 154 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**

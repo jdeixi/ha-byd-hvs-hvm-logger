@@ -90,11 +90,15 @@ class S(Sim):
     entladen_endet = True
 
     def __init__(self, t0, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", zellen=None, kal="off",
-                 notstrom="off", skip=None, ohne_lh=False, fein="", eingaben=None, wechsel=None, mod=None, alter=None, abfrage=0, lern="", kal_ts=None, soc_weg=(), **kw):
+                 notstrom="off", skip=None, ohne_lh=False, fein="", eingaben=None, wechsel=None, mod=None, alter=None, abfrage=0, pv=(), in_kw=False, ohne_leistung=False, zuck=None, alles=False, still=None, ganz=None, steht=None, lern="", kal_ts=None, soc_weg=(), **kw):
         self.spur_memo = ""  # alle Stände des Merkers
         self.soc_weg = soc_weg  # Zeiträume, in denen der Ladestand nicht lesbar ist
         self.mod, self.alter = mod, alter or (lambda s: 30)  # Modul-Sensoren (Funktion → {(Turm, Modul): cell_voltages}), Alter der Meldung in s
         self.abfrage, self.probe = abfrage, (None, None)  # abfrage: byd_hvs liest nur alle so viele Sekunden (Werte bleiben dazwischen stehen)
+        self.pv, self.in_kw, self.ohne_leistung = pv, in_kw, ohne_leistung  # pv: (von, bis, W) – die Sonne lädt; in_kw: Leistungs-Sensor in kW
+        self.ganz, self.steht, self.soc_da = ganz, steht, (None, t0)  # ganz: Ladestand in ganzen Prozent (Funktion von Ladestand und Zeit); steht: (ab, bis, meldet) – die Anzeige bleibt stehen
+        self.still = still  # (Zeit, Turm oder 0 = alle): ab dann melden die Module nur noch dieselben Werte (last_updated bleibt stehen)
+        self.zuck, self.alles, self.tt, self.fest_bis = zuck, alles, 100, None  # zuck: angezeigte Leistung statt der echten; alles: abfrage gilt auch für Ladestand und Leistung; tt: tiefster Ladestand seit oben
         self.kal_ts = kal_ts
         self.blue = resolve(OHNE, {**EIN, **eingaben}) if eingaben else BLUE2  # eingaben: in der Automation anders eingestellt
         self.wechsel = wechsel and (wechsel[0], resolve(OHNE, {**EIN, **wechsel[1]}))  # ab dann andere Eingaben (Automation im Durchgang geändert)
@@ -144,13 +148,21 @@ class S(Sim):
                     return []
                 cv = w[int(t), int(m)]
                 return [St(state="unavailable" if cv is None else "3.29", attributes={} if cv is None else {"cell_voltages": cv},
-                           last_reported=gemeldet, last_updated=gemeldet)]
+                           last_reported=gemeldet, last_updated=gemeldet if not self.still or self.still[1] not in (0, int(t)) else min(gemeldet, self.still[0]))]
+            if e == SOC:
+                still = self.steht and self.steht[0] <= self.now < self.steht[1] and not self.steht[2]
+                return [St(last_changed=self.soc_da[1], last_reported=self.steht[0] if still else self.now - timedelta(seconds=30))]
             return [St(last_changed=self.changed[e])] if e in self.changed else []
 
         return super().g({"today_at": heute, "as_timestamp": zeit, "dict": dict, "expand": aufklappen, **(extra or {})})
 
     def update_soc(self):
+        vor = self.st.get(SOC)
         super().update_soc()
+        if self.ganz:
+            self.st[SOC] = str(self.ganz(self.soc, self.now))
+        if self.steht and self.steht[0] <= self.now < self.steht[1]:
+            self.st[SOC] = vor
         if any(a <= self.now < b for a, b in self.soc_weg):
             self.st[SOC] = "unavailable"
 
@@ -165,7 +177,28 @@ class S(Sim):
             super().fire(trig)
 
     def wechselrichter(self):
+        vor = self.soc
         super().wechselrichter()
+        for a, b, w in self.pv:
+            if a <= self.now < b and self.st[STM] == "auto":
+                self.soc = min(100, vor + w / 3600 / 128)
+                self.st[POWER] = str(-w)
+                self.update_soc()
+        self.tt = 100 if self.soc >= 79.9 else min(self.tt, self.soc)
+        if self.zuck and self.zuck(self) is not None:
+            self.st[POWER] = str(self.zuck(self))
+        if self.alles:
+            k = (self.now - T0).total_seconds() // self.abfrage
+            if self.fest_bis is None or self.fest_bis[0] != k:
+                self.fest_bis = (k, self.st[POWER], self.st[SOC])
+            self.st[POWER], self.st[SOC] = self.fest_bis[1:]
+        if self.st[SOC] != self.soc_da[0]:
+            self.soc_da = (self.st[SOC], self.now)
+        if self.in_kw:
+            self.attrs[POWER] = {"unit_of_measurement": "kW"}
+            self.st[POWER] = str(float(self.st[POWER]) / 1000)
+        if self.ohne_leistung:
+            self.st[POWER] = "unavailable"
         self.zellen_setzen()
         if '"s":"fenster"' in self.st.get(MEMO, ""):
             self.tief_fenster = min(self.tief_fenster, self.soc)
@@ -289,6 +322,7 @@ EN_MUSTER = {
     "Zellwerte der Module seit 10 min": "cell values of the modules unreadable for 10 min", "Suche ausgeschaltet": "search switched off",
     "würde hier anhalten": "would stop here", "hätte bis 65 %": "would have found no window", "würde hier": "would stop", "hätte bis": "would have found",
     "hätte nicht suchen können": "would not have been able to search",
+    "Zellwerte der Module nicht lesbar, Ladestand steht": "cell values of the modules unreadable, state of charge stands still",
 }
 
 
@@ -485,6 +519,66 @@ lauf("Suche, Abfrage nur alle 10 min, ein Ausreißer: sucht weiter", lambda s: '
      fein=AN, mod=AUSREISSER, abfrage=600, **Q)
 lauf("Suche, Abfrage alle 5 min, ein Ausreißer: sucht weiter", lambda s: wann(s, "Fenster gefunden")[0] > h(4, 40), fein=AN,
      mod=lambda s: module(s, lambda x: 25 if h(4, 9) <= s.now < h(4, 14) else max(3.0, (73.6 - x) * 8)), abfrage=300, **Q)
+# Die Sonne lädt zwischendurch (76 → 78 %): Dabei und danach liegt der Abstand anders, bis der Akku wieder so tief ist wie davor
+SONNE = ((h(4, 30), h(5, 30), 300),)
+
+
+def NACH(s):  # über dem tiefsten Stand seit oben 30 mV, sonst wie beim Entladen
+    return module(s, lambda x: 30 if x > s.tt + 0.6 else max(3.0, (73.6 - x) * 8))
+
+
+lauf("Suche: Sonne lädt zwischendurch: zählt dabei und danach nicht, hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden", "im Fenster") and min(float(x) for x in re.findall(r'"l":(7[\d.]+)', s.spur_memo)) < 72, fein=AN,
+     mod=NACH, pv=SONNE, **Q)
+lauf("Suche: dasselbe, Leistungs-Sensor in kW", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=SONNE, in_kw=True, **Q)
+lauf("Suche: dasselbe ohne Leistungs-Sensor: der Ladestand allein reicht", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=SONNE, ohne_leistung=True, **Q)
+# Das Laden sieht niemand oder nur ungenau: Der tiefste Ladestand läuft trotzdem mit
+lauf("Suche: Sonne lädt, Zellwerte so lange weg: hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=lambda s: None if h(4, 30) <= s.now < h(4, 38) else NACH(s),
+     pv=((h(4, 30), h(4, 37), 3000),), **Q)
+lauf("Suche: Sonne lädt, Ladestand so lange nicht lesbar: hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=((h(4, 30), h(4, 37), 3000),), soc_weg=((h(4, 30), h(4, 38)),), **Q)
+lauf("Suche: Sonne lädt, Home Assistant so lange aus: hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=((h(4, 30), h(5), 600),), aus=((h(4, 29), h(5, 2)),), **Q)
+lauf("Suche: Sonne lädt kräftig (3 kW, 5 min): hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=((h(4, 30), h(4, 35), 3000),), **Q)
+lauf("Suche: Sonne lädt sehr kräftig (5 kW, 3 min): hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=((h(4, 30), h(4, 33), 5000),), **Q)
+lauf("Suche: Sonne lädt, alles nur alle 10 min abgefragt: hält erst bei 71 oder 70", lambda s: suche(s, 71, "Fenster gefunden") or suche(s, 70, "Fenster gefunden"), fein=AN, mod=NACH, abfrage=600, alles=True,
+     pv=((h(4, 30, 30), h(4, 38), 2500),), **Q)
+lauf("Suche: Sonne lädt zweimal kurz hintereinander: hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=((h(4, 30), h(4, 40), 1000), (h(4, 58), h(5, 10), 1000)), **Q)
+lauf("Suche: Zellwerte stehen still, während der Abstand reicht: nach 30 + 10 min festes Ziel 70", lambda s: fest(s, 70) and h(5, 38) <= wann(s, "Zellwerte der Module seit 10 min")[0] < h(5, 45), fein=AN,
+     mod=lambda s: module(s, lambda x: 25 if s.now >= h(5) else 3), still=(h(5), 0), **Q)
+# Steht auch der Ladestand, läge ein höheres Ziel über dem echten Stand: Die Reserve bleibt an der unteren Grenze (sonst lüde der Wechselrichter aus dem Netz)
+bleibt = lambda s: s.spur["9"][1] == "65" and s.spur["9"][3] == 65 and not wann(s, "Fenster gefunden") and len(wann(s, "Zellwerte der Module nicht lesbar, Ladestand steht")) == 1
+lauf("Suche: Zellwerte und Ladestand stehen still: Reserve bleibt bei 65", bleibt, fein=AN, lern=G(z=[75, 74]), mod=lambda s: module(s, lambda x: 3), still=(h(5), 0), steht=(h(5), h(23), True), **Q)
+lauf("Suche: Zellwerte und Ladestand melden sich nicht mehr: Reserve bleibt bei 65", bleibt, fein=AN, lern=G(z=[75, 74]), mod=lambda s: module(s, lambda x: 3), alter=lambda s: max(30, (s.now - h(5)).total_seconds()),
+     steht=(h(5), h(23), False), **Q)
+lauf("Suche: Ladestand steht 90 min, Abstand reicht: hält erst, wenn er wieder läuft, nie darüber", lambda s: h(6, 45) <= wann(s, "Fenster gefunden")[0] < h(6, 55) and int(s.spur["9"][1]) <= 70, fein=AN,
+     mod=module, steht=(h(5, 15), h(6, 45), True), **Q)
+lauf("Suche ausgeschaltet, während der Ladestand steht: Ziel bleibt bei 65, bis er wieder läuft", lambda s: s.spur["6"][1] == "65" and h(6, 30) <= wann(s, "Suche ausgeschaltet")[0] < h(6, 35) and int(s.spur["9"][1]) <= 70, eingaben={"search": True},
+     wechsel=(h(5, 45), {"search": False}), mod=lambda s: module(s, lambda x: 3), steht=(h(5), h(6, 30), True), merken=(h(6), h(9)), stunden=9.5, zellen=Zellen(aus_mv=1.0))
+# Ladestand nur in ganzen Prozent (Vorgabe von byd_hvs): dieselben Abläufe
+for art, name, ziel in ((lambda x, t: int(x), "abgeschnitten", 71), (lambda x, t: round(x), "gerundet", 72)):
+    lauf(f"Suche, ganze Prozent {name}: hält bei {ziel}", lambda s, z=ziel: suche(s, z, "Fenster gefunden", "im Fenster") or suche(s, 71, "Fenster gefunden", "im Fenster"), fein=AN, mod=module, ganz=art, **Q)
+    for i in range(6):
+        for w, d in ((300, 40), (2500, 8)):
+            lauf(f"Suche, ganze Prozent {name}: Sonne lädt {w} W ab 4:{15 + i * 6:02d}: nicht zu früh", lambda s: int(s.spur["9"][3]) in (70, 71, 72) and wann(s, "Fenster gefunden"), fein=AN, mod=NACH, ganz=art,
+                 pv=((h(4, 15 + i * 6), h(4, 15 + i * 6) + timedelta(minutes=d), w),), **Q)
+lauf("Suche, ganze Prozent, Anzeige flackert an jeder Grenze um 1 %: findet trotzdem", lambda s: int(s.spur["9"][3]) in (70, 71) and wann(s, "Fenster gefunden"), fein=AN, mod=module, ganz=lambda x, t: int(x + 0.15 * (t.minute % 2)), **Q)
+lauf("Suche: ein Takt mit Abstand, dann 7 min schwaches Laden: zählt danach neu", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, pv=((h(4, 31), h(4, 38), 70),),
+     mod=lambda s: module(s, lambda x: 25 if h(4, 29, 30) <= s.now < h(4, 39, 30) else max(3.0, (73.6 - x) * 8)), **Q)
+lauf("Suche, zwei Türme: Turm 2 bleibt mit einem Ausreißer stehen: kein Fund, festes Ziel 70", lambda s: fest(s, 70) and not wann(s, "Fenster gefunden"), fein=AN,
+     mod=lambda s: module(s, lambda x: 25 if s.now >= h(4, 20) else 3, tuerme=2), still=(h(4, 20), 2), **Q)
+lauf("Suche, zwei Türme: Turm 1 steht still, Turm 2 läuft: festes Ziel 70 statt „kein Fenster“", lambda s: fest(s, 70), fein=AN, mod=lambda s: module(s, lambda x: 3, tuerme=2), still=(h(4, 20), 1), **Q)
+lauf("Suche: Leistung zuckt alle 3 min kurz ins Laden: findet trotzdem", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=module, zuck=lambda s: -80 if s.now.minute % 3 == 0 and s.now.second < 5 else None, **Q)
+UNTEN = lambda s: module(s, lambda x: 25 if x < 65.55 else 9)
+lauf("Suche: an der unteren Grenze zuckt die Leistung ins Laden, während die 3 min laufen: hält bei 65", lambda s: "65 %" in wann_text(s, "Fenster gefunden") and not wann(s, "endet: kein Fenster gefunden"),
+     fein=AN, mod=UNTEN, zuck=lambda s: -60 if '"u":1' in s.st[MEMO].replace(" ", "") and s.now.minute % 2 == 0 else None, stunden=9.5, zellen=Zellen(aus_mv=1.0))
+lauf("Suche: lädt an der unteren Grenze: endet erst danach mit „kein Fenster“", lambda s: h(8, 30) <= wann(s, "endet: kein Fenster gefunden")[0] < h(8, 33), fein=AN, mod=lambda s: module(s, lambda x: 9),
+     zuck=lambda s: -60 if h(7) <= s.now < h(8, 30) else None, stunden=9.5)
+lauf("Suche: war oben, während Home Assistant aus war: hält tiefer, nie zu früh", lambda s: re.search(r"\b72 %", wann_text(s, "Fenster gefunden")) and wann(s, "Fenster gefunden")[0] > h(7), fein=AN, stunden=12, zellen=Zellen(aus_mv=1.0),
+     mod=lambda s: module(s, lambda x: max(3.0, ((78 if s.now > h(6, 10) else 72) - x) * 8)), pv=((h(5, 50), h(6, 15), 2700),), aus=((h(5, 50), h(7, 0)),))
+lauf("Suche: Sonne lädt mitten in den 3 min: zählt neu", lambda s: suche(s, 71, "Fenster gefunden") and wann(s, "Fenster gefunden")[0] > h(6, 15), fein=AN, mod=module, pv=((h(5, 53), h(6, 8), 300),), **Q)
+lauf("Suche: Sonne lädt zweimal, dazwischen tiefer: der tiefere Stand gilt", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH,
+     pv=((h(4), h(4, 20), 300), (h(5, 20), h(5, 50), 300)), **Q)
+# Lädt die Sonne wieder bis oben, beginnt die Suche von vorn: der tiefere Stand davor zählt nicht mehr
+lauf("Suche: Sonne lädt wieder bis oben: sucht von dort neu, hält bei 75", lambda s: re.search(r"\b75 %", wann_text(s, "Fenster gefunden")) and '"l":0' in s.spur_memo, fein=AN,
+     mod=lambda s: module(s, lambda x: max(3.0, ((78 if s.now > h(5, 45) else 73) - x) * 8)), pv=((h(5, 20), h(5, 45), 2700),), **Q)
 # Durchsicht vom 25.12.: Ausfälle und Änderungen mitten in der Suche
 WEG = (h(7, 20), h(7, 45))  # rund 67 %
 WEGMOD = lambda s: None if WEG[0] <= s.now < WEG[1] else module(s, lambda x: 25 if x < 66.4 else 9)
@@ -515,6 +609,12 @@ lauf("beobachtet: Suche ausgeschaltet und unten wieder an: Merker vergisst „wa
      mod=module, user_events=[(h(2), FEIN, "", U), (h(12, 40), FEIN, AN, U)], **{**B, "stunden": 14})
 lauf("beobachtet, Abfrage nur alle 10 min, ein Ausreißer: kein Eintrag bei 75", lambda s: len(wann(s, "würde hier anhalten")) == 1 and re.search(r"\b7[01] %", wann_text(s, "würde hier anhalten")) and nichts(s),
      mod=lambda s: module(s, lambda x: 25 if 74.6 < x < 75.6 and not s.__dict__.setdefault("einmal", 0) and not s.__dict__.update(einmal=1) else max(3.0, (73.6 - x) * 8)), abfrage=600, **B)
+lauf("beobachtet: Sonne lädt zwischendurch: kein Eintrag dabei, einer bei 71", lambda s: len(wann(s, "würde hier anhalten")) == 1 and re.search(r"\b71 %", wann_text(s, "würde hier anhalten")) and nichts(s),
+     mod=NACH, pv=((h(7, 40), h(8, 30), 400),), **{**B, "stunden": 14})
+lauf("beobachtet: Sonne lädt, Home Assistant so lange aus: ein Eintrag, bei 71", lambda s: len(wann(s, "würde hier anhalten")) == 1 and re.search(r"\b71 %", wann_text(s, "würde hier anhalten")) and nichts(s),
+     mod=NACH, pv=((h(7, 40), h(8, 10), 800),), aus=((h(7, 39), h(8, 12)),), **{**B, "stunden": 14})
+lauf("beobachtet: an der unteren Grenze zuckt die Leistung ins Laden: Eintrag bei 65, kein „kein Fenster“", lambda s: re.search(r"\b65 %", wann_text(s, "würde hier anhalten")) and not wann(s, "hätte bis 65 %") and nichts(s),
+     mod=lambda s: module(s, lambda x: 25 if x < 65.12 else 9), zuck=lambda s: -60 if '"u":1' in s.st[MEMO].replace(" ", "") and s.now.minute % 2 == 0 else None, **{**B, "stunden": 14})
 lauf("beobachtet, Suche aus: sagt nichts", lambda s: not wann(s, "würde hier") and not wann(s, "hätte bis") and nichts(s), mod=module, **{**B, "fein": ""})
 lauf("beobachtet: war nie am oberen Ziel: sagt nichts", lambda s: not wann(s, "würde hier") and not wann(s, "hätte bis") and nichts(s), mod=module, **{**B, "soc": 78})
 print(f"\n{sum(R)}/{len(R)} Abläufe ok, längster Merker {max(LANG or [0])} Zeichen")

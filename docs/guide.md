@@ -1380,7 +1380,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   With the "BYD HVS/HVM Manager" integration (2.0) and no old automation there are no sliders here: the values are in the
   2.0 dialog (Settings → Devices & services → BYD HVS/HVM Manager → Configure); from 1.71.3 the hint says so. If the helper
   still holds values you changed in the card earlier, the hint names them – in 2.0 they take precedence.
-  Exception: 2.0 does not read the window and "Find the target by itself" of the balancing hold from there so far.
+  Exception: up to 2.0.0b20, 2.0 does not read the window and "Find the target by itself" of the balancing hold from there.
+  For the balancing hold, an old automation that is switched off counts as none (from 1.77.0).
 - **No automation** (from 1.40.0, for admins): a function's stage ("Observe", "Active") only switches together
   with its automation. If there is no automation from the function's blueprint, it says **"No automation – switches
   nothing"** in yellow instead of "ready", plus a hint on how to create one (Settings → Automations & scenes →

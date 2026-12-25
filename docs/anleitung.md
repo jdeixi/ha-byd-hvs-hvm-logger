@@ -1343,7 +1343,8 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Mit der Integration „BYD HVS/HVM Manager“ (2.0) und ohne alte Automation gibt es hier keine Regler: Die Werte stehen im
   Dialog von 2.0 (Einstellungen → Geräte & Dienste → BYD HVS/HVM Manager → Konfigurieren), ab 1.71.3 sagt das der Hinweis.
   Stehen im Helfer noch Werte, die du früher in der Karte geändert hast, nennt er sie – sie gehen in 2.0 vor.
-  Ausnahme: Fenster und „Ziel selbst suchen“ des Ausgleichs-Haltens liest 2.0 bisher nicht von dort.
+  Ausnahme: Fenster und „Ziel selbst suchen“ des Ausgleichs-Haltens liest 2.0 bis 2.0.0b20 nicht von dort.
+  Beim Ausgleichs-Halten zählt eine ausgeschaltete alte Automation wie keine (ab 1.77.0).
 - **Keine Automation** (ab 1.40.0, für Admins): Die Stufe einer Funktion („Nur beobachten“, „Aktiv“) schaltet nur
   zusammen mit ihrer Automation. Gibt es keine Automation aus dem Blueprint der Funktion, steht statt „bereit“ gelb
   **„Keine Automation – schaltet nichts“**, dazu ein Hinweis mit dem Weg zum Anlegen (Einstellungen → Automationen &

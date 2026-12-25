@@ -22,7 +22,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Lastspitzen | `blueprints/automation/fronius_akku_lastspitzen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen.yaml) | zeigt die höchste Viertelstunde Netzbezug je Monat und begrenzt auf Wunsch das Laden aus dem Netz; **das Begrenzen lief noch an keiner echten Anlage** |
 | Spitzen kappen und Einspeisen | `blueprints/automation/fronius_akku_netzziel.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel.yaml) | holt bei fast leerem Akku gleichmäßig Strom aus dem Netz, damit der Akku Vorrat für große Verbraucher behält; speist im Sommer zu festen Zeiten aus dem Akku ein; **nur der Netzbezug ist kurz an einem GEN24 getestet** |
 | Winter-Schonung | `blueprints/automation/fronius_akku_winter_schonung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung.yaml) | Winter mit schwachem Modul: liegt der Akku fast leer und die tiefste Zelle viele Stunden unter der Schwelle, startet sie Laden & Halten (kurz auf 10 % laden und halten); Standard „Aus“; **lief noch an keiner echten Anlage** |
-| Ausgleichs-Halten | `blueprints/automation/fronius_akku_ausgleich.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich.yaml) | Turm mit einem Modul, das hinterherhinkt: lädt einmal über Laden & Halten auf 80 %, senkt auf 72 % und hält dort, damit das BMS ausgleicht; ein Durchgang je „Aktiv“; Standard „Aus“; **lief noch an keiner echten Anlage** |
+| Ausgleichs-Halten | `blueprints/automation/fronius_akku_ausgleich.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich.yaml) | Turm mit einem Modul, das hinterherhinkt: lädt einmal über Laden & Halten auf 80 %, senkt auf 70 % und hält dort, damit das BMS ausgleicht; ein Durchgang je „Aktiv“; Standard „Aus“; **lief noch an keiner echten Anlage** |
 | Wochenbericht | `blueprints/automation/akku_wochenbericht.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht.yaml) | einmal pro Woche eine Meldung, was die Automatiken getan haben, wie oft das BMS kalibriert und der Wechselrichter nachgeladen hat – nur, wenn etwas passiert ist; nicht nur für Fronius |
 | Knöpfe in Meldungen | `blueprints/automation/akku_knoepfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe.yaml) | führt „Heute nicht“ (Vollladen) und „Jetzt beenden“ (Laden & Halten) in Push-Meldungen der App aus; startet nie etwas |
 
@@ -724,10 +724,17 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
     30–60 s ab. Bei 10 Minuten (Vorgabe von byd_hvs) geht es auch, sie hält dann im Modell bis zu 1 % tiefer an.
   - **Braucht** die Modul-Sensoren von byd_hvs mit den Zellspannungen (`sensor.byd_tower_1_module_1` …, Attribut
     `cell_voltages`) und mindestens zwei Module je Turm; heißen sie anders, das Präfix in der Automation eintragen.
+  - **Lädt der Akku zwischendurch** (Sonne; `sensor.byd_power` unter −50 W), zählt der Abstand nicht, und danach erst wieder,
+    wenn der Ladestand so tief ist wie vor dem Laden oder der Akku wieder am oberen Ziel war. Der Abstand liegt dann anders als
+    beim Entladen von oben, und nur dafür passen die 15 mV. Die Automation merkt sich dafür den tiefsten Ladestand, darum gilt
+    das auch, wenn Home Assistant beim Laden aus war; nur wenn der Akku dabei bis zum oberen Ziel kam, sieht sie das nicht und
+    hält tiefer als nötig. Fehlt der Leistungs-Sensor, zählt nur der Ladestand. Kommt der Ladestand nur in ganzen Prozent
+    (byd_hvs), kann ein Zwischenladen von weniger als 1 % unbemerkt bleiben.
   - **Sind die Zellwerte 10 Minuten lang nicht lesbar,** gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte
-    (Helfer `input_text.akku_ausgleich_gelernt`), sonst das „Fenster“. Aus dem Netz nachgeladen wird dafür nicht. Gemerkte
-    Werte zählen 60 Tage und nur für dasselbe obere Ziel; steht in der Automation der Sensor „BMS letzte Kalibrierung“ der
-    Begleit-Integration, auch nur bis zur nächsten Kalibrierung.
+    (Helfer `input_text.akku_ausgleich_gelernt`), sonst das „Fenster“. Stehen sie in einem Turm 30 Minuten still, gelten sie als
+    nicht lesbar. Aus dem Netz nachgeladen wird dafür nicht: Steht auch der Ladestand, bleibt das Ziel an der unteren Grenze.
+    Gemerkte Werte zählen 60 Tage und nur für dasselbe obere Ziel; steht in der Automation der Sensor „BMS letzte Kalibrierung“
+    der Begleit-Integration, auch nur bis zur nächsten Kalibrierung.
   - **„Nur beobachten“:** War der Akku am oberen Ziel und entlädt dann von selbst, steht im Logbuch „würde hier anhalten: Ziel
     … %“ oder „hätte bis 65 % kein Fenster gefunden“. Das zeigt vorab, ob die Suche am eigenen Akku etwas findet. Kam der Akku
     von 100 %, kann ein echter Durchgang anders ausfallen.
@@ -738,7 +745,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 99 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 154 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**

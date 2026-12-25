@@ -42,8 +42,9 @@ blueprint:
     no higher than 5 % below the upper target. If it finds nothing down to 65 %, the run ends. If the cell values of
     the modules cannot be read for 10 minutes, the fixed target applies. All checks and aborts stay. The extra yield
     is only calculated, and the limits come from one system. If only a single cell lags instead of a whole module, the
-    search finds nothing. On “Nur beobachten” (observe only) it writes to the logbook where it would have stopped, as
-    soon as the battery discharges through the range by itself.
+    search finds nothing. If the battery charges in between, it waits until it is as low again as before. On “Nur
+    beobachten” (observe only) it writes to the logbook where it would have stopped, as soon as the battery discharges
+    through the range by itself.
 
 
     The automation never writes to the inverter itself. Charging and holding are done by battery control and charge &
@@ -584,6 +585,7 @@ variables:
   m_u: "{{ merker.get('u', 0) | int(0) }}"
   m_v: "{{ merker.get('v', 0) | int(0) }}"
   m_o: "{{ merker.get('o', 0) | int(0) }}"
+  m_l: "{{ merker.get('l', 0) | float(0) }}"
   oben: "{{ (m_g if m_s == 'laden' and m_g > 0 else [[top_in | float(80) | round(0), 60] | max, 85] | min) | int }}"
   fenster_neu: "{{ [[window | float(70) | round(0), 50] | max, oben - 5] | min | int }}"
   such_unten: "{{ (m_g if m_s == 'senken' and m_x == 1 and m_g > 0 else [[search_low | float(65) | round(0), 50] | max, oben - 5] | min) | int }}"
@@ -602,6 +604,8 @@ variables:
   ersatz: "{% set l = gelernt | map('first') | sort | list %}{{ [[l[(l | count) // 2], 50] | max, oben - 5] | min | int if l | count > 0 else fenster_neu }}"
   fenster: "{{ (m_g if m_s in ['senken', 'fenster'] and m_g > 0 else ersatz) | int }}"
   soc: "{{ states(soc_entity) | float(none) }}"
+  soc_frisch: >-
+    {% set e = expand(soc_entity) %}{{ e | count > 0 and (now() - (e | first).last_reported).total_seconds() <= 900 and (now() - (e | first).last_changed).total_seconds() < 1800 }}
   umin: "{{ states(cell_min_entity) | float(none) }}"
   umax: "{{ states(cell_max_entity) | float(none) }}"
   spread: "{{ states(spread_entity) | float(none) }}"
@@ -613,13 +617,13 @@ variables:
     {%- if suche and stufe in ['Nur beobachten', 'Aktiv'] -%}
       {%- set soll = states('sensor.' ~ modul_id ~ '_modules') | int(0) -%}
       {%- for t in range(1, 5) -%}
-        {%- set tn = namespace(l=[]) -%}
+        {%- set tn = namespace(l=[], z=0) -%}
         {%- for m in range(1, 9) -%}
           {%- for s in expand('sensor.' ~ modul_id ~ '_tower_' ~ t ~ '_module_' ~ m) -%}
             {%- set cv = s.attributes.get('cell_voltages') -%}
             {%- set z = cv | select('number') | list if cv is iterable and cv is not string and cv is not mapping else [] -%}
             {%- if z | count > 0 and z | count == cv | count and z | min >= 2000 and z | max <= 4000 and (now() - s.last_reported).total_seconds() <= 900 -%}
-              {%- set ns.z = [ns.z, as_timestamp(s.last_updated, 0) | int] | max -%}
+              {%- set tn.z = [tn.z, as_timestamp(s.last_updated, 0) | int] | max -%}
               {%- set z = z | sort -%}{%- set k = z | count -%}
               {%- set tn.l = tn.l + [[(z[(k - 1) // 2] + z[k // 2]) / 2, m]] -%}
             {%- else -%}{%- set ns.ok = false -%}{%- endif -%}
@@ -628,17 +632,26 @@ variables:
         {%- set k = tn.l | count -%}
         {%- if k > 0 -%}
           {%- set ns.n = ns.n + 1 -%}
-          {%- if k < 2 or (soll > 0 and k != soll) -%}{%- set ns.ok = false -%}
+          {%- if k < 2 or (soll > 0 and k != soll) or now().timestamp() - tn.z > 1800 -%}{%- set ns.ok = false -%}
           {%- else -%}
             {%- set tief = tn.l | sort | first -%}
             {%- set d = (tn.l | map('first') | sum - tief[0]) / (k - 1) - tief[0] -%}
-            {%- if d > ns.mv -%}{%- set ns.mv = d -%}{%- set ns.t = t -%}{%- set ns.m = tief[1] -%}{%- endif -%}
+            {%- if d > ns.mv -%}{%- set ns.mv = d -%}{%- set ns.z = tn.z -%}{%- set ns.t = t -%}{%- set ns.m = tief[1] -%}{%- endif -%}
           {%- endif -%}
         {%- endif -%}
       {%- endfor -%}
     {%- endif -%}
     {{ [ns.mv, ('T' ~ ns.t ~ '.M' if ns.n > 1 else '') ~ ns.m, ns.z] if ns.ok and ns.mv >= 0 else [] }}
-  weit: "{{ modul | count == 3 and modul[0] >= search_mv | float(15) }}"
+  laedt: "{% set p = 'sensor.' ~ modul_id ~ '_power' %}{{ states(p) | is_number and states(p) | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(p, 'unit_of_measurement'), 1) < -50 }}"
+  lang_laedt: "{{ laedt and m_u > 0 and jetzt - m_u >= search_minutes | float(3) * 120 }}"
+  tiefer: "{{ soc is number and (m_l == 0 or soc <= m_l + (0.4 if m_u > 0 else 0.2)) }}"
+  l_wert: >-
+    {%- if soc is not number or soc > oben - 1 -%}{{ m_l }}
+    {%- elif m_l == 0 or soc < m_l - 0.45 -%}{{ soc | round(1) }}
+    {%- elif soc == soc | round(0) and m_l == m_l | round(0) and (soc > m_l + 1.2 or (soc > m_l + 0.2 and laedt)) -%}{{ m_l - 0.5 }}
+    {%- else -%}{{ m_l }}{%- endif -%}
+  l_neu: "{{ l_wert != m_l }}"
+  weit: "{{ modul | count == 3 and modul[0] >= search_mv | float(15) and tiefer }}"
   reserve: "{{ states(reserve_entity) | float(none) }}"
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
   bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
@@ -693,12 +706,15 @@ variables:
       {%- elif m_s == 'laden' -%}
         {{ 'senken' if is_state(mode_entity, 'Automatik') and reserve is number and reserve >= oben - 1 and soc is number and soc >= oben - 1 else '' }}
       {%- elif m_s == 'senken' and m_x == 1 -%}
-        {%- if not suche -%}{{ 'ersatz' if soc is number else '' }}
-        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 600 and soc is number else '' }}
+        {%- if not suche -%}{{ 'ersatz' if soc is number and soc_frisch else '' }}
+        {%- elif m_l > 0 and soc is number and soc >= oben -%}l_weg
+        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if soc is number and jetzt - m_v >= (600 if soc_frisch else 2400) else 'l_merken' if l_neu else '' }}
+        {%- elif weit and soc is number and soc <= oben - 1 and laedt -%}{{ 'uv_null' if m_v > 0 or lang_laedt else 'l_merken' if l_neu else '' }}
         {%- elif weit and soc is number and soc <= oben - 1 -%}
-          {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u else '' }}
-        {%- elif soc is number and soc <= such_unten + 0.5 and reserve is number and reserve <= such_unten + 0.5 -%}leer
+          {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_frisch else 'l_merken' if l_neu else '' }}
+        {%- elif not laedt and soc is number and soc <= such_unten + 0.5 and reserve is number and reserve <= such_unten + 0.5 -%}leer
         {%- elif m_u > 0 or m_v > 0 -%}uv_null
+        {%- elif l_neu -%}l_merken
         {%- endif -%}
       {%- elif m_s == 'senken' -%}
         {{ 'fenster' if soc is number and soc <= fenster + 0.5 and reserve is number and reserve <= fenster + 0.5
@@ -721,11 +737,13 @@ variables:
       {%- else -%}starten{%- endif -%}
     {%- elif stufe == 'Nur beobachten' and not suche and m_o > 0 -%}o_weg
     {%- elif stufe == 'Nur beobachten' and suche and soc is number -%}
-      {%- if soc >= oben -%}{{ 'o_oben' if m_o == 0 or m_u > 0 or (soc >= 99 and m_o < 2) else '' }}
+      {%- if soc >= oben -%}{{ 'o_oben' if m_o == 0 or m_u > 0 or m_l > 0 or (soc >= 99 and m_o < 2) else '' }}
+      {%- elif m_o > 0 and weit and soc <= oben - 1 and laedt -%}{{ 'uv_null' if lang_laedt else 'l_merken' if l_neu else '' }}
       {%- elif m_o > 0 and weit and soc <= oben - 1 and (soc >= such_unten or m_u > 0) -%}
-        {{ 'u_merken' if m_u == 0 else 'o_fund' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u else '' }}
-      {%- elif m_o > 0 and soc < such_unten -%}o_leer
+        {{ 'u_merken' if m_u == 0 else 'o_fund' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_frisch else 'l_merken' if l_neu else '' }}
+      {%- elif m_o > 0 and not (laedt and m_u > 0) and soc < such_unten -%}o_leer
       {%- elif m_u > 0 -%}uv_null
+      {%- elif m_o > 0 and l_neu -%}l_merken
       {%- endif -%}
     {%- endif -%}
 
@@ -746,7 +764,7 @@ actions:
         read right now – if that stays so, {{ fenster }} % applies{% endif %}
       ziel_neu: >-
         {%- set s = (soc // 1) | int if soc is number else such_unten -%}
-        {{ [[s, such_unten] | max, oben - 5] | min if aufgabe in ['gefunden', 'o_fund'] else [[ersatz, s] | min, 50] | max if aufgabe == 'ersatz'
+        {{ [[s, such_unten] | max, oben - 5] | min if aufgabe in ['gefunden', 'o_fund'] else ([[ersatz, s] | min, 50] | max if soc_frisch else such_unten) if aufgabe == 'ersatz'
            else such_unten if suche else fenster }}
       fund_txt: >-
         {% if modul | count == 3 %}module {{ modul[1] }} is {{ modul[0] | round(0) | int }} mV below the others{%
@@ -878,7 +896,7 @@ actions:
             target:
               entity_id: !input memo_entity
             data:
-              value: "{{ (dict(merker, s='senken', g=ziel_neu, x=1, u=0, v=0) if suche else dict(merker, s='senken', g=ziel_neu)) | to_json }}"
+              value: "{{ (dict(merker, s='senken', g=ziel_neu, x=1, u=0, v=0, l=0) if suche else dict(merker, s='senken', g=ziel_neu)) | to_json }}"
           - action: input_number.set_value
             target:
               entity_id: !input target_entity
@@ -894,16 +912,19 @@ actions:
                 battery into the window{% endif %} · {{ lage }}
       - conditions:
           - condition: template
-            value_template: "{{ aufgabe in ['u_merken', 'v_merken', 'uv_null', 'o_oben', 'o_weg'] }}"
+            value_template: "{{ aufgabe in ['u_merken', 'v_merken', 'uv_null', 'l_merken', 'l_weg', 'o_oben', 'o_weg'] }}"
         sequence:
           - action: input_text.set_value
             target:
               entity_id: !input memo_entity
             data:
               value: >-
-                {{ (dict(merker, o=(2 if soc >= 99 or m_o == 2 else 1), u=0) if aufgabe == 'o_oben'
-                    else dict(merker, o=0, u=0) if aufgabe == 'o_weg'
-                    else dict(merker, u=(jetzt if aufgabe == 'u_merken' else 0), v=(jetzt if aufgabe == 'v_merken' else 0))) | to_json }}
+                {{ (dict(merker, o=(2 if soc >= 99 or m_o == 2 else 1), u=0, l=0) if aufgabe == 'o_oben'
+                    else dict(merker, o=0, u=0, l=0) if aufgabe == 'o_weg'
+                    else dict(merker, l=0, u=0) if aufgabe == 'l_weg'
+                    else dict(merker, l=l_wert) if aufgabe == 'l_merken'
+                    else dict(merker, u=(jetzt if aufgabe == 'u_merken' else 0), v=(jetzt if aufgabe == 'v_merken' else 0),
+                              l=([l_wert, soc | round(1)] | min if soc is number else m_l))) | to_json }}
       - conditions:
           - condition: template
             value_template: "{{ aufgabe in ['gefunden', 'ersatz'] }}"
@@ -924,9 +945,10 @@ actions:
               entity_id: !input stage_entity
               message: >-
                 {% if aufgabe == 'gefunden' %}window found: {{ fund_txt }} – holds at {{ ziel_neu }} %{% if gelernt |
-                count > 0 %} (before: {{ gelernt | map('first') | join(', ') }} %){% endif %}{% elif suche %}cell
-                values of the modules unreadable for 10 min – fixed target {{ ziel_neu }} %{% else %}search switched
-                off – fixed target {{ ziel_neu }} %{% endif %} · {{ lage }}
+                count > 0 %} (before: {{ gelernt | map('first') | join(', ') }} %){% endif %}{% elif not soc_frisch
+                %}cell values of the modules unreadable, state of charge stands still – stays at {{ ziel_neu }} %{%
+                elif suche %}cell values of the modules unreadable for 10 min – fixed target {{ ziel_neu }} %{% else
+                %}search switched off – fixed target {{ ziel_neu }} %{% endif %} · {{ lage }}
       - conditions:
           - condition: template
             value_template: "{{ aufgabe in ['o_fund', 'o_leer'] }}"
@@ -1026,7 +1048,7 @@ actions:
             data:
               value: >-
                 {%- set b = {'s': 'beob', 'w': grund, 'd': now().date() | string} -%}
-                {{ (dict(b, o=m_o, u=m_u) if m_o > 0 and suche else b) | to_json }}
+                {{ (dict(b, o=m_o, u=m_u, l=m_l) if m_o > 0 and suche else b) | to_json }}
           - action: logbook.log
             data:
               name: Battery balancing hold
