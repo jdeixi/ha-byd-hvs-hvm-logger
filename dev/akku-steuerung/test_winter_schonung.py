@@ -278,5 +278,8 @@ lauf("von Hand aus, gleich danach „Entladen“: entlädt bis zum Ziel, erst da
      lambda s: s.spur["5"][0] == "off" and 47 < s.spur["5"][2] < 53 and s.spur["5"][3:] == (10, "Entladen") and len(ende(s)) == 1 and h(7) < ende(s)[0] < h(7, 20)
      and ruhe(s) and s.soc < 10.1, werte=KURZ, sprung=(h(4), 60), entladen_endet=True, merken=(h(5),),
      user_events=[(h(4, 31), HOLD, "off", U), (h(4, 31, 20), MODUS, "Entladen", U)], stunden=8)
+# 1.76.0: „Laden auf“ in ganzen Prozent (bis 1.75 auf 5 gerundet)
+lauf("Karte: laden auf 13 %: hält 13", lambda s: starts(s) == [h(2, 5)] and s.spur["4"][:2] == ("on", "13") and s.spur["4"][3] == 13 and ruhe(s),
+     werte=json.dumps({"h": 2, "z": 13, "d": 3}), full="Aus", merken=(h(4),), stunden=7)
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

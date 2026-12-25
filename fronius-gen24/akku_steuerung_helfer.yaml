@@ -201,7 +201,7 @@ input_number:
     icon: mdi:battery-arrow-up
     min: 10
     max: 100
-    step: 5
+    step: 1
     unit_of_measurement: "%"
     mode: slider
 
@@ -432,6 +432,10 @@ input_text:
     max: 120
   akku_winter_schonung_werte:
     name: Akku Winter-Schonung Werte
+    icon: mdi:tune-vertical
+    max: 120
+  akku_ausgleich_werte:
+    name: Akku Ausgleichs-Halten Werte
     icon: mdi:tune-vertical
     max: 120
 

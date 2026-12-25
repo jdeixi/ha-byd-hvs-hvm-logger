@@ -22,7 +22,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Lastspitzen | `blueprints/automation/fronius_akku_lastspitzen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen.yaml) | zeigt die höchste Viertelstunde Netzbezug je Monat und begrenzt auf Wunsch das Laden aus dem Netz; **das Begrenzen lief noch an keiner echten Anlage** |
 | Spitzen kappen und Einspeisen | `blueprints/automation/fronius_akku_netzziel.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel.yaml) | holt bei fast leerem Akku gleichmäßig Strom aus dem Netz, damit der Akku Vorrat für große Verbraucher behält; speist im Sommer zu festen Zeiten aus dem Akku ein; **nur der Netzbezug ist kurz an einem GEN24 getestet** |
 | Winter-Schonung | `blueprints/automation/fronius_akku_winter_schonung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung.yaml) | Winter mit schwachem Modul: liegt der Akku fast leer und die tiefste Zelle viele Stunden unter der Schwelle, startet sie Laden & Halten (kurz auf 10 % laden und halten); Standard „Aus“; **lief noch an keiner echten Anlage** |
-| Ausgleichs-Halten | `blueprints/automation/fronius_akku_ausgleich.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich.yaml) | Turm mit einem Modul, das hinterherhinkt: lädt einmal über Laden & Halten auf 80 %, senkt auf 70 % und hält dort, damit das BMS ausgleicht; ein Durchgang je „Aktiv“; Standard „Aus“; **lief noch an keiner echten Anlage** |
+| Ausgleichs-Halten | `blueprints/automation/fronius_akku_ausgleich.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich.yaml) | Turm mit einem Modul, das hinterherhinkt: lädt einmal über Laden & Halten auf 80 %, senkt auf 72 % und hält dort, damit das BMS ausgleicht; ein Durchgang je „Aktiv“; Standard „Aus“; **lief noch an keiner echten Anlage** |
 | Wochenbericht | `blueprints/automation/akku_wochenbericht.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht.yaml) | einmal pro Woche eine Meldung, was die Automatiken getan haben, wie oft das BMS kalibriert und der Wechselrichter nachgeladen hat – nur, wenn etwas passiert ist; nicht nur für Fronius |
 | Knöpfe in Meldungen | `blueprints/automation/akku_knoepfe.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe.yaml) | führt „Heute nicht“ (Vollladen) und „Jetzt beenden“ (Laden & Halten) in Push-Meldungen der App aus; startet nie etwas |
 
@@ -710,13 +710,17 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Laden & Halten 10 Minuten nach „Halten bis“ nicht (etwa weil seine Automation fehlt), schaltet es den Schalter selbst aus.
 - **Stufen** „Aus“ (nach dem Anlegen), „Nur beobachten“ (schreibt ins Logbuch „würde starten …“) und „Aktiv“; Helfer
   `input_select.akku_ausgleich` und `input_text.akku_ausgleich_merker` (bis 255 Zeichen) aus dem Helfer-Paket. In der
-  Karte steht es unter „Zellschutz“. Zeiten und Grenzen stehen in der Automation (Eingaben), nicht in der Karte.
+  Karte steht es unter „Zellschutz“. Zeiten und Grenzen stehen in der Automation (Eingaben). Nur das Fenster lässt sich ab
+  1.76.0 auch in der Karte ändern (Feineinstellungen, Helfer `input_text.akku_ausgleich_werte`): 50 bis 80 % in ganzen Prozent,
+  mindestens 5 % unter dem oberen Ziel. Bis 1.75 rundete die Automation auf 5 %. Im Zweifel etwas höher
+  wählen: Liegt das Ziel zu tief, gleicht das BMS gar nicht mehr aus. Ist schon gesenkt, gilt eine Änderung erst beim nächsten
+  Durchgang.
 - **Belegt und nicht belegt:** An einer HVS mit einem hinkenden Modul glich das BMS im Fenster in Ruhe fast die ganze Zeit
   aus. Wie viel das am Rückstand ändert, ist nicht nachgemessen. Die Grenzen (3,21 V, 20–25 mV) sind aus Logs einer
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 30 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 43 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**
@@ -945,7 +949,7 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
    Die Winter-Schonung erst nach „Nur beobachten“ und einer Antwort des Herstellers auf „Aktiv“ stellen, das
    Ausgleichs-Halten erst nach einigen Tagen „Nur beobachten“.
    **Feineinstellungen** (ab Paket 1.23.0, optional): Mit den Text-Helfern „Akku … Werte“ aus dem Helfer-Paket
-   (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`, ab 1.26.0 `…_winter_schonung_werte`) lassen sich Werte, die sonst nur in der Automation
+   (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`, ab 1.26.0 `…_winter_schonung_werte`, ab 1.76.0 `…_ausgleich_werte`) lassen sich Werte, die sonst nur in der Automation
    stehen, in der Karte ändern. Wer die Helfer in der Oberfläche anlegt: Typ Text, Höchstlänge 120, Entitäts-IDs wie
    oben – oder den eigenen Helfer in der Automation unter „Feineinstellungen (Text, optional)“ auswählen.
 5. **Karte** (Ressource `akku-steuerung-card.js` muss eingebunden sein). Über Dashboard → Karte hinzufügen →
@@ -1054,12 +1058,13 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
      `input_select.akku_einspeisen` existiert; `peaks: false` und `feed_in: false` blenden sie aus,
      `peaks: { mode, values, months, memo }` und `feed_in: { mode, values, memo }` setzen andere Helfer.
    - **Feineinstellungen** (ab 0.19.0, nur für Admins): aufklappbar am Ende von Laden & Halten, Vollladen, Reserve
-     nachführen, Sanftes Netzladen, Entlade-Bremse, Kalibrierhilfe und Einspeisen – Werte, die sonst nur in der Automation
-     stehen (Prüfzeit, Leistungen, Spannungen, Tage …). Die Karte findet die Automation über ihren Stufen-Helfer, liest
+     nachführen, Sanftes Netzladen, Entlade-Bremse, Kalibrierhilfe, Einspeisen, Winter-Schonung und Ausgleichs-Halten – Werte, die sonst nur in der
+     Automation stehen (Prüfzeit, Leistungen, Spannungen, Tage …). Die Karte findet die Automation über ihren Stufen-Helfer, liest
      deren Eingaben und schreibt nur geänderte Werte in den JSON-Helfer der Automation; ohne Eintrag gilt die Eingabe.
      Braucht die Blueprints ab Paket 1.23.0 und die Text-Helfer (siehe Einbau, Schritt 4); sonst steht dort ein Hinweis.
      Ab 0.26.0 gibt es bei Laden & Halten zusätzlich „Höchste Notstromreserve“; die Zeile erscheint nur mit dem Blueprint
      ab Paket 1.30.0. Ab 0.29.0 kommt „Halten über Entladesperre (Modbus)“ dazu (Blueprint ab Paket 1.33.0).
+     Das Fenster des Ausgleichs-Haltens gibt es dort ab 0.60.0 (Blueprint ab Paket 1.76.0).
    - **Kompaktansicht** (`compact: true`, ab 0.14.0): oben Ladestand, Status und Modus-Knöpfe, darunter je Automatik
      (Laden & Halten, Zeitplan, Vollladen, Reserve nachführen, Lade-Bremse, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Lastspitzen, Einspeisen) ein
      Chip mit der Stufe – hervorgehoben, solange sie eingreift. Ein Chip öffnet das Fenster „Automatiken“ mit allen Teilen

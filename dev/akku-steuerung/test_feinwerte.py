@@ -178,6 +178,7 @@ FW = {
     "fronius_akku_zeitplan": ("full_values_entity", {"full_check_time": ("u", "t")}),
     "fronius_akku_winter_schonung": ("values_entity", {"cell_voltage": ("u", "n", 2.9, 3.2), "max_soc": ("s", "n", 3, 15),
                                      "low_hours": ("h", "n", 1, 48), "target": ("z", "n", 10, 30), "hold_hours": ("d", "n", 2, 72)}),
+    "fronius_akku_ausgleich": ("values_entity", {"window": ("f", "n", 50, 80)}),  # ab 1.76.0
 }
 OHNE = {"fehlt": None, "unknown": "unknown", "unavailable": "unavailable", "leer": "", "{}": "{}", "kaputt": '{"p": 1',
         "Liste": "[1, 2]", "null": "null", "fremde Schlüssel": '{"zz": 5, "x": "a"}'}
@@ -301,7 +302,7 @@ for i, k in [(0, "u"), (1, "v")]:
 #      so, wie die Karte ihn anzeigt; Eingaben der Automation = Vorgaben des Blueprints (wie auf der Testseite) ----
 KARTE = {"hold": "fronius_akku_laden_halten", "full": "fronius_akku_vollladen", "res": "akku_reserve_nachfuehren",
          "gr": "fronius_akku_netzladen_sanft", "dis": "fronius_akku_entlade_bremse", "cal": "fronius_akku_kalibrierhilfe",
-         "winter": "fronius_akku_winter_schonung"}
+         "winter": "fronius_akku_winter_schonung", "balance": "fronius_akku_ausgleich"}
 for zeile in open(os.path.join(HIER, "feinwerte_karte.jsonl"), encoding="utf-8"):
     x = json.loads(zeile)
     if x["k"] == "feed_in":

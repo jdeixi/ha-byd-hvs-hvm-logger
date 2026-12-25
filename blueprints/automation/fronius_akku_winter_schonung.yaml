@@ -35,7 +35,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), den Sensor sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die
     Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.76.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -251,13 +251,12 @@ blueprint:
               mode: box
         target:
           name: Laden auf
-          description: In 5-%-Schritten wie der Helfer „Ziel-Ladestand“.
           default: 10
           selector:
             number:
               min: 10
               max: 30
-              step: 5
+              step: 1
               unit_of_measurement: "%"
               mode: box
         hold_hours:
@@ -359,7 +358,7 @@ variables:
     {{ (halten == 'on' or states(before_entity) | float(0) < 5) and states(reserve_entity) | is_number
        and states(mode_entity) not in ['unavailable', 'unknown'] }}
   bis_ts: "{{ jetzt + (hold_hours | float(24) * 3600) | int }}"
-  ziel: "{{ [[(target | float(10) / 5) | round(0) * 5, 10] | max, 100] | min | int }}"
+  ziel: "{{ [[target | float(10) | round(0), 10] | max, 100] | min | int }}"
   notstrom: >-
     {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
        or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}

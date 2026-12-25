@@ -1,5 +1,21 @@
 # Änderungen
 
+## Ausgleichs-Halten in ganzen Prozent (Akku-Steuerung 0.60.0, zwei Blueprints) · Paket 1.76.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Ausgleichs-Halten“ und
+„Winter-Schonung“. Danach **Helfer anlegen**: Neu ist `input_text.akku_ausgleich_werte`. Ohne ihn läuft alles, nur das Fenster lässt sich
+nicht in der Karte ändern. Kein Neustart. Am besten nicht, während ein Durchgang des Ausgleichs-Haltens läuft.
+
+- **Ausgleichs-Halten:** Das Ziel zum Halten („Fenster“) steht jetzt in den Feineinstellungen der Karte, in ganzen Prozent. Bisher
+  stand es nur in der Automation, und sie rundete auf 5 %. Es liegt weiterhin mindestens 5 % unter dem oberen Ziel. Die Vorgabe bleibt
+  70 %. Im Zweifel etwas höher wählen: Liegt es zu tief, gleicht das BMS gar nicht mehr aus.
+- Ist das Ziel schon gesenkt, gilt für diesen Durchgang der alte Wert. Eine Änderung zählt erst beim nächsten.
+- Der Logbuch-Eintrag „Spreizung unter 20 mV …“ kündigt kein Nachführen des Ziels nach unten mehr an.
+- **Regler „Ziel-Ladestand“** in ganzen Prozent, auch im Zeitplan. Das gilt auch, wenn der Helfer noch mit Schritt 5 angelegt ist;
+  umstellen muss man ihn nicht. Im Fahrplan zieht man das Ziel weiter in 5-%-Schritten, ein krummer Wert bleibt
+  beim Öffnen und beim Starten stehen.
+- **Winter-Schonung:** „Laden auf“ ebenfalls in ganzen Prozent, die Vorgabe bleibt 10 %. Bis der Blueprint aktualisiert ist, rundet die alte
+  Automation weiter auf 5 %.
+
 ## C-Werte bei allen Akku-Leistungen (Akku-Steuerung 0.59.2) · Paket 1.75.1
 Nach dem Update die Seite neu laden. Keine neuen Blueprints, keine Helfer, kein Neustart.
 

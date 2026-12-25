@@ -48,7 +48,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), die Kennzahl-Sensoren der Begleit-Integration (tiefste und höchste Zellspannung,
     Spreizung) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.76.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -115,6 +115,16 @@ blueprint:
           name: Merker „Ausgleichs-Halten“ (Text)
           description: Wird von dieser Automation geschrieben (Abschnitt, Zeiten, Ziel vorher). Höchstlänge 255 Zeichen.
           default: input_text.akku_ausgleich_merker
+          selector:
+            entity:
+              domain: input_text
+        values_entity:
+          name: Feineinstellungen (Text, optional)
+          description: >-
+            Schreibt die Akku-Steuerungs-Karte (JSON). Steht dort ein Wert, gilt er statt der Eingabe „Fenster“ unter
+            „Schwellen“; fehlt der Helfer oder der Wert, gilt die Eingabe. Werte außerhalb des Bereichs der Eingabe gelten als
+            Grenzwert.
+          default: input_text.akku_ausgleich_werte
           selector:
             entity:
               domain: input_text
@@ -277,24 +287,26 @@ blueprint:
               mode: box
         top:
           name: Oberes Ziel
-          description: In 5-%-Schritten wie der Helfer „Ziel-Ladestand“. Über der Stufe aller Module.
+          description: Über der Stufe aller Module.
           default: 80
           selector:
             number:
               min: 60
               max: 85
-              step: 5
+              step: 1
               unit_of_measurement: "%"
               mode: box
         window:
           name: Fenster (Ziel zum Halten)
-          description: Muss unter dem oberen Ziel liegen. Unter der Stufe des hinkenden Moduls, über der der anderen.
+          description: >-
+            Mindestens 5 % unter dem oberen Ziel. Unter der Stufe des hinkenden Moduls, über der der anderen. Im Zweifel etwas
+            höher: Liegt das Ziel zu tief, gleicht das BMS gar nicht mehr aus.
           default: 70
           selector:
             number:
               min: 50
               max: 80
-              step: 5
+              step: 1
               unit_of_measurement: "%"
               mode: box
         window_cell_min:
@@ -407,6 +419,7 @@ variables:
   grid_status_entities: !input grid_status_entities
   stage_entity: !input stage_entity
   memo_entity: !input memo_entity
+  values_entity: !input values_entity
   hold_entity: !input hold_entity
   until_entity: !input until_entity
   before_entity: !input before_entity
@@ -437,9 +450,11 @@ variables:
   cell_max_abort: !input cell_max_abort
   soc_abort: !input soc_abort
   top_hours: !input top_hours
-  # in 5-%-Schritten; das Fenster mindestens 5 % unter dem oberen Ziel
-  oben: "{{ [[(top_in | float(80) / 5) | round(0) * 5, 60] | max, 85] | min | int }}"
-  fenster: "{{ [[(window_in | float(70) / 5) | round(0) * 5, 50] | max, oben - 5] | min | int }}"
+  # Feineinstellungen der Karte (values_entity): f = Fenster; geht der Eingabe vor
+  werte: >-
+    {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+  window: >-
+    {% set v = werte.get('f') %}{{ ([[v | float, 50] | max, 80] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else window_in }}
   # Feineinstellungen von Laden & Halten (wie dort gelesen): s = über die Entladesperre halten, n = vorher aus dem Netz laden
   halten_werte: >-
     {% set t = states(hold_values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
@@ -468,6 +483,11 @@ variables:
   m_n: "{{ merker.get('n', 0) | int(0) }}"
   m_w: "{{ merker.get('w', '') }}"
   m_d: "{{ merker.get('d', '') }}"
+  # In ganzen Prozent (bis 1.75 in 5-%-Schritten); das Fenster mindestens 5 % unter dem oberen Ziel. Im laufenden Abschnitt gilt das gemerkte
+  # Ziel g: Ein neuer Wert in der Karte oder ein neuer Blueprint zählt beim Laden erst nach diesem Durchgang, beim Fenster erst beim nächsten Senken
+  oben: "{{ (m_g if m_s == 'laden' and m_g > 0 else [[top_in | float(80) | round(0), 60] | max, 85] | min) | int }}"
+  fenster_neu: "{{ [[window | float(70) | round(0), 50] | max, oben - 5] | min | int }}"
+  fenster: "{{ (m_g if m_s in ['senken', 'fenster'] and m_g > 0 else fenster_neu) | int }}"
   soc: "{{ states(soc_entity) | float(none) }}"
   umin: "{{ states(cell_min_entity) | float(none) }}"
   umax: "{{ states(cell_max_entity) | float(none) }}"
@@ -758,7 +778,7 @@ actions:
                   entity_id: !input stage_entity
                   message: >-
                     Spreizung unter {{ end_spread | int }} mV – bleibt sie {{ end_minutes | int }} min darunter, endet der
-                    Durchgang. Das Ziel auf {{ [fenster - 5, 50] | max }} % nachzuführen, ist noch nicht eingebaut · {{ lage }}
+                    Durchgang · {{ lage }}
       # ---------- Stufe „Aus“: nur den eigenen Merker leeren ----------
       - conditions:
           - condition: template

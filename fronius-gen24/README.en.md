@@ -22,7 +22,7 @@ They go with the card `custom:akku-steuerung-card`.
 | Peak loads | `blueprints/automation/fronius_akku_lastspitzen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen_en.yaml) | shows the highest quarter-hour of grid import per month and, if you want, limits charging from the grid; **the limiting has not run on a real system yet** |
 | Cap peaks and feed-in | `blueprints/automation/fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) | draws power steadily from the grid when the battery is almost empty, so that the battery keeps some charge for large loads; feeds in from the battery at fixed times in summer; **only the grid draw was tested briefly on a GEN24** |
 | Winter care | `blueprints/automation/fronius_akku_winter_schonung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung_en.yaml) | winter with a weak module: if the battery is almost empty and the lowest cell stays below the threshold for many hours, it starts charge & hold (briefly charge to 10 % and hold); default "Off"; **not yet run on a real system** |
-| Balancing hold | `blueprints/automation/fronius_akku_ausgleich_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich_en.yaml) | Tower with one module that lags behind: charges once via charge & hold to 80 %, lowers to 70 % and holds there so the BMS balances; one run per "Active"; default "Off"; **not yet run on a real system** |
+| Balancing hold | `blueprints/automation/fronius_akku_ausgleich_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich_en.yaml) | Tower with one module that lags behind: charges once via charge & hold to 80 %, lowers to 72 % and holds there so the BMS balances; one run per "Active"; default "Off"; **not yet run on a real system** |
 | Weekly report | `blueprints/automation/akku_wochenbericht_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht_en.yaml) | once a week a message on what the automations did, how often the BMS calibrated and the inverter recharged – only if something happened; not only for Fronius |
 | Buttons in notifications | `blueprints/automation/akku_knoepfe_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_knoepfe_en.yaml) | carries out "Not tonight" (full charge) and "Stop now" (charge & hold) in push notifications of the app; never starts anything |
 
@@ -716,13 +716,17 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   itself.
 - **Stages** "Off" (after creation), "Observe" (writes "would start …" to the logbook) and "Active"; helpers
   `input_select.akku_ausgleich` and `input_text.akku_ausgleich_merker` (up to 255 characters) from the helper package. In
-  the card it is under "Cell protection". Times and limits are in the automation (inputs), not in the card.
+  the card it is under "Cell protection". Times and limits are in the automation (inputs). Only the window can also be changed
+  in the card from 1.76.0 (fine settings, helper `input_text.akku_ausgleich_werte`): 50 to 80 % in whole percent, at least 5 %
+  below the upper target. Up to 1.75 the automation rounded to 5 %. If in doubt, choose a little
+  higher: if the target is too low, the BMS stops balancing altogether. Once lowered, a change takes effect from the next
+  run.
 - **Proven and not proven:** on an HVS with one lagging module the BMS balanced almost all the time in the window at rest.
   How much that changes the gap has not been measured. The limits (3.21 V, 20–25 mV) are read from logs of one firmware and
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 30 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 43 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**
@@ -945,7 +949,7 @@ As of December 2026, according to callifo's description and the source code. We 
    Switch winter care to "Active" only after "Observe" and an answer from the manufacturer, the balancing hold only after
    a few days on "Observe".
    **Fine settings** (from package 1.23.0, optional): with the text helpers "Battery … settings" from the helper
-   package (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`, from 1.26.0 `…_winter_schonung_werte`) values that
+   package (`input_text.akku_halten_werte`, `…_vollladen_werte`, `…_reserve_werte`, `…_netzladen_sanft_werte`, `…_entlade_bremse_werte`, `…_kalibrierhilfe_werte`, from 1.26.0 `…_winter_schonung_werte`, from 1.76.0 `…_ausgleich_werte`) values that
    otherwise exist only in the automation can be changed in the card. If you create the helpers in the UI: type text,
    maximum length 120, entity IDs as above (a name like "Battery full charge settings" gives a different ID: rename the
    entity ID afterwards) – or select your own helper in the automation under "Fine settings (text, optional)".
@@ -1055,12 +1059,13 @@ As of December 2026, according to callifo's description and the source code. We 
      `input_select.akku_einspeisen` exists; `peaks: false` and `feed_in: false` hide them,
      `peaks: { mode, values, months, memo }` and `feed_in: { mode, values, memo }` set other helpers.
    - **Fine settings** (from 0.19.0, admins only): expandable at the end of charge & hold, full charge, follow-down reserve,
-     gentle grid charging, discharge brake, calibration aid and feed-in – values that otherwise exist only in the
+     gentle grid charging, discharge brake, calibration aid, feed-in, winter care and balancing hold – values that otherwise exist only in the
      automation (check time, powers, voltages, days …). The card finds the automation through its stage helper, reads its
      inputs and writes only changed values to the automation's JSON helper; without an entry the input applies. Needs the
      blueprints from package 1.23.0 and the text helpers (see installation, step 4); otherwise it shows a hint.
      From 0.26.0 charge & hold also has "Highest backup reserve"; the row only appears with the blueprint from package
      1.30.0. From 0.29.0 there is also "Hold via discharge block (Modbus)" (blueprint from package 1.33.0).
+     The window of the balancing hold is there from 0.60.0 (blueprint from package 1.76.0).
    - **Compact view** (`compact: true`): at the top state of charge, status and mode buttons, below one chip per automation
      (charge & hold, schedule, full charge, follow-down reserve, charge brake, gentle grid charging, calibration aid, discharge brake,
      peak loads, feed-in)

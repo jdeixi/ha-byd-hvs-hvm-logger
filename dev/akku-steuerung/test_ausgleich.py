@@ -2,7 +2,7 @@
 
 Läuft zusammen mit dem echten Blueprint Laden & Halten des Pakets, der Akku-Steuerung (vereinfacht) und einem
 Wechselrichter, den das Schreiben der Reserve 70 s lang stört – der Kern kommt aus test_laden_halten.py.
-Zellen nachgebildet (keine echten Werte): „hinkend“ – beim Laden eng beisammen, unter 72 % weit auseinander (40 mV),
+Zellen nachgebildet (keine echten Werte): „hinkend“ – beim Laden eng beisammen, unter 74,5 % weit auseinander (40 mV),
 im Fenster gleicht das BMS 5 mV je Stunde aus; „gesund“ – immer 8 mV.
 
 Geprüft wird auch, dass die Automation nur ihre festen Helfer schreibt: nie die Notstromreserve, nie den Akku-Modus –
@@ -30,13 +30,15 @@ UMIN, UMAX, SPREAD = "sensor.akku_tiefste_zellspannung", "sensor.akku_hochste_ze
 KAL, NOT = "input_boolean.kal", "binary_sensor.notstrom"
 FULL, FLAST, FDAYS = "input_select.akku_vollladen", "input_datetime.akku_zuletzt_voll", "input_number.akku_vollladen_tage"
 FWERTE, FSKIP = "input_text.akku_vollladen_werte", "input_datetime.akku_vollladen_aussetzen"
+FEIN = "input_text.akku_ausgleich_werte"  # Feineinstellungen der Karte: f = Fenster
 EIN = dict(cell_min_entity=UMIN, cell_max_entity=UMAX, spread_entity=SPREAD, soc_entity=SOC, backup_entities=[NOT],
-           grid_status_entities=[], stage_entity=STUFE, memo_entity=MEMO, hold_entity=HOLD, until_entity=BIS,
+           grid_status_entities=[], stage_entity=STUFE, memo_entity=MEMO, values_entity=FEIN, hold_entity=HOLD, until_entity=BIS,
            before_entity=VORHER, target_entity=ZIEL, mode_entity=MODUS, block_marker_entity=MARKER, cal_active_entity=KAL,
            reserve_entity=RES, full_stage_entity=FULL, full_last_entity=FLAST, full_days_entity=FDAYS,
            full_values_entity=FWERTE, full_check_time="01:00:00", full_skip_entity=FSKIP)
 EIN = {**vorgaben(AG["blueprint"]["input"]), **EIN}  # eigene Vorgaben, nicht in VORG (gleiche Namen wie bei Laden & Halten)
-BLUE2 = resolve({k: v for k, v in AG.items() if k != "blueprint"}, EIN)
+OHNE = {k: v for k, v in AG.items() if k != "blueprint"}
+BLUE2 = resolve(OHNE, EIN)
 START = [t["at"] for t in BLUE2["triggers"] if t["id"] == "start"][0]
 ERLAUBT = {("input_text.set_value", MEMO), ("input_number.set_value", ZIEL), ("input_datetime.set_datetime", BIS),
            ("input_boolean.turn_on", HOLD), ("input_boolean.turn_off", HOLD), ("input_select.select_option", STUFE),
@@ -52,7 +54,7 @@ env.from_string = functools.lru_cache(None)(env.from_string)
 
 
 class Zellen:
-    """hinkend: unter 72 % 40 mV, im Fenster 5 mV/h weniger (ab dem ersten Mal ≤ 70,5 % von über 75 % kommend); gesund: 8 mV."""
+    """hinkend: unter 74,5 % 40 mV, im Fenster 5 mV/h weniger (ab dem ersten Mal ≤ 72,5 % von über 75 % kommend); gesund: 8 mV."""
     def __init__(self, art="hinkend", tief=3.24, aus_mv=5.0, extra=None):
         self.art, self.tief, self.aus_mv, self.extra, self.seit, self.oben = art, tief, aus_mv, extra, None, False
 
@@ -64,9 +66,9 @@ class Zellen:
         if self.art == "gesund":
             return 3.28, 3.288, 8
         self.oben = self.oben or s.soc > 75
-        if self.oben and s.soc <= 70.5 and self.seit is None:
+        if self.oben and s.soc <= 72.5 and self.seit is None:
             self.seit = s.now
-        if s.st.get(MODUS) == "Laden aus Netz" or s.soc > 72:
+        if s.st.get(MODUS) == "Laden aus Netz" or s.soc > 74.5:
             mv = 10.0
             umin = 3.30 if s.soc > 60 else 3.25
         else:
@@ -79,14 +81,16 @@ class S(Sim):
     entladen_endet = True
 
     def __init__(self, t0, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", zellen=None, kal="off",
-                 notstrom="off", skip=None, ohne_lh=False, **kw):
+                 notstrom="off", skip=None, ohne_lh=False, fein="", eingaben=None, wechsel=None, **kw):
+        self.blue = resolve(OHNE, {**EIN, **eingaben}) if eingaben else BLUE2  # eingaben: in der Automation anders eingestellt
+        self.wechsel = wechsel and (wechsel[0], resolve(OHNE, {**EIN, **wechsel[1]}))  # ab dann andere Eingaben (Automation im Durchgang geändert)
         self.ohne_lh = ohne_lh  # die Automation „Laden & Halten“ fehlt: niemand lädt, hält oder beendet
         self.log, self.q2, self.cur2, self.aus, self.prev, self.spur = [], [], None, aus, None, {}
         self.zahl = 0
         self.wer, self.fremd, self.e4, self.lang, self.tief_fenster = None, [], [], 0, 999.0
         self.zellen = zellen or Zellen()
         super().__init__(t0, **kw)
-        for e, v in {STUFE: stufe, MEMO: memo, FULL: full, FDAYS: "14.0", FWERTE: "", KAL: kal, NOT: notstrom}.items():
+        for e, v in {STUFE: stufe, MEMO: memo, FULL: full, FDAYS: "14.0", FWERTE: "", FEIN: fein, KAL: kal, NOT: notstrom}.items():
             self.set(e, v, None, init=True)
         self.set_dt(FLAST, t0 - timedelta(seconds=voll_vor), init=True)
         self.set_dt(FSKIP, t0 + timedelta(seconds=skip) if skip is not None else t0 - timedelta(days=30), init=True)
@@ -145,10 +149,12 @@ class S(Sim):
         super().action(step, ctx)
 
     def ausloesen(self, trig):
+        if self.wechsel and self.now >= self.wechsel[0]:
+            self.blue, self.wechsel = self.wechsel[1], None
         ctx = self.g({"trigger": trig})
-        for k, v in BLUE2["variables"].items():
+        for k, v in self.blue["variables"].items():
             ctx[k] = self.render(v, ctx)
-        if all(self.cond(c, ctx) for c in BLUE2.get("conditions") or []):
+        if all(self.cond(c, ctx) for c in self.blue.get("conditions") or []):
             self.q2.append(ctx)
             self.zahl += 1
 
@@ -164,7 +170,7 @@ class S(Sim):
             return
         while self.cur2 is not None or self.q2:
             if self.cur2 is None:
-                self.cur2 = self.seq2(BLUE2["actions"], self.q2.pop(0))
+                self.cur2 = self.seq2(self.blue["actions"], self.q2.pop(0))
             try:
                 next(self.cur2)
                 return
@@ -331,5 +337,31 @@ lauf("„Entladen“ von Hand beim Senken: entlädt bis 70, erst dann Ziel und S
 lauf("ebenso, Ziel beim Entladen selbst auf 60 geändert: räumt gleich auf, entlädt bis 60",
      lambda s: len(wann(s, "beendet")) == 1 and wann(s, "beendet")[0] < h(4, 8) and s.spur["4.2"][3:] == (60, "Entladen") and s.st[STUFE] == "Nur beobachten"
      and ruhe(s, 60) and s.soc < 60.1, ziel=80, merken=(h(4, 12),), user_events=[(h(4, 0, 20), MODUS, "Entladen", U), (h(4, 3, 20), ZIEL, "60.0", U)], stunden=6)
+# 1.76.0: Fenster in ganzen Prozent (Vorgabe 70), in der Karte einstellbar (f); „hält oben … Ziel x %“ sagt, was gilt
+def fenster(x, hoch=False):  # hoch: über der Stufe der Modellzellen (74,5 %) – dort endet der Durchgang zu Recht mit „Fenster verfehlt“
+    return lambda s: re.search(rf"(Ziel|target) {x} %", s.log[1][1]) and wann(s, "im Fenster") and abs(s.tief_fenster - x) < 0.7 \
+        and (wann(s, "endet: Fenster verfehlt") if hoch else s.spur["6"][1] == str(x))
+
+
+lauf("Karte: Fenster 74 %: senkt auf 74", fenster(74), fein='{"f": 74}', merken=M, stunden=9)
+lauf("Karte: Fenster 71 % als Text: senkt auf 71", fenster(71), fein='{"f": "71"}', merken=M, stunden=9)
+lauf("Karte: Fenster 90 %: mindestens 5 unter dem oberen Ziel", fenster(75, True), fein='{"f": 90}', merken=M, stunden=9)
+lauf("Karte: Helfer nicht lesbar: Vorgabe 70", fenster(70), fein="kaputt {", merken=M, stunden=9)
+lauf("Karte: Helfer fehlt: Vorgabe 70", fenster(70), eingaben={"values_entity": "input_text.gibt_es_nicht"}, merken=M, stunden=9)
+lauf("in der Automation steht 72: senkt auf 72, nicht auf 70", fenster(72), eingaben={"window": 72}, merken=M, stunden=9)
+lauf("… und die Karte geht vor", fenster(73), eingaben={"window": 72}, fein='{"f": 73}', merken=M, stunden=9)
+lauf("Automation: oben 83, Fenster 79: krumme Werte, mindestens 5 darunter", lambda s: fenster(78, True)(s) and 82 < s.peak < 84,
+     eingaben={"top": 83, "window": 79}, merken=M, stunden=9)
+# Oberes Ziel beim Laden geändert (oder neuer Blueprint, der es nicht mehr auf 5 rundet): Es gilt, bis wohin dieser Durchgang lädt
+lauf("oberes Ziel beim Laden von 75 auf 77: hält bei 75 oben und senkt", lambda s: wann(s, "hält oben") and "(75 %)" in s.log[1][1] and wann(s, "Fenster passt") and not wann(s, "bricht ab"),
+     eingaben={"top": 75}, wechsel=(h(2), {"top": 77}), merken=M, stunden=9)
+lauf("Karte vor dem Senken geändert: gilt noch in diesem Durchgang", fenster(74), user_events=[(h(2), FEIN, '{"f": 74}', U)], merken=M, stunden=9)
+# Mitten im Senken höher gestellt: Ohne das gemerkte Ziel gälte das Fenster schon bei 75,5 % als erreicht
+lauf("Karte beim Senken auf 75: dieser Durchgang bleibt bei 70", lambda s: fenster(70)(s) and re.search(r"\(70 %\)", s.log[2][1]) and s.log[2][0] > h(5, 15)
+     and wann(s, "Fenster passt"), user_events=[(h(3, 30), FEIN, '{"f": 75}', U)], merken=M, stunden=9)
+lauf("Karte beim Senken auf 60: kommt trotzdem ins Fenster", lambda s: fenster(70)(s) and wann(s, "Fenster passt"),
+     user_events=[(h(3, 30), FEIN, '{"f": 60}', U)], merken=M, stunden=9)
+lauf("Karte im Fenster geändert: hält weiter, kein „von Hand geändert“", lambda s: fenster(70)(s) and not wann(s, "hält sich heraus: Ziel")
+     and s.st[RES] == "70" and s.st[HOLD] == "on", user_events=[(h(7), FEIN, '{"f": 60}', U)], merken=M, stunden=9)
 print(f"\n{sum(R)}/{len(R)} Abläufe ok, längster Merker {max(LANG or [0])} Zeichen")
 sys.exit(0 if all(R) else 1)
