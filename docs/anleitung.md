@@ -1322,6 +1322,10 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   lädt es einmal auf 80 %, senkt auf 70 % und hält dort bis zum nächsten Mittag, damit das BMS in Ruhe ausgleicht. Der
   Status sagt, in welchem Abschnitt es steht und wie der letzte Durchgang endete. Nach einem Durchgang steht es wieder
   auf „Nur beobachten“. Steht nach dem Anlegen auf „Aus“; erst einige Tage „Nur beobachten“.
+- **C-Rate:** Hinter jeder Lade- und Entladeleistung des Akkus steht sie in Klammern, z. B. „2,5 kW (0,20 C)“, bezogen auf die
+  Nennkapazität. Seit 1.75.1 auch in den Feineinstellungen, bei der Lade-Grenze, in den Statuszeilen und im Fahrplan. Gilt eine
+  Leistung je Turm, gilt die C-Rate für einen Turm. Werte am Netzanschluss (Lastspitzen, Einspeisen, Eigenverbrauch) haben
+  keine. Ausblenden mit `c_rate: false`.
 - **Feineinstellungen** (ab 1.23.0, für Admins): Unter den Einstellungen einer Funktion klappt „Feineinstellungen“ die
   Werte auf, die sonst nur in der Automation stehen, etwa Prüfzeit und Abbruch des Vollladens, die Stufen des Sanften
   Netzladens oder das Zeitfenster der Kalibrierhilfe. Ein geänderter Wert gilt statt der Eingabe in der Automation;

@@ -1360,6 +1360,10 @@ state of charge when the battery size is known; it usually hits the hourly consu
   charges once to 80 %, lowers to 70 % and holds there until the next noon so the BMS balances at rest. The status tells
   which stage it is in and how the last run ended. After one run it is back on "Observe". It is "Off" after creation;
   first a few days on "Observe".
+- **C-rate:** It follows every charge and discharge power of the battery in brackets, e.g. "2.5 kW (0.20 C)", relative to the
+  nominal capacity. Since 1.75.1 also in the fine settings, for the charge limit, in the status lines and in the timeline. If a
+  power applies per tower, the C-rate applies to one tower. Values at the grid connection (peak loads, feed-in, self-consumption)
+  have none. Hide it with `c_rate: false`.
 - **Fine settings** (from 1.23.0, for admins): below a function's settings, "Fine settings" expands the values that
   otherwise exist only in the automation, such as the check time and stop voltage of the full charge, the stages of
   gentle grid charging or the time window of the calibration aid. A changed value applies instead of the input in the

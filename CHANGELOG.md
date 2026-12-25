@@ -1,5 +1,15 @@
 # Änderungen
 
+## C-Werte bei allen Akku-Leistungen (Akku-Steuerung 0.59.2) · Paket 1.75.1
+Nach dem Update die Seite neu laden. Keine neuen Blueprints, keine Helfer, kein Neustart.
+
+- Die C-Rate („2,5 kW (0,20 C)“) stand bisher nur bei einem Teil der Leistungen. Jetzt steht sie bei jeder Lade- und Entladeleistung des
+  Akkus: in den Feineinstellungen von „Vollladen“ und „Sanftes Netzladen“, bei der „Lade-Grenze“, in den Statuszeilen, oben unter „Was gerade
+  läuft“, in der Liste, bei „Kapazität messen“ und auf den Leistungstasten im Fahrplan.
+- Gilt eine Leistung je Turm, gilt auch die C-Rate für einen Turm.
+- „Lastspitzen“, „Einspeisen“ und „Eigenverbrauch“ bleiben ohne C-Rate: Diese Werte gelten am Netzanschluss, nicht am Akku.
+- Wie bisher blendet `c_rate: false` alle C-Werte aus. Ohne bekannte Akku-Größe stehen keine da.
+
 ## Daten-Import und Neo 3 in allen zwölf Sprachen (Daten-Import 0.4.0, Neo 3 0.5.0, Akku-Zellen 0.54.4, Akku-Steuerung 0.59.1, Akku-Bilanz 0.6.3, PV-Auswertung 0.13.3, PV-Statistik 0.8.1, MPPT-Heatmap 0.8.5, Sonnen-Vorschau 0.4.3, Dashboard „BYD Akku“ 0.4.5, vierzehn Blueprints, Begleit-Integration 1.5.2) · Paket 1.75.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“). In der Funktion ändert
 sich nur der „Wochenbericht“. Bei den anderen dreizehn sind es nur Texte, fast alle auf Englisch: „Akku-Steuerung“, „Ausgleichs-Halten“,

@@ -178,7 +178,7 @@ const AKS_USES = { zp: ["hold"], winter: ["hold"], balance: ["hold"], hold: ["ch
 const AKS_STG = ":is(.zseg, .fseg, .rseg, .bseg, .cseg)"; // Stufen-Knöpfe einer Funktion
 const AKS_XRUN = ["winter", "balance", "charge_cap"]; // Funktionen der x-Familie, die „läuft“ aus ihrem Merker lesen (nicht aus dem Zielwert am Zähler)
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.59.1";
+const AKS_VERSION = "0.59.2";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -1923,8 +1923,8 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _c(w) { const cap = this._capKwh(); return cap ? Math.abs(w) / 1000 / cap : null; }
   _cTxt(x) { return `${x.toLocaleString(this._lang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} C`; }
-  // Leistung mit C-Rate in Klammern: „2,2 kW (0,17 C)“
-  _kwc(w) { const x = this._c(w); return x == null ? this._kw(w) : `${this._kw(w)} (${this._cTxt(x)})`; }
+  // Leistung mit C-Rate in Klammern: „2,2 kW (0,17 C)“. n: w gilt je Turm bei n Türmen, die C-Rate also für einen Turm
+  _kwc(w, n = 1) { const x = this._c(w * n); return x == null ? this._kw(w) : `${this._kw(w)} (${this._cTxt(x).replace(" ", "\u00a0")})`; } // „0,17 C“ bricht nicht um
   // Tooltip: Nennkapazität und Restkapazität (SoH)
   _cTip(w) {
     const cap = this._capKwh(); if (!cap) return "";
@@ -2708,8 +2708,8 @@ class AkkuSteuerungCard extends HTMLElement {
       save((v) => { let o = v; while (path.length > 1) o = o[path.shift()]; o[path[0]] = e.type === "time" ? e.value : +e.value; if (Array.isArray(v.k)) v.k.sort((x, y) => y[0] - x[0]); });
     });
   }
-  // Wert neben dem Regler
-  _xSv(k, e) { const s = e.parentElement.querySelector(".sv"); if (s && e.type === "range") s.textContent = e.dataset.p === "s" ? `${e.value}\u00a0%` : this._kw(+e.value); }
+  // Wert neben dem Regler. C-Rate nur bei der Lade-Grenze: Einspeisen und Lastspitzen gelten am Netzanschluss, nicht am Akku
+  _xSv(k, e) { const s = e.parentElement.querySelector(".sv"); if (s && e.type === "range") s.textContent = e.dataset.p === "s" ? `${e.value}\u00a0%` : k === "charge_cap" ? this._kwc(+e.value, this._xVal(k).t ? this._towers() : 1) : this._kw(+e.value); }
   _renderX(k) {
     const c = this._config[k], box = this.shadowRoot.querySelector(".x-" + k);
     if (!box) return;
@@ -2743,17 +2743,17 @@ class AkkuSteuerungCard extends HTMLElement {
     } else if (k === "charge_cap") {
       // B-109 B: Grenze je Turm – mal Anzahl Türme; Schalter nur mit mehreren Türmen (oder wenn schon an)
       const n = this._towers(), pt = Number(v.p) * (v.t ? n : 1);
-      const m = this._json(c.memo), cc = this._config, p = this._kw(pt), pc = `${Math.round(Number(v.s))}\u00a0%`, run = this._running(k);
+      const m = this._json(c.memo), cc = this._config, p = this._kwc(pt), pc = `${Math.round(Number(v.s))}\u00a0%`, run = this._running(k);
       const mode = (this._s(cc.mode_entity) || {}).state, brk = (this._s(cc.brake_active_entity) || {}).state === "on";
       q(".zsw[data-t=t]").closest(".zrow").hidden = n <= 1 && !v.t;
-      q(".s-t").textContent = this._t(!v.t ? "charge_cap.t_off" : n > 1 ? "charge_cap.t_on" : "charge_cap.t_on1", { n, w: this._kw(Number(v.p)), p: this._kw(pt) });
+      q(".s-t").textContent = this._t(!v.t ? "charge_cap.t_off" : n > 1 ? "charge_cap.t_on" : "charge_cap.t_on1", { n, w: this._kw(Number(v.p)), p });
       q(".zsw[data-t=t]").setAttribute("aria-checked", String(!!v.t));
       const tw = q(".xtw"), twt = n > 1 ? this._towerSingle(pt, n) : ""; tw.hidden = !twt; if (tw.textContent !== twt) tw.textContent = twt;
       q(".s-a").textContent = this._t(v.a ? "charge_cap.a_on" : "charge_cap.a_off", { soc: pc });
       q(".zsw[data-t=a]").setAttribute("aria-checked", String(!!v.a));
       q("[data-p=s]").parentElement.hidden = !!v.a;
       if (stufe === "Aus") t = this._t("zp.st_off");
-      else if (run) { t = this._t(m.g === "halten" ? "charge_cap.st_hold" : "charge_cap.st_run", { p: this._kw(Number(m.w) || pt) }); cls = "on"; }
+      else if (run) { t = this._t(m.g === "halten" ? "charge_cap.st_hold" : "charge_cap.st_run", { p: this._kwc(Number(m.w) || pt) }); cls = "on"; }
       else if (brk) t = this._t("charge_cap.st_brake"); // die Lade-Bremse hat Vorrang – kein Fehler
       else if (mode && mode !== "Automatik" && mode !== "unavailable") t = this._t("winter.st_skip", { why: this._t("zp.why_modus") });
       else if (obs && m.s === "beob" && Number(m.b) === 1) t = this._t("charge_cap.st_would", { p });
@@ -3332,7 +3332,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const grid = (this._s(this._config.mode_entity) || {}).state === "Laden aus Netz" && !this._idleNow(), s = Number(memo.s) || 0, p = Number(memo.p);
     let t, cls = "";
     if (stufe === "Aus") t = this._t("grid.st_off");
-    else if (grid && s > 0 && isFinite(p)) { t = this._t(stufe === "Aktiv" ? "grid.st_active" : "grid.st_observe", { p: this._kw(p), s, cell, u: V(umax) }); cls = stufe === "Aktiv" ? "on" : "obs"; }
+    else if (grid && s > 0 && isFinite(p)) { t = this._t(stufe === "Aktiv" ? "grid.st_active" : "grid.st_observe", { p: this._kwc(p), s, cell, u: V(umax) }); cls = stufe === "Aktiv" ? "on" : "obs"; }
     else if (stufe === "Nur beobachten") { t = this._t("grid.st_ready_observe", { cell, u: V(umax) }); cls = "obs"; }
     else t = this._t("grid.st_ready", { cell, u: V(umax) });
     const st = r.querySelector(".gst"); st.textContent = t; st.className = "cst gst " + cls;
@@ -3899,7 +3899,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const still = this._stuck20(), idle = this._idle20();
     if (R("charge") && still) return { t: this._t(still === "c" ? "now.still_charge" : "now.still_discharge"), s: (inv.text ? inv.text + ". " : "") + this._t("still.hint"), a: [{ t: this._t("btn.reset"), go: "charge", ask: "reset" }], warn: 1 };
     if (R("charge") && idle) { // B-152: nichts davon passiert – sagen, was wäre, und was der Akku wirklich tut
-      const ist = !fw.known ? "" : ` ${this._t(chg > 30 ? "now.chg" : dis > 30 ? "now.dis" : "now.idle", { p: this._kw(Math.max(chg, dis)) })}.`;
+      const ist = !fw.known ? "" : ` ${this._t(chg > 30 ? "now.chg" : dis > 30 ? "now.dis" : "now.idle", { p: this._kwc(Math.max(chg, dis)) })}.`;
       return { t: this._t(mode === "Entladen" ? "now.would_discharge" : "now.would_charge", { target: pc(this._v(c.target_entity)) }), s: this._t("idle." + idle) + ist, a: stop(hold ? "hold" : "charge") };
     }
     if (R("charge")) return { t: this._t(mode === "Entladen" ? "now.discharge" : "now.charge", { target: pc(this._v(c.target_entity)) }), s: q(".active span"), by, a: stop(hold ? "hold" : "charge") };
@@ -3915,13 +3915,13 @@ class AkkuSteuerungCard extends HTMLElement {
     const a = [{ t: this._t("pg.grid_charge"), go: "charge", ask: "1" }, ...(this._hold ? [{ t: this._fnName("hold"), go: "hold", ask: "1" }] : [])];
     // ohne Lade-/Entladeleistung (B-049): nicht „Der Akku ruht“ behaupten, nur sagen, wer regelt
     if (!fw.known && !low) return { t: this._t("now.auto"), s: "", a };
-    return { t: chg > 30 ? this._t("now.chg", { p: this._kw(chg) }) : dis > 30 ? this._t("now.dis", { p: this._kw(dis) }) : this._t(low ? "now.stop" : "now.idle"), s: low ? this._t("now.low_sub", { r: pc(res) }) : this._t("now.auto") + eta, a };
+    return { t: chg > 30 ? this._t("now.chg", { p: this._kwc(chg) }) : dis > 30 ? this._t("now.dis", { p: this._kwc(dis) }) : this._t(low ? "now.stop" : "now.idle"), s: low ? this._t("now.low_sub", { r: pc(res) }) : this._t("now.auto") + eta, a };
   }
   // Stellschrauben des Wechselrichters und wer sie gerade hält: {l Beschriftung, v Wert, o wer (Text), k Funktion zum Öffnen, cls on|free|warn}.
   // Steuermodus (mit den Lade-/Entladegrenzen der Bremsen), Notstromreserve, Netz-Ladeleistung, Zielwert am Zähler – nur, was die Karte kennt
   _owners() {
     const c = this._config, b = c.brake || {}, L = [], R = (k) => this._running(k), res = this._resNow(), free = this._t("own.free");
-    const pct = (id) => { const v = this._v(id); return v == null ? "–" : this._kw((Math.abs(v) / 100) * this._maxW()); };
+    const pct = (id) => { const v = this._v(id); return v == null ? "–" : this._kwc((Math.abs(v) / 100) * this._maxW()); };
     const add = (l, v, k, o, cls) => L.push({ l: this._t("own." + l), v, k, o: o != null ? o : k ? this._fnName(k) : free, cls: cls || (k ? "on" : "free") });
     const mode = (this._s(c.mode_entity) || {}).state, chg = R("charge"), by = R("zp") ? "zp" : R("winter") ? "winter" : R("balance") ? "balance" : R("hold") ? "hold" : R("full") ? "full" : null;
     const still = this._stuck20(), idle = this._idleNow(), inv = this._inverterText(), lock = c.hold && (this._s(c.hold.block_marker) || {}).state === "on", bk = c.hold && this._holdEnt("backup");
@@ -3936,7 +3936,7 @@ class AkkuSteuerungCard extends HTMLElement {
     else if (lock) add("mode", this._t("own.lock_v"), "hold", this._t("own.lock"));
     else if (dsee) add("mode", this._t("own.dlock_v"), "hold");
     else if (R("brk")) add("mode", `${this._t("own.charge")} ${pct(c.inwrte_entity)}`, "brk");
-    else if (R("charge_cap")) add("mode", `${this._t("own.charge")} ${this._kw(Number(this._json(c.charge_cap.memo).w) || this._capP())}`, "charge_cap");
+    else if (R("charge_cap")) add("mode", `${this._t("own.charge")} ${this._kwc(Number(this._json(c.charge_cap.memo).w) || this._capP())}`, "charge_cap");
     else if (R("cal")) add("mode", `${this._t("own.discharge")} ${pct(c.outwrte_entity)}`, "cal");
     else if (c.storctl_entity || c.mode_entity) add("mode", this._tv("mode.", "Automatik"), null);
     if (R("brk") && R("cal")) add("mode", `${this._t("own.discharge")} ${pct(c.outwrte_entity)}`, "cal"); // beide Bremsen: zweite Kachel
@@ -3945,9 +3945,9 @@ class AkkuSteuerungCard extends HTMLElement {
     if (res != null) add("floor", `${Math.round(res)} %`, f, f ? null : this._t("own.base"));
     if (c.power_entity) {
       const g = this._gr && b.gr && this._fnStage("gr").v === "Aktiv" && chg ? this._json(b.gr.memo) : {};
-      if (chg && still && mode === "Laden aus Netz") add("grid", still === "c" ? this._kw(this._v(c.power_entity) || 0) : "–", by || "charge", this._t(still === "c" ? "own.still" : "own.idle"), still === "c" ? "warn" : "free");
-      else if (chg && idle && mode === "Laden aus Netz") add("grid", this._kw(this._v(c.power_entity) || 0), by || "charge", this._t("own." + idle), "free");
-      else if (chg && mode === "Laden aus Netz") { if (g.s > 0 && isFinite(g.p)) add("grid", this._kw(Number(g.p)), "gr"); else add("grid", this._kw(this._v(c.power_entity) || 0), by || "charge", by ? null : this._t("own.hand")); }
+      if (chg && still && mode === "Laden aus Netz") add("grid", still === "c" ? this._kwc(this._v(c.power_entity) || 0) : "–", by || "charge", this._t(still === "c" ? "own.still" : "own.idle"), still === "c" ? "warn" : "free");
+      else if (chg && idle && mode === "Laden aus Netz") add("grid", this._kwc(this._v(c.power_entity) || 0), by || "charge", this._t("own." + idle), "free");
+      else if (chg && mode === "Laden aus Netz") { if (g.s > 0 && isFinite(g.p)) add("grid", this._kwc(Number(g.p)), "gr"); else add("grid", this._kwc(this._v(c.power_entity) || 0), by || "charge", by ? null : this._t("own.hand")); }
       else add("grid", "–", null, this._t("own.idle"));
     }
     if (this._eig || this._xList().length) {
@@ -4169,7 +4169,7 @@ class AkkuSteuerungCard extends HTMLElement {
       set(".fpb", `${esc(pc(P.target))} <small>${esc(this._t("fp.until", { t: this._fpT(P.until) }))}</small>`);
       const pw = (this._s(c.power_entity) || {}).attributes || {}, mn = Number(pw.min) || 0, mx = Number(pw.max) || 1e9;
       const ch = [...new Set([1000, 1500, 2500, 4000, Math.round(this._v(c.power_entity) || 0), P.p].map((v) => this._fpSnap(c.power_entity, v)))].filter((v) => v >= mn && v <= mx && v > 0).sort((a, b) => a - b);
-      set(".fpw", ch.map((v) => `<button data-fpp="${v}" aria-pressed="${v === P.p}">${esc(this._kw(v))}</button>`).join(""));
+      set(".fpw", ch.map((v) => `<button data-fpp="${v}" aria-pressed="${v === P.p}">${esc(this._kw(v))}${this._c(v) == null ? "" : `<small>${esc(this._cTxt(this._c(v)))}</small>`}</button>`).join(""));
       const charge = P.net && S.kwh > 0.005, rows = [];
       if (charge) {
         rows.push([this._t("fp.kwh"), `${n1(S.kwh)} kWh`], [this._t("fp.dur"), this._t("fp.v_dur", { h: hm(S.h), p: this._kw(P.p) })]);
@@ -5148,13 +5148,13 @@ class AkkuSteuerungCard extends HTMLElement {
     if (f[2] === "t") return typeof x === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : String(d == null ? "" : d).slice(0, 5);
     return typeof x === "boolean" ? x : [0, 1, "0", "1", "true", "false", "on", "off"].includes(x) ? [1, "1", "true", "on"].includes(x) : !!d;
   }
-  _fineFmt(f, n) {
+  _fineFmt(f, n, tn = 1) { // tn: Türme, wenn die Leistung je Turm gilt
     const o = f[7] || {}, dec = (String(f[5]).split(".")[1] || "").length, num = (m) => `${n.toLocaleString(this._lang(), { minimumFractionDigits: m, maximumFractionDigits: Math.max(m, dec) })}\u00a0${f[6]}`;
     if (!n && o.zero) return this._t("fine." + o.zero);
-    return f[6] === "W" ? this._kw(n) : f[6] === "d" ? this._t("pg.day_n", { n }) : f[6] === "V" ? num(Math.max(2, dec)) : f[6] === "A" ? num(1) : num(0);
+    return f[6] === "W" ? this._kwc(n, tn) : f[6] === "d" ? this._t("pg.day_n", { n }) : f[6] === "V" ? num(Math.max(2, dec)) : f[6] === "A" ? num(1) : num(0);
   }
   _fineSv(e, f, n) {
-    const s = e.parentElement.querySelector(".sv"), t = this._fineFmt(f, n);
+    const s = e.parentElement.querySelector(".sv"), tn = (e.closest("[data-fine]") || {})._tn || 1, t = this._fineFmt(f, n, tn);
     if (s.textContent !== t) s.textContent = t;
     e.style.setProperty("--f", `${(((+e.value - f[3]) / (f[4] - f[3])) * 100).toFixed(1)}%`);
   }
@@ -5171,6 +5171,10 @@ class AkkuSteuerungCard extends HTMLElement {
     if (ok && d._long) m = this._t("fine.long", { id: D.ent, ...d._long });
     set(q(".fmsg"), m); q(".fmsg").hidden = !m; q(".frows").hidden = q(".ffoot").hidden = !ok;
     if (!ok) return;
+    // B-109 B: „Leistung je Turm“ – Anzahl Türme wie die Automation; vor den Reglern, ihre C-Rate gilt dann je Turm
+    const jt = k === "gr" && AKS_FINE.gr.find((x) => x[0] === "t"), da = jt && `${jt[1]}_in` in D.v, on = !!da && !!this._fineVal(jt, j, D.v);
+    const te = typeof D.v.towers_entity === "string" && D.v.towers_entity, te1 = te ? Math.round(Number(this._v(te)) || 0) : 0, tn = te ? (te1 >= 1 && te1 <= 4 ? te1 : 1) : this._towers();
+    d._tn = on ? tn : 1;
     for (const f of AKS_FINE[k]) {
       const miss = !!(f[7] || {}).opt && !(`${f[1]}_in` in D.v); // Automation aus einem älteren Blueprint
       d.querySelectorAll(`[data-fk="${f[0]}"], [data-fh="${f[0]}"]`).forEach((e) => { const z = e.closest("label, .zrow") || e; if (z.hidden !== miss) z.hidden = miss; });
@@ -5183,11 +5187,9 @@ class AkkuSteuerungCard extends HTMLElement {
         if (f[2] === "n") this._fineSv(e, f, val);
       });
     }
-    if (k === "gr") { // B-109 B: „Leistung je Turm“ nur mit mehreren Türmen (oder wenn schon an); Stufe 2 gilt am Ladeende
-      const f = AKS_FINE.gr.find((x) => x[0] === "t"), on = !(f[7].opt && !(`${f[1]}_in` in D.v)) && !!this._fineVal(f, j, D.v);
-      const te = typeof D.v.towers_entity === "string" && D.v.towers_entity, tn = te ? Math.round(Number(this._v(te)) || 0) : 0, n = te ? (tn >= 1 && tn <= 4 ? tn : 1) : this._towers(); // wie die Automation
-      const row = q('.zsw[data-fk="t"]'), hint = q('[data-fh="t"]');
-      if (row && !(f[7].opt && !(`${f[1]}_in` in D.v))) { row.closest(".zrow").hidden = n <= 1 && !on; if (hint) hint.hidden = n <= 1 && !on; }
+    if (k === "gr") { // „Leistung je Turm“ nur mit mehreren Türmen (oder wenn schon an); Stufe 2 gilt am Ladeende
+      const n = tn, row = q('.zsw[data-fk="t"]'), hint = q('[data-fh="t"]');
+      if (row && da) { row.closest(".zrow").hidden = n <= 1 && !on; if (hint) hint.hidden = n <= 1 && !on; }
       const q2 = Number(this._fineVal(AKS_FINE.gr.find((x) => x[0] === "q"), j, D.v)) * (on ? n : 1);
       if (hint && n > 1 && isFinite(q2)) set(hint, `${this._t("fine.gr.t_hint")} ${this._towerSingle(q2, n)}`);
     }
@@ -5231,7 +5233,7 @@ class AkkuSteuerungCard extends HTMLElement {
       let t = st ? st.textContent.split(k === "full" ? / – / : / [·–] /)[0] : "", cls = run ? "on" : "";
       if (k === "charge" && run && this._stuck20()) { t = this._t("own.still"); cls = "warn"; }
       else if (k === "charge" && run && this._idle20()) { t = this._t("own." + this._idle20()); cls = ""; } // B-152
-      else if (k === "charge") t = run ? aksCap(r.querySelector(".active span").textContent) : `${this._t("sl.target")} ${pc(this._v(c.target_entity))}, ${this._kw(this._v(c.power_entity) || 0)}`;
+      else if (k === "charge") t = run ? aksCap(r.querySelector(".active span").textContent) : `${this._t("sl.target")} ${pc(this._v(c.target_entity))}, ${this._kwc(this._v(c.power_entity) || 0)}`;
       else if (k === "rev") { const S = this._rvSum || {}; t = this._rvWarn ? this._t("rev.warn", { n: this._rvWarn }) : S.dec ? this._t("chk.sum_dec", { n: S.dec }) : this._t("rev.sub", { n: c.review.days }).split(" · ")[0]; cls = this._rvWarn ? "bad" : S.dec ? "warn" : ""; }
       else {
         const w = !run && S && S !== "Aus" && ["brk", "cal", "dis", "charge_cap"].includes(k) ? (AKS_YIELD[k] || []).find((x) => this._running(x)) : null;
@@ -5642,7 +5644,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const st = box.querySelector(".kts"); set(st, t); st.className = "rss kts " + cls; st.hidden = !t;
     const ol = box.querySelector(".ktsteps"); ol.hidden = !K;
     if (K) {
-      const cap = this._capAll(), p = cap ? this._kw(Math.round(cap * 2) * 100) : "0,2 C", at = [ph.v, ph.l, ph.w, 0];
+      const cap = this._capAll(), p = cap ? this._kwc(Math.round(cap * 2) * 100) : "0,2 C", at = [ph.v, ph.l, ph.w, 0];
       const h = [1, 2, 3, 4].map((i) => `<li class="${at[i - 1] ? "done" : i === step ? "cur" : ""}"><span>${esc(this._t("kt.s" + i, { p, grid: this._tv("mode.", "Laden aus Netz") }))}</span>${at[i - 1] ? `<em>${esc(this._dt(at[i - 1]))}</em>` : ""}</li>`).join("") + `<li class="ktres">${esc(this._t("kt.result"))}</li>`;
       if (ol._h !== h) { ol._h = h; ol.innerHTML = h; }
     }
@@ -6180,7 +6182,7 @@ ha-card.lpage { scroll-margin-top: calc(var(--header-height, 56px) + 84px); }
 .fpk i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--aks-bat); } .fpk .ffc { border-top-style: dashed; } .fpk .fpl { border-color: var(--primary-color, #03a9f4); } .fpk .fre { border-top: 1.5px dotted var(--secondary-text-color); } .fpk .fzp { height: 10px; width: 12px; border: 0; border-radius: 2px; background: var(--primary-color, #03a9f4); opacity: .3; } .fpk .fpv { height: 8px; width: 8px; border: 0; border-radius: 2px; background: var(--aks-pv, #f5a623); opacity: .5; }
 .fpi { min-height: 20px; margin-top: 6px; font-size: 13.5px; color: var(--secondary-text-color); }
 .fpp { margin-top: 12px; padding: 14px; border: 1px solid var(--pl); border-radius: 14px; } .fpb { font-size: 24px; font-weight: 600; letter-spacing: -.01em; } .fpb small { font-size: 15px; font-weight: 400; color: var(--secondary-text-color); }
-.fpp .fpw { margin-top: 8px; } .fpp dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 12px 0; font-size: 14px; } .fpp dt { color: var(--secondary-text-color); } .fpp dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.fpp .fpw { margin-top: 8px; } .fpw small { display: block; font-size: 11.5px; font-weight: 400; line-height: 1.2; font-variant-numeric: tabular-nums; } .fpp dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 12px 0; font-size: 14px; } .fpp dt { color: var(--secondary-text-color); } .fpp dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .fpx { margin-bottom: 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: var(--pw); background: color-mix(in srgb, var(--pw) 10%, transparent); }
 .fpp .btns { display: flex; gap: 8px; } .fpp .btns button { flex: 1; min-height: 44px; border: 1px solid var(--pl); border-radius: 14px; background: var(--pb); font-size: 15px; font-weight: 500; } .fpp .fpgo { border-color: transparent !important; background: var(--primary-color, #03a9f4) !important; color: var(--text-primary-color, #fff); }
 .fpn { margin-top: 8px; font-size: 12.5px; color: var(--secondary-text-color); }
