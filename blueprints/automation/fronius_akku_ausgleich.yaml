@@ -447,6 +447,9 @@ blueprint:
               mode: box
         search_minutes:
           name: … so lange
+          description: >-
+            Dazu mindestens zwei Messungen nacheinander. Fragt byd_hvs den Akku nur alle 10 min ab (Vorgabe), dauert es
+            entsprechend länger – besser alle 30–60 s.
           default: 3
           selector:
             number:
@@ -608,11 +611,11 @@ variables:
   umin_ok: "{{ umin is number and 2.5 < umin < 3.8 }}"
   umax_ok: "{{ umax is number and 2.5 < umax < 3.8 }}"
   spread_ok: "{{ spread is number and 0 <= spread < 1000 }}"
-  # Das schwächste Modul: [mV unter dem Mittel der anderen Module seines Turms, Name], je Modul zählt der Median seiner Zellen.
+  # Das schwächste Modul: [mV unter dem Mittel der anderen Module seines Turms, Name, letzte Änderung], je Modul zählt der Median seiner Zellen.
   # Leer = nicht lesbar: Suche aus, kein Modul-Sensor, ein Turm mit nur einem Modul, ein Modul ohne gültige Werte (2000–4000 mV)
-  # oder seit über 10 min nicht gemeldet
+  # oder seit über 15 min nicht gemeldet (byd_hvs fragt ab Werk nur alle 10 min ab)
   modul: >-
-    {%- set ns = namespace(ok=true, mv=-1, t=0, m=0, n=0) -%}
+    {%- set ns = namespace(ok=true, mv=-1, t=0, m=0, n=0, z=0) -%}
     {%- if suche and stufe in ['Nur beobachten', 'Aktiv'] -%}
       {%- set soll = states('sensor.' ~ modul_id ~ '_modules') | int(0) -%}
       {%- for t in range(1, 5) -%}
@@ -621,7 +624,8 @@ variables:
           {%- for s in expand('sensor.' ~ modul_id ~ '_tower_' ~ t ~ '_module_' ~ m) -%}
             {%- set cv = s.attributes.get('cell_voltages') -%}
             {%- set z = cv | select('number') | list if cv is iterable and cv is not string and cv is not mapping else [] -%}
-            {%- if z | count > 0 and z | count == cv | count and z | min >= 2000 and z | max <= 4000 and (now() - s.last_reported).total_seconds() <= 600 -%}
+            {%- if z | count > 0 and z | count == cv | count and z | min >= 2000 and z | max <= 4000 and (now() - s.last_reported).total_seconds() <= 900 -%}
+              {%- set ns.z = [ns.z, as_timestamp(s.last_updated, 0) | int] | max -%}
               {%- set z = z | sort -%}{%- set k = z | count -%}
               {%- set tn.l = tn.l + [[(z[(k - 1) // 2] + z[k // 2]) / 2, m]] -%}
             {%- else -%}{%- set ns.ok = false -%}{%- endif -%}
@@ -639,9 +643,10 @@ variables:
         {%- endif -%}
       {%- endfor -%}
     {%- endif -%}
-    {{ [ns.mv, ('T' ~ ns.t ~ '.M' if ns.n > 1 else '') ~ ns.m] if ns.ok and ns.mv >= 0 else [] }}
-  # Abstand groß genug (nur zusammen mit „lesbar“ gültig)
-  weit: "{{ modul | count == 2 and modul[0] >= search_mv | float(15) }}"
+    {{ [ns.mv, ('T' ~ ns.t ~ '.M' if ns.n > 1 else '') ~ ns.m, ns.z] if ns.ok and ns.mv >= 0 else [] }}
+  # Abstand groß genug (nur zusammen mit „lesbar“ gültig). Angehalten wird erst, wenn danach neue Messwerte kamen (modul[2] > m_u):
+  # Bei seltener Abfrage reichte sonst ein einzelner Ausreißer
+  weit: "{{ modul | count == 3 and modul[0] >= search_mv | float(15) }}"
   reserve: "{{ states(reserve_entity) | float(none) }}"
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
   bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
@@ -707,9 +712,9 @@ variables:
         {{ 'senken' if is_state(mode_entity, 'Automatik') and reserve is number and reserve >= oben - 1 and soc is number and soc >= oben - 1 else '' }}
       {%- elif m_s == 'senken' and m_x == 1 -%}
         {%- if not suche -%}{{ 'ersatz' if soc is number else '' }}
-        {%- elif modul | count != 2 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 600 and soc is number else '' }}
+        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 600 and soc is number else '' }}
         {%- elif weit and soc is number and soc <= oben - 1 -%}
-          {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 else '' }}
+          {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u else '' }}
         {%- elif soc is number and soc <= such_unten + 0.5 and reserve is number and reserve <= such_unten + 0.5 -%}leer
         {%- elif m_u > 0 or m_v > 0 -%}uv_null
         {%- endif -%}
@@ -736,7 +741,7 @@ variables:
     {%- elif stufe == 'Nur beobachten' and suche and soc is number -%}
       {%- if soc >= oben -%}{{ 'o_oben' if m_o == 0 or m_u > 0 or (soc >= 99 and m_o < 2) else '' }}
       {%- elif m_o > 0 and weit and soc <= oben - 1 and (soc >= such_unten or m_u > 0) -%}
-        {{ 'u_merken' if m_u == 0 else 'o_fund' if jetzt - m_u >= search_minutes | float(3) * 60 else '' }}
+        {{ 'u_merken' if m_u == 0 else 'o_fund' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u else '' }}
       {%- elif m_o > 0 and soc < such_unten -%}o_leer
       {%- elif m_u > 0 -%}uv_null
       {%- endif -%}
@@ -753,14 +758,14 @@ actions:
         · höchste {{ '%.3f' | format(umax) if umax_ok else '–' }} V · Spreizung {{ spread | round(0) | int if spread_ok else '–' }} mV
       vorhaben: >-
         lädt bis {{ oben }} %, {% if suche %}sucht beim Entladen das Fenster selbst (experimentell, höchstens bis {{ such_unten }} %){% else %}senkt
-        dann auf {{ fenster }} %{% endif %} und hält bis {{ bis_ts | timestamp_custom('%d.%m. %H:%M') }}{% if suche and modul | count != 2 %}
+        dann auf {{ fenster }} %{% endif %} und hält bis {{ bis_ts | timestamp_custom('%d.%m. %H:%M') }}{% if suche and modul | count != 3 %}
         · Zellwerte der Module gerade nicht lesbar – bleibt das so, gilt {{ fenster }} %{% endif %}
       # neues Ziel beim Senken, beim Fund und beim Rückfall aufs feste Ziel (nie über den Ladestand – sonst lädt Laden & Halten nach)
       ziel_neu: >-
         {%- set s = (soc // 1) | int if soc is number else such_unten -%}
         {{ [[s, such_unten] | max, oben - 5] | min if aufgabe in ['gefunden', 'o_fund'] else [[ersatz, s] | min, 50] | max if aufgabe == 'ersatz'
            else such_unten if suche else fenster }}
-      fund_txt: "{% if modul | count == 2 %}Modul {{ modul[1] }} liegt {{ modul[0] | round(0) | int }} mV unter den anderen{% endif %}"
+      fund_txt: "{% if modul | count == 3 %}Modul {{ modul[1] }} liegt {{ modul[0] | round(0) | int }} mV unter den anderen{% endif %}"
       grund_txt: >-
         {{ {'halten': 'Laden & Halten läuft schon', 'modus': 'Akku-Modus ist „' ~ states(mode_entity) ~ '“',
             'notstrom': 'Stromausfall erkannt', 'kalib': 'die Kalibrierhilfe greift ein', 'voll': 'Vollladen ist fällig',
@@ -958,7 +963,7 @@ actions:
               name: Akku Ausgleichs-Halten
               entity_id: !input stage_entity
               message: >-
-                {% if aufgabe == 'o_fund' %}würde hier anhalten (nur beobachtet): Ziel {{ ziel_neu }} %, {{ fund_txt }}{% elif modul | count == 2 %}hätte bis
+                {% if aufgabe == 'o_fund' %}würde hier anhalten (nur beobachtet): Ziel {{ ziel_neu }} %, {{ fund_txt }}{% elif modul | count == 3 %}hätte bis
                 {{ such_unten }} % kein Fenster gefunden{% else %}hätte nicht suchen können: Zellwerte der Module nicht lesbar{% endif %}{% if m_o == 2 %} · kam von 100 %, nicht von {{ oben }} % – im Durchgang kann es anders ausfallen{% endif %} · {{ lage }}
       - conditions:
           - condition: template

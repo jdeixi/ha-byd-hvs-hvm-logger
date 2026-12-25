@@ -720,6 +720,8 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Zellen je Modul). Liegt eines 3 Minuten lang mindestens 15 mV unter den anderen seines Turms, hält sie beim abgerundeten
   Ladestand an, aber mindestens 5 % unter dem oberen Ziel. Findet sie bis 65 % nichts, endet der Durchgang („kein Fenster
   gefunden“). Abstand, Dauer und untere Grenze sind Eingaben der Automation.
+  - **Abfrageintervall:** Ein einzelner Messwert reicht nie, es braucht danach einen zweiten. Am besten fragt byd_hvs alle
+    30–60 s ab. Bei 10 Minuten (Vorgabe von byd_hvs) geht es auch, sie hält dann im Modell bis zu 1 % tiefer an.
   - **Braucht** die Modul-Sensoren von byd_hvs mit den Zellspannungen (`sensor.byd_tower_1_module_1` …, Attribut
     `cell_voltages`) und mindestens zwei Module je Turm; heißen sie anders, das Präfix in der Automation eintragen.
   - **Sind die Zellwerte 10 Minuten lang nicht lesbar,** gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte
@@ -736,7 +738,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 86 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 99 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**
@@ -1411,7 +1413,7 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   einschalten und warten, bis der Akku einmal von selbst durch 80 bis 65 % entlädt. Im Logbuch steht dann „würde hier
   anhalten …“ mit einem Ziel zwischen 65 und 75 % oder „hätte bis 65 % kein Fenster gefunden“ (kein Modul hinkt deutlich
   genug). Steht dort „hätte nicht suchen können“, waren die Zellwerte nicht lesbar: Präfix der Modul-Sensoren, Attribut
-  `cell_voltages`, mindestens zwei Module je Turm und Werte nicht älter als 10 Minuten prüfen.
+  `cell_voltages`, mindestens zwei Module je Turm und Werte nicht älter als 15 Minuten prüfen.
 - **Knöpfe testen:** Laden & Halten kurz starten, in der Meldung am Handy „Jetzt beenden“ antippen – Laden & Halten muss
   enden. Mit einer anderen Person oder ohne Eintrag darf nichts passieren.
 - **Ladesperre testen** (bevor man sie für einen Modul-Einbau braucht), an einem Tag mit PV-Überschuss:

@@ -90,10 +90,11 @@ class S(Sim):
     entladen_endet = True
 
     def __init__(self, t0, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", zellen=None, kal="off",
-                 notstrom="off", skip=None, ohne_lh=False, fein="", eingaben=None, wechsel=None, mod=None, alter=None, lern="", kal_ts=None, soc_weg=(), **kw):
+                 notstrom="off", skip=None, ohne_lh=False, fein="", eingaben=None, wechsel=None, mod=None, alter=None, abfrage=0, lern="", kal_ts=None, soc_weg=(), **kw):
         self.spur_memo = ""  # alle Stände des Merkers
         self.soc_weg = soc_weg  # Zeiträume, in denen der Ladestand nicht lesbar ist
         self.mod, self.alter = mod, alter or (lambda s: 30)  # Modul-Sensoren (Funktion → {(Turm, Modul): cell_voltages}), Alter der Meldung in s
+        self.abfrage, self.probe = abfrage, (None, None)  # abfrage: byd_hvs liest nur alle so viele Sekunden (Werte bleiben dazwischen stehen)
         self.kal_ts = kal_ts
         self.blue = resolve(OHNE, {**EIN, **eingaben}) if eingaben else BLUE2  # eingaben: in der Automation anders eingestellt
         self.wechsel = wechsel and (wechsel[0], resolve(OHNE, {**EIN, **wechsel[1]}))  # ab dann andere Eingaben (Automation im Durchgang geändert)
@@ -133,12 +134,17 @@ class S(Sim):
         def aufklappen(e):
             if "_tower_" in e:
                 t, m = re.fullmatch(r"sensor\.byd_tower_(\d+)_module_(\d+)", e).groups()
-                w = (self.mod(self) if self.mod else {}) or {}
+                gemeldet = self.now - timedelta(seconds=self.alter(self))
+                if self.abfrage:
+                    gemeldet = T0 + timedelta(seconds=(self.now - T0).total_seconds() // self.abfrage * self.abfrage)
+                    if self.probe[0] != gemeldet:
+                        self.probe = (gemeldet, self.mod(self))
+                w = (self.probe[1] if self.abfrage else self.mod(self) if self.mod else {}) or {}
                 if (int(t), int(m)) not in w:
                     return []
                 cv = w[int(t), int(m)]
                 return [St(state="unavailable" if cv is None else "3.29", attributes={} if cv is None else {"cell_voltages": cv},
-                           last_reported=self.now - timedelta(seconds=self.alter(self)))]
+                           last_reported=gemeldet, last_updated=gemeldet)]
             return [St(last_changed=self.changed[e])] if e in self.changed else []
 
         return super().g({"today_at": heute, "as_timestamp": zeit, "dict": dict, "expand": aufklappen, **(extra or {})})
@@ -471,6 +477,14 @@ lauf("Suche: Ziel von Hand geändert: hält sich heraus", lambda s: wann(s, "hä
      mod=module, user_events=[(h(4), ZIEL, "60.0", U)], stunden=8)
 lauf("Suche: Stromausfall: bricht ab, Ziel zurück", lambda s: wann(s, "bricht ab: Stromausfall") and zurueck(s), fein=AN, mod=module, user_events=[(h(4), NOT, "on", None)], stunden=6)
 lauf("Suche: Home Assistant 30 min aus: sucht danach weiter", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=module, aus=((h(4), h(4, 30)),), **Q)
+# byd_hvs fragt ab Werk nur alle 10 min ab: ein einzelner Messwert reicht nie, es braucht danach einen zweiten
+AUSREISSER = lambda s: module(s, lambda x: 25 if h(4, 9) <= s.now < h(4, 19) else max(3.0, (73.6 - x) * 8))
+lauf("Suche, Abfrage nur alle 10 min: findet, höchstens 1 % tiefer, nie „nicht lesbar“", lambda s: (suche(s, 71, "Fenster gefunden", "im Fenster") or suche(s, 70, "Fenster gefunden", "im Fenster"))
+     and not wann(s, "Zellwerte der Module seit 10 min") and '"v":1' not in s.spur_memo, fein=AN, mod=module, abfrage=600, **Q)
+lauf("Suche, Abfrage nur alle 10 min, ein Ausreißer: sucht weiter", lambda s: '"u":1' in s.spur_memo and wann(s, "Fenster gefunden")[0] > h(4, 40) and (suche(s, 71, "im Fenster") or suche(s, 70, "im Fenster")),
+     fein=AN, mod=AUSREISSER, abfrage=600, **Q)
+lauf("Suche, Abfrage alle 5 min, ein Ausreißer: sucht weiter", lambda s: wann(s, "Fenster gefunden")[0] > h(4, 40), fein=AN,
+     mod=lambda s: module(s, lambda x: 25 if h(4, 9) <= s.now < h(4, 14) else max(3.0, (73.6 - x) * 8)), abfrage=300, **Q)
 # Durchsicht vom 25.12.: Ausfälle und Änderungen mitten in der Suche
 WEG = (h(7, 20), h(7, 45))  # rund 67 %
 WEGMOD = lambda s: None if WEG[0] <= s.now < WEG[1] else module(s, lambda x: 25 if x < 66.4 else 9)
@@ -499,6 +513,8 @@ lauf("beobachtet: Home Assistant aus, während der Akku durch den Bereich entlä
      mod=lambda s: module(s, lambda x: 30 if x < 60 else 3), aus=((h(1), h(12, 30)),), **{**B, "stunden": 14})
 lauf("beobachtet: Suche ausgeschaltet und unten wieder an: Merker vergisst „war oben“, kein falscher Eintrag", lambda s: '"o":0' in s.spur_memo and not wann(s, "würde hier") and not wann(s, "hätte bis"),
      mod=module, user_events=[(h(2), FEIN, "", U), (h(12, 40), FEIN, AN, U)], **{**B, "stunden": 14})
+lauf("beobachtet, Abfrage nur alle 10 min, ein Ausreißer: kein Eintrag bei 75", lambda s: len(wann(s, "würde hier anhalten")) == 1 and re.search(r"\b7[01] %", wann_text(s, "würde hier anhalten")) and nichts(s),
+     mod=lambda s: module(s, lambda x: 25 if 74.6 < x < 75.6 and not s.__dict__.setdefault("einmal", 0) and not s.__dict__.update(einmal=1) else max(3.0, (73.6 - x) * 8)), abfrage=600, **B)
 lauf("beobachtet, Suche aus: sagt nichts", lambda s: not wann(s, "würde hier") and not wann(s, "hätte bis") and nichts(s), mod=module, **{**B, "fein": ""})
 lauf("beobachtet: war nie am oberen Ziel: sagt nichts", lambda s: not wann(s, "würde hier") and not wann(s, "hätte bis") and nichts(s), mod=module, **{**B, "soc": 78})
 print(f"\n{sum(R)}/{len(R)} Abläufe ok, längster Merker {max(LANG or [0])} Zeichen")

@@ -13,7 +13,8 @@ Schalter nicht anrührt, merkt von der Änderung nichts.
   „Fenster“. Alle bisherigen Prüfungen und Abbrüche bleiben.
 - **Nicht belegt:** Der Mehrertrag ist nur gerechnet, die Grenzen stammen von einer Anlage. Hinkt nur eine einzelne Zelle statt eines ganzen
   Moduls, findet die Suche nichts. An einer echten Anlage lief sie noch nicht.
-- Braucht die Modul-Sensoren von byd_hvs mit den Zellspannungen und mindestens zwei Module je Turm.
+- Braucht die Modul-Sensoren von byd_hvs mit den Zellspannungen und mindestens zwei Module je Turm. Am besten fragt byd_hvs alle 30–60 s ab.
+  Ein einzelner Messwert reicht nie, auch nicht bei seltener Abfrage.
 
 ## Ausgleichs-Halten in ganzen Prozent (Akku-Steuerung 0.60.0, zwei Blueprints) · Paket 1.76.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Ausgleichs-Halten“ und

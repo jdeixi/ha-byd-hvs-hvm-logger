@@ -726,6 +726,8 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   discharging (median of the cells per module). If one lies at least 15 mV below the others of its tower for 3 minutes, it
   stops at the rounded-down state of charge, but at least 5 % below the upper target. If it finds nothing down to 65 %, the run
   ends ("no window found"). Gap, duration and lower limit are inputs of the automation.
+  - **Polling interval:** a single reading is never enough, it takes a second one after it. Best let byd_hvs poll every
+    30–60 s. Every 10 minutes (the default of byd_hvs) works too; in the model it then stops up to 1 % lower.
   - **Needs** the module sensors of byd_hvs with the cell voltages (`sensor.byd_tower_1_module_1` …, attribute
     `cell_voltages`) and at least two modules per tower; if they are named differently, enter the prefix in the automation.
   - **If the cell values cannot be read for 10 minutes,** a fixed target applies: the middle one of the last three targets
@@ -742,7 +744,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 86 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 99 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**
@@ -1401,7 +1403,7 @@ default.
   through 80 to 65 % by itself once. The logbook then says "would stop here …" with a target between 65 and 75 %, or "would have
   found no window down to 65 %" (no module lags clearly enough). If it says "would not have been able to search", the cell values
   could not be read: check the prefix of the module sensors, the attribute `cell_voltages`, at least two modules per tower and
-  values no older than 10 minutes.
+  values no older than 15 minutes.
 - **Test the buttons:** start charge & hold briefly and tap "Stop now" in the message on the phone – charge & hold must end.
   With another person or no entry nothing may happen.
 - **Test the charge block** (before you need it for installing a module), on a day with surplus PV:
