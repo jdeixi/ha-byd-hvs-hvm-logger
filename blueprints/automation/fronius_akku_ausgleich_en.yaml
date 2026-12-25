@@ -604,8 +604,6 @@ variables:
   ersatz: "{% set l = gelernt | map('first') | sort | list %}{{ [[l[(l | count) // 2], 50] | max, oben - 5] | min | int if l | count > 0 else fenster_neu }}"
   fenster: "{{ (m_g if m_s in ['senken', 'fenster'] and m_g > 0 else ersatz) | int }}"
   soc: "{{ states(soc_entity) | float(none) }}"
-  soc_frisch: >-
-    {% set e = expand(soc_entity) %}{{ e | count > 0 and (now() - (e | first).last_reported).total_seconds() <= 900 and (now() - (e | first).last_changed).total_seconds() < 1800 }}
   umin: "{{ states(cell_min_entity) | float(none) }}"
   umax: "{{ states(cell_max_entity) | float(none) }}"
   spread: "{{ states(spread_entity) | float(none) }}"
@@ -643,14 +641,11 @@ variables:
     {%- endif -%}
     {{ [ns.mv, ('T' ~ ns.t ~ '.M' if ns.n > 1 else '') ~ ns.m, ns.z] if ns.ok and ns.mv >= 0 else [] }}
   laedt: "{% set p = 'sensor.' ~ modul_id ~ '_power' %}{{ states(p) | is_number and states(p) | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(p, 'unit_of_measurement'), 1) < -50 }}"
-  lang_laedt: "{{ laedt and m_u > 0 and jetzt - m_u >= search_minutes | float(3) * 120 }}"
   tiefer: "{{ soc is number and (m_l == 0 or soc <= m_l + (0.4 if m_u > 0 else 0.2)) }}"
-  l_wert: >-
-    {%- if soc is not number or soc > oben - 1 -%}{{ m_l }}
-    {%- elif m_l == 0 or soc < m_l - 0.45 -%}{{ soc | round(1) }}
-    {%- elif soc == soc | round(0) and m_l == m_l | round(0) and (soc > m_l + 1.2 or (soc > m_l + 0.2 and laedt)) -%}{{ m_l - 0.5 }}
-    {%- else -%}{{ m_l }}{%- endif -%}
+  tief_neu: "{{ soc is number and m_l > 0 and soc < m_l - (0.05 if m_u > 0 else 0.45) }}"
+  l_wert: "{{ soc | round(1) if soc is number and soc <= oben - 1 and (m_l == 0 or tief_neu) else m_l }}"
   l_neu: "{{ l_wert != m_l }}"
+  soc_sicher: "{{ soc is number and (soc < such_unten + 1 or tief_neu) }}"
   weit: "{{ modul | count == 3 and modul[0] >= search_mv | float(15) and tiefer }}"
   reserve: "{{ states(reserve_entity) | float(none) }}"
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
@@ -706,12 +701,12 @@ variables:
       {%- elif m_s == 'laden' -%}
         {{ 'senken' if is_state(mode_entity, 'Automatik') and reserve is number and reserve >= oben - 1 and soc is number and soc >= oben - 1 else '' }}
       {%- elif m_s == 'senken' and m_x == 1 -%}
-        {%- if not suche -%}{{ 'ersatz' if soc is number and soc_frisch else '' }}
+        {%- if not suche -%}{{ 'ersatz' if soc_sicher else 'l_merken' if l_neu else '' }}
         {%- elif m_l > 0 and soc is number and soc >= oben -%}l_weg
-        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if soc is number and jetzt - m_v >= (600 if soc_frisch else 2400) else 'l_merken' if l_neu else '' }}
-        {%- elif weit and soc is number and soc <= oben - 1 and laedt -%}{{ 'uv_null' if m_v > 0 or lang_laedt else 'l_merken' if l_neu else '' }}
+        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 600 and soc_sicher else 'l_merken' if l_neu else '' }}
+        {%- elif weit and soc is number and soc <= oben - 1 and laedt -%}{{ 'uv_null' if m_v > 0 else 'l_merken' if l_neu else '' }}
         {%- elif weit and soc is number and soc <= oben - 1 -%}
-          {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_frisch else 'l_merken' if l_neu else '' }}
+          {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_sicher else 'l_merken' if l_neu else '' }}
         {%- elif not laedt and soc is number and soc <= such_unten + 0.5 and reserve is number and reserve <= such_unten + 0.5 -%}leer
         {%- elif m_u > 0 or m_v > 0 -%}uv_null
         {%- elif l_neu -%}l_merken
@@ -738,9 +733,9 @@ variables:
     {%- elif stufe == 'Nur beobachten' and not suche and m_o > 0 -%}o_weg
     {%- elif stufe == 'Nur beobachten' and suche and soc is number -%}
       {%- if soc >= oben -%}{{ 'o_oben' if m_o == 0 or m_u > 0 or m_l > 0 or (soc >= 99 and m_o < 2) else '' }}
-      {%- elif m_o > 0 and weit and soc <= oben - 1 and laedt -%}{{ 'uv_null' if lang_laedt else 'l_merken' if l_neu else '' }}
+      {%- elif m_o > 0 and weit and soc <= oben - 1 and laedt -%}{{ 'l_merken' if l_neu else '' }}
       {%- elif m_o > 0 and weit and soc <= oben - 1 and (soc >= such_unten or m_u > 0) -%}
-        {{ 'u_merken' if m_u == 0 else 'o_fund' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_frisch else 'l_merken' if l_neu else '' }}
+        {{ 'u_merken' if m_u == 0 else 'o_fund' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_sicher else 'l_merken' if l_neu else '' }}
       {%- elif m_o > 0 and not (laedt and m_u > 0) and soc < such_unten -%}o_leer
       {%- elif m_u > 0 -%}uv_null
       {%- elif m_o > 0 and l_neu -%}l_merken
@@ -764,7 +759,7 @@ actions:
         read right now – if that stays so, {{ fenster }} % applies{% endif %}
       ziel_neu: >-
         {%- set s = (soc // 1) | int if soc is number else such_unten -%}
-        {{ [[s, such_unten] | max, oben - 5] | min if aufgabe in ['gefunden', 'o_fund'] else ([[ersatz, s] | min, 50] | max if soc_frisch else such_unten) if aufgabe == 'ersatz'
+        {{ [[s, such_unten] | max, oben - 5] | min if aufgabe in ['gefunden', 'o_fund'] else [[ersatz, s] | min, 50] | max if aufgabe == 'ersatz'
            else such_unten if suche else fenster }}
       fund_txt: >-
         {% if modul | count == 3 %}module {{ modul[1] }} is {{ modul[0] | round(0) | int }} mV below the others{%
@@ -945,10 +940,9 @@ actions:
               entity_id: !input stage_entity
               message: >-
                 {% if aufgabe == 'gefunden' %}window found: {{ fund_txt }} – holds at {{ ziel_neu }} %{% if gelernt |
-                count > 0 %} (before: {{ gelernt | map('first') | join(', ') }} %){% endif %}{% elif not soc_frisch
-                %}cell values of the modules unreadable, state of charge stands still – stays at {{ ziel_neu }} %{%
-                elif suche %}cell values of the modules unreadable for 10 min – fixed target {{ ziel_neu }} %{% else
-                %}search switched off – fixed target {{ ziel_neu }} %{% endif %} · {{ lage }}
+                count > 0 %} (before: {{ gelernt | map('first') | join(', ') }} %){% endif %}{% elif suche %}cell
+                values of the modules unreadable for 10 min – fixed target {{ ziel_neu }} %{% else %}search switched
+                off – fixed target {{ ziel_neu }} %{% endif %} · {{ lage }}
       - conditions:
           - condition: template
             value_template: "{{ aufgabe in ['o_fund', 'o_leer'] }}"

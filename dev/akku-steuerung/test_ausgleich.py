@@ -10,10 +10,12 @@ und dass ihr Merker nie länger als 255 Zeichen wird (Höchstlänge des Helfers)
 
 Aufruf (im Repository): python3 dev/akku-steuerung/test_ausgleich.py [-v] [Suchwort]   (braucht jinja2 und pyyaml)
 Englischer Blueprint: AG=<datei> python3 dev/akku-steuerung/test_ausgleich.py
+Schneller in Teilen nebeneinander: TEIL=1/4 … TEIL=4/4 (jeder vierte Ablauf)
 """
 import functools
 import json
 import os
+import random
 import re
 import sys
 
@@ -97,6 +99,7 @@ class S(Sim):
         self.abfrage, self.probe = abfrage, (None, None)  # abfrage: byd_hvs liest nur alle so viele Sekunden (Werte bleiben dazwischen stehen)
         self.pv, self.in_kw, self.ohne_leistung = pv, in_kw, ohne_leistung  # pv: (von, bis, W) – die Sonne lädt; in_kw: Leistungs-Sensor in kW
         self.ganz, self.steht, self.soc_da = ganz, steht, (None, t0)  # ganz: Ladestand in ganzen Prozent (Funktion von Ladestand und Zeit); steht: (ab, bis, meldet) – die Anzeige bleibt stehen
+        self.steht_wert = None
         self.still = still  # (Zeit, Turm oder 0 = alle): ab dann melden die Module nur noch dieselben Werte (last_updated bleibt stehen)
         self.zuck, self.alles, self.tt, self.fest_bis = zuck, alles, 100, None  # zuck: angezeigte Leistung statt der echten; alles: abfrage gilt auch für Ladestand und Leistung; tt: tiefster Ladestand seit oben
         self.kal_ts = kal_ts
@@ -162,7 +165,8 @@ class S(Sim):
         if self.ganz:
             self.st[SOC] = str(self.ganz(self.soc, self.now))
         if self.steht and self.steht[0] <= self.now < self.steht[1]:
-            self.st[SOC] = vor
+            self.steht_wert = self.steht_wert or vor
+            self.st[SOC] = self.steht_wert
         if any(a <= self.now < b for a, b in self.soc_weg):
             self.st[SOC] = "unavailable"
 
@@ -192,7 +196,7 @@ class S(Sim):
             if self.fest_bis is None or self.fest_bis[0] != k:
                 self.fest_bis = (k, self.st[POWER], self.st[SOC])
             self.st[POWER], self.st[SOC] = self.fest_bis[1:]
-        if self.st[SOC] != self.soc_da[0]:
+        if self.st[SOC] != self.soc_da[0] or any(self.now == b for _, b in self.aus):  # Neustart von HA: last_changed beginnt neu
             self.soc_da = (self.st[SOC], self.now)
         if self.in_kw:
             self.attrs[POWER] = {"unit_of_measurement": "kW"}
@@ -280,8 +284,14 @@ def h(x, m=0, s=0):
     return T0 + timedelta(hours=x, minutes=m, seconds=s)
 
 
+TEIL, NR = [int(x) for x in os.environ.get("TEIL", "1/1").split("/")], []
+
+
 def lauf(name, check, stunden=22, merken=(), soc=40, **kw):
     if len(sys.argv) > 1 and sys.argv[-1] != "-v" and sys.argv[-1].lower() not in name.lower():
+        return
+    NR.append(name)
+    if len(NR) % TEIL[1] != TEIL[0] % TEIL[1]:
         return
     s = S(T0, soc=soc, **{"ziel": 50, **kw})
     for _ in range(int(stunden * 3600)):
@@ -322,7 +332,6 @@ EN_MUSTER = {
     "Zellwerte der Module seit 10 min": "cell values of the modules unreadable for 10 min", "Suche ausgeschaltet": "search switched off",
     "würde hier anhalten": "would stop here", "hätte bis 65 %": "would have found no window", "würde hier": "would stop", "hätte bis": "would have found",
     "hätte nicht suchen können": "would not have been able to search",
-    "Zellwerte der Module nicht lesbar, Ladestand steht": "cell values of the modules unreadable, state of charge stands still",
 }
 
 
@@ -541,10 +550,10 @@ lauf("Suche: Sonne lädt sehr kräftig (5 kW, 3 min): hält erst bei 71", lambda
 lauf("Suche: Sonne lädt, alles nur alle 10 min abgefragt: hält erst bei 71 oder 70", lambda s: suche(s, 71, "Fenster gefunden") or suche(s, 70, "Fenster gefunden"), fein=AN, mod=NACH, abfrage=600, alles=True,
      pv=((h(4, 30, 30), h(4, 38), 2500),), **Q)
 lauf("Suche: Sonne lädt zweimal kurz hintereinander: hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=((h(4, 30), h(4, 40), 1000), (h(4, 58), h(5, 10), 1000)), **Q)
-lauf("Suche: Zellwerte stehen still, während der Abstand reicht: nach 30 + 10 min festes Ziel 70", lambda s: fest(s, 70) and h(5, 38) <= wann(s, "Zellwerte der Module seit 10 min")[0] < h(5, 45), fein=AN,
+lauf("Suche: Zellwerte stehen still, während der Abstand reicht: nach 30 + 10 min festes Ziel 70", lambda s: fest(s, 70) and h(5, 38) <= wann(s, "Zellwerte der Module seit 10 min")[0] < h(5, 55), fein=AN,
      mod=lambda s: module(s, lambda x: 25 if s.now >= h(5) else 3), still=(h(5), 0), **Q)
 # Steht auch der Ladestand, läge ein höheres Ziel über dem echten Stand: Die Reserve bleibt an der unteren Grenze (sonst lüde der Wechselrichter aus dem Netz)
-bleibt = lambda s: s.spur["9"][1] == "65" and s.spur["9"][3] == 65 and not wann(s, "Fenster gefunden") and len(wann(s, "Zellwerte der Module nicht lesbar, Ladestand steht")) == 1
+bleibt = lambda s: s.spur["9"][1] == "65" and s.spur["9"][3] == 65 and not wann(s, "Fenster gefunden") and not wann(s, "Zellwerte der Module seit 10 min")
 lauf("Suche: Zellwerte und Ladestand stehen still: Reserve bleibt bei 65", bleibt, fein=AN, lern=G(z=[75, 74]), mod=lambda s: module(s, lambda x: 3), still=(h(5), 0), steht=(h(5), h(23), True), **Q)
 lauf("Suche: Zellwerte und Ladestand melden sich nicht mehr: Reserve bleibt bei 65", bleibt, fein=AN, lern=G(z=[75, 74]), mod=lambda s: module(s, lambda x: 3), alter=lambda s: max(30, (s.now - h(5)).total_seconds()),
      steht=(h(5), h(23), False), **Q)
@@ -552,9 +561,33 @@ lauf("Suche: Ladestand steht 90 min, Abstand reicht: hält erst, wenn er wieder 
      mod=module, steht=(h(5, 15), h(6, 45), True), **Q)
 lauf("Suche ausgeschaltet, während der Ladestand steht: Ziel bleibt bei 65, bis er wieder läuft", lambda s: s.spur["6"][1] == "65" and h(6, 30) <= wann(s, "Suche ausgeschaltet")[0] < h(6, 35) and int(s.spur["9"][1]) <= 70, eingaben={"search": True},
      wechsel=(h(5, 45), {"search": False}), mod=lambda s: module(s, lambda x: 3), steht=(h(5), h(6, 30), True), merken=(h(6), h(9)), stunden=9.5, zellen=Zellen(aus_mv=1.0))
-# Ladestand nur in ganzen Prozent (Vorgabe von byd_hvs): dieselben Abläufe
-for art, name, ziel in ((lambda x, t: int(x), "abgeschnitten", 71), (lambda x, t: round(x), "gerundet", 72)):
-    lauf(f"Suche, ganze Prozent {name}: hält bei {ziel}", lambda s, z=ziel: suche(s, z, "Fenster gefunden", "im Fenster") or suche(s, 71, "Fenster gefunden", "im Fenster"), fein=AN, mod=module, ganz=art, **Q)
+# Die Anzeige bleibt nur kurz stehen (unter 30 min), der Abstand wird in dieser Zeit groß genug: hält erst, wenn sie wieder fällt – auch wenn
+# der Sensor dabei kurz ausfällt oder Home Assistant neu startet (last_changed beginnt dann neu, der alte Wert sähe frisch aus)
+erst_dann = lambda s, t: wann(s, "Fenster gefunden") and t <= wann(s, "Fenster gefunden")[0] < t + timedelta(minutes=12) and int(s.spur["9"][3]) <= s.tief_fenster + 0.1
+lauf("Suche: Ladestand steht 25 min, Abstand reicht: hält erst, wenn er wieder fällt", lambda s: erst_dann(s, h(6)), fein=AN, mod=module, steht=(h(5, 35), h(6), True), **Q)
+lauf("Suche: Ladestand steht 50 min und fällt dabei kurz aus: hält erst, wenn er wieder fällt", lambda s: erst_dann(s, h(6, 20)), fein=AN, mod=module, steht=(h(5, 30), h(6, 20), True), soc_weg=((h(5, 50), h(5, 52)),), **Q)
+lauf("Suche: Ladestand steht 50 min, Neustart von Home Assistant vor dem Abstand: hält erst, wenn er wieder fällt", lambda s: erst_dann(s, h(6, 20)), fein=AN, mod=module, steht=(h(5, 30), h(6, 20), True),
+     aus=((h(5, 45), h(5, 48)),), **Q)
+lauf("Suche: Ladestand steht 50 min, Neustart, während die 3 min laufen: hält erst, wenn er wieder fällt", lambda s: erst_dann(s, h(6, 20)), fein=AN, mod=module, steht=(h(5, 30), h(6, 20), True),
+     aus=((h(5, 54, 30), h(6, 1)),), **Q)
+lauf("Suche: Zellwerte fallen aus, während der Ladestand 25 min steht: festes Ziel erst, wenn er wieder fällt", lambda s: h(5, 25) <= wann(s, "Zellwerte der Module seit 10 min")[0] < h(5, 40) and int(s.spur["9"][1]) <= 73, fein=AN,
+     lern=G(z=[75, 74]), mod=lambda s: None if s.now >= h(5) else module(s, lambda x: 3), steht=(h(5), h(5, 25), True), **Q)
+# Ladestand nur in ganzen Prozent (Vorgabe von byd_hvs): dieselben Abläufe. Gehalten wird erst beim nächsten vollen Prozent
+for art, name, ziel in ((lambda x, t: int(x), "abgeschnitten", 70), (lambda x, t: round(x), "gerundet", 71)):
+    # Wolken: viele kurze Ladephasen, die Anzeige kippt dabei an jeder Stufe hin und her – das kostet höchstens eine Stufe
+    for saat in range(3):
+        r, t, w = random.Random(saat), h(4), []
+        while t < h(9):
+            d = timedelta(seconds=r.choice([60, 90, 120, 180, 240]))
+            w, t = w + ([(t, t + d, 400)] if r.random() < 0.35 else []), t + d
+        lauf(f"Suche, ganze Prozent {name}: Wolken {saat + 1}: hält bei {ziel} bis {ziel + 1}", lambda s, z=ziel: z <= int(s.spur["9.8"][3]) <= z + 1 and wann(s, "Fenster gefunden"), fein=AN, mod=module,
+             ganz=art, pv=tuple(w), merken=(h(9, 48),), stunden=10, zellen=Zellen(aus_mv=1.0))
+    # Regelschwingen: 1 min „lädt“ (100 W), kurz bevor die Anzeige fällt – die 3 Minuten beginnen dadurch nicht von vorn
+    lauf(f"Suche, ganze Prozent {name}: einzelne Ladetakte kosten keine Stufe", lambda s, z=ziel: z <= int(s.spur["9"][3]) <= z + 1 and wann(s, "Fenster gefunden"), fein=AN, mod=module, ganz=art,
+         zuck=lambda s, a=0.5 if ziel == 71 else 0.0: -100 if 0.06 < (s.soc - a) % 1 < 0.13 else None, **Q)
+    lauf(f"Suche, ganze Prozent {name}: Zwischenladen um 1,8 % ohne Leistungssensor: hält erst unter dem alten Tiefststand", lambda s, z=ziel: int(s.spur["9"][3]) in (z, z + 1) and wann(s, "Fenster gefunden"), fein=AN, mod=NACH,
+         ganz=art, ohne_leistung=True, pv=((h(5, 26) if ziel == 70 else h(5, 36), h(5, 49) if ziel == 70 else h(5, 59), 600),), **Q)
+    lauf(f"Suche, ganze Prozent {name}: hält bei {ziel}", lambda s, z=ziel: suche(s, z, "Fenster gefunden", "im Fenster"), fein=AN, mod=module, ganz=art, **Q)
     for i in range(6):
         for w, d in ((300, 40), (2500, 8)):
             lauf(f"Suche, ganze Prozent {name}: Sonne lädt {w} W ab 4:{15 + i * 6:02d}: nicht zu früh", lambda s: int(s.spur["9"][3]) in (70, 71, 72) and wann(s, "Fenster gefunden"), fein=AN, mod=NACH, ganz=art,

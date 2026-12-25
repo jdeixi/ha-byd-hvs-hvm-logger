@@ -734,8 +734,10 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
     the state of charge is as low as before the charging, or the battery was back at the upper target. The gap then differs from
     discharging from the top, and the 15 mV only fit that case. For this the automation remembers the lowest state of charge, so
     it also works if Home Assistant was off during the charging; only if the battery reached the upper target in that time does
-    it miss that and stops lower than necessary. Without the power sensor, only the state of charge counts. If the state
-    of charge comes in whole percent only (byd_hvs), charging by less than 1 % in between may go unnoticed.
+    it miss that and stops lower than necessary. Without the power sensor, only the state of charge counts.
+  - **It only stops when the displayed state of charge has just dropped.** If the display stands still, the search does not stop:
+    a target above the real state would charge the battery from the grid. In whole percent it therefore stops up to 1 % lower.
+    The fixed target also only applies from then on – whether the cell values are missing or the search is switched off during a run.
   - **If the cell values cannot be read for 10 minutes,** a fixed target applies: the middle one of the last three targets
     found (helper `input_text.akku_ausgleich_gelernt`), otherwise the "window". If they do not change in a tower for 30 minutes,
     they count as unreadable. The battery is not recharged from the grid for this: if the state of charge stands still as well,
@@ -751,7 +753,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 154 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 169 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**

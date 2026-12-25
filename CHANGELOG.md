@@ -15,7 +15,7 @@ Schalter nicht anrührt, merkt von der Änderung nichts.
   Moduls, findet die Suche nichts. An einer echten Anlage lief sie noch nicht.
 - Braucht die Modul-Sensoren von byd_hvs mit den Zellspannungen und mindestens zwei Module je Turm. Am besten fragt byd_hvs alle 30–60 s ab.
   Ein einzelner Messwert reicht nie, auch nicht bei seltener Abfrage. Lädt der Akku zwischendurch, wartet die Suche, bis er wieder so tief ist
-  wie davor.
+  wie davor. Bleibt die Anzeige des Ladestands stehen, hält sie nicht an, sonst könnte der Wechselrichter aus dem Netz laden.
 
 ## Ausgleichs-Halten in ganzen Prozent (Akku-Steuerung 0.60.0, zwei Blueprints) · Paket 1.76.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Ausgleichs-Halten“ und

@@ -728,8 +728,10 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
     wenn der Ladestand so tief ist wie vor dem Laden oder der Akku wieder am oberen Ziel war. Der Abstand liegt dann anders als
     beim Entladen von oben, und nur dafür passen die 15 mV. Die Automation merkt sich dafür den tiefsten Ladestand, darum gilt
     das auch, wenn Home Assistant beim Laden aus war; nur wenn der Akku dabei bis zum oberen Ziel kam, sieht sie das nicht und
-    hält tiefer als nötig. Fehlt der Leistungs-Sensor, zählt nur der Ladestand. Kommt der Ladestand nur in ganzen Prozent
-    (byd_hvs), kann ein Zwischenladen von weniger als 1 % unbemerkt bleiben.
+    hält tiefer als nötig. Fehlt der Leistungs-Sensor, zählt nur der Ladestand.
+  - **Angehalten wird nur, wenn der angezeigte Ladestand gerade gefallen ist.** Bleibt die Anzeige stehen, hält die Suche nicht an:
+    Ein Ziel über dem echten Stand würde den Akku aus dem Netz laden. In ganzen Prozent hält sie darum bis zu 1 % tiefer an.
+    Auch das feste Ziel gilt erst ab dann – ob die Zellwerte fehlen oder jemand die Suche mitten im Durchgang ausschaltet.
   - **Sind die Zellwerte 10 Minuten lang nicht lesbar,** gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte
     (Helfer `input_text.akku_ausgleich_gelernt`), sonst das „Fenster“. Stehen sie in einem Turm 30 Minuten still, gelten sie als
     nicht lesbar. Aus dem Netz nachgeladen wird dafür nicht: Steht auch der Ladestand, bleibt das Ziel an der unteren Grenze.
@@ -745,7 +747,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 154 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 169 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**
