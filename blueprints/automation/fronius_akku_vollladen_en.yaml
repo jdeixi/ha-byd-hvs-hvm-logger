@@ -597,7 +597,7 @@ actions:
                 of the BMS is now at its most accurate. {%- elif erreicht %}The battery was full. The state of charge
                 of the BMS is therefore at its most accurate again. {%- elif rest %}Ended at {{ stand }} % (highest
                 cell {{ ende_zelle }}). Home Assistant or the automation was restarted afterwards, so it is not known
-                whether the BMS still reported 100 %. {%- else %}Ended without reaching 100 % (state of charge {{
+                whether the BMS went on to report 100 %. {%- else %}Ended without reaching 100 % (state of charge {{
                 stand }} %, highest cell {{ ende_zelle }}). {%- endif %}{% if not erreicht %} New attempt in {{
                 retry_days | int }} {{ 'day' if retry_days | int == 1 else 'days' }} at the earliest.{% endif %}
                 Target, power and maximum duration of the battery control are back to what they were.
