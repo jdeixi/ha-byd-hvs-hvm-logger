@@ -457,6 +457,60 @@ actions:
           entity_id: !input values_entity
         data:
           value: "{{ dict(werte_start.items() | rejectattr('0', 'eq', 'e')) | to_json }}"
+  - if:
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'an' and not (hold_block or sperre_lauf) and is_state(hold_entity, 'on') and storage_mode_entity not in ['', none]
+             and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}
+    then:
+      - wait_template: >-
+          {{ states(storage_mode_entity) not in ['unavailable', 'unknown'] and (states(storage_mode_entity) != option_block or is_state(mode_entity, 'Automatik'))
+             and not (is_state(storage_mode_entity, 'charge_from_grid') and is_state(mode_entity, 'Automatik')) }}
+        timeout: "00:01:00"
+        continue_on_timeout: true
+      - if:
+          - condition: template
+            value_template: >-
+              {{ is_state(storage_mode_entity, option_block) or (is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik')) }}
+        then:
+          - repeat:
+              sequence:
+                - action: select.select_option
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ storage_mode_entity }}"
+                  data:
+                    option: "{{ option_auto }}"
+                - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+                  timeout: "00:00:10"
+                  continue_on_timeout: true
+                - if:
+                    - condition: template
+                      value_template: "{{ states(storage_mode_entity) == option_block and repeat.index < 5 }}"
+                  then:
+                    - delay:
+                        seconds: "{{ repeat.index * 10 }}"
+              until:
+                - condition: template
+                  value_template: "{{ states(storage_mode_entity) != option_block or repeat.index >= 5 }}"
+          - if:
+              - condition: template
+                value_template: "{{ is_state(storage_mode_entity, option_auto) }}"
+            then:
+              - delay:
+                  seconds: 3
+              - choose: []
+                default: !input auto_actions
+      - if:
+          - condition: template
+            value_template: >-
+              {{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown']
+                 and not (is_state(storage_mode_entity, 'charge_from_grid') and is_state(mode_entity, 'Automatik')
+                          and (now() - states[mode_entity].last_changed).total_seconds() < 900) }}
+        then:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input block_marker_entity
   - choose:
       - conditions:
           - condition: template
@@ -703,11 +757,14 @@ actions:
                     }}) is not in the future. {%- elif not m_wr_da %}For “Hold via discharge block” the entity
                     “Storage control mode” is not set. {%- elif states(storage_mode_entity) in ['unavailable',
                     'unknown'] %}The storage control mode cannot be read ({{ states(storage_mode_entity) }}). Is
-                    fronius_modbus running? {%- elif option_block not in (state_attr(storage_mode_entity, 'options')
-                    or []) %}The storage control mode does not know the option “{{ option_block }}”. {%- elif
-                    block_marker_entity in ['', none] or states(block_marker_entity) in ['unavailable', 'unknown']
-                    %}The helper for the flag “holding via discharge block” is missing ({{ block_marker_entity }}) –
-                    see “Create helpers” in the card. {%- endif %}
+                    fronius_modbus running? {%- elif not (hold_block or sperre_lauf) %}The discharge block of the last
+                    run is not released yet (storage control mode “{{ states(storage_mode_entity) }}”). Next attempt
+                    every 5 minutes; then start Charge & hold again. {%- elif option_block not in
+                    (state_attr(storage_mode_entity, 'options') or []) %}The storage control mode does not know the
+                    option “{{ option_block }}”. {%- elif block_marker_entity in ['', none] or
+                    states(block_marker_entity) in ['unavailable', 'unknown'] %}The helper for the flag “holding via
+                    discharge block” is missing ({{ block_marker_entity }}) – see “Create helpers” in the card. {%-
+                    endif %}
               - if:
                   - condition: template
                     value_template: "{{ hindernis | trim != '' }}"

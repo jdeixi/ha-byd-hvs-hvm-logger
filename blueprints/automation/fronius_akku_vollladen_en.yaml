@@ -19,11 +19,11 @@ blueprint:
     voltage (default 3.45 V), the guard lowers the charging power to a small final power; above the cut-off voltage
     (default 3.70 V) it ends the charging. It also ends as soon as the BMS reports full, when the battery control ends
     by itself (target or maximum duration) or when someone changes the mode. If the BMS is then only a few percent
-    short, the notification waits up to 3 minutes for it to report 100 % (from package 1.78.0). If “gentle grid
-    charging” (fronius_akku_netzladen_sanft_en.yaml) is set to “Aktiv”, it takes over the lowering – earlier and in
-    two steps –, and the guard does not lower the power itself; it keeps the cut-off. If the battery does not get
-    full, a new attempt is made after a few days at the earliest (default 3), so that it does not charge from the grid
-    every day when it just falls short.
+    short, the notification waits up to 3 minutes for it to report 100 % (from package 1.78.0; not if a user ended
+    it). If “gentle grid charging” (fronius_akku_netzladen_sanft_en.yaml) is set to “Aktiv”, it takes over the
+    lowering – earlier and in two steps –, and the guard does not lower the power itself; it keeps the cut-off. If the
+    battery does not get full, a new attempt is made after a few days at the earliest (default 3), so that it does not
+    charge from the grid every day when it just falls short.
 
 
     Fine settings: check time, powers, voltages, maximum duration and new attempt can also be changed in the battery
@@ -540,6 +540,8 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: !input marker_entity
+          - variables:
+              zelle: "{{ states(cell_max_entity) }} V"
           - if:
               - condition: template
                 value_template: >-
@@ -566,9 +568,9 @@ actions:
               message: >-
                 {% if erreicht %}The battery is full ({{ states(soc_entity) }} %). The state of charge of the BMS is
                 now at its most accurate. {%- else %}Ended without reaching 100 % (state of charge {{
-                states(soc_entity) }} %, highest cell {{ states(cell_max_entity) }} V). New attempt in {{ retry_days |
-                int }} {{ 'day' if retry_days | int == 1 else 'days' }} at the earliest.{% endif %} Target, power and
-                maximum duration of the battery control are back to what they were.
+                states(soc_entity) }} %, highest cell {{ zelle }}). New attempt in {{ retry_days | int }} {{ 'day' if
+                retry_days | int == 1 else 'days' }} at the earliest.{% endif %} Target, power and maximum duration of
+                the battery control are back to what they were.
           - choose: []
             default: !input notify_actions
 

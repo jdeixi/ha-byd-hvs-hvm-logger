@@ -1023,14 +1023,19 @@ def m15(s):
 if NEU_134:
     R.append(simulate("Sperre: von außen auf auto gestellt", 30, m15, soc=60, eingaben=MB, user_events=start_halten(minuten_bis=240) + [(at(12), STM, "auto", None)]))
 
+# Merker an, aber der neue Lauf soll über die Reserve halten: ab 1.78.0 löst sein Start die alte Sperre zuerst
+NEU_206B = any(x in " ".join(open(BP, encoding="utf-8").read().split()) for x in ("Die Entladesperre vom letzten Lauf ist noch nicht", "The discharge block of the last run is not released"))
 # M17) Aufräumen der einen Methode steht noch aus, Start mit der anderen: Der Lauf bleibt bei der Methode, die aufzuräumen ist
 def m17a(s):  # Reserve steht noch auf 50 % (vorher 5 %), Einstellung „Sperre“ an → weiter über die Reserve, am Ende wieder 5 %
     return (not s.errors and not schrieb(s) and s.st[MARKER] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0 and s.st[HOLD] == "off"), \
         f"Reserve am Ende {s.st[RES]} %, Schreibbefehle in die Auswahl {len(schrieb(s))}"
 def m17b(s):  # Merker noch an, Sperre im Wechselrichter, und das Lösen scheitert gerade (Modbus antwortet 4 min nicht); Einstellung aus
-    h = gehalten(s)  # → der neue Start hält über die Sperre weiter (die Meldung sagt es), am Ende gelöst
-    return (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and len(im_wr(s, "auto")) == 1 and len(h) == 1 and hat(h[0], GESPERRT)), \
-        f"am Ende gelöst: {frei(s)}, Reserve nie geschrieben: {NIE_RESERVE(s)}, Meldung „{(h[0] if h else '')[:60]}…“"
+    h = gehalten(s)  # → ab 1.78.0 löst der neue Start zuerst (die Versuche laufen weiter) und hält dann über die Reserve; bis 1.77.0 blieb die Sperre
+    if not NEU_206B:
+        return (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and len(im_wr(s, "auto")) == 1 and len(h) == 1 and hat(h[0], GESPERRT)), \
+            f"am Ende gelöst: {frei(s)}, Reserve nie geschrieben: {NIE_RESERVE(s)}, Meldung „{(h[0] if h else '')[:60]}…“"
+    return (not s.errors and not schrieb(s, BLOCK) and frei(s) and s.st[STM] == "auto" and [v for _, v in s.web] == [50, 5] and len(h) == 1 and not hat(h[0], GESPERRT)), \
+        f"am Ende gelöst: {frei(s)}, Reserve {[v for _, v in s.web]}, Meldung „{(h[0] if h else '')[:60]}…“"
 def m17c(s):  # Merker noch an, Sperre im Wechselrichter, Modbus geht: erst aufräumen, dann der neue Lauf über die Notstromreserve
     return (not s.errors and s.st[MARKER] == "off" and not s.sperre and [o for _, o in s.lh_modbus] == ["auto"] and [v for _, v in s.web] == [50, 5]
             and s.st[HOLD] == "off"), f"Auswahl {[o for _, o in s.lh_modbus]}, Reserve {[v for _, v in s.web]}"
@@ -1289,6 +1294,31 @@ if NEU_206:
     R.append(simulate("Einmal-Sperre: Lade-Bremse greift ein", 30, e10b, soc=100, ziel=100, werte="", eingaben=AUSFALL, bremse=[(at(10), at(16))], user_events=start_einmal(240)))
     R.append(simulate("Einmal-Sperre: Ziel wieder auf 80 % gestellt", 30, e10c, soc=100, ziel=100, werte="", eingaben=AUSFALL,
                       user_events=start_einmal(240) + [(at(10), ZIEL, "80.0", None)]))
+
+# E11) Am Ende lässt sich die Sperre nicht lösen (Wechselrichter weg, Merker bleibt an), und vor dem nächsten Versuch startet der Zeitplan über die
+#      Notstromreserve: Der Start löst die alte Sperre zuerst; nie wird sie noch einmal gesetzt. Geht es nicht, startet er nicht und sagt es.
+def zeitplan(t, ziel="60", bis=240):
+    return [(t, ZIEL, ziel, None), (t, BIS, T0 + timedelta(minutes=bis), None), (t, HOLD, "on", None)]
+def e11a(s):
+    return (not s.errors and len(schrieb(s, BLOCK)) == 1 and s.st[MARKER] == "off" and s.st[STM] == "auto" and s.out == 100 and s.st[RES] == "60" and s.st[HOLD] == "on"), \
+        f"gesperrt {len(schrieb(s, BLOCK))}×, Steuermodus {s.st[STM]}, Merker {s.st[MARKER]}, Reserve {s.st[RES]} %, Schalter {s.st[HOLD]}"
+def e11b(s):
+    f = [x for x in fehler(s) if hat(x, ("vom letzten Lauf ist noch nicht gelöst", "of the last run is not released yet", "nicht lesbar", "cannot be read"))]
+    return (not s.errors and len(schrieb(s, BLOCK)) == 1 and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and s.out == 100 and len(f) == 1), \
+        f"gesperrt {len(schrieb(s, BLOCK))}×, Steuermodus {s.st[STM]}, Merker {s.st[MARKER]}, Schalter {s.st[HOLD]}, Meldung „{(f[0] if f else str(fehler(s)))[:110]}…“"
+if NEU_206B:
+    for art in ("modbus_verloren", "modbus_tot"):
+        wie = "Schreiben geht verloren" if art == "modbus_verloren" else "nicht verfügbar"
+        R.append(simulate(f"Einmal-Sperre: Lösen scheitert ({wie}), dann Zeitplan über die Reserve", 60, e11a, soc=100, ziel=100, werte="", eingaben=AUSFALL,
+                          **{art: [(at(18), at(23, 30))]}, user_events=start_einmal(20) + zeitplan(at(24))))
+        R.append(simulate(f"Einmal-Sperre: Lösen scheitert auch beim nächsten Start ({wie})", 60, e11b, soc=100, ziel=100, werte="", eingaben=AUSFALL,
+                          **{art: [(at(18), at(33))]}, user_events=start_einmal(20) + zeitplan(at(24))))
+    # wie Zeitplan, Winter-Schonung und Ausgleichs-Halten schreiben: Ziel und Ende kurz vor dem Schalter (beide lösen selbst schon einen Lauf aus)
+    R.append(simulate("Einmal-Sperre: Lösen scheitert, Zeitplan schreibt Ziel und Ende vorher", 60, e11a, soc=100, ziel=100, werte="", eingaben=AUSFALL,
+                      modbus_verloren=[(at(18), at(25))], user_events=start_einmal(20) + zeitplan(at(23, 58))[:2] + zeitplan(at(24))[2:]))
+    # der Dauer-Schalter bleibt, wie er war: Merker an und „s“ an → der neue Lauf hält weiter über die Entladesperre
+    R.append(simulate("Entladesperre dauerhaft: Lösen scheitert, dann Zeitplan", 60, lambda s: (not s.errors and NIE_RESERVE(s) and haelt(s), f"Steuermodus {s.st[STM]}, Merker {s.st[MARKER]}"),
+                      soc=100, ziel=100, eingaben=MB, modbus_verloren=[(at(18), at(23, 30))], user_events=start_halten(minuten_bis=20) + zeitplan(at(24))))
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)

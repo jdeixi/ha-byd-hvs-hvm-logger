@@ -73,7 +73,7 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   der Steuermodus passt (siehe dort).
   Ohne Wechselrichter durchspielen lassen sich beide Blueprints mit `dev/akku-steuerung/test_blueprint.py`
   (Akku-Steuerung, 27 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
-  nachgebildeten Akku-Steuerung, 106 Abläufe, davon 77 zur Entladesperre); Python 3 mit jinja2 und pyyaml.
+  nachgebildeten Akku-Steuerung, 112 Abläufe, davon 83 zur Entladesperre); Python 3 mit jinja2 und pyyaml.
 - **Mit Laden & Halten über die Entladesperre (ab Paket 1.38.0):** Endet „Laden aus Netz“ (Ziel oder Höchstdauer),
   während Laden & Halten über die Entladesperre hält, schreibt die Akku-Steuerung direkt `block_discharging` statt
   `auto` (bis zu 3 Versuche) und stellt erst danach den Akku-Modus auf „Automatik“. Die eigenen Aktionen nach `auto`
@@ -179,9 +179,10 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
   Wer es nur in der Automation einschaltet, trägt in der Karte zusätzlich `hold: { discharge_block: true }` ein –
   sonst beschreibt die Rückfrage vor dem Start noch den Weg über die Notstromreserve (der Status danach stimmt immer).
 - **Nur für einen Lauf (ab Paket 1.78.0, Karte 0.62.0):** Liegt das Ziel über der „Höchsten Notstromreserve“, fragt die Karte
-  beim Start, ob dieser eine Lauf über die Entladesperre halten soll – gefragt werden nur Administratoren. Nachgeladen wird dabei
-  nicht, der Ladestand sinkt langsam. Der nächste Start hält wieder über die Notstromreserve. Nicht gefragt wird, solange
-  „Modul nachrüsten“ das Laden sperrt oder die Notstromreserve vom letzten Lauf noch nicht zurückgestellt ist; die Karte sagt das.
+  beim Start, ob dieser eine Lauf über die Entladesperre halten soll – gefragt werden nur Administratoren. Aus dem Netz nachgeladen
+  wird dabei nicht, ohne Sonne sinkt der Ladestand langsam. Der nächste Start hält wieder über die Notstromreserve; steht die Sperre
+  dann noch (der Wechselrichter war am Ende nicht erreichbar), löst er sie zuerst. Gelingt das nicht, startet er nicht und meldet es.
+  Nicht gefragt wird, solange „Modul nachrüsten“ das Laden sperrt oder die Notstromreserve vom letzten Lauf noch nicht zurückgestellt ist; die Karte sagt das.
 - **Braucht** in der Automation die Entität „Speicher-Steuermodus“ und den Helfer
   `input_boolean.akku_halten_sperre_eingriff` (neu in 1.33.0; die Karte bietet ihn unter „Helfer anlegen“ an). Die
   Zahl „Notstromreserve“ bleibt Pflicht-Eingabe der Automation, geschrieben wird sie bei dieser Methode nicht. Fehlt
@@ -307,7 +308,7 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   Automation mit 3,65 V angelegt hat, stellt das Feld „Abbruch ab höchster Zelle“ dort auf 3,70 V.
 - **Ende:** sobald das BMS voll meldet (2 min über 99,5 %), wenn die Akku-Steuerung von sich aus endet (Ziel oder
   Höchstdauer), bei Abbruch oder wenn jemand den Modus umstellt. Fehlen dem BMS dann höchstens 5 %, wartet die Meldung bis zu 3 Minuten
-  auf seine 100 % (ab Paket 1.78.0): Der Wechselrichter zeigt sie oft einige Sekunden früher. Wurde der Akku nicht voll, kommt ein neuer Versuch
+  auf seine 100 % (ab Paket 1.78.0; nicht, wenn ein Benutzer beendet hat): Der Wechselrichter zeigt sie oft einige Sekunden früher. Wurde der Akku nicht voll, kommt ein neuer Versuch
   frühestens nach 3 Tagen, damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht (ab Paket 1.70.0
   nur dann; vorher auch nach einer erfolgreichen Ladung). Ab Paket 1.71.1 rechnen Zeitplan, Winter-Schonung,
   Ausgleichs-Halten und die Karte diese Sperre mit; vorher setzten sie in den Nächten dazwischen umsonst aus. Die Tage
@@ -729,8 +730,8 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   gefunden“). Abstand, Dauer und untere Grenze sind Eingaben der Automation.
   - **Abfrageintervall:** Ein einzelner Messwert reicht nie, es braucht danach einen zweiten. Am besten fragt byd_hvs alle
     30–60 s ab. Bei 10 Minuten (Vorgabe von byd_hvs) geht es auch, sie hält dann aber umso tiefer an, je mehr das Haus braucht: im
-    Modell (12,8 kWh) bei 400 W um 1 %, bei 1 kW bis 2 %, bei 2 kW bis 4 %, bei 3 kW bis 6 %. Ab etwa 4 kW hält sie erst an der
-    unteren Grenze.
+    Modell (12,8 kWh) bei 400 W um 1 bis 2 %, bei 1 kW um 1 bis 3 %, bei 2 kW um 2 bis 4 %, bei 3 kW um 3 bis 7 %. Darüber hält sie
+    oft, ab etwa 4 kW immer erst an der unteren Grenze.
   - **Braucht** die Modul-Sensoren von byd_hvs mit den Zellspannungen (`sensor.byd_tower_1_module_1` …, Attribut
     `cell_voltages`) und mindestens zwei Module je Turm; heißen sie anders, das Präfix in der Automation eintragen.
   - **Lädt der Akku zwischendurch** (Sonne; `sensor.byd_power` unter −50 W), zählt der Abstand nicht, und danach erst wieder,
@@ -741,9 +742,14 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   - **Angehalten wird nur, wenn der angezeigte Ladestand gerade gefallen ist.** Bleibt die Anzeige stehen, hält die Suche nicht an:
     Ein Ziel über dem echten Stand könnte den Akku aus dem Netz laden. Zeigt der Sensor nur ganze Prozent, hält sie darum im
     Modell bis 1 % tiefer an. Lädt der Akku gerade in der Minute, in der die Anzeige fällt, wartet sie auf die nächste Stufe.
-  - **Fällt die Anzeige auf einmal um mehr als 4 %** (etwa nach einer Pause von Home Assistant), hält sie bei dieser Stufe nicht an,
-    sondern wartet auf die nächste (ab Paket 1.78.0). Bei einem kleineren Sprung nach einer Pause kann das Ziel etwas über dem
-    echten Stand liegen. Ein einzelner Messwert weit unter dem letzten zählt 15 Minuten lang nicht.
+  - **War die Automation eine Weile aus** (ab Paket 1.78.0), hält die Suche danach nicht gleich an, sondern erst, wenn die Anzeige das
+    nächste Mal fällt; ebenso nach einem Sprung um mehr als 4 %. Nur wenn Home Assistant selbst neu gestartet ist und der Sensor dabei auf
+    einem alten Wert stehen bleibt, kann das Ziel noch zu hoch liegen. Dann kann der Wechselrichter kurz aus dem Netz nachladen.
+  - **Ein einzelner falscher Messwert:** Liegt er mehr als 3 % unter dem Ziel (bei der Suche: unter der unteren Grenze, etwa 0 %), zählt
+    er im Durchgang 15 Minuten lang nicht. Ein falscher Wert darüber kann die Suche tiefer halten lassen oder ohne Fund beenden,
+    nie zu hoch. Stellt das BMS seinen Ladestand wirklich um so viel tiefer, endet die Suche deshalb erst nach 15 Minuten, und bis dahin
+    kann der Wechselrichter aus dem Netz nachladen. Bei „Nur beobachten“ wird nicht gefiltert, dort kann im Logbuch dann „kein Fenster
+    gefunden“ stehen.
   - **Läuft die Anzeige dem Akku hinterher,** erkennt die Suche das nicht. Hinkt schon der Wert des BMS nach, rechnet in der Regel
     auch der Wechselrichter damit und lädt nicht nach. Hinkt er nur in Home Assistant nach (etwa ein geglätteter Sensor), liegt
     die Reserve über dem echten Stand: im Modell bei 10 Minuten Verzug und 2 kW um gut 2 %, dann kann er nachladen.
@@ -767,7 +773,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 188 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 196 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**

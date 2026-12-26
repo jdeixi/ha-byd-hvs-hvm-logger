@@ -91,10 +91,11 @@ def module(s, unter=lambda soc: max(3.0, (73.6 - soc) * 8), n=5, schwach=1, tuer
 class S(Sim):
     entladen_endet = True
 
-    def __init__(self, t0, last=400, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", zellen=None, kal="off",
+    def __init__(self, t0, ag_aus=(), last=400, stufe="Aktiv", full="Aktiv", voll_vor=3 * 86400, aus=(), memo="", zellen=None, kal="off",
                  notstrom="off", skip=None, ohne_lh=False, fein="", eingaben=None, wechsel=None, mod=None, alter=None, abfrage=0, pv=(), in_kw=False, ohne_leistung=False, zuck=None, alles=False, still=None, ganz=None, steht=None, lern="", kal_ts=None, soc_weg=(), **kw):
         self.spur_memo = ""  # alle Stände des Merkers
         self.LAST = last  # Hauslast in W
+        self.ag_aus = ag_aus  # Zeiträume, in denen nur die Automation Ausgleichs-Halten ausgeschaltet ist
         self.soc_weg = soc_weg  # Zeiträume, in denen der Ladestand nicht lesbar ist
         self.mod, self.alter = mod, alter or (lambda s: 30)  # Modul-Sensoren (Funktion → {(Turm, Modul): cell_voltages}), Alter der Meldung in s
         self.abfrage, self.probe = abfrage, (None, None)  # abfrage: byd_hvs liest nur alle so viele Sekunden (Werte bleiben dazwischen stehen)
@@ -232,6 +233,8 @@ class S(Sim):
         super().action(step, ctx)
 
     def ausloesen(self, trig):
+        if any(a <= self.now < b for a, b in self.ag_aus):
+            return
         if self.wechsel and self.now >= self.wechsel[0]:
             self.blue, self.wechsel = self.wechsel[1], None
         ctx = self.g({"trigger": trig})
@@ -644,6 +647,18 @@ for wert, dauer in ((0.0, 1), (40.0, 3), (40.0, 12)):
          ganz=FALSCH(wert, h(4, 30, 30), dauer), merken=M, stunden=9)
 lauf("Suche: BMS stellt den Ladestand auf 55 und bleibt dort: endet nach 15 min mit „kein Fenster“", lambda s: h(5, 14) <= wann(s, "endet: kein Fenster gefunden")[0] <= h(5, 18) and s.st[STUFE] == "Nur beobachten", fein=AN,
      mod=lambda s: module(s, lambda x: 9), ganz=lambda x, t: 55.0 if t >= h(5) else round(x, 1), stunden=9)
+for wert, dauer in ((0.0, 1), (40.0, 1), (40.0, 2)):
+    lauf(f"Suche: die Sonne lädt, der Ladestand meldet {dauer} min lang {wert:.0f} %: sucht weiter, hält bei 71", lambda s: suche(s, 71, "Fenster gefunden", "Fenster passt"), fein=AN, mod=NACH, pv=((h(4, 25), h(4, 40), 400),),
+         ganz=FALSCH(wert, h(4, 30, 30), dauer), **Q)
+# … die Anzeige steht nach einer Pause höchstens 4 % unter dem gemerkten Tiefststand: Auch dann ist nicht bekannt, wo der Akku wirklich ist
+STEHT = lambda hh, ab: (lambda x, t: max(round(x, 1), hh) if t > ab else round(x, 1))
+AB755 = lambda s: module(s, lambda x: 20 if x <= 75.5 else 3)
+for halt, bis in ((72.0, h(8)), (74.0, h(8)), (73.0, h(6, 30))):
+    lauf(f"Suche: nur die Automation aus bis {(bis - T0).total_seconds() / 3600:.1f} h, die Anzeige steht seither bei {halt:.0f}: Reserve bleibt bei 65", bleibt, fein=AN, mod=AB755, ag_aus=((h(4, 41), bis),), ganz=STEHT(halt, h(4, 41)), **Q)
+lauf("Suche: ebenso, und die Suche wird in der Pause ausgeschaltet: Reserve bleibt bei 65", lambda s: s.spur["9"][1] == "65" and not wann(s, "Suche ausgeschaltet"), fein=AN, mod=lambda s: module(s, lambda x: 3),
+     ag_aus=((h(4, 41), h(8)),), ganz=STEHT(73.0, h(4, 41)), user_events=[(h(7), FEIN, "", U)], **Q)
+lauf("Suche: nur die Automation 40 min aus, die Anzeige läuft weiter: hält beim nächsten Fallen", lambda s: h(5, 21) <= wann(s, "Fenster gefunden")[0] < h(5, 40) and s.st[STUFE] == "Aktiv" and EINMAL_NETZ(s), fein=AN, mod=AB755,
+     ag_aus=((h(4, 41), h(5, 21)),), **Q)
 lauf("Suche: Automation 3 h aus, während der Abstand reicht, danach steht die Anzeige 3 % zu hoch: Reserve bleibt bei 65", lambda s: bleibt(s) and '"u":1' in s.spur_memo, fein=AN, mod=lambda s: module(s, lambda x: 20 if x <= 75.5 else 3),
      aus=((h(4, 41), h(8)),), ganz=lambda x, t: max(round(x, 1), 68.1) if t > h(5) else round(x, 1), **Q)
 lauf("Suche: dasselbe, die Anzeige läuft danach weiter: hält beim nächsten Fallen", lambda s: h(7) <= wann(s, "Fenster gefunden")[0] < h(7, 15) and int(s.spur["9"][3]) in (67, 68), fein=AN, mod=lambda s: module(s, lambda x: 20 if x <= 75.5 else 3),

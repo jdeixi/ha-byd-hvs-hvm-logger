@@ -1495,8 +1495,8 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 > Zeitfenster im Zeitplan. Dafür den Blueprint „Laden & Halten“ neu importieren – die Karte kommt von selbst, der
 > Blueprint nicht.
 > **Doch bei 100 % halten (ab Paket 1.78.0):** Liegt das Ziel über dieser Grenze, fragt die Karte beim Start. „Entladen sperren,
-> 100 % halten“ gilt nur für diesen einen Lauf: Der Akku gibt dann nichts ab und wird auch nicht nachgeladen, der Ladestand sinkt
-> langsam. Ob der Wechselrichter ihn bei Stromausfall trotzdem freigibt, ist nicht getestet. „Mit Reserve starten“ hält wie bisher
+> 100 % halten“ gilt nur für diesen einen Lauf: Der Akku gibt dann nichts ab und wird auch nicht aus dem Netz nachgeladen,
+> ohne Sonne sinkt der Ladestand langsam. Ob der Wechselrichter ihn bei Stromausfall trotzdem freigibt, ist nicht getestet. „Mit Reserve starten“ hält wie bisher
 > bei höchstens 95 %. Gefragt werden nur Administratoren. Braucht den Blueprint „Laden & Halten“ ab Paket 1.78.0.
 
 <img src="bilder/de/46-halten-bei-100.png" width="420" alt="Rückfrage beim Start mit Ziel 100 %: Entladen sperren oder mit Reserve starten">

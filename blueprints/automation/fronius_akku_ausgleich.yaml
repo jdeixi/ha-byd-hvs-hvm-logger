@@ -673,9 +673,11 @@ variables:
   # nach (etwa ein geglätteter Sensor), liegt die Reserve über dem echten Stand
   # Fällt sie um mehr als 4 % auf einmal, waren Automation oder Home Assistant wohl länger aus: Dann steht l nur neu, gehalten wird erst beim
   # nächsten Fallen (sonst läge das Ziel bei einer Anzeige, die seither steht, über dem echten Stand). Nicht enger: Fragt byd_hvs nur alle
-  # 10 min ab, fällt sie bei 3 kW von selbst um fast 4 %, und die Suche fände nichts mehr
+  # 10 min ab, fällt sie bei 3 kW von selbst um fast 4 %, und die Suche fände nichts mehr. Ist sie weniger gefallen und steht seither
+  # (frisch: nicht in den letzten 150 s geändert), weiß auch niemand, wo der Akku wirklich ist: ebenso auf das nächste Fallen warten
   kein_sprung: "{{ soc is number and m_l - soc <= 4 }}"
-  soc_sicher: "{{ kein_sprung and (soc < such_unten + 1 or tief_neu) }}"
+  frisch: "{% set f = expand(soc_entity) | map(attribute='last_changed') | list %}{{ f | count > 0 and (now() - f[0]).total_seconds() <= 150 }}"
+  soc_sicher: "{{ kein_sprung and (soc < such_unten + 1 or (tief_neu and frisch)) }}"
   # Abstand groß genug (nur zusammen mit „lesbar“ gültig). Angehalten wird erst, wenn danach neue Messwerte kamen (modul[2] > m_u):
   # Bei seltener Abfrage reichte sonst ein einzelner Ausreißer
   weit: "{{ modul | count == 3 and modul[0] >= search_mv | float(15) and tiefer }}"

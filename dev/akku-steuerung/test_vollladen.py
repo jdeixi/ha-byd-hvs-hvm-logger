@@ -698,5 +698,19 @@ def f25():
 fall("B-164 „Voll ab“ 95 %", f25)
 
 
+# 26) Abbruch wegen der Zelle, das BMS wird nicht voll: Die Meldung nennt die Zellspannung vom Abbruch, nicht die 3 min danach
+def f26():
+    zelle = EIN["cell_max_entity"]
+    b = Ende(97, [(20, zelle, "3.62"), (60, zelle, "3.48"), (120, zelle, "3.41")])
+    b.st[zelle] = "3.712"
+    b.ausloesen("grenze")
+    b.lauf(900)
+    m = b.enden()[0][2]
+    return kurz(b) == [(180, "nicht")] and "3.712 V)" in m and "97 %" in m, f"{kurz(b)} „{m[:80]}…“", b
+
+
+fall("B-164 Abbruch wegen der Zelle, nicht voll: Zellspannung vom Abbruch", f26)
+
+
 print(f"\n{sum(ERG)}/{len(ERG)} Abläufe ok")
 sys.exit(0 if all(ERG) else 1)

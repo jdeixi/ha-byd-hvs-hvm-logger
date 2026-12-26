@@ -484,6 +484,66 @@ actions:
           entity_id: !input values_entity
         data:
           value: "{{ dict(werte_start.items() | rejectattr('0', 'eq', 'e')) | to_json }}"
+  # Der Merker ist beim Start noch an, dieser Lauf soll aber über die Notstromreserve halten: Am Ende des vorigen Laufs ließ sich die
+  # Entladesperre nicht lösen (Wechselrichter gerade nicht erreichbar). Zuerst lösen – sonst ginge sie auf diesen Lauf über, den vielleicht
+  # der Zeitplan gestartet hat. Gelingt es nicht, startet er nicht (Meldung bei „Start“), und der 5-Minuten-Takt löst weiter.
+  - if:
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'an' and not (hold_block or sperre_lauf) and is_state(hold_entity, 'on') and storage_mode_entity not in ['', none]
+             and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}
+    then:
+      # Wechselrichter lesbar, und die Akku-Steuerung schreibt gerade nichts (wie unten bei „Ende“)
+      - wait_template: >-
+          {{ states(storage_mode_entity) not in ['unavailable', 'unknown'] and (states(storage_mode_entity) != option_block or is_state(mode_entity, 'Automatik'))
+             and not (is_state(storage_mode_entity, 'charge_from_grid') and is_state(mode_entity, 'Automatik')) }}
+        timeout: "00:01:00"
+        continue_on_timeout: true
+      # „auto“ auch dann einmal schreiben, wenn es schon dasteht: Die Entlade-Rate kann noch auf 0 % stehen
+      - if:
+          - condition: template
+            value_template: >-
+              {{ is_state(storage_mode_entity, option_block) or (is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik')) }}
+        then:
+          - repeat:
+              sequence:
+                - action: select.select_option
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ storage_mode_entity }}"
+                  data:
+                    option: "{{ option_auto }}"
+                - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+                  timeout: "00:00:10"
+                  continue_on_timeout: true
+                - if:
+                    - condition: template
+                      value_template: "{{ states(storage_mode_entity) == option_block and repeat.index < 5 }}"
+                  then:
+                    - delay:
+                        seconds: "{{ repeat.index * 10 }}"
+              until:
+                - condition: template
+                  value_template: "{{ states(storage_mode_entity) != option_block or repeat.index >= 5 }}"
+          - if:
+              - condition: template
+                value_template: "{{ is_state(storage_mode_entity, option_auto) }}"
+            then:
+              - delay:
+                  seconds: 3
+              - choose: []
+                default: !input auto_actions
+      # gelöst? Dieselbe Prüfung wie bei „Ende“
+      - if:
+          - condition: template
+            value_template: >-
+              {{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown']
+                 and not (is_state(storage_mode_entity, 'charge_from_grid') and is_state(mode_entity, 'Automatik')
+                          and (now() - states[mode_entity].last_changed).total_seconds() < 900) }}
+        then:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input block_marker_entity
   - choose:
       # ---------- ab 1.33.0: Halten über die Entladesperre (Modbus) ----------
       # Trifft nur, wenn ein Lauf über die Entladesperre hält oder noch aufzuräumen ist (Merker an) oder so beginnen
@@ -766,6 +826,7 @@ actions:
                     {% if m_bis <= now().timestamp() + 300 %}„Halten bis“ ({{ m_bis | timestamp_custom('%d.%m. %H:%M') }}) liegt nicht in der Zukunft.
                     {%- elif not m_wr_da %}Für „Halten über Entladesperre“ ist die Entität „Speicher-Steuermodus“ nicht eingetragen.
                     {%- elif states(storage_mode_entity) in ['unavailable', 'unknown'] %}Der Speicher-Steuermodus ist nicht lesbar ({{ states(storage_mode_entity) }}). Läuft fronius_modbus?
+                    {%- elif not (hold_block or sperre_lauf) %}Die Entladesperre vom letzten Lauf ist noch nicht gelöst (Speicher-Steuermodus „{{ states(storage_mode_entity) }}“). Neuer Versuch alle 5 Minuten; Laden & Halten danach noch einmal starten.
                     {%- elif option_block not in (state_attr(storage_mode_entity, 'options') or []) %}Der Speicher-Steuermodus kennt die Option „{{ option_block }}“ nicht.
                     {%- elif block_marker_entity in ['', none] or states(block_marker_entity) in ['unavailable', 'unknown'] %}Der Helfer für den Merker „hält über Entladesperre“ fehlt ({{ block_marker_entity }}) – in der Karte unter „Helfer anlegen“.
                     {%- endif %}

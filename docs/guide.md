@@ -1529,8 +1529,8 @@ settings (from 1.61.1).
 > reserve" and is in the fine settings of charge & hold. The card points this out, also for a time slot in the
 > schedule. For this, import the "charge & hold" blueprint again – the card arrives by itself, the blueprint does not.
 > **Hold at 100 % after all (from package 1.78.0):** if the target is above this limit, the card asks at the start. "Block
-> discharging, hold 100 %" applies to this one run only: the battery then delivers nothing and is not recharged either, so the state
-> of charge slowly drops. Whether the inverter releases it in a power outage anyway has not been tested. "Start with the reserve"
+> discharging, hold 100 %" applies to this one run only: the battery then delivers nothing and is not recharged from the grid
+> either, so without sun the state of charge slowly drops. Whether the inverter releases it in a power outage anyway has not been tested. "Start with the reserve"
 > holds at 95 % at most, as before. Only administrators are asked. Needs the "charge & hold" blueprint from package 1.78.0.
 
 <img src="bilder/en/46-hold-at-100.png" width="420" alt="Question at the start with a target of 100 %: block discharging or start with the reserve">

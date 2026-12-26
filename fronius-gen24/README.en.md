@@ -84,7 +84,7 @@ the German ones. You can swap them at any time: create a new automation from the
   therefore waits until the control mode is right (see there).
   Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
   27 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
-  106 sequences, 77 of them for the discharge block); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+  112 sequences, 83 of them for the discharge block); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
 - **With charge & hold via the discharge block (from package 1.38.0):** when "Charge from grid" ends (target or maximum
   duration) while charge & hold is holding via the discharge block, the battery control writes `block_discharging`
   directly instead of `auto` (up to 3 attempts) and only then sets the battery mode to "Automatic". Your own actions after
@@ -187,9 +187,10 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   If you switch it on only in the automation, also add `hold: { discharge_block: true }` to the card – otherwise the
   confirmation before the start still describes the backup-reserve method (the status afterwards is always right).
 - **For a single run only (from package 1.78.0, card 0.62.0):** if the target is above the "Highest backup reserve", the card asks
-  at the start whether this one run should hold via the discharge block – only administrators are asked. It does not recharge while
-  holding, so the state of charge slowly drops. The next start holds via the backup reserve again. It does not ask while "Adding a
-  module" blocks charging or while the backup reserve from the last run has not been restored yet; the card says so.
+  at the start whether this one run should hold via the discharge block – only administrators are asked. It does not recharge from the
+  grid while holding, so without sun the state of charge slowly drops. The next start holds via the backup reserve again; if the block
+  is still set then (the inverter could not be reached at the end), it releases it first. If that fails, it does not start and says so.
+  It does not ask while "Adding a module" blocks charging or while the backup reserve from the last run has not been restored yet; the card says so.
 - **It needs** the entity "Storage control mode" in the automation and the helper
   `input_boolean.akku_halten_sperre_eingriff` (new in 1.33.0; the card offers it under "Create helpers"). The number
   "Backup reserve" remains a required input of the automation, but it is not written with this method. If something is
@@ -315,7 +316,7 @@ guard from `fronius_akku_vollladen_en.yaml`:
   set the field "Cut-off from highest cell" to 3.70 V.
 - **End:** as soon as the BMS reports full (2 min above 99.5 %), when the battery control ends by itself (target or maximum
   duration), at a cut-off or when someone changes the mode. If the BMS is then at most 5 % short, the notification waits up to 3 minutes
-  for its 100 % (from package 1.78.0): the inverter often shows them a few seconds earlier. If the battery did not get full, a new attempt follows after 3
+  for its 100 % (from package 1.78.0; not if a user ended it): the inverter often shows them a few seconds earlier. If the battery did not get full, a new attempt follows after 3
   days at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
   only then; before also after a successful charge). From package 1.71.1 the schedule, winter care, balancing hold and
   the card take this lock into account; before, they paused for nothing in the nights in between. The days come from
@@ -735,8 +736,8 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   ends ("no window found"). Gap, duration and lower limit are inputs of the automation.
   - **Polling interval:** a single reading is never enough, it takes a second one after it. Best let byd_hvs poll every
     30–60 s. Every 10 minutes (the default of byd_hvs) works too, but the more the house draws, the lower it stops: in the model
-    (12.8 kWh) by 1 % at 400 W, up to 2 % at 1 kW, up to 4 % at 2 kW, up to 6 % at 3 kW. From about 4 kW it stops only at the
-    lower limit.
+    (12.8 kWh) by 1 to 2 % at 400 W, 1 to 3 % at 1 kW, 2 to 4 % at 2 kW, 3 to 7 % at 3 kW. Above that it often stops only at the lower
+    limit, from about 4 kW always.
   - **Needs** the module sensors of byd_hvs with the cell voltages (`sensor.byd_tower_1_module_1` …, attribute
     `cell_voltages`) and at least two modules per tower; if they are named differently, enter the prefix in the automation.
   - **If the battery charges in between** (sun; `sensor.byd_power` below −50 W), the gap does not count, and afterwards only once
@@ -747,9 +748,13 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   - **It only stops when the displayed state of charge has just dropped.** If the display stands still, the search does not stop:
     a target above the real state could charge the battery from the grid. If the sensor only shows whole percent, it therefore
     stops up to 1 % lower in the model. If the battery is charging in the very minute the display drops, it waits for the next step.
-  - **If the display drops by more than 4 % at once** (for example after a pause of Home Assistant), it does not stop at that step but
-    waits for the next one (from package 1.78.0). After a smaller jump following a pause, the target can be slightly above the real
-    state. A single reading far below the last one does not count for 15 minutes.
+  - **If the automation was off for a while** (from package 1.78.0), the search does not stop right away afterwards but only the next time
+    the display drops; the same applies after a jump of more than 4 %. Only if Home Assistant itself was restarted and the sensor stays at
+    an old value can the target still be too high. The inverter may then briefly recharge from the grid.
+  - **A single wrong reading:** if it is more than 3 % below the target (during the search: below the lower limit, such as 0 %), it does
+    not count for 15 minutes during a run. A wrong value above that can make the search stop lower or end without a result, never too
+    high. If the BMS really lowers its state of charge by that much, the search therefore ends only after 15 minutes, and until then the
+    inverter may recharge from the grid. With "Observe" nothing is filtered, so the logbook may then say "no window found".
   - **If the display lags behind the battery,** the search cannot tell. If the value of the BMS itself lags, the inverter usually
     works with the same value and does not recharge. If it only lags in Home Assistant (e.g. a smoothed sensor), the reserve is
     above the real state: in the model by a good 2 % with a 10-minute lag and 2 kW; then it may recharge.
@@ -773,7 +778,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 188 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 196 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**

@@ -6,13 +6,16 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
 
 - **Laden & Halten über 95 %:** Die Notstromreserve eines GEN24 geht nur bis 95 %, bei Ziel 100 % hielt der Akku deshalb bei 95 %. Liegt das
   Ziel darüber, fragt die Karte jetzt beim Start: mit Reserve wie bisher, oder **für diesen einen Lauf** das Entladen sperren und beim Ziel
-  halten. Der nächste Start hält wieder über die Reserve. Nachgeladen wird bei gesperrtem Entladen nicht, der Ladestand sinkt langsam.
+  halten. Der nächste Start hält wieder über die Reserve. Aus dem Netz nachgeladen wird bei gesperrtem Entladen nicht, ohne Sonne sinkt der
+  Ladestand langsam.
   **Nicht getestet** ist, ob der Wechselrichter den Akku bei Stromausfall trotz Sperre freigibt; die Karte sagt das vor dem Start.
   Gefragt werden nur Administratoren.
 - **Vollladen:** Es meldete manchmal „Beendet ohne 100 %“, obwohl der Akku voll war. Der Wechselrichter zeigt 100 % oft einige Sekunden vor
   dem BMS. Fehlen dem BMS am Ende höchstens 5 %, wartet die Meldung jetzt bis zu 3 Minuten.
-- **Ausgleichs-Halten, „Ziel selbst suchen“:** Nach einer längeren Pause von Home Assistant konnte das Ziel über dem echten Ladestand liegen,
-  und ein einzelner falscher Messwert (etwa 0 %) konnte das Ziel verstellen oder den Durchgang beenden. Beides ist behoben.
+- **Ausgleichs-Halten, „Ziel selbst suchen“:** War die Automation eine Weile aus und stand die Anzeige des
+  Ladestands seither, konnte das Ziel über dem echten Stand liegen, und der Wechselrichter hätte aus dem Netz geladen. Jetzt wartet die Suche
+  auf das nächste Fallen der Anzeige. Nach einem Neustart von Home Assistant hilft das nur bei Sprüngen über 4 %. Ein einzelner falscher
+  Messwert wie 0 % verstellt das Ziel nicht mehr und beendet den Durchgang nicht.
 - **Derselbe Ladestand-Sensor:** Ausgleichs-Halten, Laden & Halten und Akku-Steuerung müssen denselben benutzen. Mit den Vorgaben ist das so.
   Es steht jetzt an der Eingabe und in der Anleitung. Sucht das Ausgleichs-Halten sein Ziel selbst, warnt die Karte bei verschiedenen Sensoren
   in Ausgleichs-Halten und Laden & Halten.
