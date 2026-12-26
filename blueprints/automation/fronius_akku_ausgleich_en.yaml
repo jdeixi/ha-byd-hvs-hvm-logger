@@ -38,13 +38,13 @@ blueprint:
 
     Experimental (from 1.77.0, off by default): “Find the target by itself”. Instead of lowering to a fixed target,
     the automation lets the battery discharge slowly into the house and compares the modules every minute. If one of
-    them lies at least 15 mV below the others of its tower for 3 minutes, it stops at the current state of charge, but
-    no higher than 5 % below the upper target. If it finds nothing down to 65 %, the run ends. If the cell values of
-    the modules cannot be read for 10 minutes, the fixed target applies. All checks and aborts stay. The extra yield
-    is only calculated, and the limits come from one system. If only a single cell lags instead of a whole module, the
-    search finds nothing. If the battery charges in between, it waits until it is as low again as before. On “Nur
-    beobachten” (observe only) it writes to the logbook where it would have stopped, as soon as the battery discharges
-    through the range by itself.
+    them lies at least 15 mV below the others of its tower for 3 minutes, it stops the next time the displayed state
+    of charge drops, but no higher than 5 % below the upper target. If it finds nothing down to 65 %, the run ends. If
+    the cell values of the modules cannot be read for 10 minutes, the fixed target applies. All checks and aborts
+    stay. The extra yield is only calculated, and the limits come from one system. If only a single cell lags instead
+    of a whole module, the search finds nothing. If the battery charges in between, it waits until it is as low again
+    as before. On “Nur beobachten” (observe only) it writes to the logbook where it would have stopped, as soon as the
+    battery discharges through the range by itself.
 
 
     The automation never writes to the inverter itself. Charging and holding are done by battery control and charge &
@@ -62,7 +62,7 @@ blueprint:
     (fronius_akku_laden_halten_en.yaml), the key-figure sensors of the companion integration (lowest and highest cell
     voltage, spread) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.77.0
+  author: ha-byd-hvs-hvm-logger 1.78.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -91,6 +91,9 @@ blueprint:
               domain: sensor
         soc_entity:
           name: State of charge (%)
+          description: >-
+            The same sensor as for “charge & hold” and “battery control”. Otherwise the run may abort, briefly charge
+            from the grid or never check the window.
           default: sensor.byd_state_of_charge
           selector:
             entity:
@@ -603,7 +606,9 @@ variables:
     {{ ns.l }}
   ersatz: "{% set l = gelernt | map('first') | sort | list %}{{ [[l[(l | count) // 2], 50] | max, oben - 5] | min | int if l | count > 0 else fenster_neu }}"
   fenster: "{{ (m_g if m_s in ['senken', 'fenster'] and m_g > 0 else ersatz) | int }}"
-  soc: "{{ states(soc_entity) | float(none) }}"
+  soc: >-
+    {% set v = states(soc_entity) | float(none) %}{% set seit = expand(soc_entity) | map(attribute='last_changed') | list %}{{ none if v is number and m_s == 'senken' and m_g > 0
+       and v < m_g - 3 and seit | count > 0 and (now() - seit[0]).total_seconds() < 900 else v }}
   umin: "{{ states(cell_min_entity) | float(none) }}"
   umax: "{{ states(cell_max_entity) | float(none) }}"
   spread: "{{ states(spread_entity) | float(none) }}"
@@ -643,9 +648,10 @@ variables:
   laedt: "{% set p = 'sensor.' ~ modul_id ~ '_power' %}{{ states(p) | is_number and states(p) | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(p, 'unit_of_measurement'), 1) < -50 }}"
   tiefer: "{{ soc is number and (m_l == 0 or soc <= m_l + (0.4 if m_u > 0 else 0.2)) }}"
   tief_neu: "{{ soc is number and m_l > 0 and soc < m_l - (0.05 if m_u > 0 else 0.45) }}"
-  l_wert: "{{ soc | round(1) if soc is number and soc <= oben - 1 and (m_l == 0 or tief_neu) else m_l }}"
+  l_wert: "{{ soc | round(1) if soc is number and ((m_l == 0 and soc <= oben - 1) or tief_neu) else m_l }}"
   l_neu: "{{ l_wert != m_l }}"
-  soc_sicher: "{{ soc is number and (soc < such_unten + 1 or tief_neu) }}"
+  kein_sprung: "{{ soc is number and m_l - soc <= 4 }}"
+  soc_sicher: "{{ kein_sprung and (soc < such_unten + 1 or tief_neu) }}"
   weit: "{{ modul | count == 3 and modul[0] >= search_mv | float(15) and tiefer }}"
   reserve: "{{ states(reserve_entity) | float(none) }}"
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
@@ -707,7 +713,7 @@ variables:
         {%- elif weit and soc is number and soc <= oben - 1 and laedt -%}{{ 'uv_null' if m_v > 0 else 'l_merken' if l_neu else '' }}
         {%- elif weit and soc is number and soc <= oben - 1 -%}
           {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_sicher else 'l_merken' if l_neu else '' }}
-        {%- elif not laedt and soc is number and soc <= such_unten + 0.5 and reserve is number and reserve <= such_unten + 0.5 -%}leer
+        {%- elif not laedt and kein_sprung and soc <= such_unten + 0.5 and reserve is number and reserve <= such_unten + 0.5 -%}leer
         {%- elif m_u > 0 or m_v > 0 -%}uv_null
         {%- elif l_neu -%}l_merken
         {%- endif -%}
@@ -736,7 +742,7 @@ variables:
       {%- elif m_o > 0 and weit and soc <= oben - 1 and laedt -%}{{ 'l_merken' if l_neu else '' }}
       {%- elif m_o > 0 and weit and soc <= oben - 1 and (soc >= such_unten or m_u > 0) -%}
         {{ 'u_merken' if m_u == 0 else 'o_fund' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_sicher else 'l_merken' if l_neu else '' }}
-      {%- elif m_o > 0 and not (laedt and m_u > 0) and soc < such_unten -%}o_leer
+      {%- elif m_o > 0 and not (laedt and m_u > 0) and kein_sprung and soc < such_unten -%}o_leer
       {%- elif m_u > 0 -%}uv_null
       {%- elif m_o > 0 and l_neu -%}l_merken
       {%- endif -%}

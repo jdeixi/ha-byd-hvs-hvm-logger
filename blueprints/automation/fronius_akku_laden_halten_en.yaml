@@ -27,13 +27,15 @@ blueprint:
     holds the state of charge that is there at that moment (no target as a lower limit; sun and grid charging may
     still charge). The automation checks the block every 5 minutes, sets it again if it is gone, and releases it at
     the end and verifies that. If the charge brake steps in, it waits; once the brake releases, it sets the block
-    again after 10 seconds (from package 1.47.1; before, only at the next 5-minute check). WARNING: the Fronius manual
-    does not say how the block behaves in backup operation, and it has not been tested – in the worst case the battery
-    is full and the house is dark. If sensors for a power outage are entered, the automation releases the block
-    immediately. fronius_modbus sets no fallback time: if Home Assistant is no longer running in a power outage, the
-    block stays (with the fallback option of the Fronius integration the inverter should lift it after one hour – that
-    has only been measured for grid charging). For announced shutdowns therefore keep using the backup reserve until
-    the backup power test has been done.
+    again after 10 seconds (from package 1.47.1; before, only at the next 5-minute check). Also for a single run (from
+    package 1.78.0): if the target is above the “Highest backup reserve”, the “battery control” card offers at the
+    start to hold via the discharge block just this once. The next start holds via the backup reserve again. WARNING:
+    the Fronius manual does not say how the block behaves in backup operation, and it has not been tested – in the
+    worst case the battery is full and the house is dark. If sensors for a power outage are entered, the automation
+    releases the block immediately. fronius_modbus sets no fallback time: if Home Assistant is no longer running in a
+    power outage, the block stays (with the fallback option of the Fronius integration the inverter should lift it
+    after one hour – that has only been measured for grid charging). For announced shutdowns therefore keep using the
+    backup reserve until the backup power test has been done.
 
 
     Requirements: backup power (PV Point or Full Backup) set up at the inverter; fronius_modbus with web access (only
@@ -41,7 +43,7 @@ blueprint:
     and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Test it before you use it for real (see
     fronius-gen24/README.en.md, section “Charge & hold”).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.78.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -361,6 +363,8 @@ variables:
   ausfall_sensoren: "{{ (backup_entities | count) + (grid_status_entities | count) }}"
   merker_an: "{{ block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}"
   ladesperre_an: "{{ charge_lock_entity not in ['', none] and is_state(charge_lock_entity, 'on') }}"
+  kann:
+    - halten_e
 
 triggers:
   - trigger: state
@@ -437,12 +441,28 @@ conditions:
     value_template: "{{ trigger.id not in ['abgleich', 'entlaedt', 'ausfall_sofort', 'entladen', 'bremse_frei'] or merker_an }}"
 
 actions:
+  - variables:
+      werte_start: >-
+        {% set t = states(values_entity) if trigger.id == 'an' else '' %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+      sperre_lauf: >-
+        {{ trigger.id == 'an' and werte_start.get('e') is string and werte_start.get('e') == states(until_entity)
+           and states(target_entity) | float(0) > reserve_max }}
+  - if:
+      - condition: template
+        value_template: "{{ 'e' in werte_start }}"
+    then:
+      - action: input_text.set_value
+        continue_on_error: true
+        target:
+          entity_id: !input values_entity
+        data:
+          value: "{{ dict(werte_start.items() | rejectattr('0', 'eq', 'e')) | to_json }}"
   - choose:
       - conditions:
           - condition: template
             value_template: >-
               {{ (block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on'))
-                 or (trigger.id == 'an' and hold_block and vorher < 5 and not ladesperre_an) }}
+                 or (trigger.id == 'an' and (hold_block or sperre_lauf) and vorher < 5 and not ladesperre_an) }}
         sequence:
           - variables:
               m_an: "{{ is_state(hold_entity, 'on') }}"

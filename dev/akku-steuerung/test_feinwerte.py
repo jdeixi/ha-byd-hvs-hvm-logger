@@ -182,7 +182,8 @@ FW = {
 }
 VAR = {"search": "suche"}  # heißt im Blueprint anders als die Eingabe
 OHNE = {"fehlt": None, "unknown": "unknown", "unavailable": "unavailable", "leer": "", "{}": "{}", "kaputt": '{"p": 1',
-        "Liste": "[1, 2]", "null": "null", "fremde Schlüssel": '{"zz": 5, "x": "a"}'}
+        "Liste": "[1, 2]", "null": "null", "fremde Schlüssel": '{"zz": 5, "x": "a"}',
+        "Entladesperre für einen Lauf (B-206)": '{"e":"2026-12-25 14:00:00"}'}
 
 
 def gleich(a, b):

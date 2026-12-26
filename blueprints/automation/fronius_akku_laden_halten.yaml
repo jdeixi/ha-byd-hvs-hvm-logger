@@ -28,6 +28,9 @@ blueprint:
     Automation prüft die Sperre alle 5 Minuten, setzt sie neu, wenn sie weg ist, und löst sie am Ende mit Kontrolle.
     Greift die Lade-Bremse ein, wartet sie; löst sich die Bremse, setzt sie die Sperre nach 10 Sekunden wieder (ab
     Paket 1.47.1, vorher erst bei der nächsten 5-Minuten-Prüfung).
+    Auch nur für einen Lauf (ab Paket 1.78.0): Liegt das Ziel über der „Höchsten Notstromreserve“, bietet die Karte
+    „Akku-Steuerung“ beim Start an, dieses eine Mal über die Entladesperre zu halten. Der nächste Start hält wieder
+    über die Notstromreserve.
     ACHTUNG: Wie sich die Sperre im Notstrombetrieb verhält, steht nicht in der Fronius-Anleitung und ist nicht
     getestet – schlimmstenfalls ist der Akku voll und das Haus dunkel. Sind Sensoren für den Stromausfall
     eingetragen, löst die Automation die Sperre sofort. fronius_modbus setzt keine Rückfallzeit: Läuft Home Assistant
@@ -41,7 +44,7 @@ blueprint:
     (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
     Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.78.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -369,6 +372,10 @@ variables:
   ausfall_sensoren: "{{ (backup_entities | count) + (grid_status_entities | count) }}"
   merker_an: "{{ block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on') }}"
   ladesperre_an: "{{ charge_lock_entity not in ['', none] and is_state(charge_lock_entity, 'on') }}"
+  # Was dieser Blueprint kann – die Karte liest es über automation/config. halten_e: Entladesperre für genau einen Lauf (Schlüssel „e“
+  # im Text-Helfer der Feineinstellungen, B-206). Ohne diesen Eintrag bietet die Karte die Wahl nicht an.
+  kann:
+    - halten_e
 
 triggers:
   - trigger: state
@@ -455,18 +462,40 @@ conditions:
     value_template: "{{ trigger.id not in ['abgleich', 'entlaedt', 'ausfall_sofort', 'entladen', 'bremse_frei'] or merker_an }}"
 
 actions:
+  # ---------- B-206: Entladesperre nur für diesen Lauf ----------
+  # Liegt das Ziel über der „Höchsten Notstromreserve“, bietet die Karte an, genau diesen Lauf über die Entladesperre zu halten. Sie schreibt
+  # dafür den Schlüssel „e“ in den Text-Helfer der Feineinstellungen, sein Wert ist der Zustand von „Halten bis“. Hier neu gelesen, nicht aus
+  # „werte“: Wartet der Start in der Schlange, ist „werte“ alt, und beim Zurückschreiben ginge eine inzwischen geänderte Feineinstellung verloren.
+  - variables:
+      werte_start: >-
+        {% set t = states(values_entity) if trigger.id == 'an' else '' %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+      sperre_lauf: >-
+        {{ trigger.id == 'an' and werte_start.get('e') is string and werte_start.get('e') == states(until_entity)
+           and states(target_entity) | float(0) > reserve_max }}
+  # Jeder Start verbraucht „e“, auch wenn er nicht passt oder gar nicht hält: Sonst träfe es einen späteren Lauf mit demselben Ende
+  # (Zeitplan, Winter-Schonung und Ausgleichs-Halten nehmen oft runde Uhrzeiten).
+  - if:
+      - condition: template
+        value_template: "{{ 'e' in werte_start }}"
+    then:
+      - action: input_text.set_value
+        continue_on_error: true
+        target:
+          entity_id: !input values_entity
+        data:
+          value: "{{ dict(werte_start.items() | rejectattr('0', 'eq', 'e')) | to_json }}"
   - choose:
       # ---------- ab 1.33.0: Halten über die Entladesperre (Modbus) ----------
       # Trifft nur, wenn ein Lauf über die Entladesperre hält oder noch aufzuräumen ist (Merker an) oder so beginnen
-      # soll (Einstellung an, Ladesperre aus, keine Notstromreserve mehr zurückzustellen). Alles darunter – der Weg über
-      # die Notstromreserve – bleibt, wie es war.
+      # soll (Einstellung an oder nur für diesen Lauf gewählt, Ladesperre aus, keine Notstromreserve mehr zurückzustellen).
+      # Alles darunter – der Weg über die Notstromreserve – bleibt, wie es war.
       # Die Zustände werden hier neu gelesen: Wartet ein Lauf in der Schlange (mode: queued), stammen die Variablen von
       # oben noch vom Zeitpunkt des Auslösens.
       - conditions:
           - condition: template
             value_template: >-
               {{ (block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on'))
-                 or (trigger.id == 'an' and hold_block and vorher < 5 and not ladesperre_an) }}
+                 or (trigger.id == 'an' and (hold_block or sperre_lauf) and vorher < 5 and not ladesperre_an) }}
         sequence:
           - variables:
               m_an: "{{ is_state(hold_entity, 'on') }}"

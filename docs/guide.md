@@ -1361,12 +1361,15 @@ state of charge when the battery size is known; it usually hits the hourly consu
   which stage it is in and how the last run ended. After one run it is back on "Observe". It is "Off" after creation;
   first a few days on "Observe". From 1.76.0 the target for holding ("Window") is in the fine settings, in whole percent and at
   least 5 % below the upper target. If in doubt, choose a little higher: if it is too low, the BMS stops balancing altogether.
-  Once the target has been lowered, a change takes effect from the next run.
-  **Find the target by itself (experimental, from 1.77.0):** with this switch in the fine settings, the automation stops
-  discharging as soon as one module lies at least 15 mV below the others of its tower for 3 minutes. Off by default. Run it on
-  "Observe" first: when the battery discharges through 80 to 65 % by itself, the logbook shows where it would have stopped. The
-  extra yield is only calculated, and the limits come from one system
-  ([details](../fronius-gen24/README.en.md)).
+  Once the target has been lowered, a change takes effect from the next run. Balancing hold, charge & hold and battery control need
+  the same state of charge sensor; with the defaults they have it.
+  **Find the target by itself (experimental, from 1.77.0):** with this switch in the fine settings, the automation compares the
+  modules while discharging. If one lies at least 15 mV below the others of its tower for 3 minutes, it stops the next time the
+  displayed state of charge drops. If the display stands still, it does not stop. Off by default. Run it on "Observe" first: when the
+  battery discharges through 80 to 65 % by itself, the logbook shows where it would have stopped. If the cell values cannot be read
+  or you switch the search off during a run, a fixed target applies. If the battery charged in between, it then holds lower:
+  discharged to 67 %, charged to 77 % – it holds at 66 instead of 70 %. The extra yield is only calculated, and the limits come from
+  one system ([details](../fronius-gen24/README.en.md)).
 - **C-rate:** It follows every charge and discharge power of the battery in brackets, e.g. "2.5 kW (0.20 C)", relative to the
   nominal capacity. Since 1.75.1 also in the fine settings, for the charge limit, in the status lines and in the timeline. If a
   power applies per tower, the C-rate applies to one tower. Values at the grid connection (peak loads, feed-in, self-consumption)
@@ -1525,6 +1528,12 @@ settings (from 1.61.1).
 > did not accept more as backup reserve, and then the battery was not held at all. The limit is called "Highest backup
 > reserve" and is in the fine settings of charge & hold. The card points this out, also for a time slot in the
 > schedule. For this, import the "charge & hold" blueprint again – the card arrives by itself, the blueprint does not.
+> **Hold at 100 % after all (from package 1.78.0):** if the target is above this limit, the card asks at the start. "Block
+> discharging, hold 100 %" applies to this one run only: the battery then delivers nothing and is not recharged either, so the state
+> of charge slowly drops. Whether the inverter releases it in a power outage anyway has not been tested. "Start with the reserve"
+> holds at 95 % at most, as before. Only administrators are asked. Needs the "charge & hold" blueprint from package 1.78.0.
+
+<img src="bilder/en/46-hold-at-100.png" width="420" alt="Question at the start with a target of 100 %: block discharging or start with the reserve">
 
 > **Optional: hold via discharge block** (from package 1.33.0, off by default): in the fine settings of charge & hold
 > you can switch on "Hold via discharge block (Modbus)". The automation then blocks discharging through fronius_modbus

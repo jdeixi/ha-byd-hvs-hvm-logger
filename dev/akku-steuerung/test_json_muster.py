@@ -46,7 +46,7 @@ for f in sorted(BP.glob("*.yaml")):
     for m in STELLE.finditer(f.read_text(encoding="utf-8")):
         stellen.append((f.name, m.group(0), m.group(2)))
 muster = sorted({s[2] for s in stellen}, key=len)
-check("52 abgesicherte Stellen in 20 Dateien (Stand 1.77.0)", len(stellen) == 52 and len({s[0] for s in stellen}) == 20, (len(stellen), len({s[0] for s in stellen})))
+check("54 abgesicherte Stellen in 20 Dateien (Stand 1.78.0)", len(stellen) == 54 and len({s[0] for s in stellen}) == 20, (len(stellen), len({s[0] for s in stellen})))
 check("genau zwei Muster (flach, verschachtelt)", len(muster) == 2, muster)
 FLACH, VERSCH = muster[0], muster[-1]
 check("verschachtelt nur im Wochenbericht", {s[0] for s in stellen if s[2] == VERSCH} == {"akku_wochenbericht.yaml", "akku_wochenbericht_en.yaml"})
@@ -64,7 +64,7 @@ winter = [js(d) for d in ({"s": "fertig", "t": 1796000000}, {"a": 1796000000}, {
 woche = [js(d) for d in ({"s": 1795996800}, {"s": 1795996800, "f": {"2": 640}, "k": 1},
                          {"s": 1795996800, "f": {"0": 129, "3": 2097151}, "k": 2, "l": 1, "lk": 1234, "c": -56, "n": 1, "nk": 2000, "t": 1796640000},
                          {"s": 1795996800, "f": {}})]
-flach_gut = karte + winter + ["{}", '{"u":"00:05","p":300,"w":3.35}', '{"a":1.5e-7,"b":-0,"c":true,"d":false,"e":null}',
+flach_gut = karte + winter + ["{}", '{"n":1,"t":14,"o":100,"s":1,"e":"2026-12-25 14:00:00"}', '{"u":"00:05","p":300,"w":3.35}', '{"a":1.5e-7,"b":-0,"c":true,"d":false,"e":null}',
                               '{"o": 90}', '{ "o" : 90 , "t" : 5 }', ' {"s":1} ']
 for t in flach_gut:
     check(f"flach passt: {t[:60]}", bool(RF.match(t)) and json.loads(t) is not None)

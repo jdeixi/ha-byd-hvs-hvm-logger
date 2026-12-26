@@ -73,7 +73,7 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   der Steuermodus passt (siehe dort).
   Ohne Wechselrichter durchspielen lassen sich beide Blueprints mit `dev/akku-steuerung/test_blueprint.py`
   (Akku-Steuerung, 27 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
-  nachgebildeten Akku-Steuerung, 85 Abläufe, davon 57 zur Entladesperre); Python 3 mit jinja2 und pyyaml.
+  nachgebildeten Akku-Steuerung, 106 Abläufe, davon 77 zur Entladesperre); Python 3 mit jinja2 und pyyaml.
 - **Mit Laden & Halten über die Entladesperre (ab Paket 1.38.0):** Endet „Laden aus Netz“ (Ziel oder Höchstdauer),
   während Laden & Halten über die Entladesperre hält, schreibt die Akku-Steuerung direkt `block_discharging` statt
   `auto` (bis zu 3 Versuche) und stellt erst danach den Akku-Modus auf „Automatik“. Die eigenen Aktionen nach `auto`
@@ -132,7 +132,7 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
     Dasselbe gilt für „Nur halten“ bei einem Ladestand über 95 %.
   - Die Grenze steht in der Automation (Eingabe „Höchste Notstromreserve“, 50–100 %) und in der Karte unter
     „Feineinstellungen“ von Laden & Halten. Der Wert der Karte geht vor.
-  - Ob 95 % bei jedem GEN24 gilt, ist nicht belegt (ein Gerät); an der Testanlage liefen bisher Werte bis 50 %. Nimmt
+  - Zwei GEN24 lehnten mehr als 95 % ab, einer davon am 24.12.2026 schon 96 %. Ob das bei jedem so ist, ist nicht belegt. Nimmt
     der eigene Wechselrichter mehr an, die Grenze anheben. Scheitert dann ein Wert über 95 %, nennt die Meldung
     „Achtung: Die Notstromreserve wurde nicht auf … % gesetzt“ diese mögliche Ursache.
   - Die Karte weist bei einem Ziel über der Grenze darauf hin (Rückfrage vor dem Start, Detailansicht, Zeitfenster im
@@ -178,6 +178,10 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
   Wert der Karte geht vor. Gilt ab dem nächsten Start, nicht für ein laufendes Halten.
   Wer es nur in der Automation einschaltet, trägt in der Karte zusätzlich `hold: { discharge_block: true }` ein –
   sonst beschreibt die Rückfrage vor dem Start noch den Weg über die Notstromreserve (der Status danach stimmt immer).
+- **Nur für einen Lauf (ab Paket 1.78.0, Karte 0.62.0):** Liegt das Ziel über der „Höchsten Notstromreserve“, fragt die Karte
+  beim Start, ob dieser eine Lauf über die Entladesperre halten soll – gefragt werden nur Administratoren. Nachgeladen wird dabei
+  nicht, der Ladestand sinkt langsam. Der nächste Start hält wieder über die Notstromreserve. Nicht gefragt wird, solange
+  „Modul nachrüsten“ das Laden sperrt oder die Notstromreserve vom letzten Lauf noch nicht zurückgestellt ist; die Karte sagt das.
 - **Braucht** in der Automation die Entität „Speicher-Steuermodus“ und den Helfer
   `input_boolean.akku_halten_sperre_eingriff` (neu in 1.33.0; die Karte bietet ihn unter „Helfer anlegen“ an). Die
   Zahl „Notstromreserve“ bleibt Pflicht-Eingabe der Automation, geschrieben wird sie bei dieser Methode nicht. Fehlt
@@ -230,9 +234,11 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
   gibt); kennt sie keins von beiden, gilt die Sperre 4 Minuten nach dem Start als gesetzt. Status, Kachel und Kopf
   zeigen dabei dasselbe – bis 0.38.4 stand in der Kachel ohne die Register-Sensoren „Automatik“. Die Hinweise zur Obergrenze 95 % entfallen. Der Fahrplan rechnet weiter wie mit der
   Notstromreserve (Untergrenze); tatsächlich bleibt der Akku auf dem höchsten erreichten Stand.
-- **Stand:** durchgespielt in der Simulation (`dev/akku-steuerung/test_laden_halten.py`) und am Prüfstand, an einer
-  echten Anlage noch nicht. Der direkte Wechsel am Ziel (1.38.0) ebenso: Simulation (auch `test_blueprint.py`) und
-  Prüfstand, an keiner echten Anlage. Vor dem ersten echten Einsatz testen (Sicherheit, Punkt „Halten über Entladesperre“).
+- **Stand:** durchgespielt in der Simulation (`dev/akku-steuerung/test_laden_halten.py`, auch `test_blueprint.py`) und am
+  Prüfstand. An einer echten Anlage lief es am 09.12.2026 einmal: aus dem Netz auf 30 % geladen, direkt von `charge_from_grid`
+  auf `block_discharging` gewechselt (kein `auto` dazwischen), 68 Minuten gehalten (30,0 → 29,9 %), am Ende sauber gelöst. Dort
+  noch nicht ausprobiert: Halten bei 100 %, die Lade-Bremse während der Sperre und ein Stromausfall. Vor dem ersten echten Einsatz
+  testen (Sicherheit, Punkt „Halten über Entladesperre“).
 
 **Ladesperre beim Halten (Modul nachrüsten)**
 
@@ -300,7 +306,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   20–30 s am Stück darüber, der Abbruch braucht 1 Minute); mit kleiner Leistung ist das nicht gemessen. Wer seine
   Automation mit 3,65 V angelegt hat, stellt das Feld „Abbruch ab höchster Zelle“ dort auf 3,70 V.
 - **Ende:** sobald das BMS voll meldet (2 min über 99,5 %), wenn die Akku-Steuerung von sich aus endet (Ziel oder
-  Höchstdauer), bei Abbruch oder wenn jemand den Modus umstellt. Wurde der Akku dabei nicht voll, kommt ein neuer Versuch
+  Höchstdauer), bei Abbruch oder wenn jemand den Modus umstellt. Fehlen dem BMS dann höchstens 5 %, wartet die Meldung bis zu 3 Minuten
+  auf seine 100 % (ab Paket 1.78.0): Der Wechselrichter zeigt sie oft einige Sekunden früher. Wurde der Akku nicht voll, kommt ein neuer Versuch
   frühestens nach 3 Tagen, damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht (ab Paket 1.70.0
   nur dann; vorher auch nach einer erfolgreichen Ladung). Ab Paket 1.71.1 rechnen Zeitplan, Winter-Schonung,
   Ausgleichs-Halten und die Karte diese Sperre mit; vorher setzten sie in den Nächten dazwischen umsonst aus. Die Tage
@@ -714,14 +721,16 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   nur „Ziel selbst suchen“ (ab 1.77.0, siehe unten) und ab 1.76.0 das Fenster (Feineinstellungen, Helfer
   `input_text.akku_ausgleich_werte`): 50 bis 80 % in ganzen Prozent, mindestens 5 % unter dem oberen Ziel. Bis 1.75 rundete die Automation auf 5 %. Im Zweifel etwas höher
   wählen: Liegt das Ziel zu tief, gleicht das BMS gar nicht mehr aus. Ist schon gesenkt, gilt eine Änderung erst beim nächsten
-  Durchgang.
+  Durchgang. Auch das obere Ziel bleibt während des Ladens so, wie es beim Start war.
 - **Ziel selbst suchen (experimentell, ab 1.77.0):** Schalter in den Feineinstellungen der Karte oder Eingabe der Automation,
   Vorgabe aus. Statt auf ein festes Ziel zu senken, vergleicht die Automation beim Entladen jede Minute die Module (Mitte der
-  Zellen je Modul). Liegt eines 3 Minuten lang mindestens 15 mV unter den anderen seines Turms, hält sie beim abgerundeten
-  Ladestand an, aber mindestens 5 % unter dem oberen Ziel. Findet sie bis 65 % nichts, endet der Durchgang („kein Fenster
+  Zellen je Modul). Liegt eines 3 Minuten lang mindestens 15 mV unter den anderen seines Turms, hält sie an, sobald der angezeigte
+  Ladestand das nächste Mal fällt (abgerundet auf ganze Prozent), aber mindestens 5 % unter dem oberen Ziel. Findet sie bis 65 % nichts, endet der Durchgang („kein Fenster
   gefunden“). Abstand, Dauer und untere Grenze sind Eingaben der Automation.
   - **Abfrageintervall:** Ein einzelner Messwert reicht nie, es braucht danach einen zweiten. Am besten fragt byd_hvs alle
-    30–60 s ab. Bei 10 Minuten (Vorgabe von byd_hvs) geht es auch, sie hält dann im Modell meist 1 %, höchstens 4 % tiefer an.
+    30–60 s ab. Bei 10 Minuten (Vorgabe von byd_hvs) geht es auch, sie hält dann aber umso tiefer an, je mehr das Haus braucht: im
+    Modell (12,8 kWh) bei 400 W um 1 %, bei 1 kW bis 2 %, bei 2 kW bis 4 %, bei 3 kW bis 6 %. Ab etwa 4 kW hält sie erst an der
+    unteren Grenze.
   - **Braucht** die Modul-Sensoren von byd_hvs mit den Zellspannungen (`sensor.byd_tower_1_module_1` …, Attribut
     `cell_voltages`) und mindestens zwei Module je Turm; heißen sie anders, das Präfix in der Automation eintragen.
   - **Lädt der Akku zwischendurch** (Sonne; `sensor.byd_power` unter −50 W), zählt der Abstand nicht, und danach erst wieder,
@@ -730,10 +739,17 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
     das auch, wenn Home Assistant beim Laden aus war; nur wenn der Akku dabei bis zum oberen Ziel kam, sieht sie das nicht und
     hält tiefer als nötig. Fehlt der Leistungs-Sensor, zählt nur der Ladestand.
   - **Angehalten wird nur, wenn der angezeigte Ladestand gerade gefallen ist.** Bleibt die Anzeige stehen, hält die Suche nicht an:
-    Ein Ziel über dem echten Stand würde den Akku aus dem Netz laden. In ganzen Prozent hält sie darum im Modell meist 1 %,
-    höchstens 2 % tiefer an. Läuft die Anzeige dem Akku ständig hinterher, erkennt die Suche das nicht. Fragt der Wechselrichter dasselbe
-    BMS, sieht er denselben Wert und lädt trotzdem nicht nach.
-    Auch das feste Ziel gilt erst ab dann – ob die Zellwerte fehlen oder jemand die Suche mitten im Durchgang ausschaltet.
+    Ein Ziel über dem echten Stand könnte den Akku aus dem Netz laden. Zeigt der Sensor nur ganze Prozent, hält sie darum im
+    Modell bis 1 % tiefer an. Lädt der Akku gerade in der Minute, in der die Anzeige fällt, wartet sie auf die nächste Stufe.
+  - **Fällt die Anzeige auf einmal um mehr als 4 %** (etwa nach einer Pause von Home Assistant), hält sie bei dieser Stufe nicht an,
+    sondern wartet auf die nächste (ab Paket 1.78.0). Bei einem kleineren Sprung nach einer Pause kann das Ziel etwas über dem
+    echten Stand liegen. Ein einzelner Messwert weit unter dem letzten zählt 15 Minuten lang nicht.
+  - **Läuft die Anzeige dem Akku hinterher,** erkennt die Suche das nicht. Hinkt schon der Wert des BMS nach, rechnet in der Regel
+    auch der Wechselrichter damit und lädt nicht nach. Hinkt er nur in Home Assistant nach (etwa ein geglätteter Sensor), liegt
+    die Reserve über dem echten Stand: im Modell bei 10 Minuten Verzug und 2 kW um gut 2 %, dann kann er nachladen.
+  - **Auch das feste Ziel gilt erst, wenn die Anzeige auf einen neuen Tiefststand fällt** – ob die Zellwerte fehlen oder jemand
+    die Suche mitten im Durchgang ausschaltet. Hat der Akku zwischendurch geladen, hält er deshalb tiefer: bis 67 % entladen, von
+    der Sonne auf 77 % geladen, dann hält er bei 66 statt 70 %.
   - **Sind die Zellwerte 10 Minuten lang nicht lesbar,** gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte
     (Helfer `input_text.akku_ausgleich_gelernt`), sonst das „Fenster“. Stehen sie in einem Turm 30 Minuten still, gelten sie als
     nicht lesbar. Aus dem Netz nachgeladen wird dafür nicht: Steht auch der Ladestand, bleibt das Ziel an der unteren Grenze.
@@ -741,7 +757,9 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
     der Begleit-Integration, auch nur bis zur nächsten Kalibrierung.
   - **„Nur beobachten“:** War der Akku am oberen Ziel und entlädt dann von selbst, steht im Logbuch „würde hier anhalten: Ziel
     … %“ oder „hätte bis 65 % kein Fenster gefunden“. Das zeigt vorab, ob die Suche am eigenen Akku etwas findet. Kam der Akku
-    von 100 %, kann ein echter Durchgang anders ausfallen.
+    von 100 %, kann ein echter Durchgang anders ausfallen. Welcher Satz dort steht, entscheidet nur der Moment an der unteren
+    Grenze: Waren die Zellwerte davor nicht lesbar oder war Home Assistant aus, heißt es trotzdem „kein Fenster gefunden“; fehlen
+    sie nur in diesem Moment, „hätte nicht suchen können“.
   - **Nicht belegt:** Der Mehrertrag gegenüber einem festen Ziel ist nur gerechnet. 15 mV und 3 Minuten stammen aus den
     Aufzeichnungen einer Anlage. Gesucht wird ein hinkendes Modul; hinkt nur eine einzelne Zelle, findet die Suche nichts.
 - **Belegt und nicht belegt:** An einer HVS mit einem hinkenden Modul glich das BMS im Fenster in Ruhe fast die ganze Zeit
@@ -749,7 +767,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 169 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 188 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**
@@ -956,8 +974,8 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
    „Speicher-Steuermodus“ und „Netz-Ladeleistung“ von fronius_modbus (dieselben wie bei der Akku-Steuerung), dazu den
    **Leistungs-Helfer der Akku-Steuerung** eintragen (Vorgabe `input_number.akku_ladeleistung`).
    Reserve nachführen ist optional: Automation aus `akku_reserve_nachfuehren.yaml`, Pflicht ist dort nur die Zahl
-   „Notstromreserve“; als Ladestand den des Wechselrichters (fronius_modbus „Ladezustand“, wie bei Laden & Halten). Den Startwert danach in der Karte einstellen
-   (der Helfer steht nach dem Anlegen auf 5 %).
+   „Notstromreserve“; als Ladestand den des Wechselrichters (fronius_modbus „Ladezustand“). Wer ihn auch bei Laden & Halten einträgt, stellt
+   Akku-Steuerung und Ausgleichs-Halten mit um. Den Startwert danach in der Karte einstellen (der Helfer steht nach dem Anlegen auf 5 %).
    Der Zeitplan ist optional und braucht Laden & Halten: Automation aus `fronius_akku_zeitplan.yaml`, Pflicht ist dort nur
    die Zahl „Notstromreserve“ (dieselbe wie bei Laden & Halten). Die Zeiten danach in der Karte einstellen.
    Lastspitzen ist optional: Automation aus `fronius_akku_lastspitzen.yaml`; Pflicht sind der Zähler für den Netzbezug, die
@@ -968,8 +986,8 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
    Pflicht ist dort nur die Zahl „Notstromreserve“ (dieselbe wie bei Laden & Halten); für die Ausfall-Erkennung
    dieselben Sensoren eintragen. Sie steht nach dem Anlegen auf „Aus“.
    Das Ausgleichs-Halten ist optional und braucht Laden & Halten: Automation aus `fronius_akku_ausgleich.yaml`, Pflicht
-   ist dort nur die Zahl „Notstromreserve“ (dieselbe wie bei Laden & Halten); für die Ausfall-Erkennung dieselben Sensoren
-   eintragen. Es steht nach dem Anlegen auf „Aus“.
+   ist dort nur die Zahl „Notstromreserve“ (dieselbe wie bei Laden & Halten); als Ladestand denselben Sensor wie bei Laden & Halten
+   und Akku-Steuerung und für die Ausfall-Erkennung dieselben Sensoren eintragen. Es steht nach dem Anlegen auf „Aus“.
    Wochenbericht (`akku_wochenbericht.yaml`) und Knöpfe in Meldungen (`akku_knoepfe.yaml`) sind optional. Beim
    Wochenbericht die Meldung und, falls vorhanden, einen Preis-Sensor eintragen; bei den Knöpfen die Personen, die sie
    benutzen dürfen.

@@ -1324,12 +1324,14 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   auf „Nur beobachten“. Steht nach dem Anlegen auf „Aus“; erst einige Tage „Nur beobachten“. Ab 1.76.0 steht das Ziel zum
   Halten („Fenster“) in den Feineinstellungen, in ganzen Prozent und mindestens 5 % unter dem oberen Ziel. Im Zweifel etwas
   höher wählen: Liegt es zu tief, gleicht das BMS gar nicht mehr aus. Ist schon gesenkt, gilt eine Änderung erst beim nächsten
-  Durchgang.
-  **Ziel selbst suchen (experimentell, ab 1.77.0):** Mit diesem Schalter in den Feineinstellungen hält die Automation beim Entladen
-  an, sobald ein Modul 3 Minuten lang mindestens 15 mV unter den anderen seines Turms liegt. Vorgabe aus. Zuerst mit „Nur
-  beobachten“ laufen lassen: Entlädt der Akku von selbst durch 80 bis 65 %, steht im Logbuch, wo sie angehalten hätte. Der
-  Mehrertrag ist nur gerechnet, die Grenzen stammen von einer Anlage
-  ([Einzelheiten](../fronius-gen24/README.md)).
+  Durchgang. Ausgleichs-Halten, Laden & Halten und Akku-Steuerung brauchen denselben Ladestand-Sensor; mit den Vorgaben ist das so.
+  **Ziel selbst suchen (experimentell, ab 1.77.0):** Mit diesem Schalter in den Feineinstellungen vergleicht die Automation beim
+  Entladen die Module. Liegt eines 3 Minuten lang mindestens 15 mV unter den anderen seines Turms, hält sie an, sobald der angezeigte
+  Ladestand das nächste Mal fällt. Bleibt die Anzeige stehen, hält sie nicht an. Vorgabe aus. Zuerst mit „Nur beobachten“ laufen
+  lassen: Entlädt der Akku von selbst durch 80 bis 65 %, steht im Logbuch, wo sie angehalten hätte. Sind die Zellwerte nicht lesbar
+  oder schaltest du die Suche mitten im Durchgang aus, gilt ein festes Ziel. Hat der Akku zwischendurch geladen, hält er dann
+  tiefer: bis 67 % entladen, auf 77 % geladen – er hält bei 66 statt 70 %. Der Mehrertrag ist nur gerechnet, die Grenzen stammen
+  von einer Anlage ([Einzelheiten](../fronius-gen24/README.md)).
 - **C-Rate:** Hinter jeder Lade- und Entladeleistung des Akkus steht sie in Klammern, z. B. „2,5 kW (0,20 C)“, bezogen auf die
   Nennkapazität. Seit 1.75.1 auch in den Feineinstellungen, bei der Lade-Grenze, in den Statuszeilen und im Fahrplan. Gilt eine
   Leistung je Turm, gilt die C-Rate für einen Turm. Werte am Netzanschluss (Lastspitzen, Einspeisen, Eigenverbrauch) haben
@@ -1492,6 +1494,12 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 > Notstromreserve“ und steht in den Feineinstellungen von Laden & Halten. Die Karte weist darauf hin, auch beim
 > Zeitfenster im Zeitplan. Dafür den Blueprint „Laden & Halten“ neu importieren – die Karte kommt von selbst, der
 > Blueprint nicht.
+> **Doch bei 100 % halten (ab Paket 1.78.0):** Liegt das Ziel über dieser Grenze, fragt die Karte beim Start. „Entladen sperren,
+> 100 % halten“ gilt nur für diesen einen Lauf: Der Akku gibt dann nichts ab und wird auch nicht nachgeladen, der Ladestand sinkt
+> langsam. Ob der Wechselrichter ihn bei Stromausfall trotzdem freigibt, ist nicht getestet. „Mit Reserve starten“ hält wie bisher
+> bei höchstens 95 %. Gefragt werden nur Administratoren. Braucht den Blueprint „Laden & Halten“ ab Paket 1.78.0.
+
+<img src="bilder/de/46-halten-bei-100.png" width="420" alt="Rückfrage beim Start mit Ziel 100 %: Entladen sperren oder mit Reserve starten">
 
 > **Wahlweise: Halten über Entladesperre** (ab Paket 1.33.0, Vorgabe aus): In den Feineinstellungen von Laden & Halten
 > lässt sich „Halten über Entladesperre (Modbus)“ einschalten. Dann sperrt die Automation das Entladen über

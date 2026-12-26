@@ -1,5 +1,33 @@
 # Änderungen
 
+## Auf Wunsch bei 100 % halten, Vollladen meldet richtig (Akku-Steuerung 0.62.0, drei Blueprints, Neo 3 0.5.6) · Paket 1.78.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Laden & Halten“,
+„Vollladen“ und „Ausgleichs-Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer davon gerade läuft.
+
+- **Laden & Halten über 95 %:** Die Notstromreserve eines GEN24 geht nur bis 95 %, bei Ziel 100 % hielt der Akku deshalb bei 95 %. Liegt das
+  Ziel darüber, fragt die Karte jetzt beim Start: mit Reserve wie bisher, oder **für diesen einen Lauf** das Entladen sperren und beim Ziel
+  halten. Der nächste Start hält wieder über die Reserve. Nachgeladen wird bei gesperrtem Entladen nicht, der Ladestand sinkt langsam.
+  **Nicht getestet** ist, ob der Wechselrichter den Akku bei Stromausfall trotz Sperre freigibt; die Karte sagt das vor dem Start.
+  Gefragt werden nur Administratoren.
+- **Vollladen:** Es meldete manchmal „Beendet ohne 100 %“, obwohl der Akku voll war. Der Wechselrichter zeigt 100 % oft einige Sekunden vor
+  dem BMS. Fehlen dem BMS am Ende höchstens 5 %, wartet die Meldung jetzt bis zu 3 Minuten.
+- **Ausgleichs-Halten, „Ziel selbst suchen“:** Nach einer längeren Pause von Home Assistant konnte das Ziel über dem echten Ladestand liegen,
+  und ein einzelner falscher Messwert (etwa 0 %) konnte das Ziel verstellen oder den Durchgang beenden. Beides ist behoben.
+- **Derselbe Ladestand-Sensor:** Ausgleichs-Halten, Laden & Halten und Akku-Steuerung müssen denselben benutzen. Mit den Vorgaben ist das so.
+  Es steht jetzt an der Eingabe und in der Anleitung. Sucht das Ausgleichs-Halten sein Ziel selbst, warnt die Karte bei verschiedenen Sensoren
+  in Ausgleichs-Halten und Laden & Halten.
+- **Karte:** Nach „Blueprints aktualisieren“ stimmen der Hinweis „experimentell“ und offene Feineinstellungen sofort, nicht erst nach
+  10 Minuten. Fehlt der Helfer für die Ladeleistung, steht „–“ statt „0 W (0,00 C)“. Die Statuszeile nennt die Suche auch nach dem ersten
+  Durchgang.
+- **PV-Auswertung Neo 3 (0.5.6):** Texte unter der Tageskurve stoßen am schmalen Handy nicht mehr zusammen, am iPad bleibt keine leere Fläche.
+  „Zellen heute“ zeigt die Modulspannung mit zwei Nachkommastellen und den Ausgleich als Punkte oder Balken, wie unter „Alle Werte“ gewählt.
+- **Begleit-Integration 1.5.3** (eigenes Update): Diagnosedaten enthalten die Seriennummer auch dann nicht mehr, wenn sie Teil einer
+  Entitäts-ID ist.
+- **Berichtigt zu „Ziel selbst suchen“:** Die Suche hält erst an, wenn der angezeigte Ladestand das nächste Mal fällt. Fragt byd_hvs nur alle
+  10 Minuten ab, hält sie bei hoher Hauslast mehrere Prozent tiefer; die Anleitung nannte dafür zu kleine Höchstwerte.
+- **Nachgetragen zu 1.76.0:** Ein in der Karte eingestelltes „Fenster“ geht der Eingabe in der Automation vor. Und wie das Fenster nach dem
+  Senken bleibt auch das obere Ziel während des Ladens so, wie es beim Start war; bis 1.75 galt eine Änderung sofort.
+
 ## Ausgleichs-Halten: Ziel selbst suchen, experimentell (Akku-Steuerung 0.61.0, ein Blueprint) · Paket 1.77.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Ausgleichs-Halten“.
 Danach **Helfer anlegen**: Neu ist `input_text.akku_ausgleich_gelernt`. Kein Neustart. Am besten nicht, während ein Durchgang läuft. Wer den

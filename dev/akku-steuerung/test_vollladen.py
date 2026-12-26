@@ -93,8 +93,8 @@ class Sim:
         return t
 
     # ---- Ablauf (ein Lauf bis zum Ende; Werte übernimmt HA hier sofort) ----
-    def run(self, tid):
-        ctx = self.g({"id": tid, "platform": tid})
+    def run(self, tid, **mehr):
+        ctx = self.g({"id": tid, "platform": tid, **mehr})
         for k, v in BLUE["variables"].items():
             ctx[k] = self.render(v, ctx)
         try:
@@ -127,13 +127,16 @@ class Sim:
                 for k, v in step["variables"].items():
                     ctx[k] = self.render(v, ctx)
             elif "wait_template" in step:
-                ctx["wait"] = {"completed": self.render(step["wait_template"], ctx) is True}
+                ctx["wait"] = {"completed": self.warten(step, ctx)}
             elif "stop" in step:
                 raise Stop()
             elif "action" in step:
                 self.action(step, ctx)
             else:
                 raise AssertionError("unbekannter Schritt " + str(step))
+
+    def warten(self, step, ctx):  # hier ohne Zeit; „Ende“ (B-164) lässt sie laufen
+        return self.render(step["wait_template"], ctx) is True
 
     def action(self, step, ctx):
         a = step["action"]
@@ -435,6 +438,264 @@ def f15():
 
 
 fall("Tagsüber (Prüfzeit 10:30): Vorankündigung 07:30, Start 10:30, aussetzen", f15)
+
+
+# ---------- B-164 (1.78.0): Ende bei 100 % des Wechselrichters, das BMS kommt später ----------
+VOLLTEXT = r"^(Der Akku ist voll \(100(\.0)? %\)|The battery is full \(100(\.0)? %\))"
+NICHTTEXT = r"^(Beendet ohne 100 % \(Ladestand|Ended without reaching 100 % \(state of charge) "
+SOC, ZIEL, WATT, DAUER = EIN["soc_entity"], EIN["target_entity"], EIN["power_entity"], EIN["duration_entity"]
+E0 = datetime(2026, 12, 7, 5, 37, 39, tzinfo=timezone.utc)  # so endete eine echte Ladung (Ortszeit): BMS 98 %, 19 s später 100 %
+
+
+class Neustart(Exception):
+    pass
+
+
+class Ende(Sim):
+    """Ein Vollladen des Wächters läuft; ab hier zählt jede Sekunde. verlauf: (Sekunde, Entität, Wert[, Benutzer]).
+
+    Wie in HA: Auslöser, die während eines Laufs kommen, warten (mode: queued). „voll“ kommt nach 2 min über 99,5 %, „takt“ alle
+    10 min, „modus“ bei jedem Wechsel des Akku-Modus. Die Akku-Steuerung selbst ist nur als Ereignis im Verlauf nachgebildet.
+    """
+
+    def __init__(self, soc, verlauf, t0=E0, versuch=datetime(2026, 12, 7, 1, 0, tzinfo=timezone.utc), **kw):
+        memo = json.dumps({"z": 80.0, "p": 2500.0, "d": 2.0, "t": int(versuch.timestamp()), "ps": 1500.0, "ds": 10.0})
+        super().__init__(t0, **{"last": FAELLIG, "stufe": "Aktiv", "soc": soc, "marker": "on", "modus": "Laden aus Netz", "memo": memo, **kw})
+        self.st.update({ZIEL: "100.0", WATT: "1500.0", DAUER: "10.0"})
+        self.start, self.verlauf = t0, sorted(verlauf, key=lambda x: x[0])
+        self.schlange, self.laeuft, self.laengste, self.seit100, self.frei = [], False, 0, None, None
+
+    def ausloesen(self, tid, **mehr):
+        self.schlange.append((tid, mehr))
+        self.laengste = max(self.laengste, len(self.schlange) + self.laeuft)
+        while self.schlange and not self.laeuft:
+            tid, mehr = self.schlange.pop(0)
+            self.laeuft = True
+            self.run(tid, **mehr)
+            self.laeuft = False
+
+    def setze(self, e, v, nutzer=None):
+        alt, self.st[e] = self.st.get(e), v
+        if e == MODUS and v != alt and v not in ("unavailable", "unknown"):
+            self.ausloesen("modus", from_state={"state": alt}, to_state={"state": v, "context": {"user_id": nutzer}})
+        if e == MERKER and v == "off":
+            self.frei = self.now  # ab hier ist aufgeräumt
+
+    def action(self, step, ctx):
+        e = (step.get("target") or {}).get("entity_id")
+        alt = self.st.get(e)
+        super().action(step, ctx)
+        if e in (MODUS, MERKER) and self.st[e] != alt:
+            neu, self.st[e] = self.st[e], alt
+            self.setze(e, neu)
+
+    def sekunde(self):
+        self.now += timedelta(seconds=1)
+        while self.verlauf and self.start + timedelta(seconds=self.verlauf[0][0]) <= self.now:
+            _, e, v, *nutzer = self.verlauf.pop(0)
+            if e == "neustart":
+                raise Neustart()
+            if e == "start":
+                self.ausloesen("start")
+            else:
+                self.setze(e, v, *nutzer)
+        x = self.st[SOC]
+        self.seit100 = (self.seit100 or self.now) if x.replace(".", "").isdigit() and float(x) > EIN["full_soc"] else None
+        if self.seit100 and (self.now - self.seit100).total_seconds() == 120:
+            self.ausloesen("voll")
+        if self.now.second == 0:
+            for id_, ja in (("takt", self.now.minute % 10 == 0), ("pruefen", self.pruefen_jetzt()), ("ankuendigen", self.ankuendigen_jetzt())):
+                if ja:
+                    self.ausloesen(id_)
+
+    def warten(self, step, ctx):
+        h, m, s = (int(x) for x in step["timeout"].split(":"))
+        ende = self.now + timedelta(hours=h, minutes=m, seconds=s)
+        while self.render(step["wait_template"], ctx) is not True:
+            if self.now >= ende:
+                return False
+            self.sekunde()
+        return True
+
+    def lauf(self, sek):  # bis so viele Sekunden nach dem Anfang
+        while (self.now - self.start).total_seconds() < sek:
+            try:
+                self.sekunde()
+            except Neustart:  # der Lauf und die Schlange sind weg, die Helfer bleiben
+                self.schlange, self.laeuft, self.seit100 = [], False, None
+        return self
+
+    def enden(self):  # Meldungen „ende“: (Sekunden nach dem Anfang, „voll“/„nicht“, Text)
+        return [((t - self.start).total_seconds(), "voll" if re.search(VOLLTEXT, m) else "nicht" if re.search(NICHTTEXT, m) else "?", m)
+                for t, a, m in self.notes if a == "ende"]
+
+    def wie_vorher(self):  # Werte zurück, Merker aus, im Text-Merker nur noch der Versuch
+        return (self.st[ZIEL], self.st[WATT], self.st[DAUER], self.st[MERKER]) == ("80.0", "2500.0", "2.0", "off") and list(json.loads(self.st[MEMO])) == ["t"]
+
+
+def kurz(s):
+    return [(round(t), a) for t, a, m in s.enden()]
+
+
+AUTO = (1, MODUS, "Automatik")  # nach 1 s stellt die Akku-Steuerung auf „Automatik“ (kein Benutzer)
+
+
+# 16) BMS kommt später: genau eine Meldung, sobald es 100 % zeigt; Ziel, Leistung, Dauer und Merker gleich, nicht erst dann
+def f16():
+    aus, ok = {}, True
+    for d in (1, 6, 14, 19, 60, 120, 179, 180):
+        s = Ende(98, [AUTO, (1 + d, SOC, "100")]).lauf(900)
+        erst = datetime.fromtimestamp(s.writes[0][0].timestamp(), timezone.utc) if s.writes else None
+        gut = (kurz(s) == [(1 + d, "voll")] and s.frei == E0 + timedelta(seconds=1) and s.wie_vorher()
+               and erst == E0 + timedelta(seconds=1 + d) and s.laengste <= 3)
+        ok, aus[d] = ok and gut, kurz(s) if gut else (kurz(s), s.frei, erst, s.laengste)
+    return ok, f"Verzögerung → Meldung: {aus}", s
+
+
+fall("B-164 BMS später bei 100 % – wartet, dann „voll“", f16)
+
+
+# 17) Stufenweise 97 → 98 → 99 → 100 in 150 s: ebenso; ein kurzer Ausfall des Sensors beim Warten stört nicht
+def f17():
+    s = Ende(97, [AUTO, (50, SOC, "98"), (100, SOC, "99"), (110, SOC, "unavailable"), (150, SOC, "100")]).lauf(900)
+    return kurz(s) == [(150, "voll")] and s.wie_vorher(), f"{kurz(s)}", s
+
+
+fall("B-164 BMS steigt in Schritten, Sensor kurz weg – „voll“", f17)
+
+
+# 18) BMS bleibt bei 98 bzw. 99 %: nach 3 min die alte Meldung mit dem Stand von dann; „zuletzt voll“ bleibt, neuer Versuch gesperrt
+def f18():
+    a = Ende(98, [AUTO]).lauf(900)
+    b = Ende(98, [AUTO, (90, SOC, "99")]).lauf(900)
+    stand = [re.search(r"(?:Ladestand|state of charge) (\S+) %", s.enden()[0][2]).group(1) for s in (a, b)]
+    tage = re.search(r"in 3 (Tagen|days)", a.enden()[0][2]) is not None
+    a.bis(datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc))
+    starts = [f"{t:%d.%m. %H:%M}" for t, x, m in a.notes if x == "start"]
+    ok = (kurz(a) == kurz(b) == [(181, "nicht")] and stand == ["98", "99"] and tage and a.last() == b.last() == FAELLIG
+          and starts == ["10.12. 01:00"])
+    return ok, f"{kurz(a)} {kurz(b)}, Stand {stand}, zuletzt voll {b.last()}, nächster Start {starts}", b
+
+
+fall("B-164 nach 3 min noch 98/99 % – „ohne 100 %“, neuer Versuch nach 3 Tagen", f18)
+
+
+# 19) BMS erst nach 200 s bei 100 %: Meldung wie bisher nach 3 min, „zuletzt voll“ setzt der Auslöser „voll“, keine zweite Meldung
+def f19():
+    s = Ende(98, [AUTO, (201, SOC, "100")]).lauf(900)
+    return kurz(s) == [(181, "nicht")] and s.last() == dt_text((E0 + timedelta(seconds=321)).timestamp()), f"{kurz(s)}, zuletzt voll {s.last()}", s
+
+
+fall("B-164 100 % erst nach mehr als 3 min – „zuletzt voll“ trotzdem", f19)
+
+
+# 20) Kein Warten: Benutzer beendet, Ladestand fehlt weit (auch Höchstdauer), Sensor nicht lesbar, BMS schon voll
+def f20():
+    faelle = {
+        "Benutzer bei 98": (Ende(98, [(1, MODUS, "Automatik", "u1")]), "nicht"),
+        "Benutzer wählt Entladen bei 98": (Ende(98, [(1, MODUS, "Entladen", "u1")]), "nicht"),
+        "Benutzer bei 60": (Ende(60, [(1, MODUS, "Automatik", "u1")]), "nicht"),
+        "Steuerung bei 94": (Ende(94, [AUTO]), "nicht"),
+        "Sensor nicht lesbar": (Ende("unavailable", [AUTO]), "nicht"),
+        "BMS schon bei 100": (Ende(98, [(0, SOC, "100"), (1, MODUS, "Automatik")]), "voll"),
+        "Benutzer, BMS schon bei 100": (Ende(98, [(0, SOC, "100"), (1, MODUS, "Automatik", "u1")]), "voll"),
+    }
+    falsch = {n: kurz(s) for n, (s, soll) in faelle.items() if kurz(s.lauf(400)) != [(1, soll)] or not s.wie_vorher()}
+    # ab 95 % und bei der Höchstdauer bzw. einer anderen Automation: nur die Meldung kommt später
+    s = Ende(95, [AUTO]).lauf(400)
+    return not falsch and kurz(s) == [(181, "nicht")], f"falsch: {falsch or 'nichts'}; 95 %: {kurz(s)}", s
+
+
+fall("B-164 kein Warten bei Abbruch durch Benutzer, unter 95 %, Sensor weg, schon voll", f20)
+
+
+# 21) Der Auslöser „voll“ kommt zuerst (BMS vor dem Wechselrichter) bzw. Zelle über der Abbruchspannung bei 97 %, danach 100 %
+def f21():
+    a = Ende(98, [(5, SOC, "100")]).lauf(900)
+    b = Ende(97, [(21, SOC, "100")])
+    b.st[EIN["cell_max_entity"]] = "3.712"
+    b.ausloesen("grenze")
+    b.lauf(900)
+    ok = kurz(a) == [(125, "voll")] and a.wie_vorher() and kurz(b) == [(21, "voll")] and b.wie_vorher() and len(b.logs) == 1
+    return ok, f"voll zuerst {kurz(a)}, Abbruch wegen Zelle {kurz(b)}", b
+
+
+fall("B-164 „voll“ zuerst / Abbruch wegen der Zelle", f21)
+
+
+# 22) Während des Wartens: Benutzer lädt neu (Ziel 90), dazu Takt – nichts davon wird angefasst, der Wächter beendet das neue Laden nicht
+def f22():
+    t0 = datetime(2026, 12, 7, 5, 39, 30, tzinfo=timezone.utc)  # 05:40 Takt fällt ins Warten
+    s = Ende(98, [AUTO, (10, ZIEL, "90.0"), (11, MODUS, "Laden aus Netz", "u1"), (100, SOC, "100"), (300, MODUS, "Automatik")], t0=t0)
+    s.lauf(290)
+    mitte = (s.st[MODUS], s.st[ZIEL], s.st[MERKER])
+    s.lauf(900)
+    ok = kurz(s) == [(100, "voll")] and mitte == ("Laden aus Netz", "90.0", "off") and s.st[ZIEL] == "90.0" and s.laengste <= 4
+    return ok, f"{kurz(s)}, nach 290 s {mitte}, längste Schlange {s.laengste}", s
+
+
+fall("B-164 neues Laden und Takt während des Wartens", f22)
+
+
+# 23) HA-Neustart im Warten: aufgeräumt ist schon, die Meldung entfällt (keine falsche), „zuletzt voll“ setzt „voll“ nach dem Start.
+#     Neustart vor dem Ende: Beim Start räumt der Wächter auf und wartet ebenso, wenn der Ladestand schon lesbar ist
+def f23():
+    a = Ende(98, [AUTO, (10, "neustart", ""), (11, SOC, "unavailable"), (60, "start", ""), (75, SOC, "100")]).lauf(900)
+    ok = kurz(a) == [] and a.wie_vorher() and a.last() == dt_text((E0 + timedelta(seconds=195)).timestamp())
+    b = Ende(98, [(60, "start", ""), (70, SOC, "100")], modus="Automatik").lauf(900)
+    return ok and kurz(b) == [(70, "voll")] and b.wie_vorher(), f"im Warten {kurz(a)}, zuletzt voll {a.last()}; beim Start {kurz(b)}", a
+
+
+fall("B-164 Neustart von Home Assistant", f23)
+
+
+# 24) Ganze Kette, Nachts und Tagsüber, „alle 1 Tag“: Start zur Prüfzeit, Ende 19 s vor dem BMS, am nächsten Tag zur selben Zeit wieder
+def f24():
+    aus, ok = {}, True
+    for werte, uhr in (("", "01:00"), ('{"u": "10:30"}', "10:30")):
+        h, m = int(uhr[:2]), int(uhr[3:])
+        p = datetime(2026, 12, 7, h, m, tzinfo=timezone.utc)
+        s = Ende(40, [(0, SOC, "40"), (5000, SOC, "98"), (5100, MODUS, "Automatik"), (5119, SOC, "100"), (5400, SOC, "99")],
+                 t0=p - timedelta(minutes=1), marker="off", modus="Automatik", memo="")
+        s.st.update({ZIEL: "80.0", WATT: "2500.0", DAUER: "2.0", WERTE: werte, EIN["days_entity"]: "1.0"})
+        s.lauf(90000)
+        m_ = [(f"{t:%d.%m. %H:%M:%S}", a) for t, a, x in s.notes if a in ("start", "ende")]
+        ende = p - timedelta(minutes=1) + timedelta(seconds=5119)
+        gut = m_ == [(f"07.12. {uhr}:00", "start"), (f"{ende:%d.%m. %H:%M:%S}", "ende"), (f"08.12. {uhr}:00", "start")] and kurz(s) == [(5119, "voll")]
+        ok, aus[uhr] = ok and gut, m_
+    return ok, f"{aus}", s
+
+
+fall("B-164 ganze Kette nachts und tagsüber, alle 1 Tag", f24)
+
+
+# 24b) Die Prüfzeit fällt ins Warten (in der Karte gerade auf 05:39 gestellt): kein zweites Vollladen – weder nach „voll“ noch nach „ohne 100 %“
+def f24b():
+    aus = []
+    for voll in (True, False):
+        s = Ende(98, [AUTO] + ([(100, SOC, "100")] if voll else []))
+        s.st[WERTE] = '{"u": "05:39"}'
+        s.lauf(900)
+        aus.append((kurz(s), s.st[MODUS], s.st[MERKER], [a for t, a, m in s.notes if a == "start"], len(s.logs)))
+    ok = aus == [([(100, "voll")], "Automatik", "off", [], 0), ([(181, "nicht")], "Automatik", "off", [], 1)]
+    return ok, f"{aus}", s
+
+
+fall("B-164 Prüfzeit während des Wartens – kein zweiter Start", f24b)
+
+
+# 25) „Voll ab“ auf 95 % gestellt: gewartet wird ab 90 %
+def f25():
+    alt = EIN["full_soc"], BLUE["variables"]["full_soc"]
+    try:
+        EIN["full_soc"] = BLUE["variables"]["full_soc"] = 95
+        a, b = Ende(90, [AUTO, (31, SOC, "96")]).lauf(400), Ende(89, [AUTO]).lauf(400)
+    finally:
+        EIN["full_soc"], BLUE["variables"]["full_soc"] = alt
+    return [t for t, x, m in a.enden()] == [31] and "96 %" in a.enden()[0][2] and kurz(b) == [(1, "nicht")], f"{a.enden()[0][2][:40]}…, 89 %: {kurz(b)}", b
+
+
+fall("B-164 „Voll ab“ 95 %", f25)
 
 
 print(f"\n{sum(ERG)}/{len(ERG)} Abläufe ok")

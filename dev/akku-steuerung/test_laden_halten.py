@@ -26,6 +26,7 @@ Alter Blueprint zum Vergleich: BP=<datei> <venv>/python dev/akku-steuerung/test_
 """
 import ast
 import functools
+import json
 import os
 import re
 import sys
@@ -90,11 +91,11 @@ env.filters["states"] = lambda e: SIM.st.get(e, "unknown")
 def from_json(v):
     """wie Home Assistant vor 2025.7: ohne Ersatzwert, wirft bei ungültigem JSON (B-035) – ein Ersatzwert als
     zweites Argument fällt hier wie dort als TypeError auf"""
-    import json
     return json.loads(v)
 
 
 env.filters["from_json"] = from_json
+env.filters["to_json"] = lambda v: json.dumps(v, separators=(",", ":"), ensure_ascii=False)  # kompakt wie Home Assistant (orjson)
 env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None
 
 HOLD, BIS, VORHER, MODUS, ZIEL, SOC, RES, STM = ("input_boolean.halten", "input_datetime.bis", "input_number.vorher",
@@ -165,6 +166,8 @@ SOLL = {"Automatik": "auto", "Laden aus Netz": "charge_from_grid", "Entladen": "
 
 
 class Sim:
+    LAST = 400  # Hauslast in W
+
     entladen_endet = False  # True: wie in der Akku-Steuerung endet „Entladen“, sobald der Ladestand nicht über dem Ziel liegt
 
     def __init__(self, t0, soc, reserve=5, ziel=50, storage=STM, modus="Automatik", user_events=(), modbus_tot=(), lehnt_ab=None,
@@ -189,6 +192,7 @@ class Sim:
         self.now, self.soc = t0, soc
         self.user_events, self.modbus_tot = list(user_events), list(modbus_tot)
         self.st, self.attrs, self.changed, self.ctx = {}, {}, {}, {}
+        self.werte_log = []  # (zeit, text) – Schreiben der Feineinstellungen durch Laden & Halten (B-206)
         self.ids, self.this_ctx, self.this_seit = 0, {"id": "start", "parent_id": None, "user_id": None}, t0 - timedelta(hours=1)
         self.modbus_verloren, self.rueckfall, self.bremse = list(modbus_verloren), rueckfall, list(bremse)
         self.ha_aus, self.anzeige = list(ha_aus), dict(anzeige or {})
@@ -232,6 +236,12 @@ class Sim:
 
     def update_soc(self):
         self.st[SOC] = f"{self.soc:.1f}"
+
+    def sensor(self, sonst):  # Ladestand, wie ihn die Akku-Steuerung liest: states(soc_entity) | float(sonst)
+        try:
+            return float(self.st[SOC])
+        except ValueError:
+            return float(sonst)
 
     def g(self, extra=None):
         sim = self
@@ -436,6 +446,12 @@ class Sim:
             if any(x <= self.now < y for x, y in self.modbus_verloren):
                 raise TimeoutError("Modbus: keine Antwort")  # Schreibfehler: der Befehl kommt nie an
             self.pending.append([self.now, "steuermodus", data["option"], "lh"])
+        elif a == "input_text.set_value":  # B-206: Der Start nimmt „e“ aus den Feineinstellungen
+            assert ent == WERTE and ent in self.st, f"input_text.set_value auf {ent!r}"
+            roh = env.from_string(step["data"]["value"]).render(**ctx).strip()  # Home Assistant schreibt den Text, nicht das Objekt (ResultWrapper)
+            assert len(roh) <= 120, "Feineinstellungen zu lang"
+            self.werte_log.append((self.now, roh))
+            self.set(ent, roh, None, parent="lh", cid=cid)
         elif a == "logbook.log":
             self.logbuch.append((self.now, " ".join(str(data.get("message")).split())))
         elif a.startswith("notify.") or a == "persistent_notification.create":
@@ -479,7 +495,7 @@ class Sim:
                 self.pending.append([self.now, "steuermodus", "auto", "lb"])
                 self.pending.append([self.now + timedelta(seconds=4), "merker", BREMSE, "lb", "off"])
         # Ziel der Akku-Steuerung; ab 1.38.0 (direkt) erst die Sperre für Laden & Halten, dann „Automatik“ (höchstens 60 s warten)
-        if self.st[MODUS] == "Laden aus Netz" and self.soc >= float(self.st[ZIEL]):
+        if self.st[MODUS] == "Laden aus Netz" and self.sensor(0) >= float(self.st[ZIEL]):
             halten = self.st.get(HOLD) == "on" and self.st.get(MARKER) == "on"
             if (self.direkt and self.direkt_seit is None and halten and self.st.get(BREMSE) != "on" and self.st[STM] not in ("unavailable", "unknown")
                     and "block_discharging" in self.attrs[STM]["options"]):
@@ -489,7 +505,7 @@ class Sim:
                   or self.now - self.direkt_seit >= timedelta(seconds=60)):
                 self.direkt_seit = None
                 self.set(MODUS, "Automatik", None, parent="steuerung")
-        if self.entladen_endet and self.st[MODUS] == "Entladen" and self.soc <= float(self.st[ZIEL]):
+        if self.entladen_endet and self.st[MODUS] == "Entladen" and self.sensor(100) <= float(self.st[ZIEL]):
             self.set(MODUS, "Automatik", None, parent="steuerung")
         mode = self.st[STM]
         res = float(self.st[RES])
@@ -498,9 +514,9 @@ class Sim:
         elif mode == "discharge_to_grid":
             self.soc = max(res, self.soc - 2500 / 3600 / 128)
         elif self.soc > res and not self.sperre:
-            self.soc = max(res, self.soc - 400 / 3600 / 128)
+            self.soc = max(res, self.soc - self.LAST / 3600 / 128)
         # Akku-Leistung wie sensor.byd_power: + = Entladen
-        self.st[POWER] = "-2500" if mode == "charge_from_grid" else "2500" if mode == "discharge_to_grid" else "400" if self.soc > res and not self.sperre else "0"
+        self.st[POWER] = "-2500" if mode == "charge_from_grid" else "2500" if mode == "discharge_to_grid" else f"{self.LAST:g}" if self.soc > res and not self.sperre else "0"
         self.tief = min(getattr(self, "tief", self.soc), self.soc)
         self.peak = max(self.peak, self.soc)
         self.update_soc()
@@ -1169,6 +1185,110 @@ def d6(s):
 if NEU_134:
     R.append(simulate("Akku-Steuerung 1.38.0: Modbus hängt am Ziel 5 min", 40, d6, soc=46, eingaben=MB, direkt=True,
                       modbus_tot=[(TZD - timedelta(seconds=1), TZD + timedelta(minutes=5))], user_events=start_halten()))
+
+# ---- B-206: Entladesperre nur für diesen Lauf (Schlüssel „e“ in den Feineinstellungen = Zustand von „Halten bis“) ----
+NEU_206 = "halten_e" in open(BP, encoding="utf-8").read()
+AUSFALL = {"backup_entities": [BACKUP]}  # hold_block bleibt aus: Die Sperre kommt nur über „e“
+BIS_TXT = lambda m: (T0 + timedelta(minutes=m)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def start_einmal(minuten_bis=45, t=at(1), e=None, **rest):
+    """wie die Karte: „Halten bis“, dann „e“ (mit den übrigen Feineinstellungen), dann der Schalter – alles in derselben Sekunde"""
+    return [(t, BIS, T0 + timedelta(minutes=minuten_bis), U), (t, WERTE, json.dumps(dict(rest, e=e or BIS_TXT(minuten_bis)), separators=(",", ":")), U),
+            (t, HOLD, "on", U)]
+
+
+# E1) Ziel 100 %, „ja“: lädt bis 100, sperrt dann, hält 100 (nicht 95); „e“ ist beim Start verbraucht, die Reserve nie geschrieben
+def e1(s):
+    st, h = [m for t, a, m in s.notes if a == "start"], gehalten(s)
+    ok = (not s.errors and NIE_RESERVE(s) and haelt(s) and not fehler(s) and s.st[WERTE] == "{}" and s.werte_log == [(at(1), "{}")] and s.soc >= 99.9
+          and len(st) == 1 and hat(st[0], ("sperrt dann das Entladen", "then blocks discharging")) and len(h) == 1 and hat(h[0], GESPERRT) and "100 %" in h[0])
+    return ok, f"Ladestand {s.soc:.2f} %, Feineinstellungen {s.st[WERTE]!r} um {[f'{t:%H:%M:%S}' for t, _ in s.werte_log]}, Meldung „{(h[0] if h else '')[:60]}…“"
+if NEU_206:
+    for d in (False, True):
+        R.append(simulate(f"Einmal-Sperre: laden bis 100 % und dort halten{' (direkt)' if d else ''}", 60, e1, soc=97, ziel=100, lehnt_ab=96, werte="", direkt=d,
+                          eingaben=AUSFALL, user_events=start_einmal(240)))
+
+# E2) Akku schon voll: sofort gesperrt; am Ende gelöst, ohne „e“
+def e2(s):
+    w = [o for _, o in s.lh_modbus]
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and w == [BLOCK, "auto"] and schrieb(s, BLOCK)[0] <= at(1, 2) and s.st[WERTE] == "{}"
+            and s.tief >= 99.8 - 400 / 128 / 6 and s.out == 100), f"Schreibbefehle {w}, tiefster Stand {s.tief:.2f} %"
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: Akku voll, sofort halten, Ende", 30, e2, soc=100, ziel=100, lehnt_ab=96, werte="", eingaben=AUSFALL, user_events=start_einmal(20)))
+
+# E3) „e“ gilt nicht → Weg über die Notstromreserve mit 95 (bzw. „o“); verbraucht ist es trotzdem, die übrigen Werte bleiben
+def e3(reserve, werte):
+    def c(s):
+        return (not s.errors and not s.lh_modbus and s.st[MARKER] == "off" and s.st[RES] == str(reserve) and s.st[WERTE] == werte), \
+            f"Reserve {s.st[RES]} % (erwartet {reserve}), Feineinstellungen {s.st[WERTE]!r}"
+    return c
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: andere Zeit gilt nicht", 5, e3(95, '{"n":1}'), soc=100, ziel=100, werte="", eingaben=AUSFALL, user_events=start_einmal(e=BIS_TXT(60), n=1)))
+    R.append(simulate("Einmal-Sperre: Ziel nicht über der Obergrenze", 5, e3(95, "{}"), soc=97, ziel=95, werte="", eingaben=AUSFALL, user_events=start_einmal()))
+    R.append(simulate("Einmal-Sperre: Obergrenze 100 %", 5, e3(100, '{"o":100}'), soc=100, ziel=100, werte="", eingaben=AUSFALL, user_events=start_einmal(t=at(0, 5), o=100)))
+    R.append(simulate("Einmal-Sperre: Ladesperre an", 5, e3(95, "{}"), soc=100, ziel=100, werte="", ladesperre="on", eingaben=AUSFALL, user_events=start_einmal()))
+    R.append(simulate("Einmal-Sperre: Reserve noch zurückzustellen", 5, e3(95, "{}"), soc=100, ziel=100, werte="", reserve=50, vorher=5, eingaben=AUSFALL, user_events=start_einmal()))
+    R.append(simulate("Einmal-Sperre: Unsinn im Text", 5, e3(95, '{"e":"' + BIS_TXT(45)), soc=100, ziel=100, werte='{"e":"' + BIS_TXT(45), eingaben=AUSFALL, user_events=start_halten()))
+
+# E4) Obergrenze 90 („o“), Ziel 93: gesperrt; „o“ und „n“ bleiben stehen
+def e4(s):
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and s.st[WERTE] == '{"n":0,"o":90}'), f"Merker {s.st[MARKER]}, Feineinstellungen {s.st[WERTE]!r}"
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: Obergrenze 90 %, Ziel 93 %", 5, e4, soc=93.4, ziel=93, werte="", eingaben=AUSFALL, user_events=start_einmal(n=0, o=90)))
+
+# E5) Nur für einen Lauf: nach dem Ende ein zweiter Start mit demselben „Halten bis“ (wie ein Zeitplan) → Notstromreserve
+def e5(s):
+    return (not s.errors and [o for _, o in s.lh_modbus] == [BLOCK, "auto"] and s.st[MARKER] == "off" and s.st[RES] == "95" and s.st[HOLD] == "on"), \
+        f"Schreibbefehle {[o for _, o in s.lh_modbus]}, Reserve {s.st[RES]} %"
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: zweiter Lauf mit demselben Ende", 20, e5, soc=100, ziel=100, werte="", eingaben=AUSFALL,
+                      user_events=start_einmal(240) + [(at(5), HOLD, "off", U), (at(10), HOLD, "on", None)]))
+
+# E6) gleich wieder ausgeschaltet bzw. „Halten bis“ zu nah: verbraucht, nichts bleibt gesperrt
+def e6(s):
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and s.out == 100 and s.st[WERTE] == "{}"), f"Schalter {s.st[HOLD]}, Steuermodus {s.st[STM]}, Feineinstellungen {s.st[WERTE]!r}"
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: sofort wieder aus", 5, e6, soc=100, ziel=100, werte="", eingaben=AUSFALL, user_events=start_einmal() + [(at(1), HOLD, "off", U)]))
+    R.append(simulate("Einmal-Sperre: Ende zu nah", 5, e6, soc=100, ziel=100, werte="", eingaben=AUSFALL, user_events=start_einmal(4)))
+
+# E7) Neustart beim Laden und im Halten: Der Merker entscheidet, „e“ ist längst weg
+def e7(s):
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and s.st[WERTE] == "{}" and s.soc >= 99.5), f"Ladestand {s.soc:.2f} %, Merker {s.st[MARKER]}, Sperre wirkt {s.sperre}"
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: Neustart beim Laden", 60, e7, soc=95, ziel=100, werte="", eingaben=AUSFALL, ha_aus=[(at(4), at(6))], user_events=start_einmal(240)))
+    R.append(simulate("Einmal-Sperre: Neustart im Halten", 30, e7, soc=100, ziel=100, werte="", eingaben=AUSFALL, ha_aus=[(at(10), at(14))], user_events=start_einmal(240)))
+
+# E8) Der Start wartet in der Schlange (das Ende davor löst noch, Modbus hängt): In der Zeit geändert „t“ bleibt erhalten, die Wahl gilt
+def e8(s):
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and s.st[WERTE] == '{"t":5}' and s.werte_log[-1][0] > at(10, 6)), \
+        f"verbraucht {[f'{t:%H:%M:%S}' for t, _ in s.werte_log]}, Feineinstellungen {s.st[WERTE]!r}"
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: Start wartet, Feineinstellung inzwischen geändert", 30, e8, soc=100, ziel=100, werte="", eingaben=AUSFALL,
+                      modbus_verloren=[(at(9), at(10, 40))], user_events=start_einmal(240) + [(at(10), HOLD, "off", U)] + start_einmal(240, t=at(10, 2))
+                      + [(at(10, 6), WERTE, json.dumps({"e": BIS_TXT(240), "t": 5}, separators=(",", ":")), U)]))
+
+# E9) Merker-Helfer fehlt: startet nicht, sagt warum; „e“ verbraucht
+def e9(s):
+    f = fehler(s)
+    return (not s.errors and s.st[HOLD] == "off" and len(f) == 1 and MARKER in f[0] and s.st[WERTE] == "{}" and not s.web), f"Meldung „{(f[0] if f else '')[:80]}…“"
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: Merker-Helfer fehlt", 5, e9, soc=100, ziel=100, werte="", ohne=[MARKER], eingaben=AUSFALL, user_events=start_einmal()))
+
+# E10) Stromausfall, Lade-Bremse und ein von anderer Stelle zurückgestelltes Ziel (Vollladen endet) – wie mit dem Dauer-Schalter
+def e10a(s):
+    a = im_wr(s, "auto")
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and a and a[0] <= at(10, 3)), f"gelöst um {a[0]:%H:%M:%S}" if a else "nicht gelöst"
+def e10b(s):
+    b = schrieb(s, BLOCK)
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2), f"gesperrt um {[f'{t:%H:%M:%S}' for t in b]}, tiefster Stand {s.tief:.2f} %"
+def e10c(s):
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and s.soc >= 99.9 and s.st[MODUS] == "Automatik"), f"Ladestand {s.soc:.2f} %, Ziel {s.st[ZIEL]}"
+if NEU_206:
+    R.append(simulate("Einmal-Sperre: Stromausfall", 15, e10a, soc=100, ziel=100, werte="", eingaben=AUSFALL, user_events=start_einmal(240) + [(at(10), BACKUP, "on", None)]))
+    R.append(simulate("Einmal-Sperre: Lade-Bremse greift ein", 30, e10b, soc=100, ziel=100, werte="", eingaben=AUSFALL, bremse=[(at(10), at(16))], user_events=start_einmal(240)))
+    R.append(simulate("Einmal-Sperre: Ziel wieder auf 80 % gestellt", 30, e10c, soc=100, ziel=100, werte="", eingaben=AUSFALL,
+                      user_events=start_einmal(240) + [(at(10), ZIEL, "80.0", None)]))
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)

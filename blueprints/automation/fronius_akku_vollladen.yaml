@@ -17,7 +17,8 @@ blueprint:
     Zellschutz: Während „Laden aus Netz“ greift die Lade-Bremse nicht. Erreicht die höchste Zelle die Bremsspannung
     (Standard 3,45 V), senkt der Wächter die Ladeleistung auf eine kleine Endleistung; über der Abbruchspannung
     (Standard 3,70 V) beendet er das Laden. Er endet außerdem, sobald das BMS voll meldet, wenn die Akku-Steuerung von
-    sich aus endet (Ziel oder Höchstdauer) oder wenn jemand den Modus umstellt. Steht „Sanftes Netzladen“
+    sich aus endet (Ziel oder Höchstdauer) oder wenn jemand den Modus umstellt. Fehlen dem BMS dann nur noch wenige
+    Prozent, wartet die Meldung bis zu 3 Minuten, ob es noch 100 % meldet (ab Paket 1.78.0). Steht „Sanftes Netzladen“
     (fronius_akku_netzladen_sanft.yaml) auf „Aktiv“, übernimmt es das Senken – früher und in zwei Stufen –, und der Wächter
     senkt nicht selbst; den Abbruch behält er. Wird der Akku dabei nicht voll, kommt ein neuer Versuch frühestens nach
     einigen Tagen (Standard 3), damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht.
@@ -45,7 +46,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.78.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -511,15 +512,6 @@ actions:
               erreicht: "{{ (last_ts > 0 and last_ts >= versuch_ts - 60) or soc > full_soc }}"
           - if:
               - condition: template
-                value_template: "{{ soc > full_soc and not (last_ts >= versuch_ts - 60) }}"
-            then:
-              - action: input_datetime.set_datetime
-                target:
-                  entity_id: !input last_entity
-                data:
-                  timestamp: "{{ now().timestamp() | int }}"
-          - if:
-              - condition: template
                 value_template: "{{ memo.z is defined and states(target_entity) | float(-1) == 100 }}"
             then:
               - action: input_number.set_value
@@ -556,6 +548,30 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: !input marker_entity
+          # B-164 (1.78.0): Nimmt die Akku-Steuerung den Ladestand des Wechselrichters, endet sie bei dessen 100 % – das BMS meldet seine
+          # oft erst Sekunden später (6, 19 und 20 s nach dem Ende gemessen, bis dahin 98 %). Fehlen ihm höchstens 5 Punkte, bis zu 3 min
+          # darauf warten und erst dann melden. Oben ist schon alles aufgeräumt, es wartet nur die Meldung. Hat ein Benutzer beendet, war
+          # das Ziel noch nicht erreicht: nicht warten.
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not erreicht and soc >= full_soc - 5
+                     and (trigger.id != 'modus' or trigger.to_state is none or trigger.to_state.context.user_id is none) }}
+            then:
+              - wait_template: "{{ states(soc_entity) | float(-1) > full_soc }}"
+                timeout: "00:03:00"
+                continue_on_timeout: true
+          - variables:
+              erreicht: "{{ erreicht or states(soc_entity) | float(-1) > full_soc }}"
+          - if:
+              - condition: template
+                value_template: "{{ erreicht and not (last_ts >= versuch_ts - 60) }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: !input last_entity
+                data:
+                  timestamp: "{{ now().timestamp() | int }}"
           - variables:
               anlass: ende
               title: Akku – Vollladen beendet

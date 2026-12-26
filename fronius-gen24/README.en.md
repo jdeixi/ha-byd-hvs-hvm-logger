@@ -84,7 +84,7 @@ the German ones. You can swap them at any time: create a new automation from the
   therefore waits until the control mode is right (see there).
   Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
   27 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
-  85 sequences, 57 of them for the discharge block); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+  106 sequences, 77 of them for the discharge block); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
 - **With charge & hold via the discharge block (from package 1.38.0):** when "Charge from grid" ends (target or maximum
   duration) while charge & hold is holding via the discharge block, the battery control writes `block_discharging`
   directly instead of `auto` (up to 3 attempts) and only then sets the battery mode to "Automatic". Your own actions after
@@ -142,8 +142,8 @@ rely on it (Safety, "Test charge & hold", step 3).
     The same applies to "Hold only" with a state of charge above 95 %.
   - The limit is set in the automation (input "Highest backup reserve", 50–100 %) and in the card under "Fine settings"
     of charge & hold. The card's value takes precedence.
-  - Whether 95 % applies to every GEN24 is not proven (one device); on the test system only values up to 50 % have run so
-    far. If your inverter accepts more, raise the limit. If a value above 95 % then fails, the notification "Warning: the
+  - Two GEN24 rejected more than 95 %, one of them already 96 % on 24 December 2026. Whether every GEN24 does is not proven.
+    If your inverter accepts more, raise the limit. If a value above 95 % then fails, the notification "Warning: the
     backup reserve was not set to … %" names this possible cause.
   - The card points it out when a target is above the limit (confirmation before the start, detail view, time slot in the
     schedule) without blocking the start.
@@ -186,6 +186,10 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   takes precedence. It applies from the next start, not to a hold that is already running.
   If you switch it on only in the automation, also add `hold: { discharge_block: true }` to the card – otherwise the
   confirmation before the start still describes the backup-reserve method (the status afterwards is always right).
+- **For a single run only (from package 1.78.0, card 0.62.0):** if the target is above the "Highest backup reserve", the card asks
+  at the start whether this one run should hold via the discharge block – only administrators are asked. It does not recharge while
+  holding, so the state of charge slowly drops. The next start holds via the backup reserve again. It does not ask while "Adding a
+  module" blocks charging or while the backup reserve from the last run has not been restored yet; the card says so.
 - **It needs** the entity "Storage control mode" in the automation and the helper
   `input_boolean.akku_halten_sperre_eingriff` (new in 1.33.0; the card offers it under "Create helpers"). The number
   "Backup reserve" remains a required input of the automation, but it is not written with this method. If something is
@@ -237,9 +241,11 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   if it knows neither, the block counts as set 4 minutes after the start. Status, tile and header show the same – up to
   0.38.4 the tile said "Automatic" without the register sensors. The notes about the 95 % ceiling are not shown. The timeline still calculates as with the backup reserve (a lower
   limit); in reality the battery stays at the highest level reached.
-- **Status:** played through in the simulation (`dev/akku-steuerung/test_laden_halten.py`) and on the test bench, not yet on
-  a real system. The same goes for the direct switch at the target (1.38.0): simulation (also `test_blueprint.py`) and test
-  bench, not on a real system. Test it before the first real use (Safety, "Test holding via discharge block").
+- **Status:** played through in the simulation (`dev/akku-steuerung/test_laden_halten.py`, also `test_blueprint.py`) and on the
+  test bench. On a real system it ran once, on 9 December 2026: charged from the grid to 30 %, switched directly from
+  `charge_from_grid` to `block_discharging` (no `auto` in between), held for 68 minutes (30.0 → 29.9 %) and released cleanly at the
+  end. Not yet tried there: holding at 100 %, the charge brake during the block, and a power outage. Test it before the first real
+  use (Safety, "Test holding via discharge block").
 
 **Charge block while holding (adding a module)**
 
@@ -308,7 +314,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
   the cut-off needs 1 minute); this has not been measured with a small power. If you created your automation with 3.65 V,
   set the field "Cut-off from highest cell" to 3.70 V.
 - **End:** as soon as the BMS reports full (2 min above 99.5 %), when the battery control ends by itself (target or maximum
-  duration), at a cut-off or when someone changes the mode. If the battery did not get full, a new attempt follows after 3
+  duration), at a cut-off or when someone changes the mode. If the BMS is then at most 5 % short, the notification waits up to 3 minutes
+  for its 100 % (from package 1.78.0): the inverter often shows them a few seconds earlier. If the battery did not get full, a new attempt follows after 3
   days at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
   only then; before also after a successful charge). From package 1.71.1 the schedule, winter care, balancing hold and
   the card take this lock into account; before, they paused for nothing in the nights in between. The days come from
@@ -720,14 +727,16 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   1.77.0, see below) and, from 1.76.0, the window can also be changed in the card (fine settings, helper
   `input_text.akku_ausgleich_werte`): 50 to 80 % in whole percent, at least 5 % below the upper target. Up to 1.75 the automation rounded to 5 %. If in doubt, choose a little
   higher: if the target is too low, the BMS stops balancing altogether. Once lowered, a change takes effect from the next
-  run.
+  run. The upper target also stays as it was at the start while charging.
 - **Find the target by itself (experimental, from 1.77.0):** switch in the fine settings of the card or input of the
   automation, off by default. Instead of lowering to a fixed target, the automation compares the modules every minute while
   discharging (median of the cells per module). If one lies at least 15 mV below the others of its tower for 3 minutes, it
-  stops at the rounded-down state of charge, but at least 5 % below the upper target. If it finds nothing down to 65 %, the run
+  stops the next time the displayed state of charge drops (rounded down to whole percent), but at least 5 % below the upper target. If it finds nothing down to 65 %, the run
   ends ("no window found"). Gap, duration and lower limit are inputs of the automation.
   - **Polling interval:** a single reading is never enough, it takes a second one after it. Best let byd_hvs poll every
-    30–60 s. Every 10 minutes (the default of byd_hvs) works too; in the model it then usually stops 1 % lower, at most 4 %.
+    30–60 s. Every 10 minutes (the default of byd_hvs) works too, but the more the house draws, the lower it stops: in the model
+    (12.8 kWh) by 1 % at 400 W, up to 2 % at 1 kW, up to 4 % at 2 kW, up to 6 % at 3 kW. From about 4 kW it stops only at the
+    lower limit.
   - **Needs** the module sensors of byd_hvs with the cell voltages (`sensor.byd_tower_1_module_1` …, attribute
     `cell_voltages`) and at least two modules per tower; if they are named differently, enter the prefix in the automation.
   - **If the battery charges in between** (sun; `sensor.byd_power` below −50 W), the gap does not count, and afterwards only once
@@ -736,10 +745,17 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
     it also works if Home Assistant was off during the charging; only if the battery reached the upper target in that time does
     it miss that and stops lower than necessary. Without the power sensor, only the state of charge counts.
   - **It only stops when the displayed state of charge has just dropped.** If the display stands still, the search does not stop:
-    a target above the real state would charge the battery from the grid. In whole percent it therefore usually stops 1 % lower
-    in the model, at most 2 %. If the display constantly lags behind the battery, the search cannot tell. If the inverter asks the same BMS,
-    it sees the same value and does not charge from the grid anyway.
-    The fixed target also only applies from then on – whether the cell values are missing or the search is switched off during a run.
+    a target above the real state could charge the battery from the grid. If the sensor only shows whole percent, it therefore
+    stops up to 1 % lower in the model. If the battery is charging in the very minute the display drops, it waits for the next step.
+  - **If the display drops by more than 4 % at once** (for example after a pause of Home Assistant), it does not stop at that step but
+    waits for the next one (from package 1.78.0). After a smaller jump following a pause, the target can be slightly above the real
+    state. A single reading far below the last one does not count for 15 minutes.
+  - **If the display lags behind the battery,** the search cannot tell. If the value of the BMS itself lags, the inverter usually
+    works with the same value and does not recharge. If it only lags in Home Assistant (e.g. a smoothed sensor), the reserve is
+    above the real state: in the model by a good 2 % with a 10-minute lag and 2 kW; then it may recharge.
+  - **The fixed target also only applies once the display drops to a new low** – whether the cell values are missing or the search
+    is switched off during a run. If the battery charged in between, it therefore holds lower: discharged to 67 %, charged to 77 %
+    by the sun, it then holds at 66 instead of 70 %.
   - **If the cell values cannot be read for 10 minutes,** a fixed target applies: the middle one of the last three targets
     found (helper `input_text.akku_ausgleich_gelernt`), otherwise the "window". If they do not change in a tower for 30 minutes,
     they count as unreadable. The battery is not recharged from the grid for this: if the state of charge stands still as well,
@@ -747,7 +763,9 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
     "BMS last calibration" of the companion integration is entered in the automation, also only until the next calibration.
   - **"Observe":** if the battery was at the upper target and then discharges by itself, the logbook says "would stop here:
     target … %" or "would have found no window down to 65 %". That shows in advance whether the search finds anything on your
-    battery. If the battery came from 100 %, a real run may turn out differently.
+    battery. If the battery came from 100 %, a real run may turn out differently. Which sentence appears depends only on the moment
+    at the lower limit: if the cell values were unreadable before or Home Assistant was off, it still says "would have found no
+    window"; if they are missing only at that moment, "would not have been able to search".
   - **Not proven:** the extra yield over a fixed target is only calculated. 15 mV and 3 minutes come from the recordings of
     one system. It looks for a lagging module; if only a single cell lags, the search finds nothing.
 - **Proven and not proven:** on an HVS with one lagging module the BMS balanced almost all the time in the window at rest.
@@ -755,7 +773,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 169 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 188 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**
@@ -958,8 +976,8 @@ As of December 2026, according to callifo's description and the source code. We 
      "Grid charge power" of fronius_modbus (the same as in the battery control); also enter the **power helper of the battery
      control** (default `input_number.akku_ladeleistung`).
    - **Follow-down reserve** (optional): `akku_reserve_nachfuehren_en.yaml`; only the number "Backup reserve" is required; use
-     the state of charge of the inverter (fronius_modbus "State of charge", as in charge & hold). Set the start value in the
-     card afterwards (the helper is at 5 % after creation).
+     the state of charge of the inverter (fronius_modbus "State of charge"). If you also enter it in charge & hold, change battery
+     control and balancing hold as well. Set the start value in the card afterwards (the helper is at 5 % after creation).
    - **Schedule** (optional, needs charge & hold): `fronius_akku_zeitplan_en.yaml`; only the number "Backup reserve" is required
      (the same as for charge & hold). Set the times in the card afterwards.
    - **Peak loads** (optional): `fronius_akku_lastspitzen_en.yaml`; required are the grid import meter, the grid power, "Storage
@@ -969,7 +987,8 @@ As of December 2026, according to callifo's description and the source code. We 
    - **Winter care** (optional, needs charge & hold): `fronius_akku_winter_schonung_en.yaml`; only the number "Backup reserve"
      is required (the same as for charge & hold); enter the same sensors for detecting an outage. It is "Off" after creation.
    - **Balancing hold** (optional, needs charge & hold): `fronius_akku_ausgleich_en.yaml`; only the number "Backup reserve"
-     is required (the same as for charge & hold); enter the same sensors for detecting an outage. It is "Off" after creation.
+     is required (the same as for charge & hold); use the same state of charge sensor as for charge & hold and battery control, and
+     the same sensors for detecting an outage. It is "Off" after creation.
    - **Weekly report** (`akku_wochenbericht_en.yaml`) and **buttons in notifications** (`akku_knoepfe_en.yaml`) are optional.
      For the weekly report enter the message and, if you have one, a price sensor; for the buttons the people who may use them.
 4. Set **charge brake, charge limit, gentle grid charging, calibration aid, discharge brake, follow-down reserve, schedule, peak loads and feed-in to
