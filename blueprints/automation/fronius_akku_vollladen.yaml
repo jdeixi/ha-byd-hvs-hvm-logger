@@ -18,7 +18,8 @@ blueprint:
     (Standard 3,45 V), senkt der Wächter die Ladeleistung auf eine kleine Endleistung; über der Abbruchspannung
     (Standard 3,70 V) beendet er das Laden. Er endet außerdem, sobald das BMS voll meldet, wenn die Akku-Steuerung von
     sich aus endet (Ziel oder Höchstdauer) oder wenn jemand den Modus umstellt. Fehlen dem BMS dann nur noch wenige
-    Prozent, wartet die Meldung bis zu 3 Minuten, ob es noch 100 % meldet (ab Paket 1.78.0; nicht, wenn ein Benutzer beendet hat). Steht „Sanftes Netzladen“
+    Prozent, wartet die Meldung bis zu 3 Minuten, ob es noch 100 % meldet (ab Paket 1.78.0; nicht, wenn ein Benutzer beendet hat). Startet
+    Home Assistant genau dann neu, kommt sie danach (ab Paket 1.78.1). Steht „Sanftes Netzladen“
     (fronius_akku_netzladen_sanft.yaml) auf „Aktiv“, übernimmt es das Senken – früher und in zwei Stufen –, und der Wächter
     senkt nicht selbst; den Abbruch behält er. Wird der Akku dabei nicht voll, kommt ein neuer Versuch frühestens nach
     einigen Tagen (Standard 3), damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht.
@@ -46,7 +47,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.78.0
+  author: ha-byd-hvs-hvm-logger 1.78.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -503,13 +504,31 @@ actions:
               option: Automatik
 
       # ---------- Laden ist vorbei (gleich warum): Werte zurück, Merker aus, melden ----------
+      # B-229 (1.78.1): Hat ein Neustart von Home Assistant oder ein Neuladen der Automationen das Warten auf das BMS (unten) unterbrochen,
+      # steht im Text-Merker noch „w“ (Ende des Ladens, dazu Ladestand und höchste Zelle von da). Aufgeräumt ist dann schon, es fehlt nur
+      # die Meldung: beim Start oder beim nächsten Takt nachholen – erst, wenn der Ladestand wieder lesbar ist (nach 12 h aufgeben).
       - conditions:
           - condition: template
-            value_template: "{{ eingriff and modus != 'Laden aus Netz' and trigger.id in ['modus', 'start', 'takt'] }}"
+            value_template: >-
+              {{ (eingriff and modus != 'Laden aus Netz' and trigger.id in ['modus', 'start', 'takt'])
+                 or (not eingriff and memo.w is defined and trigger.id in ['start', 'takt']
+                     and (soc >= 0 or not 900 <= now().timestamp() - memo.w | float(0) <= 43200)) }}
         sequence:
           - variables:
+              rest: "{{ not eingriff }}"
+              ende_ts: "{{ memo.w | float(0) if rest else now().timestamp() }}"
               # voll laut BMS (schon gemerkt oder gerade jetzt – die Akku-Steuerung endet evtl. vor den 2 min des Auslösers)
               erreicht: "{{ (last_ts > 0 and last_ts >= versuch_ts - 60) or soc > full_soc }}"
+              # Ladestand und höchste Zelle vom Ende (die Zelle entspannt sich danach)
+              ende_soc: "{{ memo.s | default(states(soc_entity)) if rest else states(soc_entity) }}"
+              ende_zelle: "{{ memo.c | default('–') if rest else states(cell_max_entity) ~ ' V' }}"
+              # B-164 (1.78.0): Nimmt die Akku-Steuerung den Ladestand des Wechselrichters, endet sie bei dessen 100 % – das BMS meldet seine
+              # oft erst Sekunden später (6, 19 und 20 s nach dem Ende gemessen, bis dahin 98 %). Fehlen ihm höchstens 5 Punkte, bis zu 3 min
+              # darauf warten und erst dann melden. Vorher ist schon alles aufgeräumt, es wartet nur die Meldung. Hat ein Benutzer beendet,
+              # war das Ziel noch nicht erreicht: nicht warten. Nach einer Unterbrechung nur in den ersten 15 min danach.
+              warten: >-
+                {{ not erreicht and (now().timestamp() - ende_ts < 900 if rest else soc >= full_soc - 5
+                   and (trigger.id != 'modus' or trigger.to_state is none or trigger.to_state.context.user_id is none)) }}
           - if:
               - condition: template
                 value_template: "{{ memo.z is defined and states(target_entity) | float(-1) == 100 }}"
@@ -544,25 +563,30 @@ actions:
             target:
               entity_id: !input memo_entity
             data:
-              value: "{{ {'t': versuch_ts | int} | to_json }}"
+              value: >-
+                {{ ({'t': versuch_ts | int, 'w': ende_ts | int, 's': ende_soc, 'c': ende_zelle | string} if warten
+                    else {'t': versuch_ts | int}) | to_json }}
           - action: input_boolean.turn_off
             target:
               entity_id: !input marker_entity
-          # B-164 (1.78.0): Nimmt die Akku-Steuerung den Ladestand des Wechselrichters, endet sie bei dessen 100 % – das BMS meldet seine
-          # oft erst Sekunden später (6, 19 und 20 s nach dem Ende gemessen, bis dahin 98 %). Fehlen ihm höchstens 5 Punkte, bis zu 3 min
-          # darauf warten und erst dann melden. Oben ist schon alles aufgeräumt, es wartet nur die Meldung. Hat ein Benutzer beendet, war
-          # das Ziel noch nicht erreicht: nicht warten. Die höchste Zelle in der Meldung ist die vom Ende, danach entspannt sie sich.
-          - variables:
-              zelle: "{{ states(cell_max_entity) }} V"
           - if:
               - condition: template
-                value_template: >-
-                  {{ not erreicht and soc >= full_soc - 5
-                     and (trigger.id != 'modus' or trigger.to_state is none or trigger.to_state.context.user_id is none) }}
+                value_template: "{{ warten }}"
             then:
               - wait_template: "{{ states(soc_entity) | float(-1) > full_soc }}"
                 timeout: "00:03:00"
                 continue_on_timeout: true
+              - if:
+                  - condition: template
+                    value_template: "{{ rest and states(soc_entity) | float(-1) < 0 }}"
+                then:
+                  - stop: Ladestand noch nicht lesbar  # „w“ bleibt stehen, der nächste Takt versucht es wieder
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ {'t': versuch_ts | int} | to_json }}"
+                continue_on_error: true
           - variables:
               erreicht: "{{ erreicht or states(soc_entity) | float(-1) > full_soc }}"
           - if:
@@ -574,13 +598,25 @@ actions:
                   entity_id: !input last_entity
                 data:
                   timestamp: "{{ now().timestamp() | int }}"
+          # war Home Assistant danach länger als 12 h aus, sagt die Meldung nichts mehr
+          - if:
+              - condition: template
+                value_template: "{{ rest and now().timestamp() - ende_ts > 43200 }}"
+            then:
+              - stop: Meldung zu alt
           - variables:
+              # nachgeholt und nicht (mehr) voll: der Ladestand vom Ende – was das BMS in der Unterbrechung gemeldet hat, weiß hier niemand
+              jetzt_voll: "{{ states(soc_entity) | float(-1) > full_soc }}"
+              stand: "{{ states(soc_entity) if jetzt_voll or (not rest and states(soc_entity) | is_number) else ende_soc }}"
               anlass: ende
               title: Akku – Vollladen beendet
               message: >-
-                {% if erreicht %}Der Akku ist voll ({{ states(soc_entity) }} %). Der Ladestand des BMS ist jetzt am genauesten.
-                {%- else %}Beendet ohne 100 % (Ladestand {{ states(soc_entity) }} %, höchste Zelle {{ zelle }}).
-                Neuer Versuch frühestens in {{ retry_days | int }}
+                {% if erreicht and (jetzt_voll or not rest) %}Der Akku ist voll ({{ stand }} %). Der Ladestand des BMS ist jetzt am genauesten.
+                {%- elif erreicht %}Der Akku war voll. Der Ladestand des BMS ist damit wieder am genauesten.
+                {%- elif rest %}Beendet bei {{ stand }} % (höchste Zelle {{ ende_zelle }}). Home Assistant oder die Automation wurde danach neu
+                gestartet, deshalb ist nicht bekannt, ob das BMS noch 100 % gemeldet hat.
+                {%- else %}Beendet ohne 100 % (Ladestand {{ stand }} %, höchste Zelle {{ ende_zelle }}).
+                {%- endif %}{% if not erreicht %} Neuer Versuch frühestens in {{ retry_days | int }}
                 {{ 'Tag' if retry_days | int == 1 else 'Tagen' }}.{% endif %}
                 Ziel, Leistung und Höchstdauer der Akku-Steuerung sind wieder wie vorher.
           - choose: []

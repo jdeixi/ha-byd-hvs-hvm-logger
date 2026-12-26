@@ -316,8 +316,12 @@ guard from `fronius_akku_vollladen_en.yaml`:
   set the field "Cut-off from highest cell" to 3.70 V.
 - **End:** as soon as the BMS reports full (2 min above 99.5 %), when the battery control ends by itself (target or maximum
   duration), at a cut-off or when someone changes the mode. If the BMS is then at most 5 % short, the notification waits up to 3 minutes
-  for its 100 % (from package 1.78.0; not if a user ended it): the inverter often shows them a few seconds earlier. If the battery did not get full, a new attempt follows after 3
-  days at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
+  for its 100 % (from package 1.78.0; not if a user ended it): the inverter often shows them a few seconds earlier. If Home Assistant restarts
+  in these minutes or the automations are reloaded, it follows afterwards (from package 1.78.1; before, it was lost): at the start or at the
+  next 10-minute check, as soon as the state of charge can be read again, and if needed again after up to 3 minutes. If it does not show 100 %
+  then, the notification gives the state of charge and cell voltage from the end and says that 100 % may have been reached in between. After
+  12 hours it is dropped. If the battery did not get full, a new attempt follows after 3 days
+  at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
   only then; before also after a successful charge). From package 1.71.1 the schedule, winter care, balancing hold and
   the card take this lock into account; before, they paused for nothing in the nights in between. The days come from
   the card's fine settings ("Try again after at least"), otherwise from the input "New attempt of the full-charge guard"
@@ -751,9 +755,9 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   - **If the automation was off for a while** (from package 1.78.0), the search does not stop right away afterwards but only the next time
     the display drops; the same applies after a jump of more than 4 %. Only if Home Assistant itself was restarted and the sensor stays at
     an old value can the target still be too high. The inverter may then briefly recharge from the grid.
-  - **A single wrong reading:** if it is more than 3 % below the target (during the search: below the lower limit, such as 0 %), it does
-    not count for 15 minutes during a run. A wrong value above that can make the search stop lower or end without a result, never too
-    high. If the BMS really lowers its state of charge by that much, the search therefore ends only after 15 minutes, and until then the
+  - **A single wrong reading:** if it is more than 3 % below the target (during the search: below the lower limit, such as 0 %), it only
+    counts during a run once it has not changed for 15 minutes. A wrong value that keeps changing does not count after that
+    either. A wrong value above that can make the search stop lower or end without a result, never too high. If the BMS really lowers its state of charge by that much, the search therefore ends only after 15 minutes, and until then the
     inverter may recharge from the grid. With "Observe" nothing is filtered, so the logbook may then say "no window found".
   - **If the display lags behind the battery,** the search cannot tell. If the value of the BMS itself lags, the inverter usually
     works with the same value and does not recharge. If it only lags in Home Assistant (e.g. a smoothed sensor), the reserve is

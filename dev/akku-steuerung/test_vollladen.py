@@ -443,6 +443,9 @@ fall("Tagsüber (Prüfzeit 10:30): Vorankündigung 07:30, Start 10:30, aussetzen
 # ---------- B-164 (1.78.0): Ende bei 100 % des Wechselrichters, das BMS kommt später ----------
 VOLLTEXT = r"^(Der Akku ist voll \(100(\.0)? %\)|The battery is full \(100(\.0)? %\))"
 NICHTTEXT = r"^(Beendet ohne 100 % \(Ladestand|Ended without reaching 100 % \(state of charge) "
+# B-229, nachgeholt: „offen“ = nicht bekannt, ob das BMS noch 100 % gemeldet hat; „war“ = war voll, ist es aber nicht mehr
+OFFENTEXT = r"^(Beendet bei 98(\.0)? % .*nicht bekannt, ob das BMS|Ended at 98(\.0)? % .*not known whether the BMS)"
+WARTEXT = r"^(Der Akku war voll\. |The battery was full\. )"
 SOC, ZIEL, WATT, DAUER = EIN["soc_entity"], EIN["target_entity"], EIN["power_entity"], EIN["duration_entity"]
 E0 = datetime(2026, 12, 7, 5, 37, 39, tzinfo=timezone.utc)  # so endete eine echte Ladung (Ortszeit): BMS 98 %, 19 s später 100 %
 
@@ -526,7 +529,8 @@ class Ende(Sim):
         return self
 
     def enden(self):  # Meldungen „ende“: (Sekunden nach dem Anfang, „voll“/„nicht“, Text)
-        return [((t - self.start).total_seconds(), "voll" if re.search(VOLLTEXT, m) else "nicht" if re.search(NICHTTEXT, m) else "?", m)
+        return [((t - self.start).total_seconds(), "voll" if re.search(VOLLTEXT, m) else "nicht" if re.search(NICHTTEXT, m) else "offen" if re.search(OFFENTEXT, m)
+                 else "war" if re.search(WARTEXT, m) else "?", m)
                 for t, a, m in self.notes if a == "ende"]
 
     def wie_vorher(self):  # Werte zurück, Merker aus, im Text-Merker nur noch der Versuch
@@ -637,16 +641,110 @@ def f22():
 fall("B-164 neues Laden und Takt während des Wartens", f22)
 
 
-# 23) HA-Neustart im Warten: aufgeräumt ist schon, die Meldung entfällt (keine falsche), „zuletzt voll“ setzt „voll“ nach dem Start.
-#     Neustart vor dem Ende: Beim Start räumt der Wächter auf und wartet ebenso, wenn der Ladestand schon lesbar ist
+# 23) HA-Neustart im Warten (B-229): aufgeräumt ist schon, die Meldung kommt nach dem Start. Meist setzt „voll“ danach „zuletzt voll“, sonst der
+#     nachgeholte Lauf. Neustart vor dem Ende: Beim Start räumt der Wächter auf und wartet ebenso, wenn der Ladestand schon lesbar ist
 def f23():
     a = Ende(98, [AUTO, (10, "neustart", ""), (11, SOC, "unavailable"), (60, "start", ""), (75, SOC, "100")]).lauf(900)
-    ok = kurz(a) == [] and a.wie_vorher() and a.last() == dt_text((E0 + timedelta(seconds=195)).timestamp())
+    ok = kurz(a) == [(75, "voll")] and a.wie_vorher() and a.last() == dt_text((E0 + timedelta(seconds=195)).timestamp())
     b = Ende(98, [(60, "start", ""), (70, SOC, "100")], modus="Automatik").lauf(900)
     return ok and kurz(b) == [(70, "voll")] and b.wie_vorher(), f"im Warten {kurz(a)}, zuletzt voll {a.last()}; beim Start {kurz(b)}", a
 
 
-fall("B-164 Neustart von Home Assistant", f23)
+fall("B-164/B-229 Neustart von Home Assistant", f23)
+
+
+def merker(s):
+    return json.loads(s.st[MEMO])
+
+
+# 23b) B-229: BMS wird nicht voll – die nachgeholte Meldung nennt Ladestand und Zelle vom Ende, auch wenn der Sensor noch fehlt; genau eine,
+#      auch nach einem zweiten Neustart; die Sperrzeit gilt weiter
+def f23b():
+    zelle = EIN["cell_max_entity"]
+    aus = []
+    for mehr in ([], [(100, "neustart", ""), (150, "start", "")]):
+        s = Ende(98, [(0, zelle, "3.512"), AUTO, (5, zelle, "3.41"), (10, "neustart", ""), (11, SOC, "unavailable"), (60, "start", ""), (90, SOC, "98")] + mehr)
+        s.lauf(5)
+        w = merker(s)
+        s.lauf(1500)
+        m = [x[2] for x in s.enden()]
+        ende = 141 if mehr else 60  # 05:40:00: Der Takt kommt dem zweiten Start zuvor
+        aus.append((kurz(s) == [(ende + 180, "offen")] and "98 %" in m[0] and "3.512 V)" in m[0] and s.wie_vorher()
+                    and w.get("w") == int((E0 + timedelta(seconds=1)).timestamp()) and s.last() == FAELLIG, kurz(s), m[:1]))
+    return all(x[0] for x in aus), f"{[x[1] for x in aus]} „{aus[0][2][0][:70]}…“", s
+
+
+fall("B-229 Neustart, BMS nicht voll: Meldung mit den Werten vom Ende, genau eine", f23b)
+
+
+# 23c) B-229: Automationen nur neu geladen (kein Startereignis) – der nächste Takt holt nach. BMS inzwischen voll bzw. schon wieder darunter
+def f23c():
+    a = Ende(98, [AUTO, (10, "neustart", ""), (100, SOC, "100")]).lauf(200)              # 05:40:00 Takt = nach 141 s, vor den 2 min von „voll“
+    b = Ende(98, [AUTO, (10, "neustart", "")]).lauf(900)                                  # bleibt bei 98: Takt, dann 3 min warten
+    t0 = datetime(2026, 12, 7, 5, 31, 0, tzinfo=timezone.utc)                             # Takt erst nach 9 min: „voll“ war schon, Anzeige wieder 99
+    c = Ende(98, [AUTO, (10, "neustart", ""), (19, SOC, "100"), (300, SOC, "99")], t0=t0).lauf(1500)
+    ok = kurz(a) == [(141, "voll")] and a.last() == dt_text((E0 + timedelta(seconds=141)).timestamp()) and a.wie_vorher()
+    ok2 = kurz(b) == [(321, "offen")] and b.wie_vorher() and b.last() == FAELLIG
+    ok3 = kurz(c) == [(540, "war")] and c.wie_vorher() and not re.search(r"99|98", c.enden()[0][2])
+    return bool(ok and ok2 and ok3), f"voll {kurz(a)}, bleibt 98 {kurz(b)}, erst später {kurz(c)}", c
+
+
+fall("B-229 Automationen neu geladen – der nächste Takt holt nach", f23c)
+
+
+# 23d) B-229: HA lange aus. Nach 5 h sofort melden (kein Warten mehr), nach 13 h nur noch aufräumen; ein Neustart ohne offene Meldung meldet nichts
+def f23d():
+    def rest(stunden, soc="60"):
+        s = Ende(soc, [(1, "start", "")], marker="off", modus="Automatik")
+        s.st.update({ZIEL: "80.0", WATT: "2500.0", DAUER: "2.0",
+                     MEMO: json.dumps({"t": int(E0.timestamp()) - 20000 - stunden * 3600, "w": int(E0.timestamp()) - stunden * 3600, "s": 98.0, "c": "3.51"})})
+        return s.lauf(1200)
+    a, b, c = rest(5), rest(13), rest(5)
+    d = Ende("60", [(1, "start", "")], marker="off", modus="Automatik", memo=None)
+    d.st.update({ZIEL: "80.0", WATT: "2500.0", DAUER: "2.0", MEMO: json.dumps({"t": int(E0.timestamp()) - 20000})})
+    d.lauf(1200)
+    ok = kurz(a) == [(1, "offen")] and a.wie_vorher() and kurz(b) == [] and b.wie_vorher() and kurz(d) == []
+    # Benutzer lädt inzwischen selbst mit anderem Ziel: Meldung ja, sonst nichts anfassen
+    e = Ende("60", [(1, "start", "")], marker="off", modus="Laden aus Netz")
+    e.st.update({ZIEL: "90.0", WATT: "3000.0", DAUER: "4.0", MEMO: json.dumps({"t": int(E0.timestamp()) - 20000, "w": int(E0.timestamp()) - 4000, "s": 98.0, "c": "3.51"})})
+    e.lauf(1200)
+    ok2 = kurz(e) == [(1, "offen")] and (e.st[MODUS], e.st[ZIEL], e.st[WATT], e.st[DAUER]) == ("Laden aus Netz", "90.0", "3000.0", "4.0")
+    return ok and ok2, f"nach 5 h {kurz(a)}, nach 13 h {kurz(b)}, ohne offene Meldung {kurz(d)}, neues Laden {kurz(e)}", a
+
+
+fall("B-229 Home Assistant lange aus / neues Laden inzwischen", f23d)
+
+
+# 23f) B-229: Solange der Ladestand nach dem Start nicht lesbar ist, wird nicht geurteilt. HA 16 min bzw. 6 h aus, der Sensor kommt später mit 100 % –
+#      der nächste Takt meldet „voll“; kurzer Neustart und der Sensor kommt erst nach 4 min; bleibt er weg: keine Meldung, nach 12 h aufgeräumt
+def f23f():
+    def aus(sek_aus, sensor_nach, wert, bis=1500):
+        s = Ende("unavailable", [(1, "start", "")] + ([(1 + sensor_nach, SOC, wert)] if wert else []), marker="off", modus="Automatik")
+        s.st.update({ZIEL: "80.0", WATT: "2500.0", DAUER: "2.0",
+                     MEMO: json.dumps({"t": int(E0.timestamp()) - 16000 - sek_aus, "w": int(E0.timestamp()) - sek_aus, "s": 98.0, "c": "3.512 V"})})
+        return s.lauf(bis)
+    a, b, c, d = aus(960, 15, "100"), aus(6 * 3600, 20, "100"), aus(60, 240, "100"), aus(960, 200, "97")
+    e = aus(43200 - 900, 0, None, 3000)
+    f = Ende(98, [AUTO, (10, SOC, "unavailable")]).lauf(900)  # ohne Neustart: wie bisher nach 3 min, aber mit dem Stand vom Ende
+    ok = (kurz(a) == kurz(b) == [(141, "voll")] and kurz(c) == [(241, "voll")] and kurz(d) == [(741, "offen")] and kurz(e) == []
+          and all(s.wie_vorher() for s in (a, b, c, d, e, f)) and kurz(f) == [(181, "nicht")] and "98" in f.enden()[0][2])
+    return ok, f"16 min aus {kurz(a)}, 6 h {kurz(b)}, Sensor nach 4 min {kurz(c)}, danach 97 % {kurz(d)}, bleibt weg {kurz(e)}, ohne Neustart {kurz(f)}", c
+
+
+fall("B-229 Ladestand nach dem Start noch nicht lesbar – erst dann urteilen", f23f)
+
+
+# 23e) B-229: offene Meldung und zur Prüfzeit neu gestartet (Sperrzeit 0 geht nicht, also „voll“ alt und fällig): Start überschreibt „w“ nicht mit altem Rest
+def f23e():
+    s = Ende("60", [], marker="off", modus="Automatik", t0=datetime(2026, 12, 7, 0, 59, 30, tzinfo=timezone.utc))
+    s.st.update({ZIEL: "80.0", WATT: "2500.0", DAUER: "2.0",
+                 MEMO: json.dumps({"t": int(E0.timestamp()) - 6 * 86400, "w": int(E0.timestamp()) - 5 * 86400, "s": 98.0, "c": "3.51"})})
+    s.lauf(120)
+    ok = s.st[MODUS] == "Laden aus Netz" and s.st[MERKER] == "on" and "w" not in merker(s) and [a for t, a, m in s.notes] == ["start"]
+    return ok, f"Modus {s.st[MODUS]}, Merker {sorted(merker(s))}, Meldungen {[a for t, a, m in s.notes]}", s
+
+
+fall("B-229 neuer Start räumt eine alte offene Meldung weg", f23e)
 
 
 # 24) Ganze Kette, Nachts und Tagsüber, „alle 1 Tag“: Start zur Prüfzeit, Ende 19 s vor dem BMS, am nächsten Tag zur selben Zeit wieder

@@ -308,7 +308,11 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   Automation mit 3,65 V angelegt hat, stellt das Feld „Abbruch ab höchster Zelle“ dort auf 3,70 V.
 - **Ende:** sobald das BMS voll meldet (2 min über 99,5 %), wenn die Akku-Steuerung von sich aus endet (Ziel oder
   Höchstdauer), bei Abbruch oder wenn jemand den Modus umstellt. Fehlen dem BMS dann höchstens 5 %, wartet die Meldung bis zu 3 Minuten
-  auf seine 100 % (ab Paket 1.78.0; nicht, wenn ein Benutzer beendet hat): Der Wechselrichter zeigt sie oft einige Sekunden früher. Wurde der Akku nicht voll, kommt ein neuer Versuch
+  auf seine 100 % (ab Paket 1.78.0; nicht, wenn ein Benutzer beendet hat): Der Wechselrichter zeigt sie oft einige Sekunden früher.
+  Startet Home Assistant in diesen Minuten neu oder werden die Automationen neu geladen, kommt sie danach (ab Paket 1.78.1; vorher fiel sie aus): beim Start oder
+  beim nächsten 10-Minuten-Takt, sobald der Ladestand wieder lesbar ist, und bei Bedarf wieder nach bis zu 3 Minuten. Steht dann keine 100 %
+  da, nennt sie Ladestand und Zellspannung vom Ende und sagt, dass 100 % in der Zwischenzeit möglich waren. Nach 12 Stunden
+  entfällt sie. Wurde der Akku nicht voll, kommt ein neuer Versuch
   frühestens nach 3 Tagen, damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht (ab Paket 1.70.0
   nur dann; vorher auch nach einer erfolgreichen Ladung). Ab Paket 1.71.1 rechnen Zeitplan, Winter-Schonung,
   Ausgleichs-Halten und die Karte diese Sperre mit; vorher setzten sie in den Nächten dazwischen umsonst aus. Die Tage
@@ -746,7 +750,8 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
     nächste Mal fällt; ebenso nach einem Sprung um mehr als 4 %. Nur wenn Home Assistant selbst neu gestartet ist und der Sensor dabei auf
     einem alten Wert stehen bleibt, kann das Ziel noch zu hoch liegen. Dann kann der Wechselrichter kurz aus dem Netz nachladen.
   - **Ein einzelner falscher Messwert:** Liegt er mehr als 3 % unter dem Ziel (bei der Suche: unter der unteren Grenze, etwa 0 %), zählt
-    er im Durchgang 15 Minuten lang nicht. Ein falscher Wert darüber kann die Suche tiefer halten lassen oder ohne Fund beenden,
+    er im Durchgang erst, wenn er sich 15 Minuten lang nicht geändert hat. Springt der falsche Wert hin und her, zählt er auch danach
+    nicht. Ein falscher Wert darüber kann die Suche tiefer halten lassen oder ohne Fund beenden,
     nie zu hoch. Stellt das BMS seinen Ladestand wirklich um so viel tiefer, endet die Suche deshalb erst nach 15 Minuten, und bis dahin
     kann der Wechselrichter aus dem Netz nachladen. Bei „Nur beobachten“ wird nicht gefiltert, dort kann im Logbuch dann „kein Fenster
     gefunden“ stehen.

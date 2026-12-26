@@ -1,5 +1,19 @@
 # Änderungen
 
+## Vollladen: Meldung auch nach einem Neustart (Akku-Steuerung 0.62.1, ein Blueprint) · Paket 1.78.1
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Vollladen“.
+Keine neuen Helfer, kein Neustart. Am besten nicht, während ein Vollladen läuft.
+
+- **Vollladen:** Startet Home Assistant in den bis zu 3 Minuten neu, in denen die Meldung auf die 100 % des BMS wartet, oder werden die
+  Automationen neu geladen, fiel die Meldung bisher aus. Jetzt kommt sie danach, sobald der Ladestand wieder lesbar ist. Steht dann keine
+  100 % da, nennt sie die Werte vom Ende des Ladens und sagt, dass offen ist, ob das BMS noch 100 % gemeldet hat. Nach 12 Stunden entfällt
+  sie.
+- **„Alles zurücksetzen“** wartet nicht mehr auf ein Vollladen, das schon beendet und aufgeräumt ist und nur noch seine Meldung aufschiebt.
+- **Anleitung berichtigt:** Ein falscher Ladestand weit unter dem Ziel zählt beim Ausgleichs-Halten erst, wenn er sich 15 Minuten lang nicht
+  geändert hat. Springt er hin und her, zählt er auch danach nicht.
+- **Begleit-Integration 1.5.4** (eigenes Update): Volle MAC-Adressen und ähnlich lange Kennungen in Entitäts-IDs, etwa bei
+  Steckdosen und Zählern, werden in den Diagnosedaten ersetzt. Kurze mit 6 bis 8 Zeichen bleiben stehen.
+
 ## Auf Wunsch bei 100 % halten, Vollladen meldet richtig (Akku-Steuerung 0.62.0, drei Blueprints, Neo 3 0.5.6) · Paket 1.78.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Laden & Halten“,
 „Vollladen“ und „Ausgleichs-Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer davon gerade läuft.
