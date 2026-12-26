@@ -318,8 +318,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
   duration), at a cut-off or when someone changes the mode. If the BMS is then at most 5 % short, the notification waits up to 3 minutes
   for its 100 % (from package 1.78.0; not if a user ended it): the inverter often shows them a few seconds earlier. If Home Assistant restarts
   in these minutes or the automations are reloaded, it follows afterwards (from package 1.78.1; before, it was lost): at the start or at the
-  next 10-minute check, as soon as the state of charge can be read again, and if needed again after up to 3 minutes. If it does not show 100 %
-  then, the notification gives the state of charge and cell voltage from the end and says that 100 % may have been reached in between. After
+  next 10-minute check, as soon as the state of charge can be read again, and if needed again after up to 3 minutes. If it is not known
+  whether the BMS has reported 100 % in the meantime, it says so and gives the state of charge and cell voltage from the end. After
   12 hours it is dropped. If the battery did not get full, a new attempt follows after 3 days
   at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
   only then; before also after a successful charge). From package 1.71.1 the schedule, winter care, balancing hold and
@@ -757,8 +757,8 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
     an old value can the target still be too high. The inverter may then briefly recharge from the grid.
   - **A single wrong reading:** if it is more than 3 % below the target (during the search: below the lower limit, such as 0 %), it only
     counts during a run once it has not changed for 15 minutes. A wrong value that keeps changing does not count after that
-    either. A wrong value above that can make the search stop lower or end without a result, never too high. If the BMS really lowers its state of charge by that much, the search therefore ends only after 15 minutes, and until then the
-    inverter may recharge from the grid. With "Observe" nothing is filtered, so the logbook may then say "no window found".
+    either. A wrong value above that can make the search stop lower or end without a result, never too high. If the BMS really lowers its state of charge by that much, the search therefore ends after 15 minutes at the earliest. If the
+    inverter recharges from the grid meanwhile, it ends only once the reserve has been reached again. With "Observe" nothing is filtered, so the logbook may then say "no window found".
   - **If the display lags behind the battery,** the search cannot tell. If the value of the BMS itself lags, the inverter usually
     works with the same value and does not recharge. If it only lags in Home Assistant (e.g. a smoothed sensor), the reserve is
     above the real state: in the model by a good 2 % with a 10-minute lag and 2 kW; then it may recharge.
