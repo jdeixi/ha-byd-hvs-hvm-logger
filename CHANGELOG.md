@@ -12,7 +12,8 @@ Keine neuen Helfer, kein Neustart. Am besten nicht, während ein Vollladen läuf
   geändert hat. Springt er hin und her, zählt er auch danach nicht. Und lädt der Wechselrichter dabei nach, endet die Suche erst, wenn er
   die Reserve erreicht hat.
 - **Begleit-Integration 1.5.4** (eigenes Update): Volle MAC-Adressen und die meisten ähnlich langen Kennungen in
-  Entitäts-IDs, etwa bei Steckdosen und Zählern, werden in den Diagnosedaten ersetzt. Kurze können stehen bleiben.
+  Entitäts-IDs, etwa bei Steckdosen und Zählern, werden in den Diagnosedaten ersetzt. Kurze können stehen bleiben. Der Ordner der
+  Tageslogs verschwindet auch dann ganz, wenn er mit „/“ am Ende eingetragen ist.
 
 ## Auf Wunsch bei 100 % halten, Vollladen meldet richtig (Akku-Steuerung 0.62.0, drei Blueprints, Neo 3 0.5.6) · Paket 1.78.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Laden & Halten“,
