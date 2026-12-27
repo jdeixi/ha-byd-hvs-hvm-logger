@@ -714,7 +714,9 @@ Module bei fast leerem Akku wird kleiner.
 ausgeglichen hat. Bei großem Rückstand und kurz nach einem Umbau sind sie nicht geprüft.
 
 - **Modul dazu:** „Ausgleich aufgeholt“ zählt nur Tage mit der neuen Modulzahl, „Rückstand je Modul“ fängt neu an zu lernen.
-- **Modul getauscht** (gleiche Zahl): Beide merken den Tausch nicht. „Ausgleich aufgeholt“ enthält 30 Tage lang noch das
+- **Modul getauscht** (gleiche Zahl): Ab Begleit-Integration 1.6.0 trägst du den Tag unter Einstellungen → Geräte & Dienste →
+  BYD HVS/HVM Logger → **Konfigurieren** bei „Modul getauscht am“ ein. Dann zählen beide nur, was danach kam, und „Rückstand je
+  Modul“ lernt neu. Ohne das Datum merken beide den Tausch nicht: „Ausgleich aufgeholt“ enthält 30 Tage lang noch das
   alte Modul. „Rückstand je Modul“ rechnet noch einige Monate zum Teil mit dessen Werten, auch der Dauerverlust kann dann
   falsch sein. So lange beiden nicht vertrauen.
 
@@ -1351,7 +1353,8 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Dialog von 2.0 (Einstellungen → Geräte & Dienste → BYD HVS/HVM Manager → Konfigurieren), ab 1.71.3 sagt das der Hinweis.
   Stehen im Helfer noch Werte, die du früher in der Karte geändert hast, nennt er sie – sie gehen in 2.0 vor.
   Ausnahme: Fenster und „Ziel selbst suchen“ des Ausgleichs-Haltens liest 2.0 bis 2.0.0b20 nicht von dort.
-  Beim Ausgleichs-Halten zählt eine ausgeschaltete alte Automation wie keine (ab 1.77.0).
+  Eine ausgeschaltete alte Automation zählt dabei wie keine: beim Ausgleichs-Halten ab 1.77.0, bei jeder anderen Funktion, die
+  2.0 ausführt, ab 1.79.0.
 - **Keine Automation** (ab 1.40.0, für Admins): Die Stufe einer Funktion („Nur beobachten“, „Aktiv“) schaltet nur
   zusammen mit ihrer Automation. Gibt es keine Automation aus dem Blueprint der Funktion, steht statt „bereit“ gelb
   **„Keine Automation – schaltet nichts“**, dazu ein Hinweis mit dem Weg zum Anlegen (Einstellungen → Automationen &
@@ -1427,7 +1430,9 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   Wechselrichter. Hängt er noch, stellt sie Steuermodus und Eigenverbrauch selbst auf Automatik und ruft das
   Rücksetz-Skript auf, falls es eines gibt (`reset_script`, sonst `script.reset_charging`), solange keine Bremse
   eingreift. Bei mehreren Wechselrichtern stellt sie den Steuermodus nicht selbst um (ab 1.73.1): Mit Skript ruft sie nur das
-  auf, ohne Skript sagt sie, dass du ihn von Hand auf „auto“ stellen sollst. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen). Im Logbuch der Akku-Steuerung
+  auf, ohne Skript sagt sie, dass du ihn von Hand auf „auto“ stellen sollst. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen).
+  Ab 1.79.0 verfällt sie nach 10 Minuten, etwa wenn das Handy dabei gesperrt war; dann bitte selbst nachsehen. Lässt sich eine Stufe nicht
+  umstellen, versucht es die Karte noch einmal und nennt sie sonst unter „nicht alles zurückgesetzt“. Im Logbuch der Akku-Steuerung
   stehen der Start mit den Stufen von vorher und das Ergebnis. Bei Notstrom ist der Knopf gesperrt. Feineinstellungen,
   Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus;
   ab 1.46.1 fehlte er, wenn die Integration „BYD HVS/HVM Manager“ (2.0) eingerichtet ist. **Mit 2.0** (ab 1.67.0):
@@ -1734,7 +1739,7 @@ Was man dazu wissen muss:
   bleiben. Wer sichergehen will, macht vorher eine Sicherung.
 - **Home Assistant startet sofort die Automationen neu, für die sich etwas ändert** – ohne Neustart. Läuft dort gerade
   ein Ablauf, bricht er ab. Darum fragt die Karte nach, wenn der Akku nicht auf „Automatik“ steht oder Laden & Halten,
-  Vollladen oder eine der Bremsen gerade eingreift. Automationen, für die sich nichts ändert, laufen ungestört weiter.
+  Vollladen, eine der Bremsen, die Kalibrierhilfe, Spitzen kappen, Einspeisen oder (ab 1.79.0) die Lade-Grenze gerade eingreift. Automationen, für die sich nichts ändert, laufen ungestört weiter.
 - **„Stand unbekannt“:** Blueprints aus einem Paket vor 1.33.0 tragen noch keinen Stand. Nach dem Update auf 1.33.0
   stehen darum einmal alle in der Liste – auch die, die inhaltlich schon aktuell sind. Einmal aktualisieren, dann
   stimmt die Anzeige.
@@ -1757,7 +1762,7 @@ Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anleg
 Entitäts-IDs, Grenzen und Vorgaben wie in der Datei (einen davon erst, wenn du „Spitzen kappen ohne Web-Zugang“ einschaltest) – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
 Helfer selbst angelegt. Nur für Admins.
 
-1. Fehlt ein Helfer des Pakets, zeigt die Karte die Zeile **„Helfer des Pakets fehlen: 58.“** (so viele sind es bei
+1. Fehlt ein Helfer des Pakets, zeigt die Karte die Zeile **„Helfer des Pakets fehlen: 65.“** (so viele sind es bei
    einer frischen Installation) – auf der Seite „Steuerung“ ganz oben, sonst über den Modus-Knöpfen. ✕ blendet sie
    aus, bis ein weiterer Helfer fehlt.
 2. **Ansehen** listet die fehlenden Helfer mit Name und Entitäts-ID. Ohne Haken wird ein Helfer nicht angelegt.
@@ -1853,7 +1858,7 @@ Was man dazu wissen muss:
   neue Automation sofort auf und schriebe dabei in den Wechselrichter. Aus denselben Gründen entfernt die Karte nichts.
 - **Karte und Automation benutzen dieselben Helfer:** Stehen in der Karte eigene Helfer (z. B.
   `power_entity: input_number.meine_leistung`), trägt die Karte sie in die Automation ein.
-- **Sprache:** Läuft die Karte englisch, nimmt sie die englischen Blueprints.
+- **Sprache:** Läuft die Karte deutsch, nimmt sie die deutschen Blueprints, in jeder anderen Sprache die englischen (`…_en.yaml`).
 - **Alles wieder entfernen …** (auf der letzten Seite) löscht nur die Automationen, die der Assistent angelegt hat –
   unter denselben Bedingungen wie beim Anlegen. Helfer und Blueprint-Dateien bleiben. Löschen kann man die
   Automationen auch unter Einstellungen → Automationen & Szenen (mit 2.0 ab 0.41.1 nur dort – das Fenster gibt es
@@ -1954,11 +1959,13 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Neue Ansicht: keine Akku-Steuerung, kein Reiter „Steuerung“ | Die Zeile `type: custom:reiter-neo-card` allein zeigt sie nicht, auch nicht nach Updates. Fronius-Teil einrichten (Schritt 9), dann `control:` und den Reiter `akku-steuerung-neo-card` eintragen – siehe „Was erscheint wann“ unter [Alles in einer Ansicht](#alles-in-einer-ansicht-neu--klassisch). Steht `control:` schon drin und fehlen Helfer, zeigt die Akku-Steuerung ab 0.25.0 oben einen gelben Kasten mit den fehlenden Helfern. Neu über „Karte hinzufügen“ eingefügt, trägt „Reiter Neo“ ab 1.29.0 beides selbst ein, wenn die Helfer da sind. Ab 1.43.0 einfacher: Karte bearbeiten → unter „Reiter“ „Steuerung“ ankreuzen. |
 | BMS-Log: „Keine Ereignisliste gefunden“ | Im Paket `bmslog` steht `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` beim Sensor – Datei aktuell kopiert? Danach eine Stunde warten oder den Sensor aktualisieren. |
 | „Laden & Halten“: Meldung „Achtung: Die Notstromreserve wurde nicht auf … % gesetzt“ | Der Akku wird dann nicht oder (nach einem gesenkten Ziel) zu hoch gehalten, die Meldung sagt, welches von beiden. Bei einem Wert über 95 % nimmt der Wechselrichter ihn womöglich nicht an: Mit dem Blueprint ab Paket 1.30.0 kommt das nur vor, wenn die „Höchste Notstromreserve“ angehoben wurde – dann wieder auf 95 % stellen. Mit einem älteren Blueprint: neu importieren. Sonst den Web-Zugang von fronius_modbus prüfen (Benutzer/Passwort) und ob der Wechselrichter erreichbar ist. Die Automation versucht es alle 15 Minuten wieder. Steht in der Meldung „Danach das Ziel noch einmal ändern“ (ab 1.79.0, ohne Netzladen oder wenn nur wenige Punkte fehlen), tut sie das nicht: Ziel dann selbst noch einmal ändern. |
+| „Laden & Halten“: Meldung „Der Ladestand ist nicht lesbar …“ (ab 1.79.0) | Es hat 3 Minuten auf den Ladestand gewartet. Beim Start wird dann nicht gehalten: noch einmal starten, sobald er wieder da ist. Sonst sagt die Meldung, was gilt. Kommt sie öfter: den Ladestand-Sensor in der Automation prüfen, am besten den des Wechselrichters nehmen. |
+| „Laden & Halten“: Meldung „Der Start wurde unterbrochen …“ (ab 1.79.0) | Home Assistant oder die Automationen wurden neu geladen, während der Start auf den Ladestand wartete. Der Akku wird nicht gehalten: noch einmal starten. |
 | „Laden & Halten“: Knopf grau, „Notstromreserve nicht gefunden“ | fronius_modbus braucht den Web-Zugang (Benutzer/Passwort der Fronius-Oberfläche); nur dann gibt es die Zahl „Notstromreserve“. Unter 2.0 mit einem anderen Wechselrichter heißt es ab 1.69.0 „Mit SMA nicht möglich“ (ohne Admin-Recht und ohne fronius_modbus: „Notstromreserve nicht gefunden – Laden & Halten schaltet nicht“). |
 | fronius_modbus: „Anmeldung für die ausgewählte Web-API-Rolle fehlgeschlagen“, obwohl das Passwort stimmt | Sehr wahrscheinlich ist die Firmware des GEN24 zu alt (gemeldet mit 1.37.6-1): Auf 1.40.7-1 oder neuer aktualisieren, das Passwort in der Weboberfläche des Wechselrichters neu setzen, Wechselrichter und Home Assistant neu starten, dann neu anmelden. Mehr dazu, auch zu 1.42.9-1 und zum Betrieb ohne Web-Zugang, in der [Fronius-Datei unter „Voraussetzungen“](../fronius-gen24/README.md#voraussetzungen). |
 | Lade-Bremse greift nicht | Sie arbeitet nur im Akku-Modus „Automatik“ und nur auf Stufe „Aktiv“. Beim Laden aus dem Netz ist „Sanftes Netzladen“ zuständig. |
 | Lade-Grenze greift nicht | Sie greift erst, wenn der Akku mit mindestens 80 % der Grenze lädt, nur im Akku-Modus „Automatik“, nur auf Stufe „Aktiv“ und ohne „Immer begrenzen“ erst ab dem eingestellten Ladestand. Greift die Lade-Bremse ein, wartet sie. |
-| Zeitplan: „wartet – läuft die Automation …?“ | Gibt es die Automation aus `fronius_akku_zeitplan.yaml` und ist sie eingeschaltet? Ist dort die „Notstromreserve“ eingetragen und gerade lesbar (fronius_modbus mit Web-Zugang)? |
+| Zeitplan: „wartet – ist Laden & Halten vom letzten Mal fertig, …?“ | Gibt es die Automation aus `fronius_akku_zeitplan.yaml` und ist sie eingeschaltet? Ist dort die „Notstromreserve“ eingetragen und gerade lesbar (fronius_modbus mit Web-Zugang)? Hat Laden & Halten seine Notstromreserve oder (ab 1.79.0) seine Entladesperre noch nicht zurückgestellt, wartet der Zeitplan darauf: Wechselrichter und fronius_modbus prüfen. |
 | Teil „Lastspitzen“ oder „Einspeisen“ fehlt | Er erscheint, sobald `input_select.akku_lastspitzen` bzw. `input_select.akku_einspeisen` existiert. Als Admin in der Karte „Helfer des Pakets fehlen“ → **Ansehen** → **Anlegen** ([so geht es](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei neu kopieren und Home Assistant neu starten. |
 | Lastspitzen: keine Balken | Gibt es die Automation aus `fronius_akku_lastspitzen.yaml` und ist sie eingeschaltet? Der erste Wert kommt nach der ersten vollen Viertelstunde. |
 | Lastspitzen: „Spitzen kappen: Automation fehlt“ (bis 1.71.2: „Keine Automation – schaltet nichts“, obwohl es die Automation Lastspitzen gibt) | „Spitzen kappen“ braucht eine zweite Automation, aus `fronius_akku_netzziel.yaml` (Einstellungen → Automationen & Szenen → Blueprints). Ohne sie wird nur gezählt und das Netzladen begrenzt. Wer nicht kappen will, schaltet „Spitzen kappen“ in der Karte aus. |

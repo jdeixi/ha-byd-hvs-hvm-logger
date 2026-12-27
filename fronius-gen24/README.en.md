@@ -143,7 +143,8 @@ rely on it (Safety, "Test charge & hold", step 3).
 - **State of charge not readable (from package 1.79.0):** at the start, at the end of charging and when you raise the target, charge & hold waits
   up to 3 minutes for it. A lower target applies at once. Whatever you change in that time (target, "Hold until", "Discharge") counts. If it stays away, charge & hold does not
   start, or the reserve stays as it is; the notification says what you can do. Before, it set the target itself as the reserve, and the battery
-  charged from the grid. If Home Assistant is restarted while the start is waiting, it reports "The start was interrupted" and switches itself
+  charged from the grid. If your state-of-charge sensor permanently shows nothing, charge & hold only starts when it holds via the discharge
+  block and without grid charging. If Home Assistant is restarted while the start is waiting, it reports "The start was interrupted" and switches itself
   off. If you had just raised the target, change it once more after the restart.
 - **Highest backup reserve (from package 1.30.0, default 95 %):** charge & hold never writes more than this as backup
   reserve. Reason: in December 2026 one GEN24 accepted 30, 50 and 95 % as backup reserve and rejected everything above
@@ -580,7 +581,8 @@ because of the BMS's own consumption.
   inverter (fronius_modbus "State of charge"), not that of byd_hvs. If you lowered it to the rounded-down state of charge
   instead, the house would take almost a full point at every step – the reserve would be gone in a day.
 - **Interaction:** pause while charge & hold is running or has not restored its reserve yet, while the discharge brake holds
-  the reserve (the inverter may then recharge up to it – that is part of the brake), while the calibration aid is intervening
+  the reserve (the inverter may then recharge up to it – that is part of the brake) and usually for another 5 to 15 minutes after it
+  releases, until it has cleared its remembered value (from package 1.79.0), while the calibration aid is intervening
   and during "Charge from grid"/"Discharge". In backup operation the inverter discharges regardless of the reserve; the
   reserve then follows downwards without confirmation time (up to 5 points per run), so that the inverter does not recharge up
   to the old reserve when the grid returns – after that the state of charge is held once anew. If someone changes the reserve
@@ -1119,12 +1121,12 @@ As of December 2026, according to callifo's description and the source code. We 
      function on "Active" to "Off" (except charge brake, charge limit and discharge brake) and returns the inverter to automatic. Every
      function cleans up by itself; if the inverter is still stuck after 5 minutes, the card sets control mode and
      optimisation to "auto" and calls the reset script (`reset_script`, otherwise `script.reset_charging`, only if it
-     exists) – never while a brake is intervening, the charge limit is limiting or during backup power. From 0.38.2 hidden when the "Fronius Battery
-     Manager" integration (2.0) is set up. More in the [guide](../docs/guide.md#own-page-control).
+     exists) – never while a brake is intervening, the charge limit is limiting or during backup power. With the "BYD HVS/HVM
+     Manager" integration (2.0) hidden from 0.38.2; back from package 1.67.0 as soon as 2.0 can run the reset itself. More in the [guide](../docs/guide.md#own-page-control).
    - **Manual mode** (from 0.44.0, "Control" page, for admins): "1 h" / "4 h" / "End" set the helper `manual_entity`
      (default `input_datetime.akku_handbetrieb_bis`); until then the battery control automation (blueprint from package
      1.56.0) does not reset the inverter. The box names what still intervenes; "Reset everything" ends it. Hidden
-     without the helper and with 2.0.
+     without the helper; with 2.0 it appears from package 1.57.0 as soon as 2.0 reports its helper.
    - **Measure capacity** (from 0.49.0, package 1.63.0, "Control" page, for admins): for a test full → empty → full it
      sets the interfering stages from "Active" to "Observe" (full charge to "Remind"), remembers them in the helper
      `capacity_test_entity` (default `input_text.akku_kapazitaet_test`, "Create helpers") and restores them
@@ -1148,7 +1150,7 @@ As of December 2026, according to callifo's description and the source code. We 
      discharging blocked, charging stays possible"; set `discharge_block: true` only if the method is switched on in the
      automation instead of in the fine settings.
    - **Full charge** appears as soon as `input_select.akku_vollladen` exists; `full: false` hides the part,
-     `full: { mode, last, days, active }` sets other helpers. From 0.23.0 with "Skip tonight" as soon as
+     `full: { mode, last, days, active }` sets other helpers. From 0.23.0 with "Skip next charge" (up to package 1.37.0 "Skip tonight") as soon as
      `input_datetime.akku_vollladen_aussetzen` exists (`full: { skip }` sets another helper).
    - **Winter care** (from 0.24.0) appears under "Cell protection" as soon as `input_select.akku_winter_schonung` exists;
      `winter: false` hides it, `winter: { mode, memo, values, cell_min }` sets other entities.

@@ -133,6 +133,7 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
 - **Ladestand nicht lesbar (ab Paket 1.79.0):** Beim Start, am Ende des Ladens und wenn du das Ziel anhebst, wartet Laden & Halten bis zu
   3 Minuten auf ihn. Ein niedrigeres Ziel gilt sofort. Was du in dieser Zeit änderst (Ziel, „Halten bis“, „Entladen“), gilt. Bleibt er weg, startet es nicht, oder die Reserve
   bleibt, wie sie ist; die Meldung sagt, was du tun kannst. Vorher setzte es das Ziel selbst als Reserve, und der Akku lud aus dem Netz.
+  Zeigt dein Ladestand-Sensor dauerhaft nichts an, startet Laden & Halten nur noch, wenn es über die Entladesperre und ohne Netzladen hält.
   Wird Home Assistant neu gestartet, während der Start wartet, meldet es „Der Start wurde unterbrochen“ und schaltet sich aus. Hast du
   gerade das Ziel angehoben, änderst du es nach dem Neustart noch einmal.
 - **Höchste Notstromreserve (ab Paket 1.30.0, Vorgabe 95 %):** Mehr schreibt Laden & Halten nie als Notstromreserve.
@@ -572,7 +573,8 @@ unter den eingestellten Mindestwert sinkt.
   Ladestand den des Wechselrichters eintragen (fronius_modbus „Ladezustand“), nicht den von byd_hvs. Senkt man stattdessen auf den abgerundeten Ladestand, nimmt
   das Haus bei jedem Schritt fast einen Punkt – die Reserve wäre in einem Tag weg.
 - **Zusammenspiel:** Pause, solange Laden & Halten läuft oder seine Reserve noch nicht zurückgestellt hat, solange die
-  Entlade-Bremse die Reserve hält (deren Reserve kann der Wechselrichter dann nachladen – das gehört zur Bremse),
+  Entlade-Bremse die Reserve hält (deren Reserve kann der Wechselrichter dann nachladen – das gehört zur Bremse) und meist noch
+  5 bis 15 Minuten nach dem Lösen, bis sie ihren gemerkten Wert gelöscht hat (ab Paket 1.79.0),
   solange die Kalibrierhilfe eingreift und bei „Laden aus Netz“/„Entladen“. Im Notstrom entlädt der Wechselrichter ohne
   Rücksicht auf die Reserve; sie folgt dann ohne Bestätigungszeit nach unten (bis 5 Punkte je Lauf), damit er nach der
   Rückkehr des Netzes nicht bis zur alten Reserve nachlädt – danach wird einmal neu auf dem Ladestand gehalten. Ändert
@@ -1118,12 +1120,13 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
      auf „Aktiv“ auf „Aus“ (außer Lade-Bremse, Lade-Grenze und Entlade-Bremse) und den Wechselrichter zurück auf Automatik. Jede Funktion
      räumt selbst auf; hängt der Wechselrichter nach 5 Minuten noch, stellt die Karte Steuermodus und Optimierung auf
      „auto“ und ruft das Rücksetz-Skript (`reset_script`, sonst `script.reset_charging`, nur wenn es das gibt) – nie,
-     solange eine Bremse eingreift, die Lade-Grenze begrenzt oder Notstrom ist. Ab 0.38.2 ausgeblendet, wenn die Integration „Fronius Battery
-     Manager“ (2.0) eingerichtet ist. Mehr in der [Anleitung](../docs/anleitung.md#eigene-seite-steuerung).
+     solange eine Bremse eingreift, die Lade-Grenze begrenzt oder Notstrom ist. Mit der Integration „BYD HVS/HVM Manager“ (2.0) ab
+     0.38.2 ausgeblendet; ab Paket 1.67.0 wieder da, sobald 2.0 selbst zurücksetzen kann. Mehr in der [Anleitung](../docs/anleitung.md#eigene-seite-steuerung).
    - **Handbetrieb** (ab 0.44.0, Seite „Steuerung“, für Admins): „1 h“ / „4 h“ / „Beenden“ setzen den Helfer
      `manual_entity` (Standard `input_datetime.akku_handbetrieb_bis`); so lange stellt die Automation Akku-Steuerung
      (Blueprint ab Paket 1.56.0) den Wechselrichter nicht zurück. Der Kasten nennt, was weiter eingreift; „Alles
-     zurücksetzen“ beendet ihn. Ohne den Helfer und mit 2.0 ausgeblendet.
+     zurücksetzen“ beendet ihn. Ohne den Helfer ausgeblendet; mit 2.0 erscheint er ab Paket 1.57.0, sobald 2.0 seinen Helfer
+     meldet.
    - **Kapazität messen** (ab 0.49.0, Paket 1.63.0, Seite „Steuerung“, für Admins): stellt für einen Test voll → leer →
      voll die störenden Stufen von „Aktiv“ auf „Beobachten“ (Vollladen auf „Erinnern“), merkt sie sich im Helfer
      `capacity_test_entity` (Standard `input_text.akku_kapazitaet_test`, „Helfer anlegen“) und stellt sie danach
@@ -1148,7 +1151,7 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
      über die Entladesperre (ab 0.29.0), steht dort „hält bei … % bis … · Entladen gesperrt, Laden bleibt frei“;
      `discharge_block: true` nur setzen, wenn die Methode in der Automation statt in den Feineinstellungen eingeschaltet ist.
    - **Vollladen** erscheint, sobald `input_select.akku_vollladen` existiert; `full: false` blendet den Teil aus,
-     `full: { mode, last, days, active }` setzt andere Helfer. Ab 0.23.0 mit „Diese Nacht aussetzen“, sobald
+     `full: { mode, last, days, active }` setzt andere Helfer. Ab 0.23.0 mit „Nächste Ladung aussetzen“ (bis Paket 1.37.0 „Diese Nacht aussetzen“), sobald
      `input_datetime.akku_vollladen_aussetzen` existiert (`full: { skip }` setzt einen anderen Helfer).
    - **Winter-Schonung** (ab 0.24.0) erscheint unter „Zellschutz“, sobald `input_select.akku_winter_schonung` existiert;
      `winter: false` blendet sie aus, `winter: { mode, memo, values, cell_min }` setzt andere Entitäten.

@@ -701,7 +701,9 @@ the gap of the new modules at an almost empty battery gets smaller.
 30 days. They have not been checked with a large gap or shortly after a change of modules.
 
 - **Module added:** "Balancing caught up" only counts days with the new number of modules, "Module lag" starts learning again.
-- **Module replaced** (same number): neither notices the swap. "Balancing caught up" still includes the old module for 30 days.
+- **Module replaced** (same number): from companion integration 1.6.0, enter the day under Settings → Devices & services →
+  BYD HVS/HVM Logger → **Configure** at "Module replaced on". Both then only count what came after it, and "Module lag" starts
+  learning again. Without the date neither notices the swap: "Balancing caught up" still includes the old module for 30 days.
   "Module lag" keeps using some of its values for several months, and the steady loss may be wrong, too. Do not rely on either
   during that time.
 
@@ -1389,7 +1391,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   2.0 dialog (Settings → Devices & services → BYD HVS/HVM Manager → Configure); from 1.71.3 the hint says so. If the helper
   still holds values you changed in the card earlier, the hint names them – in 2.0 they take precedence.
   Exception: up to 2.0.0b20, 2.0 does not read the window and "Find the target by itself" of the balancing hold from there.
-  For the balancing hold, an old automation that is switched off counts as none (from 1.77.0).
+  An old automation that is switched off counts as none here: for the balancing hold from 1.77.0, for every other function that
+  2.0 runs from 1.79.0.
 - **No automation** (from 1.40.0, for admins): a function's stage ("Observe", "Active") only switches together
   with its automation. If there is no automation from the function's blueprint, it says **"No automation – switches
   nothing"** in yellow instead of "ready", plus a hint on how to create one (Settings → Automations & scenes →
@@ -1464,7 +1467,9 @@ state of charge when the battery size is known; it usually hits the hourly consu
   reset script if there is one (`reset_script`, otherwise `script.reset_charging`), as long as no brake is intervening.
   With several inverters it does not switch the control mode itself (from 1.73.1): with a script it only calls that, without one it
   asks you to set the mode to "auto" by hand.
-  The final check only runs while the page is open (also after a reload). The logbook of the battery control shows the
+  The final check only runs while the page is open (also after a reload). From 1.79.0 it expires after 10 minutes, for example if the
+  phone was locked meanwhile; then please check yourself. If a stage cannot be switched, the card tries once more and otherwise names it
+  under "not everything was reset". The logbook of the battery control shows the
   start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
   times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it
   was hidden when the "BYD HVS/HVM Manager" integration (2.0) is set up. **With 2.0** (from 1.67.0): the button is
@@ -1765,7 +1770,8 @@ What you need to know:
   Assistant writes the file in its own notation). The inputs in your automations stay. To be safe, make a backup first.
 - **Home Assistant immediately restarts the automations for which something changes** – without a restart of Home
   Assistant. A sequence that is running there is cancelled. That is why the card asks back when the battery is not on
-  "Automatic" or charge & hold, the full-charge guard or one of the brakes is intervening. Automations for which
+  "Automatic" or charge & hold, the full-charge guard, one of the brakes, the calibration aid, capping peaks, feed-in or
+  (from 1.79.0) the charge limit is intervening. Automations for which
   nothing changes keep running undisturbed.
 - **"Version unknown":** blueprints from a package before 1.33.0 carry no version yet. After updating to 1.33.0 all of
   them are therefore listed once – also those whose content is already current. Update once, then the display is right.
@@ -1788,7 +1794,7 @@ helpers. From battery control card 0.28.0 (package 1.33.0) the card can create t
 entity IDs, limits and defaults as in the file (one of them only once you turn on "Cap peaks without web access") – just as if you had created them yourself under Settings → Devices &
 services → Helpers. Admins only.
 
-1. If a helper of the package is missing, the card shows the line **"Helpers of the package missing: 58."** (that many
+1. If a helper of the package is missing, the card shows the line **"Helpers of the package missing: 65."** (that many
    on a fresh installation) – at the very top of the "Control" page, otherwise above the mode buttons. ✕ hides it until
    another helper is missing.
 2. **Show** lists the missing helpers with name and entity ID. Without a tick a helper is not created.
@@ -1812,8 +1818,8 @@ What you need to know:
 - **What the card offers:** all helpers of the package that do not exist in Home Assistant – including those for
   functions you do not use (yet); without a tick they stay away. A helper whose job is done by a helper of your own in
   the card (for example `power_entity: input_number.my_power`) is not offered.
-- **Names:** English if the card is shown in a language other than German, otherwise German. The entity IDs and the
-  option values are the same in both.
+- **Names:** in the language of the card (all twelve, from package 1.79.0; before that, German or English). The entity IDs and the
+  option values are the same in every language.
 - **If the automations already exist,** they notice the new helpers at once. The battery control automation sets the
   inverter to "Automatic" once when the mode helper is created – the window says so. If the battery is not on
   "Automatic" or something is intervening (charge & hold, full charge, a brake …), the card asks first.
@@ -1885,7 +1891,7 @@ What you need to know:
   at once – and write to the inverter while doing so. For the same reasons the card removes nothing.
 - **Card and automation use the same helpers:** if the card has its own helpers (e.g.
   `power_entity: input_number.my_power`), the card enters them in the automation.
-- **Language:** a card running in English uses the English blueprints (`…_en.yaml`), otherwise the German ones.
+- **Language:** a card running in German uses the German blueprints, in any other language the English ones (`…_en.yaml`).
 - **Remove everything again …** (on the last page) deletes only the automations the assistant created – under the same
   conditions as creating. Helpers and blueprint files stay. You can also delete the automations under Settings →
   Automations & scenes (with 2.0 from 0.41.1 only there – the window does not exist then).
@@ -1984,11 +1990,13 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | New view: no battery control, no "Control" tab | The line `type: custom:reiter-neo-card` alone does not show them, not even after updates. Set up the Fronius part (step 9), then add `control:` and the `akku-steuerung-neo-card` tab – see "What appears when" under [Everything in one view](#everything-in-one-view-new--classic). If `control:` is already there and helpers are missing, battery control from 0.25.0 shows a yellow box at the top listing them. Added anew via "Add card", "Tabs Neo" ("Reiter Neo" before 1.36.0) fills in both itself from 1.29.0 if the helpers exist. From 1.43.0 easier: Edit card → tick "Control" under "Tabs". |
 | BMS log: "No event list found" | The `bmslog` package has `--json-out /config/byd_hvs_logger/bmslog/ereignisse.json` on the sensor – is the file up to date? Then wait an hour or update the sensor. |
 | Charge & hold: notification "Warning: the backup reserve was not set to … %" | The battery is then not held or, after the target was lowered, held too high; the notification says which. With a value above 95 % the inverter may not accept it: with the blueprint from package 1.30.0 this only happens if the "Highest backup reserve" was raised – set it back to 95 %. With an older blueprint: import it again. Otherwise check the web access of fronius_modbus (user/password) and whether the inverter can be reached. The automation retries every 15 minutes. If the notification says "Then change the target once more" (from 1.79.0, without grid charging or if only a few points are missing), it does not: change the target once more yourself. |
+| Charge & hold: notification "The state of charge cannot be read …" (from 1.79.0) | It waited 3 minutes for the state of charge. At the start nothing is held then: start again once it is back. Otherwise the notification says what applies. If it comes often: check the state-of-charge sensor in the automation, preferably use that of the inverter. |
+| Charge & hold: notification "The start was interrupted …" (from 1.79.0) | Home Assistant or the automations were reloaded while the start was waiting for the state of charge. The battery is not held: start again. |
 | Charge & hold: button grey, "Backup reserve not found" | fronius_modbus needs web access (user/password of the Fronius web interface); only then does the backup reserve number exist. Under 2.0 with another inverter it reads "Not possible with SMA" from 1.69.0 (without admin rights and without fronius_modbus: "Backup reserve not found – Charge & hold does not switch"). |
 | fronius_modbus: "Login failed for the selected Web API role", although the password is right | Very likely the GEN24 firmware is too old (reported with 1.37.6-1): update to 1.40.7-1 or later, set the password again in the inverter's web interface, restart the inverter and Home Assistant, then log in again. More on this, also on 1.42.9-1 and on running without web access, in the [Fronius file under "Requirements"](../fronius-gen24/README.en.md#requirements). |
 | Charge brake does not act | It works only in battery mode "Automatic" and only at stage "Active". When charging from the grid, "gentle grid charging" is in charge. |
 | Charge limit does not act | It only acts once the battery charges with at least 80 % of the limit, only in battery mode "Automatic", only at stage "Active" and, without "Always limit", only from the set state of charge. While the charge brake intervenes, it waits. |
-| Schedule: "waiting – is the … automation running …?" | Does the automation from `fronius_akku_zeitplan_en.yaml` exist and is it switched on? Is the backup reserve entered there and readable right now (fronius_modbus with web access)? |
+| Schedule: "waiting – has the last charge & hold finished, …?" | Does the automation from `fronius_akku_zeitplan_en.yaml` exist and is it switched on? Is the backup reserve entered there and readable right now (fronius_modbus with web access)? If charge & hold has not yet restored its backup reserve or (from 1.79.0) lifted its discharge block, the schedule waits for that: check the inverter and fronius_modbus. |
 | "Peak loads" or "Feed-in" part is missing | It appears as soon as `input_select.akku_lastspitzen` or `input_select.akku_einspeisen` exists. As an admin, in the card "Helpers of the package missing" → **Show** → **Create** ([how to](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file again and restart Home Assistant. |
 | Peak loads: no bars | Does the automation from `fronius_akku_lastspitzen_en.yaml` exist and is it switched on? The first value comes after the first full quarter-hour. |
 | Peak loads: "Cap peaks: automation missing" (up to 1.71.2: "No automation – switches nothing" although the peak loads automation exists) | "Cap peaks" needs a second automation, from `fronius_akku_netzziel_en.yaml` (Settings → Automations & scenes → Blueprints). Without it, the card only counts and limits grid charging. If you do not want capping, switch "Cap peaks" off in the card. |

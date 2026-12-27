@@ -686,7 +686,7 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   Helfer, die 2.0 liest), ab 1.44.0 auch, wenn zwei
   Automationen derselben Funktion gleichzeitig an sind (sie schalten doppelt). Ab 1.45.0 steht ganz unten der Knopf
   **Alles zurücksetzen** (für Admins): beendet, was läuft, stellt jede Funktion auf „Aktiv“ auf „Aus“ (außer Lade-Bremse,
-  Lade-Grenze und Entlade-Bremse) und den Wechselrichter zurück auf Automatik; ab 1.56.0 lässt der Kasten
+  Lade-Grenze und Entlade-Bremse) und den Wechselrichter zurück auf Automatik (ab 1.67.0 auch mit 2.0, das dann selbst zurücksetzt); ab 1.56.0 lässt der Kasten
   **Handbetrieb** darüber die Automation Akku-Steuerung den Wechselrichter 1 oder 4 Stunden lang nicht zurückstellen
   (zum Probieren von Hand; andere Automationen laufen weiter; ab 1.57.0 auch mit 2.0, wenn 2.0 seinen Helfer meldet). Ab 1.72.0 zeigt der Ladestand von selbst
   eine Kommastelle, wenn es Zehntel gibt (`soc_decimals: 0` = ganze Prozent). Ab 1.73.0 sagt die Karte „Würde aus dem Netz laden“, wenn
@@ -795,6 +795,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
 - **Vollladen nachts oder tagsüber** (ab 1.38.0): Schalter „Nachts / Tagsüber“ in der Karte. „Tagsüber“ lädt 30 Minuten
   nach dem Ende der Kalibrierhilfe (Standard 10:30), so kommen beide am selben Tag zum Zug. Netzladen am Tag ist an keiner
   Anlage getestet.
+- **Eigene Prüfzeit, ab 1 Tag** (ab 1.70.0): jede Prüfzeit direkt in der Zeile „Vollladen“; „spätestens alle … Tage“ ab
+  1 Tag (Knopf „Ab 1 Tag erlauben“ für ältere Helfer mit 7–60).
 - **Wochenbericht** (Blueprint `akku_wochenbericht.yaml`, optional, nicht nur für Fronius): einmal pro Woche, nur wenn etwas
   passiert ist: Eingriffe und Warnungen der Automatiken, Kalibrierungen des BMS, Nachladen und Netzladen (geschätzt in kWh,
   mit Preis-Sensor auch in Geld).
@@ -938,7 +940,8 @@ Sprachen → Englisch (bis Paket 1.78.1 Deutsch).
   Simulation getestet.
 - LVS: sollte funktionieren, ungetestet.
 - `sensor.byd_power` ist bei byd_hvs beim Entladen positiv und beim Laden negativ (an einer HVS geprüft);
-  für andere Leistungssensoren `power_positive: charge` setzen. Karten und Blueprints rechnen kW und MW ab 1.74.0 selbst um.
+  für andere Leistungssensoren `power_positive: charge` setzen. Karten und Blueprints rechnen kW und MW ab 1.74.0 selbst um,
+  Tagesarchiv und Tageslogs ab Begleit-Integration 1.6.0 oder Archiv-Skript 1.8.1.
 - Akku-Bilanz: Rechnungen mit dem Statistik-Abzug einer Anlage (GEN24 + HVS 12,8 kWh) geprüft, die Karte selbst
   bisher nur mit der Simulation der Testseite. Andere Wechselrichter (AC-gekoppelte Akkus, andere Zähler): Rückmeldungen
   willkommen.

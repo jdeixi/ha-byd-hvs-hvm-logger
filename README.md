@@ -925,7 +925,8 @@ Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`,
   simulation.
 - LVS: should work, untested.
 - `sensor.byd_power` of byd_hvs is positive when discharging and negative when charging (checked on an HVS); for other
-  power sensors set `power_positive: charge`. From 1.74.0 cards and blueprints convert kW and MW themselves.
+  power sensors set `power_positive: charge`. From 1.74.0 cards and blueprints convert kW and MW themselves,
+  the daily archive and daily logs from companion integration 1.6.0 or archive script 1.8.1.
 - Battery balance: calculations checked with a statistics export of one system (GEN24 + HVS 12.8 kWh), the card itself
   so far only with the simulation of the test page. Other inverters (AC-coupled batteries, other meters): feedback
   welcome.
