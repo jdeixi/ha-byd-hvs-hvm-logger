@@ -84,7 +84,7 @@ the German ones. You can swap them at any time: create a new automation from the
   therefore waits until the control mode is right (see there).
   Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
   27 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
-  112 sequences, 83 of them for the discharge block); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+  142 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
 - **With charge & hold via the discharge block (from package 1.38.0):** when "Charge from grid" ends (target or maximum
   duration) while charge & hold is holding via the discharge block, the battery control writes `block_discharging`
   directly instead of `auto` (up to 3 attempts) and only then sets the battery mode to "Automatic". Your own actions after
@@ -133,7 +133,12 @@ rely on it (Safety, "Test charge & hold", step 3).
   **While charging from the grid the charge brake does not act** (as always with "Charge from grid") – then only the power
   you chose protects the cells; choose a small power for a target of 100 %.
   If the target is raised while holding, it charges again. If the reserve could not be raised, it retries every 15 minutes;
-  the card shows a warning until then.
+  the card shows a warning until then. From package 1.79.0 it also retries when a change of the target did not get through while
+  holding. Only the notification says so, the card keeps showing "holding … %" with the old value. If the reserve
+  is more than 1 point above the target, it is lowered. If it is too low, it is raised, but only with grid charging and only if the battery
+  is at most 5 points below the target or at least 10 above the reserve. Otherwise the notification tells you to change the target once
+  more. It is never raised above the state of charge, and never while that cannot be read. Two consequences: a reserve you set above the target by hand goes back after
+  15 minutes at most. And if the sun keeps charging after grid charging ended early, the hold follows up to the target.
 - **Highest backup reserve (from package 1.30.0, default 95 %):** charge & hold never writes more than this as backup
   reserve. Reason: in December 2026 one GEN24 accepted 30, 50 and 95 % as backup reserve and rejected everything above
   (error "default_range"); the battery was then not held at all after charging.
@@ -162,6 +167,9 @@ rely on it (Safety, "Test charge & hold", step 3).
   "Charge from grid" is ended and the remembered backup reserve is written back. If that fails (inverter not reachable),
   the automation retries every 15 minutes and after every restart; the card shows "backup reserve still at … %" until then.
   After that it takes the inverter a few minutes to discharge again (in the test on a GEN24 10.0 ~3 min, rising slowly).
+  If Home Assistant was off at the end time, it ends at the start. If only the automation was off at that moment, or the automations were
+  reloaded in that minute, it ends with the next 15-minute check from package 1.79.0 ("time is up – missed, caught up"); before, it kept
+  running until someone switched it off.
 - Switched on again while the end is still running (from package 1.45.1): the new start takes over, the remembered
   value from before stays. Up to 1.45.0, off and on again (within about 20 s) could switch charge & hold off and leave
   the reserve up.
@@ -211,6 +219,9 @@ mode of fronius_modbus to `block_discharging` (discharging 0 %, charging free).
   flag stays on, the card shows "the discharge block has not been released yet", and a new attempt follows every 5 minutes.
   From package 1.74.0 it also stays on while the inverter is still charging from the grid on "Automatic", for up to 15 minutes: a
   block may still be on its way then. After a few minutes the card then shows "The inverter keeps charging from the grid".
+  If the block arrives a few seconds after the end (up to about 10), it is lifted as well from package 1.79.0. If it arrives even later,
+  it would stay; then set the storage control mode to `auto` by hand. If the flag is still on after the end, the schedule and winter care
+  wait with their start (from 1.79.0; before, charge & hold could reject it, and the time slot was lost).
 - **Difference from the backup reserve:** it holds whatever level the battery has – there is no target as a lower limit. PV
   and grid charging may still charge; nothing is discharged until the end, not even what the sun has added in the meantime.
   The 95 % ceiling does not apply, and the backup reserve is not touched.
@@ -271,9 +282,13 @@ running and the switch "Battery hold charge block" is on.
   discharge block is already running, the charge block does not block charging.
 - **End** (time, switch off, "Stop" in the card, power outage detected, charge & hold not started – whatever the reason):
   control mode back to `auto`, but only if it is still `block_charging`; switch "charge block" off; target state of charge
-  back to the old value. If that fails, the automation retries every 5 minutes. If the battery is charging from the grid at
+  back to the old value. If that fails or the control mode cannot be read at that moment (from package 1.79.0; before, the block then
+  counted as lifted), the automation retries every 5 minutes. If the battery is charging from the grid at
   that moment (e.g. by the full charge) or being discharged by hand, the old target only comes back afterwards (from 1.61.4,
   for "Discharge" from 1.61.5); the block is still lifted immediately.
+- **If Home Assistant restarts while the block is being set** or the automations are reloaded, the block is still lifted after the hold
+  (from package 1.79.0; before, it could stay, and the battery no longer charged). If charging was already set to `block_charging` by hand
+  before the hold, the automation takes over this block and lifts it at the end as well.
 - If the battery charges for 5 minutes despite the block (> 150 W), the automation reports it and the card shows a warning.
 - **Limits, honestly:** fronius_modbus sets no fallback time for the storage control. **If Home Assistant fails, charging
   stays blocked** until someone sets the control mode back to `auto` (fronius_modbus, Fronius app or reset the rates). With the
@@ -320,7 +335,9 @@ guard from `fronius_akku_vollladen_en.yaml`:
   in these minutes or the automations are reloaded, it follows afterwards (from package 1.78.1; before, it was lost): at the start or at the
   next 10-minute check, as soon as the state of charge can be read again, and if needed again after up to 3 minutes. If it is not known
   whether the BMS has reported 100 % in the meantime, it says so and gives the state of charge and cell voltage from the end. After
-  12 hours it is dropped. If the battery did not get full, a new attempt follows after 3 days
+  12 hours it is dropped. If the state of charge cannot be read at all at the end, the notification waits from package 1.79.0 until it is
+  back, for 30 to 40 minutes at most; then it says that it is not known whether the battery got full. If the battery did not get
+  full, a new attempt follows after 3 days
   at the earliest, so that it does not charge from the grid every day when it just falls short (from package 1.70.0
   only then; before also after a successful charge). From package 1.71.1 the schedule, winter care, balancing hold and
   the card take this lock into account; before, they paused for nothing in the nights in between. The days come from
@@ -341,7 +358,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
   will charge at this check time – only if it really would start then. That leaves time to skip it, in the card or with
   the button "Not tonight" in the message (see "Buttons in notifications" below). Input "Advance notice", 0 = off. In the
   message, `{{ anlass }}` is `vorschau`. If charge & hold (e.g. a time window) or "Charge from grid" is running at that
-  moment, there is no advance notice, even if the full charge starts afterwards.
+  moment, the message adds that it has to be finished by the check time (from package 1.79.0; before, there was no message). There is
+  none while the battery is charging from the grid to 100 % (it is full by the check time then) or with "Discharge".
 - **At night / During the day** (from package 1.38.0): switch in the card, section "Full charge". It writes the check
   time into the fine settings (`input_text.akku_vollladen_werte`, field `u`): "At night" 01:00, "During the day" 30
   minutes after the end of the calibration aid's window (fine setting "to", default 10:00 → 10:30; 10:30 at the earliest,
@@ -600,7 +618,8 @@ and ends it at the end of the time slot. It never writes to the inverter itself.
   "Automatic", if charge & hold is already running (also from "Add a module"), if the full-charge guard wants to charge in that
   time, if less than 15 minutes are left, or with "Hold only" if the state of charge is below 10 %. The schedule takes the guard's
   check time from its fine settings (also after "At night / During the day"). Only if you changed it just in the guard's
-  automation, enter it in the schedule, too.
+  automation, enter it in the schedule, too. If charge & hold has not yet restored its reserve or not yet lifted its discharge
+  block (from package 1.79.0), the schedule waits with the decision until that is done.
 - **Stepping in by hand:** if you end charge & hold, it does not start again in the same time slot. If you extend "Hold until",
   your time stays. If you take the schedule off "Active" while it is holding, or delete the time, holding ends as well.
 - **Stages** "Off", "Observe" (only writes to the logbook what it would do) and "Active". The entries are in the logbook under
@@ -615,7 +634,7 @@ and ends it at the end of the time slot. It never writes to the inverter itself.
 - Do not use a schedule in the inverter (time-dependent battery control) at the same time; according to the fronius_modbus wiki it
   interferes with the control via Modbus.
 
-Status: 35 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`). Tested once as "Active" on a GEN24 10.0
+Status: 38 sequences in the simulation (`dev/akku-steuerung/test_zeitplan.py`). Tested once as "Active" on a GEN24 10.0
 (4 December 2026, 18:00–18:45): the battery charged from 24 to 29 % with 2,500 W and held that level until the end; afterwards the
 backup reserve and the target were back to their previous values. A whole night, "hold only" and several times have not run there
 yet. Please check the first night.
@@ -685,8 +704,8 @@ For winter with little PV and a weak module, from `fronius_akku_winter_schonung_
   their power and maximum duration. Charge & hold needs "Charge from the grid up to the target first" (default) for this,
   otherwise it only holds.
 - **Pauses** if charge & hold is already running, the battery mode is not "Automatic", an outage is detected, the
-  calibration aid is intervening or the full-charge guard wants to charge to 100 % at that time anyway. If you end charge
-  & hold early, it only starts again after a new count.
+  calibration aid is intervening or the full-charge guard wants to charge to 100 % at that time anyway. If the discharge block of charge &
+  hold has not been lifted yet, it waits (from package 1.79.0). If you end charge & hold early, it only starts again after a new count.
 - **Stages** "Off" (after creation), "Observe" (writes "would charge …" to the logbook) and "Active". In the card it is
   under "Cell protection".
 - **Why:** the discharge brake protects the weak cell only while discharging. If the battery then sits idle, a cell with
@@ -697,7 +716,7 @@ For winter with little PV and a weak module, from `fronius_akku_winter_schonung_
 - **Not proven:** whether sitting almost empty for a long time harms the weak cell and whether 10 % is enough – only the
   manufacturer can say. If you have a warranty claim open, ask the manufacturer or installer before "Active".
 
-Status: 28 sequences in the simulation (`dev/akku-steuerung/test_winter_schonung.py`), German and English. **Not yet run on
+Status: 30 sequences in the simulation (`dev/akku-steuerung/test_winter_schonung.py`), German and English. **Not yet run on
 a real system.**
 
 **Balancing hold (take the battery into the balancing window once and hold it there)**
@@ -782,7 +801,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 196 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 197 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**

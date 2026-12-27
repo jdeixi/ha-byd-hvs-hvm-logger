@@ -73,7 +73,7 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   der Steuermodus passt (siehe dort).
   Ohne Wechselrichter durchspielen lassen sich beide Blueprints mit `dev/akku-steuerung/test_blueprint.py`
   (Akku-Steuerung, 27 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
-  nachgebildeten Akku-Steuerung, 112 Abläufe, davon 83 zur Entladesperre); Python 3 mit jinja2 und pyyaml.
+  nachgebildeten Akku-Steuerung, 142 Abläufe); Python 3 mit jinja2 und pyyaml.
 - **Mit Laden & Halten über die Entladesperre (ab Paket 1.38.0):** Endet „Laden aus Netz“ (Ziel oder Höchstdauer),
   während Laden & Halten über die Entladesperre hält, schreibt die Akku-Steuerung direkt `block_discharging` statt
   `auto` (bis zu 3 Versuche) und stellt erst danach den Akku-Modus auf „Automatik“. Die eigenen Aktionen nach `auto`
@@ -123,7 +123,12 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   **Während des Ladens aus dem Netz greift die Lade-Bremse nicht** (wie bei „Laden aus Netz“ immer) – dann schützt nur
   die gewählte Leistung; für ein Ziel von 100 % eine kleine Leistung wählen.
   Wird das Ziel während des Haltens angehoben, lädt sie noch einmal nach. Ließ sich die Reserve nicht anheben, versucht
-  sie es alle 15 Minuten erneut; die Karte zeigt so lange eine Warnung.
+  sie es alle 15 Minuten erneut; die Karte zeigt so lange eine Warnung. Ab Paket 1.79.0 versucht sie es auch, wenn eine Änderung
+  des Ziels im Halten nicht ankam. Das sagt nur die Meldung, die Karte zeigt so lange „hält … %“ mit dem alten Wert. Steht die Reserve
+  mehr als 1 Punkt über dem Ziel, wird sie gesenkt. Steht sie zu tief, wird sie angehoben, aber nur mit Netzladen und nur, wenn der Akku
+  höchstens 5 Punkte unter dem Ziel oder mindestens 10 über der Reserve steht. Sonst sagt die Meldung, dass du das Ziel noch einmal
+  ändern musst. Angehoben wird nie über den Ladestand und nie, solange er nicht lesbar ist. Zwei Folgen: Eine von Hand über das Ziel gestellte Reserve geht nach
+  höchstens 15 Minuten zurück. Und lädt die Sonne nach einem vorzeitig beendeten Netzladen weiter, zieht das Halten bis zum Ziel mit.
 - **Höchste Notstromreserve (ab Paket 1.30.0, Vorgabe 95 %):** Mehr schreibt Laden & Halten nie als Notstromreserve.
   Grund: Ein GEN24 hat im Dezember 2026 als Notstromreserve 30, 50 und 95 % angenommen und alles darüber abgelehnt
   (Fehler „default_range“); der Akku wurde dann nach dem Laden gar nicht gehalten.
@@ -153,7 +158,9 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   die gemerkte Notstromreserve zurückgeschrieben. Gelingt das nicht (Wechselrichter nicht erreichbar), versucht es
   die Automation alle 15 Minuten und nach jedem Neustart erneut; die Karte zeigt so lange
   „Notstromreserve steht noch auf … %“. Danach entlädt der Wechselrichter erst nach ein paar Minuten wieder (im Test
-  an einem GEN24 10.0 ~3 min, langsam steigend).
+  an einem GEN24 10.0 ~3 min, langsam steigend). War Home Assistant zur Endzeit aus, endet es
+  beim Start. War nur die Automation gerade aus oder wurden die Automationen in dieser Minute neu geladen, endet es ab Paket 1.79.0 mit
+  der nächsten 15-Minuten-Prüfung („Zeit abgelaufen, nachgeholt“); vorher lief es weiter, bis es jemand ausschaltete.
 - Wieder eingeschaltet, während das Ende noch läuft (ab Paket 1.45.1): Der neue Start übernimmt, der gemerkte Wert
   von vorher bleibt. Bis 1.45.0 konnte Aus und gleich wieder Ein (innerhalb von etwa 20 s) Laden & Halten ausschalten
   und die Reserve oben lassen.
@@ -203,6 +210,9 @@ Speicher-Steuermodus von fronius_modbus auf `block_discharging` (Entladen 0 %, L
   Gelingt das Lösen nicht, bleibt der Merker an, die Karte zeigt „die Entladesperre ist noch nicht gelöst“, und alle
   5 Minuten folgt ein neuer Versuch. Ab Paket 1.74.0 bleibt er auch an, solange der Wechselrichter bei „Automatik“ noch aus dem
   Netz lädt, höchstens 15 Minuten: Dann kann eine Sperre noch unterwegs sein. Die Karte zeigt nach einigen Minuten „Der Wechselrichter lädt weiter aus dem Netz“.
+  Kommt die Sperre erst wenige Sekunden nach dem Ende an (bis etwa 10), wird sie ab Paket 1.79.0 ebenfalls gelöst. Eine noch spätere
+  bliebe stehen; dann den Speicher-Steuermodus von Hand auf `auto` stellen. Ist der Merker nach dem Ende noch an, warten Zeitplan und
+  Winter-Schonung mit dem Start (ab 1.79.0; vorher konnte Laden & Halten ihn ablehnen, und das Zeitfenster fiel aus).
 - **Unterschied zur Notstromreserve:** Gehalten wird der Stand, der gerade da ist – es gibt kein Ziel als
   Untergrenze. PV und Netzladen dürfen weiter laden; entladen wird bis zum Ende gar nicht, auch nicht, was die Sonne
   inzwischen dazugeladen hat. Die Obergrenze von 95 % gilt nicht, die Notstromreserve wird nicht angefasst.
@@ -264,9 +274,13 @@ Laden, solange Laden & Halten läuft und der Schalter „Akku Halten Ladesperre�
   schon ein Halten über die Entladesperre, sperrt die Ladesperre das Laden nicht.
 - **Ende** (Uhrzeit, Schalter aus, „Beenden“ in der Karte, Stromausfall erkannt, Laden & Halten nicht gestartet –
   gleich warum): Steuermodus zurück auf `auto`, aber nur, wenn er noch auf `block_charging` steht; Schalter
-  „Ladesperre“ aus; Ziel-Ladestand zurück auf den alten Wert. Klappt das nicht, versucht es die Automation alle
+  „Ladesperre“ aus; Ziel-Ladestand zurück auf den alten Wert. Klappt das nicht oder ist der Steuermodus gerade nicht lesbar
+  (ab Paket 1.79.0, vorher galt die Sperre dann als gelöst), versucht es die Automation alle
   5 Minuten. Wird gerade aus dem Netz geladen (etwa vom Vollladen) oder von Hand entladen, kommt das alte
   Ziel erst danach zurück (ab 1.61.4, beim „Entladen“ ab 1.61.5); die Sperre löst sich trotzdem sofort.
+- **Startet Home Assistant beim Sperren neu** oder werden die Automationen dabei neu geladen, löst sich die Sperre nach dem Halten
+  trotzdem (ab Paket 1.79.0; vorher konnte sie stehen bleiben, und der Akku lud nicht mehr). Steht das Laden schon vor dem Halten von
+  Hand auf `block_charging`, übernimmt die Automation diese Sperre und löst sie am Ende mit.
 - Lädt der Akku trotz Sperre 5 Minuten lang (> 150 W), meldet die Automation das, und die Karte zeigt eine Warnung.
 - **Grenzen, ehrlich:** fronius_modbus setzt keine Rückfallzeit für die Speichersteuerung. **Fällt Home Assistant aus,
   bleibt das Laden gesperrt**, bis jemand den Steuermodus wieder auf `auto` stellt (fronius_modbus, Fronius-App oder
@@ -312,7 +326,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   Startet Home Assistant in diesen Minuten neu oder werden die Automationen neu geladen, kommt sie danach (ab Paket 1.78.1; vorher fiel sie aus): beim Start oder
   beim nächsten 10-Minuten-Takt, sobald der Ladestand wieder lesbar ist, und bei Bedarf wieder nach bis zu 3 Minuten. Ist nicht
   bekannt, ob das BMS inzwischen 100 % gemeldet hat, sagt sie das und nennt Ladestand und Zellspannung vom Ende. Nach 12 Stunden
-  entfällt sie. Wurde der Akku nicht voll, kommt ein neuer Versuch
+  entfällt sie. Ist der Ladestand am Ende gar nicht lesbar, wartet die Meldung ab Paket 1.79.0, bis er wieder da ist, höchstens
+  30 bis 40 Minuten; danach sagt sie, dass nicht bekannt ist, ob der Akku voll wurde. Wurde der Akku nicht voll, kommt ein neuer Versuch
   frühestens nach 3 Tagen, damit nicht jeden Tag aus dem Netz geladen wird, wenn es knapp nicht reicht (ab Paket 1.70.0
   nur dann; vorher auch nach einer erfolgreichen Ladung). Ab Paket 1.71.1 rechnen Zeitplan, Winter-Schonung,
   Ausgleichs-Halten und die Karte diese Sperre mit; vorher setzten sie in den Nächten dazwischen umsonst aus. Die Tage
@@ -334,7 +349,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   dieser Prüfzeit geladen wird – nur, wenn dann wirklich gestartet würde. Dann bleibt Zeit zum Aussetzen, in der
   Karte oder mit dem Knopf „Heute nicht“ in der Meldung (siehe „Knöpfe in Meldungen“ unten). Eingabe „Vorankündigung“,
   0 = aus. In der Meldung steht `{{ anlass }}` = `vorschau`. Läuft zu diesem Zeitpunkt gerade Laden & Halten (etwa ein
-  Zeitfenster) oder „Laden aus Netz“, kommt keine Vorankündigung, auch wenn das Vollladen danach startet.
+  Zeitfenster) oder „Laden aus Netz“, sagt die Meldung dazu, dass es bis zur Prüfzeit beendet sein muss (ab Paket 1.79.0; vorher
+  kam dann keine). Keine kommt, wenn der Akku gerade aus dem Netz auf 100 % lädt (dann ist er zur Prüfzeit voll), und bei „Entladen“.
 - **Nachts / Tagsüber** (ab Paket 1.38.0): Schalter in der Karte, Abschnitt „Vollladen“. Er schreibt die Prüfzeit in
   die Feineinstellungen (`input_text.akku_vollladen_werte`, Feld `u`): „Nachts“ 01:00, „Tagsüber“ 30 Minuten nach dem
   Ende des Fensters der Kalibrierhilfe (Feineinstellung „bis“, Standard 10:00 → 10:30; frühestens 10:30, spätestens
@@ -595,7 +611,8 @@ eingestellten Uhrzeit und beendet es am Ende des Zeitfensters. Sie schreibt nie 
   „Automatik“ ist, Laden & Halten schon läuft (auch aus „Modul nachrüsten“), der Vollladen-Wächter in dieser Zeit laden
   will, weniger als 15 Minuten übrig sind oder bei „Nur halten“ der Ladestand unter 10 % liegt. Die Prüfzeit des Wächters
   nimmt der Zeitplan aus dessen Feineinstellungen (auch nach „Nachts / Tagsüber“). Nur wer sie allein in der Automation
-  des Wächters geändert hat, trägt sie auch im Zeitplan ein.
+  des Wächters geändert hat, trägt sie auch im Zeitplan ein. Hat Laden & Halten seine Reserve noch nicht zurückgestellt oder seine
+  Entladesperre noch nicht gelöst (ab Paket 1.79.0), wartet der Zeitplan mit der Entscheidung, bis es so weit ist.
 - **Von Hand eingreifen:** Beendest du Laden & Halten, startet es im selben Zeitfenster nicht noch einmal. Verlängerst du
   „Halten bis“, bleibt deine Zeit. Nimmst du den Zeitplan während des Haltens von „Aktiv“ oder löschst die Zeit, endet
   auch das Halten.
@@ -611,7 +628,7 @@ eingestellten Uhrzeit und beendet es am Ende des Zeitfensters. Sie schreibt nie 
 - Keinen Zeitplan im Wechselrichter (Zeitabhängige Batteriesteuerung) gleichzeitig benutzen; er stört laut Wiki von
   fronius_modbus die Steuerung über Modbus.
 
-Stand: 35 Abläufe in der Simulation (`dev/akku-steuerung/test_zeitplan.py`). Auf „Aktiv“ einmal an einem GEN24 10.0 getestet
+Stand: 38 Abläufe in der Simulation (`dev/akku-steuerung/test_zeitplan.py`). Auf „Aktiv“ einmal an einem GEN24 10.0 getestet
 (04.12.2026, 18:00–18:45): Der Akku lud mit 2.500 W von 24 auf 29 %, hielt diesen Stand bis zum Ende, danach standen
 Notstromreserve und Ziel wieder wie vorher. Eine ganze Nacht, „nur halten“ und mehrere Zeiten liefen dort noch nicht. Die erste
 Nacht bitte kontrollieren.
@@ -681,8 +698,8 @@ Für den Winter mit wenig PV und einem schwachen Modul, aus `fronius_akku_winter
   Leistung und Höchstdauer. Laden & Halten braucht dafür „Vorher aus dem Netz bis zum Ziel laden“ (Standard), sonst
   hält es nur.
 - **Setzt aus,** wenn Laden & Halten schon läuft, der Akku-Modus nicht „Automatik“ ist, ein Stromausfall erkannt ist,
-  die Kalibrierhilfe eingreift oder der Vollladen-Wächter in dieser Zeit ohnehin auf 100 % laden will. Beendest du Laden
-  & Halten vorher, startet sie erst nach einer neuen Zählung wieder.
+  die Kalibrierhilfe eingreift oder der Vollladen-Wächter in dieser Zeit ohnehin auf 100 % laden will. Ist die Entladesperre von
+  Laden & Halten noch nicht gelöst, wartet sie (ab Paket 1.79.0). Beendest du Laden & Halten vorher, startet sie erst nach einer neuen Zählung wieder.
 - **Stufen** „Aus“ (nach dem Anlegen), „Nur beobachten“ (schreibt ins Logbuch „würde laden …“) und „Aktiv“. In der Karte
   steht sie unter „Zellschutz“.
 - **Warum:** Die Entlade-Bremse schützt die schwache Zelle nur beim Entladen. Liegt der Akku danach still, sinkt eine
@@ -693,7 +710,7 @@ Für den Winter mit wenig PV und einem schwachen Modul, aus `fronius_akku_winter
 - **Nicht belegt:** ob langes Liegen fast leer der schwachen Zelle schadet und ob 10 % dagegen genügen – das kann nur
   der Hersteller sagen. Wer einen Garantiefall offen hat, fragt vor „Aktiv“ den Hersteller oder Installateur.
 
-Stand: 28 Abläufe in der Simulation (`dev/akku-steuerung/test_winter_schonung.py`), deutsch und englisch. **Lief noch an
+Stand: 30 Abläufe in der Simulation (`dev/akku-steuerung/test_winter_schonung.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Ausgleichs-Halten (Akku einmal ins Ausgleichsfenster fahren und dort halten)**
@@ -778,7 +795,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 196 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 197 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**

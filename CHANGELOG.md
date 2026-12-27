@@ -1,5 +1,48 @@
 # Änderungen
 
+## Steuerung holt Verpasstes nach, Fenster schließen beim Zurückgehen (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, fünf Blueprints) · Paket 1.79.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Laden & Halten“,
+„Ladesperre beim Halten“, „Vollladen“, „Zeitplan“ und „Winter-Schonung“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer
+davon gerade läuft.
+
+- **Laden & Halten, Reserve nachholen:** Kam eine Änderung des Ziels nicht am Wechselrichter an, weil der Web-Zugang gerade weg war, blieb
+  die Notstromreserve bis zum Ende auf dem alten Wert. Jetzt versucht es die Automation alle 15 Minuten noch einmal. Angehoben wird nur mit
+  Netzladen und nur, wenn der Akku höchstens 5 Punkte unter dem Ziel oder mindestens 10 über der Reserve steht. Sonst sagt die Meldung,
+  dass du das Ziel noch einmal ändern musst.
+  Zwei Folgen: Stellst du die Reserve im Halten selbst über das Ziel, geht sie nach höchstens 15 Minuten zurück. Und lädt die Sonne nach
+  einem vorzeitig beendeten Netzladen weiter, zieht das Halten bis zum Ziel mit.
+- **Laden & Halten, Ladestand nicht lesbar:** Ging das erste Anheben verloren und war der Ladestand beim nächsten Versuch gerade nicht lesbar,
+  wurde das Ziel selbst als Reserve gesetzt, und der Akku lud aus dem Netz, auch ohne Netzladen. Jetzt wartet die Automation.
+- **Laden & Halten, verpasstes Ende:** War die Automation zur Endzeit gerade ausgeschaltet oder wurden die Automationen in dieser Minute neu
+  geladen, lief das Halten weiter, bis es jemand ausschaltete. Jetzt endet es mit der nächsten Prüfung nach höchstens 16 Minuten („Zeit
+  abgelaufen, nachgeholt“). Einen Neustart von Home Assistant hat es schon vorher richtig behandelt. Kommt der Befehl zum Sperren des
+  Entladens erst wenige Sekunden nach dem Ende an, wird die Sperre wieder gelöst.
+- **Laden & Halten, „Entladen sperren, 100 % halten“:** Wer das Halten ausschaltete und gleich damit neu startete, während der Akku noch
+  aus dem Netz lud oder die Notstromreserve gerade zurückgestellt wurde, bekam stattdessen das Halten über die Reserve (höchstens 95 %).
+  Jetzt gilt, was gewählt wurde.
+- **Ladesperre beim Halten:** Startete Home Assistant genau beim Sperren neu oder kam der Befehl erst nach dem Ende an, konnte die Sperre
+  stehen bleiben, und der Akku lud nicht mehr. Jetzt löst sie sich auch dann. Startest du gleich nach dem Ende neu, bleiben dein neues
+  Ziel und die Ladesperre stehen, auch wenn der Wechselrichter gerade langsam antwortet. Eine Sperre, die schon vor dem Halten von Hand
+  gewählt war, wird dabei ebenfalls übernommen und am Ende gelöst. Ist der Steuermodus am Ende nicht lesbar, gilt sie nicht mehr als
+  gelöst, sondern es geht weiter, sobald er wieder da ist.
+- **Zeitplan und Winter-Schonung** warten mit dem Start, solange Laden & Halten eine Entladesperre noch nicht lösen konnte. Bisher lehnte
+  Laden & Halten den Start ab, und das Zeitfenster fiel aus.
+- **Vollladen, Vorankündigung:** Sie kommt jetzt auch, wenn gerade Laden & Halten oder „Laden aus Netz“ läuft, mit dem Zusatz, dass es bis
+  dahin beendet sein muss. Bisher fiel sie dann ohne Hinweis aus. Lädt der Akku gerade auf 100 %, kommt keine.
+- **Vollladen, Meldung am Ende:** Ist der Ladestand am Ende nicht lesbar, wartet die Meldung. Kommt er nicht wieder, sagt sie nach 30 Minuten,
+  dass nicht bekannt ist, ob der Akku voll wurde, statt „Beendet ohne 100 %“.
+- **Karten, „Zurück“ im Browser:** Ein offenes Fenster, etwa „Paket“ oder die Einzelheiten eines Moduls, blieb unsichtbar offen, wenn man mit
+  „Zurück“ den Reiter wechselte. Danach reagierte die Seite auf keinen Klick mehr. Jetzt schließt es sich. Läuft darin gerade etwas, zum
+  Beispiel „Blueprints aktualisieren“, erst danach.
+- **Zwei verschiedene Ladestand-Sensoren:** Der Hinweis beim Ausgleichs-Halten kommt jetzt auch ohne „Ziel selbst suchen“, schon 1 Punkt
+  Unterschied kann dort zu viel sein. Neu ist ein leiser Hinweis bei Laden & Halten, wenn sein Sensor und der der Akku-Steuerung gerade
+  3 Punkte oder mehr auseinanderliegen.
+- **Mit 2.0:** Führt die Integration 2.0 eine Funktion aus, zeigen die Feineinstellungen nicht mehr die Werte der ausgeschalteten
+  1.x-Automation, sondern sagen, wo die Werte jetzt stehen.
+- **Kleinigkeiten:** Vor „Blueprints aktualisieren“ zählt auch eine laufende Lade-Grenze als „läuft gerade“. Drei spanische Statuszeilen werden in
+  der Übersicht richtig gekürzt.
+- **Begleit-Integration 1.5.5** (eigenes Update): In den Diagnosedaten stehen Rechner- und Benutzername einer Datenbank im Netz nicht mehr.
+
 ## Vollladen: Meldung auch nach einem Neustart (Akku-Steuerung 0.62.1, ein Blueprint) · Paket 1.78.1
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Vollladen“.
 Keine neuen Helfer, kein Neustart. Am besten nicht, während ein Vollladen läuft.
