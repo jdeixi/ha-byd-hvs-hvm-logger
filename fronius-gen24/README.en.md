@@ -971,7 +971,7 @@ callifo. If you switch over instead of starting from scratch, almost all entitie
    the PV strings: MPPT1 becomes "MPPT module 0", MPPT2 becomes "MPPT module 1". Often the power sensors and energy counters for
    charging and discharging the battery change too: if the system language of Home Assistant is German, if you renamed the inverter
    device, or if you gave these battery sensors entity IDs of your own. Check here:
-   - **Settings → Dashboards → Energy** (if that opens the Energy dashboard, tap the pencil at the top right). The cards of this
+   - **Settings → Dashboards → Energy** (if that opens the Energy dashboard, tap the pencil at the top right, on a phone ⋮ → "Edit dashboard"). The cards of this
      package calculate with the counters there as well.
    - **Settings → Devices & services → BYD HVS/HVM Logger → Configure**, if "Battery charged – energy counter" and "Battery
      discharged – energy counter" are set there.

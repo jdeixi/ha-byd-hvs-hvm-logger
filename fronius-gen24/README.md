@@ -967,7 +967,7 @@ callifo. Steig um, statt neu anzufangen, dann bleiben fast alle Entitäten und i
    Aus MPPT1 wird „MPPT-Modul 0“, aus MPPT2 „MPPT-Modul 1“. Oft sind es auch Leistung und Energiezähler fürs Laden und Entladen
    des Akkus: wenn die Systemsprache von Home Assistant Deutsch ist, wenn du das Gerät des Wechselrichters umbenannt hast oder
    wenn du diesen Akku-Sensoren eigene Entitäts-IDs gegeben hast. Sieh hier nach:
-   - **Einstellungen → Dashboards → Energie** (öffnet sich das Energie-Dashboard, oben rechts auf den Stift tippen). Mit den
+   - **Einstellungen → Dashboards → Energie** (öffnet sich das Energie-Dashboard, oben rechts auf den Stift tippen, am Handy ⋮ → „Dashboard bearbeiten“). Mit den
      Zählern dort rechnen auch die Karten dieses Pakets.
    - **Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → Konfigurieren**, falls dort „Akku geladen – Energiezähler“ und
      „Akku entladen – Energiezähler“ eingetragen sind.
