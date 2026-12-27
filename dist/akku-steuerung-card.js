@@ -5737,7 +5737,7 @@ class AkkuSteuerungCard extends HTMLElement {
   _rsItems() {
     const L = this._rsRun().map((k) => this._t("rs.i_run", { name: this._rsName(k) }));
     if (!this._running("hold") && this._rsLock()) L.push(this._t("rs.i_lock", { name: this._fnName("hold") }));
-    if (this._rsInv()) L.push(this._t(this._rs20() ? "rs.i_inv20" : this._resetWay() ? "rs.i_inv" : "rs.i_inv_hand"));
+    if (this._rsInv()) L.push(this._t(this._rs20() ? "rs.i_inv20" : this._resetWay() && !this._rsHaltOhne() ? "rs.i_inv" : "rs.i_inv_hand"));
     for (const [k] of this._rsStages()) L.push(this._t("rs.i_stage", { name: this._fnName(k) }));
     if ((this._hand() || {}).on) L.push(this._t("rs.i_hand")); // B-118
     const K = this._kt(); if (K) L.push(this._t("kt.rs_item", { list: this._ktNames(K) || this._t("rs.none") })); // B-109 A
@@ -5889,10 +5889,13 @@ class AkkuSteuerungCard extends HTMLElement {
   // B-242: Läuft Laden & Halten und hängt an seinem Merker eine Sperre, die nicht sicher weg ist? Dann ist es seine, auch wenn der Merker schon vorher
   // an war. Am Merker erkannt, nicht am Steuermodus: Der kann anders heißen, gerade fehlen oder von mehreren Wechselrichtern kommen. Ohne seinen
   // Merker gehört die Sperre jemand anderem. Ausnahme: Die Ladesperre setzt ihn erst ab Paket 1.79.0 vor dem Sperren, vorher danach oder gar nicht –
-  // da zählt auch ihr Schalter „Laden sperren“
+  // da zählt auch ihr Schalter „Laden sperren“. Der ist eine Dauer-Einstellung: Zeigt der Steuermodus es nicht klar, muss die Lade-Rate dazu passen
   _rsHalt() {
     const h = this._config.hold || AKS_HOLD;
-    return this._rsOn(h.switch) && [[h.block_marker, "block_charging"], [h.block, "block_charging"], [h.discharge_marker, "block_discharging"]].some(([id, opt]) => this._rsOn(id) && this._rsSperrt(opt) !== false);
+    if (!this._rsOn(h.switch)) return false;
+    if ([[h.block_marker, "block_charging"], [h.discharge_marker, "block_discharging"]].some(([id, opt]) => this._rsOn(id) && this._rsSperrt(opt) !== false)) return true;
+    const x = this._rsOn(h.block) ? this._rsSperrt("block_charging") : false, i = this._v(this._config.inwrte_entity);
+    return x === true || (x === null && (i == null ? !this._rsZwang() : Math.abs(i) < 0.5));
   }
   // … und ist nicht in dieser Karte (hold: false): „Alles zurücksetzen“ kann es nur nennen, nicht beenden (2.0 beendet es selbst)
   _rsHaltOhne() { return !this._config.hold && !this._rs20() && this._rsHalt(); }
