@@ -1,5 +1,16 @@
 # HA BYD HVS/HVM Logger
 
+<!-- ha-marketplace:exclude-start -->
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jdeixi&repository=ha-byd-hvs-hvm-logger)
+[![HACS-Prüfung](https://img.shields.io/github/actions/workflow/status/jdeixi/ha-byd-hvs-hvm-logger/hacs.yml?branch=main&label=HACS-Pr%C3%BCfung&logo=github)](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/actions/workflows/hacs.yml)
+[![Version](https://img.shields.io/github/v/release/jdeixi/ha-byd-hvs-hvm-logger?label=Version)](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/releases)
+[![Downloads](https://img.shields.io/github/downloads/jdeixi/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js?label=downloads)](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/releases)
+[![Home Assistant](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fmain%2Fhacs.json&query=%24.homeassistant&prefix=%E2%89%A5%20&label=Home%20Assistant&logo=homeassistant&logoColor=white&color=18BCF2)](hacs.json)
+[![Lizenz](https://img.shields.io/github/license/jdeixi/ha-byd-hvs-hvm-logger?label=Lizenz)](LICENSE)
+[![Sprachen: 12](https://img.shields.io/badge/Sprachen-12-blue)](#sprachen)
+[![Spenden: PayPal](https://img.shields.io/badge/Spenden-PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/jdeixi)
+<!-- ha-marketplace:exclude-end -->
+
 > **KI-Hinweis:** Der Code und die Anleitungen in diesem Repository wurden mit Claude (KI von Anthropic) geschrieben. Ich
 > entscheide, was gebaut wird, und nutze es täglich mit meinem eigenen Akku.
 
