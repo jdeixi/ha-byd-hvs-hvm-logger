@@ -7,7 +7,7 @@ blueprint:
     Unter dem Freigabewert (Standard 3,37 V), nach 10 Minuten ohne Ladung oder wenn der Akku-Modus nicht „Automatik“
     ist, wird gelöst: PV-Ladebegrenzung auf die Freigabeleistung, Speicher-Steuermodus zurück auf „auto“. Eine Wolke oder
     ein voller Akku allein löst sie nicht mehr (ab Paket 1.74.0). Zellspannungen außerhalb von 2,5 bis 4,0 V und kurze
-    Ausfälle des Sensors überspringt sie; fehlt der Wert 10 Minuten, löst sie.
+    Ausfälle des Sensors überspringt sie; fehlt der Wert 15 Minuten, löst sie.
     Wird der Wechselrichter anderweitig umgestellt, setzt sich die Bremse zurück. Jeder Schritt steht im Logbuch.
     Mit der Lade-Grenze (ab Paket 1.53.0): Begrenzt sie gerade, gibt die Bremse beim Lösen an sie zurück – PV-Ladebegrenzung
     auf die Grenze, der Steuermodus bleibt auf „PV-Ladebegrenzung“.
@@ -26,7 +26,7 @@ blueprint:
     unter 100 % hängen. Dann unter „Zusätzliche Aktionen nach dem Lösen“ ein Skript eintragen, das die Raten
     wieder auf 100 % setzt (z. B. per modbus.write_register, siehe README).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.74.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -252,11 +252,12 @@ actions:
       stufe: "{{ states(brake_mode_entity) }}"
       umax: "{{ states(cell_max_entity) | float(0) }}"
       # B-190 (1.74.0): Fällt der Sensor aus oder meldet er Unmögliches, ist das kein niedriger Wert – weder lösen noch bremsen.
-      # Erst nach 10 Minuten ohne gültigen Wert lösen.
+      # Erst nach 15 Minuten ohne gültigen Wert lösen (bis 1.78.1: 10). byd_hvs fragt ab Werk alle 10 Minuten ab: Nach einer gescheiterten
+      # Abfrage fehlt der Wert etwas länger, und die Bremse löste sich mitten beim Laden (B-238, 1.79.0).
       zelle_ok: "{{ states(cell_max_entity) | is_number and 2.5 < umax < 4.0 }}"
       zelle_weg: >-
         {%- set e = states[cell_max_entity] -%}
-        {{ not zelle_ok and (e is none or (now() - e.last_changed).total_seconds() >= 600) }}
+        {{ not zelle_ok and (e is none or (now() - e.last_changed).total_seconds() >= 900) }}
       start_v: "{{ states(brake_start_entity) | float(3.45) }}"
       frei_v: "{{ states(brake_release_entity) | float(3.37) }}"
       minp: "{{ states(brake_min_power_entity) | float(1800) }}"
@@ -299,7 +300,7 @@ actions:
             value_template: "{{ grenze > 0 and wr not in ['unavailable', 'unknown', 'none', ''] and (stufe == 'Aus' or (stufe == 'Nur beobachten' and eingriff) or not automatik or (zelle_ok and umax < frei_v) or ruht or zelle_weg) }}"
         sequence:
           - variables:
-              grund: "{{ 'Bremse ausgeschaltet' if stufe == 'Aus' else 'auf Beobachten umgestellt' if stufe == 'Nur beobachten' and eingriff else 'anderer Akku-Modus gewählt' if not automatik else 'höchste Zelle unter ' ~ frei_v ~ ' V' if zelle_ok and umax < frei_v else 'lädt seit 10 Minuten nicht' if ruht else 'höchste Zellspannung fehlt seit 10 Minuten' }}"
+              grund: "{{ 'Bremse ausgeschaltet' if stufe == 'Aus' else 'auf Beobachten umgestellt' if stufe == 'Nur beobachten' and eingriff else 'anderer Akku-Modus gewählt' if not automatik else 'höchste Zelle unter ' ~ frei_v ~ ' V' if zelle_ok and umax < frei_v else 'lädt seit 10 Minuten nicht' if ruht else 'höchste Zellspannung fehlt seit 15 Minuten' }}"
           - if:
               - condition: template
                 value_template: "{{ eingriff and automatik and wr == option_pv_limit }}"

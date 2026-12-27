@@ -35,7 +35,7 @@ blueprint:
     via byd_hvs, sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -335,7 +335,7 @@ actions:
         {{ (now() - e.last_changed).total_seconds() if e is not none else 999999 }}
       steht: >-
         {%- set e = expand(power_entity) | first | default(none) -%}
-        {{ p < 50 and e is not none and (now() - e.last_changed).total_seconds() >= 600 }}
+        {{ p < 50 and e is not none and (now() - e.last_changed).total_seconds() >= (600 if e.state | is_number else 900) }}
       im_fenster: >-
         {%- set n = now().strftime('%H:%M:%S') -%}
         {%- if start_time <= end_time -%}{{ start_time <= n < end_time }}{%- else -%}{{ n >= start_time or n < end_time }}{%- endif -%}
@@ -364,7 +364,7 @@ actions:
                    else 'stage ' ~ {'Aus': 'Off', 'Nur beobachten': 'Observe', 'Nur erinnern': 'Remind', 'Aktiv': 'Active'}.get(stufe, stufe) if stufe != 'Aktiv' else 'time window over' if not im_fenster
                    else 'battery is charging' if laden else 'charge & hold is running' if halten
                    else 'lowest cell below ' ~ stop_voltage ~ ' V after less than 2 h' if durch_fenster else 'other battery mode' if not automatik
-                   else 'charge brake is intervening' if bremse else ('battery at rest after less than 2 h' if states(power_entity) | is_number else 'battery power missing for 10 minutes') if steht
+                   else 'charge brake is intervening' if bremse else ('battery at rest after less than 2 h' if states(power_entity) | is_number else 'battery power missing for 15 minutes') if steht
                    else 'inverter changed by something else (' ~ wr ~ ')' }}
           - if:
               - condition: template

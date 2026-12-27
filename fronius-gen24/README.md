@@ -72,8 +72,8 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   Zurückstellen auf `auto` fehl, im Test am 02.12. hing es 70 s. Laden & Halten wartet deshalb ab Paket 1.16.2, bis
   der Steuermodus passt (siehe dort).
   Ohne Wechselrichter durchspielen lassen sich beide Blueprints mit `dev/akku-steuerung/test_blueprint.py`
-  (Akku-Steuerung, 27 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
-  nachgebildeten Akku-Steuerung, 142 Abläufe); Python 3 mit jinja2 und pyyaml.
+  (Akku-Steuerung, 33 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
+  nachgebildeten Akku-Steuerung, 193 Abläufe); Python 3 mit jinja2 und pyyaml.
 - **Mit Laden & Halten über die Entladesperre (ab Paket 1.38.0):** Endet „Laden aus Netz“ (Ziel oder Höchstdauer),
   während Laden & Halten über die Entladesperre hält, schreibt die Akku-Steuerung direkt `block_discharging` statt
   `auto` (bis zu 3 Versuche) und stellt erst danach den Akku-Modus auf „Automatik“. Die eigenen Aktionen nach `auto`
@@ -129,10 +129,11 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   höchstens 5 Punkte unter dem Ziel oder mindestens 10 über der Reserve steht. Sonst sagt die Meldung, dass du das Ziel noch einmal
   ändern musst. Angehoben wird nie über den Ladestand und nie, solange er nicht lesbar ist. Zwei Folgen: Eine von Hand über das Ziel gestellte Reserve geht nach
   höchstens 15 Minuten zurück. Und lädt die Sonne nach einem vorzeitig beendeten Netzladen weiter, zieht das Halten bis zum Ziel mit.
-- **Ladestand nicht lesbar (ab Paket 1.79.0):** Beim Start, am Ende des Ladens und bei einem neuen Ziel wartet Laden & Halten bis zu
-  3 Minuten auf ihn. Was du in dieser Zeit änderst (Ziel, „Halten bis“, „Entladen“), gilt. Bleibt er weg, startet es nicht, oder die Reserve
+- **Ladestand nicht lesbar (ab Paket 1.79.0):** Beim Start, am Ende des Ladens und wenn du das Ziel anhebst, wartet Laden & Halten bis zu
+  3 Minuten auf ihn. Ein niedrigeres Ziel gilt sofort. Was du in dieser Zeit änderst (Ziel, „Halten bis“, „Entladen“), gilt. Bleibt er weg, startet es nicht, oder die Reserve
   bleibt, wie sie ist; die Meldung sagt, was du tun kannst. Vorher setzte es das Ziel selbst als Reserve, und der Akku lud aus dem Netz.
-  Wird Home Assistant während des Wartens neu gestartet, meldet es „Der Start wurde unterbrochen“ und schaltet sich aus.
+  Wird Home Assistant neu gestartet, während der Start wartet, meldet es „Der Start wurde unterbrochen“ und schaltet sich aus. Hast du
+  gerade das Ziel angehoben, änderst du es nach dem Neustart noch einmal.
 - **Höchste Notstromreserve (ab Paket 1.30.0, Vorgabe 95 %):** Mehr schreibt Laden & Halten nie als Notstromreserve.
   Grund: Ein GEN24 hat im Dezember 2026 als Notstromreserve 30, 50 und 95 % angenommen und alles darüber abgelehnt
   (Fehler „default_range“); der Akku wurde dann nach dem Laden gar nicht gehalten.
@@ -381,7 +382,7 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   Freigabewert lag. Bei vollem Akku senkt sie jetzt weiter, wenn die Zelle steigt. Solange sie eingreift, warten Entladesperre (Laden &
   Halten), Lade-Grenze und Kalibrierhilfe – bei vollem Akku und Sonne auch Stunden.
 - Zellspannungen außerhalb von 2,5 bis 4,0 V und kurze Ausfälle des Sensors überspringt sie (ab 1.74.0). Fehlt der Wert
-  10 Minuten lang, löst sie. Fällt nur die Akku-Leistung aus, zählt das nicht als „lädt nicht“.
+  15 Minuten lang, löst sie (bis Paket 1.78.1: 10 Minuten). Fällt nur die Akku-Leistung aus, zählt das nicht als „lädt nicht“.
 - Stufen: „Aus“, „Nur beobachten“ (nur Logbuch, kein Eingriff) und „Aktiv“. Jeder Schritt steht im Logbuch bei
   der Entität „Akku Lade-Bremse“ (mit Zellname wie `M4.16`, Spannung, Ladeleistung, Ladestand).
 - Wird der Wechselrichter von außen umgestellt, setzt sich die Bremse zurück.
@@ -413,7 +414,7 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   `{"p": 5000, "s": 80, "a": 0}`). Jeder Schritt steht im Logbuch bei „Akku Lade-Grenze“.
 - **Mehrere Türme (ab Paket 1.63.0):** Mit „Grenze je Turm“ in der Karte (`"t": 1` im Helfer) gilt die Grenze je Turm;
   die Automation nimmt sie mal der Anzahl Türme aus dem Sensor im Eingang „Anzahl Türme“ (Standard `sensor.byd_towers`
-  von byd_hvs; ohne gültigen Wert 1–4 gilt ein Turm), höchstens bis zum Maximum der PV-Ladebegrenzung. Die Karte zeigt
+  von byd_hvs; ohne gültigen Wert 1–4 gilt ein Turm, bei einem Ausfall bis 15 Minuten bleibt die Grenze, wie sie ist), höchstens bis zum Maximum der PV-Ladebegrenzung. Die Karte zeigt
   darunter, was ein Turm allein am Ladeende bekommt: Geht ein Turm vor dem anderen vom Link, bekommt der andere die ganze
   Leistung. Ohne den Schalter rechnet die Automation wie bisher.
 
@@ -535,7 +536,7 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   denen der Lade-Bremse.
 - **Mehrere Türme (ab Paket 1.63.0):** Eingang „Leistung je Turm“ (oder in der Karte unter Feineinstellungen): Die
   Leistungen der beiden Stufen gelten dann je Turm und werden mit der Anzahl Türme malgenommen (Eingang „Anzahl Türme“,
-  Standard `sensor.byd_towers`; ohne gültigen Wert ein Turm). Nie mehr als die Leistung der Akku-Steuerung.
+  Standard `sensor.byd_towers`; ohne gültigen Wert ein Turm, eine schon erreichte Stufe behält ihre Leistung). Nie mehr als die Leistung der Akku-Steuerung.
 
 **Reserve nachführen (Winter: Reserve halten ohne Nachladen aus dem Netz)**
 
@@ -687,7 +688,7 @@ kommt. Bei einem festen Einspeisetarif bringt das kein Geld, nur mit Preisen, di
   Fronius-Integration hilft hier nicht. Zurück geht es in der Karte unter „Eigenverbrauch“ mit „Automatisch“.
 - Bevor du die Automation abschaltest oder löschst: beide Stufen auf „Aus“ stellen und eine Minute warten.
 
-Stand: 35 Abläufe in der Simulation (`dev/akku-steuerung/test_lastspitzen.py`). An einem GEN24 10.0 kurz getestet (04.12.2026,
+Stand: 95 Abläufe in der Simulation (`dev/akku-steuerung/test_lastspitzen.py`). An einem GEN24 10.0 kurz getestet (04.12.2026,
 15 Minuten mit 1.000 W Netzbezug): Der Bezug hielt sich bei 1.003 bis 1.015 W, der Überschuss lud den Akku. **Noch nicht an einer
 echten Anlage getestet:** ob der Akku eine Spitze wirklich abfängt, das Einspeisen und das Begrenzen des Netzladens.
 
@@ -784,7 +785,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   - **Auch das feste Ziel gilt erst, wenn die Anzeige auf einen neuen Tiefststand fällt** – ob die Zellwerte fehlen oder jemand
     die Suche mitten im Durchgang ausschaltet. Hat der Akku zwischendurch geladen, hält er deshalb tiefer: bis 67 % entladen, von
     der Sonne auf 77 % geladen, dann hält er bei 66 statt 70 %.
-  - **Sind die Zellwerte 10 Minuten lang nicht lesbar,** gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte
+  - **Sind die Zellwerte 15 Minuten lang nicht lesbar,** gilt ein festes Ziel: der mittlere der letzten drei gefundenen Werte
     (Helfer `input_text.akku_ausgleich_gelernt`), sonst das „Fenster“. Stehen sie in einem Turm 30 Minuten still, gelten sie als
     nicht lesbar. Aus dem Netz nachgeladen wird dafür nicht: Steht auch der Ladestand, bleibt das Ziel an der unteren Grenze.
     Gemerkte Werte zählen 60 Tage und nur für dasselbe obere Ziel; steht in der Automation der Sensor „BMS letzte Kalibrierung“
@@ -801,7 +802,7 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
   Firmware abgelesen, nicht vom Hersteller beschrieben. Jede Ladung über die Stufe startet beim BMS einen Ausgleichs-Block
   von etwa 5 Stunden, der einzelne Zellen einseitig treffen kann – darum wiederholt es sich nicht von selbst.
 
-Stand: 197 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
+Stand: 224 Abläufe in der Simulation (`dev/akku-steuerung/test_ausgleich.py`), deutsch und englisch. **Lief noch an
 keiner echten Anlage.**
 
 **Wochenbericht**
@@ -819,7 +820,7 @@ Meldung, was bei Akku und Steuerung passiert ist – nur, wenn etwas passiert is
 Gezählt wird laufend im Helfer `input_text.akku_wochenbericht_merker` (255 Zeichen), ab dem Anlegen der Automation; der
 erste Bericht kann also weniger als eine Woche umfassen. Ohne Änderung erscheint der Bericht als Benachrichtigung in
 Home Assistant. Mit „Link in der Meldung“ (z. B. `/lovelace/steuerung`) öffnet `{{ url }}` bzw. der Knopf „Prüfstand
-öffnen“ (`{{ knoepfe }}`) die Karte. Stand: 9 Abläufe in der Simulation (`dev/akku-steuerung/test_wochenbericht.py`);
+öffnen“ (`{{ knoepfe }}`) die Karte. Stand: 14 Abläufe in der Simulation (`dev/akku-steuerung/test_wochenbericht.py`);
 lief noch nicht in Home Assistant.
 
 **Knöpfe in Meldungen**
@@ -1396,10 +1397,12 @@ Assistant dauert es bis etwa zweieinhalb Minuten. Ein paar solche Ausfälle am T
 | Funktion | Kurzer Ausfall | Länger als 15 Minuten |
 |---|---|---|
 | Lade-Grenze | Die Grenze bleibt stehen. | Sie wird gelöst. |
-| Lastspitzen, Einspeisen | Stufe, Leistung und eine Pause bleiben. | Es endet. |
+| Spitzen kappen, Einspeisen | Stufe, Leistung und eine Pause bleiben. | Es endet. |
 | Sanftes Netzladen „je Turm“ | Eine erreichte Stufe behält ihre Leistung, eine neue wartet. | Eine erreichte Stufe behält ihre Leistung. |
-| Ausgleichs-Halten | Die Prüfung des Fensters wartet. | Das Fenster gilt als verfehlt. |
-| Laden & Halten | Es wartet bis zu 3 Minuten auf den Ladestand. | Es startet nicht und meldet das. Beim Halten bleibt die Reserve, wie sie ist. |
+| Lade-Bremse | Die Begrenzung bleibt, sie senkt nicht weiter. | Sie wird gelöst. |
+| Kalibrierhilfe | Die Begrenzung bleibt. | Sie wird gelöst, der Durchgang zählt nicht. |
+| Ausgleichs-Halten | Die Prüfung des Fensters und die Suche nach dem Ziel warten. | Das Fenster gilt als verfehlt, statt der Suche gilt das feste Ziel. |
+| Laden & Halten | Es wartet bis zu 3 Minuten auf den Ladestand. Danach startet es nicht und meldet das. Beim Halten bleibt die Reserve, wie sie ist. | Wie nach 3 Minuten. |
 
 Notstrom, Stufe „Aus“, ein anderer Akku-Modus und Laden & Halten wirken in dieser Zeit weiter sofort. Wer den Ladestand vom Wechselrichter
 nimmt (`sensor.fronius_modbus_…`), merkt von diesen Ausfällen kaum etwas. Die Sensoren sind viel öfter weg? Dann hält meist ein zweites

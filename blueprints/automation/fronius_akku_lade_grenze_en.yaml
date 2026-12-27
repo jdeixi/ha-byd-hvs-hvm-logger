@@ -56,7 +56,9 @@ blueprint:
               domain: sensor
         towers_entity:
           name: Number of towers
-          description: Only for “limit per tower”. Without a valid value (1 to 4) one tower applies.
+          description: >-
+            Only for “limit per tower”. Without a valid value (1 to 4) one tower applies. If the sensor drops out
+            briefly (up to 15 minutes), the limit stays as it is.
           default: sensor.byd_towers
           selector:
             entity:

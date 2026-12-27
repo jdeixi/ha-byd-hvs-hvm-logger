@@ -8,7 +8,7 @@ blueprint:
     after 10 minutes without charging or when the battery mode is not “Automatik” (automatic), it releases: PV charge
     limit to the release power, storage control mode back to “auto”. A cloud or a full battery alone no longer
     releases it (from package 1.74.0). It skips cell voltages outside 2.5 to 4.0 V and short dropouts of the sensor;
-    if the value is missing for 10 minutes, it releases. If something else changes the inverter, the brake resets
+    if the value is missing for 15 minutes, it releases. If something else changes the inverter, the brake resets
     itself. Every step is written to the logbook. With the charge limit (from package 1.53.0): if it is limiting right
     now, the brake hands back to it when releasing – PV charge limit to the limit, the control mode stays on “PV
     charge limit”.
@@ -28,7 +28,7 @@ blueprint:
     100 %. In that case enter a script under “Additional actions after releasing” that sets the rates back to 100 %
     (e.g. with modbus.write_register, see the guide).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.74.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -260,7 +260,7 @@ actions:
       zelle_ok: "{{ states(cell_max_entity) | is_number and 2.5 < umax < 4.0 }}"
       zelle_weg: >-
         {%- set e = states[cell_max_entity] -%}
-        {{ not zelle_ok and (e is none or (now() - e.last_changed).total_seconds() >= 600) }}
+        {{ not zelle_ok and (e is none or (now() - e.last_changed).total_seconds() >= 900) }}
       start_v: "{{ states(brake_start_entity) | float(3.45) }}"
       frei_v: "{{ states(brake_release_entity) | float(3.37) }}"
       minp: "{{ states(brake_min_power_entity) | float(1800) }}"
@@ -297,7 +297,7 @@ actions:
                 {{ 'brake switched off' if stufe == 'Aus' else 'changed to observing' if stufe == 'Nur beobachten' and
                 eingriff else 'other battery mode selected' if not automatik else 'highest cell below ' ~ frei_v ~ '
                 V' if zelle_ok and umax < frei_v else 'not charging for 10 minutes' if ruht else 'highest cell voltage
-                missing for 10 minutes' }}
+                missing for 15 minutes' }}
           - if:
               - condition: template
                 value_template: "{{ eingriff and automatik and wr == option_pv_limit }}"

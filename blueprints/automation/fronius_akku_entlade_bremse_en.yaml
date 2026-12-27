@@ -241,7 +241,7 @@ blueprint:
               unit_of_measurement: d
 
 mode: queued
-max: 5
+max: 10
 trace:
   stored_traces: 20
 
@@ -294,6 +294,9 @@ variables:
   rest: >-
     {{ not halten and states(hold_before_entity) | float(0) >= 5 and states[hold_entity] is not none
        and (now() - states[hold_entity].last_changed).total_seconds() < 1800 }}
+  gemerkt: >-
+    {{ states(hold_before_entity) | float(0) | int if states[hold_entity] is not none
+       and (halten or (now() - states[hold_entity].last_changed).total_seconds() < 7200) else 0 }}
   kalib: "{{ is_state(cal_active_entity, 'on') }}"
   notstrom: >-
     {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
@@ -302,6 +305,8 @@ variables:
     {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
   m_vorher: "{{ merker.get('v') if merker is mapping else none }}"
   m_gesetzt: "{{ merker.get('g') if merker is mapping else none }}"
+  m_davor: "{{ merker.get('a') if merker is mapping else none }}"
+  eigene: "{{ reserve is number and reserve | int in [m_gesetzt | int(-1), m_davor | int(-1)] }}"
   nr: "{{ states(cell_min_no_entity) | int(0) }}"
   zellen: "{{ states(cells_per_module_entity) | int(0) }}"
   zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
@@ -356,11 +361,25 @@ triggers:
 conditions: []
 
 actions:
+  - if:
+      - condition: template
+        value_template: >-
+          {{ not eingriff and not halten and not rest and trigger.id in ['takt', 'start'] and m_vorher is number
+             and reserve is number and not eigene and gemerkt < 5
+             and now().timestamp() - merker.get('t', 0) | float(0) > 300
+             and states[reserve_entity] is not none and (now() - states[reserve_entity].last_changed).total_seconds() > 300
+             and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on') }}
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: !input memo_entity
+        data:
+          value: ""
   - choose:
       - conditions:
           - condition: template
             value_template: >-
-              {{ eingriff and (stufe != 'Aktiv' or not automatik or halten or notstrom
+              {{ eingriff and is_state(active_entity, 'on') and (stufe != 'Aktiv' or not automatik or halten or notstrom
                  or (soc is number and m_gesetzt is number and soc >= m_gesetzt + 3)
                  or (soc is number and soc > max_soc | float(25) + 5)) }}
         sequence:
@@ -374,7 +393,7 @@ actions:
                 again{% endif %}
           - if:
               - condition: template
-                value_template: "{{ not halten and m_vorher is number and reserve is number and reserve | int == m_gesetzt | int(-1) }}"
+                value_template: "{{ not halten and m_vorher is number and eigene }}"
             then:
               - action: number.set_value
                 target:
@@ -383,7 +402,7 @@ actions:
                   value: "{{ m_vorher | int }}"
                 continue_on_error: true
               - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
-                timeout: "00:01:00"
+                timeout: "00:02:00"
                 continue_on_timeout: true
           - variables:
               zurueck: "{{ m_vorher is number and states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
@@ -392,7 +411,7 @@ actions:
               entity_id: !input active_entity
           - if:
               - condition: template
-                value_template: "{{ (zurueck and not is_state(hold_entity, 'on')) or not (m_vorher is number) }}"
+                value_template: "{{ not (m_vorher is number) }}"
             then:
               - action: input_text.set_value
                 target:
@@ -424,7 +443,7 @@ actions:
           - condition: template
             value_template: >-
               {{ not eingriff and not halten and not rest and trigger.id in ['takt', 'start', 'einstellung'] and m_vorher is number
-                 and reserve is number and reserve | int == m_gesetzt | int(-1)
+                 and eigene and states(reserve_entity) | float(-1) | int(-1) != m_vorher | int
                  and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on') }}
         sequence:
           - action: number.set_value
@@ -434,17 +453,12 @@ actions:
               value: "{{ m_vorher | int }}"
             continue_on_error: true
           - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
-            timeout: "00:01:00"
+            timeout: "00:02:00"
             continue_on_timeout: true
           - if:
               - condition: template
-                value_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int and not is_state(hold_entity, 'on') }}"
+                value_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
             then:
-              - action: input_text.set_value
-                target:
-                  entity_id: !input memo_entity
-                data:
-                  value: ""
               - action: logbook.log
                 data:
                   name: Battery discharge brake
@@ -454,28 +468,19 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ not eingriff and not halten and not rest and trigger.id in ['takt', 'start'] and m_vorher is number
-                 and reserve is number and reserve | int != m_gesetzt | int(-1)
-                 and (reserve | int == m_vorher | int or now().timestamp() - merker.get('t', 0) | float(0) > 3 * 86400)
-                 and not is_state(active_entity, 'on') }}
-        sequence:
-          - action: input_text.set_value
-            target:
-              entity_id: !input memo_entity
-            data:
-              value: ""
-
-      - conditions:
-          - condition: template
-            value_template: >-
               {{ not eingriff and stufe in ['Aktiv', 'Nur beobachten'] and automatik and not halten and not notstrom and not kalib
                  and trigger.id in ['tief', 'takt', 'einstellung'] and umin_ok and umin < stop_voltage | float(3.0)
                  and leistung > 100 and soc is number and soc < max_soc | float(25)
-                 and not is_state(active_entity, 'on') }}
+                 and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on') }}
         sequence:
           - variables:
               neu: "{{ [5, (soc | round(0, 'ceil')) | int] | max }}"
-              offen: "{{ m_vorher is number and m_gesetzt is number and reserve is number and reserve | int == m_gesetzt | int }}"
+              reserve: "{{ states(reserve_entity) | float(none) }}"
+              merker: >-
+                {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+              basis: "{{ gemerkt if gemerkt >= 5 else reserve | int if reserve is number else -1 }}"
+              offen: "{{ merker.get('v') is number and basis in [merker.get('g') | int(-1), merker.get('a') | int(-1)] }}"
+              vorher: "{{ merker.get('v') | int if offen else basis }}"
           - choose:
               - conditions:
                   - condition: template
@@ -531,7 +536,7 @@ actions:
                     target:
                       entity_id: !input memo_entity
                     data:
-                      value: '{"v": {{ m_vorher | int if offen else reserve | int }}, "g": {{ neu }}, "t": {{ now().timestamp() | int }}}'
+                      value: '{"v": {{ vorher }}, "g": {{ neu }}{% if basis != vorher %}, "a": {{ basis }}{% endif %}, "t": {{ now().timestamp() | int }}}'
                   - action: number.set_value
                     target:
                       entity_id: !input reserve_entity
@@ -539,7 +544,7 @@ actions:
                       value: "{{ neu }}"
                     continue_on_error: true
                   - wait_template: "{{ states(reserve_entity) | float(-1) | int(-1) == neu }}"
-                    timeout: "00:01:00"
+                    timeout: "00:02:00"
                     continue_on_timeout: true
                   - variables:
                       ok: "{{ states(reserve_entity) | float(-1) | int(-1) == neu }}"
@@ -550,13 +555,6 @@ actions:
                       - action: input_boolean.turn_on
                         target:
                           entity_id: !input active_entity
-                    else:
-                      - action: input_text.set_value
-                        target:
-                          entity_id: !input memo_entity
-                        data:
-                          value: >-
-                            {% if offen %}{"v": {{ m_vorher | int }}, "g": {{ m_gesetzt | int }}, "t": {{ merker.get('t', 0) | int(0) }}}{% endif %}
                   - action: logbook.log
                     data:
                       name: Battery discharge brake

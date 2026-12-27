@@ -83,8 +83,8 @@ the German ones. You can swap them at any time: create a new automation from the
   the return to `auto` fail, in the test on 2 December it got stuck for 70 s. From package 1.16.2, charge & hold
   therefore waits until the control mode is right (see there).
   Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
-  27 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
-  142 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+  33 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
+  193 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
 - **With charge & hold via the discharge block (from package 1.38.0):** when "Charge from grid" ends (target or maximum
   duration) while charge & hold is holding via the discharge block, the battery control writes `block_discharging`
   directly instead of `auto` (up to 3 attempts) and only then sets the battery mode to "Automatic". Your own actions after
@@ -139,10 +139,11 @@ rely on it (Safety, "Test charge & hold", step 3).
   is at most 5 points below the target or at least 10 above the reserve. Otherwise the notification tells you to change the target once
   more. It is never raised above the state of charge, and never while that cannot be read. Two consequences: a reserve you set above the target by hand goes back after
   15 minutes at most. And if the sun keeps charging after grid charging ended early, the hold follows up to the target.
-- **State of charge not readable (from package 1.79.0):** at the start, at the end of charging and when the target changes, charge & hold waits
-  up to 3 minutes for it. Whatever you change in that time (target, "Hold until", "Discharge") counts. If it stays away, charge & hold does not
+- **State of charge not readable (from package 1.79.0):** at the start, at the end of charging and when you raise the target, charge & hold waits
+  up to 3 minutes for it. A lower target applies at once. Whatever you change in that time (target, "Hold until", "Discharge") counts. If it stays away, charge & hold does not
   start, or the reserve stays as it is; the notification says what you can do. Before, it set the target itself as the reserve, and the battery
-  charged from the grid. If Home Assistant is restarted during the wait, it reports "The start was interrupted" and switches itself off.
+  charged from the grid. If Home Assistant is restarted while the start is waiting, it reports "The start was interrupted" and switches itself
+  off. If you had just raised the target, change it once more after the restart.
 - **Highest backup reserve (from package 1.30.0, default 95 %):** charge & hold never writes more than this as backup
   reserve. Reason: in December 2026 one GEN24 accepted 30, 50 and 95 % as backup reserve and rejected everything above
   (error "default_range"); the battery was then not held at all after charging.
@@ -389,7 +390,7 @@ guard from `fronius_akku_vollladen_en.yaml`:
   the release value. With a full battery it now keeps lowering the power if the cell rises. While it intervenes, the discharge block
   (charge & hold), the charge limit and the calibration aid wait – with a full battery and sun even for hours.
 - It skips cell voltages outside 2.5 to 4.0 V and short dropouts of the sensor (from 1.74.0). If the value is missing for
-  10 minutes, it releases. If only the battery power is missing, this does not count as "not charging".
+  15 minutes, it releases (up to package 1.78.1: 10 minutes). If only the battery power is missing, this does not count as "not charging".
 - Stages: "Off", "Observe" (logbook only, no intervention) and "Active". Every step is in the logbook at the entity
   "Battery charge brake" (with cell name such as `M4.16`, voltage, charging power, state of charge).
 - If the inverter is changed from outside, the brake resets itself.
@@ -421,7 +422,7 @@ guard from `fronius_akku_vollladen_en.yaml`:
   Every step is in the logbook at "Battery charge limit".
 - **Several towers (from package 1.63.0):** with "Limit per tower" in the card (`"t": 1` in the helper) the limit applies
   per tower; the automation multiplies it by the number of towers from the sensor in the input "Number of towers"
-  (default `sensor.byd_towers` from byd_hvs; without a valid value 1–4 one tower applies), at most up to the maximum of
+  (default `sensor.byd_towers` from byd_hvs; without a valid value 1–4 one tower applies; during a dropout of up to 15 minutes the limit stays as it is), at most up to the maximum of
   the PV charge limit. Below it the card shows what one tower alone gets at the end of charging: if one tower drops off
   the link before the other, the other gets the whole power. Without the switch the automation calculates as before.
 
@@ -543,7 +544,7 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   card shows the "Gentle grid charging" part below the charge brake and the last two entries with those of the charge brake.
 - **Several towers (from package 1.63.0):** input "Power per tower" (or in the card under fine settings): the powers of
   both steps then apply per tower and are multiplied by the number of towers (input "Number of towers", default
-  `sensor.byd_towers`; without a valid value one tower). Never more than the power of the battery control.
+  `sensor.byd_towers`; without a valid value one tower, a stage already reached keeps its power). Never more than the power of the battery control.
 
 **Follow-down reserve (winter: hold a reserve without recharging from the grid)**
 
@@ -693,7 +694,7 @@ tariff this earns nothing, only with prices that are higher in the evening.
   integration does not help here. "Automatic" under "Self-consumption" in the card takes it back.
 - Before you switch off or delete the automation: set both stages to "Off" and wait one minute.
 
-Status: 35 sequences in the simulation (`dev/akku-steuerung/test_lastspitzen.py`). Tested briefly on a GEN24 10.0 (4 December 2026,
+Status: 95 sequences in the simulation (`dev/akku-steuerung/test_lastspitzen.py`). Tested briefly on a GEN24 10.0 (4 December 2026,
 15 minutes with 1,000 W of grid import): the import stayed at 1,003 to 1,015 W, the surplus charged the battery. **Not yet tested on a
 real system:** whether the battery really absorbs a peak, the feed-in and the limiting of grid charging.
 
@@ -790,7 +791,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   - **The fixed target also only applies once the display drops to a new low** – whether the cell values are missing or the search
     is switched off during a run. If the battery charged in between, it therefore holds lower: discharged to 67 %, charged to 77 %
     by the sun, it then holds at 66 instead of 70 %.
-  - **If the cell values cannot be read for 10 minutes,** a fixed target applies: the middle one of the last three targets
+  - **If the cell values cannot be read for 15 minutes,** a fixed target applies: the middle one of the last three targets
     found (helper `input_text.akku_ausgleich_gelernt`), otherwise the "window". If they do not change in a tower for 30 minutes,
     they count as unreadable. The battery is not recharged from the grid for this: if the state of charge stands still as well,
     the target stays at the lower limit. Remembered values count for 60 days and only for the same upper target; if the sensor
@@ -807,7 +808,7 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
   not described by the manufacturer. Every charge across the plateau starts a balancing block of about 5 hours in the BMS
   that can hit single cells one-sidedly – so it does not repeat by itself.
 
-Status: 197 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
+Status: 224 sequences in the simulation (`dev/akku-steuerung/test_ausgleich.py`), German and English. **Not yet run on a
 real system.**
 
 **Weekly report**
@@ -825,7 +826,7 @@ message on what happened with the battery and its control – only if something 
 It counts continuously in the helper `input_text.akku_wochenbericht_merker` (255 characters), from the moment the
 automation is created; the first report may cover less than a week. Unchanged, the report appears as a notification in
 Home Assistant. With "Link in the notification" (e.g. `/lovelace/control`), `{{ url }}` or the button "Open check-up"
-(`{{ knoepfe }}`) opens the card. Status: 9 sequences in the simulation (`dev/akku-steuerung/test_wochenbericht.py`); not
+(`{{ knoepfe }}`) opens the card. Status: 14 sequences in the simulation (`dev/akku-steuerung/test_wochenbericht.py`); not
 yet run in Home Assistant.
 
 **Buttons in notifications**
@@ -1393,10 +1394,12 @@ Assistant it takes up to about two and a half minutes. A few of these per day ar
 | Function | Short dropout | Longer than 15 minutes |
 |---|---|---|
 | Charge limit | The limit stays. | It is lifted. |
-| Peak shaving, feed-in | Stage, power and a pause stay. | It ends. |
+| Cap peaks, feed-in | Stage, power and a pause stay. | It ends. |
 | Gentle grid charging "per tower" | A stage already reached keeps its power, a new one waits. | A stage already reached keeps its power. |
-| Balancing hold | The check of the window waits. | The window counts as missed. |
-| Charge & hold | It waits up to 3 minutes for the state of charge. | It does not start and says so. While holding, the reserve stays as it is. |
+| Charge brake | The limit stays, it is not lowered any further. | It is lifted. |
+| Calibration aid | The limit stays. | It is lifted, the run does not count. |
+| Balancing hold | The check of the window and the search for the target wait. | The window counts as missed, the fixed target replaces the search. |
+| Charge & hold | It waits up to 3 minutes for the state of charge. After that it does not start and says so. While holding, the reserve stays as it is. | As after 3 minutes. |
 
 A power outage, stage "Off", another battery mode and charge & hold still act at once during this time. If you take the state of charge from
 the inverter (`sensor.fronius_modbus_…`), you will hardly notice these dropouts. Are the sensors gone much more often? Then a second program

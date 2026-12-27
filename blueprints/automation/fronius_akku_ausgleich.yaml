@@ -38,7 +38,7 @@ blueprint:
     den Akku langsam ins Haus entladen und vergleicht dabei jede Minute die Module. Liegt eines 3 Minuten lang mindestens
     15 mV unter den anderen seines Turms, hält sie an, sobald der angezeigte Ladestand das nächste Mal fällt, aber
     mindestens 5 % unter dem oberen Ziel.
-    Findet sie bis 65 % nichts, endet der Durchgang. Sind die Zellwerte der Module 10 Minuten lang nicht lesbar, gilt das feste Ziel. Alle Prüfungen und
+    Findet sie bis 65 % nichts, endet der Durchgang. Sind die Zellwerte der Module 15 Minuten lang nicht lesbar, gilt das feste Ziel. Alle Prüfungen und
     Abbrüche bleiben. Der Mehrertrag ist nur gerechnet, die Grenzen stammen von einer Anlage. Hinkt nur eine einzelne
     Zelle statt eines ganzen Moduls, findet die Suche nichts. Lädt der Akku zwischendurch, wartet sie, bis er wieder so
     tief ist wie davor. Auf „Nur beobachten“ schreibt sie ins Logbuch, wo sie
@@ -754,7 +754,7 @@ variables:
       {%- elif m_s == 'senken' and m_x == 1 -%}
         {%- if not suche -%}{{ 'ersatz' if soc_sicher else 'l_merken' if l_neu else '' }}
         {%- elif m_l > 0 and soc is number and soc >= oben -%}l_weg
-        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 600 and soc_sicher else 'l_merken' if l_neu else '' }}
+        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 900 and soc_sicher else 'l_merken' if l_neu else '' }}
         {%- elif weit and soc is number and soc <= oben - 1 and laedt -%}{{ 'uv_null' if m_v > 0 else 'l_merken' if l_neu else '' }}
         {%- elif weit and soc is number and soc <= oben - 1 -%}
           {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_sicher else 'l_merken' if l_neu else '' }}
@@ -996,7 +996,7 @@ actions:
               entity_id: !input stage_entity
               message: >-
                 {% if aufgabe == 'gefunden' %}Fenster gefunden: {{ fund_txt }} – hält bei {{ ziel_neu }} %{% if gelernt | count > 0 %} (zuletzt
-                {{ gelernt | map('first') | join(', ') }} %){% endif %}{% elif suche %}Zellwerte der Module seit 10 min nicht lesbar – festes Ziel
+                {{ gelernt | map('first') | join(', ') }} %){% endif %}{% elif suche %}Zellwerte der Module seit 15 min nicht lesbar – festes Ziel
                 {{ ziel_neu }} %{% else %}Suche ausgeschaltet – festes Ziel {{ ziel_neu }} %{% endif %} · {{ lage }}
       # ---------- Suche, nur beobachtet: Der Akku entlädt von selbst durch den Bereich ----------
       - conditions:

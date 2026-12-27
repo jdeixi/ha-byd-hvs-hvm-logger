@@ -887,7 +887,7 @@ written.
 
 ## Languages
 
-All cards speak **German** (default), **English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
+All cards speak **German, English, Italian, French, Spanish, Portuguese, Czech, Polish, Slovenian,
 Croatian, Slovak and Dutch**. They take the language of Home Assistant (Profile → Language); in Belgium that means
 Dutch or French. Set it per card with `language: en` (or `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`,
 `nl`). Any other language → English (German up to package 1.78.1).

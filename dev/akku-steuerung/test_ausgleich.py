@@ -342,7 +342,7 @@ EN_MUSTER = {
     "endet: Stufe": "ends: stage", "bricht ab: nach 6 Stunden": "aborts: after 6 hours",
     "Laden & Halten hat 10 min": "charge & hold has not ended 10 min",
     "Fenster gefunden": "window found", "endet: kein Fenster gefunden": "ends: no window found", "Lädt aus dem Netz": "Lädt aus dem Netz",
-    "Zellwerte der Module seit 10 min": "cell values of the modules unreadable for 10 min", "Suche ausgeschaltet": "search switched off",
+    "Zellwerte der Module seit 15 min": "cell values of the modules unreadable for 15 min", "Suche ausgeschaltet": "search switched off",
     "würde hier anhalten": "would stop here", "hätte bis 65 %": "would have found no window", "würde hier": "would stop", "hätte bis": "would have found",
     "hätte nicht suchen können": "would not have been able to search",
 }
@@ -481,7 +481,7 @@ def suche(s, ziel, *muster, geladen=1):  # gefunden, dort gehalten, nie aus dem 
         and sum(1 for _, _, m in s.notes if m and re.match(tx("Lädt aus dem Netz"), m)) == geladen
 
 
-def fest(s, ziel, grund="Zellwerte der Module seit 10 min"):  # Rückfall aufs feste Ziel
+def fest(s, ziel, grund="Zellwerte der Module seit 15 min"):  # Rückfall aufs feste Ziel
     return wann(s, grund) and wann(s, "im Fenster") and s.spur["9"][:2] == ("on", str(ziel)) and s.spur["9"][3] == ziel
 
 
@@ -511,11 +511,11 @@ MUELL = {"kein Modul-Sensor": lambda s: {}, "nicht verfügbar": lambda s: {**mod
          "Wörterbuch": lambda s: {**module(s), (1, 2): {"a": 3290}}, "Zahl statt Liste": lambda s: {**module(s), (1, 2): 3290}, "in Volt": lambda s: {k: [x / 1000 for x in v] for k, v in module(s).items()},
          "nur ein Modul": lambda s: module(s, n=1), "Nullen": lambda s: {**module(s), (1, 1): [0] * 32}}
 for name, m in MUELL.items():
-    lauf(f"Suche, Zellwerte: {name}: nach 10 min festes Ziel 70", lambda s: fest(s, 70) and not wann(s, "Fenster gefunden") and not s.st[LERN], fein=AN, mod=m, **Q)
+    lauf(f"Suche, Zellwerte: {name}: nach 15 min festes Ziel 70", lambda s: fest(s, 70) and not wann(s, "Fenster gefunden") and not s.st[LERN], fein=AN, mod=m, **Q)
 lauf("Suche, Zellwerte seit 20 min nicht gemeldet: festes Ziel 70", lambda s: fest(s, 70), fein=AN, mod=module, alter=lambda s: 1200, **Q)
-lauf("Suche: Zellwerte fallen bei 72 % aus: festes Ziel höchstens beim Ladestand", lambda s: fest(s, 68), fein='{"a": 1, "f": 74}',
+lauf("Suche: Zellwerte fallen bei 72 % aus: festes Ziel höchstens beim Ladestand", lambda s: fest(s, 67), fein='{"a": 1, "f": 74}',
      mod=lambda s: None if s.soc < 69 and s.st.get(MODUS) != "Laden aus Netz" and s.now > h(3) else module(s, lambda x: 9), merken=(h(9),), stunden=9.5, zellen=Zellen(aus_mv=1.0))
-lauf("Suche: Zellwerte 4 min weg: sucht weiter", lambda s: suche(s, 71, "Fenster gefunden") and not wann(s, "Zellwerte der Module seit 10 min"), fein=AN,
+lauf("Suche: Zellwerte 4 min weg: sucht weiter", lambda s: suche(s, 71, "Fenster gefunden") and not wann(s, "Zellwerte der Module seit 15 min"), fein=AN,
      mod=lambda s: None if h(4) <= s.now < h(4, 4) else module(s), **Q)
 lauf("Suche, Ersatz: mittlerer der drei gemerkten Werte", lambda s: fest(s, 73), fein=AN, lern=G(z=[75, 73, 69]), **Q)
 lauf("Suche, Ersatz: bei zweien der höhere", lambda s: fest(s, 74), fein=AN, lern=G(z=[72, 74]), **Q)
@@ -537,7 +537,7 @@ lauf("Suche: Home Assistant 30 min aus: sucht danach weiter", lambda s: suche(s,
 # byd_hvs fragt ab Werk nur alle 10 min ab: ein einzelner Messwert reicht nie, es braucht danach einen zweiten
 AUSREISSER = lambda s: module(s, lambda x: 25 if h(4, 9) <= s.now < h(4, 19) else max(3.0, (73.6 - x) * 8))
 lauf("Suche, Abfrage nur alle 10 min: findet, höchstens 1 % tiefer, nie „nicht lesbar“", lambda s: (suche(s, 71, "Fenster gefunden", "im Fenster") or suche(s, 70, "Fenster gefunden", "im Fenster"))
-     and not wann(s, "Zellwerte der Module seit 10 min") and '"v":1' not in s.spur_memo, fein=AN, mod=module, abfrage=600, **Q)
+     and not wann(s, "Zellwerte der Module seit 15 min") and '"v":1' not in s.spur_memo, fein=AN, mod=module, abfrage=600, **Q)
 for w in (2500, 3000):  # so fällt der Ladestand je Abfrage um 3,3 bzw. 3,9 % – das ist keine Lücke in den Takten (B-221)
     lauf(f"Suche, alles nur alle 10 min gelesen, Hauslast {w} W: findet über 65 %", lambda s: any(suche(s, z, "Fenster gefunden", "im Fenster") for z in range(66, 72)),
          fein=AN, mod=module, abfrage=600, alles=True, last=w, **Q)
@@ -567,10 +567,10 @@ lauf("Suche: Sonne lädt sehr kräftig (5 kW, 3 min): hält erst bei 71", lambda
 lauf("Suche: Sonne lädt, alles nur alle 10 min abgefragt: hält erst bei 71 oder 70", lambda s: suche(s, 71, "Fenster gefunden") or suche(s, 70, "Fenster gefunden"), fein=AN, mod=NACH, abfrage=600, alles=True,
      pv=((h(4, 30, 30), h(4, 38), 2500),), **Q)
 lauf("Suche: Sonne lädt zweimal kurz hintereinander: hält erst bei 71", lambda s: suche(s, 71, "Fenster gefunden"), fein=AN, mod=NACH, pv=((h(4, 30), h(4, 40), 1000), (h(4, 58), h(5, 10), 1000)), **Q)
-lauf("Suche: Zellwerte stehen still, während der Abstand reicht: nach 30 + 10 min festes Ziel 70", lambda s: fest(s, 70) and h(5, 38) <= wann(s, "Zellwerte der Module seit 10 min")[0] < h(5, 55), fein=AN,
+lauf("Suche: Zellwerte stehen still, während der Abstand reicht: nach 30 + 15 min festes Ziel 70", lambda s: fest(s, 70) and h(5, 38) <= wann(s, "Zellwerte der Module seit 15 min")[0] < h(5, 55), fein=AN,
      mod=lambda s: module(s, lambda x: 25 if s.now >= h(5) else 3), still=(h(5), 0), **Q)
 # Steht auch der Ladestand, läge ein höheres Ziel über dem echten Stand: Die Reserve bleibt an der unteren Grenze (sonst lüde der Wechselrichter aus dem Netz)
-bleibt = lambda s: s.spur["9"][1] == "65" and s.spur["9"][3] == 65 and not wann(s, "Fenster gefunden") and not wann(s, "Zellwerte der Module seit 10 min")
+bleibt = lambda s: s.spur["9"][1] == "65" and s.spur["9"][3] == 65 and not wann(s, "Fenster gefunden") and not wann(s, "Zellwerte der Module seit 15 min")
 lauf("Suche: Zellwerte und Ladestand stehen still: Reserve bleibt bei 65", bleibt, fein=AN, lern=G(z=[75, 74]), mod=lambda s: module(s, lambda x: 3), still=(h(5), 0), steht=(h(5), h(23), True), **Q)
 lauf("Suche: Zellwerte und Ladestand melden sich nicht mehr: Reserve bleibt bei 65", bleibt, fein=AN, lern=G(z=[75, 74]), mod=lambda s: module(s, lambda x: 3), alter=lambda s: max(30, (s.now - h(5)).total_seconds()),
      steht=(h(5), h(23), False), **Q)
@@ -587,7 +587,7 @@ lauf("Suche: Ladestand steht 50 min, Neustart von Home Assistant vor dem Abstand
      aus=((h(5, 45), h(5, 48)),), **Q)
 lauf("Suche: Ladestand steht 50 min, Neustart, während die 3 min laufen: hält erst, wenn er wieder fällt", lambda s: erst_dann(s, h(6, 20)), fein=AN, mod=module, steht=(h(5, 30), h(6, 20), True),
      aus=((h(5, 54, 30), h(6, 1)),), **Q)
-lauf("Suche: Zellwerte fallen aus, während der Ladestand 25 min steht: festes Ziel erst, wenn er wieder fällt", lambda s: h(5, 25) <= wann(s, "Zellwerte der Module seit 10 min")[0] < h(5, 40) and int(s.spur["9"][1]) <= 73, fein=AN,
+lauf("Suche: Zellwerte fallen aus, während der Ladestand 25 min steht: festes Ziel erst, wenn er wieder fällt", lambda s: h(5, 25) <= wann(s, "Zellwerte der Module seit 15 min")[0] < h(5, 40) and int(s.spur["9"][1]) <= 73, fein=AN,
      lern=G(z=[75, 74]), mod=lambda s: None if s.now >= h(5) else module(s, lambda x: 3), steht=(h(5), h(5, 25), True), **Q)
 # Ladestand nur in ganzen Prozent (Vorgabe von byd_hvs): dieselben Abläufe. Gehalten wird erst beim nächsten vollen Prozent
 for art, name, ziel in ((lambda x, t: int(x), "abgeschnitten", 70), (lambda x, t: round(x), "gerundet", 71)):
@@ -632,9 +632,9 @@ lauf("Suche: Sonne lädt wieder bis oben: sucht von dort neu, hält bei 75", lam
 # Durchsicht vom 25.12.: Ausfälle und Änderungen mitten in der Suche
 WEG = (h(7, 20), h(7, 45))  # rund 67 %
 WEGMOD = lambda s: None if WEG[0] <= s.now < WEG[1] else module(s, lambda x: 25 if x < 66.4 else 9)
-lauf("Suche: Ladestand und Zellwerte 25 min weg: Reserve bleibt bei 65, sucht danach weiter", lambda s: not wann(s, "Zellwerte der Module seit 10 min") and s.spur["7.7"][1] == "65"
+lauf("Suche: Ladestand und Zellwerte 25 min weg: Reserve bleibt bei 65, sucht danach weiter", lambda s: not wann(s, "Zellwerte der Module seit 15 min") and s.spur["7.7"][1] == "65"
      and s.spur["7.7"][3] == 65 and wann(s, "Fenster gefunden") and int(s.spur["9"][3]) <= 66, fein=AN, lern=G(z=[75, 74]), mod=WEGMOD, soc_weg=(WEG,), merken=(h(7, 42), h(9)), stunden=9.5, zellen=Zellen(aus_mv=1.0))
-lauf("Suche: Ladestand kommt wieder, Zellwerte nicht: festes Ziel höchstens beim Ladestand", lambda s: wann(s, "Zellwerte der Module seit 10 min")[0] >= WEG[1] and s.spur["7.7"][1] == "65" and int(s.spur["9"][1]) <= 67
+lauf("Suche: Ladestand kommt wieder, Zellwerte nicht: festes Ziel höchstens beim Ladestand", lambda s: wann(s, "Zellwerte der Module seit 15 min")[0] >= WEG[1] and s.spur["7.7"][1] == "65" and int(s.spur["9"][1]) <= 67
      and sum(1 for _, _, m in s.notes if m and re.match(tx("Lädt aus dem Netz"), m)) == 1, fein=AN, lern=G(z=[75, 74]), mod=lambda s: None if s.now >= WEG[0] else module(s, lambda x: 9), soc_weg=(WEG,),
      merken=(h(7, 42), h(9)), stunden=9.5, zellen=Zellen(aus_mv=1.0))
 lauf("Suche: Reserve kommt beim Fund nicht an: meldet kein Fenster, merkt sich nichts", lambda s: wann(s, "Fenster gefunden") and not wann(s, "im Fenster") and not s.st[LERN]
@@ -652,7 +652,7 @@ lauf("Suche nach dem Fund ausgeschaltet: die älteren gemerkten Ziele bleiben", 
 # 1.78.0 (B-221, B-223): Lücken in den Takten, stehende Anzeige und einzelne falsche Werte des Ladestands
 EINMAL_NETZ = lambda s: sum(1 for _, _, m in s.notes if m and re.match(tx("Lädt aus dem Netz"), m)) == 1
 FALSCH = lambda wert, ab, min_=1: (lambda x, t: wert if ab <= t < ab + timedelta(minutes=min_) else round(x, 1))
-WEG74 = lambda s: {} if s.tt < 74 else module(s, lambda x: 3)  # Zellwerte ab 74 % (5:08) nicht lesbar: nach 10 min steht das feste Ziel an
+WEG74 = lambda s: {} if s.tt < 74 else module(s, lambda x: 3)  # Zellwerte ab 74 % (5:08) nicht lesbar: nach 15 min steht das feste Ziel an
 for wert, dauer in ((0.0, 1), (40.0, 3), (40.0, 12)):
     lauf(f"Suche: Ladestand meldet {dauer} min lang {wert:.0f} %, während das feste Ziel ansteht: hält bei 70, lädt nicht nach", lambda s: fest(s, 70) and EINMAL_NETZ(s) and s.tief_fenster > 69.3, fein=AN, mod=WEG74,
          ganz=FALSCH(wert, h(5, 18, 30), dauer), **Q)

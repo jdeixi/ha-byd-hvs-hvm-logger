@@ -124,6 +124,7 @@ class Sim:
         self.blue = resolve({k: v for k, v in D.items() if k != "blueprint"}, self.inputs)
         self.now = t0 or datetime(2026, 12, 4, 1, 30, tzinfo=timezone.utc)
         self.soc, self.reserve, self.last = float(soc), reserve, last
+        self.weg = False  # Akku-Leistung „nicht verfügbar“ (byd_hvs nach einer gescheiterten Abfrage)
         self.st, self.changed, self.merker = {}, {}, []  # merker: (Uhrzeit, on/off) von „Kalibrierhilfe greift ein“
         alt = self.now - timedelta(hours=8)
         for e, v in {STUFE: stufe, MERKER: "off", MODUS: "Automatik", "input_boolean.akku_bremse_eingriff": "off",
@@ -172,7 +173,7 @@ class Sim:
         if self.soc > self.reserve and self.now >= self.entlaedt_ab:
             p = min(self.last, float(self.st[LIMIT])) if self.st[STM] == "discharge_limit" else self.last
         self.soc -= p / 3600 / WH
-        self.set("sensor.byd_power", p)
+        self.set("sensor.byd_power", "unavailable" if self.weg else p)
         self.st["sensor.byd_state_of_charge"] = f"{self.soc:.1f}"
         self.st["sensor.akku_tiefste_zellspannung"] = f"{zelle(self.soc):.3f}"
 
@@ -294,6 +295,7 @@ class Sim:
 
 
 AUS, AN = Sim.halten_aus, Sim.halten_an
+WEG, DA = (lambda s: setattr(s, "weg", True)), (lambda s: setattr(s, "weg", False))
 LEER, VOLL = (lambda s: setattr(s, "last", 0)), (lambda s: setattr(s, "last", LAST))
 
 
@@ -345,6 +347,11 @@ def main():
     # kurze Nullwerte beim Entladen (kommen nachts vor, unter 10 min) brechen den Durchgang nicht ab
     R.append(pruefe("Hauslast 5 Minuten weg", Sim(24, ereignisse=[("03:00", LEER), ("03:05", VOLL)]), "09:55",
                     lambda s: voll(s) and len(s.merker) == 2 and s.soc_fertig < 8))
+    # Akku-Leistung fehlt: byd_hvs fragt ab Werk alle 10 min ab, eine gescheiterte Abfrage dauert gut 10 min (B-238, 1.79.0)
+    R.append(pruefe("Akku-Leistung 11 Minuten weg", Sim(24, ereignisse=[("03:00", WEG), ("03:11", DA)]), "09:55",
+                    lambda s: voll(s) and len(s.merker) == 2 and s.soc_fertig < 8))
+    R.append(pruefe("Akku-Leistung bleibt weg", Sim(24, ereignisse=[("03:00", WEG)]), "03:40",
+                    lambda s: ohne(s) and s.erste("off") in ("03:15", "03:16") and re.search("fehlt seit 15 Minuten|missing for 15 minutes", s.log[-1][1])))
     # Ohne Halten wie bisher
     R.append(pruefe("Durchgang bis unter 3,14 V", Sim(24), "09:55", lambda s: voll(s) and zelle(s.soc_fertig) < 3.14))
     R.append(pruefe("Durchgang bis zur Reserve", Sim(25, reserve=10), "09:55", lambda s: voll(s) and round(s.soc_fertig) == 10))

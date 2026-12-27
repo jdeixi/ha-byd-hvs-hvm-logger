@@ -54,7 +54,7 @@ blueprint:
               domain: sensor
         towers_entity:
           name: Anzahl Türme
-          description: Nur für „Grenze je Turm“. Ohne gültigen Wert (1 bis 4) gilt ein Turm.
+          description: Nur für „Grenze je Turm“. Ohne gültigen Wert (1 bis 4) gilt ein Turm. Fällt der Sensor kurz aus (bis 15 Minuten), bleibt die Grenze, wie sie ist.
           default: sensor.byd_towers
           selector:
             entity:

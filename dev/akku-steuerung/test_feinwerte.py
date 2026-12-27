@@ -133,8 +133,20 @@ def render(t, ctx):
     return t
 
 
+class States:
+    """states('x.y') und states['x.y'] wie in Home Assistant: ohne die Entität „unknown“ bzw. None; zuletzt geändert vor einem Tag"""
+    def __init__(self, st, now):
+        self.st, self.now = st, now
+
+    def __call__(self, e):
+        return self.st.get(e, "unknown")
+
+    def __getitem__(self, e):
+        return type("S", (), {"state": self.st[e], "last_changed": self.now - timedelta(days=1)}) if e in self.st else None
+
+
 def glob(st, now):
-    return {"states": lambda e: st.get(e, "unknown"), "is_state": lambda e, v: st.get(e) == v, "now": lambda: now,
+    return {"states": States(st, now), "is_state": lambda e, v: st.get(e) == v, "now": lambda: now,
             "state_attr": lambda e, a: None, "none": None, "expand": lambda *e: [], "as_timestamp": lambda t, d=None: t.timestamp() if hasattr(t, "timestamp") else d,
             "strptime": datetime.strptime, "timedelta": timedelta,
             "today_at": lambda s="00:00": now.replace(hour=int(str(s)[:2]), minute=int(str(s)[3:5]), second=0, microsecond=0)}

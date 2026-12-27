@@ -1,28 +1,34 @@
 # Änderungen
 
-## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, zehn Blueprints) · Paket 1.79.0
+## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, zwölf Blueprints) · Paket 1.79.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Laden & Halten“,
-„Ladesperre beim Halten“, „Vollladen“, „Zeitplan“, „Winter-Schonung“, „Ausgleichs-Halten“, „Entlade-Bremse“, „Lade-Grenze“, „Lastspitzen und
-Einspeisen“ und „Sanftes Netzladen“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer davon gerade läuft.
+„Ladesperre beim Halten“, „Vollladen“, „Zeitplan“, „Winter-Schonung“, „Ausgleichs-Halten“, „Entlade-Bremse“, „Lade-Bremse“,
+„Kalibrierhilfe“, „Lade-Grenze“, „Spitzen kappen und Einspeisen“ und „Sanftes Netzladen“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer davon gerade läuft.
 
 - **Kurze Ausfälle der BYD-Sensoren:** Ab byd_hvs 0.9.0 sind nach jeder fehlgeschlagenen Abfrage alle BYD-Sensoren bis zur nächsten
   Abfrage „nicht verfügbar“: bei 30 Sekunden Abstand rund 20 bis 40 Sekunden, bei der Vorgabe von byd_hvs gut 10 Minuten. Einige Automationen werteten das als leeren Akku
   oder als erledigt. Betroffen war vor allem, wer den Ladestand vom BYD-Sensor nimmt und nicht vom Wechselrichter. Jetzt gilt bis zu
   15 Minuten lang: Was läuft, läuft weiter, und nichts Neues beginnt. Danach gilt wie bisher „nicht lesbar“.
   - Lade-Grenze: Sie löste sich und begann gleich wieder.
-  - Lastspitzen und Einspeisen: Beides endete mitten in der Spitze oder im Zeitfenster.
+  - Spitzen kappen und Einspeisen: Beides endete mitten in der Spitze oder im Zeitfenster.
   - Sanftes Netzladen mit „Leistung je Turm“: Bei mehreren Türmen fiel die Leistung auf die für einen Turm und blieb bis zum Ende dort.
-  - Ausgleichs-Halten: Fiel die Prüfung des Fensters in einen Ausfall, galt es als verfehlt.
+  - Ausgleichs-Halten: Fiel die Prüfung des Fensters in einen Ausfall, galt es als verfehlt. Und die Suche nach dem Ziel wartete nur
+    10 Minuten, dann galt das feste Ziel.
+  - Lade-Bremse und Kalibrierhilfe: Sie warteten nur 10 Minuten. Bei der Vorgabe von byd_hvs reicht das nicht ganz, und sie lösten sich
+    nach einer einzigen fehlgeschlagenen Abfrage.
 - **Laden & Halten, Ladestand beim Start oder am Ladeende nicht lesbar:** Es setzte dann das Ziel als Notstromreserve, auch wenn der Akku
   tiefer stand, und der Wechselrichter lud aus dem Netz nach. Jetzt wartet es bis zu 3 Minuten. Bleibt der Ladestand weg, startet es nicht
-  und meldet das. Endet gerade das Laden oder änderst du das Ziel, bleibt die Reserve, wie sie ist. Zeigt dein Ladestand-Sensor dauerhaft
-  nichts an, startet Laden & Halten nur noch, wenn es ihn für dieses Ziel nicht braucht.
-  Wird Home Assistant neu gestartet, während es wartet, meldet es „Der Start wurde unterbrochen“ und schaltet sich aus.
-- **Entlade-Bremse und Laden & Halten:** Wer Laden & Halten beim Laden ausschaltete, während die Entlade-Bremse eingriff, behielt danach ihre
-  höhere Notstromreserve. Jetzt räumt die Bremse erst auf, wenn Laden & Halten seine Reserve zurückgestellt hat. Greift sie vorher noch
-  einmal ein, merkt sie sich weiter die ursprüngliche Reserve.
-- **Entlade-Bremse, Eingriff kurz vor einer vollen Zehnerminute:** Griff sie in den letzten Sekunden davor ein, vergaß sie gleich wieder,
-  welche Notstromreserve vorher galt. Nach dem Lösen blieb die höhere stehen. Behoben.
+  und meldet das. Endet gerade das Laden oder hebst du das Ziel an, bleibt die Reserve, wie sie ist. Zeigt dein Ladestand-Sensor dauerhaft
+  nichts an, startet Laden & Halten nur noch, wenn es über die Entladesperre und ohne Netzladen hält.
+  Wird Home Assistant neu gestartet, während der Start wartet, meldet es „Der Start wurde unterbrochen“ und schaltet sich aus.
+- **Entlade-Bremse, angehobene Notstromreserve blieb stehen:** Nach dem Lösen soll wieder die Reserve von vorher gelten. Manchmal vergaß die
+  Bremse diesen Wert zu früh, und die höhere Reserve blieb, bis sie jemand von Hand zurückstellte. Das passierte, wenn
+  - du Laden & Halten beim Laden ausgeschaltet oder nur kurz ein- und wieder ausgeschaltet hast, während die Bremse eingriff oder gerade löste,
+  - sie wenige Sekunden vor einer vollen Zehnerminute eingriff,
+  - die Reserve erst nach mehr als einer Minute am Wechselrichter ankam oder der Web-Zugang länger weg war.
+
+  Jetzt merkt sie sich den Wert, bis die Reserve 5 Minuten lang richtig steht und Laden & Halten nichts mehr zurückzustellen hat. So lange,
+  meist 5 bis 15 Minuten nach dem Lösen, macht auch „Reserve nachführen“ noch Pause. „Gelöst“ steht nicht mehr doppelt im Logbuch.
 - **Laden & Halten, Reserve nachholen:** Kam eine Änderung des Ziels nicht am Wechselrichter an, weil der Web-Zugang gerade weg war, blieb
   die Notstromreserve bis zum Ende auf dem alten Wert. Jetzt versucht es die Automation alle 15 Minuten noch einmal. Angehoben wird nur mit
   Netzladen und nur, wenn der Akku höchstens 5 Punkte unter dem Ziel oder mindestens 10 über der Reserve steht. Sonst sagt die Meldung,
@@ -39,9 +45,8 @@ Einspeisen“ und „Sanftes Netzladen“. Keine neuen Helfer, kein Neustart. Am
   aus dem Netz lud oder die Notstromreserve gerade zurückgestellt wurde, bekam stattdessen das Halten über die Reserve (höchstens 95 %).
   Jetzt gilt, was gewählt wurde.
 - **Ladesperre beim Halten:** Startete Home Assistant genau beim Sperren neu oder kam der Befehl erst nach dem Ende an, konnte die Sperre
-  stehen bleiben, und der Akku lud nicht mehr. Jetzt löst sie sich auch dann, auch wenn der Befehl in den Sekunden zwischen dem Ende und
-  dem Aufräumen ankommt. Startest du gleich nach dem Ende neu, bleiben dein neues
-  Ziel und die Ladesperre stehen, auch wenn der Wechselrichter gerade langsam antwortet. Eine Sperre, die schon vor dem Halten von Hand
+  stehen bleiben, und der Akku lud nicht mehr. Jetzt löst sie sich auch dann, selbst wenn der Befehl in den Sekunden zwischen dem Ende
+  und dem Aufräumen ankommt. Startest du gleich nach dem Ende neu, bleiben dein neues Ziel und die Ladesperre stehen, auch wenn der Wechselrichter gerade langsam antwortet. Eine Sperre, die schon vor dem Halten von Hand
   gewählt war, wird dabei ebenfalls übernommen und am Ende gelöst. Ist der Steuermodus am Ende nicht lesbar, gilt sie nicht mehr als
   gelöst, sondern es geht weiter, sobald er wieder da ist. Fehlt der Helfer „Akku Ladesperre Eingriff“, sperrt sie nicht mehr und sagt das einmal.
   Ohne ihn blieb die Sperre am Ende stehen, ohne Meldung.
@@ -49,7 +54,7 @@ Einspeisen“ und „Sanftes Netzladen“. Keine neuen Helfer, kein Neustart. Am
   Laden & Halten den Start ab, und das Zeitfenster fiel aus.
 - **Vollladen, Vorankündigung:** Sie kommt jetzt auch, wenn gerade Laden & Halten oder „Laden aus Netz“ läuft, mit dem Zusatz, dass es bis
   dahin beendet sein muss. Bisher fiel sie dann ohne Hinweis aus. Lädt der Akku gerade auf 100 %, kommt keine.
-- **Vollladen, Meldung am Ende:** Ist der Ladestand am Ende nicht lesbar, wartet die Meldung. Kommt er nicht wieder, sagt sie nach 30 Minuten,
+- **Vollladen, Meldung am Ende:** Ist der Ladestand am Ende nicht lesbar, wartet die Meldung. Kommt er nicht wieder, sagt sie nach 30 bis 40 Minuten,
   dass nicht bekannt ist, ob der Akku voll wurde, statt „Beendet ohne 100 %“.
 - **Karten, „Zurück“ im Browser:** Ein offenes Fenster, etwa „Paket“ oder die Einzelheiten eines Moduls, blieb unsichtbar offen, wenn man mit
   „Zurück“ den Reiter wechselte. Danach reagierte die Seite auf keinen Klick mehr. Jetzt schließt es sich. Läuft darin gerade etwas, zum

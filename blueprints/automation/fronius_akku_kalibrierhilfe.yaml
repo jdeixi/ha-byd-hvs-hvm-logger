@@ -33,7 +33,7 @@ blueprint:
     BYD über byd_hvs, sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -334,10 +334,11 @@ actions:
       halten_s: >-
         {%- set e = (expand(hold_entity) | first | default(none)) if hold_entity else none -%}
         {{ (now() - e.last_changed).total_seconds() if e is not none else 999999 }}
-      # Akku steht seit 10 Minuten (byd_hvs meldet dann durchgehend 0.0 W; kurze Nullwerte beim Entladen dauern nur Minuten)
+      # Akku steht seit 10 Minuten (byd_hvs meldet dann durchgehend 0.0 W; kurze Nullwerte beim Entladen dauern nur Minuten). Fehlt die
+      # Leistung ganz, erst nach 15: byd_hvs fragt ab Werk alle 10 Minuten ab, eine gescheiterte Abfrage dauert etwas länger (B-238, 1.79.0)
       steht: >-
         {%- set e = expand(power_entity) | first | default(none) -%}
-        {{ p < 50 and e is not none and (now() - e.last_changed).total_seconds() >= 600 }}
+        {{ p < 50 and e is not none and (now() - e.last_changed).total_seconds() >= (600 if e.state | is_number else 900) }}
       im_fenster: >-
         {%- set n = now().strftime('%H:%M:%S') -%}
         {%- if start_time <= end_time -%}{{ start_time <= n < end_time }}{%- else -%}{{ n >= start_time or n < end_time }}{%- endif -%}
@@ -373,7 +374,7 @@ actions:
                    else 'Stufe ' ~ stufe if stufe != 'Aktiv' else 'Zeitfenster vorbei' if not im_fenster
                    else 'Akku lädt' if laden else 'Laden & Halten läuft' if halten
                    else 'tiefste Zelle unter ' ~ stop_voltage ~ ' V nach weniger als 2 h' if durch_fenster else 'anderer Akku-Modus' if not automatik
-                   else 'Lade-Bremse greift ein' if bremse else ('Akku steht nach weniger als 2 h' if states(power_entity) | is_number else 'Akku-Leistung fehlt seit 10 Minuten') if steht
+                   else 'Lade-Bremse greift ein' if bremse else ('Akku steht nach weniger als 2 h' if states(power_entity) | is_number else 'Akku-Leistung fehlt seit 15 Minuten') if steht
                    else 'Wechselrichter anderweitig umgestellt (' ~ wr ~ ')' }}
           - if:
               - condition: template

@@ -40,7 +40,7 @@ blueprint:
     the automation lets the battery discharge slowly into the house and compares the modules every minute. If one of
     them lies at least 15 mV below the others of its tower for 3 minutes, it stops the next time the displayed state
     of charge drops, but no higher than 5 % below the upper target. If it finds nothing down to 65 %, the run ends. If
-    the cell values of the modules cannot be read for 10 minutes, the fixed target applies. All checks and aborts
+    the cell values of the modules cannot be read for 15 minutes, the fixed target applies. All checks and aborts
     stay. The extra yield is only calculated, and the limits come from one system. If only a single cell lags instead
     of a whole module, the search finds nothing. If the battery charges in between, it waits until it is as low again
     as before. On “Nur beobachten” (observe only) it writes to the logbook where it would have stopped, as soon as the
@@ -713,7 +713,7 @@ variables:
       {%- elif m_s == 'senken' and m_x == 1 -%}
         {%- if not suche -%}{{ 'ersatz' if soc_sicher else 'l_merken' if l_neu else '' }}
         {%- elif m_l > 0 and soc is number and soc >= oben -%}l_weg
-        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 600 and soc_sicher else 'l_merken' if l_neu else '' }}
+        {%- elif modul | count != 3 -%}{{ 'v_merken' if m_v == 0 else 'ersatz' if jetzt - m_v >= 900 and soc_sicher else 'l_merken' if l_neu else '' }}
         {%- elif weit and soc is number and soc <= oben - 1 and laedt -%}{{ 'uv_null' if m_v > 0 else 'l_merken' if l_neu else '' }}
         {%- elif weit and soc is number and soc <= oben - 1 -%}
           {{ 'u_merken' if m_u == 0 else 'gefunden' if jetzt - m_u >= search_minutes | float(3) * 60 and modul[2] > m_u and soc_sicher else 'l_merken' if l_neu else '' }}
@@ -952,7 +952,7 @@ actions:
               message: >-
                 {% if aufgabe == 'gefunden' %}window found: {{ fund_txt }} – holds at {{ ziel_neu }} %{% if gelernt |
                 count > 0 %} (before: {{ gelernt | map('first') | join(', ') }} %){% endif %}{% elif suche %}cell
-                values of the modules unreadable for 10 min – fixed target {{ ziel_neu }} %{% else %}search switched
+                values of the modules unreadable for 15 min – fixed target {{ ziel_neu }} %{% else %}search switched
                 off – fixed target {{ ziel_neu }} %{% endif %} · {{ lage }}
       - conditions:
           - condition: template

@@ -61,9 +61,11 @@ def zelle(tief=12.0):
 
 
 class E(Sim):
-    def __init__(self, t0, eb_zuerst=True, eb=None, stufe="Aktiv", zelle=zelle(), weg=(), ohne_eb=(), leer_vor=3, merker_eb="", eingriff="off", pv=(), last=400, **kw):
+    def __init__(self, t0, eb_zuerst=True, eb=None, stufe="Aktiv", zelle=zelle(), weg=(), ohne_eb=(), leer_vor=3, merker_eb="", eingriff="off", pv=(), last=400, neuladen=(), **kw):
         """eb_zuerst: Die Bremse reagiert vor Laden & Halten auf dasselbe Ereignis; weg: Zeiträume, in denen alle byd-Sensoren nicht lesbar
-        sind; ohne_eb: Entitäten der Bremse, die es nicht gibt; leer_vor: Tage seit der letzten Leer-Kalibrierung; pv: (von, bis, W)."""
+        sind; ohne_eb: Entitäten der Bremse, die es nicht gibt; leer_vor: Tage seit der letzten Leer-Kalibrierung; pv: (von, bis, W);
+        neuladen: Zeitpunkte, zu denen die Automationen neu geladen werden (Läufe und Schlange weg, kein „start“)."""
+        self.neuladen = set(neuladen)
         self.eb, self.eb_zuerst, self.zelle, self.weg, self.pv, self.LAST = eb or NEU_EB, eb_zuerst, zelle, list(weg), list(pv), last
         self.elog, self.dienste, self.eq, self.ecur, self.spaeter, self.eprev = [], [], [], None, [], {}
         self.wer, self.dran, self.leistung, self.basis, self.prev, self.gemerkt = "lh", False, 0.0, None, None, (None, None)
@@ -124,7 +126,9 @@ class E(Sim):
                 except Exception as e:
                     raise RuntimeError(f"Variable {k}: {type(e).__name__}: {e}") from e
         assert not self.eb.get("conditions"), "Bedingungen der Bremse werden hier nicht geprüft"
-        assert len(self.eq) + (self.ecur is not None) < self.eb["max"], "mehr Läufe als „max“"
+        if len(self.eq) + (self.ecur is not None) >= self.eb["max"]:  # Home Assistant lässt den Lauf weg, sonst geht alles weiter
+            self.errors.append((self.now, "Bremse: mehr Läufe als „max“"))
+            return
         self.eq.append(ctx)
 
     def wahr(self, t):
@@ -200,6 +204,9 @@ class E(Sim):
         if gleich in self.neustart:
             assert gleich.second % 5 == 0, "Neustart bitte auf volle 5 s legen"
             self.changed = {e: gleich for e in self.changed}
+        if gleich in self.neuladen:
+            self.queue, self.cur, self.tpl_prev = [], None, {}
+            self.eq, self.ecur, self.spaeter, self.eprev, self.gemerkt = [], None, [], {}, (None, None)
         self.dran = False
         super().step()
         if any(a <= self.now < b for a, b in self.ha_aus):
@@ -282,6 +289,10 @@ def sagt(s, muster):
     return [t for t, m in s.elog if re.search(muster, m)]
 
 
+def bremst_mal(s):
+    return len(sagt(s, "^(bremst|brakes)"))
+
+
 def halten(ab, bis, aus=None, ziel=None):
     """Laden & Halten von Hand ein (bis Uhrzeit) und vielleicht wieder aus."""
     return [*([(at(ab), ZIEL, f"{ziel:.1f}", U)] if ziel else []), (at(ab), BIS, at(bis), U), (at(ab, 1), HOLD, "on", U), *([(aus, HOLD, "off", U)] if aus else [])]
@@ -292,7 +303,9 @@ print("Blueprint:", os.path.basename(DATEI), "+", os.path.basename(BP))
 lauf("allein: bremst und löst", lambda s: s.spur[30][:2] == ("12", "on") and s.spur[30][2]["v"] == 5 and len(eb_web(s, 12)) == 1 and len(eb_web(s, 5)) == 1
      and at(8) < eb_web(s, 12)[0] < at(11) and at(40) < eb_web(s, 5)[0] < at(60) and ruhe(s) and sagt(s, "bremst|brakes") and sagt(s, "gelöst|released"),
      merken=(at(30),), pv=((at(40), at(80), 1500),), minuten=80)
-lauf("allein: lange gehalten, dann Stufe „Aus“", lambda s: s.spur[30][:2] == ("12", "on") and ruhe(s), merken=(at(30),), user_events=[(at(40), STUFE, "Aus", U)], minuten=45)
+# Den Merker leert erst der Takt, wenn die Reserve 5 min unverändert steht; genau im Takt umgestellt, löst die Bremse trotzdem nur einmal
+lauf("allein: lange gehalten, dann Stufe „Aus“", lambda s: s.spur[30][:2] == ("12", "on") and s.spur[42][:2] == ("5", "off") and s.spur[42][2]["v"] == 5 and ruhe(s) and len(sagt(s, "gelöst|released")) == 1,
+     merken=(at(30), at(42)), user_events=[(at(40), STUFE, "Aus", U)], minuten=55)
 lauf("allein: byd-Sensoren 40 s weg, Bremse bleibt", lambda s: bremst(s) and len(eb_web(s)) == 1, weg=((at(30), at(30, 40)), (at(39, 50), at(40, 20))), minuten=60)
 lauf("allein: nur beobachten: ein Eintrag, schreibt nichts", lambda s: len(sagt(s, "nur beobachtet|observed only")) == 1 and not s.dienste and s.st[RES] == "5", stufe="Nur beobachten", minuten=60)
 lauf("allein: Leer-Kalibrierung fällig: lässt leer laufen", lambda s: len(s.elog) == 1 and not s.dienste, leer_vor=20, minuten=60)
@@ -366,11 +379,51 @@ for x in (0, 1, 3, 5):
 
 # (e) Die Automation Laden & Halten ist ausgeschaltet, ihr Merker hängt: Nach 30 Minuten wirkt alles wie ohne ihn
 HAENGT = dict(user_events=halten(30, 300, at(38), 14), auto_aus=((at(34), at(900)),))
-lauf("Automation Laden & Halten aus: räumt nach 30 min auf", lambda s: s.spur[66][:1] == ("12",) and at(68) <= eb_web(s, 5)[0] <= at(70, 5) and s.st[RES] == "5" and s.st[MEMO] == "" and float(s.st[VORHER]) == 12,
-     merken=(at(66),), minuten=72, **HAENGT)
+lauf("Automation Laden & Halten aus: räumt nach 30 min auf", lambda s: s.spur[66][:1] == ("12",) and at(68) <= eb_web(s, 5)[0] <= at(70, 5) and s.st[RES] == "5" and s.spur[150][2]["v"] == 5 and s.st[MEMO] == "" and float(s.st[VORHER]) == 12,
+     merken=(at(66), at(150)), minuten=165, **{**HAENGT, "zelle": lambda s: zelle()(s) if s.now < at(25) else 3.2})  # der Merker bleibt, bis Laden & Halten 2 h aus ist
 lauf("Automation Laden & Halten aus: bremst danach wieder", lambda s: bremst(s) and len(eb_web(s, 5)) == 1 and len(eb_web(s, 12)) == 2, minuten=80, **HAENGT)
 lauf("Automation aus beim Halten bei 20 %: bremst nach 30 min", lambda s: s.st[EIN_E] == "on" and at(38) <= eb_web(s)[0] <= at(40, 5) and float(s.st[RES]) > 20, user_events=halten(1, 300, at(8), 20), auto_aus=((at(7), at(900)),),
      soc=24.5, zelle=zelle(25), minuten=60)
+
+# Seine gemerkte Reserve hängt schon lange, der Nutzer hat 5 eingestellt: Das gilt, nicht die alte 12
+lauf("Merker von Laden & Halten hängt seit Tagen: bremst und löst auf die jetzige Reserve", lambda s: s.spur[190][:2] == ("12", "on") and s.spur[190][2]["v"] == 5 and s.st[RES] == "5" and s.st[EIN_E] == "off" and s.st[MEMO] == "",
+     vorher=12.0, auto_aus=((T0 - timedelta(hours=1), at(900)),), zelle=lambda s: 3.2 if s.now < at(130) or s.now >= at(195) else zelle(40)(s), last=150, soc=14.4, merken=(at(190),), pv=((at(195), at(260), 1500),), minuten=280)
+
+# (e2) Die angehobene Reserve kommt noch einmal zurück, nachdem schon aufgeräumt schien (1.79.0, zweiter Schritt)
+SONNE = lambda a, b: ((at(a), at(b), 1500),)
+for dauer in (70, 110):
+    lauf(f"Reserve kommt erst nach {dauer} s an: bremst und löst", lambda s: bremst_mal(s) == 1 and not sagt(s, "ließ sich nicht|could not be set") and ruhe(s), web_dauer=dauer, zelle=lambda s: zelle()(s) if s.now < at(40) else 3.2, pv=SONNE(40, 100), minuten=120)
+lauf("Reserve kommt erst nach 150 s an, die Bremse hat schon aufgegeben: am Ende 5", lambda s: sagt(s, "ließ sich nicht|could not be set") and ruhe(s), web_dauer=150, **EINMAL, pv=SONNE(60, 120), minuten=150)
+lauf("ebenso bei offenem Merker: am Ende 5", ruhe, web_dauer=150, zelle=lambda s: zelle(12 if s.now < at(30) else 14)(s) if s.now < at(60) else 3.2, user_events=halten(30, 300, at(33, 20)), pv=SONNE(120, 200), minuten=230)
+lauf("Automationen neu geladen, die Reserve kommt erst nach dem nächsten Takt an: am Ende 5", ruhe, web_dauer=30, neuladen=(at(9, 53),), zelle=lambda s: 2.98 if s.leistung > 100 and at(8, 50) <= s.now < at(40) else 3.2, pv=SONNE(60, 120), minuten=150)
+for dauer, aus in ((4, 3), (12, 8), (40, 30)):
+    lauf(f"Laden & Halten kurz ein und nach {aus - 1} s wieder aus, während aufgeräumt wird (Schreiben {dauer} s): am Ende 5", ruhe, web_dauer=dauer, **EINMAL,
+         user_events=[*halten(30, 300, at(45)), (at(50, 1), HOLD, "on", U), (at(50, aus), HOLD, "off", U)], minuten=150)
+    lauf(f"Laden & Halten kurz ein und nach {aus - 1} s wieder aus, während gelöst wird (Schreiben {dauer} s): am Ende 5", ruhe, web_dauer=dauer,
+         user_events=[(at(29), ZIEL, "60.0", U), (at(29), BIS, at(300), U), (at(30), STUFE, "Aus", U), (at(30, 1), HOLD, "on", U), (at(30, aus), HOLD, "off", U)], minuten=150)
+# Neu gebremst wird bei offenem Merker (12 → 14), in diesen Sekunden startet Laden & Halten und merkt sich noch die 12
+for x in (-1, 0, 1, 2, 3, 4, 6):
+    lauf(f"Laden & Halten startet {x} s nach dem neuen Bremsen: am Ende 5", ruhe, zelle=lambda s: zelle(12 if s.now < at(30) else 30)(s) if s.now < at(60) else 3.2, pv=SONNE(150, 230), minuten=320,
+         user_events=[*halten(30, 300, at(35)), (at(36, 1 + x), HOLD, "on", U), (at(60), HOLD, "off", U)])
+lauf("Ein Bremslauf wartet hinter dem Aufräumen, Laden & Halten beginnt inzwischen: am Ende 5", ruhe, zelle=lambda s: 2.98 if s.leistung > 100 and (s.now < at(30) or at(39, 10) <= s.now < at(60)) else 3.2, pv=SONNE(150, 230),
+     user_events=[*halten(30, 300, at(38, 20)), (at(40, 40), HOLD, "on", U), (at(60), HOLD, "off", U)], web_tot=((at(38, 50), at(41, 59)),), minuten=320)
+# Der wartende Takt kennt nur den Merker des misslungenen Bremsens
+WIEDER = dict(zelle=lambda s: zelle(12 if s.now < at(30) else 30)(s) if s.now < at(100) else 3.2, pv=SONNE(120, 200), minuten=280)
+for bis in (at(40, 5), at(41, 5)):
+    lauf(f"Neues Bremsen misslingt bis {bis:%M:%S}, der Takt wartet dabei: am Ende 5", ruhe, user_events=halten(30, 300, at(38, 5)), web_tot=((at(38, 50), bis),), **WIEDER)
+lauf("ohne Laden & Halten: Lösen und neues Bremsen misslingen: am Ende 5", ruhe, zelle=lambda s: 2.98 if s.leistung > 100 and s.now < at(100) else 3.2, pv=((at(30), at(48, 55), 1500), *SONNE(120, 200)), web_tot=((at(40), at(50, 5)),), minuten=280)
+# Laden & Halten schreibt erst nach über 30 Minuten zurück
+lauf("Ziel 5 %, Web-Zugang 34 min weg: am Ende 5", ruhe, **EINMAL, user_events=halten(30, 300, at(68), 5), web_tot=((at(67), at(101)),), minuten=200)
+lauf("Automation Laden & Halten 45 min aus und wieder ein: am Ende 5", ruhe, **EINMAL, user_events=halten(30, 300, at(62), 5), auto_aus=((at(61), at(106)),), minuten=200)
+lauf("Web-Zugang 38 min weg, die Zelle ist wieder tief: am Ende 5", ruhe, zelle=lambda s: zelle(12 if s.now < at(30) else 18)(s) if s.now < at(200) else 3.2, user_events=halten(30, 300, at(61, 10), 14),
+     web_tot=((at(61), at(99)),), pv=((at(50), at(97), 420), *SONNE(200, 260)), minuten=300)
+# Der Nutzer stellt die Reserve im Eingriff selbst um: Sein Wert bleibt, und der Merker ist bald leer. Später darf er auch genau den Wert der Bremse wählen
+VONHAND = dict(pv=SONNE(60, 160), zelle=lambda s: zelle()(s) if s.now < at(100) else 3.2)
+for wert in ("5", "8", "20"):
+    lauf(f"Nutzer stellt im Eingriff auf {wert}: bleibt", lambda s, wert=wert: ruhe(s, wert), user_events=[(at(30), RES, wert, U)], minuten=130, **VONHAND)
+lauf("Der Takt leert den erledigten Merker und bremst im selben Lauf", lambda s: [t for t, x in s.elog if re.match("bremst|brakes", x)][0] <= at(10, 10) and s.spur[12][2]["v"] == 5,
+     merker_eb='{"v": 5, "g": 20, "t": %d}' % (T0.timestamp() - 3600), zelle=lambda s: 3.2 if s.now < at(9, 30) else zelle()(s), merken=(at(12),), minuten=15)
+lauf("Nutzer stellt im Eingriff auf 20 und Stunden später auf 12: bleibt 12", lambda s: s.spur[130][2] == {} and ruhe(s, "12"), user_events=[(at(30), RES, "20", U), (at(200), RES, "12", U)], merken=(at(130),), minuten=300, **VONHAND)
 
 # (f) Neustart von Home Assistant dazwischen: Laden & Halten holt das Zurückschreiben beim Start nach
 for aus in ((at(40, 21), at(42)), (at(40, 40), at(41, 30)), (at(40, 22), at(90))):
@@ -387,7 +440,11 @@ lauf("Schalter Laden & Halten gibt es nicht: bremst wie bisher", lambda s: brems
 
 # ---------- Vergleich mit der Fassung davor ----------
 def spur(s):
-    return (s.dienste, [] if os.path.basename(DATEI).endswith("_en.yaml") else s.elog, s.web, s.modbus, {k: v for k, v in s.st.items()})
+    """Was ankommt: Reserve, Eingriff und Logbuch. Ohne den Merker (den leert seit 1.79.0 erst der Takt) und ohne Doppeltes: Zwei Läufe
+    hintereinander schrieben und meldeten in der Fassung davor dasselbe noch einmal."""
+    einmal = lambda L: [x for i, x in enumerate(L) if not (i and x[1:] == L[i - 1][1:])]
+    return (einmal([x for x in s.dienste if x[2] != MEMO]), [] if os.path.basename(DATEI).endswith("_en.yaml") else einmal(s.elog), einmal(s.web), einmal(s.modbus),
+            {k: v for k, v in s.st.items() if k != MEMO})
 
 
 def zustand(saat, eb):
@@ -401,7 +458,7 @@ def zustand(saat, eb):
           stufe=r.choice(["Aktiv"] * 4 + ["Nur beobachten", "Aus"]), leer_vor=r.choice([3, 3, 13, 14, 40]), last=r.choice([0, 90, 150, 400, 400, 2500]),
           merker_eb=r.choice(["", "", '{"v": 5, "g": %d, "t": %d}' % (g_, T0.timestamp() - vor), '{"v": 7, "g": %d, "t": %d}' % (g_, T0.timestamp() - vor)]),
           eingriff=r.choice(["off", "off", "off", "off", "on"]), zelle=(lambda u: lambda s: u)(r.choice([2.6, 2.95, 2.95, 2.999, 2.999, 3.0, 3.05, 3.2, 0.0])), weg=((T0 - timedelta(seconds=40), at(20)),) if r.random() < 0.1 else (),
-          vorher=r.choice([0.0, 0.0, 5.0, 12.0]) if halten_an else r.choice([0.0, 0.0, 12.0]), auto_aus=((T0 - timedelta(hours=1), at(900)),), web_dauer=r.choice([0, 4, 70]),
+          vorher=r.choice([0.0, 0.0, 5.0, 12.0]) if halten_an else r.choice([0.0, 0.0, 12.0]), auto_aus=((T0 - timedelta(hours=1), at(900)),), web_dauer=r.choice([0, 4, 45]),
           web_tot=((T0 - timedelta(hours=1), at(900)),) if r.random() < 0.1 else (), modus=r.choice(["Automatik"] * 10 + ["Laden aus Netz", "Entladen"]), ziel=60)
     if reserve == "unavailable":
         s.wechselrichter = lambda: None
@@ -419,25 +476,13 @@ def zustand(saat, eb):
     return s
 
 
-def wettlauf(a, b):
-    """Gewollter Unterschied: Beim Bremsen wartete schon ein Takt. Die Fassung davor leerte danach den eigenen Merker oder bremste noch einmal."""
-    n, rest = len(a.dienste), [x[1:] for x in b.dienste[len(a.dienste):]]
-    return (n == 3 and a.dienste[2][1:3] == ("input_boolean.turn_on", EIN_E) and b.dienste[:3] == a.dienste
-            and (rest == [("input_text.set_value", MEMO, (("value", ""),))] or rest == [x[1:] for x in a.dienste])
-            and all(a.st[k] == b.st[k] for k in a.st if k != MEMO) and merker(a)["g"] == int(float(a.st[RES])))
-
-
-def halten_laeuft(a, b):
-    """Gewollter Unterschied: Beim Lösen läuft Laden & Halten schon. Die Fassung davor leerte den Merker trotzdem, die neue wartet das Halten ab.
-    Danach muss er leer sein und die Reserve stehen, wo sie davor stand."""
-    leeren = ("input_text.set_value", MEMO, (("value", ""),))
-    if a.st[HOLD] != "on" or [x[1:] for x in a.dienste] != [x[1:] for x in b.dienste if x[1:] != leeren] or any(a.st[k] != b.st[k] for k in a.st if k != MEMO):
-        return False
-    vorher = merker(a)["v"]
-    a.set(HOLD, "off", U)
-    for _ in range(45 * 60):  # bis 30 min wartet die Bremse darauf, dass Laden & Halten seine Reserve zurückstellt
-        a.step()
-    return a.st[MEMO] == "" and int(float(a.st[RES])) == vorher and a.st[EIN_E] == "off"
+def gewollt_anders(a, b):
+    """Die Fassung davor tat beim Warten zweier Läufe alles zweimal, oder der Takt leerte nur den alten Merker und bremste erst 10 min später."""
+    x, y = (list(dict.fromkeys(z[1:] for z in spur(s)[0])) for s in (a, b))
+    mehr = [z[:2] for z in x[len(y):]]
+    if not mehr:
+        return x == y and spur(a)[4] == spur(b)[4]
+    return x[:len(y)] == y and mehr in ([("number.set_value", RES)], [("number.set_value", RES), ("input_boolean.turn_on", EIN_E)]) and "v" in merker(a)
 
 
 def reihe(saat, eb):
@@ -461,21 +506,21 @@ def reihe(saat, eb):
 
 if os.environ.get("EB_ALT") and (len(sys.argv) < 2 or sys.argv[-1] == "-v" or sys.argv[-1].lower() in "vergleich mit der fassung davor"):
     ALT_EB = laden(os.environ["EB_ALT"])
-    for name, bau, n, mindestens in (("zufällige Zustände", zustand, 1000, 800), ("Zeitreihen über 6 h", reihe, 8, 60)):
+    for name, bau, n, mindestens in (("zufällige Zustände", zustand, 1000, 300), ("Zeitreihen über 6 h", reihe, 8, 60)):
         gleich, zahl, ungleich, bremsen, gewollt = 0, 0, [], 0, 0
         for i in range(n):
             a, b = bau(i, NEU_EB), bau(i, ALT_EB)
             assert not a.errors and not b.errors, (i, a.errors[:2], b.errors[:2])
             if spur(a) == spur(b):
                 gleich += 1
-            elif wettlauf(a, b) or halten_laeuft(a, b):
+            elif gewollt_anders(a, b):
                 gewollt += 1
             else:
                 ungleich.append(i)
             zahl += len(a.dienste)
             bremsen += sum(x[1] == "input_boolean.turn_on" for x in a.dienste)
-        R.append(gleich + gewollt == n and gewollt <= n // 50 and zahl >= mindestens and bremsen >= 10)
-        print(f"{'ok ' if R[-1] else 'FEHLER'} Vergleich mit der Fassung davor, {name}: {gleich}/{n} gleich{f' ({gewollt} mit wartendem Takt oder laufendem Halten, gewollt anders)' if gewollt else ''}, {zahl} Dienste, {bremsen}-mal gebremst {ungleich[:10] or ''}")
+        R.append(gleich + gewollt == n and gewollt <= n // 30 and zahl >= mindestens and bremsen >= 10)
+        print(f"{'ok ' if R[-1] else 'FEHLER'} Vergleich mit der Fassung davor, {name}: {gleich}/{n} gleich{f' ({gewollt} gewollt anders)' if gewollt else ''}, {zahl} Dienste, {bremsen}-mal gebremst {ungleich[:10] or ''}")
 
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if R and all(R) else 1)

@@ -895,7 +895,7 @@ und „Alles in einer Ansicht“ ein Formular, ebenso **Dashboard bearbeiten** b
 
 ## Sprachen
 
-Alle Karten sprechen **Deutsch** (Standard), **Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
+Alle Karten sprechen **Deutsch, Englisch, Italienisch, Französisch, Spanisch, Portugiesisch,
 Tschechisch, Polnisch, Slowenisch, Kroatisch, Slowakisch und Niederländisch**. Sie nehmen die Sprache von Home
 Assistant (Profil → Sprache); in Belgien gilt so Niederländisch bzw. Französisch. Festlegen je Karte mit
 `language: en` (oder `de`, `it`, `fr`, `es`, `pt`, `cs`, `pl`, `sl`, `hr`, `sk`, `nl`). Alle anderen
