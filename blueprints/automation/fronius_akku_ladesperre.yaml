@@ -15,7 +15,8 @@ blueprint:
     nur, wenn er noch auf block_charging steht –, Schalter „Ladesperre“ aus und der Ziel-Ladestand zurück auf den Wert
     vor dem Start. Lädt der Akku dann gerade aus dem Netz (etwa im Vollladen) oder ist von Hand „Entladen“ gewählt, wird
     die Sperre trotzdem sofort gelöst, das Ziel steht aber erst danach wieder auf dem alten Wert (ab Paket 1.61.4, bei
-    „Entladen“ ab 1.61.5). Lädt der Akku trotz Sperre 5 Minuten lang, kommt eine Warnung.
+    „Entladen“ ab 1.61.5). Ist der Steuermodus am Ende nicht lesbar, wird die Sperre gelöst, sobald er es wieder ist (ab
+    1.79.0). Lädt der Akku trotz Sperre 5 Minuten lang, kommt eine Warnung.
 
 
     Hält Laden & Halten über die Entladesperre (dort wählbar ab Paket 1.33.0), sperrt diese Automation nicht – Laden
@@ -35,7 +36,7 @@ blueprint:
     Braucht: die Automation „Laden & Halten“ (fronius_akku_laden_halten.yaml), die Akku-Steuerung und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -252,28 +253,7 @@ actions:
           - condition: template
             value_template: "{{ not an and (sperre or eingriff or (vorher >= 10 and not belegt)) and (trigger.id == 'halten' or ruhig) }}"
         sequence:
-          - if:
-              - condition: template
-                value_template: "{{ eingriff and wr == option_block }}"
-            then:
-              - action: select.select_option
-                target:
-                  entity_id: !input storage_mode_entity
-                data:
-                  option: !input option_auto
-                continue_on_error: true
-              - wait_template: "{{ states(storage_mode_entity) != option_block }}"
-                timeout: "00:01:00"
-                continue_on_timeout: true
-          - variables:
-              geloest: "{{ not eingriff or states(storage_mode_entity) != option_block }}"
-          - if:
-              - condition: template
-                value_template: "{{ eingriff and geloest }}"
-            then:
-              - action: input_boolean.turn_off
-                target:
-                  entity_id: !input marker_entity
+          # Schalter und Ziel zuerst, ohne zu warten: Startet jemand Laden & Halten in der Zwischenzeit neu, gehören sie schon dem neuen Lauf
           - if:
               - condition: template
                 value_template: "{{ sperre }}"
@@ -308,11 +288,53 @@ actions:
                       name: Akku Ladesperre
                       entity_id: !input flag_entity
                       message: "Ziel-Ladestand wieder {{ vorher | int }} % (Laden & Halten war schon beendet)"
-          # melden nur, wenn wirklich gesperrt war: beim Ende einmal, misslungenes Lösen beim ersten Mal (danach alle 5 min
-          # still erneut); ein liegengebliebener Schalter ohne Sperre wird still aufgeräumt
+          # Nicht lesbar heißt nicht gelöst (1.79.0): kurz abwarten; bleibt es dabei, bleibt der Merker an, und der 5-Minuten-Takt löst
           - if:
               - condition: template
-                value_template: "{{ eingriff and (geloest or trigger.id != 'takt') }}"
+                value_template: "{{ eingriff and not wr_da }}"
+            then:
+              - wait_template: "{{ states(storage_mode_entity) not in ['unavailable', 'unknown'] }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and is_state(storage_mode_entity, option_block) }}"
+            then:
+              - action: select.select_option
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: !input option_auto
+                continue_on_error: true
+              - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+            # Er steht auf „auto“, obwohl gesperrt werden sollte: Hängt der Befehl zum Sperren noch, folgt ihm so einer, der wieder löst
+            else:
+              - if:
+                  - condition: template
+                    value_template: "{{ (sperre or eingriff) and is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik') }}"
+                then:
+                  - action: select.select_option
+                    target:
+                      entity_id: !input storage_mode_entity
+                    data:
+                      option: !input option_auto
+                    continue_on_error: true
+          - variables:
+              geloest: "{{ not eingriff or states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and geloest }}"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: !input marker_entity
+          # melden nur, wenn wirklich gesperrt war: beim Ende einmal, misslungenes Lösen beim ersten Mal (danach alle 5 min
+          # still erneut); ein liegengebliebener Schalter ohne Sperre wird still aufgeräumt. Läuft Laden & Halten schon wieder, meldet der neue Lauf
+          - if:
+              - condition: template
+                value_template: "{{ eingriff and (geloest or trigger.id in ['halten', 'start']) and not is_state(hold_entity, 'on') }}"
             then:
               - variables:
                   anlass: "{{ 'ende' if geloest else 'fehler' }}"
@@ -320,32 +342,49 @@ actions:
                   message: >-
                     {% if geloest and vorher >= 10 and not zurueck %}Laden & Halten ist beendet, die Ladesperre ist gelöst. Gerade {{ 'entlädt der Akku' if is_state(mode_entity, 'Entladen') else 'lädt der Akku aus dem Netz' }} – der Ziel-Ladestand steht danach wieder auf {{ vorher | int }} %.
                     {%- elif geloest %}Laden & Halten ist beendet – der Akku darf wieder laden (Steuermodus auto).{% if vorher >= 10 %} Ziel-Ladestand wieder {{ vorher | int }} %.{% endif %}
-                    {%- else %}Laden & Halten ist beendet, aber der Steuermodus steht noch auf „{{ states(storage_mode_entity) }}“ – der Akku lädt NICHT.
+                    {%- else %}Laden & Halten ist beendet, aber der Steuermodus steht noch auf „{{ states(storage_mode_entity) }}“ – {{ 'der Akku lädt NICHT' if is_state(storage_mode_entity, option_block) else 'das Laden ist vielleicht noch gesperrt' }}.
                     Wechselrichter bzw. fronius_modbus prüfen; neuer Versuch alle 5 Minuten.{% endif %}
               - choose: []
                 default: !input notify_actions
 
       # ---------- sperren (bzw. nach einer Umstellung erneut sperren) ----------
+      # Eine Sperre ohne Merker bliebe nach dem Ende stehen, der Akku lüde nicht mehr, und niemand meldete es. Darum (B-215, 1.79.0) geht
+      # der Merker an, bevor gesperrt wird: Bricht der Lauf dazwischen ab (Neustart, „Automationen neu laden“), räumt der 5-Minuten-Takt auf.
+      # Steht die Sperre schon ohne Merker da (der Befehl kam verspätet an, oder jemand hat vor dem Start „Laden sperren“ gewählt), wird
+      # er nachgesetzt.
       - conditions:
           - condition: template
-            value_template: "{{ soll and wr_da and wr != option_block }}"
+            value_template: "{{ soll and wr_da and (wr != option_block or not eingriff) }}"
         sequence:
-          - action: select.select_option
-            target:
-              entity_id: !input storage_mode_entity
-            data:
-              option: !input option_block
-            continue_on_error: true
-          - wait_template: "{{ states(storage_mode_entity) == option_block }}"
-            timeout: "00:01:00"
-            continue_on_timeout: true
-          - variables:
-              ok: "{{ states(storage_mode_entity) == option_block }}"
           - if:
               - condition: template
-                value_template: "{{ ok and not eingriff }}"
+                value_template: "{{ not eingriff }}"
             then:
               - action: input_boolean.turn_on
+                target:
+                  entity_id: !input marker_entity
+          - if:
+              - condition: template
+                value_template: "{{ wr != option_block }}"
+            then:
+              - action: select.select_option
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: !input option_block
+                continue_on_error: true
+              - wait_template: "{{ states(storage_mode_entity) == option_block }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
+          - variables:
+              ok: "{{ states(storage_mode_entity) == option_block }}"
+          # nicht gesperrt: Merker wieder aus, damit es gemeldet wird, wenn es später klappt. Kommt der Befehl doch noch an, löst der
+          # Wechsel des Steuermodus diese Automation aus, und der Merker wird nachgesetzt. Ist der Steuermodus nicht lesbar, bleibt er an.
+          - if:
+              - condition: template
+                value_template: "{{ not ok and not eingriff and states(storage_mode_entity) not in ['unavailable', 'unknown'] }}"
+            then:
+              - action: input_boolean.turn_off
                 target:
                   entity_id: !input marker_entity
           - if:
@@ -369,10 +408,24 @@ actions:
                     {% if ok %}Laden gesperrt (PV und Netz), solange Laden & Halten läuft – Ziel {{ ziel | int }} %.
                     Nach unten hält die Notstromreserve; bei Stromausfall gibt der Wechselrichter das Entladen frei,
                     die Ladesperre löst aber nur Home Assistant.
+                    {%- elif states(storage_mode_entity) in ['unavailable', 'unknown'] %}Der Wechselrichter ist gerade nicht lesbar. Das Laden wird
+                    gesperrt, sobald er wieder da ist.
                     {%- else %}Achtung: Der Steuermodus ließ sich nicht auf „{{ option_block }}“ stellen (steht auf „{{ states(storage_mode_entity) }}“).
                     Der Akku kann weiter laden. Neuer Versuch alle 5 Minuten.{% endif %}
               - choose: []
                 default: !input notify_actions
+
+      # ---------- Schalter im Halten aus, bevor die Sperre angekommen ist: „auto“ hinterherschicken (siehe oben) ----------
+      - conditions:
+          - condition: template
+            value_template: "{{ an and not sperre and not eingriff and trigger.id == 'sperre' and automatik and wr == option_auto }}"
+        sequence:
+          - action: select.select_option
+            target:
+              entity_id: !input storage_mode_entity
+            data:
+              option: !input option_auto
+            continue_on_error: true
 
       # ---------- Sperre nicht mehr gewollt (Schalter aus oder anderer Akku-Modus), Halten läuft weiter ----------
       - conditions:
@@ -389,12 +442,12 @@ actions:
                 data:
                   option: !input option_auto
                 continue_on_error: true
-              - wait_template: "{{ states(storage_mode_entity) != option_block }}"
+              - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
                 timeout: "00:01:00"
                 continue_on_timeout: true
           - if:
               - condition: template
-                value_template: "{{ states(storage_mode_entity) != option_block }}"
+                value_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
             then:
               - action: input_boolean.turn_off
                 target:

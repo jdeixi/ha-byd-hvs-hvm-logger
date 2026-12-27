@@ -281,5 +281,9 @@ lauf("von Hand aus, gleich danach „Entladen“: entlädt bis zum Ziel, erst da
 # 1.76.0: „Laden auf“ in ganzen Prozent (bis 1.75 auf 5 gerundet)
 lauf("Karte: laden auf 13 %: hält 13", lambda s: starts(s) == [h(2, 5)] and s.spur["4"][:2] == ("on", "13") and s.spur["4"][3] == 13 and ruhe(s),
      werte=json.dumps({"h": 2, "z": 13, "d": 3}), full="Aus", merken=(h(4),), stunden=7)
+# B-236 (1.79.0): Die Entladesperre des letzten Laufs ist noch nicht gelöst (Wechselrichter stumm): warten statt vergeblich starten
+lauf("Entladesperre hängt noch: startet erst danach", lambda s: len(starts(s)) == 1 and h(6, 30) <= starts(s)[0] <= h(6, 45) and s.spur["8"][:2] == ("on", "10")
+     and s.st[MARKER] == "off", user_events=[(h(5, 50), STM, "block_discharging", (None, "x")), (h(5, 50), MARKER, "on", (None, "x"))],
+     modbus_tot=[(h(5, 49), h(6, 30))], merken=(h(8),), stunden=9)
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

@@ -476,6 +476,7 @@ def fest(s, ziel, grund="Zellwerte der Module seit 10 min"):  # Rückfall aufs f
     return wann(s, grund) and wann(s, "im Fenster") and s.spur["9"][:2] == ("on", str(ziel)) and s.spur["9"][3] == ziel
 
 
+NACHHOLEN = any(x in open(BP, encoding="utf-8").read() for x in ("nachzuholen: >-",))  # Laden & Halten ab 1.79.0
 Q = dict(merken=(h(9),), stunden=9.5, zellen=Zellen(aus_mv=1.0))
 G = lambda **k: json.dumps({"o": 80, **{a: v for i, z in enumerate(k["z"]) for a, v in (("abc"[i], z), ("abc"[i] + "t", int(T0.timestamp()) - k.get("vor", 86400) - i * 86400))}, **k.get("mehr", {})}, separators=(",", ":"))
 lauf("Suche (Karte): hält bei 71, sobald Modul 1 3 min 15 mV tiefer liegt, merkt sich 71", lambda s: suche(s, 71, "Fenster gefunden", "im Fenster", "Fenster passt")
@@ -627,8 +628,12 @@ lauf("Suche: Ladestand und Zellwerte 25 min weg: Reserve bleibt bei 65, sucht da
 lauf("Suche: Ladestand kommt wieder, Zellwerte nicht: festes Ziel höchstens beim Ladestand", lambda s: wann(s, "Zellwerte der Module seit 10 min")[0] >= WEG[1] and s.spur["7.7"][1] == "65" and int(s.spur["9"][1]) <= 67
      and sum(1 for _, _, m in s.notes if m and re.match(tx("Lädt aus dem Netz"), m)) == 1, fein=AN, lern=G(z=[75, 74]), mod=lambda s: None if s.now >= WEG[0] else module(s, lambda x: 9), soc_weg=(WEG,),
      merken=(h(7, 42), h(9)), stunden=9.5, zellen=Zellen(aus_mv=1.0))
-lauf("Suche: Reserve kommt beim Fund nicht an: meldet kein Fenster, merkt sich nichts", lambda s: wann(s, "Fenster gefunden") and not wann(s, "im Fenster") and not s.st[LERN] and s.st[RES] == "65", fein=AN,
-     mod=module, web_tot=((h(5), h(7)),), **Q)
+lauf("Suche: Reserve kommt beim Fund nicht an: meldet kein Fenster, merkt sich nichts", lambda s: wann(s, "Fenster gefunden") and not wann(s, "im Fenster") and not s.st[LERN]
+     and s.st[RES] == ("68" if NACHHOLEN else "65"), fein=AN, mod=module, web_tot=((h(5), h(7)),), **Q)
+# B-214 (1.79.0): Laden & Halten holt das Anheben nach – geht der Web-Zugang nach wenigen Minuten wieder, wird im Fenster gehalten
+if NACHHOLEN:
+    lauf("Suche: Reserve kommt erst 10 min nach dem Fund an: hält im Fenster", lambda s: wann(s, "im Fenster") and int(s.st[RES]) in (70, 71) and any(x in (m or "") for x in ("Nachgezogen: ", "Raised: ") for _, _, m in s.notes),
+         fein=AN, mod=module, web_tot=((h(5), h(6, 5)),), **Q)
 lauf("Suche: untere Grenze im Durchgang auf 70 gestellt: gilt erst beim nächsten, lädt nicht nach", lambda s: suche(s, 66, "Fenster gefunden", "im Fenster"), eingaben={"search": True},
      wechsel=(h(4), {"search": True, "search_low": 70}), mod=lambda s: module(s, lambda x: 25 if x < 66.9 else 9), **Q)
 lauf("Suche: untere Grenze im Durchgang auf 60 gestellt: endet trotzdem bei 65", lambda s: wann(s, "endet: kein Fenster gefunden") and "65 %" in s.log[2][1] and zurueck(s), eingaben={"search": True},

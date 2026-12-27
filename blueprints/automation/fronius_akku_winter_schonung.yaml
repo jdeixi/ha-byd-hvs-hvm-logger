@@ -35,7 +35,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), den Sensor sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die
     Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.76.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -121,6 +121,15 @@ blueprint:
           selector:
             entity:
               domain: input_number
+        block_marker_entity:
+          name: Merker „hält über Entladesperre“ von „Laden & Halten“
+          description: >-
+            Ist er noch an, obwohl Laden & Halten aus ist, ließ sich die Entladesperre nicht lösen. Bis das gelungen ist, startet die
+            Automation nicht (ab 1.79.0).
+          default: input_boolean.akku_halten_sperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
         target_entity:
           name: Ziel-Ladestand
           default: input_number.akku_ziel_ladestand
@@ -291,6 +300,7 @@ variables:
   hold_entity: !input hold_entity
   until_entity: !input until_entity
   before_entity: !input before_entity
+  block_marker_entity: !input block_marker_entity
   target_entity: !input target_entity
   mode_entity: !input mode_entity
   cal_active_entity: !input cal_active_entity
@@ -353,9 +363,12 @@ variables:
   bereit: >-
     {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off']
        and expand(memo_entity) | count > 0 and states(memo_entity) != 'unavailable' }}
-  # Laden & Halten ist frei (hat seine Reserve zurückgestellt), Wechselrichter und Modus lesbar
+  # Laden & Halten ist frei (hat seine Reserve zurückgestellt und seine Entladesperre gelöst – B-236, 1.79.0), Wechselrichter und
+  # Modus lesbar
   frei: >-
-    {{ (halten == 'on' or states(before_entity) | float(0) < 5) and states(reserve_entity) | is_number
+    {{ (halten == 'on' or (states(before_entity) | float(0) < 5
+         and not (block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on'))))
+       and states(reserve_entity) | is_number
        and states(mode_entity) not in ['unavailable', 'unknown'] }}
   bis_ts: "{{ jetzt + (hold_hours | float(24) * 3600) | int }}"
   ziel: "{{ [[target | float(10) | round(0), 10] | max, 100] | min | int }}"

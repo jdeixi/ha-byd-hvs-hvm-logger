@@ -228,5 +228,15 @@ lauf("Vollladen beginnt am Ende des Zeitfensters (Ziel 90)", lambda s: s.spur["0
      soc=35, full="Aus", merken=(um(1, 58),), user_events=VOLL + [(um(2, 5, 1), ZIEL, "90", None)])
 lauf("ebenso mit Ziel 100, das nächste Zeitfenster setzt aus", lambda s: s.spur["01:58"][3:] == (100, "Laden aus Netz") and len(starts(s)) == 1 and aus(s) == [um(1, 30)] and ruhe(s),
      plan="23:00-01:00 100 1234567; 01:30-05:00 60 1234567", soc=35, full="Aus", merken=(um(1, 58),), user_events=VOLL)
+# B-236 (1.79.0): Ein Lauf „nur diesmal sperren“ endet genau zum Beginn des Zeitfensters, und der Wechselrichter ist gerade stumm: Die Entladesperre
+# lässt sich nicht lösen (Merker bleibt an). Laden & Halten lehnte den Start ab, das Zeitfenster fiel aus – jetzt wartet der Zeitplan.
+EINMAL = [(um(22, 50, 30), ZIEL, "100.0", U), (um(22, 51), BIS, um(23), U), (um(22, 51, 1), WERTE, json.dumps({"e": um(23).strftime("%Y-%m-%d %H:%M:%S")}), U),
+          (um(22, 51, 2), HOLD, "on", U)]
+lauf("Entladesperre hängt am Beginn noch: startet danach", lambda s: len(starts(s)) == 1 and um(23, 10) <= starts(s)[0] <= um(23, 20) and s.spur["22:55"][0] == "on"
+     and s.spur["04:58"][:2] == ("on", "60") and ruhe(s, 100) and s.st[MARKER] == "off", soc=100, werte="", merken=(um(22, 55), *E), user_events=EINMAL,
+     modbus_tot=[(um(22, 59, 55), um(23, 10))])
+lauf("Entladesperre löst sich im ganzen Zeitfenster nicht: kein Start", lambda s: not starts(s) and s.st[HOLD] == "off", plan="23:00-00:30 60 1234567", soc=100, werte="",
+     user_events=EINMAL, modbus_tot=[(um(22, 59, 55), um(5))], stunden=3)
+lauf("Merker-Helfer gibt es nicht (Helfer noch nicht angelegt): wie bisher", lambda s: len(starts(s)) == 1 and ruhe(s), soc=35, ohne=(MARKER,))
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

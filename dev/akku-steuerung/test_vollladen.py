@@ -12,6 +12,7 @@ Aufruf (im Repository): python3 dev/akku-steuerung/test_vollladen.py [-v] [Suchw
 Englischer oder alter Blueprint: VL=<datei> python3 dev/akku-steuerung/test_vollladen.py
 """
 import functools
+import types
 import json
 import os
 import re
@@ -52,7 +53,7 @@ def dt_text(ts):
 class Sim:
     def __init__(self, t0, last=LEER, stufe="Nur erinnern", soc=40, marker="off", modus="Automatik", memo="", skip=None):
         self.now = t0
-        self.st, self.attrs = {}, {}
+        self.st, self.attrs, self.geaendert = {}, {}, {}
         self.notes, self.logs, self.writes, self.missing = [], [], [], []
         for e, v in {STUFE: stufe, EIN["days_entity"]: "14.0", MERKER: marker, EIN["memo_entity"]: memo, MODUS: modus,
                      EIN["target_entity"]: "80.0", EIN["power_entity"]: "2500.0", EIN["duration_entity"]: "2.0",
@@ -79,7 +80,8 @@ class Sim:
             return self.now.replace(hour=x[0], minute=x[1], second=x[2], microsecond=0)
         return dict(states=lambda e: self.st.get(e, "unknown"), is_state=lambda e, v: self.st.get(e) == v,
                     state_attr=lambda e, a: self.attrs.get(e, {}).get(a), now=lambda: self.now, trigger=trig,
-                    today_at=heute, as_timestamp=lambda d: d.timestamp(), timedelta=timedelta)
+                    today_at=heute, as_timestamp=lambda d: d.timestamp(), timedelta=timedelta,
+                    expand=lambda e: [types.SimpleNamespace(last_changed=self.geaendert.get(e, T0 - timedelta(days=1)))] if e in self.st else [])
 
     def ankuendigen_jetzt(self):  # Auslöser-Vorlage der Vorankündigung, wie HA sie jede Minute prüft
         return self.render(ANK["value_template"], {**self.g(None), **TV}) is True
@@ -388,6 +390,30 @@ def f13():
 fall("Vorankündigung nur, wenn wirklich gestartet würde", f13)
 
 
+# 13b) B-194 (1.79.0): Um 22:00 läuft Laden & Halten (hält bzw. lädt) oder „Laden aus Netz“ von Hand, um 01:00 startet der Wächter: angekündigt, mit
+#      Vorbehalt. Lädt es auf 100 % oder hält es dort, kommt keine Ankündigung. Ohne beides: kein Vorbehalt im Text
+def f13b():
+    def nacht(halten, modus, ziel="60.0", frei=(0, 40), soc=None):
+        s = Sim(T0, last=FAELLIG, stufe="Aktiv", modus=modus)
+        if soc is not None:
+            s.st[EIN["soc_entity"]] = soc
+        s.st[EIN["hold_entity"]], s.st[EIN["target_entity"]] = halten, ziel
+        s.bis(datetime(2026, 12, 7, *frei, tzinfo=timezone.utc))
+        s.st[EIN["hold_entity"]], s.st[MODUS] = "off", "Automatik"
+        s.bis(datetime(2026, 12, 7, 1, 5, tzinfo=timezone.utc))
+        return s, meld(s), next((m for t, a, m in s.notes if a == "vorschau"), "")
+    beide = [("06.12. 22:00", "vorschau"), ("07.12. 01:00", "start")]
+    a, b, c, d, n = nacht("on", "Automatik"), nacht("on", "Laden aus Netz"), nacht("off", "Laden aus Netz"), nacht("on", "Laden aus Netz", "100.0"), nacht("off", "Automatik")
+    halt, hand = r"kWh, (sofern Laden & Halten bis dahin beendet ist|provided charge & hold has ended by then)\. ", r"kWh, (sofern „Laden aus Netz“ bis dahin|provided “?\"?Charge from grid)"
+    v = nacht("on", "Automatik", "100.0", soc="100.0")  # hält bei 100 %, aber „zuletzt voll“ ist lange her (das BMS meldet nichts Neues)
+    ok = (a[1] == b[1] == c[1] == n[1] == beide and d[1] == beide[1:] and "vorschau" not in [x for _, x in v[1]] and re.search(halt, a[2]) and re.search(halt, b[2]) and re.search(hand, c[2])
+          and not re.search("sofern|provided", n[2]))
+    return ok, f"hält {a[1]}, lädt auf 60 {len(b[1])}, von Hand {len(c[1])}, auf 100 {d[1]}; „{a[2][60:190]}…“", a[0]
+
+
+fall("B-194 Vorankündigung auch bei Laden & Halten", f13b)
+
+
 # 14) Auslöser-Vorlage: genau eine Minute am Tag, Feineinstellung der Prüfzeit gilt, über Mitternacht zurück, 0 = aus
 def f14():
     def minuten(werte="", stunden=None):
@@ -445,6 +471,7 @@ VOLLTEXT = r"^(Der Akku ist voll \(100(\.0)? %\)|The battery is full \(100(\.0)?
 NICHTTEXT = r"^(Beendet ohne 100 % \(Ladestand|Ended without reaching 100 % \(state of charge) "
 # B-229, nachgeholt: „offen“ = nicht bekannt, ob das BMS noch 100 % gemeldet hat; „war“ = war voll, ist es aber nicht mehr
 OFFENTEXT = r"^(Beendet bei 98(\.0)? % .*nicht bekannt, ob das BMS|Ended at 98(\.0)? % .*not known whether the BMS)"
+OHNETEXT = r"nicht lesbar|(could|can) not be read|cannot be read"  # B-233: Ladestand am Ende nicht lesbar
 WARTEXT = r"^(Der Akku war voll\. |The battery was full\. )"
 SOC, ZIEL, WATT, DAUER = EIN["soc_entity"], EIN["target_entity"], EIN["power_entity"], EIN["duration_entity"]
 E0 = datetime(2026, 12, 7, 5, 37, 39, tzinfo=timezone.utc)  # so endete eine echte Ladung (Ortszeit): BMS 98 %, 19 s später 100 %
@@ -466,7 +493,7 @@ class Ende(Sim):
         super().__init__(t0, **{"last": FAELLIG, "stufe": "Aktiv", "soc": soc, "marker": "on", "modus": "Laden aus Netz", "memo": memo, **kw})
         self.st.update({ZIEL: "100.0", WATT: "1500.0", DAUER: "10.0"})
         self.start, self.verlauf = t0, sorted(verlauf, key=lambda x: x[0])
-        self.schlange, self.laeuft, self.laengste, self.seit100, self.frei = [], False, 0, None, None
+        self.schlange, self.laeuft, self.laengste, self.seit100, self.frei, self.frei_memo = [], False, 0, None, None, None
 
     def ausloesen(self, tid, **mehr):
         self.schlange.append((tid, mehr))
@@ -479,10 +506,12 @@ class Ende(Sim):
 
     def setze(self, e, v, nutzer=None):
         alt, self.st[e] = self.st.get(e), v
+        if v != alt:
+            self.geaendert[e] = self.now
         if e == MODUS and v != alt and v not in ("unavailable", "unknown"):
             self.ausloesen("modus", from_state={"state": alt}, to_state={"state": v, "context": {"user_id": nutzer}})
         if e == MERKER and v == "off":
-            self.frei = self.now  # ab hier ist aufgeräumt
+            self.frei, self.frei_memo = self.now, self.st[MEMO]  # ab hier ist aufgeräumt
 
     def action(self, step, ctx):
         e = (step.get("target") or {}).get("entity_id")
@@ -529,7 +558,7 @@ class Ende(Sim):
         return self
 
     def enden(self):  # Meldungen „ende“: (Sekunden nach dem Anfang, „voll“/„nicht“, Text)
-        return [((t - self.start).total_seconds(), "voll" if re.search(VOLLTEXT, m) else "nicht" if re.search(NICHTTEXT, m) else "offen" if re.search(OFFENTEXT, m)
+        return [((t - self.start).total_seconds(), "ohne" if re.search(OHNETEXT, m) else "voll" if re.search(VOLLTEXT, m) else "nicht" if re.search(NICHTTEXT, m) else "offen" if re.search(OFFENTEXT, m)
                  else "war" if re.search(WARTEXT, m) else "?", m)
                 for t, a, m in self.notes if a == "ende"]
 
@@ -600,7 +629,7 @@ def f20():
         "Benutzer wählt Entladen bei 98": (Ende(98, [(1, MODUS, "Entladen", "u1")]), "nicht"),
         "Benutzer bei 60": (Ende(60, [(1, MODUS, "Automatik", "u1")]), "nicht"),
         "Steuerung bei 94": (Ende(94, [AUTO]), "nicht"),
-        "Sensor nicht lesbar": (Ende("unavailable", [AUTO]), "nicht"),
+        "Benutzer, Sensor nicht lesbar": (Ende("unavailable", [(1, MODUS, "Automatik", "u1")]), "ohne"),
         "BMS schon bei 100": (Ende(98, [(0, SOC, "100"), (1, MODUS, "Automatik")]), "voll"),
         "Benutzer, BMS schon bei 100": (Ende(98, [(0, SOC, "100"), (1, MODUS, "Automatik", "u1")]), "voll"),
     }
@@ -610,7 +639,7 @@ def f20():
     return not falsch and kurz(s) == [(181, "nicht")], f"falsch: {falsch or 'nichts'}; 95 %: {kurz(s)}", s
 
 
-fall("B-164 kein Warten bei Abbruch durch Benutzer, unter 95 %, Sensor weg, schon voll", f20)
+fall("B-164 kein Warten bei Abbruch durch Benutzer, unter 95 %, schon voll", f20)
 
 
 # 21) Der Auslöser „voll“ kommt zuerst (BMS vor dem Wechselrichter) bzw. Zelle über der Abbruchspannung bei 97 %, danach 100 %
@@ -732,6 +761,49 @@ def f23f():
 
 
 fall("B-229 Ladestand nach dem Start noch nicht lesbar – erst dann urteilen", f23f)
+
+
+# 23g) B-233 (1.79.0): Neustart noch während des Ladens, die Akku-Steuerung endet gleich danach, und der Ladestand des BMS fehlt noch: warten, nie
+#      „Ladestand unavailable“ melden. Er kommt nach 30 s (voll / 98 %), nach 8 min (voll / 97 %: der Takt um 05:50 meldet), nach 25 min, gar nicht;
+#      Automationen neu geladen
+def f23g():
+    def lauf(*verlauf, bis=3000, t0=E0, zelle="unavailable"):
+        s = Ende("unavailable", [AUTO, *verlauf], t0=t0)
+        s.st[EIN["cell_max_entity"]] = zelle
+        s.geaendert[SOC] = t0
+        return s.lauf(bis)
+    a, b = lauf((31, SOC, "100")), lauf((31, SOC, "98"))
+    c, d = lauf((481, SOC, "100")), lauf((481, SOC, "97"))
+    e, f = lauf((1500, SOC, "97")), lauf(bis=5000)
+    g = lauf((10, "neustart", ""), (60, "start", ""), (90, SOC, "100"))
+    h = lauf(zelle="3.612")
+    ist = dict(voll30=kurz(a), nicht30=kurz(b), voll480=kurz(c), nicht480=kurz(d), spaet=kurz(e), nie=kurz(f), neustart=kurz(g), zelle=kurz(h))
+    soll = dict(voll30=[(31, "voll")], nicht30=[(181, "nicht")], voll480=[(741, "voll")], nicht480=[(921, "ohne")], spaet=[(1941, "ohne")], nie=[(1941, "ohne")],
+                neustart=[(90, "voll")], zelle=[(1941, "ohne")])
+    alle = (a, b, c, d, e, f, g, h)
+    texte = " ".join(x[2] for s in alle for x in s.enden())
+    sperre = all(re.search(r"in 3 (Tagen|days)", s.enden()[0][2]) for s in (b, d, e, f)) if ist == soll else False
+    ok = (ist == soll and sperre and all(sorted(json.loads(s.frei_memo)) == ["c", "t", "w"] for s in alle) and all(s.wie_vorher() for s in alle)
+          and not re.search("unavailable|unknown|None|–\\)|  ", texte) and "97 %" in d.enden()[0][2] and "97 %" in e.enden()[0][2])
+    return ok, f"{ist}; „{f.enden()[0][2][:110] if f.enden() else ''}…“", d
+
+
+fall("B-233 Ladestand am Ende nicht lesbar: warten statt „Ladestand unavailable“", f23g)
+
+
+# 23h) B-233: Home Assistant danach 40 min aus. Beim Start ist der Sensor noch nicht da: nicht gleich „nicht lesbar“ melden, erst wenn er 10 min fehlt
+def f23h():
+    def rest(*verlauf, alter=2400, bis=2400):
+        s = Ende("unavailable", [(1, "start", ""), *verlauf], marker="off", modus="Automatik")
+        s.geaendert[SOC] = E0
+        s.st.update({ZIEL: "80.0", WATT: "2500.0", DAUER: "2.0", MEMO: json.dumps({"t": int(E0.timestamp()) - 20000 - alter, "w": int(E0.timestamp()) - alter, "c": "–"})})
+        return s.lauf(bis)
+    a, b, c, d = rest((40, SOC, "100")), rest((40, SOC, "96")), rest(), rest(alter=13 * 3600)
+    ok = kurz(a) == [(141, "voll")] and kurz(b) == [(141, "ohne")] and "96 %" in b.enden()[0][2] and kurz(c) == [(741, "ohne")] and kurz(d) == []
+    return ok and all(s.wie_vorher() for s in (a, b, c, d)), f"dann 100 % {kurz(a)}, 96 % {kurz(b)}, bleibt weg {kurz(c)}, 13 h aus {kurz(d)}", b
+
+
+fall("B-233 Home Assistant danach 40 min aus", f23h)
 
 
 # 23e) B-229: offene Meldung und zur Prüfzeit neu gestartet (Sperrzeit 0 geht nicht, also „voll“ alt und fällig): Start überschreibt „w“ nicht mit altem Rest

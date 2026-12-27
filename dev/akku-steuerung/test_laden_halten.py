@@ -23,6 +23,7 @@ vereinfachten Akku-Steuerung und einem Wechselrichter, der das Verhalten vom 01.
 
 Aufruf (im Repository): python3 dev/akku-steuerung/test_laden_halten.py [-v]   (braucht jinja2 und pyyaml)
 Alter Blueprint zum Vergleich: BP=<datei> <venv>/python dev/akku-steuerung/test_laden_halten.py
+Neue Abläufe auch am alten Blueprint laufen lassen (sie müssen dort durchfallen): ALT_PRUEFEN=1
 """
 import ast
 import functools
@@ -172,7 +173,8 @@ class Sim:
 
     def __init__(self, t0, soc, reserve=5, ziel=50, storage=STM, modus="Automatik", user_events=(), modbus_tot=(), lehnt_ab=None,
                  standard_meldung=False, eingaben=None, werte=None, web_tot=(), neustart=(), modbus_verloren=(), rueckfall=None,
-                 bremse=(), ohne=(), optionen=None, ladesperre="off", vorher=0.0, merker="off", ha_aus=(), anzeige=None, direkt=False):
+                 bremse=(), ohne=(), optionen=None, ladesperre="off", vorher=0.0, merker="off", ha_aus=(), anzeige=None, direkt=False,
+                 auto_aus=(), stand=(), spaet=(), web_dauer=0):
         """lehnt_ab: Wechselrichter nimmt eine Notstromreserve ab diesem Wert nicht an (Wert bleibt, wie er war).
         eingaben: Eingaben der Automation anders setzen; werte: Inhalt des Text-Helfers der Feineinstellungen;
         web_tot: Zeiträume, in denen das Schreiben der Reserve nicht ankommt (Web-Zugang weg);
@@ -183,7 +185,11 @@ class Sim:
         ohne: Entitäten, die es nicht gibt; optionen: Optionen der Auswahl; ladesperre/vorher/merker: Anfangszustände;
         ha_aus: Zeiträume, in denen Home Assistant nicht läuft (keine Auslöser, laufende Läufe weg; am Ende „start“);
         anzeige: Die Auswahl zeigt nach einem Schreiben durch Laden & Halten etwas anderes an ({option: anzeige}).
-        direkt: Akku-Steuerung ab 1.38.0 – am Ziel direkt auf „block_discharging“, wenn Laden & Halten über die Sperre hält."""
+        direkt: Akku-Steuerung ab 1.38.0 – am Ziel direkt auf „block_discharging“, wenn Laden & Halten über die Sperre hält;
+        auto_aus: Zeiträume, in denen nur diese Automation nicht läuft (ausgeschaltet oder „Automationen neu laden“, kein „start“);
+        stand: (Zeitpunkt, Ladestand) – der Ladestand springt (Sonne, Eigenverbrauch über Stunden, Kalibrierung);
+        spaet: (Zeitpunkt, Option) – ein hängen gebliebener Befehl der Akku-Steuerung kommt erst jetzt im Wechselrichter an;
+        web_dauer: Sekunden, bis eine geschriebene Notstromreserve in der Entität steht (Web-Zugang)."""
         global SIM
         SIM = self
         self.BLUE = resolve({k: v for k, v in D.items() if k != "blueprint"}, make_inputs(storage, standard_meldung, eingaben))
@@ -196,6 +202,7 @@ class Sim:
         self.ids, self.this_ctx, self.this_seit = 0, {"id": "start", "parent_id": None, "user_id": None}, t0 - timedelta(hours=1)
         self.modbus_verloren, self.rueckfall, self.bremse = list(modbus_verloren), rueckfall, list(bremse)
         self.ha_aus, self.anzeige = list(ha_aus), dict(anzeige or {})
+        self.auto_aus, self.stand, self.spaet, self.web_dauer, self.web_offen = list(auto_aus), list(stand), list(spaet), web_dauer, []
         self.direkt, self.direkt_seit = direkt, None
         self.neustart += [b for _, b in self.ha_aus]
         self.out = 100  # Entlade-Rate OutWRte in %: fronius_modbus schreibt sie mit jedem Steuermodus, der Rückfall lässt sie stehen
@@ -431,7 +438,10 @@ class Sim:
         elif a == "number.set_value" and ent == RES:  # Web-Zugang: stört Modbus
             self.web.append((self.now, int(float(data["value"]))))
             self.stoer_bis = self.now + timedelta(seconds=STOER)
-            self.set(ent, int(float(data["value"])), None, parent="lh", cid=cid)
+            if self.web_dauer:
+                self.web_offen.append((self.now + timedelta(seconds=self.web_dauer), ent, int(float(data["value"])), cid))
+            else:
+                self.set(ent, int(float(data["value"])), None, parent="lh", cid=cid)
         elif a in ("input_select.select_option", "input_number.set_value"):
             self.set(ent, data.get("option", data.get("value")), None, parent="lh", cid=cid)
         elif a in ("input_boolean.turn_off", "input_boolean.turn_on"):
@@ -463,6 +473,15 @@ class Sim:
 
     # ---- Wechselrichter und Akku-Steuerung ----
     def wechselrichter(self):
+        for x in [x for x in self.web_offen if x[0] <= self.now]:
+            self.web_offen.remove(x)
+            self.set(x[1], x[2], None, parent="lh", cid=x[3])
+        for t, v in self.stand:
+            if self.now == t:
+                self.soc = v
+        for t, o in self.spaet:
+            if self.now == t:
+                self.pending.append([self.now, "steuermodus", o])
         tot = any(a <= self.now < b for a, b in self.modbus_tot)
         for p in [p for p in self.pending if p[0] <= self.now]:
             if tot or self.now < self.stoer_bis:
@@ -536,6 +555,9 @@ class Sim:
         if any(a <= self.now < b for a, b in self.ha_aus):  # Home Assistant läuft nicht
             self.queue, self.cur, self.tpl_prev = [], None, {}
             return
+        if any(a <= self.now < b for a, b in self.auto_aus):  # nur diese Automation läuft nicht
+            self.queue, self.cur, self.tpl_prev = [], None, {}
+            return
         self.check_triggers(prev)
         while True:
             if self.cur is None:
@@ -571,10 +593,12 @@ def kollision(s):
 NUR = os.environ.get("NUR")  # nur Abläufe, deren Name diesen Text enthält (zum schnellen Wiederholen)
 
 
-def simulate(name, minutes, check, erwartet_alt=True, **kw):
+def simulate(name, minutes, check, erwartet_alt=True, vor=None, **kw):
     if NUR and NUR not in name:
         return True
     sim = Sim(T0, **kw)
+    if vor:
+        vor(sim)
     for _ in range(minutes * 60):
         sim.step()
     ok, msg = check(sim)
@@ -1157,9 +1181,11 @@ if NEU_134:
             TZD = probe.now
             break
 def d3(s):
-    a = sorted(im_wr(s, "auto") + im_wr(s, "auto", "steuerung"))
-    return (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and s.out == 100 and a and (a[-1] - TZD).total_seconds() <= 5), \
-        f"gelöst {(a[-1] - TZD).total_seconds():.0f} s nach der Sperre" if a else f"nicht gelöst; Steuermodus {s.st[STM]}, Merker {s.st.get(MARKER)}"
+    # das erste „auto“ nach der Sperre zählt; ab 1.79.0 (B-217) schreibt Laden & Halten zur Sicherheit rund 10 s später noch einmal „auto“
+    b = im_wr(s, BLOCK) + im_wr(s, BLOCK, "steuerung")
+    a = [t for t in sorted(im_wr(s, "auto") + im_wr(s, "auto", "steuerung")) if t >= max(b + [TZD])]
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and s.st[STM] == "auto" and s.out == 100 and a and (a[0] - TZD).total_seconds() <= 5), \
+        f"gelöst {(a[0] - TZD).total_seconds():.0f} s nach der Sperre" if a else f"nicht gelöst; Steuermodus {s.st[STM]}, Merker {s.st.get(MARKER)}"
 if NEU_134:
     for d in (-1, 0, 1, 2):
         R.append(simulate(f"Akku-Steuerung 1.38.0: Stromausfall {d:+d} s am Ziel", 30, d3, soc=46, eingaben=MB, direkt=True,
@@ -1319,6 +1345,176 @@ if NEU_206B:
     # der Dauer-Schalter bleibt, wie er war: Merker an und „s“ an → der neue Lauf hält weiter über die Entladesperre
     R.append(simulate("Entladesperre dauerhaft: Lösen scheitert, dann Zeitplan", 60, lambda s: (not s.errors and NIE_RESERVE(s) and haelt(s), f"Steuermodus {s.st[STM]}, Merker {s.st[MARKER]}"),
                       soc=100, ziel=100, eingaben=MB, modbus_verloren=[(at(18), at(23, 30))], user_events=start_halten(minuten_bis=20) + zeitplan(at(24))))
+
+# ---- ab 1.79.0: B-214 (Reserve im Halten nachholen), B-216 (verpasstes Ende), B-217 (späte Sperre), B-237 („e“ gleich nach dem Ende) ----
+NEU_179 = "B-214" in open(BP, encoding="utf-8").read() or "missed, caught up" in open(BP, encoding="utf-8").read() or bool(os.environ.get("ALT_PRUEFEN"))
+hoch_runter = lambda s: [v for _, v in s.web]
+ZU_HOCH, NICHT = ("so lange zu hoch gehalten", "held too high until then"), ("gerade NICHT gehalten", "NOT being held right now")
+NACHGEHOLT = r"(Nachgeholt: Hält|Caught up: Holding|Nachgezogen: Hält|Raised: Holding) %d %%"
+nachgeholt = lambda s, n: len([m for m in gehalten(s) if re.match(NACHGEHOLT % n, m or "")])
+
+# F1) Ziel im Halten gesenkt, das Schreiben geht verloren (Web-Zugang kurz weg): Der nächste Takt holt es nach, einmal gemeldet
+def f1(s):
+    return (not s.errors and s.st[RES] == "60" and hoch_runter(s) == [80, 60] and len(fehler(s)) == 1 and nachgeholt(s, 60) == 1
+            and hat(fehler(s)[0], ZU_HOCH) and not hat(fehler(s)[0], NICHT)), \
+        f"Reserve {s.st[RES]} %, geschrieben {hoch_runter(s)}, Fehler {len(fehler(s))}, nachgeholt {nachgeholt(s, 60)}"
+# F2) Ziel im Halten angehoben, geladen, und das Schreiben danach geht verloren: nachgeholt, nie über den Ladestand
+def f2(s):
+    return (not s.errors and hoch_runter(s) == [50, 59] and s.st[RES] == "59" and len(fehler(s)) == 1 and nachgeholt(s, 59) == 1 and s.soc >= 59
+            and hat(fehler(s)[0], NICHT) and not hat(fehler(s)[0], ZU_HOCH)), \
+        f"geschrieben {hoch_runter(s)}, Fehler {len(fehler(s))}, Ladestand {s.soc:.1f} %"
+# F3) Ladestand sinkt im Halten über Stunden unter die Reserve (Eigenverbrauch): Die Reserve sinkt nicht mit
+def f3(s):
+    return (not s.errors and hoch_runter(s) == [60] and len(gehalten(s)) == 1), f"geschrieben {hoch_runter(s)}, Meldungen {len(gehalten(s))}"
+# F4) Laden vor dem Ziel beendet, danach lädt die Sonne: Das Halten zieht bis zum Ziel nach (ab 10 Punkten oder nahe am Ziel), nie über den Ladestand;
+#     „nur halten“ (ohne Netzladen) bleibt beim Stand vom Beginn
+def f4(s):
+    return (not s.errors and hoch_runter(s) == [52, 62, 65, 70] and s.st[RES] == "70" and len(gehalten(s)) == 4 and re.match("(Nachgezogen|Raised): ", gehalten(s)[-1])), \
+        f"geschrieben {hoch_runter(s)}, Meldungen {len(gehalten(s))}"
+# F4c) Der Sensor zeigt 3 Punkte mehr als der Wechselrichter, und der lädt unter seiner Reserve aus dem Netz nach: Das darf sich nicht hochschaukeln
+def f4c(s):
+    return (not s.errors and hoch_runter(s) == [50] and len(gehalten(s)) == 1 and s.soc < 51), f"geschrieben {hoch_runter(s)}, Ladestand {s.soc:.1f} %"
+def versatz(n):
+    def vor(s):
+        def u():
+            if s.st[STM] == "auto" and s.soc < float(s.st[RES]):
+                s.soc = min(float(s.st[RES]), s.soc + 2500 / 3600 / 128)
+            s.st[SOC] = f"{min(100, s.soc + n):.1f}"
+        s.update_soc = u
+        u()
+    return vor
+def f4b(s):
+    return (not s.errors and hoch_runter(s) == [39] and len(gehalten(s)) == 1), f"geschrieben {hoch_runter(s)}"
+# F5) Der Takt fällt mitten in das Schreiben: ein Schreiben, eine Meldung
+def f5(s):
+    return (not s.errors and hoch_runter(s) == [80, 60] and len(gehalten(s)) == 2 and not nachgeholt(s, 60)), f"geschrieben {hoch_runter(s)}, Meldungen {len(gehalten(s))}"
+def f5b(s):
+    return (not s.errors and hoch_runter(s) == [50] and len(gehalten(s)) == 1), f"geschrieben {hoch_runter(s)}, Meldungen {len(gehalten(s))}"
+# F6) Ziel oder Ladestand gerade nicht lesbar: nichts schreiben
+def f6(n):
+    return lambda s: (not s.errors and hoch_runter(s) == n, f"geschrieben {hoch_runter(s)}")
+# F6b) „nur halten“, das erste Anheben ging verloren, und beim Takt ist der Ladestand nicht lesbar: warten, nicht das Ziel als Reserve schreiben
+def f6b(s):
+    return (not s.errors and hoch_runter(s) == [38] and len(fehler(s)) == 1 and nachgeholt(s, 38) == 1), f"geschrieben {hoch_runter(s)}"
+def weg(von, bis_):
+    def vor(s):
+        f = s.update_soc
+        def u():
+            f()
+            if von <= s.now < bis_:
+                s.st[SOC] = "unavailable"
+        s.update_soc = u
+    return vor
+# F7) „nur halten“, Ziel angehoben, Schreiben verloren: kein Versprechen, das nicht gehalten wird
+def f7(s):
+    f = fehler(s)
+    return (not s.errors and hoch_runter(s) == [50] and len(f) == 1 and ("Ziel noch einmal ändern" in f[0] or "change the target once more" in f[0])
+            and "15 Min" not in f[0] and "15 min" not in f[0]), f"geschrieben {hoch_runter(s)}, Meldung „…{(f[0] if f else '')[-90:]}“"
+if NEU_179:
+    H = lambda bis=240, t=at(1): start_halten(minuten_bis=bis, t=t)
+    R.append(simulate("Ziel gesenkt, Schreiben verloren: nachgeholt", 40, f1, soc=85, ziel=80, web_tot=[(at(5), at(9))], user_events=H() + [(at(5), ZIEL, "60.0", U)]))
+    R.append(simulate("Ziel angehoben, Schreiben nach dem Laden verloren: nachgeholt", 40, f2, soc=58, ziel=50, web_tot=[(at(5), at(16))],
+                      user_events=H() + [(at(5), ZIEL, "60.0", U)]))
+    R.append(simulate("Ladestand sinkt unter die Reserve: kein Nachziehen", 235, f3, soc=62, ziel=60, user_events=H(),
+                      stand=[(at(60 * i + 40), 60 - i) for i in range(4)]))
+    R.append(simulate("Laden vor dem Ziel beendet, Sonne lädt weiter: Halten zieht nach", 120, f4, soc=50, ziel=70,
+                      user_events=H() + [(at(8), MODUS, "Automatik", U)], stand=[(at(25), 54.5), (at(40), 61.4), (at(55), 62.6), (at(70), 66.0), (at(85), 75.0)]))
+    R.append(simulate("Sensor zeigt 3 Punkte mehr als der Wechselrichter: kein Hochschaukeln", 235, f4c, soc=45, ziel=90, vor=versatz(3),
+                      user_events=H() + [(at(8), MODUS, "Automatik", U)]))
+    R.append(simulate("nur halten, Sonne lädt weiter: bleibt beim Stand", 120, f4b, soc=40, ziel=70, eingaben={"grid_charge": False},
+                      user_events=H(), stand=[(at(25), 54.5), (at(70), 75.0)]))
+    R.append(simulate("Takt mitten im Schreiben (Ziel gesenkt)", 40, f5, soc=85, ziel=80, web_dauer=8, user_events=H() + [(at(14, 57), ZIEL, "60.0", U)]))
+    R.append(simulate("Takt mitten im Warten nach dem Laden", 40, f5b, soc=49, ziel=50, web_dauer=8, user_events=H(t=at(9)) + [(at(14, 45), MODUS, "Automatik", U)],
+                      stand=[(at(14, 30), 50.4)]))
+    R.append(simulate("Ziel nicht lesbar: nichts schreiben", 40, f6([60]), soc=62, ziel=60, user_events=H() + [(at(5), ZIEL, "unavailable", None)]))
+    R.append(simulate("nur halten, erstes Anheben verloren, Ladestand beim Takt nicht lesbar: später richtig", 60, f6b, soc=40, ziel=80, eingaben={"grid_charge": False},
+                      vor=weg(at(14), at(17)), web_tot=[(at(0), at(5))], user_events=H()))
+    R.append(simulate("nur halten, Ziel angehoben, Schreiben verloren: ehrliche Meldung", 40, f7, soc=85, ziel=50, eingaben={"grid_charge": False},
+                      web_tot=[(at(5), at(9))], user_events=H() + [(at(5), ZIEL, "80.0", U)]))
+
+# G1) Der Zeit-Auslöser fällt aus (Automation gerade aus oder „Automationen neu laden“): Der 15-Minuten-Takt beendet
+def zurueck_auf(s, n=5):
+    return [t for t, v in s.web if v == n]
+def g1(spaetestens, laden=False):
+    def c(s):
+        e, z = ende_msg(s), zurueck_auf(s)
+        return (not s.errors and s.st[RES] == "5" and s.st[HOLD] == "off" and float(s.st[VORHER]) == 0 and s.st[MODUS] == "Automatik" and s.st[STM] == "auto"
+                and len(z) == 1 and z[0] <= spaetestens and len(e) == 1 and hat(e[0], ("Zeit abgelaufen, nachgeholt", "missed, caught up"))), \
+            f"Reserve {s.st[RES]} % um {[f'{t:%H:%M:%S}' for t in z]}, Schalter {s.st[HOLD]}, Meldung „{(e[0] if e else '')[:80]}“ ({len(e)})"
+    return c
+# G2) Ende genau zur Viertelstunde bzw. kurz davor mit Wartezeit: ein Schreiben, eine Meldung
+def g2(s):
+    e = ende_msg(s)
+    return (not s.errors and s.st[RES] == "5" and s.st[HOLD] == "off" and len(zurueck_auf(s)) == 1 and len(e) == 1 and not hat(e[0], ("nachgeholt", "caught up"))), \
+        f"geschrieben {hoch_runter(s)}, Meldungen „beendet“ {len(e)}: „{(e[0] if e else '')[:60]}“"
+# G3) Ende geht, das Zurückschreiben scheitert: eine Fehlermeldung, danach nachgeholt – nicht zweimal dieselbe Warnung
+def g3(s):
+    return (not s.errors and s.st[RES] == "5" and len(fehler(s)) == 1 and len(ende_msg(s)) == 1), f"Fehler {len(fehler(s))}, beendet {len(ende_msg(s))}, Reserve {s.st[RES]} %"
+# G4) verpasstes Ende, und auch das nachgeholte Zurückschreiben scheitert: eine Warnung, später nachgeholt
+def g4(s):
+    f, e = fehler(s), ende_msg(s)
+    return (not s.errors and s.st[RES] == "5" and s.st[HOLD] == "off" and len(f) == 1 and len(e) == 1), f"Fehler {len(f)}, beendet {len(e)}, Reserve {s.st[RES]} %, Schalter {s.st[HOLD]}"
+if NEU_179:
+    AUS30 = [(at(29, 50), at(30, 10))]
+    R.append(simulate("Ende verpasst (neu geladen): der Takt beendet", 60, g1(at(45, 5)), soc=62, ziel=60, auto_aus=AUS30, user_events=H(30)))
+    R.append(simulate("Ende verpasst beim Laden: der Takt beendet auch das Laden", 60, g1(at(47)), soc=40, ziel=80, auto_aus=AUS30, user_events=H(30)))
+    R.append(simulate("Ende genau zur Viertelstunde: einmal", 60, g2, soc=62, ziel=60, web_dauer=8, user_events=H(30)))
+    R.append(simulate("Ende beim Laden kurz vor der Viertelstunde: einmal", 60, g2, soc=40, ziel=80, web_dauer=8, user_events=H(29)))
+    R.append(simulate("Ende zur Viertelstunde, Zurückschreiben scheitert: eine Warnung", 60, g3, soc=62, ziel=60, web_tot=[(at(29), at(34))], user_events=H(30)))
+    R.append(simulate("Ende um 14, Zurückschreiben scheitert: eine Warnung", 60, g3, soc=62, ziel=60, web_tot=[(at(28), at(34))], user_events=H(29)))
+    R.append(simulate("Ende verpasst, Zurückschreiben scheitert: eine Warnung", 90, g4, soc=62, ziel=60, auto_aus=AUS30, web_tot=[(at(44), at(49))], user_events=H(30)))
+
+# G6) Das Zurückschreiben scheitert, der Takt holt es nach und wartet noch – da startet der Nutzer neu: Der neue Start bleibt an
+def g6(s):
+    return (not s.errors and s.st[HOLD] == "on" and s.st[RES] == "60" and float(s.st[VORHER]) == 5 and not ende_msg(s) and len(fehler(s)) == 1 and len(gehalten(s)) == 2), \
+        f"Schalter {s.st[HOLD]}, Reserve {s.st[RES]} %, vorher {s.st[VORHER]}, beendet {len(ende_msg(s))}, Fehler {len(fehler(s))}, hält {len(gehalten(s))}"
+# G7) Kurz vor der Viertelstunde ausgeschaltet: einmal zurückgestellt, einmal gemeldet
+def g7(s):
+    return (not s.errors and s.st[HOLD] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0 and len(zurueck_auf(s)) == 1 and len(ende_msg(s)) == 1), \
+        f"zurückgestellt um {[f'{t:%H:%M:%S}' for t in zurueck_auf(s)]}, Meldungen {len(ende_msg(s))}"
+if NEU_179:
+    R.append(simulate("Zurückschreiben scheitert, neuer Start während des Nachholens: bleibt an", 60, g6, soc=62, ziel=60, web_tot=[(at(28), at(32, 30))],
+                      user_events=H(29) + [(at(31, 58), BIS, at(200), U), (at(32), HOLD, "on", U)]))
+    R.append(simulate("aus beim Laden kurz vor der Viertelstunde: einmal", 40, g7, soc=40, ziel=80, web_dauer=5, user_events=H() + [(at(14, 50), HOLD, "off", U)]))
+    R.append(simulate("aus im Halten kurz vor der Viertelstunde: einmal", 40, g7, soc=85, ziel=80, web_dauer=8, user_events=H() + [(at(14, 57), HOLD, "off", U)]))
+
+# G5) wie G1 über die Entladesperre: löst ohnehin der 5-Minuten-Takt
+def g5(s):
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and len(ende_msg(s)) == 1), f"Schalter {s.st[HOLD]}, Steuermodus {s.st[STM]}, Meldungen {len(ende_msg(s))}"
+if NEU_179:
+    R.append(simulate("Entladesperre: Ende verpasst, der Takt löst", 60, g5, soc=62, ziel=60, eingaben=MB, auto_aus=AUS30, user_events=H(30)))
+
+# S1) Ende beim Laden, der Befehl „Entladen sperren“ der Akku-Steuerung hängt und kommt erst nach ihrem „auto“ an (B-217)
+def s1(s):
+    return (not s.errors and NIE_RESERVE(s) and frei(s) and s.out == 100 and len(ende_msg(s)) == 1 and not fehler(s)), \
+        f"Steuermodus {s.st[STM]}, Merker {s.st[MARKER]}, Schalter {s.st[HOLD]}, geschrieben {[(f'{t:%H:%M:%S}', o) for t, o in s.lh_modbus]}"
+if NEU_179:
+    # 12 s: Sie kommt genau während des zweiten „auto“ an. Der Merker bleibt dann an, und der 5-Minuten-Takt löst (eine Warnung, dann gelöst)
+    for n, pruef in ((3, s1), (8, s1), (12, lambda s: (not s.errors and NIE_RESERVE(s) and frei(s) and s.out == 100 and len(fehler(s)) <= 1, s1(s)[1]))):
+        R.append(simulate(f"Entladesperre: späte Sperre {n} s nach „auto“", 40, pruef, soc=40, ziel=80, eingaben=MB, modbus_tot=[(at(20), at(20, 15))],
+                          spaet=[(at(20, 15 + n), BLOCK)], user_events=H(20)))
+
+# J1) Ende über die Reserve, wenige Sekunden später Start mit „nur diesmal sperren“: Der Start wartet, bis die Reserve zurück ist, und sperrt dann
+def j1(s):
+    return (not s.errors and haelt(s) and hoch_runter(s) == [95, 5] and s.st[RES] == "5" and float(s.st[VORHER]) == 0 and "e" not in json.loads(s.st[WERTE] or "{}")), \
+        f"Steuermodus {s.st[STM]}, Reserve {s.st[RES]} %, geschrieben {hoch_runter(s)}, gesperrt um {[f'{t:%H:%M:%S}' for t in schrieb(s, BLOCK)]}"
+# J3) Beim Laden aus und gleich neu mit „nur diesmal sperren“: Die Reserve war nie angehoben, es gibt nichts zurückzustellen
+def j3(s):
+    return (not s.errors and haelt(s) and not hoch_runter(s) and s.st[RES] == "5" and float(s.st[VORHER]) == 0), \
+        f"Steuermodus {s.st[STM]}, Reserve {s.st[RES]} %, geschrieben {hoch_runter(s)}, vorher {s.st[VORHER]}"
+# J2) wie J1, aber das Zurückstellen scheitert: weiter über die Reserve – sie ist noch zurückzustellen
+def j2(s):
+    return (not s.errors and s.st[HOLD] == "on" and s.st[MARKER] == "off" and not s.lh_modbus and s.st[RES] == "95" and float(s.st[VORHER]) == 5), \
+        f"Steuermodus {s.st[STM]}, Reserve {s.st[RES]} %, vorher {s.st[VORHER]}"
+if NEU_179 and NEU_206:
+    WEG = [(at(8), HOLD, "off", U)]
+    R.append(simulate("Einmal-Sperre gleich nach einem Ende über die Reserve", 30, j1, soc=100, ziel=100, werte="", web_dauer=8,
+                      user_events=start_halten(240) + WEG + start_einmal(240, t=at(8, 3))))
+    for n in (3, 10, 20):
+        R.append(simulate(f"beim Laden aus, {n} s später Start mit Einmal-Sperre", 70, j3, soc=85, ziel=100, werte="", web_dauer=5,
+                          user_events=start_halten(240) + [(at(4), HOLD, "off", U)] + start_einmal(200, t=at(4, n))))
+    R.append(simulate("Einmal-Sperre, Zurückstellen scheitert: weiter über die Reserve", 14, j2, soc=100, ziel=100, werte="", web_dauer=8, web_tot=[(at(7), at(11))],
+                      user_events=start_halten(240) + WEG + start_einmal(240, t=at(8, 3))))
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)

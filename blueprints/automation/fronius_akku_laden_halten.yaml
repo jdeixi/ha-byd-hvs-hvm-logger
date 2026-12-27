@@ -44,7 +44,7 @@ blueprint:
     (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
     Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.78.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -357,6 +357,21 @@ variables:
   soc: "{{ states(soc_entity) | float(-1) }}"
   ziel: "{{ states(target_entity) | float(0) }}"
   halten_soll: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}"
+  # Im Halten nachzuholen (Takt, Neustart)? Drei Fälle (B-214, 1.79.0):
+  # 1. Die Reserve steht noch auf dem Wert von vorher: Das erste Anheben kam nicht an.
+  # 2. Sie steht über dem Ziel (mehr als 1 Punkt): Das Senken nach einem neuen Ziel kam nicht an. Verglichen wird mit dem Ziel, nicht mit
+  #    dem Ladestand – der sinkt im Halten langsam durch den Eigenverbrauch, und die Reserve ginge sonst alle 15 Minuten mit nach unten.
+  # 3. Sie steht zu tief, der Akku hat mehr: Das Anheben nach einem neuen Ziel kam nicht an. Nur mit Netzladen – ohne („nur halten“) bleibt
+  #    es beim Stand vom Beginn, auch wenn die Sonne weiter lädt. Nur nahe am Ziel (höchstens 5 Punkte darunter) oder ab 10 Punkten Abstand: Zeigt
+  #    der Sensor hier etwas mehr als der Wechselrichter, lädt der nach jedem Anheben aus dem Netz nach, und das schaukelte sich hoch.
+  # Angehoben wird nie über den Ladestand und nie, solange er nicht lesbar ist (sonst stünde das Ziel als Reserve da: Laden aus dem Netz).
+  nachzuholen: >-
+    {%- set r = states(reserve_entity) | float(-1) -%}
+    {%- set oben = [ziel | int(0), reserve_max] | min -%}
+    {%- if r < 0 or ziel < 5 -%}{{ false }}
+    {%- elif r <= vorher -%}{{ soc >= 0 and halten_soll | int > vorher | int }}
+    {%- elif r > oben + 1 -%}{{ true }}
+    {%- else -%}{{ grid_charge and soc >= 0 and r + 1 < halten_soll | int and (halten_soll | int >= oben - 5 or halten_soll | int - r >= 10) }}{%- endif -%}
   # ---- ab 1.33.0: Halten über die Entladesperre (Modbus). Welcher Weg gilt, sagt der Merker – er geht beim Start an.
   block_marker_entity: !input block_marker_entity
   charge_lock_entity: !input charge_lock_entity
@@ -555,7 +570,8 @@ actions:
           - condition: template
             value_template: >-
               {{ (block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on'))
-                 or (trigger.id == 'an' and (hold_block or sperre_lauf) and vorher < 5 and not ladesperre_an) }}
+                 or (trigger.id == 'an' and (hold_block or sperre_lauf) and states(before_entity) | float(0) < 5
+                     and not (charge_lock_entity not in ['', none] and is_state(charge_lock_entity, 'on'))) }}
         sequence:
           - variables:
               m_an: "{{ is_state(hold_entity, 'on') }}"
@@ -697,6 +713,11 @@ actions:
                       {{ states(storage_mode_entity) not in ['charge_from_grid', 'unavailable', 'unknown'] or not is_state(mode_entity, 'Automatik') }}
                     timeout: "00:01:00"
                     continue_on_timeout: true
+                  # B-217 (1.79.0): Hing die direkte Sperre der Akku-Steuerung, kommt sie vielleicht erst nach ihrem „auto“ an. Darum bis
+                  # zu 10 s auf sie warten; unten wird sie gelöst bzw. „auto“ noch einmal geschrieben, solange der Merker an ist.
+                  - wait_template: "{{ is_state(storage_mode_entity, option_block) or not is_state(mode_entity, 'Automatik') }}"
+                    timeout: "00:00:10"
+                    continue_on_timeout: true
                   - wait_template: "{{ states(storage_mode_entity) != option_block }}"
                     timeout: "00:00:15"
                     continue_on_timeout: true
@@ -742,12 +763,12 @@ actions:
               # Steht der Steuermodus schon auf „auto“ (der Wechselrichter ist selbst zurückgefallen, oder die Sperre fiel,
               # während Home Assistant aus war), kann die Entlade-Rate noch auf 0 % stehen: einmal „auto“ nachschreiben –
               # fronius_modbus schreibt dann nur die Register, die nicht passen. Nur bei Akku-Modus „Automatik“, sonst
-              # schreibt gerade die Akku-Steuerung (auch, wenn eben noch „Laden aus Netz“ stand); andere Steuermodi (Lade-Bremse,
-              # Kalibrierhilfe) bleiben unberührt.
+              # schreibt gerade die Akku-Steuerung; andere Steuermodi (Lade-Bremse, Kalibrierhilfe) bleiben unberührt. Stand eben noch
+              # „Laden aus Netz“, ist die Akku-Steuerung nach der Wartezeit oben fertig (B-217).
               - if:
                   - condition: template
                     value_template: >-
-                      {{ m_merker and m_wr_da and not sperre_steht and not laedt_noch and is_state(storage_mode_entity, option_auto)
+                      {{ m_merker and m_wr_da and not sperre_steht and is_state(storage_mode_entity, option_auto)
                          and is_state(mode_entity, 'Automatik') }}
                 then:
                   - action: select.select_option
@@ -926,6 +947,12 @@ actions:
                      or states(storage_mode_entity) not in ['charge_from_grid', 'discharge_to_grid', 'unavailable', 'unknown'] }}
                 timeout: "00:03:00"
                 continue_on_timeout: true
+          # B-237 (1.79.0): Beim Auslösen war noch eine Reserve gemerkt, jetzt nicht mehr – der Lauf davor hat sie gerade erst über den
+          # Web-Zugang zurückgestellt. Auch dann 20 s Abstand, bevor über Modbus gesperrt wird.
+          - if:
+              - condition: template
+                value_template: "{{ gewechselt or (fall == 'start' and vorher >= 5) }}"
+            then:
               - wait_template: >-
                   {{ not is_state(hold_entity, 'on')
                      or (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
@@ -1070,8 +1097,23 @@ actions:
                  or (trigger.id == 'ausfall' and an)
                  or (trigger.id == 'geladen' and an and trigger.to_state.state == 'Entladen')
                  or (trigger.id == 'start' and ((an and now().timestamp() >= bis_ts) or (not an and vorher >= 5)))
-                 or (trigger.id == 'nachholen' and not an and vorher >= 5) }}
+                 or (trigger.id == 'nachholen' and ((an and bis_ts > 0 and now().timestamp() >= bis_ts + 60) or (not an and vorher >= 5))) }}
         sequence:
+          # B-216 (1.79.0): Der Takt beendet auch, wenn der Zeit-Auslöser ausgefallen ist (Automation gerade aus, „Automationen neu
+          # laden“ in dieser Minute) – frühestens 1 Minute nach „Halten bis“, damit er nicht mit dem eigentlichen Ende zusammenfällt.
+          # Hat dieser Lauf gewartet, stammen „an“ und „vorher“ vom Auslösen: Ist inzwischen schon alles beendet und zurückgestellt
+          # oder „Halten bis“ verlängert, gibt es nichts mehr zu tun – sonst käme eine zweite Meldung (auch, wenn kurz vor dem Takt
+          # ausgeschaltet wurde und dieser Lauf beim Auslösen nur noch die Reserve nachholen wollte).
+          - variables:
+              verpasst: "{{ trigger.id == 'nachholen' and an and is_state(hold_entity, 'on') }}"
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ ((an or (trigger.id in ['nachholen', 'start'] and vorher >= 5)) and not is_state(hold_entity, 'on')
+                      and states(before_entity) | float(0) < 5)
+                     or (verpasst and now().timestamp() < state_attr(until_entity, 'timestamp') | float(0)) }}
+            then:
+              - stop: Laden & Halten ist schon beendet oder wurde verlängert
           - variables:
               grund: >-
                 {% if trigger.id == 'aus' %}ausgeschaltet
@@ -1079,8 +1121,9 @@ actions:
                 {%- elif trigger.id == 'ausfall' %}Stromausfall erkannt – der Wechselrichter gibt den Akku im Notstrom frei
                 {%- elif trigger.id == 'geladen' %}„Entladen“ gewählt
                 {%- elif trigger.id == 'start' and an %}Zeit während eines Neustarts abgelaufen
+                {%- elif verpasst %}Zeit abgelaufen, nachgeholt
                 {%- else %}nachgeholt{% endif %}
-              stop_charge: "{{ trigger.id in ['aus', 'ende', 'bis', 'ausfall'] or (trigger.id == 'start' and an) }}"
+              stop_charge: "{{ trigger.id in ['aus', 'ende', 'bis', 'ausfall'] or (trigger.id == 'start' and an) or verpasst }}"
           - variables:
               # Nach dem Ausschalten nur das Laden beenden, das da schon lief – nicht eines, das seither jemand gewählt hat, auch
               # nicht die Automation, die ausgeschaltet hat (wie oben bei der Entladesperre)
@@ -1115,11 +1158,22 @@ actions:
                   seconds: 20
           # B-085: Während des Wartens wieder eingeschaltet → der neue Start übernimmt. „Vorher“ bleibt gemerkt, die Reserve
           # stellt der Start selbst ein. (Sonst schaltete dieser Lauf den neuen Start am Ende wieder aus, und die Reserve blieb oben.)
-          # Ab 1.74.0 (B-179) auch beim Nachholen: War der Schalter beim Auslösen aus, gehört ein „an“ jetzt dem neuen Start.
+          # Ab 1.74.0 (B-179) auch beim Nachholen: War der Schalter beim Auslösen aus, gehört ein „an“ jetzt dem neuen Start. Ab 1.79.0 auch,
+          # wenn der Takt nur noch die Reserve nachholt. Steht sie schon auf „vorher“ (beim Laden wird sie noch nicht angehoben), ist nichts
+          # mehr zurückzustellen: „vorher“ auf 0, damit der neue Start seinen Weg frei wählt (Entladesperre „nur dieses Mal“).
           - if:
               - condition: template
-                value_template: "{{ (trigger.id == 'aus' or not an) and is_state(hold_entity, 'on') }}"
+                value_template: "{{ (trigger.id == 'aus' or not an or (trigger.id == 'nachholen' and not verpasst)) and is_state(hold_entity, 'on') }}"
             then:
+              - if:
+                  - condition: template
+                    value_template: "{{ states(before_entity) | float(0) >= 5 and states(reserve_entity) | float(-1) | int(-1) == states(before_entity) | float(0) | int }}"
+                then:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: !input before_entity
+                    data:
+                      value: 0
               - stop: Laden & Halten wurde wieder eingeschaltet
           - if:
               - condition: template
@@ -1146,24 +1200,24 @@ actions:
                 data:
                   value: 0
           # Schalter aus – vor der Meldung (B-175, siehe oben). Nur, wenn er beim Auslösen an war (B-179): Schaltet ihn jemand ein,
-          # während die Reserve gerade nachgeholt wird, wartet der neue Start schon.
+          # während die Reserve gerade nachgeholt wird, wartet der neue Start schon (ebenso, wenn der Takt nur noch nachholt).
           - if:
               - condition: template
-                value_template: "{{ trigger.id != 'aus' and an and is_state(hold_entity, 'on') }}"
+                value_template: "{{ trigger.id != 'aus' and an and (trigger.id != 'nachholen' or verpasst) and is_state(hold_entity, 'on') }}"
             then:
               - action: input_boolean.turn_off
                 target:
                   entity_id: !input hold_entity
           - if:
               - condition: template
-                value_template: "{{ trigger.id != 'nachholen' or ok }}"
+                value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
             then:
               - variables:
                   anlass: "{{ 'ende' if ok else 'fehler' }}"
                   knoepfe: []
                   title: Akku – Laden & Halten beendet
                   message: >-
-                    {% if ok and (trigger.id == 'nachholen' or (trigger.id == 'start' and not an)) %}Notstromreserve nachträglich wieder auf {{ vorher | int }} % gestellt.
+                    {% if ok and ((trigger.id == 'nachholen' and not verpasst) or (trigger.id == 'start' and not an)) %}Notstromreserve nachträglich wieder auf {{ vorher | int }} % gestellt.
                     {%- elif ok and vorher >= 5 %}Beendet ({{ grund }}). Notstromreserve wieder {{ vorher | int }} %, Akku {{ soc | round(0) }} %.
                     {%- elif ok %}Beendet ({{ grund }}).
                     {%- else %}Beendet ({{ grund }}), aber die Notstromreserve steht noch auf {{ states(reserve_entity) }} % statt {{ vorher | int }} % – der Akku wird weiter gehalten. Neuer Versuch alle 15 Minuten.{% endif %}
@@ -1333,9 +1387,7 @@ actions:
                    (trigger.id == 'geladen' and trigger.to_state.state == 'Automatik')
                    or (trigger.id == 'ziel' and is_state(mode_entity, 'Automatik'))
                    or (trigger.id == 'bis' and is_state(mode_entity, 'Automatik') and bis_ts > grenze_ts)
-                   or (trigger.id in ['nachholen', 'start'] and is_state(mode_entity, 'Automatik')
-                       and states(reserve_entity) | is_number and states(reserve_entity) | float(0) <= vorher
-                       and halten_soll | int > vorher | int)) }}
+                   or (trigger.id in ['nachholen', 'start'] and is_state(mode_entity, 'Automatik') and nachzuholen)) }}
         sequence:
           - if:
               - condition: template
@@ -1356,6 +1408,17 @@ actions:
                      or now().timestamp() >= (state_attr(until_entity, 'timestamp') | float(0)) - 60 }}
             then:
               - stop: Halten inzwischen beendet oder Akku-Modus gewechselt
+          # Nachholen (B-214): Der Takt kann mitten in das Schreiben eines anderen Laufs gefallen sein – „nachzuholen“ stammt vom
+          # Auslösen. Mit der Reserve von jetzt noch einmal prüfen; sonst käme zu „Hält …“ gleich noch „Nachgeholt: Hält …“.
+          - if:
+              - condition: template
+                value_template: >-
+                  {%- set r = states(reserve_entity) | float(-1) -%}
+                  {%- set oben = [ziel | int(0), reserve_max] | min -%}
+                  {{ trigger.id in ['nachholen', 'start'] and (r < 0 or (r > vorher and r <= oben + 1 and r + 1 >= halten_soll | int)
+                     or (soc < 0 and r <= oben + 1)) }}
+            then:
+              - stop: Reserve steht schon oder Ladestand nicht lesbar
           - choose:
               # Ziel im Halten angehoben → noch einmal laden (danach hält der Auslöser „geladen“ den neuen Stand)
               - conditions:
@@ -1393,6 +1456,9 @@ actions:
                              or now().timestamp() >= (state_attr(until_entity, 'timestamp') | float(0)) - 60 }}
                     then:
                       - stop: Halten inzwischen beendet oder Akku-Modus gewechselt
+              # Der Takt hebt auch an, wenn das Laden vor dem Ziel endete und seither die Sonne geladen hat: dann „Nachgezogen“
+              - variables:
+                  zieht_nach: "{{ trigger.id in ['nachholen', 'start'] and vorher | int < states(reserve_entity) | float(0) | int < halten | int }}"
               - action: number.set_value
                 target:
                   entity_id: !input reserve_entity
@@ -1409,16 +1475,18 @@ actions:
                   ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
                   hoch: "{{ not ok and halten | int > 95 and states(reserve_entity) | is_number }}"
                   gekappt: "{{ halten | int < [ziel | int(0), (soc if soc >= 0 else ziel) | int(0)] | min }}"
+                  # Angehoben wird nur mit Netzladen von selbst nachgeholt (siehe „nachzuholen“ oben)
+                  nur_ziel: "{{ vorher | int < states(reserve_entity) | float(0) | int < halten | int and (not grid_charge or (halten | int < [ziel | int(0), reserve_max] | min - 5 and halten | int - states(reserve_entity) | float(0) < 10)) }}"
                   anlass: "{{ 'halten' if ok else 'fehler' }}"
                   title: Akku – Laden & Halten
                   message: >-
-                    {% if ok %}{% if trigger.id == 'geladen' and soc < ziel - 0.5 %}Laden vor dem Ziel beendet – {% endif %}{% if trigger.id in ['nachholen', 'start'] %}Nachgeholt: {% endif %}Hält {{ halten }} % bis {{ bis_txt }} (Notstromreserve).{% if gekappt %}
+                    {% if ok %}{% if trigger.id == 'geladen' and soc < ziel - 0.5 %}Laden vor dem Ziel beendet – {% endif %}{% if zieht_nach %}Nachgezogen: {% elif trigger.id in ['nachholen', 'start'] %}Nachgeholt: {% endif %}Hält {{ halten }} % bis {{ bis_txt }} (Notstromreserve).{% if gekappt %}
                     Der Akku hat {{ soc | round(0) }} % und entlädt sich noch bis {{ halten }} %: Mehr schreibt die Automation nicht als Notstromreserve
                     (Einstellung „Höchste Notstromreserve“).{% endif %}
                     Bei Stromausfall gibt der Wechselrichter den Akku selbst frei.
                     {%- else %}Achtung: Die Notstromreserve wurde nicht auf {{ halten }} % gesetzt (steht auf {{ states(reserve_entity) }} %).
-                    Der Akku wird gerade NICHT gehalten{% if hoch %}. Möglicherweise nimmt der Wechselrichter {{ halten }} % nicht an –
-                    dann die „Höchste Notstromreserve“ wieder auf 95 % stellen (Feineinstellungen von Laden & Halten). Sonst{% else %} –{% endif %} Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen. Neuer Versuch alle 15 Minuten.{% endif %}
+                    {% if states(reserve_entity) | float(0) > halten | int + 1 %}Der Akku wird so lange zu hoch gehalten{% else %}Der Akku wird gerade NICHT gehalten{% endif %}{% if hoch %}. Möglicherweise nimmt der Wechselrichter {{ halten }} % nicht an –
+                    dann die „Höchste Notstromreserve“ wieder auf 95 % stellen (Feineinstellungen von Laden & Halten). Sonst{% else %} –{% endif %} Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen. {% if nur_ziel %}Danach das Ziel noch einmal ändern.{% else %}Neuer Versuch alle 15 Minuten.{% endif %}{% endif %}
               # nachgeholt: nur melden, wenn es geklappt hat (sonst alle 15 min dieselbe Meldung)
               - if:
                   - condition: template

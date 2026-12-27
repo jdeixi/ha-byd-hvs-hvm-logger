@@ -49,7 +49,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer_en.yaml; for the cell protection the sensor “highest cell voltage”
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.78.1
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -502,16 +502,20 @@ actions:
             value_template: >-
               {{ (eingriff and modus != 'Laden aus Netz' and trigger.id in ['modus', 'start', 'takt'])
                  or (not eingriff and memo.w is defined and trigger.id in ['start', 'takt']
-                     and (soc >= 0 or not 900 <= now().timestamp() - memo.w | float(0) <= 43200)) }}
+                     and (soc >= 0 or not 900 <= now().timestamp() - memo.w | float(0) <= 43200
+                          or (memo.s is not defined and now().timestamp() - memo.w | float(0) >= 1800
+                              and (expand(soc_entity) | count == 0
+                                   or (now() - (expand(soc_entity) | first).last_changed).total_seconds() >= 600)))) }}
         sequence:
           - variables:
               rest: "{{ not eingriff }}"
               ende_ts: "{{ memo.w | float(0) if rest else now().timestamp() }}"
               erreicht: "{{ (last_ts > 0 and last_ts >= versuch_ts - 60) or soc > full_soc }}"
-              ende_soc: "{{ memo.s | default(states(soc_entity)) if rest else states(soc_entity) }}"
-              ende_zelle: "{{ memo.c | default('–') if rest else states(cell_max_entity) ~ ' V' }}"
+              ende_soc: "{% set x = memo.s | default('') if rest else states(soc_entity) %}{{ x if x | is_number else '' }}"
+              ende_zelle: >-
+                {{ memo.c | default('–') if rest else states(cell_max_entity) ~ ' V' if states(cell_max_entity) | is_number else '–' }}
               warten: >-
-                {{ not erreicht and (now().timestamp() - ende_ts < 900 if rest else soc >= full_soc - 5
+                {{ not erreicht and (now().timestamp() - ende_ts < 900 if rest else (soc < 0 or soc >= full_soc - 5)
                    and (trigger.id != 'modus' or trigger.to_state is none or trigger.to_state.context.user_id is none)) }}
           - if:
               - condition: template
@@ -548,8 +552,9 @@ actions:
               entity_id: !input memo_entity
             data:
               value: >-
-                {{ ({'t': versuch_ts | int, 'w': ende_ts | int, 's': ende_soc, 'c': ende_zelle | string} if warten
-                    else {'t': versuch_ts | int}) | to_json }}
+                {{ ({'t': versuch_ts | int} if not warten
+                    else {'t': versuch_ts | int, 'w': ende_ts | int, 'c': ende_zelle | string} if ende_soc | string == ''
+                    else {'t': versuch_ts | int, 'w': ende_ts | int, 's': ende_soc, 'c': ende_zelle | string}) | to_json }}
           - action: input_boolean.turn_off
             target:
               entity_id: !input marker_entity
@@ -562,7 +567,7 @@ actions:
                 continue_on_timeout: true
               - if:
                   - condition: template
-                    value_template: "{{ rest and states(soc_entity) | float(-1) < 0 }}"
+                    value_template: "{{ (rest or ende_soc | string == '') and states(soc_entity) | float(-1) < 0 }}"
                 then:
                   - stop: State of charge not readable yet
               - action: input_text.set_value
@@ -589,16 +594,21 @@ actions:
               - stop: Notification too old
           - variables:
               jetzt_voll: "{{ states(soc_entity) | float(-1) > full_soc }}"
-              stand: "{{ states(soc_entity) if jetzt_voll or (not rest and states(soc_entity) | is_number) else ende_soc }}"
+              stand: >-
+                {{ states(soc_entity) if jetzt_voll or ((not rest or ende_soc | string == '') and states(soc_entity) | is_number) else ende_soc }}
               anlass: ende
               title: Battery – full charge ended
               message: >-
                 {% if erreicht and (jetzt_voll or not rest) %}The battery is full ({{ stand }} %). The state of charge
                 of the BMS is now at its most accurate. {%- elif erreicht %}The battery was full. The state of charge
-                of the BMS is therefore at its most accurate again. {%- elif rest %}Ended at {{ stand }} % (highest
-                cell {{ ende_zelle }}). Home Assistant or the automation was restarted afterwards, so it is not known
-                whether the BMS went on to report 100 %. {%- else %}Ended without reaching 100 % (state of charge {{
-                stand }} %, highest cell {{ ende_zelle }}). {%- endif %}{% if not erreicht %} New attempt in {{
+                of the BMS is therefore at its most accurate again. {%- elif stand | string == '' %}Ended. The state
+                of charge of the BMS cannot be read, so it is not known whether the battery became full. {%- elif rest
+                and ende_soc | string == '' %}Ended. The state of charge of the BMS could not be read at that moment;
+                now it is {{ stand }} %. Whether it reported 100 % in between is not known. {%- elif rest %}Ended at
+                {{ stand }} %{{ ' (highest cell ' ~ ende_zelle ~ ')' if ende_zelle != '–' else '' }}. Home Assistant
+                or the automation was restarted afterwards, so it is not known whether the BMS went on to report 100
+                %. {%- else %}Ended without reaching 100 % (state of charge {{ stand }} %{{ ', highest cell ' ~
+                ende_zelle if ende_zelle != '–' else '' }}). {%- endif %}{% if not erreicht %} New attempt in {{
                 retry_days | int }} {{ 'day' if retry_days | int == 1 else 'days' }} at the earliest.{% endif %}
                 Target, power and maximum duration of the battery control are back to what they were.
           - choose: []
@@ -619,8 +629,9 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ trigger.id == 'ankuendigen' and stufe == 'Aktiv' and not eingriff and modus == 'Automatik'
-                 and not is_state(hold_entity, 'on') and last_ts > 0 and pruef_ts - bezug_ts >= tage * 86400 - 1800
+              {{ trigger.id == 'ankuendigen' and stufe == 'Aktiv' and not eingriff
+                 and (modus == 'Automatik' or (modus == 'Laden aus Netz' and states(target_entity) | float(100) < 100))
+                 and not (is_state(hold_entity, 'on') and soc > full_soc) and last_ts > 0 and pruef_ts - bezug_ts >= tage * 86400 - 1800
                  and not (versuch_ts > 0 and last_ts < versuch_ts - 60 and pruef_ts - versuch_ts < retry_days * 86400)
                  and skip_ts <= pruef_ts }}
         sequence:
@@ -632,8 +643,10 @@ actions:
                 {% set n = [((pruef_ts - last_ts) / 86400) | round(0) | int, 1] | max %}The battery has not been full
                 for {{ n }} {{ 'day' if n == 1 else 'days' }}. At {{ pruef_ts | timestamp_custom('%H:%M') }} it
                 charges from the grid to 100 %{%- if soc >= 0 %} – about {{ ((100 - soc) / 100 * capacity_kwh) |
-                round(1) }} kWh{% endif %}. If enough sun is coming until then: “Skip next charge” in the battery
-                control card.
+                round(1) }} kWh{% endif %} {%- if is_state(hold_entity, 'on') %}, provided charge & hold has ended by
+                then {%- elif modus != 'Automatik' %}, provided “{{ {'Automatik': 'Automatic', 'Laden aus Netz':
+                'Charge from grid', 'Entladen': 'Discharge'}.get(modus, modus) }}” has ended by then{% endif %}. If
+                enough sun is coming until then: “Skip next charge” in the battery control card.
           - choose: []
             default: !input notify_actions
 

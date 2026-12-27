@@ -29,7 +29,7 @@ DEUTSCH = re.compile("|".join(r"\b" + x + r"\b" for x in {**MODE, **STAGE}))
 # Umsetzungen je Blueprint – eine weggefallene oder neue fällt so auf
 SOLL = dict(fronius_akku_ausgleich=3, fronius_akku_entlade_bremse=2, fronius_akku_kalibrierhilfe=1, fronius_akku_lade_grenze=1,
             fronius_akku_laden_halten=1, fronius_akku_ladesperre=1, fronius_akku_netzladen_sanft=1, fronius_akku_steuerung=7,
-            fronius_akku_vollladen=2, fronius_akku_winter_schonung=2, fronius_akku_zeitplan=3)
+            fronius_akku_vollladen=3, fronius_akku_winter_schonung=2, fronius_akku_zeitplan=3)
 HULLE = re.compile(r"\{'(?:Automatik|Aus)': '[^{}]*\}\.get\(")
 
 
