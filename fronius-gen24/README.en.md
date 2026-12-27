@@ -139,6 +139,10 @@ rely on it (Safety, "Test charge & hold", step 3).
   is at most 5 points below the target or at least 10 above the reserve. Otherwise the notification tells you to change the target once
   more. It is never raised above the state of charge, and never while that cannot be read. Two consequences: a reserve you set above the target by hand goes back after
   15 minutes at most. And if the sun keeps charging after grid charging ended early, the hold follows up to the target.
+- **State of charge not readable (from package 1.79.0):** at the start, at the end of charging and when the target changes, charge & hold waits
+  up to 3 minutes for it. Whatever you change in that time (target, "Hold until", "Discharge") counts. If it stays away, charge & hold does not
+  start, or the reserve stays as it is; the notification says what you can do. Before, it set the target itself as the reserve, and the battery
+  charged from the grid. If Home Assistant is restarted during the wait, it reports "The start was interrupted" and switches itself off.
 - **Highest backup reserve (from package 1.30.0, default 95 %):** charge & hold never writes more than this as backup
   reserve. Reason: in December 2026 one GEN24 accepted 30, 50 and 95 % as backup reserve and rejected everything above
   (error "default_range"); the battery was then not held at all after charging.
@@ -287,7 +291,8 @@ running and the switch "Battery hold charge block" is on.
   that moment (e.g. by the full charge) or being discharged by hand, the old target only comes back afterwards (from 1.61.4,
   for "Discharge" from 1.61.5); the block is still lifted immediately.
 - **If Home Assistant restarts while the block is being set** or the automations are reloaded, the block is still lifted after the hold
-  (from package 1.79.0; before, it could stay, and the battery no longer charged). If charging was already set to `block_charging` by hand
+  (from package 1.79.0; before, it could stay, and the battery no longer charged). If the helper "Battery charge block active" is missing, it does
+  not block and says so once. If charging was already set to `block_charging` by hand
   before the hold, the automation takes over this block and lifts it at the end as well.
 - If the battery charges for 5 minutes despite the block (> 150 W), the automation reports it and the card shows a warning.
 - **Limits, honestly:** fronius_modbus sets no fallback time for the storage control. **If Home Assistant fails, charging
@@ -478,7 +483,8 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   recharges from the grid by itself – whether also up to a raised reserve is not proven), in a power outage (binary sensor
   backup power or grid status as in charge & hold), with a battery mode other than "Automatic" or a stage other than
   "Active". **During charge & hold it never writes the reserve**; if charge & hold restored the reserve set by the brake at
-  its end, the brake cleans up afterwards by itself (every 10 minutes).
+  its end, the brake cleans up afterwards by itself (every 10 minutes). If you switch charge & hold off while it is still charging, the brake
+  waits from package 1.79.0 until charge & hold has written its remembered reserve back, for 30 minutes at most; before, the brake's value stayed.
 - **Exception every 14 days:** if the last empty calibration of the BMS (sensor "SOC jump at empty" of the companion
   integration 0.3.0 or later) is longer ago, the brake lets the battery run down to empty once – otherwise the BMS no longer
   calibrates its state of charge at the bottom, and the capacity measurement in "History & report" gets no empty point.
@@ -1376,6 +1382,25 @@ default.
   restores it at its check every 5 minutes, and charge & hold does the same for its discharge block.
 - Once Home Assistant is back, the battery control resumes an unfinished "Charge from grid" until the target or the maximum
   duration is reached.
+
+## If the BYD sensors drop out briefly
+
+When a poll of the battery fails, byd_hvs from 0.9.0 on reports all its sensors as "unavailable" until the next poll: for about 20 to 40
+seconds with a polling interval of 30 seconds, for a little over 10 minutes with the default of byd_hvs (600 seconds). After a restart of Home
+Assistant it takes up to about two and a half minutes. A few of these per day are normal. From package 1.79.0 the rule is then, **for
+15 minutes at most: what is running keeps running, and nothing new starts.** After that the value counts as not readable.
+
+| Function | Short dropout | Longer than 15 minutes |
+|---|---|---|
+| Charge limit | The limit stays. | It is lifted. |
+| Peak shaving, feed-in | Stage, power and a pause stay. | It ends. |
+| Gentle grid charging "per tower" | A stage already reached keeps its power, a new one waits. | A stage already reached keeps its power. |
+| Balancing hold | The check of the window waits. | The window counts as missed. |
+| Charge & hold | It waits up to 3 minutes for the state of charge. | It does not start and says so. While holding, the reserve stays as it is. |
+
+A power outage, stage "Off", another battery mode and charge & hold still act at once during this time. If you take the state of charge from
+the inverter (`sensor.fronius_modbus_…`), you will hardly notice these dropouts. Are the sensors gone much more often? Then a second program
+usually keeps the connection to the BMU open, for example Be Connect.
 
 ## Safety
 

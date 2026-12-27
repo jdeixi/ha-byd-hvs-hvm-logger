@@ -129,6 +129,10 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   höchstens 5 Punkte unter dem Ziel oder mindestens 10 über der Reserve steht. Sonst sagt die Meldung, dass du das Ziel noch einmal
   ändern musst. Angehoben wird nie über den Ladestand und nie, solange er nicht lesbar ist. Zwei Folgen: Eine von Hand über das Ziel gestellte Reserve geht nach
   höchstens 15 Minuten zurück. Und lädt die Sonne nach einem vorzeitig beendeten Netzladen weiter, zieht das Halten bis zum Ziel mit.
+- **Ladestand nicht lesbar (ab Paket 1.79.0):** Beim Start, am Ende des Ladens und bei einem neuen Ziel wartet Laden & Halten bis zu
+  3 Minuten auf ihn. Was du in dieser Zeit änderst (Ziel, „Halten bis“, „Entladen“), gilt. Bleibt er weg, startet es nicht, oder die Reserve
+  bleibt, wie sie ist; die Meldung sagt, was du tun kannst. Vorher setzte es das Ziel selbst als Reserve, und der Akku lud aus dem Netz.
+  Wird Home Assistant während des Wartens neu gestartet, meldet es „Der Start wurde unterbrochen“ und schaltet sich aus.
 - **Höchste Notstromreserve (ab Paket 1.30.0, Vorgabe 95 %):** Mehr schreibt Laden & Halten nie als Notstromreserve.
   Grund: Ein GEN24 hat im Dezember 2026 als Notstromreserve 30, 50 und 95 % angenommen und alles darüber abgelehnt
   (Fehler „default_range“); der Akku wurde dann nach dem Laden gar nicht gehalten.
@@ -279,7 +283,8 @@ Laden, solange Laden & Halten läuft und der Schalter „Akku Halten Ladesperre�
   5 Minuten. Wird gerade aus dem Netz geladen (etwa vom Vollladen) oder von Hand entladen, kommt das alte
   Ziel erst danach zurück (ab 1.61.4, beim „Entladen“ ab 1.61.5); die Sperre löst sich trotzdem sofort.
 - **Startet Home Assistant beim Sperren neu** oder werden die Automationen dabei neu geladen, löst sich die Sperre nach dem Halten
-  trotzdem (ab Paket 1.79.0; vorher konnte sie stehen bleiben, und der Akku lud nicht mehr). Steht das Laden schon vor dem Halten von
+  trotzdem (ab Paket 1.79.0; vorher konnte sie stehen bleiben, und der Akku lud nicht mehr). Fehlt der Helfer „Akku Ladesperre Eingriff“, sperrt sie
+  nicht und meldet das einmal. Steht das Laden schon vor dem Halten von
   Hand auf `block_charging`, übernimmt die Automation diese Sperre und löst sie am Ende mit.
 - Lädt der Akku trotz Sperre 5 Minuten lang (> 150 W), meldet die Automation das, und die Karte zeigt eine Warnung.
 - **Grenzen, ehrlich:** fronius_modbus setzt keine Rückfallzeit für die Speichersteuerung. **Fällt Home Assistant aus,
@@ -470,7 +475,8 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   Wechselrichter selbst aus dem Netz nach – ob auch bis zu einer angehobenen Reserve, ist nicht belegt), bei Stromausfall
   (Binärsensor Notstrom bzw. Netzstatus wie bei Laden & Halten), bei Akku-Modus ≠ „Automatik“ oder Stufe ≠ „Aktiv“.
   **Während Laden & Halten schreibt sie die Reserve nie**; hat Laden & Halten am Ende die von der Bremse gesetzte Reserve
-  zurückgestellt, räumt die Bremse sie danach selbst auf (Takt 10 Minuten).
+  zurückgestellt, räumt die Bremse sie danach selbst auf (Takt 10 Minuten). Schaltest du Laden & Halten schon beim Laden aus, wartet
+  die Bremse ab Paket 1.79.0, bis es seine gemerkte Reserve zurückgeschrieben hat, höchstens 30 Minuten; vorher blieb deren Wert stehen.
 - **Ausnahme alle 14 Tage:** Ist die letzte Leer-Kalibrierung des BMS (Sensor „SOC-Sprung unten“ der Begleit-Integration
   ab 0.3.0) länger her, lässt die Bremse den Akku einmal bis leer laufen – sonst kalibriert das BMS seinen Ladestand unten
   nicht mehr, und die Kapazitäts-Messung in „Verlauf & Bericht“ bekommt keinen Leer-Punkt. Ohne den Sensor: keine Ausnahme.
@@ -1379,6 +1385,25 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   Akku-Steuerung stellt ihn bei ihrer Prüfung alle 5 Minuten wieder her, Laden & Halten seine Entladesperre ebenso.
 - Läuft Home Assistant wieder, setzt die Akku-Steuerung ein nicht beendetes „Laden aus Netz“ fort, bis Ziel oder Höchstdauer
   erreicht ist.
+
+## Wenn die BYD-Sensoren kurz ausfallen
+
+Scheitert eine Abfrage des Akkus, meldet byd_hvs ab 0.9.0 alle seine Sensoren bis zur nächsten Abfrage „nicht verfügbar“: bei 30 Sekunden
+Abfrageintervall rund 20 bis 40 Sekunden lang, bei der Vorgabe von byd_hvs (600 Sekunden) gut 10 Minuten. Nach einem Neustart von Home
+Assistant dauert es bis etwa zweieinhalb Minuten. Ein paar solche Ausfälle am Tag sind normal. Ab Paket 1.79.0 gilt dann **höchstens
+15 Minuten lang: Was läuft, läuft weiter, und nichts Neues beginnt.** Danach gilt der Wert als nicht lesbar.
+
+| Funktion | Kurzer Ausfall | Länger als 15 Minuten |
+|---|---|---|
+| Lade-Grenze | Die Grenze bleibt stehen. | Sie wird gelöst. |
+| Lastspitzen, Einspeisen | Stufe, Leistung und eine Pause bleiben. | Es endet. |
+| Sanftes Netzladen „je Turm“ | Eine erreichte Stufe behält ihre Leistung, eine neue wartet. | Eine erreichte Stufe behält ihre Leistung. |
+| Ausgleichs-Halten | Die Prüfung des Fensters wartet. | Das Fenster gilt als verfehlt. |
+| Laden & Halten | Es wartet bis zu 3 Minuten auf den Ladestand. | Es startet nicht und meldet das. Beim Halten bleibt die Reserve, wie sie ist. |
+
+Notstrom, Stufe „Aus“, ein anderer Akku-Modus und Laden & Halten wirken in dieser Zeit weiter sofort. Wer den Ladestand vom Wechselrichter
+nimmt (`sensor.fronius_modbus_…`), merkt von diesen Ausfällen kaum etwas. Die Sensoren sind viel öfter weg? Dann hält meist ein zweites
+Programm die Verbindung zur BMU offen, etwa Be Connect.
 
 ## Sicherheit
 

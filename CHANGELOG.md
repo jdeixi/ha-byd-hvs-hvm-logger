@@ -1,10 +1,28 @@
 # Änderungen
 
-## Steuerung holt Verpasstes nach, Fenster schließen beim Zurückgehen (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, fünf Blueprints) · Paket 1.79.0
+## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, zehn Blueprints) · Paket 1.79.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Laden & Halten“,
-„Ladesperre beim Halten“, „Vollladen“, „Zeitplan“ und „Winter-Schonung“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer
-davon gerade läuft.
+„Ladesperre beim Halten“, „Vollladen“, „Zeitplan“, „Winter-Schonung“, „Ausgleichs-Halten“, „Entlade-Bremse“, „Lade-Grenze“, „Lastspitzen und
+Einspeisen“ und „Sanftes Netzladen“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer davon gerade läuft.
 
+- **Kurze Ausfälle der BYD-Sensoren:** Ab byd_hvs 0.9.0 sind nach jeder fehlgeschlagenen Abfrage alle BYD-Sensoren bis zur nächsten
+  Abfrage „nicht verfügbar“: bei 30 Sekunden Abstand rund 20 bis 40 Sekunden, bei der Vorgabe von byd_hvs gut 10 Minuten. Einige Automationen werteten das als leeren Akku
+  oder als erledigt. Betroffen war vor allem, wer den Ladestand vom BYD-Sensor nimmt und nicht vom Wechselrichter. Jetzt gilt bis zu
+  15 Minuten lang: Was läuft, läuft weiter, und nichts Neues beginnt. Danach gilt wie bisher „nicht lesbar“.
+  - Lade-Grenze: Sie löste sich und begann gleich wieder.
+  - Lastspitzen und Einspeisen: Beides endete mitten in der Spitze oder im Zeitfenster.
+  - Sanftes Netzladen mit „Leistung je Turm“: Bei mehreren Türmen fiel die Leistung auf die für einen Turm und blieb bis zum Ende dort.
+  - Ausgleichs-Halten: Fiel die Prüfung des Fensters in einen Ausfall, galt es als verfehlt.
+- **Laden & Halten, Ladestand beim Start oder am Ladeende nicht lesbar:** Es setzte dann das Ziel als Notstromreserve, auch wenn der Akku
+  tiefer stand, und der Wechselrichter lud aus dem Netz nach. Jetzt wartet es bis zu 3 Minuten. Bleibt der Ladestand weg, startet es nicht
+  und meldet das. Endet gerade das Laden oder änderst du das Ziel, bleibt die Reserve, wie sie ist. Zeigt dein Ladestand-Sensor dauerhaft
+  nichts an, startet Laden & Halten nur noch, wenn es ihn für dieses Ziel nicht braucht.
+  Wird Home Assistant neu gestartet, während es wartet, meldet es „Der Start wurde unterbrochen“ und schaltet sich aus.
+- **Entlade-Bremse und Laden & Halten:** Wer Laden & Halten beim Laden ausschaltete, während die Entlade-Bremse eingriff, behielt danach ihre
+  höhere Notstromreserve. Jetzt räumt die Bremse erst auf, wenn Laden & Halten seine Reserve zurückgestellt hat. Greift sie vorher noch
+  einmal ein, merkt sie sich weiter die ursprüngliche Reserve.
+- **Entlade-Bremse, Eingriff kurz vor einer vollen Zehnerminute:** Griff sie in den letzten Sekunden davor ein, vergaß sie gleich wieder,
+  welche Notstromreserve vorher galt. Nach dem Lösen blieb die höhere stehen. Behoben.
 - **Laden & Halten, Reserve nachholen:** Kam eine Änderung des Ziels nicht am Wechselrichter an, weil der Web-Zugang gerade weg war, blieb
   die Notstromreserve bis zum Ende auf dem alten Wert. Jetzt versucht es die Automation alle 15 Minuten noch einmal. Angehoben wird nur mit
   Netzladen und nur, wenn der Akku höchstens 5 Punkte unter dem Ziel oder mindestens 10 über der Reserve steht. Sonst sagt die Meldung,
@@ -21,10 +39,12 @@ davon gerade läuft.
   aus dem Netz lud oder die Notstromreserve gerade zurückgestellt wurde, bekam stattdessen das Halten über die Reserve (höchstens 95 %).
   Jetzt gilt, was gewählt wurde.
 - **Ladesperre beim Halten:** Startete Home Assistant genau beim Sperren neu oder kam der Befehl erst nach dem Ende an, konnte die Sperre
-  stehen bleiben, und der Akku lud nicht mehr. Jetzt löst sie sich auch dann. Startest du gleich nach dem Ende neu, bleiben dein neues
+  stehen bleiben, und der Akku lud nicht mehr. Jetzt löst sie sich auch dann, auch wenn der Befehl in den Sekunden zwischen dem Ende und
+  dem Aufräumen ankommt. Startest du gleich nach dem Ende neu, bleiben dein neues
   Ziel und die Ladesperre stehen, auch wenn der Wechselrichter gerade langsam antwortet. Eine Sperre, die schon vor dem Halten von Hand
   gewählt war, wird dabei ebenfalls übernommen und am Ende gelöst. Ist der Steuermodus am Ende nicht lesbar, gilt sie nicht mehr als
-  gelöst, sondern es geht weiter, sobald er wieder da ist.
+  gelöst, sondern es geht weiter, sobald er wieder da ist. Fehlt der Helfer „Akku Ladesperre Eingriff“, sperrt sie nicht mehr und sagt das einmal.
+  Ohne ihn blieb die Sperre am Ende stehen, ohne Meldung.
 - **Zeitplan und Winter-Schonung** warten mit dem Start, solange Laden & Halten eine Entladesperre noch nicht lösen konnte. Bisher lehnte
   Laden & Halten den Start ab, und das Zeitfenster fiel aus.
 - **Vollladen, Vorankündigung:** Sie kommt jetzt auch, wenn gerade Laden & Halten oder „Laden aus Netz“ läuft, mit dem Zusatz, dass es bis
@@ -39,9 +59,22 @@ davon gerade läuft.
   3 Punkte oder mehr auseinanderliegen.
 - **Mit 2.0:** Führt die Integration 2.0 eine Funktion aus, zeigen die Feineinstellungen nicht mehr die Werte der ausgeschalteten
   1.x-Automation, sondern sagen, wo die Werte jetzt stehen.
+- **Prüfstand und Rückblick mit 2.0:** Sagt 2.0 zu einer Zeile im Logbuch, ob sie eine Warnung, ein Eingriff oder ein „hätte“ ist, richtet
+  sich die Karte danach und nicht mehr nach dem deutschen oder englischen Wortlaut. Das braucht eine kommende Version von 2.0. Bis dahin und
+  bei den Automationen des Pakets bleibt alles, wie es war.
+- **Andere Sprachen** (dazu Akku-Bilanz 0.6.4, PV-Statistik 0.8.2, MPPT-Heatmap 0.8.6, Sonnen-Vorschau 0.4.4, PV-Auswertung 0.13.4): Steht Home Assistant auf einer Sprache, die es im Paket nicht gibt, etwa Schwedisch, sind jetzt alle Karten englisch.
+  Bisher waren sieben davon deutsch. Willst du weiter Deutsch, trag in der Karte `language: de` ein.
+- **„Helfer anlegen“ in allen zwölf Sprachen:** Neue Helfer bekommen ihren Namen in der Sprache der Karte, bisher waren sie außer auf Deutsch
+  immer englisch. Schon angelegte behalten ihren Namen, die Entitäts-IDs sind überall gleich.
 - **Kleinigkeiten:** Vor „Blueprints aktualisieren“ zählt auch eine laufende Lade-Grenze als „läuft gerade“. Drei spanische Statuszeilen werden in
   der Übersicht richtig gekürzt.
-- **Begleit-Integration 1.5.5** (eigenes Update): In den Diagnosedaten stehen Rechner- und Benutzername einer Datenbank im Netz nicht mehr.
+- **Begleit-Integration 1.6.0 und Archiv-Skript 1.8.1** (die Integration ist ein eigenes Update):
+  - Steht der Leistungssensor des Akkus in Home Assistant auf kW oder MW, rechnen Tagesarchiv und Tageslogs das jetzt um. Bisher nahmen
+    sie die Zahl als Watt. Schon geschriebene Tage ändern sich nicht.
+  - Neu unter „Konfigurieren“: **Modul getauscht am**. Danach zählen „Schwächstes Modul“, „Ausgleich aufgeholt“ und „Rückstand je Modul“
+    nur, was nach diesem Tag kam. Einen Tausch gegen ein gleiches Modul kann die Integration nicht selbst erkennen.
+  - Nach einem Wechsel auf Module mit anderer Zellzahl blieb „Rückstand je Modul“ leer. Behoben.
+- **Begleit-Integration 1.5.5** (schon veröffentlicht): In den Diagnosedaten stehen Rechner- und Benutzername einer Datenbank im Netz nicht mehr.
 
 ## Vollladen: Meldung auch nach einem Neustart (Akku-Steuerung 0.62.1, ein Blueprint) · Paket 1.78.1
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Vollladen“.
