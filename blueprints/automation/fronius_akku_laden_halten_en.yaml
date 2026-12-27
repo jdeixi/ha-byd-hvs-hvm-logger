@@ -353,8 +353,8 @@ variables:
     {%- set r = states(reserve_entity) | float(-1) -%}
     {%- set oben = [ziel | int(0), reserve_max] | min -%}
     {%- if r < 0 or ziel < 5 -%}{{ false }}
-    {%- elif r <= vorher -%}{{ soc >= 0 and halten_soll | int > vorher | int }}
     {%- elif r > oben + 1 -%}{{ true }}
+    {%- elif r <= vorher -%}{{ soc >= 0 and halten_soll | int > vorher | int }}
     {%- else -%}{{ grid_charge and soc >= 0 and r + 1 < halten_soll | int and (halten_soll | int >= oben - 5 or halten_soll | int - r >= 10) }}{%- endif -%}
   block_marker_entity: !input block_marker_entity
   charge_lock_entity: !input charge_lock_entity
@@ -389,6 +389,9 @@ triggers:
     id: ende
   - trigger: state
     entity_id: !input until_entity
+    not_to:
+      - unavailable
+      - unknown
     id: bis
   - trigger: state
     entity_id: !input mode_entity
@@ -518,6 +521,108 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: !input block_marker_entity
+  - variables:
+      soc_noetig: >-
+        {%- set sperrt = (block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on'))
+            or (trigger.id == 'an' and (hold_block or sperre_lauf) and states(before_entity) | float(0) < 5
+                and not (charge_lock_entity not in ['', none] and is_state(charge_lock_entity, 'on'))) -%}
+        {%- set da = states(soc_entity) | is_number if sperrt else soc >= 0 -%}
+        {%- if da or not is_state(hold_entity, 'on') or now().timestamp() >= state_attr(until_entity, 'timestamp') | float(0) - 60 -%}{{ false }}
+        {%- elif trigger.id == 'an' -%}{{ (grid_charge or not sperrt) and state_attr(until_entity, 'timestamp') | float(0) > now().timestamp() + 300 }}
+        {%- elif trigger.id == 'geladen' -%}{{ not sperrt and is_state(mode_entity, 'Automatik') and states(before_entity) | float(0) >= 5
+             and [states(target_entity) | float(0) | int, reserve_max] | min > states(reserve_entity) | float(-1) }}
+        {%- elif trigger.id == 'ziel' and is_state(mode_entity, 'Automatik') -%}
+          {{ grid_charge if sperrt else (states(before_entity) | float(0) >= 5
+             and (states(target_entity) | float(0) | int if grid_charge else [states(target_entity) | float(0) | int, reserve_max] | min)
+                 > states(reserve_entity) | float(-1)) }}
+        {%- else -%}{{ false }}{%- endif -%}
+      modus_start: "{{ states(mode_entity) }}"
+  - if:
+      - condition: template
+        value_template: "{{ soc_noetig }}"
+    then:
+      - wait_template: >-
+          {{ states(soc_entity) | is_number or not is_state(hold_entity, 'on')
+             or (states(mode_entity) != modus_start and (trigger.id != 'an' or is_state(mode_entity, 'Entladen')))
+             or now().timestamp() >= state_attr(until_entity, 'timestamp') | float(0) - 60
+             or (trigger.id == 'ziel' and states[target_entity] is not none and states[target_entity].last_changed > trigger.to_state.last_changed)
+             or (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+             or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+        timeout: "00:03:00"
+        continue_on_timeout: true
+  - variables:
+      soc: "{{ states(soc_entity) | float(-1) if soc_noetig else soc }}"
+      ziel: "{{ states(target_entity) | float(0) if soc_noetig else ziel }}"
+      bis_ts: "{{ state_attr(until_entity, 'timestamp') | float(0) if soc_noetig else bis_ts }}"
+      grenze_ts: "{{ now().timestamp() + (max_days | float(3)) * 86400 if soc_noetig else grenze_ts }}"
+      bis_txt: "{{ [bis_ts, grenze_ts] | min | timestamp_custom('%d.%m. %H:%M') }}"
+      zu_ende: "{{ soc_noetig and now().timestamp() >= state_attr(until_entity, 'timestamp') | float(0) - 60 }}"
+      schon_dabei: "{{ trigger.id == 'ziel' and vorher < 5 and states(before_entity) | float(0) >= 5 }}"
+      vorher: "{{ states(before_entity) | float(0) if vorher < 5 and trigger.id in ['ziel', 'bis', 'geladen', 'ende', 'ausfall'] else vorher }}"
+      laden_vorbei: >-
+        {{ soc_noetig and trigger.id == 'an' and modus_start != 'Entladen' and is_state(mode_entity, 'Automatik')
+           and states[mode_entity].last_changed > trigger.to_state.last_changed }}
+  - if:
+      - condition: template
+        value_template: "{{ zu_ende and trigger.id == 'an' and is_state(hold_entity, 'on') }}"
+    then:
+      - stop: Hold until has been reached in the meantime
+  - if:
+      - condition: template
+        value_template: >-
+          {{ soc_noetig and trigger.id == 'an' and modus_start != 'Entladen' and is_state(mode_entity, 'Entladen') and is_state(hold_entity, 'on') }}
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: !input hold_entity
+      - variables:
+          anlass: ende
+          knoepfe: []
+          title: Battery – charge & hold not started
+          message: “Discharge” was selected in the meantime. Start Charge & hold again afterwards.
+      - choose: []
+        default: !input notify_actions
+      - stop: Discharge selected
+  - if:
+      - condition: template
+        value_template: "{{ soc_noetig and soc < 0 }}"
+    then:
+      - variables:
+          melden: >-
+            {{ is_state(hold_entity, 'on') and (trigger.id == 'an' or (states(mode_entity) == modus_start and not zu_ende
+               and not (trigger.id == 'ziel' and states[target_entity] is not none and states[target_entity].last_changed > trigger.to_state.last_changed)
+               and not ((backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+                 or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0)))) }}
+      - if:
+          - condition: template
+            value_template: "{{ trigger.id == 'an' and is_state(hold_entity, 'on') }}"
+        then:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input hold_entity
+      - if:
+          - condition: template
+            value_template: "{{ melden }}"
+        then:
+          - variables:
+              anlass: fehler
+              knoepfe: []
+              title: Battery – charge & hold{{ ' not started' if trigger.id == 'an' else '' }}
+              message: >-
+                {% if trigger.id == 'an' %}The state of charge cannot be read ({{ states(soc_entity) }}). Start Charge
+                & hold again as soon as it is back.{% if sperre_lauf %} Select the discharge block again when you
+                do.{% endif %} {%- elif trigger.id == 'geladen' and states(reserve_entity) | float(-1) > vorher %}The
+                state of charge cannot be read ({{ states(soc_entity) }}). The backup reserve stays at {{
+                states(reserve_entity) | float(0) | int }} %. Change the target once more as soon as it is back. {%-
+                elif trigger.id == 'geladen' %}Warning: The state of charge cannot be read ({{ states(soc_entity) }}).
+                The battery is NOT being held right now. Retrying every 15 minutes. {%- elif block_marker_entity not
+                in ['', none] and is_state(block_marker_entity, 'on') %}The state of charge cannot be read ({{
+                states(soc_entity) }}). If the battery should charge to the new target, change it once more as soon as
+                it is back. {%- else %}The state of charge cannot be read ({{ states(soc_entity) }}). The new target
+                has no effect yet; change it once more as soon as it is back.{% endif %}
+          - choose: []
+            default: !input notify_actions
+      - stop: State of charge cannot be read
   - choose:
       - conditions:
           - condition: template
@@ -746,14 +851,14 @@ actions:
                         states(storage_mode_entity) }}”, battery mode “{{ {'Automatik': 'Automatic', 'Laden aus Netz':
                         'Charge from grid', 'Entladen': 'Discharge'}.get(states(mode_entity), states(mode_entity))
                         }}”). {%- elif frei %}Ended ({{ grund }}).{% if m_merker %} Discharge block released.{% endif
-                        %} Battery {{ states(soc_entity) | float(0) | round(0) }} %. {%- elif
-                        is_state(storage_mode_entity, 'charge_from_grid') %}Ended ({{ grund }}), but the storage
-                        control mode is still on “charge_from_grid” – the battery may keep charging. Check the
-                        inverter or fronius_modbus. Battery control keeps trying, but in manual mode only after it
-                        ends. {%- else %}Ended ({{ grund }}), but the storage control mode is still on “{{
-                        states(storage_mode_entity) }}” – discharging is {{ 'still' if is_state(storage_mode_entity,
-                        option_block) else 'possibly still' }} blocked. Check the inverter or fronius_modbus; retrying
-                        every 5 minutes.{% endif %}
+                        %}{% if states(soc_entity) | is_number %} Battery {{ states(soc_entity) | float(0) | round(0)
+                        }} %.{% endif %} {%- elif is_state(storage_mode_entity, 'charge_from_grid') %}Ended ({{ grund
+                        }}), but the storage control mode is still on “charge_from_grid” – the battery may keep
+                        charging. Check the inverter or fronius_modbus. Battery control keeps trying, but in manual
+                        mode only after it ends. {%- else %}Ended ({{ grund }}), but the storage control mode is still
+                        on “{{ states(storage_mode_entity) }}” – discharging is {{ 'still' if
+                        is_state(storage_mode_entity, option_block) else 'possibly still' }} blocked. Check the
+                        inverter or fronius_modbus; retrying every 5 minutes.{% endif %}
                   - choose: []
                     default: !input notify_actions
               - stop: Charge & hold ended
@@ -764,18 +869,18 @@ actions:
             then:
               - variables:
                   hindernis: >-
-                    {% if m_bis <= now().timestamp() + 300 %}“Hold until” ({{ m_bis | timestamp_custom('%d %b %H:%M')
-                    }}) is not in the future. {%- elif not m_wr_da %}For “Hold via discharge block” the entity
-                    “Storage control mode” is not set. {%- elif states(storage_mode_entity) in ['unavailable',
-                    'unknown'] %}The storage control mode cannot be read ({{ states(storage_mode_entity) }}). Is
-                    fronius_modbus running? {%- elif not (hold_block or sperre_lauf) %}The discharge block of the last
-                    run is not released yet (storage control mode “{{ states(storage_mode_entity) }}”). Next attempt
-                    every 5 minutes; then start Charge & hold again. {%- elif option_block not in
-                    (state_attr(storage_mode_entity, 'options') or []) %}The storage control mode does not know the
-                    option “{{ option_block }}”. {%- elif block_marker_entity in ['', none] or
-                    states(block_marker_entity) in ['unavailable', 'unknown'] %}The helper for the flag “holding via
-                    discharge block” is missing ({{ block_marker_entity }}) – see “Create helpers” in the card. {%-
-                    endif %}
+                    {% if m_bis <= now().timestamp() + (60 if soc_noetig else 300) %}“Hold until” ({{ m_bis |
+                    timestamp_custom('%d %b %H:%M') }}) is not in the future. {%- elif not m_wr_da %}For “Hold via
+                    discharge block” the entity “Storage control mode” is not set. {%- elif
+                    states(storage_mode_entity) in ['unavailable', 'unknown'] %}The storage control mode cannot be
+                    read ({{ states(storage_mode_entity) }}). Is fronius_modbus running? {%- elif not (hold_block or
+                    sperre_lauf) %}The discharge block of the last run is not released yet (storage control mode “{{
+                    states(storage_mode_entity) }}”). Next attempt every 5 minutes; then start Charge & hold again.
+                    {%- elif option_block not in (state_attr(storage_mode_entity, 'options') or []) %}The storage
+                    control mode does not know the option “{{ option_block }}”. {%- elif block_marker_entity in ['',
+                    none] or states(block_marker_entity) in ['unavailable', 'unknown'] %}The helper for the flag
+                    “holding via discharge block” is missing ({{ block_marker_entity }}) – see “Create helpers” in the
+                    card. {%- endif %}
               - if:
                   - condition: template
                     value_template: "{{ hindernis | trim != '' }}"
@@ -803,6 +908,11 @@ actions:
               - action: input_boolean.turn_on
                 target:
                   entity_id: !input block_marker_entity
+              - if:
+                  - condition: template
+                    value_template: "{{ laden_vorbei }}"
+                then:
+                  - stop: Charging from the grid has already ended
               - if:
                   - condition: template
                     value_template: "{{ grid_charge and m_soc >= 0 and m_soc < m_ziel - 0.5 }}"
@@ -852,7 +962,7 @@ actions:
             then:
               - stop: Storage control mode not set
           - variables:
-              gewechselt: "{{ fall == 'halten' or (fall == 'start' and m_modus == 'Entladen') }}"
+              gewechselt: "{{ fall == 'halten' or (fall == 'start' and (m_modus == 'Entladen' or (soc_noetig and modus_start == 'Entladen'))) }}"
               frisch: "{{ fall in ['start', 'halten'] }}"
           - if:
               - condition: template
@@ -972,13 +1082,13 @@ actions:
                     'unit_of_measurement') or 'W' }}). The block was written again. If it stays that way, it has no
                     effect on this inverter – end charge & hold or check the inverter. {%- elif ok and frisch %}{% if
                     trigger.id == 'geladen' and m_soc >= 0 and stand < m_ziel - 0.5 %}Charging ended before the target
-                    – {% endif %}Holding {{ stand | int }} % until {{ m_bis_txt }} (discharging blocked). The battery
-                    does not discharge until then, the house takes its power from the grid; the sun may still charge.
-                    {{ warnsatz }} {%- elif ok %}The discharge block was no longer set (control mode “{{ ist }}”) and
-                    was set again. Still holding until {{ m_bis_txt }}. {%- else %}Warning: the storage control mode
-                    could not be set to “{{ option_block }}” (it is “{{ states(storage_mode_entity) }}”). The battery
-                    is NOT being held right now. Check the inverter or fronius_modbus; retrying every 5 minutes.{%
-                    endif %}
+                    – {% endif %}Holding {% if states(soc_entity) | is_number %}{{ stand | int }} %{% else %}the state
+                    of charge{% endif %} until {{ m_bis_txt }} (discharging blocked). The battery does not discharge
+                    until then, the house takes its power from the grid; the sun may still charge. {{ warnsatz }} {%-
+                    elif ok %}The discharge block was no longer set (control mode “{{ ist }}”) and was set again.
+                    Still holding until {{ m_bis_txt }}. {%- else %}Warning: the storage control mode could not be set
+                    to “{{ option_block }}” (it is “{{ states(storage_mode_entity) }}”). The battery is NOT being held
+                    right now. Check the inverter or fronius_modbus; retrying every 5 minutes.{% endif %}
               - choose: []
                 default: !input notify_actions
           - stop: Discharge block checked
@@ -1105,10 +1215,10 @@ actions:
                   message: >-
                     {% if ok and ((trigger.id == 'nachholen' and not verpasst) or (trigger.id == 'start' and not an))
                     %}Backup reserve set back to {{ vorher | int }} % afterwards. {%- elif ok and vorher >= 5 %}Ended
-                    ({{ grund }}). Backup reserve back to {{ vorher | int }} %, battery {{ soc | round(0) }} %. {%-
-                    elif ok %}Ended ({{ grund }}). {%- else %}Ended ({{ grund }}), but the backup reserve is still {{
-                    states(reserve_entity) }} % instead of {{ vorher | int }} % – the battery is still being held.
-                    Retrying every 15 minutes.{% endif %}
+                    ({{ grund }}). Backup reserve back to {{ vorher | int }} %{% if soc >= 0 %}, battery {{ soc |
+                    round(0) }} %{% endif %}. {%- elif ok %}Ended ({{ grund }}). {%- else %}Ended ({{ grund }}), but
+                    the backup reserve is still {{ states(reserve_entity) }} % instead of {{ vorher | int }} % – the
+                    battery is still being held. Retrying every 15 minutes.{% endif %}
               - choose: []
                 default: !input notify_actions
 
@@ -1125,7 +1235,7 @@ actions:
               vorher: "{{ states(before_entity) | float(0) }}"
           - if:
               - condition: template
-                value_template: "{{ bis_ts <= now().timestamp() + 300 }}"
+                value_template: "{{ bis_ts <= now().timestamp() + (60 if soc_noetig else 300) }}"
             then:
               - action: input_boolean.turn_off
                 target:
@@ -1173,6 +1283,11 @@ actions:
                   entity_id: !input before_entity
                 data:
                   value: "{{ [5, states(reserve_entity) | float(5) | int(5)] | max }}"
+          - if:
+              - condition: template
+                value_template: "{{ laden_vorbei }}"
+            then:
+              - stop: Charging from the grid has already ended
           - choose:
               - conditions:
                   - condition: template
@@ -1209,7 +1324,7 @@ actions:
             default:
               - if:
                   - condition: template
-                    value_template: "{{ is_state(mode_entity, 'Entladen') }}"
+                    value_template: "{{ is_state(mode_entity, 'Entladen') or (soc_noetig and modus_start == 'Entladen') }}"
                 then:
                   - action: input_select.select_option
                     target:
@@ -1261,6 +1376,28 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
+              {%- set s = states[hold_entity] -%}
+              {{ trigger.id in ['start', 'nachholen'] and an and s is not none and s.state == 'on'
+                 and states(before_entity) | is_number and states(before_entity) | float(0) < 5
+                 and (block_marker_entity in ['', none] or not is_state(block_marker_entity, 'on'))
+                 and (trigger.id == 'start' or s.last_changed < (trigger.now if trigger.now is defined else now() - timedelta(minutes=4))) }}
+        sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input hold_entity
+          - variables:
+              anlass: fehler
+              knoepfe: []
+              title: Battery – charge & hold not started
+              message: >-
+                The start was interrupted: Home Assistant or the automations were reloaded while it was running. The
+                battery is not being held. Start Charge & hold again.
+          - choose: []
+            default: !input notify_actions
+
+      - conditions:
+          - condition: template
+            value_template: >-
               {{ an and vorher >= 5 and now().timestamp() < bis_ts - 60 and (
                    (trigger.id == 'geladen' and trigger.to_state.state == 'Automatik')
                    or (trigger.id == 'ziel' and is_state(mode_entity, 'Automatik'))
@@ -1284,6 +1421,13 @@ actions:
                      or now().timestamp() >= (state_attr(until_entity, 'timestamp') | float(0)) - 60 }}
             then:
               - stop: Holding ended or battery mode changed in the meantime
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ schon_dabei and states(reserve_entity) | float(-1) | int(-1)
+                     == [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}
+            then:
+              - stop: The start has already taken over the new target
           - if:
               - condition: template
                 value_template: >-
@@ -1325,6 +1469,7 @@ actions:
                     then:
                       - stop: Holding ended or battery mode changed in the meantime
               - variables:
+                  reserve_davor: "{{ states(reserve_entity) | float(-1) }}"
                   zieht_nach: "{{ trigger.id in ['nachholen', 'start'] and vorher | int < states(reserve_entity) | float(0) | int < halten | int }}"
               - action: number.set_value
                 target:
@@ -1339,22 +1484,27 @@ actions:
                   ok: "{{ states(reserve_entity) | float(-1) | int(-1) == halten | int }}"
                   hoch: "{{ not ok and halten | int > 95 and states(reserve_entity) | is_number }}"
                   gekappt: "{{ halten | int < [ziel | int(0), (soc if soc >= 0 else ziel) | int(0)] | min }}"
-                  nur_ziel: "{{ vorher | int < states(reserve_entity) | float(0) | int < halten | int and (not grid_charge or (halten | int < [ziel | int(0), reserve_max] | min - 5 and halten | int - states(reserve_entity) | float(0) < 10)) }}"
+                  nur_ziel: >-
+                    {%- set r = states(reserve_entity) | float(reserve_davor) | int(-1) -%}
+                    {%- set oben = [ziel | int(0), reserve_max] | min -%}
+                    {{ (vorher | int < r < halten | int and (not grid_charge or (halten | int < oben - 5 and halten | int - r < 10)))
+                       or halten | int < r <= oben + 1 }}
                   anlass: "{{ 'halten' if ok else 'fehler' }}"
                   title: Battery – charge & hold
                   message: >-
-                    {% if ok %}{% if trigger.id == 'geladen' and soc < ziel - 0.5 %}Charging ended before the target –
-                    {% endif %}{% if zieht_nach %}Raised: {% elif trigger.id in ['nachholen', 'start'] %}Caught up: {%
-                    endif %}Holding {{ halten }} % until {{ bis_txt }} (backup reserve).{% if gekappt %} The battery
-                    is at {{ soc | round(0) }} % and will still discharge to {{ halten }} %: the automation does not
-                    write more than that as backup reserve (setting “Highest backup reserve”).{% endif %} In a power
-                    outage the inverter releases the battery by itself. {%- else %}Warning: the backup reserve was not
-                    set to {{ halten }} % (it is {{ states(reserve_entity) }} %). {% if states(reserve_entity) |
-                    float(0) > halten | int + 1 %}The battery is held too high until then{% else %}The battery is NOT
-                    being held right now{% endif %}{% if hoch %}. The inverter may not accept {{ halten }} % – in that
-                    case set the “Highest backup reserve” back to 95 % (fine settings of Charge & hold). Otherwise{%
-                    else %} –{% endif %} check the inverter or the web access of fronius_modbus. {% if nur_ziel %}Then
-                    change the target once more.{% else %}Retrying every 15 minutes.{% endif %}{% endif %}
+                    {% if ok %}{% if trigger.id == 'geladen' and soc >= 0 and soc < ziel - 0.5 %}Charging ended before
+                    the target – {% endif %}{% if zieht_nach %}Raised: {% elif trigger.id in ['nachholen', 'start']
+                    %}Caught up: {% endif %}Holding {{ halten }} % until {{ bis_txt }} (backup reserve).{% if gekappt
+                    %} The battery is at {{ soc | round(0) }} % and will still discharge to {{ halten }} %: the
+                    automation does not write more than that as backup reserve (setting “Highest backup reserve”).{%
+                    endif %} In a power outage the inverter releases the battery by itself. {%- else %}Warning: the
+                    backup reserve was not set to {{ halten }} % (it is {{ states(reserve_entity) }} %). {% if
+                    states(reserve_entity) | float(0) > halten | int %}The battery is held too high until then{% else
+                    %}The battery is NOT being held right now{% endif %}{% if hoch %}. The inverter may not accept {{
+                    halten }} % – in that case set the “Highest backup reserve” back to 95 % (fine settings of Charge
+                    & hold). Otherwise{% else %} –{% endif %} check the inverter or the web access of fronius_modbus.
+                    {% if nur_ziel %}Then change the target once more.{% else %}Retrying every 15 minutes.{% endif
+                    %}{% endif %}
               - if:
                   - condition: template
                     value_template: "{{ ok or trigger.id not in ['nachholen', 'start'] }}"

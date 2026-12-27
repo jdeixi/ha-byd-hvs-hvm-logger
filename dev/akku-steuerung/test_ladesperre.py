@@ -45,6 +45,11 @@ class S(Sim):
             return [St(last_changed=self.changed[e], entity_id=e) for e in ([x] if isinstance(x, str) else x) if e in self.changed]
         return super().g({"expand": expand, **(extra or {})})
 
+    def set(self, e, v, *a, **k):  # ein Helfer, den es nicht gibt, lässt sich nicht schalten
+        if e == LMARKER and self.st.get(e) == "unavailable":
+            return
+        return super().set(e, v, *a, **k)
+
     def on_state(self, e, old, new, user, parent):
         super().on_state(e, old, new, user, parent)
         if e == STM:
@@ -139,6 +144,36 @@ R.append(lauf("Rückfall des Wechselrichters: neu gesperrt", 40, lambda s: (sper
 # 9) hält Laden & Halten über die Entladesperre, sperrt die Automation nicht
 R.append(lauf("Halten über die Entladesperre: keine Ladesperre", 30, lambda s: (not s.lh_modbus and s.st[LMARKER] == "off", kurz(s)),
               merker="on", user_events=start()))
+
+# 10) Funde von 2.0 (27.12.2026)
+# 10a) Alle Versuche gescheitert, Merker aus; der hängende Befehl kommt in den 15 s nach dem Ende an: gelöst und gemeldet
+SPAET = start(bis=10) + [(at(10, 5), STM, BLOCK, None)]
+R.append(lauf("Befehl kommt in den 15 s nach dem Ende an: frei", 40, lambda s: (frei(s) and n(s, "ende") == 1, kurz(s)), user_events=SPAET, modbus_verloren=[(at(0), at(10, 6))]))
+# 10b) … und auch das Lösen geht erst später: der Takt holt es nach
+R.append(lauf("Befehl kommt nach dem Ende an, Lösen scheitert zuerst: später frei", 60, lambda s: (frei(s) and n(s, "fehler") >= 1 and n(s, "ende") == 1, kurz(s)), user_events=SPAET, modbus_verloren=[(at(0), at(18))]))
+# 10c) Home Assistant startet in diesen 15 s neu
+R.append(lauf("Befehl kommt nach dem Ende an, Home Assistant startet neu: frei", 40, lambda s: (frei(s), kurz(s)), user_events=start(bis=10) + [(at(10, 5), STM, BLOCK, None)], modbus_verloren=[(at(0), at(10, 6))], ha_aus=[(at(10, 7), at(12))]))
+# 10d) Steuermodus am Ende leer oder „none“: nicht lesbar, also nicht gelöst
+for leer in ("", "none"):
+    R.append(lauf(f"am Ende Steuermodus „{leer}“: später gelöst", 60, lambda s: (frei(s) and n(s, "ende") == 1 and s.steuer[-1][1] == "auto", kurz(s)),
+                  user_events=start(bis=30) + [(at(29), STM, leer, None), (at(41), STM, BLOCK, None)], modbus_tot=[(at(29), at(41))]))
+# 10e) „Laden aus Netz“ endet, während noch gelöst wird: Die Meldung behauptet nicht, dass gerade geladen wird
+R.append(lauf("Netzladen endet während des Lösens: die Meldung stimmt", 40, lambda s: (frei(s) and n(s, "ende") == 1 and not any(x in s.notes[-1][2] for x in ("Gerade", "Right now", "right now")) and "80" in s.notes[-1][2], kurz(s) + " | " + s.notes[-1][2]),
+              user_events=start(bis=20) + [(at(20, 9), ZIEL, "100.0", "nutzer"), (at(20, 10), MODUS, "Laden aus Netz", "nutzer"), (at(20, 40), MODUS, "Automatik", "nutzer")], modbus_tot=[(at(20, 1), at(20, 50))]))
+
+# 11) Fund 9: Kurz nach dem Ende startet Laden & Halten neu und sperrt das Entladen (Merker zuerst, der Befehl hängt noch): kein „auto“ hinterher
+for sek in range(28, 36):  # der Schalter geht 15 s nach dem Ende aus, 15 s später urteilt die Automation
+    EHALT = [(at(20, 17), HOLD, "on", "nutzer"), (at(20, sek), MARKER, "on", None), (at(20, 45), STM, "block_discharging", None)]
+    R.append(lauf(f"neues Halten sperrt das Entladen {sek} s nach dem Ende: kein „auto“ danach", 24,
+                  lambda s: (s.st[STM] == "block_discharging" and not [1 for t, o in s.lh_modbus if o == "auto" and t >= at(20, sek)], kurz(s)), user_events=start(bis=20) + EHALT))
+
+# 12) Fund 10: Der Merker-Helfer fehlt: nicht sperren, einmal melden (nicht alle 5 min); steht noch eine Sperre da, wird sie am Ende gelöst
+OHNE = [(at(0, 1), LMARKER, "unavailable", None)]
+R.append(lauf("Merker fehlt: nicht gesperrt, einmal gemeldet", 50, lambda s: (not s.lh_modbus and [a for _, a, _ in s.notes] == ["fehler"] and LMARKER in s.notes[0][2], kurz(s)), user_events=OHNE + start(bis=60)))
+R.append(lauf("Merker fehlt, Schalter erst im Halten an: einmal gemeldet", 50, lambda s: (not s.lh_modbus and [a for _, a, _ in s.notes] == ["fehler"], kurz(s)),
+              user_events=OHNE + [(at(1), HOLD, "on", "nutzer"), (at(10), FLAG, "on", "nutzer")]))
+R.append(lauf("Merker fehlt, Sperre steht schon: am Ende gelöst", 70, lambda s: (s.st[STM] == "auto" and s.st[FLAG] == "off" and s.st[ZIEL] == "80.0", kurz(s)),
+              user_events=OHNE + [(at(0, 30), STM, BLOCK, None)] + start(bis=30)))
 
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

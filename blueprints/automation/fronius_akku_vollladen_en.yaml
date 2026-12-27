@@ -599,18 +599,19 @@ actions:
               anlass: ende
               title: Battery – full charge ended
               message: >-
-                {% if erreicht and (jetzt_voll or not rest) %}The battery is full ({{ stand }} %). The state of charge
-                of the BMS is now at its most accurate. {%- elif erreicht %}The battery was full. The state of charge
-                of the BMS is therefore at its most accurate again. {%- elif stand | string == '' %}Ended. The state
-                of charge of the BMS cannot be read, so it is not known whether the battery became full. {%- elif rest
-                and ende_soc | string == '' %}Ended. The state of charge of the BMS could not be read at that moment;
-                now it is {{ stand }} %. Whether it reported 100 % in between is not known. {%- elif rest %}Ended at
-                {{ stand }} %{{ ' (highest cell ' ~ ende_zelle ~ ')' if ende_zelle != '–' else '' }}. Home Assistant
-                or the automation was restarted afterwards, so it is not known whether the BMS went on to report 100
-                %. {%- else %}Ended without reaching 100 % (state of charge {{ stand }} %{{ ', highest cell ' ~
-                ende_zelle if ende_zelle != '–' else '' }}). {%- endif %}{% if not erreicht %} New attempt in {{
-                retry_days | int }} {{ 'day' if retry_days | int == 1 else 'days' }} at the earliest.{% endif %}
-                Target, power and maximum duration of the battery control are back to what they were.
+                {% if erreicht and (jetzt_voll or not rest) %}The battery is full{{ ' (' ~ stand ~ ' %)' if stand |
+                string != '' else '' }}. The state of charge of the BMS is now at its most accurate. {%- elif erreicht
+                %}The battery was full. The state of charge of the BMS is therefore at its most accurate again. {%-
+                elif stand | string == '' %}Ended. The state of charge of the BMS cannot be read, so it is not known
+                whether the battery became full. {%- elif rest and ende_soc | string == '' %}Ended. The state of
+                charge of the BMS could not be read at that moment; now it is {{ stand }} %. Whether it reported 100 %
+                in between is not known. {%- elif rest %}Ended at {{ stand }} %{{ ' (highest cell ' ~ ende_zelle ~ ')'
+                if ende_zelle != '–' else '' }}. Home Assistant or the automation was restarted afterwards, so it is
+                not known whether the BMS went on to report 100 %. {%- else %}Ended without reaching 100 % (state of
+                charge {{ stand }} %{{ ', highest cell ' ~ ende_zelle if ende_zelle != '–' else '' }}). {%- endif %}{%
+                if not erreicht %} New attempt in {{ retry_days | int }} {{ 'day' if retry_days | int == 1 else 'days'
+                }} at the earliest.{% endif %} Target, power and maximum duration of the battery control are back to
+                what they were.
           - choose: []
             default: !input notify_actions
 

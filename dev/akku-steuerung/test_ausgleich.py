@@ -11,6 +11,8 @@ und dass ihr Merker nie länger als 255 Zeichen wird (Höchstlänge des Helfers)
 Aufruf (im Repository): python3 dev/akku-steuerung/test_ausgleich.py [-v] [Suchwort]   (braucht jinja2 und pyyaml)
 Englischer Blueprint: AG=<datei> python3 dev/akku-steuerung/test_ausgleich.py
 Schneller in Teilen nebeneinander: TEIL=1/4 … TEIL=4/4 (jeder vierte Ablauf)
+Nur die Abläufe zu kurzen Sensor-Ausfällen (B-238, 1.79.0): Suchwort „Ausfall bei der Prüfung“; dazu AG_ALT=<Blueprint davor> – dann laufen
+beide Fassungen ohne Ausfall gegeneinander und müssen dasselbe tun
 """
 import functools
 import json
@@ -122,10 +124,15 @@ class S(Sim):
 
     def zellen_setzen(self):
         umin, umax, mv = self.zellen(self)
+        neustart = any(self.now == b for _, b in self.aus)  # Neustart von HA: last_changed beginnt neu
         for e, v in ((UMIN, umin), (UMAX, umax), (SPREAD, mv)):
+            if v is None:  # die Entität gibt es nicht
+                self.st.pop(e, None)
+                self.changed.pop(e, None)
+                continue
             neu = v if isinstance(v, str) else f"{v:.3f}" if e != SPREAD else f"{v:.0f}"
-            if self.st.get(e) != neu:
-                self.st[e] = neu
+            if self.st.get(e) != neu or neustart:
+                self.st[e], self.changed[e] = neu, self.now
 
     def g(self, extra=None):
         def heute(s):
@@ -141,6 +148,8 @@ class S(Sim):
                 return sonst
 
         def aufklappen(e):
+            if isinstance(e, list):
+                return [x for y in e for x in aufklappen(y)]
             if "_tower_" in e:
                 t, m = re.fullmatch(r"sensor\.byd_tower_(\d+)_module_(\d+)", e).groups()
                 gemeldet = self.now - timedelta(seconds=self.alter(self))
@@ -157,7 +166,7 @@ class S(Sim):
             if e == SOC:
                 still = self.steht and self.steht[0] <= self.now < self.steht[1] and not self.steht[2]
                 return [St(last_changed=self.soc_da[1], last_reported=self.steht[0] if still else self.now - timedelta(seconds=30))]
-            return [St(last_changed=self.changed[e])] if e in self.changed else []
+            return [St(state=self.st[e], last_changed=self.changed[e])] if e in self.changed else []
 
         return super().g({"today_at": heute, "as_timestamp": zeit, "dict": dict, "expand": aufklappen, **(extra or {})})
 
@@ -700,5 +709,91 @@ lauf("beobachtet: Ladestand meldet 1 min lang 0 %: ein Eintrag bei 71, kein „k
      mod=module, ganz=FALSCH(0.0, h(8, 0, 30)), **B)
 lauf("beobachtet, Suche aus: sagt nichts", lambda s: not wann(s, "würde hier") and not wann(s, "hätte bis") and nichts(s), mod=module, **{**B, "fein": ""})
 lauf("beobachtet: war nie am oberen Ziel: sagt nichts", lambda s: not wann(s, "würde hier") and not wann(s, "hätte bis") and nichts(s), mod=module, **{**B, "soc": 78})
+# B-238 (1.79.0): Zelle und Spreizung sind bei der Prüfung des Fensters kurz nicht lesbar (byd_hvs meldet nach einer gescheiterten Abfrage 20–40 s
+# lang nichts). Die Abläufe beginnen im Fenster: seit 15:55, gehalten bei 70 %, geprüft wird 20 min danach (PRUEF)
+SEIT, PRUEF = h(0, -5), h(0, 15)
+
+
+def ausfall(name, check, zellen, stunden=0.95, events=(), pruef_min=20, soc=70, **kw):
+    memo = json.dumps({"s": "fenster", "t": int(h(-6).timestamp()), "e": int(h(20).timestamp()), "z": 50, "g": 70, "f": int(SEIT.timestamp())}, separators=(",", ":"))
+    lauf("Ausfall bei der Prüfung: " + name, check, stunden=stunden, soc=soc, memo=memo, zellen=Zellen(extra=zellen), eingaben={"check_minutes": pruef_min},
+         user_events=[(h(0, 0, 2), ZIEL, "70.0", U), (h(0, 0, 3), BIS, h(20), U), (h(0, 0, 4), HOLD, "on", U), *events], **kw)
+
+
+def weg(*zeiten, was=(1, 1, 1), sonst=(3.24, 3.28, 40), wert="unavailable"):
+    """In diesen Zeiten sind Zelle, höchste Zelle und Spreizung nicht lesbar (was: welche davon; wert None: gibt es nicht)."""
+    return lambda s: tuple(wert if w and any(a <= s.now < b for a, b in zeiten) else x for w, x in zip(was, sonst))
+
+
+def passt(um):  # hält weiter, geprüft um diese Zeit
+    return lambda s: wann(s, "Fenster passt") == [um] and len(s.log) == 1 and s.st[HOLD] == "on" and s.st[RES] == "70" and s.st[STUFE] == "Aktiv" and json.loads(s.st[MEMO])["c"] == 1
+
+
+def verfehlt(um, lesbar=None):  # endet um diese Zeit; lesbar: Der Grund nennt die Grenzen (True) oder „nicht lesbar“ (False)
+    return lambda s: wann(s, "endet: Fenster verfehlt") == [um] and not wann(s, "Fenster passt") and zurueck(s) and lesbar in (None, bool(re.search(r"3[.,]21", s.log[0][1])))
+
+
+def sek(t, s):
+    return t + timedelta(seconds=s)
+
+
+ausfall("ohne Ausfall: geprüft nach 20 min", passt(PRUEF), weg())
+ausfall("20 s genau im Takt: prüft eine Minute später", passt(h(0, 16)), weg((sek(PRUEF, -10), sek(PRUEF, 10))))
+ausfall("40 s, beginnt mit dem Takt: prüft eine Minute später", passt(h(0, 16)), weg((PRUEF, sek(PRUEF, 40))))
+ausfall("40 s zwischen den Takten: merkt nichts", passt(PRUEF), weg((sek(PRUEF, -50), sek(PRUEF, -10))))
+ausfall("zweimal 40 s hintereinander: prüft danach", passt(h(0, 17)), weg((sek(PRUEF, -20), sek(PRUEF, 20)), (sek(PRUEF, 40), sek(PRUEF, 80))))
+ausfall("9 min: prüft danach", passt(h(0, 24)), weg((sek(PRUEF, -10), sek(PRUEF, 530))))
+ausfall("9 min, beginnt 5 min vorher: prüft danach", passt(h(0, 19)), weg((sek(PRUEF, -310), sek(PRUEF, 230))))
+# byd_hvs fragt ab Werk alle 600 s ab: Nach einer gescheiterten Abfrage fehlen die Werte etwas länger als 10 Minuten
+ausfall("eine Abfrage bei 600 s Abstand gescheitert (612 s weg): prüft danach", passt(h(0, 26)), weg((sek(PRUEF, -10), sek(PRUEF, 602))))
+ausfall("14 min: prüft danach", passt(h(0, 29)), weg((sek(PRUEF, -10), sek(PRUEF, 830))))
+ausfall("16 min: verfehlt nach 15 min, sagt „nicht lesbar“", verfehlt(h(0, 30), False), weg((sek(PRUEF, -10), sek(PRUEF, 950))))
+ausfall("schon 14:30 min weg: verfehlt eine Minute später", verfehlt(h(0, 16)), weg((h(0, 0, 30), h(9))))
+ausfall("schon 54 min weg: verfehlt sofort wie bisher", verfehlt(h(0, 55)), weg((h(0, 0, 30), h(9))), pruef_min=60, stunden=0.97)
+ausfall("die Entitäten gibt es nicht: verfehlt sofort wie bisher", verfehlt(PRUEF), weg((h(0, 0, 30), h(9)), wert=None))
+ausfall("„unknown“ statt „unavailable“: prüft danach", passt(h(0, 16)), weg((sek(PRUEF, -10), sek(PRUEF, 10)), wert="unknown"))
+ausfall("nur die Spreizung fehlt: prüft danach", passt(h(0, 18)), weg((sek(PRUEF, -10), sek(PRUEF, 150)), was=(0, 0, 1)))
+ausfall("nur die Zelle fehlt: prüft danach", passt(h(0, 18)), weg((sek(PRUEF, -10), sek(PRUEF, 150)), was=(1, 0, 0)))
+ausfall("Spreizung fehlt, Zelle schon zu tief: wartet, dann verfehlt", verfehlt(h(0, 18), True), weg((sek(PRUEF, -10), sek(PRUEF, 150)), was=(0, 0, 1), sonst=(3.205, 3.245, 40)))
+ausfall("Spreizung gibt es nicht, Zelle passt: verfehlt sofort", verfehlt(PRUEF), weg((h(0, 0, 30), h(9)), was=(0, 0, 1), wert=None))
+ausfall("danach zu niedrig: verfehlt mit den Werten", verfehlt(h(0, 16), True), weg((sek(PRUEF, -10), sek(PRUEF, 10)), sonst=(3.24, 3.25, 10)))
+ausfall("Prüfung nach 5 min eingestellt", passt(h(0, 4)), weg((h(0, 0, 30), h(0, 3, 30))), pruef_min=5)
+ausfall("Prüfung nach 60 min eingestellt", passt(h(0, 57)), weg((h(0, 54, 30), h(0, 56, 30))), pruef_min=60, stunden=1.2)
+ausfall("Neustart von Home Assistant mitten im Ausfall: prüft danach", passt(h(0, 20)), weg((sek(PRUEF, -30), sek(PRUEF, 270))), aus=[(sek(PRUEF, 20), sek(PRUEF, 120))])
+ausfall("Home Assistant 20 min aus, Sensoren erst 2:30 min danach da: prüft dann", passt(h(0, 33)), weg((sek(PRUEF, -30), h(0, 32, 30))), aus=[(sek(PRUEF, -20), h(0, 30))])
+LANGE = weg((sek(PRUEF, -10), sek(PRUEF, 530)))
+ausfall("Stufe „Aus“ dabei: endet sofort", lambda s: wann(s, "endet: Stufe") == [h(0, 17)] and ruhe(s), LANGE, events=[(h(0, 16, 20), STUFE, "Aus", U)])
+ausfall("Stromausfall dabei: bricht sofort ab", lambda s: wann(s, "bricht ab: Stromausfall") == [h(0, 17)] and zurueck(s), LANGE, events=[(h(0, 16, 20), NOT, "on", None)])
+ausfall("Akku-Modus dabei gewechselt: bricht sofort ab", lambda s: wann(s, "bricht ab: Akku-Modus") == [h(0, 17)], LANGE, soc=72,
+        events=[(h(0, 16, 20), MODUS, "Entladen", U)])
+ausfall("Laden & Halten dabei von Hand aus: beendet", lambda s: zurueck(s) and len(s.log) == 1 and s.log[0][0] <= h(0, 18), LANGE, events=[(h(0, 16, 20), HOLD, "off", U)])
+
+
+def vergleich(saat, stunden=3):
+    """Alle Sensoren lesbar: Die Fassung davor (AG_ALT) und diese tun in jeder Minute dasselbe (Werte wandern um die Schwellen)."""
+    r, w = random.Random(saat), []
+    umin, mv = r.choice([3.19, 3.205, 3.212, 3.24]), r.choice([8.0, 19.0, 26.0, 40.0])
+    for _ in range(int(stunden * 60) + 1):
+        umin, mv = min(3.3, max(3.15, umin + r.gauss(0, 0.003))), max(2.0, mv + r.gauss(0, 2))
+        w.append((round(umin, 3), round(umin + mv / 1000, 3), round(mv)))
+    spuren = []
+    for blau in (OHNE, ALT):
+        memo = json.dumps({"s": "fenster", "t": int(h(-3).timestamp()), "e": int(h(20).timestamp()), "z": 50, "g": 70, "f": int(SEIT.timestamp())}, separators=(",", ":"))
+        s = S(T0, soc=70, ziel=50, memo=memo, zellen=Zellen(extra=lambda s: w[int((s.now - T0).total_seconds() // 60)]),
+              user_events=[(h(0, 0, 2), ZIEL, "70.0", U), (h(0, 0, 3), BIS, h(20), U), (h(0, 0, 4), HOLD, "on", U)])
+        s.blue = resolve(blau, EIN)
+        for _ in range(int(stunden * 3600) - 1):
+            s.step()
+        assert not s.errors and not s.fremd, (s.errors[:2], s.fremd[:2])
+        spuren.append((s.e4, s.spur_memo, s.web, [n[:2] for n in s.notes], s.st, [] if EN else s.log))
+    return spuren[0] == spuren[1], len(spuren[0][0])
+
+
+if os.environ.get("AG_ALT") and (len(sys.argv) < 2 or sys.argv[-1] == "-v" or sys.argv[-1].lower() in "ausfall bei der prüfung: vergleich"):
+    ALT = {k: v for k, v in yaml.load(open(os.environ["AG_ALT"], encoding="utf-8"), Loader=L).items() if k != "blueprint"}
+    erg = [vergleich(i) for i in range(12)]
+    R.append(all(x for x, _ in erg) and sum(n for _, n in erg) > 30)
+    print(f"{'ok ' if R[-1] else 'FEHLER'} Ausfall bei der Prüfung: Vergleich ohne Ausfall mit {os.path.basename(os.environ['AG_ALT'])}: "
+          f"{sum(x for x, _ in erg)}/{len(erg)} Läufe gleich, {sum(n for _, n in erg)} Dienste")
 print(f"\n{sum(R)}/{len(R)} Abläufe ok, längster Merker {max(LANG or [0])} Zeichen")
 sys.exit(0 if all(R) else 1)

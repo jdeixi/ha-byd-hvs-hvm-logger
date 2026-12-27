@@ -527,7 +527,7 @@ class Sim:
         if self.entladen_endet and self.st[MODUS] == "Entladen" and self.sensor(100) <= float(self.st[ZIEL]):
             self.set(MODUS, "Automatik", None, parent="steuerung")
         mode = self.st[STM]
-        res = float(self.st[RES])
+        res = self.res_zuletzt = float(self.st[RES]) if is_number(self.st[RES]) else self.res_zuletzt  # nicht lesbar: er behält seine Reserve
         if mode == "charge_from_grid":
             self.soc = min(100, self.soc + 2500 / 3600 / 128)
         elif mode == "discharge_to_grid":
@@ -1515,6 +1515,158 @@ if NEU_179 and NEU_206:
                           user_events=start_halten(240) + [(at(4), HOLD, "off", U)] + start_einmal(200, t=at(4, n))))
     R.append(simulate("Einmal-Sperre, Zurückstellen scheitert: weiter über die Reserve", 14, j2, soc=100, ziel=100, werte="", web_dauer=8, web_tot=[(at(7), at(11))],
                       user_events=start_halten(240) + WEG + start_einmal(240, t=at(8, 3))))
+
+def zeitweise(e, von, bis, attr=False):  # Entität ist in dieser Zeit nicht verfügbar, danach wieder wie zuvor
+    def vor(s):
+        f, alt = s.update_soc, {}
+        def u():
+            f()
+            if von <= s.now < bis and not alt:
+                alt.update(st=s.st[e], at=dict(s.attrs.get(e, {})))
+                if attr:
+                    s.attrs[e] = {}
+                s.set(e, "unavailable", None)
+            elif s.now >= bis and alt.get("st"):
+                if attr:
+                    s.attrs[e] = alt["at"]
+                s.set(e, alt.pop("st"), None)
+        s.update_soc = u
+    return vor
+bis_weg = lambda von, bis: zeitweise(BIS, von, bis, True)
+reserve_weg = lambda von, bis: zeitweise(RES, von, bis)
+
+# ---- ab 1.79.0: B-238 (Ladestand kurz nicht lesbar, weil byd_hvs eine Abfrage verpasst hat) ----
+NEU_238 = "soc_noetig" in open(BP, encoding="utf-8").read() or bool(os.environ.get("ALT_PRUEFEN"))
+NUR_HALTEN = {"grid_charge": False}
+kurz = lambda m, s=0, dauer=40: weg(at(m, s) - timedelta(seconds=10), at(m, s) + timedelta(seconds=dauer - 10))  # beginnt 10 s vor dem Ereignis
+netz = lambda s: [b for a, b, w in s.modbus if w.startswith("steuermodus=charge_from_grid")]
+UNLESBAR = ("Der Ladestand ist nicht lesbar", "The state of charge cannot be read", "The state of charge is not readable")
+unlesbar = lambda s: [m for m in fehler(s) if hat(m, UNLESBAR)]
+# K1) Einschalten im Ausfall: erst laden, dann das Ziel halten (vorher: Ziel sofort als Reserve, ohne Laden)
+def k1(s):
+    return (not s.errors and len(netz(s)) == 1 and hoch_runter(s) == [60] and s.web[0][0] > netz(s)[0] + timedelta(minutes=5) and s.soc >= 59.9 and not fehler(s)), \
+        f"geladen ab {[f'{t:%H:%M:%S}' for t in netz(s)]}, geschrieben {hoch_runter(s)}, Ladestand {s.soc:.1f} %"
+# K2) nie über den Ladestand anheben
+def k2(n, laden=0):
+    return lambda s: (not s.errors and hoch_runter(s) == n and len(netz(s)) == laden and not fehler(s), f"geschrieben {hoch_runter(s)}, Netzladen {len(netz(s))}×, Fehler {len(fehler(s))}")
+# K5) Das Netzladen läuft schon: Es geht ohne Unterbrechung weiter
+def k5(s):
+    return (not s.errors and hoch_runter(s) == [60] and not netz(s) and s.soc >= 59.9
+            and [w for b, _, w in s.modbus if w == "steuermodus=auto" and b > at(25)] == [w for _, _, w in s.modbus if w == "steuermodus=auto"]), \
+        f"Modbus {[(f'{b:%H:%M:%S}', w) for b, _, w in s.modbus]}, geschrieben {hoch_runter(s)}"
+# K6) bleibt nicht lesbar: nicht starten, einmal melden, nichts verstellen
+def k6(s):
+    zeit = [f"{t:%H:%M:%S}" for t, a, m in s.notes]
+    return (not s.errors and s.st[HOLD] == "off" and not hoch_runter(s) and not s.lh_modbus and float(s.st[VORHER]) == 0 and len(unlesbar(s)) == 1 and len(s.notes) == 1), \
+        f"Schalter {s.st[HOLD]}, geschrieben {hoch_runter(s)}, Meldung um {zeit}"
+def k6m(s):
+    return k6(s)[0] and s.st[MODUS] == "Laden aus Netz", k6(s)[1] + f", Akku-Modus {s.st[MODUS]}"
+# K7) Laden beendet, Ladestand bleibt weg: nichts anheben, melden, der 15-Minuten-Takt holt es nach
+def k7(s):
+    return (not s.errors and len(unlesbar(s)) == 1 and len(hoch_runter(s)) == 1 and 50 <= hoch_runter(s)[0] <= 53 and nachgeholt(s, hoch_runter(s)[0]) == 1), \
+        f"geschrieben {[(f'{t:%H:%M:%S}', v) for t, v in s.web]}, Meldungen {len(s.notes)}"
+# K8) Ziel angehoben, Ladestand bleibt weg: Reserve bleibt, einmal gemeldet
+def k8(n):
+    return lambda s: (not s.errors and hoch_runter(s) == n and len(unlesbar(s)) == 1 and s.st[HOLD] == "on" and s.st[MODUS] == "Automatik", f"geschrieben {hoch_runter(s)}, Meldungen {len(s.notes)}")
+# K9) Entladesperre: im Ausfall eingeschaltet lädt sie erst; ohne Netzladen sperrt sie sofort, ohne „Hält 0 %“
+def k9(s):
+    return (not s.errors and NIE_RESERVE(s) and len(netz(s)) == 1 and len(schrieb(s, BLOCK)) == 1 and schrieb(s, BLOCK)[0] > netz(s)[0] + timedelta(minutes=5) and haelt(s) and s.soc >= 59.9), \
+        f"geladen ab {[f'{t:%H:%M:%S}' for t in netz(s)]}, gesperrt {[f'{t:%H:%M:%S}' for t in schrieb(s, BLOCK)]}, Ladestand {s.soc:.1f} %"
+def k9b(s):
+    return (not s.errors and NIE_RESERVE(s) and not netz(s) and len(schrieb(s, BLOCK)) == 1 and (schrieb(s, BLOCK)[0] - at(1)).total_seconds() < 10
+            and not any(" 0 %" in (m or "") for _, _, m in s.notes)), f"gesperrt {[f'{t:%H:%M:%S}' for t in schrieb(s, BLOCK)]}, Meldung „{(s.notes[0][2] if s.notes else '')[:60]}…“"
+# K10) Während des Wartens ausgeschaltet, Stromausfall oder anderer Akku-Modus: sofort, nichts angehoben
+def k10(s):
+    return (not s.errors and not hoch_runter(s) and s.st[HOLD] == "off" and float(s.st[VORHER]) == 0 and not s.lh_modbus and not netz(s)), \
+        f"Schalter {s.st[HOLD]}, geschrieben {hoch_runter(s)}, Meldungen {[(f'{t:%H:%M:%S}', a) for t, a, _ in s.notes]}"
+def k10e(s):  # „Entladen“ nach dem Laden beendet das Halten nicht (wie bisher), angehoben wird aber nichts
+    return (not s.errors and not hoch_runter(s) and not fehler(s) and s.st[RES] == "5" and s.st[MODUS] == "Entladen"), f"Schalter {s.st[HOLD]}, geschrieben {hoch_runter(s)}, Akku-Modus {s.st[MODUS]}"
+if NEU_179 and NEU_238:
+    HB = lambda **kw: dict(MB, **kw)
+    for d in (20, 40, 150):
+        R.append(simulate(f"Ladestand {d} s weg beim Einschalten: lädt, hält dann", 80, k1, soc=40, ziel=60, vor=kurz(1, dauer=d), user_events=H()))
+    R.append(simulate("Ladestand weg beim Einschalten, nur halten: hält den Ladestand", 40, k2([39]), soc=40, ziel=80, eingaben=NUR_HALTEN, vor=kurz(1), user_events=H()))
+    R.append(simulate("Ladestand weg beim Einschalten, Netzladen läuft schon", 60, k5, soc=50, ziel=60, modus="Laden aus Netz", vor=kurz(1), user_events=H()))
+    R.append(simulate("Ladestand weg am Ende des Ladens: hält den erreichten Stand", 60, k2([52], 1), soc=50, ziel=80, vor=kurz(8), user_events=H() + [(at(8), MODUS, "Automatik", U)]))
+    R.append(simulate("Ladestand weg, Ziel im Halten angehoben: lädt nach", 60, k2([60, 70], 1), soc=62, ziel=60, vor=kurz(5), user_events=H() + [(at(5), ZIEL, "70.0", U)]))
+    R.append(simulate("Ladestand weg, Ziel gesenkt: senkt sofort", 6, k2([60, 50]), soc=62, ziel=60, vor=weg(at(4), at(30)), user_events=H() + [(at(5), ZIEL, "50.0", U)]))
+    R.append(simulate("Ladestand weg, Ziel gesenkt, liegt aber über der Reserve", 30, k2([40, 40]), soc=40.5, ziel=80, eingaben=NUR_HALTEN, vor=kurz(5), user_events=H() + [(at(5), ZIEL, "70.0", U)]))
+    for m in (9, 13):  # vor und nach 10 Minuten gleich
+        R.append(simulate(f"Ladestand bleibt {m} min weg beim Einschalten: startet nicht", 40, k6, soc=40, ziel=60, vor=weg(at(0), at(m)), user_events=H()))
+        R.append(simulate(f"Ladestand schon {m} min weg, dann eingeschaltet: startet nicht", 40, k6, soc=40, ziel=60, vor=weg(at(0), at(40)), user_events=H(t=at(m))))
+    R.append(simulate("Ladestand bleibt weg beim Einschalten, laufendes Netzladen bleibt", 8, k6m, soc=40, ziel=60, modus="Laden aus Netz", vor=weg(at(0), at(13)), user_events=H()))
+    R.append(simulate("Entladesperre: Ladestand bleibt weg beim Einschalten: startet nicht", 40, k6, soc=40, ziel=60, eingaben=MB, vor=weg(at(0), at(13)), user_events=H()))
+    R.append(simulate("Ladestand bleibt weg am Ende des Ladens: Takt holt nach", 50, k7, soc=50, ziel=80, vor=weg(at(7, 50), at(20)), user_events=H() + [(at(8), MODUS, "Automatik", U)]))
+    R.append(simulate("Ladestand bleibt weg, Ziel angehoben: Meldung, Reserve bleibt", 14, k8([60]), soc=62, ziel=60, vor=weg(at(4), at(40)), user_events=H() + [(at(5), ZIEL, "70.0", U)]))
+    R.append(simulate("Entladesperre: Ladestand weg beim Einschalten: lädt, sperrt dann", 80, k9, soc=40, ziel=60, eingaben=MB, vor=kurz(1), user_events=H()))
+    R.append(simulate("Entladesperre: Ladestand weg, Ziel angehoben: lädt nach", 60, lambda s: (not s.errors and NIE_RESERVE(s) and len(netz(s)) == 1 and haelt(s) and s.soc >= 69.9, f"Netzladen {len(netz(s))}×, Ladestand {s.soc:.1f} %"),
+                      soc=62, ziel=60, eingaben=MB, vor=kurz(5), user_events=H() + [(at(5), ZIEL, "70.0", U)]))
+    R.append(simulate("Entladesperre ohne Netzladen: sperrt sofort", 20, k9b, soc=40, ziel=60, eingaben=HB(grid_charge=False), vor=kurz(1), user_events=H()))
+    R.append(simulate("Warten auf den Ladestand, dabei ausgeschaltet", 30, lambda s: (k10(s)[0] and not s.notes, k10(s)[1]), soc=40, ziel=60, vor=weg(at(0), at(4)), user_events=H() + [(at(2), HOLD, "off", U)]))
+    R.append(simulate("Warten auf den Ladestand, dabei Stromausfall", 30, k10, soc=40, ziel=60, eingaben=AUSFALL, vor=weg(at(0), at(4)), user_events=H() + [(at(2), BACKUP, "on", None)]))
+    R.append(simulate("Warten nach dem Laden, dabei „Entladen“ gewählt", 30, k10e, soc=50, ziel=80, vor=weg(at(7, 50), at(10)),
+                      user_events=H() + [(at(8), MODUS, "Automatik", U), (at(9), MODUS, "Entladen", U)]))
+
+# ---- B-238, zweiter Teil: Während der Start auf den Ladestand wartet (0:50 bis 1:40, Start bei 1:00), passiert noch etwas ----
+def zuletzt(s, reserve, modus="Automatik", halten="on", texte=None, gut=lambda s: True):
+    """Endzustand; texte: so viele Meldungen insgesamt"""
+    ist = (s.st[RES], s.st[MODUS], s.st[HOLD])
+    return (not s.errors and ist == (str(reserve), modus, halten) and (texte is None or len(s.notes) == texte) and not kollision(s) and gut(s)), \
+        f"Reserve/Modus/Schalter {ist}, geschrieben {hoch_runter(s)}, Meldungen {[a for _, a, _ in s.notes]}"
+ENTL = ("Inzwischen wurde „Entladen“ gewählt", "“Discharge” was selected", "“Discharge” has been selected")
+ABBR = ("Der Start wurde unterbrochen", "The start was interrupted")
+BLEIBT = ("Es bleibt bei 50 % Notstromreserve", "The backup reserve stays at 50 %")
+letzte = lambda s, was: bool(s.notes) and hat(s.notes[-1][2], was)
+if NEU_179 and NEU_238:
+    LUECKE = weg(at(0, 50), at(1, 40))
+    W = lambda name, minuten, check, soc=50, **kw: R.append(simulate("Warten beim Einschalten: " + name, minuten, check, soc=soc, vor=kw.pop("vor", LUECKE), **kw))
+    W("neues Ziel gilt", 60, lambda s: zuletzt(s, 60, texte=2, gut=lambda s: len(netz(s)) == 1 and s.soc >= 59.8), ziel=40, user_events=H() + [(at(1, 20), ZIEL, "60.0", U)])
+    W("neues Ziel, nur halten: hält nur einmal", 20, lambda s: zuletzt(s, 49, texte=1), ziel=40, eingaben=NUR_HALTEN, user_events=H() + [(at(1, 20), ZIEL, "60.0", U)])
+    for name, ein in (("Reserve", None), ("Entladesperre", MB)):
+        for von in ("Automatik", "Laden aus Netz"):
+            W(f"„Entladen“ gewählt gilt ({name}, vorher {von})", 20, lambda s: zuletzt(s, 5, "Entladen", "off", 1, lambda s: letzte(s, ENTL) and not netz(s) and not s.lh_modbus and s.st[MARKER] == "off"),
+              ziel=80, modus=von, eingaben=ein, user_events=H() + [(at(1, 20), MODUS, "Entladen", U)])
+        W(f"„Halten bis“ auf jetzt gestellt ({name})", 20, lambda s: zuletzt(s, 5, halten="off", texte=1, gut=lambda s: not s.web and not netz(s) and not s.lh_modbus and s.notes[0][1] == "ende" and s.notes[0][0] < at(2)),
+          ziel=80, eingaben=ein, user_events=H() + [(at(1, 20), BIS, at(1, 20), (None, "zeitplan"))])
+        for was, kw in (("Automationen neu geladen", {"auto_aus": [(at(2), at(2, 5))]}), ("Home Assistant neu gestartet", {"ha_aus": [(at(2), at(3))]})):
+            W(f"{was}: gemeldet statt „läuft“ ({name})", 20, lambda s: zuletzt(s, 5, halten="off", texte=1, gut=lambda s: letzte(s, ABBR) and float(s.st[VORHER]) == 0 and s.st[MARKER] == "off"),
+              ziel=80, eingaben=ein, vor=weg(at(0, 50), at(3)), user_events=H(), **kw)
+    # Das Netzladen, das schon lief, endet beim Warten: nicht noch einmal laden; erst Modbus, 20 s später der Web-Zugang
+    W("Laden endet am Ziel", 12, lambda s: zuletzt(s, 59, texte=1, gut=lambda s: len(hoch_runter(s)) == 1 and not netz(s)), soc=58.6, ziel=60, modus="Laden aus Netz",
+      vor=weg(at(0, 50), at(3, 20)), user_events=H() + [(at(3, 20), MODUS, "Automatik", None)])
+    for name, ein, ziel in (("von Hand vor dem Ziel", None, 80), ("bei „nur halten“", NUR_HALTEN, 80)):
+        W(f"Laden endet {name}", 20, lambda s: zuletzt(s, 50, texte=1, gut=lambda s: len(hoch_runter(s)) == 1 and not netz(s)),
+          ziel=ziel, modus="Laden aus Netz", eingaben=ein, user_events=H() + [(at(1, 39), MODUS, "Automatik", U)])
+    W("Laden endet von Hand (Entladesperre)", 20, lambda s: zuletzt(s, 5, texte=1, gut=lambda s: haelt(s) and not netz(s)), ziel=80, modus="Laden aus Netz", eingaben=MB, user_events=H() + [(at(1, 39), MODUS, "Automatik", U)])
+    W("„Entladen“ lief, endet beim Warten: erst Modbus, dann die Reserve", 20, lambda s: zuletzt(s, 49, texte=1), ziel=80, modus="Entladen", eingaben=NUR_HALTEN, user_events=H() + [(at(1, 38), MODUS, "Automatik", U)])
+    W("„Halten bis“ in 6 min, Ausfall 100 s: startet noch", 5, lambda s: zuletzt(s, 5, "Laden aus Netz", texte=1), soc=40, ziel=60, vor=weg(at(0, 50), at(2, 30)), user_events=H(7))
+    # Meldungen, wenn der Ladestand über 3 min wegbleibt: Es steht nur da, was auch passiert
+    R.append(simulate("Nachladen endet, Ladestand bleibt weg: sagt, dass die Reserve bleibt", 40, lambda s: (hoch_runter(s) == [50] and len(unlesbar(s)) == 1 and letzte(s, BLEIBT), f"geschrieben {hoch_runter(s)}, „{s.notes[-1][2][:110]}…“"),
+                      soc=50.6, ziel=50, vor=weg(at(7, 50), at(13)), user_events=H() + [(at(2), ZIEL, "90.0", U), (at(8), MODUS, "Automatik", U)]))
+    R.append(simulate("Laden endet, Reserve steht schon auf dem Ziel: kein Warten, keine Warnung", 20, lambda s: (hoch_runter(s) == [60, 60] and not fehler(s) and not any("-1 %" in (m or "") for _, _, m in s.notes), f"geschrieben {hoch_runter(s)}, Meldungen {[a for _, a, _ in s.notes]}"),
+                      soc=62, ziel=60, vor=weg(at(7, 50), at(15)), user_events=H() + [(at(4), MODUS, "Laden aus Netz", U), (at(8), MODUS, "Automatik", U)]))
+    R.append(simulate("Ziel viermal geändert im langen Ausfall: eine Meldung", 20, lambda s: (hoch_runter(s) == [60] and len(unlesbar(s)) == 1, f"Meldungen {len(s.notes)}"),
+                      soc=62, ziel=60, vor=weg(at(4), at(34)), user_events=H() + [(at(5, 5 * i), ZIEL, str(65.0 + 5 * i), U) for i in range(4)]))
+    R.append(simulate("Ziel geändert, „Halten bis“ kommt beim Warten: endet pünktlich, ohne Warnung", 15, lambda s: (hoch_runter(s) == [60, 5] and s.web[-1][0] <= at(10, 2) and not fehler(s) and "-1 %" not in s.notes[-1][2], f"{[(f'{t:%H:%M:%S}', v) for t, v in s.web]}, „{s.notes[-1][2]}“"),
+                      soc=62, ziel=60, vor=weg(at(4), at(34)), user_events=H(10) + [(at(8, 30), ZIEL, "70.0", U)]))
+    R.append(simulate("Ziel von 95 auf 100 % im Ausfall: lädt nach", 40, lambda s: (s.soc >= 98 and len(netz(s)) == 1 and not any("-1 %" in (m or "") for _, _, m in s.notes), f"Netzladen {len(netz(s))}×, Ladestand {s.soc:.1f} %"),
+                      soc=96, ziel=95, lehnt_ab=96, vor=weg(at(4, 50), at(5, 30)), user_events=H() + [(at(5), ZIEL, "100.0", U)]))
+if NEU_179 or os.environ.get("ALT_PRUEFEN"):  # Funde von 2.0 (27.12.2026)
+    R.append(simulate("„Halten bis“ kurz nicht verfügbar: hält weiter", 20, lambda s: (s.st[HOLD] == "on" and hoch_runter(s) == [60] and len(s.notes) == 1, f"Schalter {s.st[HOLD]}, geschrieben {hoch_runter(s)}, Meldungen {len(s.notes)}"),
+                      soc=62, ziel=60, vor=bis_weg(at(5), at(5, 20)), user_events=H()))
+    # Schreiben verloren: Die Meldung sagt nur dann „neuer Versuch“, wenn der Takt es wirklich nachholt
+    VERSUCH = ("Neuer Versuch alle 15 Minuten", "every 15 minutes")
+    def verloren(nochmal, oben, holt):
+        def f(s):
+            m = fehler(s)
+            zu_hoch = hat(m[0], ("zu hoch gehalten", "held too high")) if m else None
+            return (len(m) == 1 and hat(m[0], VERSUCH) != nochmal and zu_hoch == oben and int(s.st[RES]) == holt), f"Reserve am Ende {s.st[RES]}, „{m[0][:150] if m else '–'}…“"
+        return f
+    for name, z0, z1, kw, e in (("um 1 Punkt gesenkt", 60, 59, {}, verloren(True, True, 60)), ("um 10 Punkte gesenkt", 60, 50, {}, verloren(False, True, 50)),
+                                ("unter die Dauerreserve gesenkt", 80, 70, {"reserve": 80}, verloren(False, True, 70))):
+        R.append(simulate(f"Ziel {name}, Schreiben verloren: die Meldung stimmt", 40, e, soc=85, ziel=z0, web_tot=[(at(4, 50), at(10))], user_events=H() + [(at(5), ZIEL, str(float(z1)), U)], **kw))
+    R.append(simulate("nur halten, Ziel angehoben, Reserve danach nicht lesbar: „Ziel noch einmal ändern“", 14, lambda s: (len(fehler(s)) == 1 and not hat(fehler(s)[0], VERSUCH), f"„{fehler(s)[0][:200] if fehler(s) else '–'}“"),
+                      soc=70, ziel=60, eingaben=NUR_HALTEN, web_tot=[(at(4, 50), at(12))], vor=reserve_weg(at(5, 1), at(12)), user_events=H() + [(at(5), ZIEL, "70.0", U)]))
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)

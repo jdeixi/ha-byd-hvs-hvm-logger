@@ -49,7 +49,7 @@ blueprint:
     the sensor sensor.akku_hochste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -81,7 +81,9 @@ blueprint:
               domain: sensor
         towers_entity:
           name: Number of towers
-          description: Only for “power per tower”. Without a valid value (1 to 4) one tower applies.
+          description: >-
+            Only for “power per tower”. Without a valid value (1 to 4) one tower applies. If the sensor drops out
+            after a stage has been reached, that stage keeps its power.
           default: sensor.byd_towers
           selector:
             entity:
@@ -104,7 +106,7 @@ blueprint:
           name: Memory “gentle grid charging”
           description: >-
             Text helper (at least 40 characters). Written by this automation: {"s": step reached, "p": power of the
-            step in W, "t": time}. Empty = no step reached.
+            step in W, "t": time, "n": number of towers}. Empty = no step reached.
           default: input_text.akku_netzladen_sanft_merker
           selector:
             entity:
@@ -280,6 +282,10 @@ variables:
     {% set v = werte.get('t') %}{{ (v | int(0) == 1) if (v is number and v is not boolean) or (v is string and v | is_number) else per_tower_in }}
   tuerme: >-
     {% set n = states(towers_entity) | int(0) %}{{ n if per_tower and 1 <= n <= 4 else 1 }}
+  tuerme_weg: "{{ per_tower and not states(towers_entity) | is_number }}"
+  tuerme_kurz: >-
+    {% set s = expand(towers_entity) | first | default(none) %}
+    {{ tuerme_weg and s is not none and (now() - s.last_changed).total_seconds() < 900 }}
   stage1_power: >-
     {% set v = werte.get('p') %}{{ (([[v | float, 100] | max, 12800] | min) if (v is number and v is not boolean) or (v is string and v | is_number) else stage1_power_in | float) * tuerme }}
   stage2_voltage: >-
@@ -342,8 +348,10 @@ actions:
       m_p: "{{ (merker.get('p') if merker is mapping else none) | float(none) }}"
       jetzt_s: >-
         {{ 2 if umax_ok and umax >= stage2_voltage | float else 1 if umax_ok and umax >= stage1_voltage | float else 0 }}
-      neu_s: "{{ [m_s, jetzt_s] | max if netz else 0 }}"
-      stufe_w: "{{ stage2_power | float if neu_s == 2 else stage1_power | float if neu_s == 1 else none }}"
+      m_n: "{{ (merker.get('n') if merker is mapping else 0) | int(0) }}"
+      tuerme_m: "{{ m_n if tuerme_weg and m_s > 0 and 1 <= m_n <= 4 else 1 }}"
+      neu_s: "{{ 0 if not netz else m_s if tuerme_kurz and not (m_s > 0 and m_n > 0) else [m_s, jetzt_s] | max }}"
+      stufe_w: "{{ stage2_power | float * tuerme_m if neu_s == 2 else stage1_power | float * tuerme_m if neu_s == 1 else none }}"
       ziel: "{{ ([stufe_w, p_st] | min if p_st is number else stufe_w) if stufe_w is number else none }}"
       nr: "{{ states(cell_max_no_entity) | int(0) }}"
       zellen: "{{ states(cells_per_module_entity) | int(0) }}"
@@ -408,7 +416,7 @@ actions:
                 target:
                   entity_id: !input memo_entity
                 data:
-                  value: '{"s": {{ neu_s }}, "p": {{ ziel | round(0) | int }}, "t": {{ now().timestamp() | int }}}'
+                  value: '{"s":{{ neu_s }},"p":{{ ziel | round(0) | int }},"t":{{ now().timestamp() | int }},"n":{{ tuerme * tuerme_m }}}'
               - action: logbook.log
                 data:
                   name: Battery gentle grid charging

@@ -34,7 +34,7 @@ blueprint:
     Needs: fronius_modbus with web access (customer password), the automation “battery control”
     (fronius_akku_steuerung_en.yaml) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.44.7
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -224,14 +224,18 @@ actions:
       soc: >-
         {% set s = expand(soc_entity) | first | default(none) %}
         {{ s.state | float if s is not none and s.state | is_number and (now() - s.last_reported).total_seconds() < 3600 else none }}
+      kurz: >-
+        {% set s = expand(soc_entity) | first | default(none) %}
+        {{ s is not none and not s.state | is_number and (now() - s.last_changed).total_seconds() < 900 }}
       steuer: "{{ states(storage_mode_entity) }}"
       sperre: >-
-        {{ soc is not number or is_state(hold_entity, 'on') or not is_state(mode_entity, 'Automatik')
+        {{ (soc is not number and not kurz) or is_state(hold_entity, 'on') or not is_state(mode_entity, 'Automatik')
            or (steuer != 'auto' and not (m_w != 0 and steuer in ['unavailable', 'unknown'])) }}
       stufen: "{{ wk.get('k', [[24, 500], [15, 1200], [10, 1900]]) }}"
       k_an: "{{ s_k != 'Aus' and wk.get('ka', 0) | int(0) == 1 and now().month in wk.get('m', [1, 2, 3, 10, 11, 12]) }}"
       k_neu: >-
-        {%- if not k_an or soc is not number -%}0
+        {%- if not k_an or (soc is not number and not kurz) -%}0
+        {%- elif kurz -%}{{ [m_k, stufen | count] | min }}
         {%- else -%}
           {%- set ns = namespace(lo=0, hi=0) -%}
           {%- for s in stufen -%}
@@ -240,7 +244,7 @@ actions:
           {%- endfor -%}
           {{ [ns.lo, [m_k, ns.hi] | min] | max }}
         {%- endif -%}
-      k_w: "{{ 0 - (stufen[k_neu - 1][1] | int(0)) if k_neu > 0 else 0 }}"
+      k_w: "{{ 0 if k_neu == 0 else m_w if kurz and m_w < 0 else 0 - (stufen[k_neu - 1][1] | int(0)) }}"
       f_von: "{{ wf.get('a', '20:00') }}:00"
       f_bis: "{{ wf.get('e', '23:00') }}:00"
       f_ziel: "{{ [wf.get('s', 45) | int(45), 10] | max }}"
@@ -258,10 +262,12 @@ actions:
         {{ forecast_entity is not string or forecast_entity == '' or states(forecast_entity) | float(0) >= f_prog_min | float(0)
            or m_w > 0 }}
       f_w: >-
-        {{ wf.get('p', 1500) | int(0) if s_f != 'Aus' and fenster[0] > 0 and fenster[0] != m_f and soc is number
-           and soc > f_ziel and sonne else 0 }}
+        {{ (m_w if kurz and m_w > 0 else wf.get('p', 1500) | int(0)) if s_f != 'Aus' and fenster[0] > 0 and fenster[0] != m_f
+           and (soc > f_ziel if soc is number else kurz and (m_w > 0 or m_p == 1)) and sonne else 0 }}
       wer: "{{ 'f' if s_f == 'Aktiv' and f_w > 0 else 'k' if s_k == 'Aktiv' and k_w < 0 else '' }}"
-      soll: "{{ 0 if sperre or wer == '' else f_w if wer == 'f' else k_w }}"
+      soll: >-
+        {%- set w = 0 if sperre or wer == '' else f_w if wer == 'f' else k_w -%}
+        {{ w if not kurz or w == m_w else 0 }}
       neu_f: "{{ fenster[0] if m_w > 0 and fenster[0] > 0 and soc is number and soc <= f_ziel else m_f }}"
       anders: >-
         {{ m_w != 0 and m_s == 'ok' and (sco == 'auto' or (zahl is number and 0 <= zahl <= 200 and (zahl - m_w) | abs > 15)) }}
@@ -275,9 +281,10 @@ actions:
         {%- if hand -%}hand
         {%- elif anders -%}
         {%- elif m_w != 0 and (soll == 0 or m_s == 'weg') -%}weg
+        {%- elif kurz and sco != 'manual' -%}
         {%- elif soll != 0 and neu_p == 0 and (soll != m_w or m_s != 'ok') and (m_w != 0 or sco == 'auto') -%}setzen
         {%- endif -%}
-      log_f: "{{ s_f == 'Nur beobachten' and f_w > 0 and not sperre and m_b != fenster[0] }}"
+      log_f: "{{ s_f == 'Nur beobachten' and f_w > 0 and not sperre and not kurz and m_b != fenster[0] }}"
       log_k: "{{ s_k == 'Nur beobachten' and k_neu > m_k and not sperre }}"
       neu: >-
         {{ {'w': 0 if hand else soll if tat == 'setzen' else m_w,

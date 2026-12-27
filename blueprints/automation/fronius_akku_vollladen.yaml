@@ -621,7 +621,7 @@ actions:
               anlass: ende
               title: Akku – Vollladen beendet
               message: >-
-                {% if erreicht and (jetzt_voll or not rest) %}Der Akku ist voll ({{ stand }} %). Der Ladestand des BMS ist jetzt am genauesten.
+                {% if erreicht and (jetzt_voll or not rest) %}Der Akku ist voll{{ ' (' ~ stand ~ ' %)' if stand | string != '' else '' }}. Der Ladestand des BMS ist jetzt am genauesten.
                 {%- elif erreicht %}Der Akku war voll. Der Ladestand des BMS ist damit wieder am genauesten.
                 {%- elif stand | string == '' %}Beendet. Der Ladestand des BMS ist nicht lesbar, deshalb ist nicht bekannt, ob der Akku voll wurde.
                 {%- elif rest and ende_soc | string == '' %}Beendet. Der Ladestand des BMS war dabei nicht lesbar, jetzt sind es {{ stand }} %.

@@ -881,6 +881,15 @@ def f26():
 
 fall("B-164 Abbruch wegen der Zelle, nicht voll: Zellspannung vom Abbruch", f26)
 
+# 27) 100 % waren schon gemeldet und eingetragen, am Ende ist der Ladestand nicht lesbar: „voll“ ohne leere Klammer (Fund von 2.0, 1.79.0)
+def f27():
+    s = Ende("unavailable", [AUTO], last=dt_text((E0 - timedelta(seconds=60)).timestamp())).lauf(900)
+    m = s.enden()
+    return len(m) == 1 and re.match(r"(Der Akku ist voll|The battery is full)\. ", m[0][2]) is not None, f"„{m[0][2][:60] if m else '–'}…“", s
+
+
+fall("schon voll, Ladestand am Ende nicht lesbar: „voll“ ohne leere Klammer", f27)
+
 
 print(f"\n{sum(ERG)}/{len(ERG)} Abläufe ok")
 sys.exit(0 if all(ERG) else 1)

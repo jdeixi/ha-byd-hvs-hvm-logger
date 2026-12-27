@@ -62,7 +62,7 @@ blueprint:
     (fronius_akku_laden_halten_en.yaml), the key-figure sensors of the companion integration (lowest and highest cell
     voltage, spread) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.78.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -615,6 +615,9 @@ variables:
   umin_ok: "{{ umin is number and 2.5 < umin < 3.8 }}"
   umax_ok: "{{ umax is number and 2.5 < umax < 3.8 }}"
   spread_ok: "{{ spread is number and 0 <= spread < 1000 }}"
+  kurz_weg: >-
+    {{ expand(([] if umin is number else [cell_min_entity]) + ([] if spread is number else [spread_entity])) | map(attribute='last_changed')
+       | select('gt', now() - timedelta(minutes=15)) | list | count > 0 }}
   modul: >-
     {%- set ns = namespace(ok=true, mv=-1, t=0, m=0, n=0, z=0) -%}
     {%- if suche and stufe in ['Nur beobachten', 'Aktiv'] -%}
@@ -723,7 +726,7 @@ variables:
            and ('x' not in merker or reserve >= fenster - 1) else '' }}
       {%- elif m_s == 'fenster' -%}
         {%- if m_c == 0 -%}
-          {%- if jetzt - m_f >= check_minutes | float(20) * 60 -%}
+          {%- if jetzt - m_f >= check_minutes | float(20) * 60 and not kurz_weg -%}
             {{ 'geprueft' if umin_ok and umin >= window_cell_min | float(3.21) and spread_ok and spread >= window_spread_min | float(25) else 'verfehlt' }}
           {%- endif -%}
         {%- elif spread_ok and spread < end_spread | float(20) -%}
@@ -867,6 +870,7 @@ actions:
               warum_txt: |-
                 {{ 'stage “' ~ {'Aus': 'Off', 'Nur beobachten': 'Observe', 'Nur erinnern': 'Remind', 'Aktiv': 'Active'}.get(stufe, stufe) ~ '”' if aufgabe == 'stufe'
                    else abbruch_txt if aufgabe == 'abbruch'
+                   else 'window missed: lowest cell or spread not readable' if aufgabe == 'verfehlt' and not (umin_ok and spread_ok)
                    else 'window missed: after ' ~ (check_minutes | int) ~ ' min lowest cell not above '
                         ~ ('%.2f' | format(window_cell_min | float(3.21))) ~ ' V or spread below '
                         ~ (window_spread_min | int) ~ ' mV – the BMS probably does not balance here' if aufgabe == 'verfehlt'

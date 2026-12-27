@@ -5,10 +5,13 @@ Wechselrichter, der am Netzanschluss auf 0 W, den Zielwert oder die Netz-Ladelei
 
 Aufruf (im Repository): python3 dev/akku-steuerung/test_lastspitzen.py [-v] [Suchwort]   (braucht jinja2 und pyyaml)
 Englische Blueprints: LS=<datei> NZ=<datei> python3 dev/akku-steuerung/test_lastspitzen.py
+Nur Netzziel mit einer älteren Fassung vergleichen (ohne kurze Ausfälle muss alles gleich bleiben): NZ_ALT=<datei> …, die Datei z. B.
+aus git show v1.78.1:blueprints/automation/fronius_akku_netzziel.yaml
 """
 import functools
 import json
 import os
+import random
 import re
 import sys
 
@@ -23,6 +26,7 @@ env.filters["to_json"] = json.dumps
 env.tests["match"] = lambda v, pat: re.match(pat, str(v)) is not None
 env.from_string = functools.lru_cache(None)(env.from_string)
 env.globals["dict"] = dict
+env.undefined = jinja2.StrictUndefined  # unbekannte Variablen sind hier ein Fehler (in Home Assistant steht nur eine Warnung im Log)
 
 BP = os.path.join(HIER, "../../blueprints/automation/")
 EIN = dict(import_entity="sensor.zaehler", grid_power_entity="sensor.netz", storage_mode_entity="select.steuer",
@@ -37,8 +41,14 @@ EIN2 = dict(optimisation_entity="select.sco", feed_target_entity="number.ziel", 
             notify_actions=[{"action": "notify.x", "data": {"title": "{{ title }}", "message": "{{ message }}"}}])
 
 
-def lade(var, name, ein):
-    d = yaml.load(open(os.environ.get(var) or BP + name, encoding="utf-8"), Loader=L)
+@functools.lru_cache(None)
+def gelesen(datei):
+    with open(datei, encoding="utf-8") as f:
+        return yaml.load(f, Loader=L)
+
+
+def lade(var, name, ein, datei=None):
+    d = gelesen(datei or os.environ.get(var) or BP + name)
     return resolve({k: v for k, v in d.items() if k != "blueprint"}, ein)
 
 
@@ -46,13 +56,19 @@ LS = lade("LS", "fronius_akku_lastspitzen.yaml", EIN)
 
 
 class Welt:
-    """Anlage und Zustände; haus/pv: Funktion Uhrzeit → W; ereignisse: {Zeitpunkt: Funktion(welt)}."""
+    """Anlage und Zustände; haus/pv: Funktion Uhrzeit → W; ereignisse: {Zeitpunkt: Funktion(welt)}.
 
-    def __init__(self, t0, soc=50, haus=lambda t: 400, pv=lambda t: 0, ereignisse=None, ein2=None, sco_tot=(), **st):
+    Wie in Home Assistant hat jede Entität last_changed (geaendert). Fällt der Ladestand aus (soc_weg), schreibt die Integration ihn
+    einmal als „unavailable“ und dann nicht mehr: last_reported bleibt stehen."""
+
+    def __init__(self, t0, soc=50, haus=lambda t: 400, pv=lambda t: 0, ereignisse=None, ein2=None, sco_tot=(), zahl_tot=(), nz=None,
+                 nur_nz=False, **st):
         self.now, self.soc, self.haus, self.pv, self.ereignisse = t0, soc, haus, pv, dict(ereignisse or {})
         self.sco_tot = sco_tot  # (von, bis): Web-Zugang nimmt nichts an
+        self.zahl_tot = zahl_tot  # (von, bis): nur die Ziel-Einspeisung nimmt nichts an
+        self.geaendert, self.stand, self.gemeldet, self.dienste, self.nur_nz = {}, {}, t0, [], nur_nz
         self.zaehler, self.laden, self.ziel, self.netz = 1000.0, 0.0, 20.0, 0.0
-        self.NZ = lade("NZ", "fronius_akku_netzziel.yaml", {**EIN2, **(ein2 or {})})
+        self.NZ = lade("NZ", "fronius_akku_netzziel.yaml", {**EIN2, **(ein2 or {})}, nz)
         self.st = {"input_select.ls": "Aus", "input_select.ein": "Aus", "input_select.modus": "Automatik", "select.steuer": "auto",
                    "select.sco": "auto", "number.netzladen": "unavailable", "input_number.leistung": "2500.0", "input_select.sanft": "Aus",
                    "input_text.sanft": "", "input_text.ls_werte": "", "input_text.ls_monate": "unknown", "input_text.ls_merker": "unknown",
@@ -72,7 +88,8 @@ class Welt:
         return dict(states=lambda e: sim.st.get(e, "unknown"), is_state=lambda e, v: sim.st.get(e) == v, now=lambda: sim.now, none=None,
                     timedelta=timedelta, today_at=heute, as_timestamp=lambda d: d.timestamp(),
                     state_attr=lambda e, a: {"sensor.zaehler": "Wh"}.get(e) if a == "unit_of_measurement" else None,
-                    expand=lambda e: [St(state=sim.st[e], last_reported=sim.gemeldet)] if e in sim.st else [], **(extra or {}))
+                    expand=lambda e: [St(state=sim.st[e], last_reported=sim.gemeldet, last_changed=sim.geaendert[e])] if e in sim.st else [],
+                    **(extra or {}))
 
     def r(self, x, ctx):
         if isinstance(x, dict):
@@ -114,6 +131,7 @@ class Welt:
 
     def aktion(self, a, ziel, data, ctx):
         ziel = self.r(ziel, ctx)
+        self.dienste.append((self.now, a, ziel, json.dumps(data, sort_keys=True, default=str)))
         if a == "logbook.log":
             self.log.append((self.now, " ".join(str(data["message"]).split())))
         elif a == "notify.x":
@@ -123,7 +141,7 @@ class Welt:
             assert len(v) <= (255 if "monate" in ziel else 160), f"Text zu lang: {v}"
             self.st[ziel] = v
         elif ziel in ("select.sco", "number.ziel"):
-            if any(a0 <= self.now < b0 for a0, b0 in self.sco_tot):
+            if any(a0 <= self.now < b0 for a0, b0 in (*self.sco_tot, *(self.zahl_tot if ziel == "number.ziel" else ()))):
                 return
             self.schreib.append((self.now, ziel, data.get("option", data.get("value"))))
             if ziel == "select.sco":
@@ -140,8 +158,11 @@ class Welt:
         self.ablesen()
 
     def ablesen(self):
-        self.gemeldet = getattr(self, "soc_fest", None) or self.now
+        if not (getattr(self, "soc_weg", False) and self.st.get("sensor.soc") == "unavailable") or getattr(self, "soc_meldet", False):
+            self.gemeldet = getattr(self, "soc_fest", None) or self.now
         self.st["sensor.soc"] = str(round(self.soc)) if not getattr(self, "soc_weg", False) else "unavailable"
+        if getattr(self, "soc_fehlt", False):
+            del self.st["sensor.soc"]
         self.st["sensor.zaehler"] = str(round(self.zaehler)) if not getattr(self, "zaehler_weg", False) else "unavailable"
         self.st["sensor.netz"] = str(round(self.netz, 1))
         self.st["number.ziel"] = str(self.ziel) if self.st["select.sco"] == "manual" else "unavailable"
@@ -149,6 +170,10 @@ class Welt:
             self.st["number.netzladen"] = "unavailable"
         elif self.st["number.netzladen"] == "unavailable":
             self.st["number.netzladen"] = "2500.0"
+        for k, v in self.st.items():
+            if self.stand.get(k) != v:
+                self.geaendert[k] = self.now
+        self.stand = dict(self.st)
 
     def schritt(self):
         self.now += timedelta(seconds=10)
@@ -170,14 +195,19 @@ class Welt:
         self.spur.append((self.now, self.netz))
         if self.now.second == 0 and not getattr(self, "ha_aus", False):
             for name, b in (("ls", LS), ("nz", self.NZ)):
-                if name in self.laeufe:
+                if name in self.laeufe or (name == "ls" and self.nur_nz):
                     continue
                 ctx = dict(self.g())
-                ctx.update({k: self.r(v, ctx) for k, v in b["variables"].items()})
-                if all(self.r(c["value_template"], ctx) is True for c in b["conditions"]):
+                try:
+                    ctx.update({k: self.r(v, ctx) for k, v in b["variables"].items()})
+                    bed = [self.r(c["value_template"], ctx) is True for c in b["conditions"]]
+                except Exception as e:
+                    self.fehler.append((self.now, name, f"{type(e).__name__}: {e}"))
+                    continue
+                if all(bed):
                     self.laeufe[name] = self.seq(b["actions"], ctx)
                     self.zahl[name] = self.zahl.get(name, 0) + 1
-                elif all(self.r(c["value_template"], ctx) is True for c in b["conditions"][:-1]):
+                elif all(bed[:-1]):
                     # nur die letzte Bedingung (1.26.0: Takt nur, wenn es etwas zu tun gibt) sperrt: ohne Wirkung
                     # durchspielen – hätte der Lauf etwas geändert, ist das ein Fehler
                     self.gesperrt[name] = self.gesperrt.get(name, 0) + 1
@@ -194,7 +224,7 @@ class Welt:
     def leerlauf(self, name, b, ctx):
         import copy
         laeufe, self.laeufe = self.laeufe, {}
-        vorher = copy.deepcopy(self.__dict__)
+        vorher = copy.deepcopy({k: v for k, v in self.__dict__.items() if k not in ("spur", "NZ", "ereignisse")})  # die ändern sich hier nicht
         try:
             n = 0
             for _ in self.seq(b["actions"], dict(ctx)):
@@ -230,6 +260,8 @@ def um(h, m=0, tag=0):
 
 
 def lauf(name, check, stunden=4, t0=T0, **kw):
+    if os.environ.get("NZ_ALT"):
+        return
     if len(sys.argv) > 1 and sys.argv[-1] != "-v" and sys.argv[-1].lower() not in name.lower():
         return
     w = Welt(t0, **kw)
@@ -341,5 +373,257 @@ lauf("Einspeisen wartet auf Laden & Halten", lambda w: not w.schreib, soc=90, st
 lauf("Einspeisen, danach Kappen", lambda w: w.st["select.sco"] == "manual" and w.ziel < 0, soc=40, stunden=14, haus=lambda t: 900, **{**EINSP, **KAPPEN,
      "input_text.ein_werte": '{"a":"20:00","e":"23:00","p":1500,"s":20,"m":[12]}'})
 
+# ---- Kurze Ausfälle des Ladestands (B-238, 1.79.0) ----
+# byd_hvs macht bei jeder gescheiterten Abfrage alle Sensoren 20–40 s „nicht verfügbar“, bei seiner Vorgabe (Abfrage alle 600 s) gut 10 min. Unter 15 min bleibt, was läuft, und nichts
+# Neues beginnt; danach, ohne den Sensor und bei jedem anderen Grund endet es wie bisher.
+S1 = '{"w": -500, "s": "ok", "p": 0, "k": 1, "f": 0, "b": 0, "r": 0}'
+S2 = '{"w": -1200, "s": "ok", "p": 0, "k": 2, "f": 0, "b": 0, "r": 0}'
+
+
+def zeit(m, s=0):
+    """m Minuten und s Sekunden nach 18:00"""
+    return T0 + timedelta(minutes=m, seconds=s)
+
+
+def aus(*zeiten, **mehr):
+    """Ladestand nicht verfügbar von … bis (Sekunden nach 18:00); mehr: {Zeitpunkt: Funktion}"""
+    e = {}
+    for a, b in zeiten:
+        e[zeit(0, a)] = attr(soc_weg=True)
+        if b:
+            e[zeit(0, b)] = attr(soc_weg=False)
+    return {**e, **mehr.get("dazu", {})}
+
+
+def runter(w):
+    w.ha_aus, w.laeufe = True, {}
+
+
+def rauf(w):
+    """Home Assistant startet: last_changed und last_reported aller Entitäten beginnen neu"""
+    w.ha_aus, w.gemeldet = False, w.now
+    w.geaendert = {k: w.now for k in w.geaendert}
+
+
+def nz(w, *felder):
+    m = json.loads(w.st["input_text.nz"])
+    return [m[f] for f in felder] if len(felder) > 1 else m[felder[0]]
+
+
+def wann(w):
+    """wann „Automatisch“ geschrieben wurde (Minuten nach 18:00)"""
+    return [(t - T0).total_seconds() / 60 for t, z, v in w.schreib if v == "auto"]
+
+
+def werte(w):
+    return [v for _, _, v in w.schreib]
+
+
+KURZ = dict(nur_nz=True, soc=20, stunden=0.6, haus=lambda t: 480, **KAPPEN)
+steht = lambda w: werte(w) == ["manual", -500] and len(w.log) == 1 and nz(w, "w", "s", "p", "k") == [-500, "ok", 0, 1]
+laeuft = lambda ziel: lambda w: setattr(w, "ziel", float(ziel))
+beendet = lambda minute: lambda w: werte(w)[:4] == ["manual", -500, 20, "auto"] and wann(w)[0] == minute
+
+lauf("Kappen, Ausfall 20 s über den Takt: läuft weiter", steht, **KURZ, ereignisse=aus((590, 610)))
+lauf("Kappen, Ausfall 40 s über den Takt: läuft weiter", steht, **KURZ, ereignisse=aus((580, 620)))
+lauf("Kappen, Ausfall beginnt genau im Takt: läuft weiter", steht, **KURZ, ereignisse=aus((600, 620)))
+lauf("Kappen, Ausfall endet genau im Takt: läuft weiter", steht, **KURZ, ereignisse=aus((580, 600)))
+lauf("Kappen, fünf Ausfälle: läuft weiter", steht, **KURZ, ereignisse=aus(*[(i * 300 - 20, i * 300 + 20) for i in range(1, 6)]))
+lauf("Kappen, Ausfall 9 min: läuft weiter", steht, **KURZ, ereignisse=aus((570, 1110)))
+lauf("Kappen, eine Abfrage bei 600 s Abstand gescheitert (615 s): läuft weiter", steht, **KURZ, ereignisse=aus((570, 1185)))
+lauf("Kappen, Ausfall 14 min: läuft weiter", steht, **KURZ, ereignisse=aus((570, 1410)))
+lauf("Kappen, Ausfall 16 min: endet nach 15 min, beginnt nach der Rückkehr neu", lambda w: beendet(25)(w) and wann(w) == [25.0]
+     and w.st["select.sco"] == "manual" and w.schreib[4][0] == zeit(26), **KURZ, ereignisse=aus((570, 1530)))
+lauf("Kappen, Ladestand kommt nicht wieder: endet nach 15 min", lambda w: beendet(25)(w) and len(w.schreib) == 4, **KURZ, ereignisse=aus((570, 0)))
+# Meldet der Sensor sein „unavailable“ bei jeder Abfrage neu, läuft last_reported weiter: Die 15 min zählen ab last_changed
+lauf("Kappen, Ladestand kommt nicht wieder, Sensor meldet sich weiter: endet nach 15 min", lambda w: beendet(25)(w) and len(w.schreib) == 4,
+     **KURZ, ereignisse={zeit(0, 5): attr(soc_meldet=True), **aus((570, 0))})
+lauf("Kappen, Ladestand-Sensor fehlt ganz: endet sofort", lambda w: beendet(10)(w) and len(w.schreib) == 4, **KURZ,
+     ereignisse={zeit(9, 30): attr(soc_fehlt=True)})
+lauf("Kappen, Ladestand alt (über 1 h), dann nicht lesbar: endet beim alten Wert und beginnt nicht neu", lambda w: beendet(10)(w)
+     and len(w.schreib) == 4, **KURZ, ereignisse=aus((750, 0), dazu={zeit(9, 30): lambda w: setattr(w, "soc_fest", w.now - timedelta(hours=1))}))
+lauf("Kappen, Home Assistant startet mitten im Ausfall: läuft weiter", steht, **KURZ,
+     ereignisse=aus((570, 990), dazu={zeit(11, 10): runter, zeit(14, 10): rauf}))
+lauf("Kappen, nach dem Start 2:30 min ohne Ladestand: läuft weiter", steht, **KURZ,
+     ereignisse={zeit(9, 30): runter, zeit(12, 20): lambda w: (rauf(w), setattr(w, "soc_weg", True)), zeit(14, 50): attr(soc_weg=False)})
+lauf("Kappen, Start mitten im Ausfall, Ladestand kommt nicht wieder: endet 15 min nach dem Start", lambda w: beendet(30)(w)
+     and len(w.schreib) == 4, **KURZ, ereignisse=aus((570, 0), dazu={zeit(11, 10): runter, zeit(14, 10): rauf}))
+lauf("Kappen im Halteband (26 %), Ausfall 40 s: Stufe 1 bleibt", lambda w: not w.schreib and not w.log and nz(w, "w", "k") == [-500, 1],
+     **{**KURZ, "soc": 26}, **{"input_text.nz": S1, "select.sco": "manual"}, ereignisse=aus((580, 620), dazu={T0: laeuft(-500)}))
+lauf("Kappen im Halteband (17 %), Ausfall 40 s: Stufe 2 bleibt", lambda w: not w.schreib and not w.log and nz(w, "w", "k") == [-1200, 2],
+     **{**KURZ, "soc": 17, "haus": lambda t: 1200}, **{"input_text.nz": S2, "select.sco": "manual"}, ereignisse=aus((580, 620), dazu={T0: laeuft(-1200)}))
+lauf("Kappen, im Ausfall andere Werte eingestellt: Zielwert bleibt, der neue kommt nach der Rückkehr", lambda w: werte(w) == ["manual", -500, -700]
+     and w.schreib[2][0] == zeit(17), **KURZ, ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(
+         input_text__ls_werte='{"ka":1,"k":[[24,700]],"m":[12]}')}))
+lauf("Kappen Stufe 2, im Ausfall auf eine Stufe gekürzt: kein Abbruch", lambda w: werte(w) == [-500], **{**KURZ, "soc": 14, "haus": lambda t: 1200},
+     **{"input_text.nz": S2, "select.sco": "manual"}, ereignisse=aus((570, 990), dazu={T0: laeuft(-1200), zeit(11, 30): setze(
+         input_text__ls_werte='{"ka":1,"k":[[24,500]],"m":[12]}')}))
+lauf("Kappen Stufe 2 beobachten, im Ausfall auf eine Stufe gekürzt: kein Abbruch", lambda w: not w.schreib and nz(w, "k") == 1,
+     **{**KURZ, "soc": 14, "input_select.ls": "Nur beobachten"}, ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(
+         input_text__ls_werte='{"ka":1,"k":[[24,500]],"m":[12]}')}))
+
+# andere Gründe beenden auch im Ausfall mit dem nächsten Takt
+for text, was in (("Stufe „Aus“", dict(input_select__ls="Aus")), ("Stufe „Nur beobachten“", dict(input_select__ls="Nur beobachten")),
+                  ("Laden & Halten", dict(input_boolean__halten="on")), ("anderer Akku-Modus", dict(input_select__modus="Entladen")),
+                  ("fremder Steuermodus", dict(select__steuer="block_discharging")),
+                  ("Kappen in der Karte aus", dict(input_text__ls_werte='{"ka":0,"k":[[24,500]],"m":[12]}')),
+                  ("falscher Monat", dict(input_text__ls_werte='{"ka":1,"k":[[24,500]],"m":[11]}'))):
+    lauf(f"Kappen, im Ausfall {text}: endet sofort", lambda w: beendet(14)(w) and len(w.schreib) == 4, **KURZ,
+         ereignisse=aus((570, 990), dazu={zeit(13, 30): setze(**was)}))
+lauf("Kappen, Laden & Halten im Ausfall kurz an: beginnt erst nach der Rückkehr neu", lambda w: beendet(12)(w) and w.schreib[4][0] == zeit(17)
+     and nz(w, "w") == -500, **KURZ,
+     ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(input_boolean__halten="on"), zeit(12, 30): setze(input_boolean__halten="off")}))
+lauf("Kappen, Stufe im Ausfall eingeschaltet: beginnt erst nach der Rückkehr", lambda w: w.schreib[0][0] == zeit(17) and len(w.log) == 1,
+     **{**KURZ, "input_select.ls": "Aus"}, ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(input_select__ls="Aktiv")}))
+lauf("Kappen, im Ausfall von „Nur beobachten“ auf „Aktiv“: beginnt erst nach der Rückkehr", lambda w: w.schreib[0][0] == zeit(17) and len(w.log) == 2,
+     **{**KURZ, "input_select.ls": "Nur beobachten"}, ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(input_select__ls="Aktiv")}))
+lauf("Kappen beobachten, drei Ausfälle: nur ein Eintrag", lambda w: not w.schreib and len(w.log) == 1, **{**KURZ, "input_select.ls": "Nur beobachten"},
+     ereignisse=aus((580, 620), (880, 920), (1190, 1210)))
+lauf("Kappen beobachten, Ladestand beim Einschalten weg: Eintrag erst nach der Rückkehr", lambda w: not w.schreib and [t for t, _ in w.log] == [zeit(6)],
+     **{**KURZ, "input_select.ls": "Nur beobachten"}, ereignisse=aus((0, 350)))
+
+# von Hand geändert
+paus = lambda w: werte(w) == ["manual", -500] and len(w.log) == 2 and nz(w, "w", "p", "k") == [0, 1, 1]
+lauf("Von Hand auf automatisch, danach Ausfall: Pause bleibt", lambda w: paus(w) and w.st["select.sco"] == "auto", **KURZ,
+     ereignisse=aus((1000, 1040), dazu={zeit(9, 30): setze(select__sco="auto")}))
+lauf("Von Hand auf 50 W, danach Ausfall 9 min: Pause bleibt", lambda w: paus(w) and w.ziel == 50, **KURZ, ereignisse=aus((990, 1530), dazu={
+    zeit(9, 30): laeuft(50)}))
+lauf("Von Hand auf automatisch während des Ausfalls: wird erkannt und bleibt so", lambda w: paus(w) and w.log[1][0] == zeit(15)
+     and w.st["select.sco"] == "auto", **KURZ, ereignisse=aus((570, 1050), dazu={zeit(11, 30): setze(select__sco="auto")}))
+lauf("Von Hand geändert, im Ausfall Stufe aus und wieder ein: geht nach der Rückkehr weiter", lambda w: w.schreib[2][0] == zeit(24) and nz(w, "w", "p") == [-500, 0],
+     **KURZ, ereignisse=aus((990, 1410), dazu={zeit(9, 30): setze(select__sco="auto"), zeit(18, 30): setze(input_select__ls="Aus"),
+                                               zeit(20, 30): setze(input_select__ls="Aktiv")}))
+
+# Setzen noch nicht bestätigt (s = neu) oder Zurückstellen läuft (s = weg)
+lauf("Umstellen nicht angenommen, dann Ausfall: beginnt erst nach der Rückkehr", lambda w: werte(w) == ["manual", -500] and w.schreib[0][0] == zeit(17)
+     and len(w.log) == 1, **KURZ, sco_tot=[(T0, zeit(12))], ereignisse=aus((570, 990)))
+lauf("Zielwert nicht angenommen, dann Ausfall: schreibt den Wert fertig", lambda w: werte(w) == ["manual", -500] and zeit(12) <= w.schreib[1][0] < zeit(14)
+     and len(w.log) == 1 and nz(w, "s") == "ok", **KURZ, zahl_tot=[(T0, zeit(12))], ereignisse=aus((570, 990)))
+lauf("Zielwert nicht angenommen, Ladestand über 15 min weg: stellt zurück", lambda w: w.st["select.sco"] == "auto" and nz(w, "w", "s") == [0, ""]
+     and zeit(25) <= w.schreib[-1][0] <= zeit(27), **KURZ, zahl_tot=[(T0, zeit(40))], ereignisse=aus((570, 0)))
+lauf("Zurückstellen nicht angenommen, dann Ausfall: stellt weiter zurück", lambda w: werte(w) == ["manual", -500, 20, "auto"] and zeit(14) <= w.schreib[2][0] < zeit(17)
+     and nz(w, "w", "s") == [0, ""], **KURZ, sco_tot=[(zeit(8), zeit(14))], ereignisse=aus((690, 1170), dazu={zeit(9, 30): setze(input_select__ls="Aus")}))
+lauf("Zurückstellen nicht angenommen, Grund im Ausfall weg: stellt fertig zurück, beginnt nach der Rückkehr neu",
+     lambda w: werte(w) == ["manual", -500, 20, "auto", "manual", -500] and w.schreib[4][0] == zeit(20), **KURZ, sco_tot=[(zeit(8), zeit(14))],
+     ereignisse=aus((690, 1170), dazu={zeit(9, 30): setze(input_boolean__halten="on"), zeit(12, 30): setze(input_boolean__halten="off")}))
+
+# Einspeisen (Zeitfenster 18:05 bis 18:30)
+FENSTER = '{"a":"18:05","e":"18:30","p":1500,"s":45,"m":[12]}'
+KURZ_E = dict(nur_nz=True, soc=70, stunden=0.8, haus=lambda t: 200, **{**EINSP, "input_text.ein_werte": FENSTER})
+speist = lambda w: werte(w) == ["manual", 1500, 20, "auto"] and wann(w) == [30.0] and len(w.log) == 2
+lauf("Einspeisen, Ausfall 20 s über den Takt: läuft weiter", speist, **KURZ_E, ereignisse=aus((590, 610)))
+lauf("Einspeisen, Ausfall 40 s über den Takt: läuft weiter", speist, **KURZ_E, ereignisse=aus((580, 620)))
+lauf("Einspeisen, Ausfall 9 min: läuft weiter", speist, **KURZ_E, ereignisse=aus((570, 1110)))
+lauf("Einspeisen, Ausfall 14 min: läuft weiter", speist, **KURZ_E, ereignisse=aus((570, 1410)))
+lauf("Einspeisen, Ausfall 16 min: endet nach 15 min, beginnt nach der Rückkehr neu", lambda w: wann(w) == [25.0, 30.0] and w.schreib[4][0] == zeit(26),
+     **KURZ_E, ereignisse=aus((570, 1530)))
+lauf("Einspeisen, Ladestand-Sensor fehlt ganz: endet sofort", lambda w: wann(w) == [10.0] and len(w.schreib) == 4, **KURZ_E,
+     ereignisse={zeit(9, 30): attr(soc_fehlt=True)})
+lauf("Einspeisen, Zeitfenster endet im Ausfall: endet pünktlich", speist, **KURZ_E, ereignisse=aus((1770, 2190)))
+lauf("Einspeisen, Zeitfenster beginnt im Ausfall: beginnt erst nach der Rückkehr", lambda w: werte(w) == ["manual", 1500, 20, "auto"]
+     and w.schreib[0][0] == zeit(9), **KURZ_E, ereignisse=aus((270, 510)))
+lauf("Einspeisen, Stufe im Ausfall „Aus“: endet sofort", lambda w: wann(w) == [12.0] and len(w.schreib) == 4, **KURZ_E,
+     ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(input_select__ein="Aus")}))
+lauf("Einspeisen, im Ausfall „Nur beobachten“: endet sofort, Eintrag erst mit Ladestand", lambda w: wann(w) == [12.0] and len(w.schreib) == 4
+     and [t for t, _ in w.log[2:]] == [zeit(17)] and "–" not in w.log[2][1], **KURZ_E,
+     ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(input_select__ein="Nur beobachten")}))
+lauf("Einspeisen beobachten, zwei Ausfälle: nur ein Eintrag", lambda w: not w.schreib and [t for t, _ in w.log] == [zeit(7)],
+     **{**KURZ_E, "input_select.ein": "Nur beobachten"}, ereignisse=aus((270, 410), (880, 920)))
+lauf("Einspeisen, Vorhersage inzwischen zu klein, Ausfall 40 s: läuft weiter", speist, **KURZ_E, ein2={"forecast_entity": "sensor.morgen"},
+     **{"sensor.morgen": "30"}, ereignisse=aus((680, 740), dazu={zeit(8): setze(sensor__morgen="10")}))
+lauf("Einspeisen, im Ausfall andere Leistung eingestellt: gilt erst nach der Rückkehr", lambda w: werte(w) == ["manual", 1500, 800, 20, "auto"]
+     and w.schreib[2][0] == zeit(17), **KURZ_E, ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(input_text__ein_werte=FENSTER.replace("1500", "800"))}))
+lauf("Einspeisen von Hand auf automatisch, danach Ausfall: Pause bleibt", lambda w: werte(w) == ["manual", 1500] and w.st["select.sco"] == "auto",
+     **KURZ_E, ereignisse=aus((1000, 1040), dazu={zeit(9, 30): setze(select__sco="auto")}))
+lauf("Einspeisen, Ziel im Ausfall erreicht: endet nach der Rückkehr und beginnt nicht neu", lambda w: wann(w) == [17.0] and len(w.schreib) == 4
+     and nz(w, "f") > 0, **KURZ_E, ereignisse=aus((570, 990), dazu={zeit(12): lambda w: setattr(w, "soc", 44)}))
+lauf("Zeitfenster endet im Ausfall, Kappen eingeschaltet: Kappen beginnt erst nach der Rückkehr", lambda w: wann(w) == [30.0]
+     and werte(w) == ["manual", -500, 1500, 20, "auto", "manual", -500] and w.schreib[5][0] == zeit(37), **{**KURZ_E, **KAPPEN, "soc": 22,
+     "input_text.ein_werte": FENSTER.replace("45", "15")}, ereignisse=aus((1770, 2190)))
+lauf("Kappen läuft, Zeitfenster beginnt im Ausfall: Kappen läuft weiter", steht, **{**KURZ, **KURZ_E, **KAPPEN, "soc": 20, "haus": lambda t: 480,
+     "input_text.ein_werte": FENSTER}, ereignisse=aus((270, 510)))
+
+
+# ---- Netzziel: zufällige Anlagen und Eingriffe ----
+def zufall(nr, lagen):
+    """Anlage Nr. nr: (Zufallszahlen, Lage des Ladestands, Beginn, Angaben für Welt)"""
+    z = random.Random(nr)
+    t0 = T0.replace(hour=z.choice([1, 18, 20, 20, 22]), minute=z.choice([0, 20, 50]))
+    w0 = z.choice([0, 0, -500, -1200, 1500])
+    start = int(t0.replace(hour=20, minute=0).timestamp())
+    sco = "manual" if w0 and z.random() < 0.8 else z.choice(["auto", "auto", "auto", "manual"])
+    merker = {"w": w0, "s": z.choice(["ok", "ok", "neu", "weg"]) if w0 else "", "p": 0 if w0 else z.choice([0, 0, 1]),
+              "k": {-500: 1, -1200: 2}.get(w0, z.choice([0, 1, 2, 3])), "f": z.choice([0, 0, start]), "b": z.choice([0, start]), "r": 0}
+    st = {"input_select.ls": z.choice(["Aus", "Nur beobachten", "Aktiv", "Aktiv", "Aktiv"]), "input_select.ein": z.choice(["Aus", "Nur beobachten", "Aktiv", "Aktiv"]),
+          "input_text.ls_werte": z.choice([KAPPEN["input_text.ls_werte"]] * 3 + ['{"ka":1,"k":[[30,800]],"m":[12]}', '{"ka":0}', ""]),
+          "input_text.ein_werte": z.choice([EINSP["input_text.ein_werte"]] * 3 + ['{"a":"18:10","e":"18:30","p":900,"s":20,"m":[12]}',
+                                                                                  '{"a":"22:30","e":"01:30","m":[12]}', ""]),
+          "input_select.modus": z.choice(["Automatik"] * 14 + ["Entladen"]), "input_boolean.halten": z.choice(["off"] * 14 + ["on"]),
+          "select.steuer": z.choice(["auto"] * 14 + ["unavailable", "block_discharging"]), "select.sco": sco,
+          "input_text.nz": json.dumps(merker) if w0 or z.random() < 0.6 else "unknown", "sensor.morgen": z.choice(["30", "30", "10"])}
+    lage = z.choice(lagen)
+    dann = {t0: {"alt": lambda w: setattr(w, "soc_fest", t0 - timedelta(minutes=58)), "fehlt": attr(soc_fehlt=True),
+                 "lange weg": lambda w: (setattr(w, "soc_weg", True), w.ablesen(), w.geaendert.update({"sensor.soc": t0 - timedelta(hours=1)}))
+                 }.get(lage, lambda w: None), t0 + timedelta(seconds=1): laeuft(w0 or 20)}
+    for _ in range(z.choice([0, 1, 2, 3])):
+        dann[t0 + timedelta(seconds=z.randrange(20, 1300))] = z.choice([
+            setze(select__sco="auto"), laeuft(50), laeuft(-300), setze(input_select__ls="Aus"), setze(input_select__ls="Aktiv"),
+            setze(input_select__ein="Aktiv"), setze(input_boolean__halten="on"), setze(input_boolean__halten="off")]
+            + ([runter, rauf] if lage != "lange weg" else []))
+    tot = [(t0 + timedelta(seconds=a), t0 + timedelta(seconds=a + 240)) for a in [z.randrange(0, 900)] if z.random() < 0.3]
+    haus = z.choice([200, 480, 3000])
+    return z, lage, t0, dict(soc=z.choice([8, 13, 17, 20, 22, 26, 46, 70, 70]) + 0.4, haus=lambda t: haus, sco_tot=tot, ereignisse=dann, nur_nz=True,
+                             ein2=z.choice([None, {"forecast_entity": "sensor.morgen"}]), **st)
+
+
+def vergleich(alt, faelle=320):
+    """Ladestand lesbar, alt, seit Stunden weg oder gar nicht da: gleiche Dienste, gleiche Reihenfolge, gleiche Werte"""
+    anders, dienste, fehler, eingriffe = [], 0, 0, 0
+    for nr in range(faelle):
+        _, lage, t0, kw = zufall(nr, ["da"] * 6 + ["alt", "lange weg", "fehlt"])
+        paar = [Welt(t0, nz=datei, **kw) for datei in (alt, None)]
+        for w in paar:
+            for _ in range(150):
+                w.schritt()
+        a, n = paar
+        dienste, fehler, eingriffe = dienste + len(a.dienste), fehler + len(n.fehler), eingriffe + len(a.schreib)
+        if (a.dienste, a.st, a.fehler) != (n.dienste, n.st, n.fehler):
+            anders.append((nr, lage))
+    R.append(not anders and not fehler and eingriffe > faelle)
+    print(f"{'ok ' if R[-1] else 'FEHLER'} Vergleich mit {os.path.basename(alt)}: {faelle} Fälle, {dienste} Dienste, davon {eingriffe} am "
+          f"Wechselrichter, anders: {anders[:10] or 'keiner'}, Abbrüche: {fehler}")
+
+
+def nichts_neues(faelle=70):
+    """Zufällige Ausfälle bis 9 min: Solange der Ladestand fehlt, schaltet nichts auf „manual“, und als Zielwert kommt nur der schon
+    gemerkte oder der Parkwert 20 W"""
+    falsch, fehler, im_ausfall = [], 0, 0
+    for nr in range(1000, 1000 + faelle):
+        z, _, t0, kw = zufall(nr, ["da"])
+        a = z.randrange(50, 500)
+        kw["ereignisse"] = {k: v for k, v in kw["ereignisse"].items() if v is not rauf}  # ein Neustart beginnt die 15 Minuten neu
+        w = Welt(t0, **kw)
+        von, bis, gemerkt = t0 + timedelta(seconds=a), t0 + timedelta(seconds=a + z.choice([20, 40, 200, 540])), None
+        w.ereignisse.update({von: attr(soc_weg=True), bis: attr(soc_weg=False)})
+        for _ in range(110):
+            if w.now < von:
+                m = json.loads(w.st["input_text.nz"]) if w.st["input_text.nz"].startswith("{") else {"w": 0}
+                gemerkt = m["w"]
+            w.schritt()
+        neu = [(ziel, v) for t, ziel, v in w.schreib if von <= t < bis and v not in ("auto", 20)]
+        im_ausfall += len([1 for t, _, _ in w.schreib if von <= t < bis])
+        fehler += len(w.fehler)
+        if any(v != gemerkt for _, v in neu):
+            falsch.append((nr, gemerkt, neu))
+    R.append(not falsch and not fehler and im_ausfall > 0)
+    print(f"{'ok ' if R[-1] else 'FEHLER'} Zufällige kurze Ausfälle: {faelle} Fälle, {im_ausfall} Schreibbefehle im Ausfall, falsch: {falsch[:5] or 'keiner'}, "
+          f"Abbrüche: {fehler}")
+
+
+if os.environ.get("NZ_ALT"):
+    vergleich(os.environ["NZ_ALT"])
+elif len(sys.argv) == 1 or sys.argv[-1] == "-v":
+    nichts_neues()
+
 print(f"\n{sum(R)} von {len(R)} bestanden")
-sys.exit(0 if all(R) else 1)
+sys.exit(0 if R and all(R) else 1)

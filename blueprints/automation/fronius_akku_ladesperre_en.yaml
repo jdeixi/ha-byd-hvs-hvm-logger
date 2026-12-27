@@ -228,12 +228,14 @@ actions:
   - variables:
       an: "{{ is_state(hold_entity, 'on') }}"
       sperre: "{{ is_state(flag_entity, 'on') }}"
-      eingriff: "{{ is_state(marker_entity, 'on') }}"
       automatik: "{{ is_state(mode_entity, 'Automatik') }}"
       wr: "{{ states(storage_mode_entity) }}"
       wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
+      nachzuegler: "{{ not an and sperre and trigger.id in ['halten', 'start'] and wr == option_block and not is_state(marker_entity, 'on') }}"
+      eingriff: "{{ is_state(marker_entity, 'on') or nachzuegler }}"
       entladesperre: "{{ hold_block_marker_entity not in ['', none] and is_state(hold_block_marker_entity, 'on') }}"
-      soll: "{{ an and sperre and automatik and not entladesperre }}"
+      merker_da: "{{ states(marker_entity) in ['on', 'off'] }}"
+      soll: "{{ an and sperre and automatik and not entladesperre and merker_da }}"
       vorher: "{{ states(target_before_entity) | float(0) }}"
       belegt: "{{ states(mode_entity) in ['Laden aus Netz', 'Entladen'] }}"
       ziel: "{{ states(target_entity) | float(0) }}"
@@ -245,6 +247,13 @@ actions:
           - condition: template
             value_template: "{{ not an and (sperre or eingriff or (vorher >= 10 and not belegt)) and (trigger.id == 'halten' or ruhig) }}"
         sequence:
+          - if:
+              - condition: template
+                value_template: "{{ nachzuegler }}"
+            then:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: !input marker_entity
           - if:
               - condition: template
                 value_template: "{{ sperre }}"
@@ -282,7 +291,7 @@ actions:
               - condition: template
                 value_template: "{{ eingriff and not wr_da }}"
             then:
-              - wait_template: "{{ states(storage_mode_entity) not in ['unavailable', 'unknown'] }}"
+              - wait_template: "{{ states(storage_mode_entity) not in ['unavailable', 'unknown', 'none', ''] }}"
                 timeout: "00:01:00"
                 continue_on_timeout: true
           - if:
@@ -295,13 +304,15 @@ actions:
                 data:
                   option: !input option_auto
                 continue_on_error: true
-              - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+              - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown', 'none', ''] }}"
                 timeout: "00:01:00"
                 continue_on_timeout: true
             else:
               - if:
                   - condition: template
-                    value_template: "{{ (sperre or eingriff) and is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik') }}"
+                    value_template: >-
+                      {{ (sperre or eingriff) and is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik')
+                         and (hold_block_marker_entity in ['', none] or not is_state(hold_block_marker_entity, 'on')) }}
                 then:
                   - action: select.select_option
                     target:
@@ -310,7 +321,7 @@ actions:
                       option: !input option_auto
                     continue_on_error: true
           - variables:
-              geloest: "{{ not eingriff or states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+              geloest: "{{ not eingriff or states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown', 'none', ''] }}"
           - if:
               - condition: template
                 value_template: "{{ eingriff and geloest }}"
@@ -327,14 +338,15 @@ actions:
                   title: Battery – charge block ended
                   message: >-
                     {% if geloest and vorher >= 10 and not zurueck %}Charge & hold has ended, the charge block is
-                    lifted. The battery is {{ 'discharging' if is_state(mode_entity, 'Entladen') else 'charging from
-                    the grid' }} right now – the target state of charge will be back at {{ vorher | int }} %
-                    afterwards. {%- elif geloest %}Charge & hold has ended – the battery may charge again (control
-                    mode auto).{% if vorher >= 10 %} Target state of charge back to {{ vorher | int }} %.{% endif %}
-                    {%- else %}Charge & hold has ended, but the control mode is still “{{ states(storage_mode_entity)
-                    }}” – {{ 'the battery is NOT charging' if is_state(storage_mode_entity, option_block) else
-                    'charging may still be blocked' }}. Check the inverter or fronius_modbus; retrying every 5
-                    minutes.{% endif %}
+                    lifted. {% if states(mode_entity) in ['Laden aus Netz', 'Entladen'] %}The battery is {{
+                    'discharging' if is_state(mode_entity, 'Entladen') else 'charging from the grid' }} right now –
+                    the target state of charge will be back at {{ vorher | int }} % afterwards. {%- else %}The target
+                    state of charge is about to go back to {{ vorher | int }} %.{% endif %} {%- elif geloest %}Charge
+                    & hold has ended – the battery may charge again (control mode auto).{% if vorher >= 10 %} Target
+                    state of charge back to {{ vorher | int }} %.{% endif %} {%- else %}Charge & hold has ended, but
+                    the control mode is still “{{ states(storage_mode_entity) }}” – {{ 'the battery is NOT charging'
+                    if is_state(storage_mode_entity, option_block) else 'charging may still be blocked' }}. Check the
+                    inverter or fronius_modbus; retrying every 5 minutes.{% endif %}
               - choose: []
                 default: !input notify_actions
 
@@ -366,7 +378,7 @@ actions:
               ok: "{{ states(storage_mode_entity) == option_block }}"
           - if:
               - condition: template
-                value_template: "{{ not ok and not eingriff and states(storage_mode_entity) not in ['unavailable', 'unknown'] }}"
+                value_template: "{{ not ok and not eingriff and states(storage_mode_entity) not in ['unavailable', 'unknown', 'none', ''] }}"
             then:
               - action: input_boolean.turn_off
                 target:
@@ -391,16 +403,33 @@ actions:
                     {% if ok %}Charging blocked (PV and grid) while charge & hold is running – target {{ ziel | int }}
                     %. Downwards the backup reserve holds; in a power outage the inverter releases the discharging,
                     but only Home Assistant releases the charge block. {%- elif states(storage_mode_entity) in
-                    ['unavailable', 'unknown'] %}The inverter cannot be read right now. Charging will be blocked as
-                    soon as it is back. {%- else %}Warning: the control mode could not be set to “{{ option_block }}”
-                    (it is “{{ states(storage_mode_entity) }}”). The battery can still charge. Retrying every 5
-                    minutes.{% endif %}
+                    ['unavailable', 'unknown', 'none', ''] %}The inverter cannot be read right now. Charging will be
+                    blocked as soon as it is back. {%- else %}Warning: the control mode could not be set to “{{
+                    option_block }}” (it is “{{ states(storage_mode_entity) }}”). The battery can still charge.
+                    Retrying every 5 minutes.{% endif %}
               - choose: []
                 default: !input notify_actions
 
       - conditions:
           - condition: template
-            value_template: "{{ an and not sperre and not eingriff and trigger.id == 'sperre' and automatik and wr == option_auto }}"
+            value_template: >-
+              {% set seit = expand([hold_entity, flag_entity]) | map(attribute='last_changed') | list %}
+              {{ an and sperre and automatik and not entladesperre and not merker_da and (trigger.id in ['halten', 'start']
+                 or (trigger.id == 'sperre' and expand([flag_entity]) | map(attribute='last_changed') | first == seit | max)) }}
+        sequence:
+          - variables:
+              anlass: fehler
+              title: Battery – charge block
+              message: >-
+                Charging is not being blocked: the helper “{{ marker_entity }}” is missing. Without it the block could
+                not be lifted reliably at the end. Choose “Create helpers” in the battery control, then restart Charge
+                & hold.
+          - choose: []
+            default: !input notify_actions
+
+      - conditions:
+          - condition: template
+            value_template: "{{ an and not sperre and not eingriff and not entladesperre and trigger.id == 'sperre' and automatik and wr == option_auto }}"
         sequence:
           - action: select.select_option
             target:
@@ -423,12 +452,12 @@ actions:
                 data:
                   option: !input option_auto
                 continue_on_error: true
-              - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+              - wait_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown', 'none', ''] }}"
                 timeout: "00:01:00"
                 continue_on_timeout: true
           - if:
               - condition: template
-                value_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown'] }}"
+                value_template: "{{ states(storage_mode_entity) not in [option_block, 'unavailable', 'unknown', 'none', ''] }}"
             then:
               - action: input_boolean.turn_off
                 target:

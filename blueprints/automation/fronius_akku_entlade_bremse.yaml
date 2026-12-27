@@ -47,7 +47,7 @@ blueprint:
     sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -167,6 +167,15 @@ blueprint:
           selector:
             entity:
               domain: input_boolean
+        hold_before_entity:
+          name: Gemerkte Reserve von Laden & Halten
+          description: >-
+            Ab 5 hat Laden & Halten seine Reserve noch nicht zurückgestellt (es schaltet sich vorher aus und versucht es
+            alle 15 Minuten) – so lange Pause, höchstens 30 Minuten.
+          default: input_number.akku_halten_reserve_vorher
+          selector:
+            entity:
+              domain: input_number
         cal_active_entity:
           name: Merker „Kalibrierhilfe Eingriff“
           description: >-
@@ -251,6 +260,7 @@ variables:
   memo_entity: !input memo_entity
   mode_entity: !input mode_entity
   hold_entity: !input hold_entity
+  hold_before_entity: !input hold_before_entity
   cal_active_entity: !input cal_active_entity
   reserve_entity: !input reserve_entity
   # Eingaben; die Feineinstellungen der Karte (values_entity) gehen vor, auf den Bereich der Eingabe begrenzt
@@ -277,6 +287,13 @@ variables:
   eingriff: "{{ is_state(active_entity, 'on') }}"
   automatik: "{{ is_state(mode_entity, 'Automatik') }}"
   halten: "{{ is_state(hold_entity, 'on') }}"
+  # B-239 (1.79.0): Laden & Halten ist aus, hat aber noch eine Reserve gemerkt: Es schreibt sie gleich zurück. So lange nicht aufräumen (sonst
+  # stünde danach seine gemerkte Reserve da, und niemand stellte sie mehr zurück) und nicht bremsen (die Bremse merkte sich sonst die
+  # Reserve von Laden & Halten als „vorher“, und dessen Zurückschreiben höbe den Eingriff auf). Höchstens 30 Minuten: Dann ist der Merker
+  # wohl hängen geblieben, etwa weil die Automation „Laden & Halten“ ausgeschaltet ist. Danach übernimmt der 10-Minuten-Takt.
+  rest: >-
+    {{ not halten and states(hold_before_entity) | float(0) >= 5 and states[hold_entity] is not none
+       and (now() - states[hold_entity].last_changed).total_seconds() < 1800 }}
   kalib: "{{ is_state(cal_active_entity, 'on') }}"
   notstrom: >-
     {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
@@ -377,10 +394,11 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: !input active_entity
-          # Merker nur leeren, wenn zurückgestellt (sonst räumt der Takt nach Laden & Halten auf)
+          # Merker nur leeren, wenn zurückgestellt (sonst räumt der Takt nach Laden & Halten auf) – und nicht, wenn Laden & Halten läuft oder
+          # inzwischen begonnen hat: Es kann sich noch die angehobene Reserve gemerkt haben und stellt sie am Ende wieder her
           - if:
               - condition: template
-                value_template: "{{ zurueck or not (m_vorher is number) }}"
+                value_template: "{{ (zurueck and not is_state(hold_entity, 'on')) or not (m_vorher is number) }}"
             then:
               - action: input_text.set_value
                 target:
@@ -410,11 +428,14 @@ actions:
                 hält der Wechselrichter die Reserve? Andere Automationen, die die Reserve oder die Speichersteuerung zurücksetzen, prüfen.
 
       # ---------- aufräumen: Laden & Halten hat die von der Bremse gesetzte Reserve als „vorher“ zurückgestellt ----------
+      # Eingriff und Laden & Halten hier und beim Leeren unten zusätzlich frisch lesen: Die Variablen gelten vom Auslösen an, und ein Takt, der
+      # beim Bremsen schon gewartet hat, leerte sonst dessen Merker – die angehobene Reserve bliebe für immer stehen (1.79.0)
       - conditions:
           - condition: template
             value_template: >-
-              {{ not eingriff and not halten and trigger.id in ['takt', 'start', 'einstellung'] and m_vorher is number
-                 and reserve is number and reserve | int == m_gesetzt | int(-1) }}
+              {{ not eingriff and not halten and not rest and trigger.id in ['takt', 'start', 'einstellung'] and m_vorher is number
+                 and reserve is number and reserve | int == m_gesetzt | int(-1)
+                 and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on') }}
         sequence:
           - action: number.set_value
             target:
@@ -427,7 +448,7 @@ actions:
             continue_on_timeout: true
           - if:
               - condition: template
-                value_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int }}"
+                value_template: "{{ states(reserve_entity) | float(-1) | int(-1) == m_vorher | int and not is_state(hold_entity, 'on') }}"
             then:
               - action: input_text.set_value
                 target:
@@ -445,9 +466,10 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ not eingriff and not halten and trigger.id in ['takt', 'start'] and m_vorher is number
+              {{ not eingriff and not halten and not rest and trigger.id in ['takt', 'start'] and m_vorher is number
                  and reserve is number and reserve | int != m_gesetzt | int(-1)
-                 and (reserve | int == m_vorher | int or now().timestamp() - merker.get('t', 0) | float(0) > 3 * 86400) }}
+                 and (reserve | int == m_vorher | int or now().timestamp() - merker.get('t', 0) | float(0) > 3 * 86400)
+                 and not is_state(active_entity, 'on') }}
         sequence:
           - action: input_text.set_value
             target:
@@ -461,10 +483,14 @@ actions:
             value_template: >-
               {{ not eingriff and stufe in ['Aktiv', 'Nur beobachten'] and automatik and not halten and not notstrom and not kalib
                  and trigger.id in ['tief', 'takt', 'einstellung'] and umin_ok and umin < stop_voltage | float(3.0)
-                 and leistung > 100 and soc is number and soc < max_soc | float(25) }}
+                 and leistung > 100 and soc is number and soc < max_soc | float(25)
+                 and not is_state(active_entity, 'on') }}
         sequence:
           - variables:
               neu: "{{ [5, (soc | round(0, 'ceil')) | int] | max }}"
+              # Steht die Reserve noch auf dem Wert des letzten Eingriffs (Laden & Halten hat ihn gerade zurückgestellt, aufgeräumt ist noch nicht)?
+              # Dann gilt weiter dessen „vorher“, sonst bliebe die angehobene Reserve nach dem Lösen für immer stehen (B-239, 1.79.0)
+              offen: "{{ m_vorher is number and m_gesetzt is number and reserve is number and reserve | int == m_gesetzt | int }}"
           - choose:
               # Ausnahme: Leer-Kalibrierung fällig → laufen lassen (einmal je Takt ins Logbuch genügt beim Auslöser „tief“)
               - conditions:
@@ -515,16 +541,16 @@ actions:
                           message: >-
                             nichts zu tun: Notstromreserve steht schon auf {{ reserve | int }} % · tiefste Zelle {{ zelle }}
                             {{ '%.3f' | format(umin) }} V · Ladestand {{ soc | round(0) }} %
-              # Reserve lesbar und anzuheben
+              # Reserve lesbar und anzuheben (nicht, solange Laden & Halten seine noch zurückstellt – dann im nächsten Takt)
               - conditions:
                   - condition: template
-                    value_template: "{{ reserve is number and neu > reserve | int }}"
+                    value_template: "{{ reserve is number and neu > reserve | int and not rest }}"
                 sequence:
                   - action: input_text.set_value
                     target:
                       entity_id: !input memo_entity
                     data:
-                      value: '{"v": {{ reserve | int }}, "g": {{ neu }}, "t": {{ now().timestamp() | int }}}'
+                      value: '{"v": {{ m_vorher | int if offen else reserve | int }}, "g": {{ neu }}, "t": {{ now().timestamp() | int }}}'
                   - action: number.set_value
                     target:
                       entity_id: !input reserve_entity
@@ -548,7 +574,8 @@ actions:
                         target:
                           entity_id: !input memo_entity
                         data:
-                          value: ""
+                          value: >-
+                            {% if offen %}{"v": {{ m_vorher | int }}, "g": {{ m_gesetzt | int }}, "t": {{ merker.get('t', 0) | int(0) }}}{% endif %}
                   - action: logbook.log
                     data:
                       name: Akku Entlade-Bremse

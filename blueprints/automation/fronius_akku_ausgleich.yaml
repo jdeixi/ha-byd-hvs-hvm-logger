@@ -59,7 +59,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), die Kennzahl-Sensoren der Begleit-Integration (tiefste und höchste Zellspannung,
     Spreizung) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.78.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -621,6 +621,13 @@ variables:
   umin_ok: "{{ umin is number and 2.5 < umin < 3.8 }}"
   umax_ok: "{{ umax is number and 2.5 < umax < 3.8 }}"
   spread_ok: "{{ spread is number and 0 <= spread < 1000 }}"
+  # B-238 (1.79.0): Tiefste Zelle oder Spreizung ist gerade nicht lesbar, aber noch keine 15 Minuten? byd_hvs meldet nach einer gescheiterten
+  # Abfrage nichts bis zur nächsten, ab Werk also gut 10 min lang, bei 30 s Abstand 20–40 s, nach einem Neustart bis rund 2:30 min. So lange
+  # wartet die Prüfung des Fensters, auch wenn der andere der beiden Werte schon zu niedrig ist. Länger weg oder Entität gibt es nicht: nein,
+  # dann wird sofort gewertet
+  kurz_weg: >-
+    {{ expand(([] if umin is number else [cell_min_entity]) + ([] if spread is number else [spread_entity])) | map(attribute='last_changed')
+       | select('gt', now() - timedelta(minutes=15)) | list | count > 0 }}
   # Das schwächste Modul: [mV unter dem Mittel der anderen Module seines Turms, Name, letzte Änderung], je Modul zählt der Median seiner Zellen.
   # Leer = nicht lesbar: Suche aus, kein Modul-Sensor, ein Turm mit nur einem Modul, ein Modul ohne gültige Werte (2000–4000 mV)
   # oder seit über 15 min nicht gemeldet (byd_hvs fragt ab Werk nur alle 10 min ab), oder ein Turm, in dem sich seit 30 min kein Wert geändert hat
@@ -760,7 +767,7 @@ variables:
            and ('x' not in merker or reserve >= fenster - 1) else '' }}
       {%- elif m_s == 'fenster' -%}
         {%- if m_c == 0 -%}
-          {%- if jetzt - m_f >= check_minutes | float(20) * 60 -%}
+          {%- if jetzt - m_f >= check_minutes | float(20) * 60 and not kurz_weg -%}
             {{ 'geprueft' if umin_ok and umin >= window_cell_min | float(3.21) and spread_ok and spread >= window_spread_min | float(25) else 'verfehlt' }}
           {%- endif -%}
         {%- elif spread_ok and spread < end_spread | float(20) -%}
@@ -907,6 +914,7 @@ actions:
               warum_txt: >-
                 {{ 'Stufe „' ~ stufe ~ '“' if aufgabe == 'stufe'
                    else abbruch_txt if aufgabe == 'abbruch'
+                   else 'Fenster verfehlt: tiefste Zelle oder Spreizung nicht lesbar' if aufgabe == 'verfehlt' and not (umin_ok and spread_ok)
                    else 'Fenster verfehlt: nach ' ~ (check_minutes | int) ~ ' min tiefste Zelle nicht über '
                         ~ ('%.2f' | format(window_cell_min | float(3.21))) ~ ' V oder Spreizung unter '
                         ~ (window_spread_min | int) ~ ' mV – hier gleicht das BMS wohl nicht aus' if aufgabe == 'verfehlt'

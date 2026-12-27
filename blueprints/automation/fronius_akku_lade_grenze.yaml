@@ -30,7 +30,7 @@ blueprint:
     Braucht: Fronius GEN24 Plus mit der HACS-Integration fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet),
     BYD Battery-Box HVS/HVM über die HACS-Integration byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -275,11 +275,22 @@ actions:
       # Maximum der Zahl nur, solange sie verfügbar ist (sonst kann es fehlen oder veraltet sein); beim Begrenzen wird nach
       # dem Wählen noch einmal auf das dann gültige Maximum gekürzt
       maxw: "{{ (state_attr(pv_limit_entity, 'max') | float(12800)) if zahl_da else 12800 }}"
+      # B-238 (1.79.0): Sensoren, die erst seit weniger als 15 min keine Zahl liefern (byd_hvs ab 0.9.0: 20–40 s bei jeder
+      # gescheiterten Abfrage). Solange bleibt, was eingestellt ist, und nichts Neues beginnt. Danach gilt wie bisher: Ladestand
+      # unbekannt, 0 W, ein Turm.
+      kurz_weg: >-
+        {% set ns = namespace(l=[]) %}{% for e in [soc_entity, power_entity, towers_entity] %}{% set s = states[e] %}
+        {% if s and not s.state | is_number and (now() - s.last_changed).total_seconds() < 900 %}{% set ns.l = ns.l + [e] %}{% endif %}
+        {% endfor %}{{ ns.l }}
       # Grenze: mindestens 100 W, höchstens das Maximum der Zahl (0 W lehnt fronius_modbus beim Entladen-Sperren ab)
       # Grenze je Turm (1.63.0, Wert t = 1): mal Anzahl Türme; ohne gültige Anzahl ein Turm
       tuerme: >-
         {% set n = states(towers_entity) | int(0) %}{{ n if werte.get('t', 0) | int(0) == 1 and 1 <= n <= 4 else 1 }}
-      p: "{{ [[werte.get('p', 5000) | float(5000) * tuerme, 100] | max, maxw] | min | round(0) }}"
+      # Anzahl kurz weg (B-238): Die Grenze aus dem eigenen Merker gilt weiter. Ohne ihn ist sie offen – dann nichts begrenzen.
+      turm_kurz: "{{ werte.get('t', 0) | int(0) == 1 and towers_entity in kurz_weg }}"
+      p_merker: "{{ merker.get('w', 0) | int(0) if turm_kurz and merker.get('s', '') == 'an' else 0 }}"
+      p_offen: "{{ turm_kurz and p_merker == 0 }}"
+      p: "{{ [[p_merker if p_merker > 0 else werte.get('p', 5000) | float(5000) * tuerme, 100] | max, maxw] | min | round(0) }}"
       ab: "{{ [[werte.get('s', 80) | float(80), 0] | max, 100] | min }}"
       immer: "{{ werte.get('a', 0) | int(0) == 1 }}"
       soc: "{{ states(soc_entity) | float(-1) }}"
@@ -300,17 +311,24 @@ actions:
       # eingreift (dann hat ein früherer Lauf gewählt und konnte den Merker nicht mehr schreiben)
       eigen: >-
         {{ m_s == 'an' or (stufe == 'Aktiv' and wr == option_pv_limit and automatik and not is_state(brake_active_entity, 'on')) }}
-      # Ladestand-Bedingung; einmal begrenzt, erst 3 Punkte unter dem Startwert lösen
-      soc_ok: "{{ immer or (soc >= 0 and soc >= ab - (3 if eigen else 0)) }}"
+      # Ladestand-Bedingung; einmal begrenzt, erst 3 Punkte unter dem Startwert lösen. Ladestand kurz weg (B-238): Steht die eigene
+      # Grenze (laut Merker oder Zahl), gilt die Bedingung weiter. Bei „auto“ und bei einer fremden Begrenzung steht keine – neu
+      # begrenzt wird ohne Ladestand nicht.
+      soc_ok: >-
+        {{ immer or (soc >= 0 and soc >= ab - (3 if eigen else 0))
+           or (eigen and wr != option_auto and soc_entity in kurz_weg
+               and (m_s == 'an' or p_offen or (zahl - p) | abs <= 60)) }}
       soll: "{{ stufe == 'Aktiv' and automatik and not notstrom and soc_ok }}"
       p_txt: "{{ ((p / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW"
       lage: >-
-        lädt {{ ((laden / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW · Ladestand {{ soc | round(0) | int }} %
+        lädt {{ ((laden / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW · Ladestand {{ (soc | round(0) | int ~ ' %') if soc >= 0 else '–' }}
+      # „lädt nicht mehr“ nur, wenn er auch jetzt nicht lädt und die Leistung lesbar ist (B-238)
       loesen: >-
         {%- if stufe != 'Aktiv' -%}Stufe „{{ stufe }}“
         {%- elif notstrom -%}Stromausfall
+        {%- elif not soc_ok and soc < 0 -%}Ladestand nicht lesbar
         {%- elif not soc_ok -%}Ladestand unter {{ (ab - 3) | round(0) | int }} %
-        {%- elif m_q > 0 and jetzt - m_q >= 120 -%}lädt nicht mehr
+        {%- elif m_q > 0 and jetzt - m_q >= 120 and laden < 50 and power_entity not in kurz_weg -%}lädt nicht mehr
         {%- endif -%}
       warnen: "{{ jetzt - m_f >= 1800 }}"
   - choose:
@@ -400,14 +418,15 @@ actions:
                       message: "{{ message }}"
                   - choose: []
                     default: !input notify_actions
-      # 3) Eigene Grenze steht: Leerlauf merken (für „lädt nicht mehr“) und die Zahl nachprüfen (±60 W)
+      # 3) Eigene Grenze steht: Leerlauf merken (für „lädt nicht mehr“) und die Zahl nachprüfen (±60 W). Leistung kurz weg: Der
+      #    Leerlauf bleibt, wie er war. Grenze offen (Anzahl Türme kurz weg, kein Merker): nichts nachstellen, nichts merken (B-238).
       - conditions:
           - condition: template
             value_template: "{{ eigen and wr == option_pv_limit }}"
         sequence:
           - variables:
-              q_neu: "{{ (m_q if m_q > 0 else jetzt) if laden < 50 else 0 }}"
-              nachstellen: "{{ automatik and zahl_da and (zahl - p) | abs > 60 }}"
+              q_neu: "{{ m_q if power_entity in kurz_weg else (m_q if m_q > 0 else jetzt) if laden < 50 else 0 }}"
+              nachstellen: "{{ automatik and zahl_da and not p_offen and (zahl - p) | abs > 60 }}"
           - if:
               - condition: template
                 value_template: "{{ nachstellen }}"
@@ -444,7 +463,8 @@ actions:
           - if:
               - condition: template
                 value_template: >-
-                  {{ m_s != 'an' or q_neu != m_q or f_neu != m_f or merker.get('w', p) | int(0) != p | int(0) or merker.get('g', '') != '' }}
+                  {{ not p_offen
+                     and (m_s != 'an' or q_neu != m_q or f_neu != m_f or merker.get('w', p) | int(0) != p | int(0) or merker.get('g', '') != '') }}
             then:
               - action: input_text.set_value
                 target:
@@ -458,7 +478,7 @@ actions:
           - condition: template
             value_template: >-
               {{ wr == option_block and zahl_da
-                 and ((soll and (zahl - p) | abs > 60) or (not soll and m_s == 'an' and zahl < maxw - 60)) }}
+                 and ((soll and not p_offen and (zahl - p) | abs > 60) or (not soll and m_s == 'an' and zahl < maxw - 60)) }}
         sequence:
           - variables:
               ziel: "{{ p if soll else maxw }}"
@@ -499,7 +519,7 @@ actions:
       #    Schreibbefehl, gehört der Wechselrichter trotzdem dieser Automation und wird im nächsten Takt nachgestellt bzw. gelöst).
       - conditions:
           - condition: template
-            value_template: "{{ wr == option_auto and soll and not bremse and laden >= 0.8 * p }}"
+            value_template: "{{ wr == option_auto and soll and not p_offen and not bremse and laden >= 0.8 * p }}"
         sequence:
           - action: input_text.set_value
             target:
@@ -580,7 +600,8 @@ actions:
               message: >-
                 {%- if (states(pv_limit_entity) | float(-1) - pw) | abs <= 60 -%}begrenzt die Ladeleistung auf {{ pw_txt }} · {{ lage }}
                 {%- else -%}Achtung: Die PV-Ladebegrenzung ließ sich nicht auf {{ pw_txt }} stellen (steht auf {{ states(pv_limit_entity) }}) – neuer Versuch im nächsten Takt{%- endif -%}
-      # 6) Nur beobachten: ins Logbuch, wann die Grenze greifen würde (Merker b = würde gerade begrenzen)
+      # 6) Nur beobachten: ins Logbuch, wann die Grenze greifen würde (Merker b = würde gerade begrenzen). Fehlt ein Wert erst kurz,
+      #    schaltet das nicht um (B-238).
       - conditions:
           - condition: template
             value_template: "{{ stufe == 'Nur beobachten' }}"
@@ -588,8 +609,8 @@ actions:
           - variables:
               wuerde: >-
                 {%- set an = merker.get('b', 0) | int(0) == 1 -%}
-                {{ automatik and not notstrom and (immer or (soc >= 0 and soc >= ab - (3 if an else 0)))
-                   and laden >= (0.8 * p if an else p + 100) }}
+                {{ automatik and not notstrom and (immer or (soc >= 0 and soc >= ab - (3 if an else 0)) or (an and soc_entity in kurz_weg))
+                   and (an if turm_kurz or power_entity in kurz_weg else laden >= (0.8 * p if an else p + 100)) }}
           - if:
               - condition: template
                 value_template: "{{ m_s != 'beob' or (merker.get('b', 0) | int(0) == 1) != wuerde }}"
