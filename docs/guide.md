@@ -259,7 +259,8 @@ calculated from the balancing minutes in the daily archive, not a measurement (R
 **Experimental – lag per module** (companion integration 1.3.0 or later, package 1.52.0 or later): the sensor "Module
 lag (experimental)" is disabled by default as well and is enabled the same way. From then on the integration learns
 the resistance of every cell from current steps (hourly, from the recorder) and measures on the next charge through
-about 60 % at no more than 6 A. The module box shows a line "Lag" with the mark "exp.": first "learning 47/100", then
+about 60 % at no more than 6 A. The charge has to begin well below that, preferably below 50 %, and go
+far enough for the emptiest module to pass as well, so well above 60 %. The module box shows a line "Lag" with the mark "exp.": first "learning 47/100", then
 "waiting", after a measurement e.g. "1.0 Ah ±0.5" (less charge than the median of the modules) or "on par". Right
 after enabling it shows "pending" for about 3 minutes and "computing …" during the first run (package 1.52.1 or
 later, "computing" with companion integration 1.3.1); the tooltip explains "error" or "no data". On a phone: tap the
@@ -1253,7 +1254,10 @@ in the last few days, taken from the Home Assistant logbook. A bar shows the las
 stepped in on "Observe" (orange), warning (red, e.g. "backup reserve could not be set") or off. Next to it a one-word
 verdict:
 
-- **acting** – active and stepped in; **ready** – active, nothing was needed,
+- **acting** – active and stepped in; **ready** – active, but has not stepped in yet,
+- **not switching** (from 1.79.0) – set to "Active", but nothing carries it out, for example because the automation is missing
+  or off, or because 2.0 only observes the function; the note on the function says why; **partly** (from 1.79.0) – for load peaks
+  only one of the two tasks "Limit grid charging" and "Cap peaks" is running,
 - **decide** – would have stepped in on "Observe", for at least 3 days now: you can now tell whether "Active" or "Off"
   suits better; **collecting** – would have stepped in, but has only been observing briefly; **waiting** – observing,
   no matching case so far,
@@ -1469,7 +1473,11 @@ state of charge when the battery size is known; it usually hits the hourly consu
   asks you to set the mode to "auto" by hand.
   The final check only runs while the page is open (also after a reload). From 1.79.0 it expires after 10 minutes, for example if the
   phone was locked meanwhile; then please check yourself. If a stage cannot be switched, the card tries once more and otherwise names it
-  under "not everything was reset". The logbook of the battery control shows the
+  under "not everything was reset". If it names the block by charge & hold or the calibration aid, the inverter is not following
+  right now or cannot be read: the automation keeps trying, check the control mode after a few minutes. If it is still blocked then, for
+  example because the automation no longer exists, press "Reset everything" again. Or set the control mode to "auto" by hand and
+  then switch the helper off: `input_boolean.akku_ladesperre_eingriff`, `input_boolean.akku_halten_sperre_eingriff` or
+  `input_boolean.akku_kalibrierhilfe_eingriff`. If the control mode itself no longer exists, only switch the helper off. The logbook of the battery control shows the
   start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
   times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it
   was hidden when the "BYD HVS/HVM Manager" integration (2.0) is set up. **With 2.0** (from 1.67.0): the button is

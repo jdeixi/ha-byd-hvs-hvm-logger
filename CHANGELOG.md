@@ -83,6 +83,14 @@ Am besten nicht, während einer davon gerade läuft.
   „Aktiv“, bleibt sie so.
 - **„Alles zurücksetzen“, Seite im Schlaf:** Schlief die Seite dabei ein, etwa am gesperrten Handy, machte sie beim Aufwachen weiter, auch
   Stunden später, und konnte etwas beenden, das du inzwischen gestartet hattest. Jetzt verfällt der Vorgang nach 10 Minuten.
+- **„Alles zurücksetzen“, Sperre blieb stehen:** Reagierte der Wechselrichter nicht oder war sein Steuermodus gerade nicht lesbar, vergaß die
+  Karte trotzdem, dass Laden & Halten oder die Kalibrierhilfe gesperrt hatte. Die Sperre blieb, und keine Automation löste sie mehr. Jetzt
+  bleibt das gemerkt, bis der Steuermodus nicht mehr auf der Sperre steht. Gelingt es der Karte nicht, steht „nicht alles zurückgesetzt“
+  da, und die Automation versucht es weiter. Startest du Laden & Halten währenddessen neu, hebt die Karte dessen Sperre nicht mehr auf. Und
+  startet Home Assistant dabei neu, wartet sie, statt „Zurückgesetzt“ zu melden.
+- **Prüfstand, Urteil bei „Aktiv“:** Dort stand „kein Eingriff nötig“, auch wenn die Funktion beim Beobachten eingegriffen hätte oder gar
+  nicht schaltet, etwa weil 2.0 sie nur beobachtet oder die Automation fehlt. Jetzt steht „schaltet nicht“ da, oder an wie vielen Tagen
+  sie eingegriffen hätte. Läuft bei Lastspitzen nur eine der beiden Aufgaben, steht dort „teilweise“.
 - **Karte mit ausgeblendeten Funktionen:** Mit `hold: false` und eingeblendetem Zeitplan stürzte die Karte ab. Und tippte man im
   Akku-Reiter auf eine Funktion, die auf der Seite „Steuerung“ ausgeblendet ist, öffnete sich „Laden aus Netz“. Beides ist behoben.
 - **Lastspitzen, Einspeisen und Lade-Grenze:** Änderte man zwei Werte schnell nacheinander, ging der erste verloren. Jetzt bleiben beide.
@@ -95,6 +103,9 @@ Am besten nicht, während einer davon gerade läuft.
   - Neu unter „Konfigurieren“: **Modul getauscht am**. Danach zählen „Schwächstes Modul“, „Ausgleich aufgeholt“ und „Rückstand je Modul“
     nur, was nach diesem Tag kam. Einen Tausch gegen ein gleiches Modul kann die Integration nicht selbst erkennen.
   - Nach einem Wechsel auf Module mit anderer Zellzahl blieb „Rückstand je Modul“ leer. Behoben.
+  - „Rückstand je Modul“ maß manchmal fast 0 Ah, obwohl ein Modul zurücklag. Das passierte, wenn eine Ladung erst bei rund 60 % begann.
+    Solche Ladungen zählen nicht mehr, auch wenn nur ein Modul am Anfang schon darüber lag. Ein so entstandener Wert von früher bleibt
+    gespeichert, die nächsten Messungen gleichen ihn aus. In den Dauerverlust gehen alte und neue Messungen getrennt ein.
 - **Begleit-Integration 1.5.5** (schon veröffentlicht): In den Diagnosedaten stehen Rechner- und Benutzername einer Datenbank im Netz nicht mehr.
 
 ## Vollladen: Meldung auch nach einem Neustart (Akku-Steuerung 0.62.1, ein Blueprint) · Paket 1.78.1

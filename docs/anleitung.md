@@ -264,7 +264,8 @@ Karte Akku-Zellen in jedem Modulkasten eine Zeile „Ausgleich“ mit der Marke 
 **Experimentell – Rückstand je Modul** (Begleit-Integration ab 1.3.0, Paket ab 1.52.0): Auch der Sensor „Rückstand
 je Modul (experimentell)“ ist ab Werk deaktiviert und wird genauso aktiviert. Ab dann lernt die Integration den
 Widerstand jeder Zelle aus Stromsprüngen (stündlich, aus dem Recorder) und misst beim nächsten Laden durch etwa 60 %
-mit höchstens 6 A. Im Modulkasten steht eine Zeile „Rückstand“ mit der Marke „exp.“: erst „lernt 47/100“, dann
+mit höchstens 6 A. Die Ladung muss deutlich darunter beginnen, am besten unter 50 %, und so weit gehen, dass auch das leerste
+Modul durch ist, also deutlich über 60 %. Im Modulkasten steht eine Zeile „Rückstand“ mit der Marke „exp.“: erst „lernt 47/100“, dann
 „wartet“, nach einer Messung z. B. „1,0 Ah ±0,5“ (weniger Ladung als der Median der Module) oder „gleichauf“. Direkt
 nach dem Einschalten steht etwa 3 Minuten „noch offen“, während des ersten Laufs „rechnet …“ (ab Paket 1.52.1,
 „rechnet“ mit Begleit-Integration 1.3.1); „Fehler“ oder „keine Daten“ erklärt der Tooltip. Am Handy: Modul antippen,
@@ -1215,7 +1216,10 @@ Tagen getan hat – aus dem Logbuch von Home Assistant. Eine Leiste zeigt die le
 mit „Nur beobachten“ eingegriffen hätte (orange), Warnung (rot, z. B. „Notstromreserve ließ sich nicht setzen“) oder aus.
 Daneben ein Urteil in einem Wort:
 
-- **greift ein** – aktiv und hat eingegriffen; **bereit** – aktiv, es war nichts zu tun,
+- **greift ein** – aktiv und hat eingegriffen; **bereit** – aktiv, hat aber noch nicht eingegriffen,
+- **schaltet nicht** (ab 1.79.0) – steht auf „Aktiv“, aber niemand führt es aus, zum Beispiel weil die Automation fehlt oder
+  aus ist oder weil 2.0 die Funktion nur beobachtet; den Grund nennt der Hinweis bei der Funktion; **teilweise** (ab 1.79.0) – bei
+  Lastspitzen läuft nur eine der beiden Aufgaben „Netzladen begrenzen“ und „Spitzen kappen“,
 - **entscheiden** – hätte mit „Nur beobachten“ eingegriffen, und das seit mindestens 3 Tagen: Jetzt lässt sich sagen, ob
   „Aktiv“ oder „Aus“ besser passt; **sammelt noch** – hätte eingegriffen, beobachtet aber erst kurz; **wartet** – beobachtet,
   bisher kein passender Fall,
@@ -1432,7 +1436,12 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   eingreift. Bei mehreren Wechselrichtern stellt sie den Steuermodus nicht selbst um (ab 1.73.1): Mit Skript ruft sie nur das
   auf, ohne Skript sagt sie, dass du ihn von Hand auf „auto“ stellen sollst. Die Endkontrolle läuft nur, solange die Seite offen ist (auch nach Neuladen).
   Ab 1.79.0 verfällt sie nach 10 Minuten, etwa wenn das Handy dabei gesperrt war; dann bitte selbst nachsehen. Lässt sich eine Stufe nicht
-  umstellen, versucht es die Karte noch einmal und nennt sie sonst unter „nicht alles zurückgesetzt“. Im Logbuch der Akku-Steuerung
+  umstellen, versucht es die Karte noch einmal und nennt sie sonst unter „nicht alles zurückgesetzt“. Steht dort „Sperre von
+  Laden & Halten“ oder „Kalibrierhilfe“, folgt der Wechselrichter gerade nicht oder ist nicht lesbar: Die Automation versucht es
+  weiter, sieh nach ein paar Minuten nach dem Steuermodus. Steht er dann immer noch auf der Sperre, etwa weil es die
+  Automation nicht mehr gibt, drück noch einmal „Alles zurücksetzen“. Oder stell den Steuermodus von Hand auf „auto“ und schalte danach
+  den Helfer aus: „Akku Ladesperre Eingriff“, „Akku Halten Entladesperre Eingriff“ oder „Akku Kalibrierhilfe Eingriff“. Gibt es den
+  Steuermodus selbst nicht mehr, schalte nur den Helfer aus. Im Logbuch der Akku-Steuerung
   stehen der Start mit den Stufen von vorher und das Ergebnis. Bei Notstrom ist der Knopf gesperrt. Feineinstellungen,
   Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus;
   ab 1.46.1 fehlte er, wenn die Integration „BYD HVS/HVM Manager“ (2.0) eingerichtet ist. **Mit 2.0** (ab 1.67.0):

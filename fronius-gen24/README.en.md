@@ -1190,7 +1190,8 @@ As of December 2026, according to callifo's description and the source code. We 
    - **Check-up** (from 0.21.0, formerly "Recap"; default with `compact: true` and `layout: page`, otherwise
      `review: true`): at the top of the "Automations" window or of the "Control" page, per automation from the logbook a
      bar of the last 7 days (stepped in, would have stepped in, warning, off) and a verdict: "off", "check" (there were
-     warnings), "acting", "ready" (active, nothing to do), "decide" (would have stepped in, observing for at least 3 days),
+     warnings), "acting", "ready" (active, has not stepped in yet), "not switching" (set to "Active", but nothing carries it
+     out) and "partly" (only one task of load peaks is running; both from 1.79.0), "decide" (would have stepped in, observing for at least 3 days),
      "collecting" or "waiting". A summary at the top. Tapping opens the function with a chart: state of charge and backup
      reserve of the last 7 days with a dot for every intervention; for the follow-down reserve also the reserve it would
      have set on "Active". It counts days, not messages (the calibration aid reports hourly while observing); for the full

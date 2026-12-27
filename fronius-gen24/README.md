@@ -1189,8 +1189,9 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
    - **Prüfstand** (ab 0.21.0, vorher „Rückblick“; mit `compact: true` und `layout: page` Standard, sonst
      `review: true`): oben im Fenster „Automatiken“ bzw. auf der Seite „Steuerung“ je Automatik aus dem Logbuch eine
      Leiste der letzten 7 Tage (eingegriffen, hätte eingegriffen, Warnung, aus) und ein Urteil: „aus“, „prüfen“ (es gab
-     Warnungen), „greift ein“, „bereit“ (aktiv, nichts zu tun), „entscheiden“ (hätte eingegriffen, beobachtet seit
-     mindestens 3 Tagen), „sammelt noch“ oder „wartet“. Oben eine Zusammenfassung. Ein Tipp öffnet die Funktion mit einer
+     Warnungen), „greift ein“, „bereit“ (aktiv, hat noch nicht eingegriffen), „schaltet nicht“ (steht auf „Aktiv“, aber
+     niemand führt es aus) und „teilweise“ (nur eine Aufgabe von Lastspitzen läuft; beide ab 1.79.0), „entscheiden“ (hätte
+     eingegriffen, beobachtet seit mindestens 3 Tagen), „sammelt noch“ oder „wartet“. Oben eine Zusammenfassung. Ein Tipp öffnet die Funktion mit einer
      Kurve: Ladestand und Notstromreserve der letzten 7 Tage mit Punkten für jeden Eingriff, bei Reserve nachführen auch
      die Reserve, die es auf „Aktiv“ gesetzt hätte. Gezählt werden Tage, nicht Meldungen (die Kalibrierhilfe meldet beim
      Beobachten stündlich); beim Vollladen zählen auch Tage, an denen sein Eingriffs-Merker an war.

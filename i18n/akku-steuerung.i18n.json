@@ -435,6 +435,22 @@
   },
   "chk.ready_w": "bereit",
   "chk.ready": "Ist aktiv. Im Zeitraum war kein Eingriff nötig.",
+  "chk.noact_w": "schaltet nicht",
+  "chk.noact0": "Steht auf „Aktiv“, schaltet aber nicht. Den Grund nennt der Hinweis bei der Funktion.",
+  "chk.noact": {
+   "one": "Steht auf „Aktiv“, schaltet aber nicht. Den Grund nennt der Hinweis bei der Funktion. Hätte an {n} Tag eingegriffen.",
+   "other": "Steht auf „Aktiv“, schaltet aber nicht. Den Grund nennt der Hinweis bei der Funktion. Hätte an {n} Tagen eingegriffen."
+  },
+  "chk.part_w": "teilweise",
+  "chk.part0": "Steht auf „Aktiv“, aber nur ein Teil davon schaltet. Den Grund nennt der Hinweis bei der Funktion.",
+  "chk.part": {
+   "one": "Steht auf „Aktiv“, aber nur ein Teil davon schaltet. Den Grund nennt der Hinweis bei der Funktion. Hätte an {n} Tag eingegriffen.",
+   "other": "Steht auf „Aktiv“, aber nur ein Teil davon schaltet. Den Grund nennt der Hinweis bei der Funktion. Hätte an {n} Tagen eingegriffen."
+  },
+  "chk.ready_o": {
+   "one": "Ist aktiv, hat im Zeitraum aber noch nicht eingegriffen. Beim Beobachten hätte es das an {n} Tag getan.",
+   "other": "Ist aktiv, hat im Zeitraum aber noch nicht eingegriffen. Beim Beobachten hätte es das an {n} Tagen getan."
+  },
   "chk.decide_w": "entscheiden",
   "chk.decide": {
    "one": "Hätte an {n} Tag eingegriffen. Die Kurve zeigt, wann. Ob „Aktiv“ oder „Aus“, entscheidest du.",
@@ -1415,6 +1431,22 @@
   },
   "chk.ready_w": "ready",
   "chk.ready": "Active. No action was needed in this period.",
+  "chk.noact_w": "not switching",
+  "chk.noact0": "Set to “Active” but not switching. The note on the function says why.",
+  "chk.noact": {
+   "one": "Set to “Active” but not switching. The note on the function says why. Would have stepped in on {n} day.",
+   "other": "Set to “Active” but not switching. The note on the function says why. Would have stepped in on {n} days."
+  },
+  "chk.part_w": "partly",
+  "chk.part0": "Set to “Active”, but only part of it is switching. The note on the function says why.",
+  "chk.part": {
+   "one": "Set to “Active”, but only part of it is switching. The note on the function says why. Would have stepped in on {n} day.",
+   "other": "Set to “Active”, but only part of it is switching. The note on the function says why. Would have stepped in on {n} days."
+  },
+  "chk.ready_o": {
+   "one": "Active, but has not stepped in during this period. While observing it would have done so on {n} day.",
+   "other": "Active, but has not stepped in during this period. While observing it would have done so on {n} days."
+  },
   "chk.decide_w": "decide",
   "chk.decide": {
    "one": "Would have stepped in on {n} day. The curve shows when. Whether “Active” or “Off” is up to you.",
@@ -2395,6 +2427,22 @@
   },
   "chk.ready_w": "pronta",
   "chk.ready": "È attiva. Nel periodo non è servito alcun intervento.",
+  "chk.noact_w": "non comanda",
+  "chk.noact0": "È su «Attivo», ma non comanda. Il motivo è indicato nella nota della funzione.",
+  "chk.noact": {
+   "one": "È su «Attivo», ma non comanda. Il motivo è indicato nella nota della funzione. Avrebbe agito in {n} giorno.",
+   "other": "È su «Attivo», ma non comanda. Il motivo è indicato nella nota della funzione. Avrebbe agito in {n} giorni."
+  },
+  "chk.part_w": "in parte",
+  "chk.part0": "È su «Attivo», ma solo una parte comanda. Il motivo è indicato nella nota della funzione.",
+  "chk.part": {
+   "one": "È su «Attivo», ma solo una parte comanda. Il motivo è indicato nella nota della funzione. Avrebbe agito in {n} giorno.",
+   "other": "È su «Attivo», ma solo una parte comanda. Il motivo è indicato nella nota della funzione. Avrebbe agito in {n} giorni."
+  },
+  "chk.ready_o": {
+   "one": "È attiva, ma nel periodo non ha ancora agito. Durante l'osservazione lo avrebbe fatto in {n} giorno.",
+   "other": "È attiva, ma nel periodo non ha ancora agito. Durante l'osservazione lo avrebbe fatto in {n} giorni."
+  },
   "chk.decide_w": "da decidere",
   "chk.decide": {
    "one": "Avrebbe agito in {n} giorno. La curva mostra quando. «Attivo» o «Spento»: decidi tu.",
@@ -3375,6 +3423,22 @@
   },
   "chk.ready_w": "prête",
   "chk.ready": "Elle est active. Aucune intervention n'a été nécessaire sur la période.",
+  "chk.noact_w": "ne commande pas",
+  "chk.noact0": "Réglée sur « Actif », mais ne commande pas. La remarque de la fonction en donne la raison.",
+  "chk.noact": {
+   "one": "Réglée sur « Actif », mais ne commande pas. La remarque de la fonction en donne la raison. Aurait agi {n} jour.",
+   "other": "Réglée sur « Actif », mais ne commande pas. La remarque de la fonction en donne la raison. Aurait agi {n} jours."
+  },
+  "chk.part_w": "en partie",
+  "chk.part0": "Réglée sur « Actif », mais seule une partie commande. La remarque de la fonction en donne la raison.",
+  "chk.part": {
+   "one": "Réglée sur « Actif », mais seule une partie commande. La remarque de la fonction en donne la raison. Aurait agi {n} jour.",
+   "other": "Réglée sur « Actif », mais seule une partie commande. La remarque de la fonction en donne la raison. Aurait agi {n} jours."
+  },
+  "chk.ready_o": {
+   "one": "Elle est active, mais n'a pas encore agi sur la période. En observation, elle l'aurait fait {n} jour.",
+   "other": "Elle est active, mais n'a pas encore agi sur la période. En observation, elle l'aurait fait {n} jours."
+  },
   "chk.decide_w": "à décider",
   "chk.decide": {
    "one": "Aurait agi {n} jour. La courbe indique quand. « Actif » ou « Désactivé » : à vous de décider.",
@@ -4355,6 +4419,22 @@
   },
   "chk.ready_w": "listo",
   "chk.ready": "Está activo. En este periodo no hizo falta actuar.",
+  "chk.noact_w": "no controla",
+  "chk.noact0": "Está en «Activo», pero no controla. El motivo está en el aviso de la función.",
+  "chk.noact": {
+   "one": "Está en «Activo», pero no controla. El motivo está en el aviso de la función. Habría actuado en {n} día.",
+   "other": "Está en «Activo», pero no controla. El motivo está en el aviso de la función. Habría actuado en {n} días."
+  },
+  "chk.part_w": "en parte",
+  "chk.part0": "Está en «Activo», pero solo una parte controla. El motivo está en el aviso de la función.",
+  "chk.part": {
+   "one": "Está en «Activo», pero solo una parte controla. El motivo está en el aviso de la función. Habría actuado en {n} día.",
+   "other": "Está en «Activo», pero solo una parte controla. El motivo está en el aviso de la función. Habría actuado en {n} días."
+  },
+  "chk.ready_o": {
+   "one": "Está activo, pero en este periodo aún no ha actuado. Mientras observaba, lo habría hecho en {n} día.",
+   "other": "Está activo, pero en este periodo aún no ha actuado. Mientras observaba, lo habría hecho en {n} días."
+  },
   "chk.decide_w": "decidir",
   "chk.decide": {
    "one": "Habría actuado en {n} día. La curva muestra cuándo. Si «Activo» o «Apagado», lo decides tú.",
@@ -5335,6 +5415,22 @@
   },
   "chk.ready_w": "pronto",
   "chk.ready": "Está ativo. Neste período não foi preciso atuar.",
+  "chk.noact_w": "não controla",
+  "chk.noact0": "Está em «Ativo», mas não controla. O motivo está no aviso da função.",
+  "chk.noact": {
+   "one": "Está em «Ativo», mas não controla. O motivo está no aviso da função. Teria atuado em {n} dia.",
+   "other": "Está em «Ativo», mas não controla. O motivo está no aviso da função. Teria atuado em {n} dias."
+  },
+  "chk.part_w": "em parte",
+  "chk.part0": "Está em «Ativo», mas só uma parte controla. O motivo está no aviso da função.",
+  "chk.part": {
+   "one": "Está em «Ativo», mas só uma parte controla. O motivo está no aviso da função. Teria atuado em {n} dia.",
+   "other": "Está em «Ativo», mas só uma parte controla. O motivo está no aviso da função. Teria atuado em {n} dias."
+  },
+  "chk.ready_o": {
+   "one": "Está ativo, mas neste período ainda não atuou. Enquanto observava, tê-lo-ia feito em {n} dia.",
+   "other": "Está ativo, mas neste período ainda não atuou. Enquanto observava, tê-lo-ia feito em {n} dias."
+  },
   "chk.decide_w": "decidir",
   "chk.decide": {
    "one": "Teria atuado em {n} dia. A curva mostra quando. «Ativo» ou «Desligado», a decisão é sua.",
@@ -6340,6 +6436,28 @@
   },
   "chk.ready_w": "připraveno",
   "chk.ready": "Aktivní. V tomto období nebyl nutný žádný zásah.",
+  "chk.noact_w": "nespíná",
+  "chk.noact0": "Je nastaveno na „Aktivní“, ale nespíná. Důvod uvádí upozornění u funkce.",
+  "chk.noact": {
+   "one": "Je nastaveno na „Aktivní“, ale nespíná. Důvod uvádí upozornění u funkce. {n} den, kdy by zasáhla.",
+   "few": "Je nastaveno na „Aktivní“, ale nespíná. Důvod uvádí upozornění u funkce. {n} dny, kdy by zasáhla.",
+   "many": "Je nastaveno na „Aktivní“, ale nespíná. Důvod uvádí upozornění u funkce. {n} dne, kdy by zasáhla.",
+   "other": "Je nastaveno na „Aktivní“, ale nespíná. Důvod uvádí upozornění u funkce. {n} dní, kdy by zasáhla."
+  },
+  "chk.part_w": "částečně",
+  "chk.part0": "Je nastaveno na „Aktivní“, ale spíná jen část. Důvod uvádí upozornění u funkce.",
+  "chk.part": {
+   "one": "Je nastaveno na „Aktivní“, ale spíná jen část. Důvod uvádí upozornění u funkce. {n} den, kdy by zasáhla.",
+   "few": "Je nastaveno na „Aktivní“, ale spíná jen část. Důvod uvádí upozornění u funkce. {n} dny, kdy by zasáhla.",
+   "many": "Je nastaveno na „Aktivní“, ale spíná jen část. Důvod uvádí upozornění u funkce. {n} dne, kdy by zasáhla.",
+   "other": "Je nastaveno na „Aktivní“, ale spíná jen část. Důvod uvádí upozornění u funkce. {n} dní, kdy by zasáhla."
+  },
+  "chk.ready_o": {
+   "one": "Aktivní, v tomto období ale zatím nezasáhla. Při sledování: {n} den, kdy by zasáhla.",
+   "few": "Aktivní, v tomto období ale zatím nezasáhla. Při sledování: {n} dny, kdy by zasáhla.",
+   "many": "Aktivní, v tomto období ale zatím nezasáhla. Při sledování: {n} dne, kdy by zasáhla.",
+   "other": "Aktivní, v tomto období ale zatím nezasáhla. Při sledování: {n} dní, kdy by zasáhla."
+  },
   "chk.decide_w": "rozhodnout",
   "chk.decide": {
    "one": "{n} den, kdy by zasáhla. Křivka ukazuje kdy. Zda „Aktivní“, nebo „Vypnuto“, je na vás.",
@@ -7358,6 +7476,28 @@
   },
   "chk.ready_w": "gotowa",
   "chk.ready": "Aktywna. W tym okresie żadna ingerencja nie była potrzebna.",
+  "chk.noact_w": "nie przełącza",
+  "chk.noact0": "Ustawiona na „Aktywny”, ale nie przełącza. Powód podaje wskazówka przy funkcji.",
+  "chk.noact": {
+   "one": "Ustawiona na „Aktywny”, ale nie przełącza. Powód podaje wskazówka przy funkcji. Ingerowałaby w {n} dniu.",
+   "few": "Ustawiona na „Aktywny”, ale nie przełącza. Powód podaje wskazówka przy funkcji. Ingerowałaby w {n} dniach.",
+   "many": "Ustawiona na „Aktywny”, ale nie przełącza. Powód podaje wskazówka przy funkcji. Ingerowałaby w {n} dniach.",
+   "other": "Ustawiona na „Aktywny”, ale nie przełącza. Powód podaje wskazówka przy funkcji. Ingerowałaby w {n} dnia."
+  },
+  "chk.part_w": "częściowo",
+  "chk.part0": "Ustawiona na „Aktywny”, ale przełącza tylko część. Powód podaje wskazówka przy funkcji.",
+  "chk.part": {
+   "one": "Ustawiona na „Aktywny”, ale przełącza tylko część. Powód podaje wskazówka przy funkcji. Ingerowałaby w {n} dniu.",
+   "few": "Ustawiona na „Aktywny”, ale przełącza tylko część. Powód podaje wskazówka przy funkcji. Ingerowałaby w {n} dniach.",
+   "many": "Ustawiona na „Aktywny”, ale przełącza tylko część. Powód podaje wskazówka przy funkcji. Ingerowałaby w {n} dniach.",
+   "other": "Ustawiona na „Aktywny”, ale przełącza tylko część. Powód podaje wskazówka przy funkcji. Ingerowałaby w {n} dnia."
+  },
+  "chk.ready_o": {
+   "one": "Aktywna, ale w tym okresie jeszcze nie ingerowała. Podczas obserwacji zrobiłaby to w {n} dniu.",
+   "few": "Aktywna, ale w tym okresie jeszcze nie ingerowała. Podczas obserwacji zrobiłaby to w {n} dniach.",
+   "many": "Aktywna, ale w tym okresie jeszcze nie ingerowała. Podczas obserwacji zrobiłaby to w {n} dniach.",
+   "other": "Aktywna, ale w tym okresie jeszcze nie ingerowała. Podczas obserwacji zrobiłaby to w {n} dnia."
+  },
   "chk.decide_w": "zdecyduj",
   "chk.decide": {
    "one": "Ingerowałaby w {n} dniu. Wykres pokazuje, kiedy. „Aktywny” czy „Wyłączony” – decydujesz ty.",
@@ -8377,6 +8517,28 @@
   },
   "chk.ready_w": "pripravljeno",
   "chk.ready": "Aktivno. V tem obdobju poseg ni bil potreben.",
+  "chk.noact_w": "ne preklaplja",
+  "chk.noact0": "Nastavljeno na „Aktivno“, vendar ne preklaplja. Razlog navaja opomba pri funkciji.",
+  "chk.noact": {
+   "one": "Nastavljeno na „Aktivno“, vendar ne preklaplja. Razlog navaja opomba pri funkciji. {n} dan, ko bi posegla.",
+   "two": "Nastavljeno na „Aktivno“, vendar ne preklaplja. Razlog navaja opomba pri funkciji. {n} dneva, ko bi posegla.",
+   "few": "Nastavljeno na „Aktivno“, vendar ne preklaplja. Razlog navaja opomba pri funkciji. {n} dnevi, ko bi posegla.",
+   "other": "Nastavljeno na „Aktivno“, vendar ne preklaplja. Razlog navaja opomba pri funkciji. {n} dni, ko bi posegla."
+  },
+  "chk.part_w": "delno",
+  "chk.part0": "Nastavljeno na „Aktivno“, vendar preklaplja le del. Razlog navaja opomba pri funkciji.",
+  "chk.part": {
+   "one": "Nastavljeno na „Aktivno“, vendar preklaplja le del. Razlog navaja opomba pri funkciji. {n} dan, ko bi posegla.",
+   "two": "Nastavljeno na „Aktivno“, vendar preklaplja le del. Razlog navaja opomba pri funkciji. {n} dneva, ko bi posegla.",
+   "few": "Nastavljeno na „Aktivno“, vendar preklaplja le del. Razlog navaja opomba pri funkciji. {n} dnevi, ko bi posegla.",
+   "other": "Nastavljeno na „Aktivno“, vendar preklaplja le del. Razlog navaja opomba pri funkciji. {n} dni, ko bi posegla."
+  },
+  "chk.ready_o": {
+   "one": "Je aktivna, vendar v tem obdobju še ni posegla. Med opazovanjem: {n} dan, ko bi posegla.",
+   "two": "Je aktivna, vendar v tem obdobju še ni posegla. Med opazovanjem: {n} dneva, ko bi posegla.",
+   "few": "Je aktivna, vendar v tem obdobju še ni posegla. Med opazovanjem: {n} dnevi, ko bi posegla.",
+   "other": "Je aktivna, vendar v tem obdobju še ni posegla. Med opazovanjem: {n} dni, ko bi posegla."
+  },
   "chk.decide_w": "odloči se",
   "chk.decide": {
    "one": "{n} dan, ko bi posegla. Krivulja kaže, kdaj. Odločite vi: „Aktivno“ ali „Izklopljeno“.",
@@ -9383,6 +9545,25 @@
   },
   "chk.ready_w": "spremno",
   "chk.ready": "Aktivno. U ovom razdoblju intervencija nije bila potrebna.",
+  "chk.noact_w": "ne uključuje",
+  "chk.noact0": "Postavljeno na „Aktivno”, ali ne uključuje. Razlog navodi napomena uz funkciju.",
+  "chk.noact": {
+   "one": "Postavljeno na „Aktivno”, ali ne uključuje. Razlog navodi napomena uz funkciju. {n} dan kad bi intervenirala.",
+   "few": "Postavljeno na „Aktivno”, ali ne uključuje. Razlog navodi napomena uz funkciju. {n} dana kad bi intervenirala.",
+   "other": "Postavljeno na „Aktivno”, ali ne uključuje. Razlog navodi napomena uz funkciju. {n} dana kad bi intervenirala."
+  },
+  "chk.part_w": "djelomično",
+  "chk.part0": "Postavljeno na „Aktivno”, ali uključuje samo dio. Razlog navodi napomena uz funkciju.",
+  "chk.part": {
+   "one": "Postavljeno na „Aktivno”, ali uključuje samo dio. Razlog navodi napomena uz funkciju. {n} dan kad bi intervenirala.",
+   "few": "Postavljeno na „Aktivno”, ali uključuje samo dio. Razlog navodi napomena uz funkciju. {n} dana kad bi intervenirala.",
+   "other": "Postavljeno na „Aktivno”, ali uključuje samo dio. Razlog navodi napomena uz funkciju. {n} dana kad bi intervenirala."
+  },
+  "chk.ready_o": {
+   "one": "Aktivna je, ali u ovom razdoblju još nije intervenirala. Tijekom promatranja: {n} dan kad bi intervenirala.",
+   "few": "Aktivna je, ali u ovom razdoblju još nije intervenirala. Tijekom promatranja: {n} dana kad bi intervenirala.",
+   "other": "Aktivna je, ali u ovom razdoblju još nije intervenirala. Tijekom promatranja: {n} dana kad bi intervenirala."
+  },
   "chk.decide_w": "odluči",
   "chk.decide": {
    "one": "{n} dan kad bi intervenirala. Krivulja pokazuje kada. Odlučujete vi: „Aktivno” ili „Isključeno”.",
@@ -10395,6 +10576,28 @@
   },
   "chk.ready_w": "pripravené",
   "chk.ready": "Aktívne. V tomto období nebol potrebný žiadny zásah.",
+  "chk.noact_w": "nespína",
+  "chk.noact0": "Je nastavené na „Aktívne“, ale nespína. Dôvod uvádza upozornenie pri funkcii.",
+  "chk.noact": {
+   "one": "Je nastavené na „Aktívne“, ale nespína. Dôvod uvádza upozornenie pri funkcii. {n} deň, keď by zasiahla.",
+   "few": "Je nastavené na „Aktívne“, ale nespína. Dôvod uvádza upozornenie pri funkcii. {n} dni, keď by zasiahla.",
+   "many": "Je nastavené na „Aktívne“, ale nespína. Dôvod uvádza upozornenie pri funkcii. {n} dňa, keď by zasiahla.",
+   "other": "Je nastavené na „Aktívne“, ale nespína. Dôvod uvádza upozornenie pri funkcii. {n} dní, keď by zasiahla."
+  },
+  "chk.part_w": "čiastočne",
+  "chk.part0": "Je nastavené na „Aktívne“, ale spína len časť. Dôvod uvádza upozornenie pri funkcii.",
+  "chk.part": {
+   "one": "Je nastavené na „Aktívne“, ale spína len časť. Dôvod uvádza upozornenie pri funkcii. {n} deň, keď by zasiahla.",
+   "few": "Je nastavené na „Aktívne“, ale spína len časť. Dôvod uvádza upozornenie pri funkcii. {n} dni, keď by zasiahla.",
+   "many": "Je nastavené na „Aktívne“, ale spína len časť. Dôvod uvádza upozornenie pri funkcii. {n} dňa, keď by zasiahla.",
+   "other": "Je nastavené na „Aktívne“, ale spína len časť. Dôvod uvádza upozornenie pri funkcii. {n} dní, keď by zasiahla."
+  },
+  "chk.ready_o": {
+   "one": "Je aktívna, v tomto období však zatiaľ nezasiahla. Pri sledovaní: {n} deň, keď by zasiahla.",
+   "few": "Je aktívna, v tomto období však zatiaľ nezasiahla. Pri sledovaní: {n} dni, keď by zasiahla.",
+   "many": "Je aktívna, v tomto období však zatiaľ nezasiahla. Pri sledovaní: {n} dňa, keď by zasiahla.",
+   "other": "Je aktívna, v tomto období však zatiaľ nezasiahla. Pri sledovaní: {n} dní, keď by zasiahla."
+  },
   "chk.decide_w": "rozhodnúť",
   "chk.decide": {
    "one": "{n} deň, keď by zasiahla. Krivka ukazuje kedy. Či „Aktívne“, alebo „Vypnuté“, je na vás.",
@@ -11389,6 +11592,22 @@
   },
   "chk.ready_w": "gereed",
   "chk.ready": "Actief. In deze periode was geen ingreep nodig.",
+  "chk.noact_w": "schakelt niet",
+  "chk.noact0": "Staat op „Actief”, maar schakelt niet. De reden staat in de melding bij de functie.",
+  "chk.noact": {
+   "one": "Staat op „Actief”, maar schakelt niet. De reden staat in de melding bij de functie. Zou op {n} dag hebben ingegrepen.",
+   "other": "Staat op „Actief”, maar schakelt niet. De reden staat in de melding bij de functie. Zou op {n} dagen hebben ingegrepen."
+  },
+  "chk.part_w": "deels",
+  "chk.part0": "Staat op „Actief”, maar slechts een deel schakelt. De reden staat in de melding bij de functie.",
+  "chk.part": {
+   "one": "Staat op „Actief”, maar slechts een deel schakelt. De reden staat in de melding bij de functie. Zou op {n} dag hebben ingegrepen.",
+   "other": "Staat op „Actief”, maar slechts een deel schakelt. De reden staat in de melding bij de functie. Zou op {n} dagen hebben ingegrepen."
+  },
+  "chk.ready_o": {
+   "one": "Actief, maar heeft in deze periode nog niet ingegrepen. Tijdens het observeren zou dat op {n} dag zijn gebeurd.",
+   "other": "Actief, maar heeft in deze periode nog niet ingegrepen. Tijdens het observeren zou dat op {n} dagen zijn gebeurd."
+  },
   "chk.decide_w": "beslissen",
   "chk.decide": {
    "one": "Zou op {n} dag hebben ingegrepen. De grafiek toont wanneer. „Actief” of „Uit”? Dat beslis jij.",
