@@ -601,6 +601,20 @@
   "sk": "Batéria Odberové špičky značka",
   "sl": "Baterija Konice odjema oznaka"
  },
+ "input_text.akku_spitzen_modbus_merker": {
+  "de": "Akku Spitzen Modbus Merker",
+  "en": "Battery peak Modbus memory",
+  "fr": "Batterie Pics Modbus marqueur",
+  "es": "Batería Picos Modbus marcador",
+  "it": "Batteria Picchi Modbus marcatore",
+  "nl": "Batterij Pieken Modbus markering",
+  "pl": "Bateria Szczyty Modbus znacznik",
+  "pt": "Bateria Picos Modbus marcador",
+  "cs": "Baterie Špičky Modbus značka",
+  "hr": "Baterija Vršna opterećenja Modbus oznaka",
+  "sk": "Batéria Špičky Modbus značka",
+  "sl": "Baterija Konice Modbus oznaka"
+ },
  "input_text.akku_einspeisen_werte": {
   "de": "Akku Einspeisen Werte",
   "en": "Battery feed-in settings",

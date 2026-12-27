@@ -513,8 +513,8 @@ actions:
               entity_id: !input cap_mode_entity
               message: >-
                 {%- if not ok -%}Achtung: Die PV-Ladebegrenzung ließ sich nicht auf {{ ziel | int }} W stellen (steht auf {{ states(pv_limit_entity) }})
-                {%- elif soll -%}begrenzt die Ladeleistung auf {{ p_txt }}, während Laden & Halten das Entladen sperrt · {{ lage }}
-                {%- else -%}gelöst ({{ loesen if loesen != '' else 'anderer Akku-Modus' }}) – Laden & Halten sperrt weiter das Entladen{%- endif -%}
+                {%- elif soll -%}begrenzt die Ladeleistung auf {{ p_txt }}, während das Entladen gesperrt ist · {{ lage }}
+                {%- else -%}gelöst ({{ loesen if loesen != '' else 'anderer Akku-Modus' }}) – das Entladen bleibt gesperrt{%- endif -%}
       # 5) Begrenzen: Wechselrichter auf „auto“, Akku lädt mit mindestens 80 % der Grenze. Merker zuerst (scheitert danach ein
       #    Schreibbefehl, gehört der Wechselrichter trotzdem dieser Automation und wird im nächsten Takt nachgestellt bzw. gelöst).
       - conditions:

@@ -21,6 +21,7 @@ They go with the card `custom:akku-steuerung-card`.
 | Schedule | `blueprints/automation/fronius_akku_zeitplan_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_zeitplan_en.yaml) | starts charge & hold at fixed times, e.g. every night in the cheap hours; the times are set in the card; tested once on a GEN24 |
 | Peak loads | `blueprints/automation/fronius_akku_lastspitzen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen_en.yaml) | shows the highest quarter-hour of grid import per month and, if you want, limits charging from the grid; **the limiting has not run on a real system yet** |
 | Cap peaks and feed-in | `blueprints/automation/fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) | draws power steadily from the grid when the battery is almost empty, so that the battery keeps some charge for large loads; feeds in from the battery at fixed times in summer; **only the grid draw was tested briefly on a GEN24** |
+| Cap peaks without web access | `blueprints/automation/fronius_akku_spitzen_modbus_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_spitzen_modbus_en.yaml) | experimental: keeps discharging blocked below a set level and allows it only for peaks, via Modbus only; brings nothing to a few euros a year; **has not run on any inverter yet** |
 | Winter care | `blueprints/automation/fronius_akku_winter_schonung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung_en.yaml) | winter with a weak module: if the battery is almost empty and the lowest cell stays below the threshold for many hours, it starts charge & hold (briefly charge to 10 % and hold); default "Off"; **not yet run on a real system** |
 | Balancing hold | `blueprints/automation/fronius_akku_ausgleich_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich_en.yaml) | Tower with one module that lags behind: charges once via charge & hold to 80 %, lowers to 70 % and holds there so the BMS balances; one run per "Active"; default "Off"; **not yet run on a real system** |
 | Weekly report | `blueprints/automation/akku_wochenbericht_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht_en.yaml) | once a week a message on what the automations did, how often the BMS calibrated and the inverter recharged – only if something happened; not only for Fronius |
@@ -668,6 +669,30 @@ Good to know about capping: the inverter draws the set power from the grid even 
 it. That costs a little more electricity. It only pays off if your grid operator charges for the highest quarter-hour – do the maths
 first.
 
+**Cap peaks without web access (experimental, from 1.79.0)**
+
+"Cap peaks" needs the inverter's customer password. This automation (`fronius_akku_spitzen_modbus_en.yaml`) works without it, it only
+changes the storage control mode and the discharge limit. You cannot use both at once, the card switches the other one off.
+
+- **How it works:** if the state of charge falls below the level **kept for peaks** (default 20 %), it blocks discharging. The house then runs
+  from the grid, charging stays possible. If the house needs more than the limit, it allows the part above it after about 40 seconds, in
+  steps of 500 W. Once the state of charge is 3 points above the level, it lifts the block.
+- **Already been higher?** If a quarter-hour this month was above the limit, it counts instead of the limit. You have to pay for it anyway.
+- **What it brings:** nothing without a demand charge. With one, nothing to a few euros a year by calculation, because more power comes from
+  the grid in winter. It has not run on an inverter yet, only in the simulation and in a test Home Assistant.
+- **If Home Assistant fails, the block stays**, in winter possibly for days: the battery does not discharge and the house runs from the grid.
+  To undo it, use "Reset everything" in the card or set the storage control mode to `auto`.
+- **Do not use it with backup power:** whether the inverter releases the battery in a power cut despite the block is not known. With
+  sensors for the power cut entered it lifts the block, but only while Home Assistant is running.
+- Battery mode, charge & hold, charge brake, calibration aid and manual operation have priority. Below the level the calibration aid does not
+  start. The battery runs empty less often, so the BMS calibrates its state of charge less often.
+- **Switching it on:** create the automation from the blueprint (required: grid power, "Storage control mode", "Discharge limit"), then turn on
+  "Cap peaks without web access" under "Peak loads" in the card. The card sets the stage to "Observe", so "Limit grid charging" does not
+  intervene either. If its helper is missing, the card then offers to create it. Watch the logbook for a few days ("Akku Spitzen ohne
+  Web"), then choose "Active" yourself.
+- **Before you switch off or delete the automation, and before moving to 2.0:** turn the switch or the stage off and wait four minutes until
+  the storage control mode is `auto`. 2.0 does not have this function.
+
 **Feed-in**
 
 <img src="../docs/bilder/en/32-feed-in.png" width="420" alt="Feed-in in the battery control card">
@@ -1019,6 +1044,8 @@ As of December 2026, according to callifo's description and the source code. We 
      control mode" and "Grid charge power"; also enter the **power helper of the battery control**.
    - **Cap peaks and feed-in** (optional, one automation for both): `fronius_akku_netzziel_en.yaml`; required are "Self-consumption
      optimisation", "Target feed-in" and "Storage control mode". Everything else is set in the card.
+   - **Cap peaks without web access** (optional, experimental): `fronius_akku_spitzen_modbus_en.yaml`; required are the grid power,
+     "Storage control mode" and "Discharge limit". Read the section "Cap peaks without web access" first.
    - **Winter care** (optional, needs charge & hold): `fronius_akku_winter_schonung_en.yaml`; only the number "Backup reserve"
      is required (the same as for charge & hold); enter the same sensors for detecting an outage. It is "Off" after creation.
    - **Balancing hold** (optional, needs charge & hold): `fronius_akku_ausgleich_en.yaml`; only the number "Backup reserve"

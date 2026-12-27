@@ -422,6 +422,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md). Still using the old "Fron
    - `fronius_akku_lastspitzen_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen_en.yaml) – peak loads: shows the highest quarter-hour of the month and limits grid charging (enter the
      grid import meter, the grid power and the power helper of the battery control)
    - `fronius_akku_netzziel_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel_en.yaml) – cap peaks and feed-in (needs fronius_modbus with web access)
+   - `fronius_akku_spitzen_modbus_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_spitzen_modbus_en.yaml) – experimental: cap peaks without web access (enter the grid power, the storage control
+     mode and the discharge limit; read the [description](../fronius-gen24/README.en.md) under "Peak loads" first)
    - `fronius_akku_winter_schonung_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung_en.yaml) – winter care: if the battery is almost empty and the lowest cell stays below the threshold for
      many hours, it starts charge & hold (needs charge & hold; enter the backup reserve as there; "Off" after creating it)
    - `fronius_akku_ausgleich_en.yaml` [↗ import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich_en.yaml) – balancing hold: takes a tower with a lagging
@@ -1590,6 +1592,10 @@ settings (from 1.61.1).
    from `fronius_akku_lastspitzen_en.yaml`. If it is missing, it says "Cap peaks: automation missing" here.
 4. Start with the stage **Observe**, check the logbook after a few days, then **Active**. Without a capacity charge, capping brings
    nothing; it costs a little more electricity.
+5. **Cap peaks without web access (experimental, from 1.79.0):** below the level **kept for peaks** the battery only discharges for peaks
+   above the limit. This needs an automation of its own from `fronius_akku_spitzen_modbus_en.yaml` and brings nothing to a few euros a
+   year. Not tested on any inverter, do not use it with backup power. If Home Assistant fails, the battery stays blocked. More in the
+   [Fronius guide](../fronius-gen24/README.en.md) under "Peak loads".
 
 **Feed-in** – from the battery to the grid at fixed times
 
@@ -1778,8 +1784,8 @@ What you need to know:
 
 The battery control needs helpers (mode, power, target, the stages of the functions …). So far they only came from the
 file `fronius-gen24/akku_steuerung_helfer_en.yaml` – copy, check, restart, and again with every version that brings new
-helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 65 helpers with the same
-entity IDs, limits and defaults as in the file – just as if you had created them yourself under Settings → Devices &
+helpers. From battery control card 0.28.0 (package 1.33.0) the card can create them: the same 66 helpers with the same
+entity IDs, limits and defaults as in the file (one of them only once you turn on "Cap peaks without web access") – just as if you had created them yourself under Settings → Devices &
 services → Helpers. Admins only.
 
 1. If a helper of the package is missing, the card shows the line **"Helpers of the package missing: 58."** (that many
@@ -1916,7 +1922,8 @@ Best in this order. Each step also works on its own.
 
 1. **Shut down the battery control first** (only with the Fronius part): in the card set the mode to **"Automatik"**,
    charge & hold off, all stages (brakes, schedule, peak loads …) to "Off". Wait until the inverter's storage control
-   mode is `auto` and the backup reserve has its usual value. Otherwise the inverter stays the way the last automation
+   mode is `auto` and the backup reserve has its usual value (with "Cap peaks without web access" at least four
+   minutes). Otherwise the inverter stays the way the last automation
    left it.
 2. **Delete the automations:** Settings → Automations & scenes → every automation made from
    a blueprint of the package → ⋮ → **Delete**. The ones from the setup can also be deleted by the card ("Remove

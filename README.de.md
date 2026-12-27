@@ -769,7 +769,8 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
 - **Lastspitzen** (Blueprints `fronius_akku_lastspitzen.yaml` und `fronius_akku_netzziel.yaml`, optional): zeigt die höchste
   Viertelstunde Netzbezug je Monat, hält beim Laden aus dem Netz eine Obergrenze ein und kann Spitzen kappen – bei fast leerem
   Akku kommt dann gleichmäßig wenig Strom aus dem Netz, damit der Akku große Verbraucher abfängt. Nur sinnvoll, wenn der
-  Netzbetreiber die höchste Viertelstunde verrechnet.
+  Netzbetreiber die höchste Viertelstunde verrechnet. Ab 1.79.0 gibt es eine experimentelle Variante ohne Web-Zugang
+  (`fronius_akku_spitzen_modbus.yaml`), an keinem Wechselrichter getestet.
 
   <img src="docs/bilder/de/31-lastspitzen.png" width="420" alt="Lastspitzen in der Akku-Steuerungs-Karte">
 - **Einspeisen** (Blueprint `fronius_akku_netzziel.yaml`, optional): speist zu festen Zeiten aus dem Akku ein, bis zu einem

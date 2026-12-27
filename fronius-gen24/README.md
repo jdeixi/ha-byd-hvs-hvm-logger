@@ -21,6 +21,7 @@ Sie passen zur Karte `custom:akku-steuerung-card`.
 | Zeitplan | `blueprints/automation/fronius_akku_zeitplan.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_zeitplan.yaml) | startet Laden & Halten zu festen Uhrzeiten, z. B. jede Nacht in den günstigen Stunden; Zeiten in der Karte einstellbar; einmal an einem GEN24 getestet |
 | Lastspitzen | `blueprints/automation/fronius_akku_lastspitzen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen.yaml) | zeigt die höchste Viertelstunde Netzbezug je Monat und begrenzt auf Wunsch das Laden aus dem Netz; **das Begrenzen lief noch an keiner echten Anlage** |
 | Spitzen kappen und Einspeisen | `blueprints/automation/fronius_akku_netzziel.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel.yaml) | holt bei fast leerem Akku gleichmäßig Strom aus dem Netz, damit der Akku Vorrat für große Verbraucher behält; speist im Sommer zu festen Zeiten aus dem Akku ein; **nur der Netzbezug ist kurz an einem GEN24 getestet** |
+| Spitzen kappen ohne Web-Zugang | `blueprints/automation/fronius_akku_spitzen_modbus.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_spitzen_modbus.yaml) | experimentell: hält unter einem Vorrat das Entladen gesperrt und gibt es nur für Spitzen frei, nur über Modbus; bringt null bis wenige Euro im Jahr; **lief noch an keinem Wechselrichter** |
 | Winter-Schonung | `blueprints/automation/fronius_akku_winter_schonung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung.yaml) | Winter mit schwachem Modul: liegt der Akku fast leer und die tiefste Zelle viele Stunden unter der Schwelle, startet sie Laden & Halten (kurz auf 10 % laden und halten); Standard „Aus“; **lief noch an keiner echten Anlage** |
 | Ausgleichs-Halten | `blueprints/automation/fronius_akku_ausgleich.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich.yaml) | Turm mit einem Modul, das hinterherhinkt: lädt einmal über Laden & Halten auf 80 %, senkt auf 70 % und hält dort, damit das BMS ausgleicht; ein Durchgang je „Aktiv“; Standard „Aus“; **lief noch an keiner echten Anlage** |
 | Wochenbericht | `blueprints/automation/akku_wochenbericht.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fakku_wochenbericht.yaml) | einmal pro Woche eine Meldung, was die Automatiken getan haben, wie oft das BMS kalibriert und der Wechselrichter nachgeladen hat – nur, wenn etwas passiert ist; nicht nur für Fronius |
@@ -662,6 +663,31 @@ Gut zu wissen beim Kappen: Der Wechselrichter holt den eingestellten Netzbezug a
 Akku. Das kostet etwas mehr Strom. Es lohnt sich nur, wenn dein Netzbetreiber die höchste Viertelstunde verrechnet – vorher
 nachrechnen.
 
+**Spitzen kappen ohne Web-Zugang (experimentell, ab 1.79.0)**
+
+„Spitzen kappen“ braucht das Kunden-Passwort des Wechselrichters. Diese Automation (`fronius_akku_spitzen_modbus.yaml`) kommt ohne aus,
+sie stellt nur den Speicher-Steuermodus und die Entladebegrenzung um. Beides zugleich geht nicht, die Karte schaltet das andere aus.
+
+- **So arbeitet sie:** Fällt der Ladestand unter den **Vorrat** (Standard 20 %), sperrt sie das Entladen. Das Haus läuft dann aus dem Netz,
+  Laden bleibt möglich. Braucht das Haus mehr als die Obergrenze, gibt sie nach rund 40 Sekunden so viel frei, wie darüber liegt, in
+  Stufen von 500 W. Liegt der Ladestand 3 Punkte über dem Vorrat, löst sie die Sperre.
+- **Schon höher gewesen?** War in diesem Monat eine Viertelstunde höher als die Obergrenze, zählt sie statt der Obergrenze. Sie ist
+  ohnehin zu bezahlen.
+- **Was es bringt:** Ohne Leistungspreis nichts. Mit Leistungspreis gerechnet null bis wenige Euro im Jahr, weil im Winter mehr Strom aus
+  dem Netz kommt. An einem Wechselrichter gelaufen ist sie noch nicht, nur in der Simulation und in einem Test-Home-Assistant.
+- **Fällt Home Assistant aus, bleibt die Sperre stehen**, im Winter womöglich tagelang: Der Akku entlädt nicht, das Haus läuft aus dem Netz.
+  Zurück geht es in der Karte mit „Alles zurücksetzen“ oder am Speicher-Steuermodus mit `auto`.
+- **Nicht mit Notstrom verwenden:** Ob der Wechselrichter den Akku bei einem Stromausfall trotz Sperre freigibt, ist nicht geklärt. Mit
+  eingetragenen Sensoren für den Stromausfall löst sie, aber nur, solange Home Assistant läuft.
+- Akku-Modus, Laden & Halten, Lade-Bremse, Kalibrierhilfe und Handbetrieb haben Vorrang. Unter dem Vorrat startet die Kalibrierhilfe nicht.
+  Der Akku wird seltener leer, das BMS kalibriert seinen Ladestand dann seltener.
+- **Einschalten:** Automation aus dem Blueprint anlegen (Pflicht: Netzleistung, „Speicher-Steuermodus“, „Entladebegrenzung“), dann in der
+  Karte unter „Lastspitzen“ den Schalter „Spitzen kappen ohne Web-Zugang“. Die Karte stellt die Stufe dabei auf „Beobachten“, damit greift
+  auch „Netzladen begrenzen“ nicht mehr ein. Fehlt ihr Helfer, bietet die Karte ihn danach an. Ein paar Tage im Logbuch nachsehen („Akku
+  Spitzen ohne Web“), dann selbst „Aktiv“ wählen.
+- **Bevor du die Automation abschaltest oder löschst, und vor einem Umstieg auf 2.0:** den Schalter oder die Stufe ausschalten und vier
+  Minuten warten, bis der Speicher-Steuermodus auf `auto` steht. In 2.0 gibt es diese Funktion nicht.
+
 **Einspeisen**
 
 <img src="../docs/bilder/de/32-einspeisen.png" width="420" alt="Einspeisen in der Akku-Steuerungs-Karte">
@@ -898,7 +924,7 @@ Stand: 17 Prüfungen in der Simulation (`dev/akku-steuerung/test_knoepfe.py`); i
 - Für die Knöpfe in Meldungen: die Home-Assistant-App (Companion App) auf dem Handy.
 - Für Lastspitzen ein Zähler für den Netzbezug (kWh oder Wh) und die aktuelle Netzleistung, z. B. vom Fronius Smart Meter.
 - Für Spitzen kappen und Einspeisen fronius_modbus **mit Web-Zugang** (Auswahl „Eigenverbrauchs-Optimierung“ und Zahl
-  „Ziel-Einspeisung“).
+  „Ziel-Einspeisung“). „Spitzen kappen ohne Web-Zugang“ braucht ihn nicht.
 - Home Assistant ab 2024.10; fronius_modbus 1.4.2 selbst braucht 2026.9 oder neuer.
 
 Tipp, unabhängig von den Blueprints: Für die Akku-Energie im Tagesarchiv (Kapazität, „Nutzbare Kapazität“) sind die
@@ -1017,6 +1043,8 @@ Stand Dezember 2026, nach callifos Beschreibung und dem Quelltext. Wir haben den
    Netzleistung, „Speicher-Steuermodus“ und „Netz-Ladeleistung“, dazu den **Leistungs-Helfer der Akku-Steuerung** eintragen.
    Spitzen kappen und Einspeisen sind optional: eine gemeinsame Automation aus `fronius_akku_netzziel.yaml`; Pflicht sind
    „Eigenverbrauchs-Optimierung“, „Ziel-Einspeisung“ und „Speicher-Steuermodus“. Alles Weitere stellst du in der Karte ein.
+   Ohne Web-Zugang gibt es dafür eine experimentelle Automation aus `fronius_akku_spitzen_modbus.yaml`; Pflicht sind Netzleistung,
+   „Speicher-Steuermodus“ und „Entladebegrenzung“. Vorher den Abschnitt „Spitzen kappen ohne Web-Zugang“ lesen.
    Die Winter-Schonung ist optional und braucht Laden & Halten: Automation aus `fronius_akku_winter_schonung.yaml`,
    Pflicht ist dort nur die Zahl „Notstromreserve“ (dieselbe wie bei Laden & Halten); für die Ausfall-Erkennung
    dieselben Sensoren eintragen. Sie steht nach dem Anlegen auf „Aus“.
@@ -1398,6 +1426,7 @@ Assistant dauert es bis etwa zweieinhalb Minuten. Ein paar solche Ausfälle am T
 |---|---|---|
 | Lade-Grenze | Die Grenze bleibt stehen. | Sie wird gelöst. |
 | Spitzen kappen, Einspeisen | Stufe, Leistung und eine Pause bleiben. | Es endet. |
+| Spitzen kappen ohne Web-Zugang | Sperre oder Leistung bleibt. | Ohne Ladestand oder Netzleistung wird gelöst. Fehlt nur die Akku-Leistung, bleibt gesperrt, Spitzen werden nicht gekappt. |
 | Sanftes Netzladen „je Turm“ | Eine erreichte Stufe behält ihre Leistung, eine neue wartet. | Eine erreichte Stufe behält ihre Leistung. |
 | Lade-Bremse | Die Begrenzung bleibt, sie senkt nicht weiter. | Sie wird gelöst. |
 | Kalibrierhilfe | Die Begrenzung bleibt. | Sie wird gelöst, der Durchgang zählt nicht. |

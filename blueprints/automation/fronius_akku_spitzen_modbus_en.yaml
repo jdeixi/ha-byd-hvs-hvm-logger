@@ -1,0 +1,857 @@
+# English version of fronius_akku_spitzen_modbus.yaml: same logic, English texts. Generated – see the German file for comments.
+blueprint:
+  name: Fronius GEN24 + BYD – Cap peaks without web access (experimental)
+  description: >-
+    Experimental and not tested on any inverter. Caps grid import peaks via Modbus only, so without the customer
+    password of the inverter. Only worthwhile if your grid operator bills the highest quarter-hour (capacity charge),
+    and even then it saves little: by calculation, nothing to a few euros a year.
+
+
+    How it works: when the state of charge drops below the level kept for peaks (default 20 %), it blocks discharging.
+    The house then runs from the grid, and what is left in the battery stays there for peaks. If the house needs more
+    than the limit, it releases as much as is above it after about 40 seconds, in steps of 500 W. After the peak it
+    blocks again. When the state of charge is 3 points above that level, it releases and the battery works as usual.
+
+
+    The limit is the one set in the card. If a quarter-hour this month was already higher, that one applies: it has to
+    be paid for anyway. All of this is switched on in the battery control card (window “Automations”, section “Peak
+    loads”), which also holds the level kept for peaks, the limit and the months. Stages: “Aus” (off), “Nur
+    beobachten” (observe only, just writes to the logbook what it would do) and “Aktiv” (active).
+
+
+    Warning: the inverter keeps the block and the limit even if Home Assistant fails. In winter the block can then
+    stay for days: the battery does not discharge and the house runs from the grid. Before you disable or delete this
+    automation, set the stage to “Aus” (off) and wait four minutes.
+
+
+    With backup power, do not set it to “Aktiv” (active): it is not known whether the inverter releases the battery in
+    a power outage despite the block. With sensors for the power outage entered, it releases, but only while Home
+    Assistant is running.
+
+
+    All other functions take priority: battery mode, Charge & hold, charge brake, calibration aid, manual mode. It
+    only starts while the inverter is on “auto”. “Cap peaks” via web access and this automation exclude each other.
+    Below the level kept for peaks the calibration aid no longer starts. In winter the battery runs empty less often,
+    so the BMS calibrates its state of charge less often.
+
+
+    Requires: Fronius GEN24 Plus with the HACS integration fronius_modbus (modes “discharge_limit” and
+    “block_discharging”, number “Discharge limit”), a sensor for the grid power, the automations “battery control”
+    (fronius_akku_steuerung.yaml) and “peak loads” (fronius_akku_lastspitzen.yaml, tracks the monthly peak) and the
+    helpers from fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: ha-byd-hvs-hvm-logger 1.79.0
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    netz:
+      name: Grid
+      icon: mdi:transmission-tower
+      input:
+        grid_power_entity:
+          name: Grid power now (W or kW)
+          description: Grid import positive, feed-in negative, e.g. “Real power” of the Fronius Smart Meter.
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: power
+    wechselrichter:
+      name: Inverter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Storage control mode
+          description: Select entity of the fronius_modbus integration (as in the battery control).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        discharge_limit_entity:
+          name: Discharge limit (W)
+          description: >-
+            Number entity of the fronius_modbus integration. It can only be set in the mode “limit discharging”.
+            Lowest value of this automation: 500 W.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        option_auto:
+          name: Option “automatic” of the control mode
+          description: Only change this if the integration uses other option names.
+          default: auto
+          selector:
+            text:
+        option_limit:
+          name: Option “limit discharging” of the control mode
+          description: Only change this if the integration uses other option names.
+          default: discharge_limit
+          selector:
+            text:
+        option_block:
+          name: Option “block discharging” of the control mode
+          description: Only change this if the integration uses other option names.
+          default: block_discharging
+          selector:
+            text:
+        release_power:
+          name: Discharge limit when releasing (W)
+          description: >-
+            Highest discharge power of the battery (not of the inverter), e.g. 12800 for an HVS 12.8. If it is higher
+            than the maximum of the number “Discharge limit”, the maximum applies.
+          default: 12800
+          selector:
+            number:
+              min: 1000
+              max: 40000
+              step: 100
+              unit_of_measurement: W
+              mode: box
+    sensoren:
+      name: Sensors
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: State of charge (%)
+          description: >-
+            The sensor must report its value again on every poll, like the byd_hvs sensors do. If it only reports
+            changes (e.g. a template sensor), it counts as not readable after one hour with the same value, and the
+            block is released.
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        power_entity:
+          name: Battery power (W or kW)
+          description: + = discharging, − = charging (as byd_hvs reports it).
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helpers
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stage (Aus = off / Nur beobachten = observe only / Aktiv = active)
+          description: The same stage as for “peak loads”. In the logbook, the entries are listed under this entity.
+          default: input_select.akku_lastspitzen
+          selector:
+            entity:
+              domain: input_select
+        values_entity:
+          name: Settings “peak loads” (text)
+          description: >-
+            Written by the card: {"kd": 1 = switched on, "s": level kept for peaks in %, "l": limit in W, "m":
+            months}. Empty = switched off.
+          default: input_text.akku_lastspitzen_werte
+          selector:
+            entity:
+              domain: input_text
+        months_entity:
+          name: Monthly peaks (text)
+          description: Written by the automation “peak loads”. Without an entry for this month only the limit applies.
+          default: input_text.akku_lastspitzen_monate
+          selector:
+            entity:
+              domain: input_text
+        memo_entity:
+          name: Flag “peaks Modbus” (text)
+          description: >-
+            Written by this automation (whether it is currently blocking or limiting the inverter). Without it, the
+            automation does not start.
+          default: input_text.akku_spitzen_modbus_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Battery mode of the battery control
+          description: It only works in “Automatik” (automatic).
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        hold_entity:
+          name: Switch “charge & hold”
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        hold_block_marker_entity:
+          name: Flag “charge & hold holds via discharge block”
+          description: While it is on, the discharge block belongs to Charge & hold.
+          default: input_boolean.akku_halten_sperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        brake_active_entity:
+          name: Flag “charge brake is intervening”
+          default: input_boolean.akku_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        cal_active_entity:
+          name: Flag “calibration aid is intervening”
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        grid_target_memo_entity:
+          name: Memory “grid target” (text)
+          description: >-
+            Flag of the automation “Cap peaks and feed in”. While that one has set a target value, this automation
+            does not start.
+          default: input_text.akku_netzziel_merker
+          selector:
+            entity:
+              domain: input_text
+        manual_entity:
+          name: Manual mode until
+          description: Until then this automation does not work. If the helper is missing, there is no manual mode.
+          default: input_datetime.akku_handbetrieb_bis
+          selector:
+            entity:
+              domain: input_datetime
+    notstrom:
+      name: Power outage
+      icon: mdi:transmission-tower-off
+      collapsed: true
+      input:
+        backup_entities:
+          name: Detect a power outage – binary sensors (optional)
+          description: >-
+            Binary sensors that are “on” in backup operation, e.g. “Backup mode” of the Fronius integration. In a
+            power outage this automation releases at once.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Detect a power outage – grid status (optional)
+          description: >-
+            Sensors that report “off_grid” or “off_grid_operating” in backup operation, e.g. “Grid status” of
+            fronius_modbus.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    nach_freigabe:
+      name: After releasing, and message
+      icon: mdi:restore
+      collapsed: true
+      input:
+        release_actions:
+          name: Additional actions after releasing
+          description: >-
+            Run 3 s after switching back to “auto”. For the GEN24 e.g. a script that resets the charge/discharge rates
+            (InWRte/OutWRte) to 100 % in case they get stuck.
+          default: []
+          selector:
+            action: {}
+        notify_actions:
+          name: Notification if the inverter cannot be set
+          description: "Available: {{ title }} and {{ message }}. At most every 30 minutes per intervention."
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_spitzen_modbus
+          selector:
+            action: {}
+
+mode: queued
+max: 3
+max_exceeded: silent
+trace:
+  stored_traces: 20
+
+
+trigger_variables:
+  t_backup: !input backup_entities
+  t_grid: !input grid_status_entities
+
+variables:
+  grid_power_entity: !input grid_power_entity
+  soc_entity: !input soc_entity
+  power_entity: !input power_entity
+  storage_mode_entity: !input storage_mode_entity
+  discharge_limit_entity: !input discharge_limit_entity
+  option_auto: !input option_auto
+  option_limit: !input option_limit
+  option_block: !input option_block
+  release_power: !input release_power
+  stage_entity: !input stage_entity
+  values_entity: !input values_entity
+  months_entity: !input months_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  hold_entity: !input hold_entity
+  hold_block_marker_entity: !input hold_block_marker_entity
+  brake_active_entity: !input brake_active_entity
+  cal_active_entity: !input cal_active_entity
+  grid_target_memo_entity: !input grid_target_memo_entity
+  manual_entity: !input manual_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  stopper: "{{ [hold_entity, hold_block_marker_entity, brake_active_entity, cal_active_entity] + backup_entities }}"
+  kd_an: '"kd" *: *1 *[,}]'
+
+triggers:
+  - trigger: time_pattern
+    seconds: "20"
+    id: takt
+  - trigger: state
+    entity_id:
+      - !input stage_entity
+      - !input values_entity
+    to: null
+    id: stufe
+  - trigger: state
+    entity_id:
+      - !input mode_entity
+      - !input hold_entity
+      - !input manual_entity
+    to: null
+    id: umfeld
+  - trigger: state
+    entity_id: !input storage_mode_entity
+    to: null
+    for:
+      seconds: 10
+    id: wr
+  - trigger: template
+    id: notstrom
+    value_template: >-
+      {{ (t_backup | map('states') | select('eq', 'on') | list | count > 0)
+         or (t_grid | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+  - trigger: homeassistant
+    event: start
+    id: start
+
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set t = states(memo_entity) -%}
+      {%- set w = states(values_entity) -%}
+      {%- set soc = states(soc_entity) -%}
+      {%- set s = [[(w | regex_findall('"s" *: *([0-9.]+)') + ['20']) | first | float(20), 10] | max, 50] | min -%}
+      {%- if t is not search('"s" *: *"(an|beob)"') -%}
+        {%- set m = w | regex_findall('"m" *: *(?!,)[,[]([0-9, ]*)') -%}
+        {{ w is search(kd_an) and states(stage_entity) in ['Nur beobachten', 'Aktiv']
+           and (trigger.id in ['stufe', 'start']
+                or (trigger.id == 'takt' and soc | is_number and soc | float(100) < s and is_state(storage_mode_entity, option_auto)
+                    and is_state(mode_entity, 'Automatik') and stopper | map('states') | select('eq', 'on') | list | count == 0
+                    and (m | count == 0 or now().month | string in (m | first).replace(' ', '').split(',')))) }}
+      {%- elif trigger.id != 'takt' or now().minute % 5 == 0 or t is search('"f" *:') -%}{{ true }}
+      {%- else -%}
+        {%- set n = states(grid_power_entity) -%}
+        {%- set f = {'kW': 1000, 'MW': 1000000} -%}
+        {%- set b = (n | float(0)) * f.get(state_attr(grid_power_entity, 'unit_of_measurement'), 1)
+                    + (states(power_entity) | float(0)) * f.get(state_attr(power_entity, 'unit_of_measurement'), 1) -%}
+        {%- set aktiv = t is search('"s" *: *"an"') -%}
+        {{ not (t is search('"m" *: *"r"') and is_state(storage_mode_entity, option_block if aktiv else option_auto)
+                and is_state(stage_entity, 'Aktiv' if aktiv else 'Nur beobachten') and w is search(kd_an) and is_state(mode_entity, 'Automatik') and stopper | map('states') | select('eq', 'on') | list | count == 0
+                and soc | is_number and soc | float(100) < s + 3 and n | is_number
+                and b <= [(w | regex_findall('"l" *: *([0-9.]+)') + ['2000']) | first | float(2000), 500] | max) }}
+      {%- endif -%}
+
+actions:
+  - variables:
+      werte: >-
+        {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null|(?!,)[,[] *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})? *(,(?= *[-0-9])|(?=[]])) *)*[]]|(?!,)[,[] *((?!,)[,[] *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})? *(,(?= *[-0-9])|(?=[]])) *)*[]] *(,(?= *(?!,)[,[])|(?=[]])) *)*[]]) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+      an: "{{ werte | count > 0 and states(values_entity) is search(kd_an) and werte.get('ka', 0) | int(0) != 1 }}"
+      vorrat: "{{ [[werte.get('s', 20) | float(20), 10] | max, 50] | min }}"
+      monate: >-
+        {% set m = werte.get('m') %}{{ m if m is sequence and m is not string and m is not mapping else [1, 2, 3, 10, 11, 12] }}
+      monatsspitze: >-
+        {% set l = states(months_entity).split() | select('match', '^' ~ now().strftime('%y%m') ~ ':[0-9.]+:[0-9]{6}$') | list %}
+        {% set kw = l[0].split(':')[1] | float(0) if l | count > 0 else 0 %}{{ (kw * 1000) | round(0) if 0 < kw < 100 else 0 }}
+      grenze: "{{ [[werte.get('l', 2000) | float(2000), 50000] | min, 500, monatsspitze] | max }}"
+      a_stufe: "{{ states(stage_entity) }}"
+      a_wr: "{{ states(storage_mode_entity) }}"
+      a_hand: "{{ states(manual_entity) }}"
+      a_bedarf: >-
+        {% set f = {'kW': 1000, 'MW': 1000000} %}{% set n = states(grid_power_entity) %}
+        {{ n | float * f.get(state_attr(grid_power_entity, 'unit_of_measurement'), 1)
+           + (states(power_entity) | float(0)) * f.get(state_attr(power_entity, 'unit_of_measurement'), 1) if n | is_number else none }}
+      warten: >-
+        {{ trigger.id == 'takt' and a_bedarf is number and a_bedarf > grenze and states(memo_entity) is search('"m" *: *"r"')
+           and a_wr == (option_block if states(memo_entity) is search('"s" *: *"an"') else option_auto) }}
+  - wait_template: >-
+      {{ not warten or states(stage_entity) != a_stufe or states(values_entity) is not search(kd_an) or not is_state(mode_entity, 'Automatik')
+         or states(storage_mode_entity) != a_wr or states(manual_entity) != a_hand
+         or stopper | map('states') | select('eq', 'on') | list | count > 0
+         or grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0 }}
+    timeout: "00:00:40"
+    continue_on_timeout: true
+  - variables:
+      gewartet: "{{ warten and not wait.completed }}"
+      jetzt: "{{ now().timestamp() | int }}"
+      stufe: "{{ states(stage_entity) }}"
+      merker: >-
+        {% set t = states(memo_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+      m_s: "{{ merker.get('s') if merker.get('s') in ['an', 'beob'] else '' }}"
+      m_m: "{{ 'k' if merker.get('m') == 'k' else 'r' }}"
+      m_w: "{{ [merker.get('w', 0) | int(0), 500] | max if m_m == 'k' else 0 }}"
+      m_t: "{{ merker.get('t', 0) | int(0) }}"
+      m_u: "{{ merker.get('u', 0) | int(0) }}"
+      m_f: "{{ merker.get('f', 0) | int(0) if jetzt - merker.get('f', 0) | int(0) < 1800 else 0 }}"
+      alter: "{{ (jetzt - m_t) | abs }}"
+      sicher: "{{ alter >= 150 }}"
+      wr: "{{ states(storage_mode_entity) }}"
+      wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
+      eigen: "{{ wr in [option_block, option_limit] }}"
+      wr_zeit: "{{ states[storage_mode_entity].last_changed.timestamp() if states[storage_mode_entity] is not none else 0 }}"
+      zahl: "{{ states(discharge_limit_entity) | float(-1) }}"
+      zahl_da: "{{ states(discharge_limit_entity) | is_number }}"
+      maxw: "{{ state_attr(discharge_limit_entity, 'max') | float(0) if zahl_da else 0 }}"
+      kurz_weg: >-
+        {% set ns = namespace(l=[]) %}{% for e in [soc_entity, grid_power_entity, power_entity] %}{% set s = states[e] %}
+        {% if s is not none and not s.state | is_number and (now() - s.last_changed).total_seconds() < 900 %}{% set ns.l = ns.l + [e] %}{% endif %}
+        {% endfor %}{{ ns.l }}
+      helfer_weg: >-
+        {% set ns = namespace(l=[]) %}{% for e in [stage_entity, values_entity, mode_entity] %}{% set s = states[e] %}
+        {% if s is not none and s.state == 'unavailable' and (now() - s.last_changed).total_seconds() < 900 %}{% set ns.l = ns.l + [e] %}{% endif %}
+        {% endfor %}{{ ns.l }}
+      soc: >-
+        {% set s = states[soc_entity] %}
+        {{ s.state | float if s is not none and s.state | is_number and (now() - s.last_reported).total_seconds() < 3600 else none }}
+      netz: >-
+        {% set n = states(grid_power_entity) %}
+        {{ n | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(grid_power_entity, 'unit_of_measurement'), 1) if n | is_number else none }}
+      p: >-
+        {% set n = states(power_entity) %}
+        {{ n | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1) if n | is_number else none }}
+      bedarf: >-
+        {{ netz + p if netz is number and p is number
+           else netz if netz is number and m_s == 'an' and m_m == 'r' and power_entity in kurz_weg else none }}
+      soll: >-
+        {% set w = ((bedarf - grenze) / 500) | round(0, 'ceil') | int * 500 if bedarf is number and bedarf > grenze else 0 %}
+        {{ [w, maxw] | min | int if maxw >= 500 else w }}
+      modus: "{{ states(mode_entity) }}"
+      modus_fremd: "{{ modus != 'Automatik' and mode_entity not in helfer_weg }}"
+      halten: "{{ is_state(hold_entity, 'on') }}"
+      halte_sperre: "{{ is_state(hold_block_marker_entity, 'on') }}"
+      bremse: "{{ is_state(brake_active_entity, 'on') }}"
+      kalib: "{{ is_state(cal_active_entity, 'on') }}"
+      hand: "{{ state_attr(manual_entity, 'timestamp') is number and state_attr(manual_entity, 'timestamp') > jetzt }}"
+      notstrom: >-
+        {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+           or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+      seit: >-
+        {% set ns = namespace(d={}) %}{% for e in [storage_mode_entity, mode_entity, hold_entity, hold_block_marker_entity, brake_active_entity, cal_active_entity, memo_entity] %}
+        {% set ns.d = dict(ns.d, **{e: (now() - states[e].last_changed).total_seconds() | int if states[e] is not none else 999999}) %}{% endfor %}{{ ns.d }}
+      ende: >-
+        {%- if notstrom -%}power outage {%- elif stufe != 'Aktiv' and not (m_s == 'beob' and stufe == 'Nur
+        beobachten') and stage_entity not in helfer_weg -%}stage “{{ {'Aus': 'Off', 'Nur beobachten': 'Observe', 'Nur
+        erinnern': 'Remind', 'Aktiv': 'Active'}.get(stufe, stufe) }}” {%- elif not an and values_entity not in
+        helfer_weg -%}switched off {%- elif an and now().month not in monate -%}month not selected {%- elif hand
+        -%}manual mode {%- elif halten and seit[hold_entity] >= 300 -%}Charge & hold is running {%- elif soc is not
+        number and soc_entity not in kurz_weg -%}state of charge not readable {%- elif netz is not number and
+        grid_power_entity not in kurz_weg -%}grid power not readable {%- elif soc is number and soc >= vorrat + 3
+        -%}state of charge is high enough again {%- endif -%}
+      grund: >-
+        {%- if ende != '' -%}{{ ende }} {%- elif modus_fremd -%}battery mode “{{ {'Automatik': 'Automatic', 'Laden aus
+        Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(modus, modus) }}” {%- elif bremse -%}charge brake is
+        intervening {%- elif kalib -%}calibration aid is intervening {%- elif halte_sperre -%}Charge & hold is running
+        {%- endif -%}
+      fremd: >-
+        {%- if not wr_da -%} {%- elif halte_sperre and wr != option_limit -%}Charge & hold takes over {%- elif kalib
+        and wr == option_limit -%}calibration aid takes over {%- elif modus_fremd and not eigen -%}battery mode “{{
+        {'Automatik': 'Automatic', 'Laden aus Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(modus, modus)
+        }}” {%- elif bremse and not eigen -%}charge brake takes over {%- elif not eigen and wr != option_auto
+        -%}control mode “{{ wr }}” {%- endif -%}
+      vorrang: >-
+        {{ not notstrom and ((modus_fremd and [seit[mode_entity], seit[storage_mode_entity]] | min < 60)
+           or (bremse and seit[brake_active_entity] < 90) or (kalib and seit[cal_active_entity] < 90)
+           or (halte_sperre and not modus_fremd and seit[hold_block_marker_entity] < 600)) }}
+      optionen: "{{ state_attr(storage_mode_entity, 'options') }}"
+      hindernis: >-
+        {%- if states[memo_entity] is none or is_state(memo_entity, 'unavailable') -%}The helper “{{ memo_entity }}”
+        is missing. Choose “Create helpers” in the battery control. {%- elif optionen is sequence and optionen is not
+        string and [option_auto, option_block, option_limit] | reject('in', optionen) | list | count > 0 -%} The
+        storage control mode does not know the option “{{ [option_auto, option_block, option_limit] | reject('in',
+        optionen) | list | join('”, “') }}”. {%- elif m_s == '' and eigen and modus == 'Automatik' and not (halten or
+        halte_sperre or bremse or kalib) -%} The storage control mode is “{{ wr }}”, and no automation has recorded
+        this. If you did not set it yourself, set it to “{{ option_auto }}”. {%- endif -%}
+      frei: >-
+        {{ hindernis == '' and an and now().month in monate and wr == option_auto and seit[storage_mode_entity] >= 60
+           and modus == 'Automatik' and seit[mode_entity] > 120 and not halten and seit[hold_entity] >= 300
+           and not halte_sperre and not bremse and not kalib and not hand and not notstrom
+           and states(grid_target_memo_entity) is not search('"w" *: *-?[1-9]')
+           and soc is number and soc < vorrat and netz is number }}
+      beginnt: >-
+        {{ trigger.id == 'takt' and m_s != 'an' and frei and (stufe == 'Aktiv' or (stufe == 'Nur beobachten' and m_s == ''))
+           and (m_s == 'beob' or seit[memo_entity] >= 300) }}
+      pause: "{{ m_m == 'r' and merker.get('w', 0) | int(0) > 0 and m_f > 0 }}"
+      weniger: "{{ m_m == 'k' and bedarf is number and soll < m_w }}"
+      n_u: "{{ (m_u if m_u > 0 else jetzt) if weniger else m_u if m_m == 'k' and bedarf is not number else 0 }}"
+      lange_weniger: "{{ weniger and jetzt - n_u >= 115 }}"
+      n_m: >-
+        {%- if beginnt -%}r
+        {%- elif m_m == 'r' -%}{{ 'k' if gewartet and not pause and bedarf is number and soll > 0 and (m_s == 'beob' or wr == option_block) else 'r' }}
+        {%- elif (p is not number and power_entity not in kurz_weg) or (lange_weniger and soll == 0) -%}r
+        {%- else -%}k{%- endif -%}
+      n_w: >-
+        {%- if n_m == 'r' -%}0
+        {%- elif m_m == 'r' or (trigger.id == 'takt' and alter >= 59 and bedarf is number and soll > 0 and (soll > m_w or lange_weniger)) -%}{{ soll }}
+        {%- else -%}{{ m_w }}{%- endif -%}
+      ziel_wr: "{{ option_block if n_m == 'r' else option_limit }}"
+      tat: >-
+        {%- if m_s == 'an' -%}
+          {%- if not wr_da -%}
+          {%- elif fremd != '' -%}{{ 'abgeben' if sicher else '' }}
+          {%- elif grund != '' and not eigen -%}{{ 'abgeben' if sicher else '' }}
+          {%- elif grund != '' -%}{{ '' if vorrang else 'loesen' }}
+          {%- elif halten or helfer_weg | count > 0 -%}
+          {%- elif wr == option_auto and wr_zeit > m_t -%}{{ 'abgeben' if sicher else '' }}
+          {%- elif n_m != m_m or n_w != m_w or wr != ziel_wr or (n_m == 'k' and (zahl - n_w) | abs > 60) -%}stellen
+          {%- elif n_u != m_u -%}merken
+          {%- endif -%}
+        {%- elif beginnt -%}{{ 'stellen' if stufe == 'Aktiv' else 'beobachten' }}
+        {%- elif m_s == 'beob' -%}
+          {%- if not wr_da -%}
+          {%- elif grund != '' or wr != option_auto or (stufe == 'Aktiv' and trigger.id == 'takt') -%}weg
+          {%- elif halten or helfer_weg | count > 0 -%}
+          {%- elif n_m != m_m or n_w != m_w -%}beobachten
+          {%- elif n_u != m_u -%}merken
+          {%- endif -%}
+        {%- elif hindernis != '' and trigger.id in ['stufe', 'start'] and stufe == 'Aktiv' and an -%}melden
+        {%- endif -%}
+      lage: state of charge {{ ((soc | round(1) | string).replace('.0', '') ~ ' %') if soc is number else '–' }}
+      ruhe_txt: >-
+        blocked ({{ vorrat | round(0) }} % kept for peaks){{ '' if m_m == 'r' or beginnt else ', battery power not
+        readable' if p is not number else ', peak over' }}
+      spitze_txt: >-
+        (peak: demand {{ (((bedarf if bedarf is number else 0) / 1000) | round(1) | string).replace('.0', '') }} kW,
+        limit {{ ((grenze / 1000) | round(1) | string).replace('.0', '') }} kW)
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'abgeben' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+          - action: logbook.log
+            data:
+              name: Battery peaks without web
+              entity_id: !input stage_entity
+              message: >-
+                released ({{ fremd if fremd != '' else grund if grund != '' else 'inverter is back on “' ~ option_auto
+                ~ '”' }}) · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'loesen' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ zahl_da and is_state(storage_mode_entity, option_limit) and states(storage_mode_entity) in [option_block, option_limit]
+                     and not is_state(hold_block_marker_entity if is_state(storage_mode_entity, option_block) else cal_active_entity, 'on')
+                     and (notstrom or is_state(mode_entity, 'Automatik') or states[mode_entity] is none
+                          or (now() - states[mode_entity].last_changed).total_seconds() >= 60)
+                     and (notstrom or not is_state(hold_block_marker_entity, 'on') or states(mode_entity) not in ['Automatik', 'unavailable', 'unknown']
+                          or (now() - states[hold_block_marker_entity].last_changed).total_seconds() >= 600) }}
+            then:
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: !input discharge_limit_entity
+                data:
+                  value: "{{ [release_power | float(12800), maxw] | min | int if maxw > 0 else release_power | int }}"
+              - delay:
+                  seconds: 2
+          - repeat:
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: >-
+                        {{ states(storage_mode_entity) in [option_block, option_limit]
+                           and not is_state(hold_block_marker_entity if is_state(storage_mode_entity, option_block) else cal_active_entity, 'on')
+                           and (notstrom or is_state(mode_entity, 'Automatik') or states[mode_entity] is none
+                                or (now() - states[mode_entity].last_changed).total_seconds() >= 60)
+                           and (notstrom or not is_state(hold_block_marker_entity, 'on') or states(mode_entity) not in ['Automatik', 'unavailable', 'unknown']
+                                or (now() - states[hold_block_marker_entity].last_changed).total_seconds() >= 600) }}
+                  then:
+                    - action: select.select_option
+                      continue_on_error: true
+                      target:
+                        entity_id: !input storage_mode_entity
+                      data:
+                        option: !input option_auto
+                    - wait_template: "{{ states(storage_mode_entity) not in [option_block, option_limit, 'unavailable', 'unknown', 'none', ''] }}"
+                      timeout: "{{ repeat.index * 10 }}"
+                      continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: "{{ states(storage_mode_entity) not in [option_block, option_limit, 'unavailable', 'unknown', 'none', ''] or repeat.index >= 3 }}"
+          - if:
+              - condition: template
+                value_template: "{{ is_state(storage_mode_entity, option_auto) }}"
+            then:
+              - delay:
+                  seconds: 3
+              - if:
+                  - condition: template
+                    value_template: "{{ is_state(storage_mode_entity, option_auto) and not is_state(hold_block_marker_entity, 'on') }}"
+                then:
+                  - choose: []
+                    default: !input release_actions
+          - if:
+              - condition: template
+                value_template: "{{ sicher and states(storage_mode_entity) not in [option_block, option_limit, 'unavailable', 'unknown', 'none', ''] }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: ""
+              - action: logbook.log
+                data:
+                  name: Battery peaks without web
+                  entity_id: !input stage_entity
+                  message: released ({{ grund }}) · {{ lage }}
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ m_f == 0 and states(storage_mode_entity) in [option_block, option_limit]
+                     and not is_state(hold_block_marker_entity if is_state(storage_mode_entity, option_block) else cal_active_entity, 'on')
+                     and (notstrom or is_state(mode_entity, 'Automatik') or states[mode_entity] is none
+                          or (now() - states[mode_entity].last_changed).total_seconds() >= 60)
+                     and (notstrom or not is_state(hold_block_marker_entity, 'on') or states(mode_entity) not in ['Automatik', 'unavailable', 'unknown']
+                          or (now() - states[hold_block_marker_entity].last_changed).total_seconds() >= 600) }}
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ dict(merker, f=jetzt) | to_json }}"
+              - variables:
+                  title: Battery – peaks without web
+                  message: >-
+                    Warning: the storage control mode could not be set back to “{{ option_auto }}” (it is “{{
+                    states(storage_mode_entity) }}”). The battery still does not discharge, or only to a limited
+                    extent. The automation retries every minute.
+              - action: logbook.log
+                data:
+                  name: Battery peaks without web
+                  entity_id: !input stage_entity
+                  message: "{{ message }}"
+              - choose: []
+                default: !input notify_actions
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'stellen' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {% set m = {'s': 'an', 'm': n_m, 't': jetzt} %}{% if n_m == 'k' %}{% set m = dict(m, w=n_w) %}{% endif %}{% if m_f > 0 %}{% set m = dict(m, f=m_f) %}{% endif %}{{ m | to_json }}
+          - if:
+              - condition: template
+                value_template: "{{ m_s != 'an' }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
+          - repeat:
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: >-
+                        {{ not is_state(storage_mode_entity, ziel_wr) and is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                           and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                           and stopper | map('states') | select('eq', 'on') | list | count == 0
+                           and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0 }}
+                  then:
+                    - action: select.select_option
+                      continue_on_error: true
+                      target:
+                        entity_id: !input storage_mode_entity
+                      data:
+                        option: "{{ ziel_wr }}"
+                    - wait_template: >-
+                        {{ is_state(storage_mode_entity, ziel_wr) or not (is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                           and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                           and stopper | map('states') | select('eq', 'on') | list | count == 0
+                           and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0) }}
+                      timeout: "{{ repeat.index * 10 }}"
+                      continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: "{{ is_state(storage_mode_entity, ziel_wr) or repeat.index >= 3 }}"
+          - wait_template: "{{ n_m == 'r' or not is_state(storage_mode_entity, option_limit) or states(discharge_limit_entity) | is_number }}"
+            timeout: "00:00:10"
+            continue_on_timeout: true
+          - variables:
+              s_max: "{{ state_attr(discharge_limit_entity, 'max') | float(0) if states(discharge_limit_entity) | is_number else 0 }}"
+              s_w: "{{ [[n_w, s_max] | min if s_max > 0 else n_w, 500] | max | int }}"
+              s_t: "{{ now().timestamp() | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ n_m == 'k' and is_state(storage_mode_entity, option_limit) and (s_w != n_w or s_t - jetzt > 2) }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{% set m = {'s': 'an', 'm': 'k', 't': s_t, 'w': s_w} %}{{ (dict(m, f=m_f) if m_f > 0 else m) | to_json }}"
+          - repeat:
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: >-
+                        {{ n_m == 'k' and is_state(storage_mode_entity, option_limit) and (states(discharge_limit_entity) | float(-1) - s_w) | abs > 60
+                           and is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                              and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                              and stopper | map('states') | select('eq', 'on') | list | count == 0
+                              and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0 }}
+                  then:
+                    - action: number.set_value
+                      continue_on_error: true
+                      target:
+                        entity_id: !input discharge_limit_entity
+                      data:
+                        value: "{{ s_w }}"
+                    - wait_template: >-
+                        {{ (states(discharge_limit_entity) | float(-1) - s_w) | abs <= 60 or not (is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                           and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                           and stopper | map('states') | select('eq', 'on') | list | count == 0
+                           and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0) }}
+                      timeout: "00:00:10"
+                      continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: "{{ n_m == 'r' or (states(discharge_limit_entity) | float(-1) - s_w) | abs <= 60 or repeat.index >= 3 }}"
+          - variables:
+              ist_wr: "{{ states(storage_mode_entity) }}"
+              ok: "{{ ist_wr == ziel_wr and (n_m == 'r' or (states(discharge_limit_entity) | float(-1) - s_w) | abs <= 60) }}"
+              noch_frei: >-
+                {{ is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                   and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                   and stopper | map('states') | select('eq', 'on') | list | count == 0
+                   and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0 }}
+          - if:
+              - condition: template
+                value_template: "{{ ok }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Battery peaks without web
+                  entity_id: !input stage_entity
+                  message: >-
+                    {% if n_m == 'r' %}limits discharging: {{ ruhe_txt }} {%- else %}limits discharging to {{ ((s_w /
+                    1000) | round(1) | string).replace('.0', '') }} kW {{ spitze_txt }}{% endif %} · {{ lage }}
+          - if:
+              - condition: template
+                value_template: "{{ not ok and noch_frei }}"
+            then:
+              - variables:
+                  title: Battery – peaks without web
+                  message: >-
+                    Warning: {% if ist_wr == ziel_wr %}the discharge limit could not be set to {{ s_w }} W (it is {{
+                    states(discharge_limit_entity) | round(0) ~ ' W' if states(discharge_limit_entity) | is_number
+                    else '–' }}). Discharging is being blocked again, next attempt in 30 minutes. {%- else %}the
+                    storage control mode could not be set to “{{ ziel_wr }}” (it is “{{ ist_wr }}”). The automation
+                    retries every minute.{% endif %}
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: >-
+                    {% set m = {'s': 'an', 'm': 'r', 't': now().timestamp() | int, 'f': m_f if m_f > 0 else jetzt} %}{{ (dict(m, w=s_w) if ist_wr == ziel_wr else m) | to_json }}
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ n_m == 'k' and is_state(storage_mode_entity, option_limit) and is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                         and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                         and stopper | map('states') | select('eq', 'on') | list | count == 0
+                         and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0 }}
+                then:
+                  - action: select.select_option
+                    continue_on_error: true
+                    target:
+                      entity_id: !input storage_mode_entity
+                    data:
+                      option: !input option_block
+                  - wait_template: "{{ is_state(storage_mode_entity, option_block) }}"
+                    timeout: "00:00:10"
+                    continue_on_timeout: true
+              - if:
+                  - condition: template
+                    value_template: "{{ m_f == 0 }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Battery peaks without web
+                      entity_id: !input stage_entity
+                      message: "{{ message }}"
+                  - choose: []
+                    default: !input notify_actions
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'beobachten' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {% set m = {'s': 'beob', 'm': n_m, 't': jetzt} %}{{ (dict(m, w=n_w) if n_m == 'k' else m) | to_json }}
+          - action: logbook.log
+            data:
+              name: Battery peaks without web
+              entity_id: !input stage_entity
+              message: >-
+                would limit discharging: {% if n_m == 'r' %}{{ ruhe_txt }} {%- else %}to {{ ((n_w / 1000) | round(1) |
+                string).replace('.0', '') }} kW {{ spitze_txt }}{% endif %} (observed only) · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'weg' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'merken' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {% set m = {'s': m_s, 'm': m_m, 'w': m_w, 't': m_t} %}{% if n_u > 0 %}{% set m = dict(m, u=n_u) %}{% endif %}{% if m_f > 0 %}{% set m = dict(m, f=m_f) %}{% endif %}{{ m | to_json }}
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'melden' }}"
+        sequence:
+          - variables:
+              title: Battery – peaks without web
+              message: "Warning: peaks are not being capped. {{ hindernis }}"
+          - action: logbook.log
+            data:
+              name: Battery peaks without web
+              entity_id: !input stage_entity
+              message: "{{ message }}"
+          - choose: []
+            default: !input notify_actions
+  - if:
+      - condition: template
+        value_template: "{{ m_s == 'an' and states(memo_entity) is not search('\"s\" *: *\"an\"') }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

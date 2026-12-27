@@ -1,0 +1,914 @@
+blueprint:
+  name: "Fronius GEN24 + BYD – Spitzen kappen ohne Web-Zugang (experimentell)"
+  description: >-
+    Experimentell und an keinem Wechselrichter getestet. Kappt Spitzen beim Netzbezug nur über Modbus, also ohne das Kunden-Passwort
+    des Wechselrichters. Lohnt sich nur, wenn dein Netzbetreiber die höchste Viertelstunde verrechnet (Leistungspreis), und auch
+    dann wenig: gerechnet null bis wenige Euro im Jahr.
+
+
+    So arbeitet sie: Fällt der Ladestand unter den Vorrat (Standard 20 %), sperrt sie das Entladen. Das Haus läuft dann aus dem
+    Netz, der Rest im Akku bleibt für Spitzen. Braucht das Haus mehr als die Grenze, gibt sie nach rund 40 Sekunden so viel frei, wie
+    darüber liegt, in Stufen von 500 W. Nach der Spitze sperrt sie wieder. Liegt der Ladestand 3 Punkte über dem Vorrat, löst sie, und
+    der Akku arbeitet wie gewohnt.
+
+
+    Die Grenze ist die Obergrenze aus der Karte. War in diesem Monat schon eine Viertelstunde höher, gilt diese: Sie ist ohnehin zu
+    bezahlen. Eingeschaltet wird das alles in der Akku-Steuerungs-Karte (Fenster „Automatiken“, Abschnitt „Lastspitzen“), dort
+    stehen auch Vorrat, Obergrenze und Monate. Stufen: „Aus“, „Nur beobachten“ (schreibt nur ins Logbuch, was sie täte) und „Aktiv“.
+
+
+    Achtung: Der Wechselrichter behält Sperre und Begrenzung, auch wenn Home Assistant ausfällt. Im Winter kann die Sperre dann
+    tagelang stehen bleiben: Der Akku entlädt nicht, das Haus läuft aus dem Netz. Bevor du diese Automation abschaltest oder löschst,
+    die Stufe auf „Aus“ stellen und vier Minuten warten.
+
+
+    Mit Notstrom nicht auf „Aktiv“ stellen: Ob der Wechselrichter den Akku bei einem Stromausfall trotz Sperre freigibt, ist nicht
+    geklärt. Mit eingetragenen Sensoren für den Stromausfall löst sie, aber nur, solange Home Assistant läuft.
+
+
+    Alle anderen Funktionen haben Vorrang: Akku-Modus, Laden & Halten, Lade-Bremse, Kalibrierhilfe, Handbetrieb. Sie beginnt nur, wenn
+    der Wechselrichter auf „auto“ steht. „Spitzen kappen“ über den Web-Zugang und diese Automation schließen sich aus. Unter dem Vorrat
+    startet die Kalibrierhilfe nicht mehr. Im Winter wird der Akku seltener leer, das BMS kalibriert seinen Ladestand dann seltener.
+
+
+    Braucht: Fronius GEN24 Plus mit der HACS-Integration fronius_modbus (Modus „discharge_limit“ und „block_discharging“, Zahl
+    „Entladebegrenzung“), einen Sensor für die Netzleistung, die Automationen „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und
+    „Lastspitzen“ (fronius_akku_lastspitzen.yaml, zählt die Monatsspitze) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
+  domain: automation
+  author: ha-byd-hvs-hvm-logger 1.79.0
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    netz:
+      name: Netz
+      icon: mdi:transmission-tower
+      input:
+        grid_power_entity:
+          name: Netzleistung jetzt (W oder kW)
+          description: Netzbezug positiv, Einspeisung negativ, z. B. „Wirkleistung“ des Fronius Smart Meter.
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: power
+    wechselrichter:
+      name: Wechselrichter (fronius_modbus)
+      icon: mdi:solar-power-variant
+      input:
+        storage_mode_entity:
+          name: Speicher-Steuermodus
+          description: Auswahl-Entität der Integration fronius_modbus (wie bei der Akku-Steuerung).
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: select
+        discharge_limit_entity:
+          name: Entladebegrenzung (W)
+          description: >-
+            Zahl-Entität der Integration fronius_modbus. Sie lässt sich nur im Modus „Entladen begrenzen“ stellen. Kleinster Wert dieser
+            Automation: 500 W.
+          selector:
+            entity:
+              filter:
+                - integration: fronius_modbus
+                  domain: number
+        option_auto:
+          name: Option „Automatik“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: auto
+          selector:
+            text:
+        option_limit:
+          name: Option „Entladen begrenzen“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: discharge_limit
+          selector:
+            text:
+        option_block:
+          name: Option „Entladen sperren“ des Steuermodus
+          description: Nur ändern, wenn die Integration andere Optionsnamen liefert.
+          default: block_discharging
+          selector:
+            text:
+        release_power:
+          name: Entladebegrenzung beim Lösen (W)
+          description: >-
+            Höchste Entladeleistung des Akkus (nicht die des Wechselrichters), z. B. 12800 für eine HVS 12,8. Ist sie größer als der
+            Höchstwert der Zahl „Entladebegrenzung“, gilt der Höchstwert.
+          default: 12800
+          selector:
+            number:
+              min: 1000
+              max: 40000
+              step: 100
+              unit_of_measurement: W
+              mode: box
+    sensoren:
+      name: Sensoren
+      icon: mdi:battery-heart-variant
+      collapsed: true
+      input:
+        soc_entity:
+          name: Ladestand (%)
+          description: >-
+            Der Sensor muss seinen Wert bei jeder Abfrage neu melden, wie die Sensoren von byd_hvs. Meldet er nur Änderungen (z. B. ein
+            Vorlagen-Sensor), gilt er nach einer Stunde mit gleichem Wert als nicht lesbar, und die Sperre wird gelöst.
+          default: sensor.byd_state_of_charge
+          selector:
+            entity:
+              domain: sensor
+        power_entity:
+          name: Akku-Leistung (W oder kW)
+          description: "+ = Entladen, − = Laden (wie byd_hvs liefert)."
+          default: sensor.byd_power
+          selector:
+            entity:
+              domain: sensor
+    helfer:
+      name: Helfer
+      icon: mdi:form-select
+      collapsed: true
+      input:
+        stage_entity:
+          name: Stufe (Aus / Nur beobachten / Aktiv)
+          description: Dieselbe Stufe wie bei „Lastspitzen“. Im Logbuch stehen die Einträge bei dieser Entität.
+          default: input_select.akku_lastspitzen
+          selector:
+            entity:
+              domain: input_select
+        values_entity:
+          name: Einstellungen „Lastspitzen“ (Text)
+          description: >-
+            Schreibt die Karte: {"kd": 1 = eingeschaltet, "s": Vorrat in %, "l": Obergrenze in W, "m": Monate}. Leer = ausgeschaltet.
+          default: input_text.akku_lastspitzen_werte
+          selector:
+            entity:
+              domain: input_text
+        months_entity:
+          name: Monatsspitzen (Text)
+          description: Schreibt die Automation „Lastspitzen“. Ohne Eintrag für diesen Monat gilt nur die Obergrenze.
+          default: input_text.akku_lastspitzen_monate
+          selector:
+            entity:
+              domain: input_text
+        memo_entity:
+          name: Merker „Spitzen Modbus“ (Text)
+          description: >-
+            Wird von dieser Automation geschrieben (ob sie den Wechselrichter gerade sperrt oder begrenzt). Ohne ihn beginnt sie nicht.
+          default: input_text.akku_spitzen_modbus_merker
+          selector:
+            entity:
+              domain: input_text
+        mode_entity:
+          name: Akku-Modus der Akku-Steuerung
+          description: Sie arbeitet nur bei „Automatik“.
+          default: input_select.akku_modus
+          selector:
+            entity:
+              domain: input_select
+        hold_entity:
+          name: Schalter „Laden & Halten“
+          default: input_boolean.akku_laden_halten
+          selector:
+            entity:
+              domain: input_boolean
+        hold_block_marker_entity:
+          name: Merker „Laden & Halten hält über Entladesperre“
+          description: Solange er an ist, gehört die Entladesperre Laden & Halten.
+          default: input_boolean.akku_halten_sperre_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        brake_active_entity:
+          name: Merker „Lade-Bremse greift ein“
+          default: input_boolean.akku_bremse_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        cal_active_entity:
+          name: Merker „Kalibrierhilfe greift ein“
+          default: input_boolean.akku_kalibrierhilfe_eingriff
+          selector:
+            entity:
+              domain: input_boolean
+        grid_target_memo_entity:
+          name: Merker „Netzziel“ (Text)
+          description: Merker der Automation „Spitzen kappen und Einspeisen“. Solange sie einen Zielwert gesetzt hat, beginnt diese Automation nicht.
+          default: input_text.akku_netzziel_merker
+          selector:
+            entity:
+              domain: input_text
+        manual_entity:
+          name: Handbetrieb bis
+          description: Bis dahin arbeitet diese Automation nicht. Fehlt der Helfer, gilt kein Handbetrieb.
+          default: input_datetime.akku_handbetrieb_bis
+          selector:
+            entity:
+              domain: input_datetime
+    notstrom:
+      name: Stromausfall
+      icon: mdi:transmission-tower-off
+      collapsed: true
+      input:
+        backup_entities:
+          name: Stromausfall erkennen – Schalt-Sensoren (optional)
+          description: >-
+            Binärsensoren, die im Notstrombetrieb „an“ sind, z. B. „Backup-Modus“ der Fronius-Integration. Bei Stromausfall löst diese
+            Automation sofort.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        grid_status_entities:
+          name: Stromausfall erkennen – Netzstatus (optional)
+          description: >-
+            Sensoren, die im Notstrombetrieb „off_grid“ oder „off_grid_operating“ melden, z. B. „Netzstatus“ von fronius_modbus.
+          default: []
+          selector:
+            entity:
+              domain: sensor
+              multiple: true
+    nach_freigabe:
+      name: Nach dem Lösen und Meldung
+      icon: mdi:restore
+      collapsed: true
+      input:
+        release_actions:
+          name: Zusätzliche Aktionen nach dem Lösen
+          description: >-
+            Laufen 3 s nach dem Zurückschalten auf „auto“. Beim GEN24 z. B. ein Skript, das die Lade-/Entladeraten
+            (InWRte/OutWRte) auf 100 % zurücksetzt, falls sie hängen bleiben.
+          default: []
+          selector:
+            action: {}
+        notify_actions:
+          name: Meldung, wenn sich der Wechselrichter nicht stellen lässt
+          description: "Verfügbar: {{ title }} und {{ message }}. Höchstens alle 30 Minuten je Eingriff."
+          default:
+            - action: persistent_notification.create
+              data:
+                title: "{{ title }}"
+                message: "{{ message }}"
+                notification_id: akku_spitzen_modbus
+          selector:
+            action: {}
+
+mode: queued
+max: 3
+max_exceeded: silent
+# genug Spuren, um auch einen Eingriff von vor ein paar Stunden noch nachzulesen (1.26.0)
+trace:
+  stored_traces: 20
+
+# Merker (JSON, höchstens 120 Zeichen), leer = nichts:
+#   s „an“ = Sperre oder Begrenzung ist von dieser Automation, „beob“ = nur beobachtet · m „r“ = Ruhe (Entladen gesperrt), „k“ = kappt
+#   gerade eine Spitze mit w Watt · t = seit wann das so eingestellt ist (Zeit des letzten Befehls) · u = seit wann weniger reicht ·
+#   f = letzte Meldung über einen Fehler. „w“ bei Ruhe = diese Zahl ließ sich zuletzt nicht setzen.
+# Eigene Befehle, die zu spät ankommen: Ein Befehl kann noch unterwegs sein, wenn eine andere Funktion schon übernommen hat, und stellt den
+# Wechselrichter dann wieder um. Ohne Merker wüsste niemand mehr, wem diese Sperre gehört. Darum wird der Merker frühestens 150 s nach
+# dem letzten Befehl geleert (drei Versuche dauern 30 s; dazu kann Modbus nach dem Umstellen der Notstromreserve bis zu 70 s hängen).
+# Taucht die Sperre bis dahin auf, löst sie der Auslöser „wr“ oder der nächste Takt.
+# Absturz oder Stromausfall des Rechners: Home Assistant sichert Helfer nur alle 15 Minuten und beim Beenden. Der Wechselrichter bliebe
+# gesperrt, und der Merker wäre leer. Darum wird der Merker am Beginn und am Ende gleich gesichert (homeassistant.save_persistent_states),
+# am Beginn noch vor dem ersten Befehl.
+
+trigger_variables:
+  t_backup: !input backup_entities
+  t_grid: !input grid_status_entities
+
+variables:
+  grid_power_entity: !input grid_power_entity
+  soc_entity: !input soc_entity
+  power_entity: !input power_entity
+  storage_mode_entity: !input storage_mode_entity
+  discharge_limit_entity: !input discharge_limit_entity
+  option_auto: !input option_auto
+  option_limit: !input option_limit
+  option_block: !input option_block
+  release_power: !input release_power
+  stage_entity: !input stage_entity
+  values_entity: !input values_entity
+  months_entity: !input months_entity
+  memo_entity: !input memo_entity
+  mode_entity: !input mode_entity
+  hold_entity: !input hold_entity
+  hold_block_marker_entity: !input hold_block_marker_entity
+  brake_active_entity: !input brake_active_entity
+  cal_active_entity: !input cal_active_entity
+  grid_target_memo_entity: !input grid_target_memo_entity
+  manual_entity: !input manual_entity
+  backup_entities: !input backup_entities
+  grid_status_entities: !input grid_status_entities
+  # Steht einer davon auf „an“, wird nichts gesperrt oder begrenzt
+  stopper: "{{ [hold_entity, hold_block_marker_entity, brake_active_entity, cal_active_entity] + backup_entities }}"
+  # Schalter „ohne Web-Zugang“ (kd) im Text der Karte – so lässt er sich auch vor jedem Schreiben frisch prüfen
+  kd_an: '"kd" *: *1 *[,}]'
+
+triggers:
+  # zur Sekunde 20: nicht zugleich mit Lade-Bremse, Kalibrierhilfe, Lastspitzen und Netzziel (0 und 30) und Lade-Grenze (15 und 45). Nur eine
+  # neue Spitze beginnt wegen der 40 s Warten zur vollen Minute. Stellt dann auch die Lade-Bremse um, löst sich das wie jede Übernahme auf.
+  - trigger: time_pattern
+    seconds: "20"
+    id: takt
+  - trigger: state
+    entity_id:
+      - !input stage_entity
+      - !input values_entity
+    to: null
+    id: stufe
+  - trigger: state
+    entity_id:
+      - !input mode_entity
+      - !input hold_entity
+      - !input manual_entity
+    to: null
+    id: umfeld
+  # Steuermodus umgestellt – von einer anderen Funktion oder durch einen eigenen Befehl, der zu spät ankam
+  - trigger: state
+    entity_id: !input storage_mode_entity
+    to: null
+    for:
+      seconds: 10
+    id: wr
+  - trigger: template
+    id: notstrom
+    value_template: >-
+      {{ (t_backup | map('states') | select('eq', 'on') | list | count > 0)
+         or (t_grid | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+  - trigger: homeassistant
+    event: start
+    id: start
+
+# Nur, wenn es etwas zu tun gibt – sonst schreibt Home Assistant jede Minute „ausgelöst“ ins Logbuch (1.26.0). Ohne Merker: eingeschaltet,
+# Ladestand unter dem Vorrat, Monat ausgewählt und nichts anderes am Werk. In Ruhe (alles steht, keine Spitze, zuletzt kein Fehler) reicht ein Blick
+# alle 5 Minuten.
+# Achtung: Das hier gilt für den Moment des Auslösens. Alles, wonach geschrieben wird, liest der Lauf selbst neu.
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set t = states(memo_entity) -%}
+      {%- set w = states(values_entity) -%}
+      {%- set soc = states(soc_entity) -%}
+      {%- set s = [[(w | regex_findall('"s" *: *([0-9.]+)') + ['20']) | first | float(20), 10] | max, 50] | min -%}
+      {%- if t is not search('"s" *: *"(an|beob)"') -%}
+        {%- set m = w | regex_findall('"m" *: *(?!,)[,[]([0-9, ]*)') -%}
+        {{ w is search(kd_an) and states(stage_entity) in ['Nur beobachten', 'Aktiv']
+           and (trigger.id in ['stufe', 'start']
+                or (trigger.id == 'takt' and soc | is_number and soc | float(100) < s and is_state(storage_mode_entity, option_auto)
+                    and is_state(mode_entity, 'Automatik') and stopper | map('states') | select('eq', 'on') | list | count == 0
+                    and (m | count == 0 or now().month | string in (m | first).replace(' ', '').split(',')))) }}
+      {%- elif trigger.id != 'takt' or now().minute % 5 == 0 or t is search('"f" *:') -%}{{ true }}
+      {%- else -%}
+        {%- set n = states(grid_power_entity) -%}
+        {%- set f = {'kW': 1000, 'MW': 1000000} -%}
+        {%- set b = (n | float(0)) * f.get(state_attr(grid_power_entity, 'unit_of_measurement'), 1)
+                    + (states(power_entity) | float(0)) * f.get(state_attr(power_entity, 'unit_of_measurement'), 1) -%}
+        {%- set aktiv = t is search('"s" *: *"an"') -%}
+        {{ not (t is search('"m" *: *"r"') and is_state(storage_mode_entity, option_block if aktiv else option_auto)
+                and is_state(stage_entity, 'Aktiv' if aktiv else 'Nur beobachten') and w is search(kd_an) and is_state(mode_entity, 'Automatik') and stopper | map('states') | select('eq', 'on') | list | count == 0
+                and soc | is_number and soc | float(100) < s + 3 and n | is_number
+                and b <= [(w | regex_findall('"l" *: *([0-9.]+)') + ['2000']) | first | float(2000), 500] | max) }}
+      {%- endif -%}
+
+actions:
+  # ---- Einstellungen und Grenze ----
+  - variables:
+      # Text der Karte, mit den Listen für Monate und Stufen. Nur, was sicher gültiges JSON ist – alles andere gilt als leer (B-035)
+      werte: >-
+        {% set t = states(values_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null|(?!,)[,[] *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})? *(,(?= *[-0-9])|(?=[]])) *)*[]]|(?!,)[,[] *((?!,)[,[] *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})? *(,(?= *[-0-9])|(?=[]])) *)*[]] *(,(?= *(?!,)[,[])|(?=[]])) *)*[]]) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+      # „Spitzen kappen“ über den Web-Zugang (ka) schließt diese Automation aus
+      an: "{{ werte | count > 0 and states(values_entity) is search(kd_an) and werte.get('ka', 0) | int(0) != 1 }}"
+      vorrat: "{{ [[werte.get('s', 20) | float(20), 10] | max, 50] | min }}"
+      monate: >-
+        {% set m = werte.get('m') %}{{ m if m is sequence and m is not string and m is not mapping else [1, 2, 3, 10, 11, 12] }}
+      # höchste Viertelstunde dieses Monats in W (0 = kein Eintrag): Sie ist schon zu bezahlen und muss nicht mehr verteidigt werden
+      monatsspitze: >-
+        {% set l = states(months_entity).split() | select('match', '^' ~ now().strftime('%y%m') ~ ':[0-9.]+:[0-9]{6}$') | list %}
+        {% set kw = l[0].split(':')[1] | float(0) if l | count > 0 else 0 %}{{ (kw * 1000) | round(0) if 0 < kw < 100 else 0 }}
+      # nach oben begrenzt: Eine riesige Zahl käme als Text zurück („1e+16“), und jeder Vergleich bräche ab
+      grenze: "{{ [[werte.get('l', 2000) | float(2000), 50000] | min, 500, monatsspitze] | max }}"
+      a_stufe: "{{ states(stage_entity) }}"
+      a_wr: "{{ states(storage_mode_entity) }}"
+      a_hand: "{{ states(manual_entity) }}"
+      a_bedarf: >-
+        {% set f = {'kW': 1000, 'MW': 1000000} %}{% set n = states(grid_power_entity) %}
+        {{ n | float * f.get(state_attr(grid_power_entity, 'unit_of_measurement'), 1)
+           + (states(power_entity) | float(0)) * f.get(state_attr(power_entity, 'unit_of_measurement'), 1) if n | is_number else none }}
+      warten: >-
+        {{ trigger.id == 'takt' and a_bedarf is number and a_bedarf > grenze and states(memo_entity) is search('"m" *: *"r"')
+           and a_wr == (option_block if states(memo_entity) is search('"s" *: *"an"') else option_auto) }}
+  # ---- In Ruhe und das Haus braucht zu viel: 40 s abwarten (Wasserkocher). Ein harter Grund beendet das Warten sofort. ----
+  # Steht auf der obersten Ebene, damit „wait“ unten gilt (Variablen aus einem inneren Block gelten in Home Assistant 2024.11 außen nicht).
+  - wait_template: >-
+      {{ not warten or states(stage_entity) != a_stufe or states(values_entity) is not search(kd_an) or not is_state(mode_entity, 'Automatik')
+         or states(storage_mode_entity) != a_wr or states(manual_entity) != a_hand
+         or stopper | map('states') | select('eq', 'on') | list | count > 0
+         or grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0 }}
+    timeout: "00:00:40"
+    continue_on_timeout: true
+  # ---- alles neu lesen und entscheiden ----
+  - variables:
+      gewartet: "{{ warten and not wait.completed }}"
+      jetzt: "{{ now().timestamp() | int }}"
+      stufe: "{{ states(stage_entity) }}"
+      merker: >-
+        {% set t = states(memo_entity) %}{% set w = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{{ w if w is mapping else {} }}
+      m_s: "{{ merker.get('s') if merker.get('s') in ['an', 'beob'] else '' }}"
+      m_m: "{{ 'k' if merker.get('m') == 'k' else 'r' }}"
+      m_w: "{{ [merker.get('w', 0) | int(0), 500] | max if m_m == 'k' else 0 }}"
+      m_t: "{{ merker.get('t', 0) | int(0) }}"
+      m_u: "{{ merker.get('u', 0) | int(0) }}"
+      # letzte Meldung über einen Fehler, solange sie keine 30 Minuten alt ist (0 = es darf wieder gemeldet werden)
+      m_f: "{{ merker.get('f', 0) | int(0) if jetzt - merker.get('f', 0) | int(0) < 1800 else 0 }}"
+      alter: "{{ (jetzt - m_t) | abs }}"
+      # Kann noch ein eigener Befehl unterwegs sein? Dann den Merker behalten (siehe oben)
+      sicher: "{{ alter >= 150 }}"
+      wr: "{{ states(storage_mode_entity) }}"
+      wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
+      eigen: "{{ wr in [option_block, option_limit] }}"
+      wr_zeit: "{{ states[storage_mode_entity].last_changed.timestamp() if states[storage_mode_entity] is not none else 0 }}"
+      zahl: "{{ states(discharge_limit_entity) | float(-1) }}"
+      zahl_da: "{{ states(discharge_limit_entity) | is_number }}"
+      # Höchstwert der Zahl nur, solange sie verfügbar ist (0 = unbekannt)
+      maxw: "{{ state_attr(discharge_limit_entity, 'max') | float(0) if zahl_da else 0 }}"
+      # B-238: erst kurz (keine 15 min) nicht lesbar. Solange bleibt, was eingestellt ist, und nichts Neues beginnt.
+      kurz_weg: >-
+        {% set ns = namespace(l=[]) %}{% for e in [soc_entity, grid_power_entity, power_entity] %}{% set s = states[e] %}
+        {% if s is not none and not s.state | is_number and (now() - s.last_changed).total_seconds() < 900 %}{% set ns.l = ns.l + [e] %}{% endif %}
+        {% endfor %}{{ ns.l }}
+      helfer_weg: >-
+        {% set ns = namespace(l=[]) %}{% for e in [stage_entity, values_entity, mode_entity] %}{% set s = states[e] %}
+        {% if s is not none and s.state == 'unavailable' and (now() - s.last_changed).total_seconds() < 900 %}{% set ns.l = ns.l + [e] %}{% endif %}
+        {% endfor %}{{ ns.l }}
+      # Ladestand nur verwenden, solange er frisch ist (ein eingefrorener Wert hielte die Sperre endlos)
+      soc: >-
+        {% set s = states[soc_entity] %}
+        {{ s.state | float if s is not none and s.state | is_number and (now() - s.last_reported).total_seconds() < 3600 else none }}
+      # in W, auch wenn der Sensor kW liefert (B-196)
+      netz: >-
+        {% set n = states(grid_power_entity) %}
+        {{ n | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(grid_power_entity, 'unit_of_measurement'), 1) if n | is_number else none }}
+      p: >-
+        {% set n = states(power_entity) %}
+        {{ n | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(power_entity, 'unit_of_measurement'), 1) if n | is_number else none }}
+      # Bedarf = was das Haus über die Sonne hinaus braucht. Er bleibt gleich, wenn der Akku liefert – so pendelt nichts. Ohne
+      # Akku-Leistung zählt in Ruhe die Netzleistung allein (der Akku liefert dann ja nichts), aber nur für 15 Minuten.
+      bedarf: >-
+        {{ netz + p if netz is number and p is number
+           else netz if netz is number and m_s == 'an' and m_m == 'r' and power_entity in kurz_weg else none }}
+      # so viel soll der Akku davon liefern: in Stufen von 500 W aufgerundet, höchstens das Maximum der Zahl
+      soll: >-
+        {% set w = ((bedarf - grenze) / 500) | round(0, 'ceil') | int * 500 if bedarf is number and bedarf > grenze else 0 %}
+        {{ [w, maxw] | min | int if maxw >= 500 else w }}
+      modus: "{{ states(mode_entity) }}"
+      modus_fremd: "{{ modus != 'Automatik' and mode_entity not in helfer_weg }}"
+      halten: "{{ is_state(hold_entity, 'on') }}"
+      halte_sperre: "{{ is_state(hold_block_marker_entity, 'on') }}"
+      bremse: "{{ is_state(brake_active_entity, 'on') }}"
+      kalib: "{{ is_state(cal_active_entity, 'on') }}"
+      hand: "{{ state_attr(manual_entity, 'timestamp') is number and state_attr(manual_entity, 'timestamp') > jetzt }}"
+      notstrom: >-
+        {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
+           or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+      # seit wie vielen Sekunden steht das so? (nach einem Neustart von Home Assistant zählt es neu – das ist die sichere Seite)
+      seit: >-
+        {% set ns = namespace(d={}) %}{% for e in [storage_mode_entity, mode_entity, hold_entity, hold_block_marker_entity, brake_active_entity, cal_active_entity, memo_entity] %}
+        {% set ns.d = dict(ns.d, **{e: (now() - states[e].last_changed).total_seconds() | int if states[e] is not none else 999999}) %}{% endfor %}{{ ns.d }}
+      # ---- Gründe zum Lösen ----
+      ende: >-
+        {%- if notstrom -%}Stromausfall
+        {%- elif stufe != 'Aktiv' and not (m_s == 'beob' and stufe == 'Nur beobachten') and stage_entity not in helfer_weg -%}Stufe „{{ stufe }}“
+        {%- elif not an and values_entity not in helfer_weg -%}ausgeschaltet
+        {%- elif an and now().month not in monate -%}Monat nicht ausgewählt
+        {%- elif hand -%}Handbetrieb
+        {%- elif halten and seit[hold_entity] >= 300 -%}Laden & Halten läuft
+        {%- elif soc is not number and soc_entity not in kurz_weg -%}Ladestand nicht lesbar
+        {%- elif netz is not number and grid_power_entity not in kurz_weg -%}Netzleistung nicht lesbar
+        {%- elif soc is number and soc >= vorrat + 3 -%}Vorrat wieder voll
+        {%- endif -%}
+      grund: >-
+        {%- if ende != '' -%}{{ ende }}
+        {%- elif modus_fremd -%}Akku-Modus „{{ modus }}“
+        {%- elif bremse -%}Lade-Bremse greift ein
+        {%- elif kalib -%}Kalibrierhilfe greift ein
+        {%- elif halte_sperre -%}Laden & Halten läuft
+        {%- endif -%}
+      # Gehört der Steuermodus jetzt einem anderen? Dann nichts schreiben: Ein „auto“ höbe dessen Einstellung auf. Den Merker von Laden & Halten
+      # gibt es schon, bevor es sperrt – solange noch die eigene Begrenzung steht, bleibt der eigene Merker darum an.
+      fremd: >-
+        {%- if not wr_da -%}
+        {%- elif halte_sperre and wr != option_limit -%}Laden & Halten übernimmt
+        {%- elif kalib and wr == option_limit -%}Kalibrierhilfe übernimmt
+        {%- elif modus_fremd and not eigen -%}Akku-Modus „{{ modus }}“
+        {%- elif bremse and not eigen -%}Lade-Bremse übernimmt
+        {%- elif not eigen and wr != option_auto -%}Steuermodus „{{ wr }}“
+        {%- endif -%}
+      # Eine andere Funktion fängt gerade erst an und stellt gleich selbst um: kurz Vorrang lassen. Steht die eigene Sperre oder Begrenzung danach
+      # immer noch (der eigene Befehl kam zuletzt an), wird sie gelöst. Sonst lüde der Akku bei „Laden aus Netz“ nicht.
+      vorrang: >-
+        {{ not notstrom and ((modus_fremd and [seit[mode_entity], seit[storage_mode_entity]] | min < 60)
+           or (bremse and seit[brake_active_entity] < 90) or (kalib and seit[cal_active_entity] < 90)
+           or (halte_sperre and not modus_fremd and seit[hold_block_marker_entity] < 600)) }}
+      # ---- Beginn: nur, wenn sonst nichts läuft und schon eine Weile Ruhe ist ----
+      optionen: "{{ state_attr(storage_mode_entity, 'options') }}"
+      hindernis: >-
+        {%- if states[memo_entity] is none or is_state(memo_entity, 'unavailable') -%}Der Helfer „{{ memo_entity }}“ fehlt. In der Akku-Steuerung „Helfer anlegen“ wählen.
+        {%- elif optionen is sequence and optionen is not string and [option_auto, option_block, option_limit] | reject('in', optionen) | list | count > 0 -%}
+        Der Speicher-Steuermodus kennt die Option „{{ [option_auto, option_block, option_limit] | reject('in', optionen) | list | join('“, „') }}“ nicht.
+        {%- elif m_s == '' and eigen and modus == 'Automatik' and not (halten or halte_sperre or bremse or kalib) -%}
+        Der Speicher-Steuermodus steht auf „{{ wr }}“, und keine Automation hat das vermerkt. Hast du das nicht selbst eingestellt, stelle ihn auf „{{ option_auto }}“.
+        {%- endif -%}
+      frei: >-
+        {{ hindernis == '' and an and now().month in monate and wr == option_auto and seit[storage_mode_entity] >= 60
+           and modus == 'Automatik' and seit[mode_entity] > 120 and not halten and seit[hold_entity] >= 300
+           and not halte_sperre and not bremse and not kalib and not hand and not notstrom
+           and states(grid_target_memo_entity) is not search('"w" *: *-?[1-9]')
+           and soc is number and soc < vorrat and netz is number }}
+      # nach dem Lösen frühestens nach 5 Minuten wieder; von „Nur beobachten“ auf „Aktiv“ geht es gleich weiter
+      beginnt: >-
+        {{ trigger.id == 'takt' and m_s != 'an' and frei and (stufe == 'Aktiv' or (stufe == 'Nur beobachten' and m_s == ''))
+           and (m_s == 'beob' or seit[memo_entity] >= 300) }}
+      # ---- Regeln: Ruhe (r) oder Spitze (k) mit wie viel Watt? ----
+      # Ließ sich die Zahl zuletzt nicht setzen (dann steht „w“ auch in der Ruhe im Merker), 30 Minuten lang keine neue Spitze: Bis das
+      # Scheitern feststeht, liefert der Akku jedes Mal eine halbe Minute lang unbegrenzt.
+      pause: "{{ m_m == 'r' and merker.get('w', 0) | int(0) > 0 and m_f > 0 }}"
+      weniger: "{{ m_m == 'k' and bedarf is number and soll < m_w }}"
+      n_u: "{{ (m_u if m_u > 0 else jetzt) if weniger else m_u if m_m == 'k' and bedarf is not number else 0 }}"
+      lange_weniger: "{{ weniger and jetzt - n_u >= 115 }}"
+      n_m: >-
+        {%- if beginnt -%}r
+        {%- elif m_m == 'r' -%}{{ 'k' if gewartet and not pause and bedarf is number and soll > 0 and (m_s == 'beob' or wr == option_block) else 'r' }}
+        {%- elif (p is not number and power_entity not in kurz_weg) or (lange_weniger and soll == 0) -%}r
+        {%- else -%}k{%- endif -%}
+      # höchstens ein Schritt je Minute
+      n_w: >-
+        {%- if n_m == 'r' -%}0
+        {%- elif m_m == 'r' or (trigger.id == 'takt' and alter >= 59 and bedarf is number and soll > 0 and (soll > m_w or lange_weniger)) -%}{{ soll }}
+        {%- else -%}{{ m_w }}{%- endif -%}
+      ziel_wr: "{{ option_block if n_m == 'r' else option_limit }}"
+      # ---- Was ist zu tun? ----
+      tat: >-
+        {%- if m_s == 'an' -%}
+          {%- if not wr_da -%}
+          {%- elif fremd != '' -%}{{ 'abgeben' if sicher else '' }}
+          {%- elif grund != '' and not eigen -%}{{ 'abgeben' if sicher else '' }}
+          {%- elif grund != '' -%}{{ '' if vorrang else 'loesen' }}
+          {%- elif halten or helfer_weg | count > 0 -%}
+          {%- elif wr == option_auto and wr_zeit > m_t -%}{{ 'abgeben' if sicher else '' }}
+          {%- elif n_m != m_m or n_w != m_w or wr != ziel_wr or (n_m == 'k' and (zahl - n_w) | abs > 60) -%}stellen
+          {%- elif n_u != m_u -%}merken
+          {%- endif -%}
+        {%- elif beginnt -%}{{ 'stellen' if stufe == 'Aktiv' else 'beobachten' }}
+        {%- elif m_s == 'beob' -%}
+          {%- if not wr_da -%}
+          {%- elif grund != '' or wr != option_auto or (stufe == 'Aktiv' and trigger.id == 'takt') -%}weg
+          {%- elif halten or helfer_weg | count > 0 -%}
+          {%- elif n_m != m_m or n_w != m_w -%}beobachten
+          {%- elif n_u != m_u -%}merken
+          {%- endif -%}
+        {%- elif hindernis != '' and trigger.id in ['stufe', 'start'] and stufe == 'Aktiv' and an -%}melden
+        {%- endif -%}
+      # ---- Texte ----
+      lage: "Ladestand {{ ((soc | round(1) | string).replace('.', ',').replace(',0', '') ~ ' %') if soc is number else '–' }}"
+      ruhe_txt: >-
+        gesperrt (Vorrat {{ vorrat | round(0) }} %){{ '' if m_m == 'r' or beginnt else ', Akku-Leistung nicht lesbar' if p is not number else ', Spitze vorbei' }}
+      spitze_txt: >-
+        (Spitze: Bedarf {{ (((bedarf if bedarf is number else 0) / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW, Grenze {{ ((grenze / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW)
+  - choose:
+      # 1) Abgeben: Den Steuermodus hat ein anderer, oder er steht schon auf „auto“. Nichts schreiben, nur den Merker leeren.
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'abgeben' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+          - action: logbook.log
+            data:
+              name: Akku Spitzen ohne Web
+              entity_id: !input stage_entity
+              message: >-
+                gelöst ({{ fremd if fremd != '' else grund if grund != '' else 'Wechselrichter steht wieder auf „' ~ option_auto ~ '“' }}) · {{ lage }}
+      # 2) Lösen: die eigene Sperre oder Begrenzung zurück auf „auto“, mit Kontrolle und bis zu drei Versuchen. Vor jedem Befehl neu lesen:
+      #    Hat inzwischen ein anderer übernommen, nichts mehr schreiben.
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'loesen' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ zahl_da and is_state(storage_mode_entity, option_limit) and states(storage_mode_entity) in [option_block, option_limit]
+                     and not is_state(hold_block_marker_entity if is_state(storage_mode_entity, option_block) else cal_active_entity, 'on')
+                     and (notstrom or is_state(mode_entity, 'Automatik') or states[mode_entity] is none
+                          or (now() - states[mode_entity].last_changed).total_seconds() >= 60)
+                     and (notstrom or not is_state(hold_block_marker_entity, 'on') or states(mode_entity) not in ['Automatik', 'unavailable', 'unknown']
+                          or (now() - states[hold_block_marker_entity].last_changed).total_seconds() >= 600) }}
+            then:
+              - action: number.set_value
+                continue_on_error: true
+                target:
+                  entity_id: !input discharge_limit_entity
+                data:
+                  value: "{{ [release_power | float(12800), maxw] | min | int if maxw > 0 else release_power | int }}"
+              - delay:
+                  seconds: 2
+          - repeat:
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: >-
+                        {{ states(storage_mode_entity) in [option_block, option_limit]
+                           and not is_state(hold_block_marker_entity if is_state(storage_mode_entity, option_block) else cal_active_entity, 'on')
+                           and (notstrom or is_state(mode_entity, 'Automatik') or states[mode_entity] is none
+                                or (now() - states[mode_entity].last_changed).total_seconds() >= 60)
+                           and (notstrom or not is_state(hold_block_marker_entity, 'on') or states(mode_entity) not in ['Automatik', 'unavailable', 'unknown']
+                                or (now() - states[hold_block_marker_entity].last_changed).total_seconds() >= 600) }}
+                  then:
+                    - action: select.select_option
+                      continue_on_error: true
+                      target:
+                        entity_id: !input storage_mode_entity
+                      data:
+                        option: !input option_auto
+                    - wait_template: "{{ states(storage_mode_entity) not in [option_block, option_limit, 'unavailable', 'unknown', 'none', ''] }}"
+                      timeout: "{{ repeat.index * 10 }}"
+                      continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: "{{ states(storage_mode_entity) not in [option_block, option_limit, 'unavailable', 'unknown', 'none', ''] or repeat.index >= 3 }}"
+          - if:
+              - condition: template
+                value_template: "{{ is_state(storage_mode_entity, option_auto) }}"
+            then:
+              - delay:
+                  seconds: 3
+              # nur, wenn „auto“ noch gilt: Hat in den 3 s jemand gesperrt oder begrenzt, höben die Zusatz-Aktionen das wieder auf
+              - if:
+                  - condition: template
+                    value_template: "{{ is_state(storage_mode_entity, option_auto) and not is_state(hold_block_marker_entity, 'on') }}"
+                then:
+                  - choose: []
+                    default: !input release_actions
+          # Merker zuletzt leeren, und erst, wenn kein eigener Befehl mehr unterwegs sein kann. Sonst macht das ein späterer Lauf (1).
+          - if:
+              - condition: template
+                value_template: "{{ sicher and states(storage_mode_entity) not in [option_block, option_limit, 'unavailable', 'unknown', 'none', ''] }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: ""
+              - action: logbook.log
+                data:
+                  name: Akku Spitzen ohne Web
+                  entity_id: !input stage_entity
+                  message: "gelöst ({{ grund }}) · {{ lage }}"
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ m_f == 0 and states(storage_mode_entity) in [option_block, option_limit]
+                     and not is_state(hold_block_marker_entity if is_state(storage_mode_entity, option_block) else cal_active_entity, 'on')
+                     and (notstrom or is_state(mode_entity, 'Automatik') or states[mode_entity] is none
+                          or (now() - states[mode_entity].last_changed).total_seconds() >= 60)
+                     and (notstrom or not is_state(hold_block_marker_entity, 'on') or states(mode_entity) not in ['Automatik', 'unavailable', 'unknown']
+                          or (now() - states[hold_block_marker_entity].last_changed).total_seconds() >= 600) }}
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ dict(merker, f=jetzt) | to_json }}"
+              - variables:
+                  title: Akku – Spitzen ohne Web
+                  message: >-
+                    Achtung: Der Speicher-Steuermodus ließ sich nicht zurück auf „{{ option_auto }}“ stellen (steht auf
+                    „{{ states(storage_mode_entity) }}“). Der Akku entlädt weiter nicht oder nur begrenzt. Neuer Versuch jede Minute.
+              - action: logbook.log
+                data:
+                  name: Akku Spitzen ohne Web
+                  entity_id: !input stage_entity
+                  message: "{{ message }}"
+              - choose: []
+                default: !input notify_actions
+      # 3) Sperren oder begrenzen. Der Merker kommt zuerst: Bricht der Lauf danach ab, gehört die Einstellung trotzdem dieser Automation.
+      #    Vor jedem Befehl werden Stufe, Schalter, Akku-Modus und die Merker der anderen neu gelesen.
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'stellen' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {% set m = {'s': 'an', 'm': n_m, 't': jetzt} %}{% if n_m == 'k' %}{% set m = dict(m, w=n_w) %}{% endif %}{% if m_f > 0 %}{% set m = dict(m, f=m_f) %}{% endif %}{{ m | to_json }}
+          # Am Beginn den Merker gleich sichern, noch vor dem ersten Befehl (siehe oben: Absturz)
+          - if:
+              - condition: template
+                value_template: "{{ m_s != 'an' }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
+          - repeat:
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: >-
+                        {{ not is_state(storage_mode_entity, ziel_wr) and is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                           and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                           and stopper | map('states') | select('eq', 'on') | list | count == 0
+                           and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0 }}
+                  then:
+                    - action: select.select_option
+                      continue_on_error: true
+                      target:
+                        entity_id: !input storage_mode_entity
+                      data:
+                        option: "{{ ziel_wr }}"
+                    - wait_template: >-
+                        {{ is_state(storage_mode_entity, ziel_wr) or not (is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                           and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                           and stopper | map('states') | select('eq', 'on') | list | count == 0
+                           and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0) }}
+                      timeout: "{{ repeat.index * 10 }}"
+                      continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: "{{ is_state(storage_mode_entity, ziel_wr) or repeat.index >= 3 }}"
+          # Die Zahl gibt es nur in „Entladen begrenzen“; nach dem Wählen steht sie vermutlich kurz auf dem Maximum
+          - wait_template: "{{ n_m == 'r' or not is_state(storage_mode_entity, option_limit) or states(discharge_limit_entity) | is_number }}"
+            timeout: "00:00:10"
+            continue_on_timeout: true
+          - variables:
+              s_max: "{{ state_attr(discharge_limit_entity, 'max') | float(0) if states(discharge_limit_entity) | is_number else 0 }}"
+              s_w: "{{ [[n_w, s_max] | min if s_max > 0 else n_w, 500] | max | int }}"
+              s_t: "{{ now().timestamp() | int }}"
+          # „t“ ist der Zeitpunkt, zu dem die Zahl geschrieben wird – danach richtet sich „höchstens ein Schritt je Minute“
+          - if:
+              - condition: template
+                value_template: "{{ n_m == 'k' and is_state(storage_mode_entity, option_limit) and (s_w != n_w or s_t - jetzt > 2) }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{% set m = {'s': 'an', 'm': 'k', 't': s_t, 'w': s_w} %}{{ (dict(m, f=m_f) if m_f > 0 else m) | to_json }}"
+          - repeat:
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: >-
+                        {{ n_m == 'k' and is_state(storage_mode_entity, option_limit) and (states(discharge_limit_entity) | float(-1) - s_w) | abs > 60
+                           and is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                              and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                              and stopper | map('states') | select('eq', 'on') | list | count == 0
+                              and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0 }}
+                  then:
+                    - action: number.set_value
+                      continue_on_error: true
+                      target:
+                        entity_id: !input discharge_limit_entity
+                      data:
+                        value: "{{ s_w }}"
+                    - wait_template: >-
+                        {{ (states(discharge_limit_entity) | float(-1) - s_w) | abs <= 60 or not (is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                           and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                           and stopper | map('states') | select('eq', 'on') | list | count == 0
+                           and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0) }}
+                      timeout: "00:00:10"
+                      continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: "{{ n_m == 'r' or (states(discharge_limit_entity) | float(-1) - s_w) | abs <= 60 or repeat.index >= 3 }}"
+          - variables:
+              ist_wr: "{{ states(storage_mode_entity) }}"
+              ok: "{{ ist_wr == ziel_wr and (n_m == 'r' or (states(discharge_limit_entity) | float(-1) - s_w) | abs <= 60) }}"
+              # Hat inzwischen ein anderer übernommen, ist das kein Fehler – der nächste Lauf sieht nach
+              noch_frei: >-
+                {{ is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                   and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                   and stopper | map('states') | select('eq', 'on') | list | count == 0
+                   and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0 }}
+          - if:
+              - condition: template
+                value_template: "{{ ok }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Spitzen ohne Web
+                  entity_id: !input stage_entity
+                  message: >-
+                    {% if n_m == 'r' %}begrenzt das Entladen: {{ ruhe_txt }}
+                    {%- else %}begrenzt das Entladen auf {{ ((s_w / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW {{ spitze_txt }}{% endif %} · {{ lage }}
+          # Nicht gestellt: Eine Spitze gilt als nicht gekappt (Ruhe). Steht schon „Entladen begrenzen“, aber nicht die Zahl, gleich wieder
+          # sperren – sonst läuft der Vorrat ungebremst leer. Den Rest macht der nächste Takt.
+          - if:
+              - condition: template
+                value_template: "{{ not ok and noch_frei }}"
+            then:
+              - variables:
+                  title: Akku – Spitzen ohne Web
+                  message: >-
+                    Achtung: {% if ist_wr == ziel_wr %}Die Entladebegrenzung ließ sich nicht auf {{ s_w }} W stellen (steht auf {{ states(discharge_limit_entity) | round(0) ~ ' W' if states(discharge_limit_entity) | is_number else '–' }}). Das Entladen wird wieder gesperrt, neuer Versuch in 30 Minuten.
+                    {%- else %}Der Speicher-Steuermodus ließ sich nicht auf „{{ ziel_wr }}“ stellen (steht auf „{{ ist_wr }}“). Neuer Versuch jede Minute.{% endif %}
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: >-
+                    {% set m = {'s': 'an', 'm': 'r', 't': now().timestamp() | int, 'f': m_f if m_f > 0 else jetzt} %}{{ (dict(m, w=s_w) if ist_wr == ziel_wr else m) | to_json }}
+              - if:
+                  - condition: template
+                    value_template: >-
+                      {{ n_m == 'k' and is_state(storage_mode_entity, option_limit) and is_state(stage_entity, 'Aktiv') and states(values_entity) is search(kd_an) and is_state(mode_entity, 'Automatik')
+                         and states(memo_entity) is search('"s" *: *"an"') and states(storage_mode_entity) in [option_auto, option_block, option_limit]
+                         and stopper | map('states') | select('eq', 'on') | list | count == 0
+                         and grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count == 0 }}
+                then:
+                  - action: select.select_option
+                    continue_on_error: true
+                    target:
+                      entity_id: !input storage_mode_entity
+                    data:
+                      option: !input option_block
+                  - wait_template: "{{ is_state(storage_mode_entity, option_block) }}"
+                    timeout: "00:00:10"
+                    continue_on_timeout: true
+              # Logbuch und Meldung höchstens alle 30 Minuten
+              - if:
+                  - condition: template
+                    value_template: "{{ m_f == 0 }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Akku Spitzen ohne Web
+                      entity_id: !input stage_entity
+                      message: "{{ message }}"
+                  - choose: []
+                    default: !input notify_actions
+      # 4) Nur beobachten: dieselbe Rechnung, aber nur Merker und Logbuch
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'beobachten' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {% set m = {'s': 'beob', 'm': n_m, 't': jetzt} %}{{ (dict(m, w=n_w) if n_m == 'k' else m) | to_json }}
+          - action: logbook.log
+            data:
+              name: Akku Spitzen ohne Web
+              entity_id: !input stage_entity
+              message: >-
+                würde das Entladen begrenzen: {% if n_m == 'r' %}{{ ruhe_txt }}
+                {%- else %}auf {{ ((n_w / 1000) | round(1) | string).replace('.', ',').replace(',0', '') }} kW {{ spitze_txt }}{% endif %} (nur beobachtet) · {{ lage }}
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'weg' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: ""
+      # 5) nur merken, seit wann weniger reicht
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'merken' }}"
+        sequence:
+          - action: input_text.set_value
+            target:
+              entity_id: !input memo_entity
+            data:
+              value: >-
+                {% set m = {'s': m_s, 'm': m_m, 'w': m_w, 't': m_t} %}{% if n_u > 0 %}{% set m = dict(m, u=n_u) %}{% endif %}{% if m_f > 0 %}{% set m = dict(m, f=m_f) %}{% endif %}{{ m | to_json }}
+      # 6) Es fehlt etwas (Helfer oder Option), oder eine Sperre gehört niemandem: nicht beginnen, beim Einschalten und nach einem Neustart einmal sagen
+      - conditions:
+          - condition: template
+            value_template: "{{ tat == 'melden' }}"
+        sequence:
+          - variables:
+              title: Akku – Spitzen ohne Web
+              message: "Achtung: Spitzen werden nicht gekappt. {{ hindernis }}"
+          - action: logbook.log
+            data:
+              name: Akku Spitzen ohne Web
+              entity_id: !input stage_entity
+              message: "{{ message }}"
+          - choose: []
+            default: !input notify_actions
+  # Auch das Ende gleich sichern: Nach einem Absturz hielte diese Automation sonst eine fremde Sperre für ihre eigene
+  - if:
+      - condition: template
+        value_template: "{{ m_s == 'an' and states(memo_entity) is not search('\"s\" *: *\"an\"') }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

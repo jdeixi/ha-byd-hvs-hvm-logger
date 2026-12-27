@@ -762,7 +762,8 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
 - **Peak loads** (blueprints `fronius_akku_lastspitzen_en.yaml` and `fronius_akku_netzziel_en.yaml`, optional): shows the highest
   quarter-hour of grid import per month, keeps a limit when charging from the grid and can cap peaks – when the battery is almost
   empty, a little power then comes steadily from the grid so that the battery absorbs large loads. Only useful if your grid operator
-  charges for the highest quarter-hour.
+  charges for the highest quarter-hour. From 1.79.0 there is an experimental variant without web access
+  (`fronius_akku_spitzen_modbus_en.yaml`), not tested on any inverter.
 
   <img src="docs/bilder/en/31-peak-loads.png" width="420" alt="Peak loads in the battery control card">
 - **Feed-in** (blueprint `fronius_akku_netzziel_en.yaml`, optional): feeds in from the battery at fixed times, down to a set state of

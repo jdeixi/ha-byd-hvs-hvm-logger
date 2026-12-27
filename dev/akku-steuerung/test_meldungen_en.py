@@ -11,6 +11,7 @@ englische Meldung so einen Wert anzeigt, setzt die Vorlage ihn um: {…}.get(x, 
 
 Aufruf (im Repository): python3 dev/akku-steuerung/test_meldungen_en.py   (braucht jinja2 und pyyaml)
 """
+import datetime
 import glob
 import itertools
 import os
@@ -29,7 +30,7 @@ DEUTSCH = re.compile("|".join(r"\b" + x + r"\b" for x in {**MODE, **STAGE}))
 # Umsetzungen je Blueprint – eine weggefallene oder neue fällt so auf
 SOLL = dict(fronius_akku_ausgleich=3, fronius_akku_entlade_bremse=2, fronius_akku_kalibrierhilfe=1, fronius_akku_lade_grenze=1,
             fronius_akku_laden_halten=1, fronius_akku_ladesperre=1, fronius_akku_netzladen_sanft=1, fronius_akku_steuerung=7,
-            fronius_akku_vollladen=3, fronius_akku_winter_schonung=2, fronius_akku_zeitplan=3)
+            fronius_akku_spitzen_modbus=3, fronius_akku_vollladen=3, fronius_akku_winter_schonung=2, fronius_akku_zeitplan=3)
 HULLE = re.compile(r"\{'(?:Automatik|Aus)': '[^{}]*\}\.get\(")
 
 
@@ -174,7 +175,7 @@ def texte(o, pfad=()):
 
 WERTE = {"stufe", "modus", "war", "rf_modus", "l_modus"}  # Variablen mit einem Helferwert
 WORTE = {"grund", "abbruch", "aufgabe"}  # wählen in Zuordnungen und Vergleichen den Satz aus
-FEST = {"states", "is_state", "state_attr", "trigger", "mode_entity", "stage_entity", "storage_mode_entity"}
+FEST = {"states", "is_state", "state_attr", "now", "seit", "trigger", "mode_entity", "stage_entity", "storage_mode_entity"}
 
 
 def lagen(t):
@@ -187,14 +188,21 @@ def lagen(t):
     else:
         wahr = [c for k in (0, 1, 2, 3, n - 2, n - 1, n) for c in itertools.combinations(frei, k)]
     listen = set(re.findall(r"\bin (\w+)", t))  # „… in rf_abw“: Liste statt wahr/falsch
-    return [{x: (["auto"] if x in c else []) if x in listen else x in c for x in frei} for c in wahr]
+    text = set(re.findall(r"\b(\w+) != ''", t))  # „… != ''“: Text oder leer
+    return [{x: (["auto"] if x in c else []) if x in listen else ("x" if x in c else "") if x in text else x in c for x in frei} for c in wahr]
+
+
+class Lange(dict):
+    """„seit“ aus „Spitzen kappen ohne Web-Zugang“: Sekunden je Entität, hier immer lange her"""
+    def __missing__(self, k):
+        return 999999
 
 
 def rendern(vorlage, modus, stufe, lage, wort):
     zustand = {"modus": modus, "stage": stufe, "storage": "auto"}
     trig = type("T", (), dict(id="modus", to_state=type("S", (), dict(state=modus, name="Battery mode"))))
     return vorlage.render({k: v for k, v in lage.items() if k != "_is_state"}, states=lambda e=None, *a: zustand.get(e, "0"),
-                          is_state=lambda *a: lage["_is_state"], state_attr=lambda *a: None, trigger=trig, mode_entity="modus",
+                          is_state=lambda *a: lage["_is_state"], state_attr=lambda *a: None, now=lambda: datetime.datetime(2026, 12, 25, 14), seit=Lange(), trigger=trig, mode_entity="modus",
                           stage_entity="stage", storage_mode_entity="storage", **{k: modus for k in WERTE - {"stufe"}}, stufe=stufe,
                           **{k: wort for k in WORTE})
 

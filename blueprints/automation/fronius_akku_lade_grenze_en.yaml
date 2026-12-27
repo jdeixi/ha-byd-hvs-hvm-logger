@@ -502,9 +502,9 @@ actions:
               entity_id: !input cap_mode_entity
               message: >-
                 {%- if not ok -%}Warning: The PV charge limit could not be set to {{ ziel | int }} W (it is {{
-                states(pv_limit_entity) }}) {%- elif soll -%}limits charging power to {{ p_txt }} while charge & hold
-                blocks discharging · {{ lage }} {%- else -%}released ({{ loesen if loesen != '' else 'other battery
-                mode' }}) – charge & hold keeps blocking discharging{%- endif -%}
+                states(pv_limit_entity) }}) {%- elif soll -%}limits charging power to {{ p_txt }} while discharging is
+                blocked · {{ lage }} {%- else -%}released ({{ loesen if loesen != '' else 'other battery mode' }}) –
+                discharging stays blocked{%- endif -%}
       - conditions:
           - condition: template
             value_template: "{{ wr == option_auto and soll and not p_offen and not bremse and laden >= 0.8 * p }}"

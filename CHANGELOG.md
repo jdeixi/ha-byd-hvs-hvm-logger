@@ -1,9 +1,10 @@
 # Änderungen
 
-## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, zwölf Blueprints) · Paket 1.79.0
+## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, zwölf Blueprints, ein neuer) · Paket 1.79.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Laden & Halten“,
 „Ladesperre beim Halten“, „Vollladen“, „Zeitplan“, „Winter-Schonung“, „Ausgleichs-Halten“, „Entlade-Bremse“, „Lade-Bremse“,
-„Kalibrierhilfe“, „Lade-Grenze“, „Spitzen kappen und Einspeisen“ und „Sanftes Netzladen“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer davon gerade läuft.
+„Kalibrierhilfe“, „Lade-Grenze“, „Spitzen kappen und Einspeisen“ und „Sanftes Netzladen“. Kein Neustart. Einen neuen Helfer brauchst du nur für „Spitzen kappen ohne Web-Zugang“.
+Am besten nicht, während einer davon gerade läuft.
 
 - **Kurze Ausfälle der BYD-Sensoren:** Ab byd_hvs 0.9.0 sind nach jeder fehlgeschlagenen Abfrage alle BYD-Sensoren bis zur nächsten
   Abfrage „nicht verfügbar“: bei 30 Sekunden Abstand rund 20 bis 40 Sekunden, bei der Vorgabe von byd_hvs gut 10 Minuten. Einige Automationen werteten das als leeren Akku
@@ -71,6 +72,21 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
   Bisher waren sieben davon deutsch. Willst du weiter Deutsch, trag in der Karte `language: de` ein.
 - **„Helfer anlegen“ in allen zwölf Sprachen:** Neue Helfer bekommen ihren Namen in der Sprache der Karte, bisher waren sie außer auf Deutsch
   immer englisch. Schon angelegte behalten ihren Namen, die Entitäts-IDs sind überall gleich.
+- **Neu, experimentell: Spitzen kappen ohne Web-Zugang** (eigener Blueprint `fronius_akku_spitzen_modbus.yaml`, Schalter unter „Lastspitzen“,
+  Vorgabe aus). Unter einem Vorrat (Standard 20 %) sperrt sie das Entladen und gibt es nur für Spitzen über der Obergrenze frei, nur über
+  Modbus. Lohnt sich nur mit einem Leistungspreis und bringt auch dann null bis wenige Euro im Jahr. **An keinem Wechselrichter getestet.**
+  Nicht mit Notstrom verwenden. Fällt Home Assistant aus, bleibt der Akku gesperrt, bis du ihn freigibst. Beim Einschalten geht die Stufe
+  auf „Beobachten“, und die Karte bietet den einen Helfer dafür an. In 2.0 gibt es das nicht.
+- **„Alles zurücksetzen“, Stufe blieb „Aktiv“:** Nahm Home Assistant das Ausschalten einer Funktion nicht an, etwa weil die Verbindung kurz
+  weg war, stand trotzdem „Zurückgesetzt“ da, und die Funktion griff später wieder ein. Jetzt versucht es die Karte noch einmal. Klappt
+  auch das nicht, steht „nicht alles zurückgesetzt“ mit dem Namen der Stufe da. Stellst du eine Stufe währenddessen selbst wieder auf
+  „Aktiv“, bleibt sie so.
+- **„Alles zurücksetzen“, Seite im Schlaf:** Schlief die Seite dabei ein, etwa am gesperrten Handy, machte sie beim Aufwachen weiter, auch
+  Stunden später, und konnte etwas beenden, das du inzwischen gestartet hattest. Jetzt verfällt der Vorgang nach 10 Minuten.
+- **Karte mit ausgeblendeten Funktionen:** Mit `hold: false` und eingeblendetem Zeitplan stürzte die Karte ab. Und tippte man im
+  Akku-Reiter auf eine Funktion, die auf der Seite „Steuerung“ ausgeblendet ist, öffnete sich „Laden aus Netz“. Beides ist behoben.
+- **Lastspitzen, Einspeisen und Lade-Grenze:** Änderte man zwei Werte schnell nacheinander, ging der erste verloren. Jetzt bleiben beide.
+- **Lade-Grenze, Logbuch:** Zwei Texte nannten Laden & Halten als Grund für ein gesperrtes Entladen, auch wenn etwas anderes gesperrt hatte.
 - **Kleinigkeiten:** Vor „Blueprints aktualisieren“ zählt auch eine laufende Lade-Grenze als „läuft gerade“. Drei spanische Statuszeilen werden in
   der Übersicht richtig gekürzt.
 - **Begleit-Integration 1.6.0 und Archiv-Skript 1.8.1** (die Integration ist ein eigenes Update):

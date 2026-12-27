@@ -5,7 +5,8 @@
 # fronius_akku_vollladen.yaml (Vollladen-Wächter), fronius_akku_entlade_bremse.yaml (Entlade-Bremse) und
 # fronius_akku_netzladen_sanft.yaml (Sanftes Netzladen), akku_reserve_nachfuehren.yaml (Reserve nachführen) sowie
 # fronius_akku_zeitplan.yaml (Zeitplan), fronius_akku_winter_schonung.yaml (Winter-Schonung), fronius_akku_lastspitzen.yaml
-# (Lastspitzen), fronius_akku_netzziel.yaml (Spitzen kappen und Einspeisen), fronius_akku_ausgleich.yaml
+# (Lastspitzen), fronius_akku_netzziel.yaml (Spitzen kappen und Einspeisen), fronius_akku_spitzen_modbus.yaml
+# (Spitzen kappen ohne Web-Zugang, experimentell), fronius_akku_ausgleich.yaml
 # (Ausgleichs-Halten) und fronius_akku_lade_grenze.yaml (Lade-Grenze)
 # und von der Karte custom:akku-steuerung-card (Optionsnamen und Entitäts-IDs passen zur Karte).
 #
@@ -397,6 +398,12 @@ input_text:
     name: Akku Lastspitzen Merker
     icon: mdi:note-text-outline
     max: 100
+
+  # Spitzen kappen ohne Web-Zugang (experimentell): gesperrt oder kappt gerade, Leistung (JSON, schreibt die Automation)
+  akku_spitzen_modbus_merker:
+    name: Akku Spitzen Modbus Merker
+    icon: mdi:lightning-bolt-outline
+    max: 120
 
   # Einspeisen: Einstellungen (schreibt die Karte, JSON) – Zeitfenster, Leistung, Ladestand, Monate, Mindest-Vorhersage
   akku_einspeisen_werte:

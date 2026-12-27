@@ -428,6 +428,8 @@ löschen, sondern [umsteigen](../fronius-gen24/README.md#umstieg-von-redpomodoro
    - `fronius_akku_lastspitzen.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_lastspitzen.yaml) – Lastspitzen: höchste Viertelstunde im Monat anzeigen und Netzladen begrenzen (Zähler
      für den Netzbezug, Netzleistung und Leistungs-Helfer der Akku-Steuerung eintragen)
    - `fronius_akku_netzziel.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_netzziel.yaml) – Spitzen kappen und Einspeisen (braucht fronius_modbus mit Web-Zugang)
+   - `fronius_akku_spitzen_modbus.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_spitzen_modbus.yaml) – experimentell: Spitzen kappen ohne Web-Zugang (Netzleistung, Speicher-Steuermodus und
+     Entladebegrenzung eintragen; vorher die [Beschreibung](../fronius-gen24/README.md) unter „Lastspitzen“ lesen)
    - `fronius_akku_winter_schonung.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_winter_schonung.yaml) – Winter-Schonung: Liegt der Akku fast leer und die tiefste Zelle viele Stunden unter der
      Schwelle, startet sie Laden & Halten (braucht Laden & Halten; Notstromreserve wie dort eintragen; steht nach dem Anlegen auf „Aus“)
    - `fronius_akku_ausgleich.yaml` [↗ importieren](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fjdeixi%2Fha-byd-hvs-hvm-logger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffronius_akku_ausgleich.yaml) – Ausgleichs-Halten: fährt einen Turm mit einem
@@ -1557,6 +1559,10 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
    aus `fronius_akku_lastspitzen.yaml`. Fehlt sie, steht hier „Spitzen kappen: Automation fehlt“.
 4. Zuerst Stufe **Beobachten**, nach ein paar Tagen im Logbuch nachsehen, dann **Aktiv**. Ohne Leistungspreis bringt das Kappen
    nichts, es kostet etwas mehr Strom.
+5. **Spitzen kappen ohne Web-Zugang (experimentell, ab 1.79.0):** Unter dem **Vorrat** entlädt der Akku nur noch für Spitzen über der
+   Obergrenze. Das braucht eine eigene Automation aus `fronius_akku_spitzen_modbus.yaml` und bringt null bis wenige Euro im Jahr. An
+   keinem Wechselrichter getestet, nicht mit Notstrom verwenden. Fällt Home Assistant aus, bleibt der Akku gesperrt. Mehr dazu in der
+   [Fronius-Datei](../fronius-gen24/README.md) unter „Lastspitzen“.
 
 **Einspeisen** – zu festen Zeiten aus dem Akku ins Netz
 
@@ -1747,8 +1753,8 @@ Was man dazu wissen muss:
 
 Die Akku-Steuerung braucht Helfer (Modus, Leistung, Ziel, die Stufen der Funktionen …). Bisher kamen sie nur aus der
 Datei `fronius-gen24/akku_steuerung_helfer.yaml` – kopieren, prüfen, neu starten, und bei jeder Version mit neuen
-Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 65 Helfer mit denselben
-Entitäts-IDs, Grenzen und Vorgaben wie in der Datei – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
+Helfern wieder. Ab Akku-Steuerung 0.28.0 (Paket 1.33.0) kann die Karte sie anlegen: dieselben 66 Helfer mit denselben
+Entitäts-IDs, Grenzen und Vorgaben wie in der Datei (einen davon erst, wenn du „Spitzen kappen ohne Web-Zugang“ einschaltest) – so, als hätte man sie unter Einstellungen → Geräte & Dienste →
 Helfer selbst angelegt. Nur für Admins.
 
 1. Fehlt ein Helfer des Pakets, zeigt die Karte die Zeile **„Helfer des Pakets fehlen: 58.“** (so viele sind es bei
@@ -1886,7 +1892,8 @@ Am besten in dieser Reihenfolge. Jeder Schritt geht auch für sich.
 
 1. **Akku-Steuerung zuerst stilllegen** (nur mit dem Fronius-Teil): in der Karte den Modus auf **„Automatik“**,
    Laden & Halten aus, alle Stufen (Bremsen, Zeitplan, Lastspitzen …) auf „Aus“. Warten, bis der Speicher-Steuermodus
-   des Wechselrichters auf `auto` steht und die Notstromreserve ihren gewohnten Wert hat. Sonst bleibt der
+   des Wechselrichters auf `auto` steht und die Notstromreserve ihren gewohnten Wert hat (mit „Spitzen kappen ohne
+   Web-Zugang“ mindestens vier Minuten). Sonst bleibt der
    Wechselrichter so, wie ihn die letzte Automation gelassen hat.
 2. **Automationen löschen:** Einstellungen → Automationen & Szenen → jede Automation
    aus einem Blueprint des Pakets → ⋮ → **Löschen**. Die aus der Einrichtung löscht auch die Karte

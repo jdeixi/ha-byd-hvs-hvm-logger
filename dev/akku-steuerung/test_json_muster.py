@@ -7,8 +7,9 @@ Ersatzwert) ein Muster, das nur Texte durchlässt, die sicher gültiges JSON sin
 
 Geprüft wird:
   1. In keinem Blueprint (deutsch, englisch) steht noch `from_json(` mit einem Argument.
-  2. Jede abgesicherte Stelle benutzt eines von zwei Mustern: flach (Feineinstellungen der Karte, Merker der
-     Winter-Schonung) oder eine Stufe verschachtelt (Merker des Wochenberichts: "f" ist ein Objekt).
+  2. Jede abgesicherte Stelle benutzt eines von drei Mustern: flach (Feineinstellungen der Karte, Merker der
+     Winter-Schonung), eine Stufe verschachtelt (Merker des Wochenberichts: "f" ist ein Objekt) oder mit Listen
+     (Einstellungen „Lastspitzen“ in „Spitzen kappen ohne Web-Zugang“: Monate und Stufen).
   3. Alles, was Karte und Blueprints wirklich schreiben, passt durch und ergibt dasselbe wie json.loads.
   4. Kaputte oder fremde Texte passen nicht (→ {}), statt einen Fehler zu werfen.
   5. Zufallsprobe: Was das Muster durchlässt, ist immer gültiges JSON und ein Objekt.
@@ -46,12 +47,16 @@ for f in sorted(BP.glob("*.yaml")):
     for m in STELLE.finditer(f.read_text(encoding="utf-8")):
         stellen.append((f.name, m.group(0), m.group(2)))
 muster = sorted({s[2] for s in stellen}, key=len)
-check("54 abgesicherte Stellen in 20 Dateien (Stand 1.78.0)", len(stellen) == 54 and len({s[0] for s in stellen}) == 20, (len(stellen), len({s[0] for s in stellen})))
-check("genau zwei Muster (flach, verschachtelt)", len(muster) == 2, muster)
+check("58 abgesicherte Stellen in 22 Dateien (Stand 1.79.0)", len(stellen) == 58 and len({s[0] for s in stellen}) == 22, (len(stellen), len({s[0] for s in stellen})))
+SPITZEN = {"fronius_akku_spitzen_modbus.yaml", "fronius_akku_spitzen_modbus_en.yaml"}
+LISTE = next((m for m in muster if "(?!,)[,[]" in m), "")
+muster = [m for m in muster if m != LISTE]
+check("genau drei Muster (flach, verschachtelt, mit Listen)", len(muster) == 2 and LISTE, muster)
+check("mit Listen nur in „Spitzen kappen ohne Web-Zugang“, je Datei einmal", sorted(s[0] for s in stellen if s[2] == LISTE) == sorted(SPITZEN))
 FLACH, VERSCH = muster[0], muster[-1]
 check("verschachtelt nur im Wochenbericht", {s[0] for s in stellen if s[2] == VERSCH} == {"akku_wochenbericht.yaml", "akku_wochenbericht_en.yaml"})
-check("Muster ohne Backslash, Apostroph und Jinja-Klammern", not any(c in FLACH + VERSCH for c in ("\\", "'", "{{", "{%", "}}", "%}")))
-RF, RV = re.compile(FLACH), re.compile(VERSCH)
+check("Muster ohne Backslash, Apostroph und Jinja-Klammern", not any(c in FLACH + VERSCH + LISTE for c in ("\\", "'", "{{", "{%", "}}", "%}")))
+RF, RV, RL = re.compile(FLACH), re.compile(VERSCH), re.compile(LISTE)
 
 # 3. was wirklich geschrieben wird
 # Feineinstellungen, wie die Karte sie schreibt. „feed_in“ (Einspeisen, mit der Liste der Monate) liest der Blueprint
@@ -64,6 +69,8 @@ winter = [js(d) for d in ({"s": "fertig", "t": 1796000000}, {"a": 1796000000}, {
 woche = [js(d) for d in ({"s": 1795996800}, {"s": 1795996800, "f": {"2": 640}, "k": 1},
                          {"s": 1795996800, "f": {"0": 129, "3": 2097151}, "k": 2, "l": 1, "lk": 1234, "c": -56, "n": 1, "nk": 2000, "t": 1796640000},
                          {"s": 1795996800, "f": {}})]
+spitzen = [js(d) for d in ({"l": 2000, "la": 1, "ka": 0, "k": [[24, 500], [15, 1200], [10, 1900]], "m": [1, 2, 3, 10, 11, 12], "kd": 1, "s": 20},
+                           {"l": 10000, "la": 1, "ka": 0, "k": [], "m": [], "kd": 1, "s": 50}, {"kd": 1}, {"m": [12]})] + ['{"m": [1, 2] , "k" : [ [24, 500] , [15,1200] ]}']
 flach_gut = karte + winter + ["{}", '{"n":1,"t":14,"o":100,"s":1,"e":"2026-12-25 14:00:00"}', '{"u":"00:05","p":300,"w":3.35}', '{"a":1.5e-7,"b":-0,"c":true,"d":false,"e":null}',
                               '{"o": 90}', '{ "o" : 90 , "t" : 5 }', ' {"s":1} ']
 for t in flach_gut:
@@ -72,6 +79,10 @@ for t in woche + ['{"s":1, "f": {"2": 640}}']:
     check(f"verschachtelt passt: {t[:60]}", bool(RV.match(t)))
 for t in flach_gut:
     check(f"verschachtelt passt auch flach: {t[:40]}", bool(RV.match(t)))
+for t in flach_gut + spitzen:
+    check(f"mit Listen passt: {t[:60]}", bool(RL.match(t)) and json.loads(t) is not None)
+for t in ('{"m":[1,]}', '{"m":[,1]}', '{"m":[1 2]}', '{"m":[01]}', '{"k":[[1,2],]}', '{"k":[[1,2]}', '{"k":[[[1]]]}', '{"k":,1]}', '{"m":["1"]}'):
+    check(f"mit Listen passt nicht: {t}", not RL.match(t))
 check("flach lässt den Wochenbericht-Merker nicht durch (dort steht das verschachtelte Muster)", not RF.match(woche[1]))
 
 # 4. kaputt oder fremd → passt nicht
@@ -81,12 +92,14 @@ schlecht = ["", "{", "}", "unknown", "unavailable", '{"a":}', '{"a":1,}', '{,"a"
             '{"a":{"b":{"c":1}}}', '{"a":1}\n{"b":2}', '{"f":{"2":640}', '{"a"\t:1}']
 for t in schlecht:
     check(f"passt nicht (gilt als leer): {t[:40]!r}", not RF.match(t) and not RV.match(t))
+for t in [x for x in schlecht if x != '{"a":[1,2]}']:
+    check(f"passt auch mit Listen nicht: {t[:40]!r}", not RL.match(t))
 
 # 5. Zufallsprobe: was durchgeht, ist gültiges JSON und ein Objekt
 rnd = random.Random(35)
 ABC = list('{}[]":,.-+eE0123456789 abtrufnls_\\\'\tä') + ['true', 'false', 'null', '"u"', '"00:05"', '1795996800']
-gut_flach = gut_versch = 0
-proben = flach_gut + woche
+gut_flach = gut_versch = gut_liste = 0
+proben = flach_gut + woche + spitzen * 8
 for i in range(150000):
     if i % 3 == 0:
         t = "".join(rnd.choice(ABC) for _ in range(rnd.randint(0, 40)))
@@ -102,7 +115,7 @@ for i in range(150000):
             elif t:
                 t[min(j, len(t) - 1)] = rnd.choice(ABC)
         t = "".join(t)
-    for rx, art in ((RF, "f"), (RV, "v")):
+    for rx, art in ((RF, "f"), (RV, "v"), (RL, "l")):
         if rx.match(t):
             try:
                 ok = isinstance(json.loads(t), dict)
@@ -113,12 +126,14 @@ for i in range(150000):
                 break
             if art == "f":
                 gut_flach += 1
+            elif art == "l":
+                gut_liste += 1
             else:
                 gut_versch += 1
 check("Zufallsprobe (150 000 Texte): alles, was durchgeht, ist gültiges JSON", not [f for f in fails if f.startswith("Zufallsprobe")],
       "siehe oben")
-print(f"  durchgelassen: flach {gut_flach}, verschachtelt {gut_versch}")
-check("Zufallsprobe trifft genug gültige Texte", gut_flach > 2000 and gut_versch > 2000, (gut_flach, gut_versch))
+print(f"  durchgelassen: flach {gut_flach}, verschachtelt {gut_versch}, mit Listen {gut_liste}")
+check("Zufallsprobe trifft genug gültige Texte", min(gut_flach, gut_versch, gut_liste) > 2000, (gut_flach, gut_versch, gut_liste))
 
 
 # 6. die Stellen selbst rendern – from_json mit genau einem Argument wie Home Assistant vor 2025.7
@@ -134,7 +149,7 @@ fehler = []
 for datei, text, pat in stellen:
     tpl = env.from_string("{% set w = " + text + " %}{{ w | tojson }}")
     var = re.match(r"\(?(\w+)", text).group(1)
-    for t in (woche if pat == VERSCH else flach_gut) + schlecht:
+    for t in (woche if pat == VERSCH else flach_gut + spitzen if pat == LISTE else flach_gut) + schlecht:
         try:
             r = json.loads(tpl.render({var: t}))
             soll = json.loads(t) if re.match(pat, t) else {}

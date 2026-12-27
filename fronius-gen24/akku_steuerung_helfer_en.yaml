@@ -388,6 +388,12 @@ input_text:
     icon: mdi:note-text-outline
     max: 100
 
+  # Cap peaks without web access (experimental): blocked or covering a peak, power (JSON, written by the automation)
+  akku_spitzen_modbus_merker:
+    name: Battery peak Modbus memory
+    icon: mdi:lightning-bolt-outline
+    max: 120
+
   # Feed-in: settings (written by the card, JSON)
   akku_einspeisen_werte:
     name: Battery feed-in settings

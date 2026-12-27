@@ -10,8 +10,9 @@ Halten und Lade-Bremse sind nur so weit nachgebaut, wie sie am Wechselrichter sc
 - „Fund 1“ bis „Fund 4“ sind die vier Fälle aus B-238: Ladestand fehlt, dasselbe im Halten über die Entladesperre, Anzahl Türme fehlt bei
   „Grenze je Turm“, „lädt nicht mehr“ stimmt nicht. „Hart“: Gründe, die auch im Ausfall sofort wirken.
 - „neu“ heißt: Der Ablauf muss mit der Fassung davor (v1.78.1) durchfallen, das wird mitgeprüft.
-- Vergleich mit der Fassung davor ohne kurze Ausfälle: gleiche Dienste, Merker und Texte zur gleichen Sekunde. Einziger gewollter
-  Unterschied: „lädt nicht mehr“ löst nur noch, wenn der Akku auch jetzt nicht lädt.
+- Vergleich mit der Fassung davor ohne kurze Ausfälle: gleiche Dienste, Merker und Texte zur gleichen Sekunde. Gewollte
+  Unterschiede: „lädt nicht mehr“ löst nur noch, wenn der Akku auch jetzt nicht lädt, und zwei Texte nennen nicht mehr Laden & Halten
+  als Grund für ein gesperrtes Entladen (es kann auch etwas anderes gesperrt haben).
 
 Aufruf (im Repository): python3 dev/akku-steuerung/test_lade_grenze.py [-v] [Suchwort]   (braucht jinja2 und pyyaml)
 Anderer Blueprint (englisch, alte Fassung): LG=<datei> …   Fassung davor aus einer Datei statt aus Git: ALT=<datei> …
@@ -21,6 +22,7 @@ import itertools
 import json
 import os
 import random
+import re
 import subprocess
 import sys
 
@@ -330,10 +332,16 @@ def alte_fassung():
 
 NEU, ALT_TEXT = lade(open(BP, encoding="utf-8").read()), alte_fassung()
 ALT = lade(ALT_TEXT)
-# für den Vergleich: die alte Fassung mit dem einen gewollten Unterschied
+# für den Vergleich: die alte Fassung mit den gewollten Unterschieden
 STELLE = "m_q > 0 and jetzt - m_q >= 120 -%}"
 assert ALT_TEXT.count(STELLE) == 1
-ALT_GLEICH = lade(ALT_TEXT.replace(STELLE, "m_q > 0 and jetzt - m_q >= 120 and laden < 50 -%}"))
+ALT_GLEICH = ALT_TEXT.replace(STELLE, "m_q > 0 and jetzt - m_q >= 120 and laden < 50 -%}")
+for alt, neu in ((("while charge & hold blocks discharging", "while discharging is blocked"), ("– charge & hold keeps blocking discharging", "– discharging stays blocked"))
+                 if "_en" in os.path.basename(BP) else
+                 (("während Laden & Halten das Entladen sperrt", "während das Entladen gesperrt ist"), ("– Laden & Halten sperrt weiter das Entladen", "– das Entladen bleibt gesperrt"))):
+    ALT_GLEICH, n = re.subn(r"\s+".join(map(re.escape, alt.split())), neu, ALT_GLEICH)  # im englischen Blueprint stehen Umbrüche dazwischen
+    assert n == 1, (n, alt)
+ALT_GLEICH = lade(ALT_GLEICH)
 R = []
 
 
