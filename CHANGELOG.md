@@ -1,13 +1,22 @@
 # Änderungen
 
-## Lade-Bremse greift nach dem Netzladen wieder gleich ein (Akku-Steuerung 0.63.1, ein Blueprint) · Paket 1.79.1
-Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Akku-Steuerung“.
-Keine neuen Helfer, kein Neustart. Am besten nicht, während „Laden aus Netz“ läuft.
+## Lade-Bremse greift nach dem Netzladen wieder gleich ein (Akku-Steuerung 0.63.1, Akku-Zellen 0.55.1, drei Blueprints) · Paket 1.79.1
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Akku-Steuerung“, „Lade-Bremse“ und
+„Laden & Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während „Laden aus Netz“ oder Laden & Halten läuft.
 
 - **Akku-Steuerung, Ende von „Laden aus Netz“ oder „Entladen“:** Mit 1.79.0 konnte der Wechselrichter sein „auto“ erst bekommen, nachdem die
   Lade-Bremse schon begrenzt hatte. Das hob die Begrenzung wieder auf, bis die Bremse nach etwa einer halben Minute noch einmal eingriff.
   Es betraf dich nur, wenn beim Ende des Ladens die Zellspannung schon hoch war und die PV weiterlud. Jetzt kommt „auto“ wieder zuerst.
   Der Stand wird weiterhin gleich gesichert, nur unmittelbar danach statt davor.
+- **Lade-Bremse, zweite Absicherung dazu:** Endet „Laden aus Netz“ oder „Entladen“, wartet sie jetzt selbst, bis der Wechselrichter
+  umgestellt ist, höchstens 10 Sekunden. Erst dann begrenzt sie.
+- **Laden & Halten, alte Reserve nach einem gescheiterten Start:** Schaltest du es beim Nachladen aus und gleich wieder ein und der neue Start
+  klappt nicht (Ladestand nicht lesbar oder „Halten bis“ nicht in der Zukunft), blieb die Notstromreserve in seltenen Fällen bis zu
+  15 Minuten oben. Der Akku entlud sich so lange nicht. Jetzt steht sie gleich wieder auf dem alten Wert, und es kommt eine Meldung statt zwei.
+- **Fenster „Paket“ unter 2.0:** Karten, die noch einzeln unter Ressourcen stehen, waren dort orange als „mehrfach geladen“. Das ist kein Fehler,
+  weil 2.0 die Karten selbst mitbringt. Jetzt sind sie grau, und ein Hinweis nennt die Einträge, die du löschen kannst. Verdeckt eine ältere
+  einzelne Karte die von 2.0, bleibt sie orange.
+- **Englische Vorlage von Laden & Halten:** Drei Meldungen schrieben das Datum deutsch („02.12.“ statt „02 Dec“).
 
 ## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, 16 Blueprints, ein neuer) · Paket 1.79.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“). Diesmal betrifft es alle außer

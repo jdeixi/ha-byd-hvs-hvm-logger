@@ -387,6 +387,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   15 Minuten lang, löst sie (bis Paket 1.78.1: 10 Minuten). Fällt nur die Akku-Leistung aus, zählt das nicht als „lädt nicht“.
 - Stufen: „Aus“, „Nur beobachten“ (nur Logbuch, kein Eingriff) und „Aktiv“. Jeder Schritt steht im Logbuch bei
   der Entität „Akku Lade-Bremse“ (mit Zellname wie `M4.16`, Spannung, Ladeleistung, Ladestand).
+- Endet „Laden aus Netz“ oder „Entladen“, wartet sie höchstens 10 s, bis der Wechselrichter umgestellt ist, und begrenzt erst dann (ab
+  Paket 1.79.1). Sonst höbe das spätere `auto` die Begrenzung bis zum nächsten Takt wieder auf.
 - Wird der Wechselrichter von außen umgestellt, setzt sich die Bremse zurück.
 - Mit der Lade-Grenze (ab Paket 1.53.0): Begrenzt sie gerade, gibt die Bremse beim Lösen an sie zurück – PV-Ladebegrenzung
   auf die Grenze, der Steuermodus bleibt `pv_charge_limit`, keine eigenen Aktionen.

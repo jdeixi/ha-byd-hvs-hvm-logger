@@ -395,6 +395,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
   15 minutes, it releases (up to package 1.78.1: 10 minutes). If only the battery power is missing, this does not count as "not charging".
 - Stages: "Off", "Observe" (logbook only, no intervention) and "Active". Every step is in the logbook at the entity
   "Battery charge brake" (with cell name such as `M4.16`, voltage, charging power, state of charge).
+- When "Charge from grid" or "Discharge" ends, it waits at most 10 s until the inverter has been switched and only then sets its limit
+  (from package 1.79.1). Otherwise the later `auto` would lift the limit until the next cycle.
 - If the inverter is changed from outside, the brake resets itself.
 - With the charge limit (from package 1.53.0): if it is limiting right now, the brake hands back to it when releasing – PV
   charge limit to the limit, the control mode stays `pv_charge_limit`, no own actions.
