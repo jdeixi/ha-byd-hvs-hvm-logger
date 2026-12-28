@@ -481,8 +481,8 @@ löschen, sondern [umsteigen](../fronius-gen24/README.md#umstieg-von-redpomodoro
   [pv-karten.md](pv-karten.md).
 - **Preise** in Statistik und Heatmap: bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem
   Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) der Bezugspreis jeder Stunde, wie in der Akku-Bilanz
-  (siehe unten); sonst der Tarif des Tages. Einen Einspeisepreis in ct/kWh oder EUR/MWh
-  rechnen die Karten ab 1.79.2 um; für den Bezug nimm einen Sensor in €/kWh ([warum](pv-karten.md#pv-statistik-custompv-statistik-card)). Die Stundenpreise lädt die Karte im Hintergrund nach (bis dahin fehlen die
+  (siehe unten); sonst der Tarif des Tages. Preis-Sensoren in ct/kWh oder EUR/MWh
+  rechnen die Karten um (Einspeisung ab 1.79.2, Bezug ab 1.79.3). Am besten ist trotzdem ein Sensor in €/kWh ([warum](pv-karten.md#pv-statistik-custompv-statistik-card)). Die Stundenpreise lädt die Karte im Hintergrund nach (bis dahin fehlen die
   Euro-Werte); in den klassischen Karten sagt ein Hinweis unter der Grafik, woher der Preis kommt. Ersparnis = was der
   Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet: Strom, der aus dem Netz in den Akku geht,
   zählt als Netzbezug, nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht, wie bei den Balken;

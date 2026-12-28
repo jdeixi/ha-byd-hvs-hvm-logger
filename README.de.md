@@ -406,7 +406,7 @@ type: custom:akku-bilanz-card
 - **Bilanz:** je Monat (12, 24 oder alle) oder Jahr – gesparter Netzbezug (Entladung × Bezugspreis), entgangene
   Einspeisung (Ladung aus PV × Einspeisetarif), Ladung aus dem Netz (× Bezugspreis) und das Ergebnis. Preise je Tag
   wie bei der PV-Statistik (Preis-Sensoren der Energie-Einstellungen mit Attribut `tarife`, sonst der aktuelle Preis
-  oder Festpreise; ein Einspeisepreis ab 1.79.2 auch in ct/kWh oder EUR/MWh). Bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Preis-Sensor ohne
+  oder Festpreise; Preis-Sensoren dürfen auch in ct/kWh oder EUR/MWh stehen, Einspeisung ab 1.79.2, Bezug ab 1.79.3). Bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Preis-Sensor ohne
   `tarife` (z. B. Tibber, Nordpool) gilt der Bezugspreis je Stunde: aus der Kosten-Statistik, die Home Assistant je
   Netz-Zähler führt (Kosten ÷ kWh, also der damals gültige Preis), sonst aus dem Stundenmittel des Preis-Sensors (wenn
   er Langzeitstatistik hat) oder dem Preis, der heute beim Zähler eingetragen ist; Stunden ganz ohne Netzbezug nehmen

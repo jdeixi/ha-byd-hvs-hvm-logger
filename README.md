@@ -406,7 +406,7 @@ type: custom:akku-bilanz-card
 - **Balance:** per month (12, 24 or all) or year – grid import saved (discharge × import price), lost feed-in (charging
   from PV × feed-in tariff), charging from the grid (× import price) and the result. Prices per day as in the PV
   statistics card (price sensors of the energy settings with the attribute `tarife`, otherwise the current price or
-  fixed prices; from 1.79.2 a feed-in price may also be in ct/kWh or EUR/MWh). With several grid meters (e.g. peak/off-peak, EDF Tempo) or a price sensor without `tarife` (e.g.
+  fixed prices; price sensors may also be in ct/kWh or EUR/MWh, feed-in from 1.79.2, import from 1.79.3). With several grid meters (e.g. peak/off-peak, EDF Tempo) or a price sensor without `tarife` (e.g.
   Tibber, Nordpool) the import price applies per hour: from the cost statistics Home Assistant keeps for each grid
   meter (cost ÷ kWh, i.e. the price valid at that time), otherwise from the hourly mean of the price sensor (if it has
   long-term statistics) or the price currently set for the meter; hours without any grid import take, with several

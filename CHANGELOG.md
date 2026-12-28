@@ -1,5 +1,16 @@
 # Änderungen
 
+## Bezugspreis in ct/kWh zählt richtig, auch wenn Home Assistant sich verrechnet (Akku-Bilanz 0.6.6, PV-Statistik 0.8.4, MPPT-Heatmap 0.8.8) · Paket 1.79.3
+Nach dem Update: nur die Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart. Es betrifft dich nur, wenn dein Bezugspreis-Sensor in
+ct/kWh steht (oder ungewöhnlich geschrieben ist, etwa „EUR / MWh“ mit Leerzeichen) und keine Tariftabelle hat.
+
+- **Bezugspreis-Sensor in ct/kWh:** Home Assistant liest ct/kWh als €/kWh und führt die Kosten dadurch 100-mal zu hoch. Akku-Bilanz, PV-Statistik,
+  MPPT-Heatmap und PV-Auswertung haben das übernommen: gesparter Netzbezug, Netzkosten und Ersparnis waren viel zu hoch. Jetzt stellen die Karten es
+  richtig, auch für frühere Tage. Tage, an denen die Kosten stimmen, bleiben unverändert, zum Beispiel aus der Zeit, als der Sensor noch in €/kWh stand.
+- **Unterschied zum Energie-Dashboard:** Das Dashboard von Home Assistant zeigt weiter den 100-fachen Betrag. Am besten ist deshalb weiterhin ein Sensor
+  in €/kWh. Nach so einer Umstellung bleiben die Tage davor allerdings auch in den Karten zu hoch.
+- Sensoren in €/kWh und EUR/MWh, Tariftabellen, Festpreise und eine selbst angegebene Kosten-Statistik ergeben dasselbe wie bisher.
+
 ## Einspeisepreis in ct/kWh und EUR/MWh zählt richtig, Fenster „Paket“ in Neo 3 lässt sich bedienen (Akku-Bilanz 0.6.5, PV-Statistik 0.8.3, MPPT-Heatmap 0.8.7, Neo 3 0.5.8) · Paket 1.79.2
 Nach dem Update: nur die Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart.
 

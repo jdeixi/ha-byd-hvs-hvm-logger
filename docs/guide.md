@@ -475,8 +475,9 @@ in the [Fronius guide](../fronius-gen24/README.en.md). Still using the old "Fron
   `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – details in [pv-karten.md](pv-karten.md) (German).
 - **Prices** in statistics and heatmap: with several grid meters (e.g. peak/off-peak, EDF Tempo) or an import price
   sensor without `tarife` (e.g. Tibber, Nordpool) the import price of each hour, as in the battery balance (see
-  below); otherwise the tariff of the day. From 1.79.2 the cards convert a feed-in price in ct/kWh or
-  EUR/MWh; for the import use a sensor in €/kWh, because Home Assistant reads ct/kWh as €/kWh in its cost statistics. The hourly prices load in the background (until then the euro values are
+  below); otherwise the tariff of the day. The cards convert price sensors in ct/kWh or
+  EUR/MWh (feed-in from 1.79.2, import from 1.79.3). A sensor in €/kWh is still the best choice: Home Assistant itself reads ct/kWh as €/kWh, so its
+  Energy dashboard shows import costs 100 times too high. The hourly prices load in the background (until then the euro values are
   hidden); in the classic cards a note below the chart says where the price comes from. Savings = what the house's
   power would have cost without the system − what the grid import costs: energy charged into the battery from the grid
   counts as grid import, not as savings (since 1.27.1 also in the day view of the new view, like the bars; since 1.29.0
