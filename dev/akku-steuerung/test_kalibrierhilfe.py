@@ -253,6 +253,9 @@ class Sim:
                 self.hing.append((self.now, ent))
             while self.now < self.stoer_bis:
                 yield
+            von, bis = getattr(self, "wahl_kaputt", (self.now, self.now))
+            if ent == STM and von <= self.now < bis:
+                raise RuntimeError("Steuermodus: Schreiben abgelehnt")
             if ent == LIMIT and self.now < getattr(self, "zahl_kaputt", self.now):
                 if s.get("continue_on_error"):  # wie Home Assistant: protokolliert, der Lauf geht weiter
                     return
@@ -381,6 +384,48 @@ def main():
             R.append(pruefe(f"Leistung bis {bis} nicht zu schreiben, Beginn bei {soc} %", kaputt, "10:30",
                             lambda s: s.st[STM] == "auto" and s.st[MERKER] == "off" and s.erste("on") != "–" and len(s.fehler) == (1 if zaehlt else 10)
                             and (s.um_viertel < 1500) == zaehlt and bool(s.zuletzt) == (zaehlt and s.erste("off") >= "04:00")))
+    # Fehlen Akku-Spannung oder Zahl der Türme kurz, bleibt die richtige Begrenzung stehen, und der Durchgang zählt trotzdem
+    for ent, wert, tuerme in (("sensor.byd_battery_voltage", "unavailable", 1), ("sensor.byd_battery_voltage", "0", 1), ("sensor.byd_towers", "unavailable", 3), ("sensor.byd_towers", "0", 3)):
+        for von, bis in (("02:03", "02:08"), ("03:59", "09:00")):
+            weg = Sim(24 if tuerme == 1 else 30)  # mit 3 Türmen begrenzt es das Haus nicht, der Akku ist schneller leer
+            weg.st["sensor.byd_towers"] = str(tuerme)
+            gut = weg.st[ent]
+            weg.grenzen = set()
+            weg.ereignisse[weg.um(von)] = lambda s, e=ent, w=wert: s.st.__setitem__(e, w)
+            weg.ereignisse[weg.um(bis)] = lambda s, e=ent, g=gut: s.st.__setitem__(e, g)
+            weg.ereignisse[weg.um("02:10")] = lambda s: s.grenzen.add(float(s.st[LIMIT]))
+            R.append(pruefe(f"{ent} {wert} von {von} bis {bis}, Türme {tuerme}", weg, "09:55",
+                            lambda s, n=tuerme: voll(s) and s.grenzen == {n * 1.7 * 400 // 100 * 100}))
+    # Die Leistung steht beim Lösen schon wieder oben, erst dann scheitert „auto“: Der nächste Takt löst, und der Durchgang zählt trotzdem
+    halb = Sim(24)
+    halb.wahl_kaputt = (halb.um("04:44"), halb.um("04:45"))
+    R.append(pruefe("„auto“ beim Lösen einmal nicht zu schreiben", halb, "09:55",
+                    lambda s: s.st[STM] == "auto" and s.st[MERKER] == "off" and s.zuletzt and s.zuletzt.strftime("%H:%M") == "04:45" and len(s.fehler) == 1))
+    # Strom je Turm während des Durchgangs gesenkt: Er war begrenzt und zählt
+    werte = "input_text.akku_kalibrierhilfe_werte"
+    strom = Sim(24)
+    strom.st[werte] = '{"i": 1.7}'
+    strom.ereignisse[strom.um("03:00")] = lambda s: s.st.__setitem__(werte, '{"i": 0.5}')
+    R.append(pruefe("Strom je Turm um 03:00 auf 0,5 A gesenkt", strom, "09:55", voll))
+    # Ohne Sensor für die Türme: Die Leistung wird trotzdem nachgeschrieben
+    ohne_t = Sim(30)
+    del ohne_t.st["sensor.byd_towers"]
+    ohne_t.zahl_kaputt = ohne_t.um("02:00")
+    ohne_t.ereignisse[ohne_t.um("02:15")] = lambda s: setattr(s, "um_viertel", float(s.st[LIMIT]))
+    R.append(pruefe("Sensor für die Türme fehlt, Leistung erst im zweiten Anlauf", ohne_t, "09:55",
+                    lambda s: s.um_viertel == 600 and s.st[STM] == "auto" and s.st[MERKER] == "off" and bool(s.zuletzt) and s.erste("off") >= "06:00" and len(s.fehler) == 1))
+    # Absturz in den 2 s vor der Leistung: Nach dem Neustart zählt jedes „seit wann“ neu. Nachgeschrieben wird trotzdem beim nächsten Takt
+    neu = Sim(24)
+    neu.zahl_kaputt = neu.um("02:00")
+    neu.ereignisse[neu.um("02:00")] = lambda s: s.changed.update({e: s.now for e in s.changed})
+    neu.ereignisse[neu.um("02:02")] = lambda s: setattr(s, "um_zwei", float(s.st[LIMIT]))
+    R.append(pruefe("Neustart gleich nach dem Beginn: Leistung im nächsten Takt nachgeschrieben", neu, "09:55",
+                    lambda s: s.um_zwei == 600 and s.st[STM] == "auto" and s.st[MERKER] == "off" and bool(s.zuletzt)))
+    # Laden & Halten beginnt, bevor nachgeschrieben ist: nicht mehr schreiben, nur lösen
+    dazu = Sim(24, ereignisse=[("02:03", AN)])
+    dazu.zahl_kaputt = dazu.um("02:03")
+    dazu.ereignisse[dazu.um("02:07")] = lambda s: setattr(s, "um_sieben", float(s.st[LIMIT]))
+    R.append(pruefe("Halten beginnt vor dem Nachschreiben", dazu, "03:00", lambda s: s.um_sieben == 12800 and s.st[STM] == "auto" and s.st[MERKER] == "off" and not s.zuletzt))
     print(f"\n{sum(R)}/{len(R)} Abläufe ok")
     return 0 if all(R) else 1
 

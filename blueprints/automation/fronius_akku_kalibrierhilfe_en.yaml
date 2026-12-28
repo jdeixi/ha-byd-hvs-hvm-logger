@@ -349,8 +349,8 @@ actions:
       umin_ok: "{{ states(cell_min_entity) | is_number and 2.5 < umin < 4.0 }}"
       durch_fenster: "{{ umin_ok and umin < stop_voltage | float(3.14) }}"
       zu_hoch: >-
-        {{ eingriff and wr == option_limit and states(discharge_limit_entity) | is_number
-           and states(discharge_limit_entity) | float(0) > limit_w * 1.5 + 200 }}
+        {{ eingriff and wr == option_limit and states(discharge_limit_entity) | is_number and ubat > 100
+           and states(discharge_limit_entity) | float(0) > (towers if 1 <= states(towers_entity) | int(0) <= 4 else 4) * 1.9 * ubat * 1.5 + 200 }}
       fertig: >-
         {{ eingriff and not zu_hoch and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and states(power_entity) | is_number and halten_s | float >= 300)) }}
   - choose:
@@ -370,6 +370,16 @@ actions:
                    else 'lowest cell below ' ~ stop_voltage ~ ' V after less than 2 h' if durch_fenster else 'other battery mode' if not automatik
                    else 'charge brake is intervening' if bremse else ('battery at rest after less than 2 h' if states(power_entity) | is_number else 'battery power missing for 15 minutes') if steht
                    else 'inverter changed by something else (' ~ wr ~ ')' }}
+          - if:
+              - condition: template
+                value_template: "{{ fertig }}"
+            then:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: "{{ last_run_entity }}"
+                data:
+                  timestamp: "{{ (as_timestamp(now()) | int) + (1 if now().strftime('%H:%M:%S') == '00:00:00' else 0) }}"
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ wr == option_limit }}"
@@ -396,12 +406,8 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: "{{ cal_active_entity }}"
-          - if:
-              - condition: template
-                value_template: "{{ not fertig }}"
-            then:
-              - action: homeassistant.save_persistent_states
-                continue_on_error: true
+          - action: homeassistant.save_persistent_states
+            continue_on_error: true
           - action: logbook.log
             data:
               name: Battery calibration aid
@@ -413,13 +419,6 @@ actions:
               - condition: template
                 value_template: "{{ fertig }}"
             then:
-              - action: input_datetime.set_datetime
-                target:
-                  entity_id: "{{ last_run_entity }}"
-                data:
-                  timestamp: "{{ (as_timestamp(now()) | int) + (1 if now().strftime('%H:%M:%S') == '00:00:00' else 0) }}"
-              - action: homeassistant.save_persistent_states
-                continue_on_error: true
               - variables:
                   title: "Battery: calibration aid run complete"
                   message: >-
@@ -431,7 +430,7 @@ actions:
                 default: !input notify_actions
       - conditions:
           - condition: template
-            value_template: "{{ zu_hoch and 30 <= merker_s | float < 600 }}"
+            value_template: "{{ zu_hoch and 30 <= merker_s | float < 600 and not halten }}"
         sequence:
           - action: number.set_value
             target:
