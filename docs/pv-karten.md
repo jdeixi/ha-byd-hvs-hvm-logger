@@ -170,7 +170,8 @@ Karten). Mit einem Zähler und `tarife` oder Festpreis rechnet die Karte wie bis
 - **Bezug:** Am besten ist ein Sensor in €/kWh oder EUR/MWh. Der Preis kommt meist aus der Kosten-Statistik von Home Assistant, und die liest
   ct/kWh als €/kWh (gemessen mit 2026.12.3). Die Kosten sind dann 100-mal zu hoch. Die Karten stellen das ab 1.79.3 richtig, auch für frühere
   Tage; das Energie-Dashboard von Home Assistant zeigt weiter den falschen Betrag. Ob ein Tag zu hoch ist, erkennen sie am Stundenmittel des
-  Preis-Sensors, sonst an seinem üblichen Preis. Eine selbst angegebene Kosten-Statistik ändern sie nicht.
+  Preis-Sensors (`state_class: measurement`). Fehlt es, schätzen sie es am üblichen Preis. Das ist nur dann unsicher, wenn der Sensor früher in
+  €/kWh stand und der Preis gerade weit unter dem üblichen liegt: Die alten, richtigen Tage können dann 100-mal zu niedrig erscheinen. Eine selbst angegebene Kosten-Statistik ändern sie nicht.
   Stellst du den Sensor später von ct/kWh auf €/kWh um, rechnet Home Assistant ab da richtig. Die Tage davor bleiben dann auch in den Karten
   100-mal zu hoch, denn die Karten sehen nur die heutige Einheit.
 - **Attribut `tarife` und Festpreise:** immer je kWh in der HA-Währung, also 0,08 statt 8 ct.

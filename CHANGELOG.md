@@ -6,7 +6,10 @@ ct/kWh steht (oder ungewöhnlich geschrieben ist, etwa „EUR / MWh“ mit Leerz
 
 - **Bezugspreis-Sensor in ct/kWh:** Home Assistant liest ct/kWh als €/kWh und führt die Kosten dadurch 100-mal zu hoch. Akku-Bilanz, PV-Statistik,
   MPPT-Heatmap und PV-Auswertung haben das übernommen: gesparter Netzbezug, Netzkosten und Ersparnis waren viel zu hoch. Jetzt stellen die Karten es
-  richtig, auch für frühere Tage. Tage, an denen die Kosten stimmen, bleiben unverändert, zum Beispiel aus der Zeit, als der Sensor noch in €/kWh stand.
+  richtig, auch für frühere Tage.
+- **Sensor früher in €/kWh, heute in ct/kWh:** Die Tage von damals stimmen schon und bleiben so, wenn Home Assistant zum Preis-Sensor Stundenmittel
+  speichert (`state_class: measurement`). Ohne Stundenmittel schätzen die Karten es am üblichen Preis. Das kann danebenliegen, wenn der Preis gerade
+  weit unter dem üblichen liegt; dann erscheinen diese alten Tage 100-mal zu niedrig.
 - **Unterschied zum Energie-Dashboard:** Das Dashboard von Home Assistant zeigt weiter den 100-fachen Betrag. Am besten ist deshalb weiterhin ein Sensor
   in €/kWh. Nach so einer Umstellung bleiben die Tage davor allerdings auch in den Karten zu hoch.
 - Sensoren in €/kWh und EUR/MWh, Tariftabellen, Festpreise und eine selbst angegebene Kosten-Statistik ergeben dasselbe wie bisher.
