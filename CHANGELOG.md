@@ -1,10 +1,9 @@
 # Änderungen
 
-## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, zwölf Blueprints, ein neuer) · Paket 1.79.0
-Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Laden & Halten“,
-„Ladesperre beim Halten“, „Vollladen“, „Zeitplan“, „Winter-Schonung“, „Ausgleichs-Halten“, „Entlade-Bremse“, „Lade-Bremse“,
-„Kalibrierhilfe“, „Lade-Grenze“, „Spitzen kappen und Einspeisen“ und „Sanftes Netzladen“. Kein Neustart. Einen neuen Helfer brauchst du nur für „Spitzen kappen ohne Web-Zugang“.
-Am besten nicht, während einer davon gerade läuft.
+## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, 16 Blueprints, ein neuer) · Paket 1.79.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“). Diesmal betrifft es alle außer
+Wochenbericht, Zellwarnung und Frühwarnung. Kein Neustart. Einen neuen Helfer brauchst du nur für „Spitzen kappen ohne Web-Zugang“.
+Am besten nicht, während eine der Automationen gerade eingreift.
 
 - **Kurze Ausfälle der BYD-Sensoren:** Ab byd_hvs 0.9.0 sind nach jeder fehlgeschlagenen Abfrage alle BYD-Sensoren bis zur nächsten
   Abfrage „nicht verfügbar“: bei 30 Sekunden Abstand rund 20 bis 40 Sekunden, bei der Vorgabe von byd_hvs gut 10 Minuten. Einige Automationen werteten das als leeren Akku
@@ -57,6 +56,19 @@ Am besten nicht, während einer davon gerade läuft.
   dahin beendet sein muss. Bisher fiel sie dann ohne Hinweis aus. Lädt der Akku gerade auf 100 %, kommt keine.
 - **Vollladen, Meldung am Ende:** Ist der Ladestand am Ende nicht lesbar, wartet die Meldung. Kommt er nicht wieder, sagt sie nach 30 bis 40 Minuten,
   dass nicht bekannt ist, ob der Akku voll wurde, statt „Beendet ohne 100 %“.
+- **Absturz von Home Assistant:** Home Assistant merkt sich Helfer nur alle 15 Minuten und beim normalen Beenden. Stürzte es kurz nach
+  einem Eingriff ab, wusste die Automation danach nichts mehr davon: Die angehobene Notstromreserve, die Ladegrenze oder die Sperre blieb
+  stehen, oder etwas schon Beendetes begann wieder. Jetzt wird der Stand zu Beginn und, wo nötig, am Ende eines Eingriffs gleich gesichert,
+  auch von der Karte bei „Alles zurücksetzen“, „Kapazität messen“, Handbetrieb und „Nächste Ladung aussetzen“. Geprüft mit einem hart beendeten
+  Test-Home-Assistant. Fällt genau in dieser Sekunde der Strom aus, kann der Stand trotzdem fehlen.
+- **Laden & Halten, Zeit während eines Neustarts abgelaufen:** War der Wechselrichter kurz nach dem Start noch nicht erreichbar, ging das
+  Zurückstellen der Notstromreserve verloren. Es kam eine Warnung, und die Reserve blieb bis zu 15 Minuten länger oben. Jetzt wartet die
+  Automation bis zu einer Minute auf ihn.
+- **Kalibrierhilfe:** Scheiterte beim Beginn das Schreiben der Entladeleistung, blieb die Entladebegrenzung am Wechselrichter stehen, und
+  niemand löste sie. Jetzt schreibt die Kalibrierhilfe die Leistung in den nächsten 10 Minuten noch einmal und löst am Ende in jedem Fall.
+  War das Entladen dann noch immer nicht begrenzt, zählt der Durchgang nicht als vollständig.
+- **Lastspitzen, Netzladen begrenzen:** War der Steuermodus beim Laden kurz nicht lesbar, etwa nach einem Neustart, vergaß die Automation,
+  dass sie die Ladeleistung gesenkt hatte. Der Akku lud dann bis zum Ende so langsam weiter. Jetzt hebt sie sie wieder an.
 - **Karten, „Zurück“ im Browser:** Ein offenes Fenster, etwa „Paket“ oder die Einzelheiten eines Moduls, blieb unsichtbar offen, wenn man mit
   „Zurück“ den Reiter wechselte. Danach reagierte die Seite auf keinen Klick mehr. Jetzt schließt es sich. Läuft darin gerade etwas, zum
   Beispiel „Blueprints aktualisieren“, erst danach.
