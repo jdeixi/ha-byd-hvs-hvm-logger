@@ -64,7 +64,7 @@ blueprint:
     (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -503,6 +503,14 @@ actions:
               value: >-
                 {{ {'m': 'a' if aktiv else 'b', 'v': res, 'g': res, 's': jetzt if soc < start else 0,
                     'q': soc1 if soc < start else 0, 'i': 1, 'lt': 0, 'ht': 0, 'f': 0, 'n': n_neu} | to_json }}
+          # Gleich sichern (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem Absturz
+          # käme die bisherige Reserve sonst nicht mehr zurück.
+          - if:
+              - condition: template
+                value_template: "{{ aktiv }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - action: logbook.log
             data:
               name: Akku Reserve nachführen
@@ -564,6 +572,13 @@ actions:
                           entity_id: !input memo_entity
                         data:
                           value: "{{ dict(merker, g=neu, s=s_neu, q=q_neu, i=0, lt=0, ht=0, f=0, n=n_neu, w=w_erst) | to_json }}"
+                      # Die erste eigene Änderung gleich sichern (B-251, 1.79.0): Nach einem Absturz gälte sie sonst als „von außen gestellt“
+                      - if:
+                          - condition: template
+                            value_template: "{{ aktiv and m_g | int(0) == m_v | int(0) and neu != m_v | int(0) }}"
+                        then:
+                          - action: homeassistant.save_persistent_states
+                            continue_on_error: true
                       # beim Beobachten entlädt der Akku normal weiter: nur den ersten Schritt, jeden 5. Punkt und die Untergrenze
                       - if:
                           - condition: template
@@ -643,3 +658,10 @@ actions:
               entity_id: !input memo_entity
             data:
               value: "{{ dict(merker, w=0) | to_json }}"
+  # Auch das Ausschalten gleich sichern, sonst liefe die Funktion nach einem Absturz weiter (B-251, 1.79.0)
+  - if:
+      - condition: template
+        value_template: "{{ m_m == 'a' and not states(memo_entity).startswith('{') }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

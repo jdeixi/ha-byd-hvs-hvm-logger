@@ -356,9 +356,14 @@ actions:
       # B-191 (1.74.0): Unmögliche Werte (Aussetzer, Messfehler) sind weder „unter dem Stoppwert“ noch hoch genug zum Begrenzen
       umin_ok: "{{ states(cell_min_entity) | is_number and 2.5 < umin < 4.0 }}"
       durch_fenster: "{{ umin_ok and umin < stop_voltage | float(3.14) }}"
+      # Der Merker steht vor der Leistung (B-251, 1.79.0). Kam sie nicht an (Schreiben gescheitert, Absturz dazwischen), entlädt der Akku
+      # unbegrenzt: in den ersten 10 Minuten noch einmal schreiben, und nie als vollständig zählen. Mit Abstand, limit_w folgt der Spannung.
+      zu_hoch: >-
+        {{ eingriff and wr == option_limit and states(discharge_limit_entity) | is_number
+           and states(discharge_limit_entity) | float(0) > limit_w * 1.5 + 200 }}
       # (nicht während Laden & Halten: dann steht der Akku, ohne dass das BMS kalibrieren konnte; und nicht, wenn nur die Leistung fehlt)
       fertig: >-
-        {{ eingriff and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and states(power_entity) | is_number and halten_s | float >= 300)) }}
+        {{ eingriff and not zu_hoch and merker_s | float >= 7200 and not halten and (durch_fenster or (p < 50 and states(power_entity) | is_number and halten_s | float >= 300)) }}
   - choose:
       # 1) Lösen
       - conditions:
@@ -373,6 +378,7 @@ actions:
                 {{ ('Durchgang vollständig' if durch_fenster else 'Durchgang vollständig, Akku entlädt nicht mehr') if fertig else 'Pause nach einem Durchgang' if not faellig
                    else 'Stufe ' ~ stufe if stufe != 'Aktiv' else 'Zeitfenster vorbei' if not im_fenster
                    else 'Akku lädt' if laden else 'Laden & Halten läuft' if halten
+                   else 'Entladen war nicht begrenzt' if zu_hoch and (durch_fenster or steht)
                    else 'tiefste Zelle unter ' ~ stop_voltage ~ ' V nach weniger als 2 h' if durch_fenster else 'anderer Akku-Modus' if not automatik
                    else 'Lade-Bremse greift ein' if bremse else ('Akku steht nach weniger als 2 h' if states(power_entity) | is_number else 'Akku-Leistung fehlt seit 15 Minuten') if steht
                    else 'Wechselrichter anderweitig umgestellt (' ~ wr ~ ')' }}
@@ -403,6 +409,13 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: "{{ cal_active_entity }}"
+          # Auch das Ende gleich sichern (B-251); nach einem vollständigen Durchgang erst mit dessen Datum, siehe unten
+          - if:
+              - condition: template
+                value_template: "{{ not fertig }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - action: logbook.log
             data:
               name: "Akku Kalibrierhilfe"
@@ -417,6 +430,8 @@ actions:
                   entity_id: "{{ last_run_entity }}"
                 data:
                   timestamp: "{{ (as_timestamp(now()) | int) + (1 if now().strftime('%H:%M:%S') == '00:00:00' else 0) }}"
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
               - variables:
                   title: "Akku: Kalibrierhilfe-Durchgang vollständig"
                   message: >-
@@ -426,6 +441,21 @@ actions:
                     Ob das BMS kalibriert hat, zeigt nur das BMS-Log („SOC calibration fine“).
               - choose: []
                 default: !input notify_actions
+      # 1b) Die Leistung vom Beginn kam nicht an: noch einmal
+      - conditions:
+          - condition: template
+            value_template: "{{ zu_hoch and 30 <= merker_s | float < 600 }}"
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ discharge_limit_entity }}"
+            data:
+              value: "{{ limit_w }}"
+          - action: logbook.log
+            data:
+              name: "Akku Kalibrierhilfe"
+              entity_id: "{{ cal_mode_entity }}"
+              message: "Entladen war noch nicht begrenzt – stellt noch einmal auf {{ limit_w }} W"
       # 2) Begrenzen (Stufe Aktiv)
       - conditions:
           - condition: template
@@ -439,6 +469,13 @@ actions:
               entity_id: "{{ storage_mode_entity }}"
             data:
               option: "{{ option_limit }}"
+          # Gleich merken und sichern, vor der Leistung (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim
+          # Beenden. Nach einem Absturz, oder wenn das Schreiben der Leistung scheitert, löste sonst niemand mehr die Entladebegrenzung.
+          - action: input_boolean.turn_on
+            target:
+              entity_id: "{{ cal_active_entity }}"
+          - action: homeassistant.save_persistent_states
+            continue_on_error: true
           - delay:
               seconds: 2
           - action: number.set_value
@@ -446,9 +483,6 @@ actions:
               entity_id: "{{ discharge_limit_entity }}"
             data:
               value: "{{ limit_w }}"
-          - action: input_boolean.turn_on
-            target:
-              entity_id: "{{ cal_active_entity }}"
           - action: logbook.log
             data:
               name: "Akku Kalibrierhilfe"

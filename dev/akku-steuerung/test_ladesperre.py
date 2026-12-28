@@ -175,5 +175,12 @@ R.append(lauf("Merker fehlt, Schalter erst im Halten an: einmal gemeldet", 50, l
 R.append(lauf("Merker fehlt, Sperre steht schon: am Ende gelöst", 70, lambda s: (s.st[STM] == "auto" and s.st[FLAG] == "off" and s.st[ZIEL] == "80.0", kurz(s)),
               user_events=OHNE + [(at(0, 30), STM, BLOCK, None)] + start(bis=30)))
 
+# 13) B-251 (1.79.0): gesichert wird am Beginn und am Ende, aber nicht alle 5 Minuten, solange der Wechselrichter die Sperre nicht annimmt
+wie_oft = lambda s: kurz(s) + f", gesichert {len(s.gesichert)}×"
+R.append(lauf("ohne Störung: zweimal gesichert", 70, lambda s: (frei(s) and len(s.gesichert) == 2, wie_oft(s)), user_events=start()))
+R.append(lauf("Sperren misslingt 2 h: höchstens viermal gesichert", 140, lambda s: (frei(s) and len(s.gesichert) <= 4, wie_oft(s)), user_events=start(bis=125), modbus_verloren=[(at(0), at(130))]))
+R.append(lauf("Sperren klappt erst im Takt, danach Absturz: am Ende frei", 70, lambda s: (frei(s) and [t for t in s.gesichert if at(11) < t < at(20)], wie_oft(s)), user_events=start(), modbus_verloren=[(at(0), at(11))], absturz=[(at(20), at(22))]))
+R.append(lauf("Absturz gleich nach dem Sperren: am Ende frei", 70, lambda s: (frei(s), wie_oft(s)), user_events=start(), absturz=[(at(3), at(5))]))
+
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

@@ -1102,3 +1102,9 @@ actions:
               name: Battery balancing hold
               entity_id: !input stage_entity
               message: "starts: {{ vorhaben }} · {{ lage }}"
+  - if:
+      - condition: template
+        value_template: "{{ aufgabe in ['senken', 'gefunden', 'ersatz', 'stufe', 'abbruch', 'verfehlt', 'ausgeglichen', 'leer', 'hand', 'ende'] }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

@@ -560,6 +560,12 @@ actions:
               entity_id: !input marker_entity
           - if:
               - condition: template
+                value_template: "{{ eingriff }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
+          - if:
+              - condition: template
                 value_template: "{{ warten }}"
             then:
               - wait_template: "{{ states(soc_entity) | float(-1) > full_soc }}"
@@ -587,6 +593,12 @@ actions:
                   entity_id: !input last_entity
                 data:
                   timestamp: "{{ now().timestamp() | int }}"
+          - if:
+              - condition: template
+                value_template: "{{ rest or warten or (erreicht and not (last_ts >= versuch_ts - 60)) }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ rest and now().timestamp() - ende_ts > 43200 }}"

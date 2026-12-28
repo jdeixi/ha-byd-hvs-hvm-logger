@@ -70,7 +70,7 @@ class Sim:
                 a, data = step["action"], {k: self.render(v, ctx) for k, v in (step.get("data") or {}).items()}
                 ent = (step.get("target") or {}).get("entity_id")
                 self.calls.append((a, ent, data))
-                assert a in ("input_datetime.set_datetime", "input_boolean.turn_off", "logbook.log"), "startet etwas? " + a
+                assert a in ("input_datetime.set_datetime", "input_boolean.turn_off", "logbook.log", "homeassistant.save_persistent_states"), "startet etwas? " + a
                 if a == "input_datetime.set_datetime":
                     self.attrs[ent] = {"timestamp": float(data["timestamp"])}
                 elif a == "input_boolean.turn_off":

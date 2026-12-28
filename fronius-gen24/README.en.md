@@ -84,8 +84,8 @@ the German ones. You can swap them at any time: create a new automation from the
   the return to `auto` fail, in the test on 2 December it got stuck for 70 s. From package 1.16.2, charge & hold
   therefore waits until the control mode is right (see there).
   Both blueprints can be played through without an inverter with `dev/akku-steuerung/test_blueprint.py` (battery control,
-  33 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
-  193 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
+  34 sequences) and `dev/akku-steuerung/test_laden_halten.py` (charge & hold together with a re-created battery control,
+  212 sequences); Python 3 with jinja2 and pyyaml. `BP=<file>` tests another file, e.g. an English one.
 - **With charge & hold via the discharge block (from package 1.38.0):** when "Charge from grid" ends (target or maximum
   duration) while charge & hold is holding via the discharge block, the battery control writes `block_discharging`
   directly instead of `auto` (up to 3 attempts) and only then sets the battery mode to "Automatic". Your own actions after
@@ -454,6 +454,8 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   (HVS 3.14 V, HVM 3.17 V) – or the battery stops discharging by itself because the reserve has been reached –, the BMS has
   had its opportunity. Then it releases, remembers the time in `input_datetime.akku_kalibrierhilfe_zuletzt`, reports it
   (action of your choice, default: notification in HA) and helps again after the pause at the earliest (default 3 days).
+  From package 1.79.0: if the power does not reach the inverter at the start, it writes it again for 10 minutes; if
+  discharging stayed unlimited, the run does not count.
 - It also releases at the end of the time window, as soon as the battery charges, at a stage other than "Active", in a
   battery mode other than "Automatic" and while the charge brake is intervening; after that again after one hour at the
   earliest. It only limits when the inverter is set to `auto` and the battery is discharging at that moment; if the inverter
@@ -721,7 +723,7 @@ tariff this earns nothing, only with prices that are higher in the evening.
   integration does not help here. "Automatic" under "Self-consumption" in the card takes it back.
 - Before you switch off or delete the automation: set both stages to "Off" and wait one minute.
 
-Status: 95 sequences in the simulation (`dev/akku-steuerung/test_lastspitzen.py`). Tested briefly on a GEN24 10.0 (4 December 2026,
+Status: 98 sequences in the simulation (`dev/akku-steuerung/test_lastspitzen.py`). Tested briefly on a GEN24 10.0 (4 December 2026,
 15 minutes with 1,000 W of grid import): the import stayed at 1,003 to 1,015 W, the surplus charged the battery. **Not yet tested on a
 real system:** whether the battery really absorbs a peak, the feed-in and the limiting of grid charging.
 
@@ -1413,6 +1415,13 @@ default.
   restores it at its check every 5 minutes, and charge & hold does the same for its discharge block.
 - Once Home Assistant is back, the battery control resumes an unfinished "Charge from grid" until the target or the maximum
   duration is reached.
+
+**After a crash:** Home Assistant only saves helpers every 15 minutes and on a normal shutdown. From package 1.79.0 on, the automations
+therefore save their state right at the start and, where needed, at the end of an intervention. If Home Assistant crashes, they still know after the
+restart what they changed on the inverter. They carry on and undo it at the end as usual. Before, a raised reserve, a charge limit or a
+block could stay in place. While Home Assistant is down, everything on the inverter stays as it was; only with the Fronius option above
+are the limits set via Modbus dropped after about an hour. Something you set in the card shortly before the crash, for example a stage,
+can be lost: have a quick look afterwards.
 
 ## If the BYD sensors drop out briefly
 

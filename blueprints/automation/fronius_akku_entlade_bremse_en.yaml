@@ -537,6 +537,12 @@ actions:
                       entity_id: !input memo_entity
                     data:
                       value: '{"v": {{ vorher }}, "g": {{ neu }}{% if basis != vorher %}, "a": {{ basis }}{% endif %}, "t": {{ now().timestamp() | int }}}'
+                  - if:
+                      - condition: template
+                        value_template: "{{ m_vorher != vorher or m_gesetzt != neu }}"
+                    then:
+                      - action: homeassistant.save_persistent_states
+                        continue_on_error: true
                   - action: number.set_value
                     target:
                       entity_id: !input reserve_entity
@@ -564,3 +570,9 @@ actions:
                         could not be set to {{ neu }} % (it is {{ states(reserve_entity) }}){% endif %} · lowest cell
                         {{ zelle }} {{ '%.3f' | format(umin) }} V · discharging {{ (leistung / 1000) | round(1) }} kW
                         · state of charge {{ soc | round(0) }} %
+  - if:
+      - condition: template
+        value_template: "{{ eingriff != is_state(active_entity, 'on') }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

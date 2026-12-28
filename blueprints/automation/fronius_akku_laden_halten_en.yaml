@@ -720,6 +720,12 @@ actions:
                       option: Automatik
               - if:
                   - condition: template
+                    value_template: "{{ not m_an and erstes and trigger.id == 'aus' }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
+              - if:
+                  - condition: template
                     value_template: "{{ m_wr_da and not m_ausfall and (umgestellt or trigger.id in ['geladen', 'entladen']) }}"
                 then:
                   - wait_template: "{{ states(storage_mode_entity) != option_block }}"
@@ -835,6 +841,12 @@ actions:
                       entity_id: !input hold_entity
               - if:
                   - condition: template
+                    value_template: "{{ erstes or (m_merker and frei) }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
+              - if:
+                  - condition: template
                     value_template: >-
                       {{ frei or erstes or (trigger.id in ['abgleich', 'bremse_frei'] and (trigger.now if trigger.now is defined else now()).minute % 30 < 5
                          and states[hold_entity] is not none and (now() - states[hold_entity].last_changed).total_seconds() > 600) }}
@@ -908,6 +920,12 @@ actions:
               - action: input_boolean.turn_on
                 target:
                   entity_id: !input block_marker_entity
+              - if:
+                  - condition: template
+                    value_template: "{{ laden_vorbei or m_modus == 'Laden aus Netz' or not (grid_charge and m_soc >= 0 and m_soc < m_ziel - 0.5) }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
               - if:
                   - condition: template
                     value_template: "{{ laden_vorbei }}"
@@ -1148,6 +1166,12 @@ actions:
                   option: Automatik
           - if:
               - condition: template
+                value_template: "{{ trigger.id == 'aus' }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
+          - if:
+              - condition: template
                 value_template: "{{ vorher >= 5 and ((umgestellt and trigger.id != 'ausfall') or trigger.id == 'geladen') }}"
             then:
               - wait_template: >-
@@ -1177,6 +1201,9 @@ actions:
               - condition: template
                 value_template: "{{ vorher >= 5 }}"
             then:
+              - wait_template: "{{ states(reserve_entity) | is_number }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
               - action: number.set_value
                 target:
                   entity_id: !input reserve_entity
@@ -1204,6 +1231,12 @@ actions:
               - action: input_boolean.turn_off
                 target:
                   entity_id: !input hold_entity
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
@@ -1283,6 +1316,12 @@ actions:
                   entity_id: !input before_entity
                 data:
                   value: "{{ [5, states(reserve_entity) | float(5) | int(5)] | max }}"
+          - if:
+              - condition: template
+                value_template: "{{ laden_vorbei or is_state(mode_entity, 'Laden aus Netz') or not (grid_charge and soc >= 0 and soc < ziel - 0.5) }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ laden_vorbei }}"

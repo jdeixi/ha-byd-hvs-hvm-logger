@@ -300,6 +300,12 @@ actions:
           entity_id: !input memo_entity
         data:
           value: "{{ neu | to_json }}"
+      - if:
+          - condition: template
+            value_template: "{{ (tat == 'setzen' and m_w == 0) or tat == 'hand' or (tat == 'weg' and m_s != 'weg') }}"
+        then:
+          - action: homeassistant.save_persistent_states
+            continue_on_error: true
   - if:
       - condition: template
         value_template: "{{ log_f }}"

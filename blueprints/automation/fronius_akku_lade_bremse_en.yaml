@@ -272,11 +272,13 @@ actions:
       soc: "{{ states(soc_entity) | float(0) }}"
       grenze: "{{ states(brake_limit_entity) | float(0) }}"
       eingriff: "{{ is_state(brake_active_entity, 'on') }}"
-      grenze_an: "{{ grenze if eingriff or stufe != 'Aktiv' else 0 }}"
       schritt_s: >-
         {%- set z = [states[brake_limit_entity], states[brake_active_entity]] | reject('none') | map(attribute='last_changed') | list -%}
         {{ (now() - (z | max)).total_seconds() if z else 999 }}
       wr: "{{ states(storage_mode_entity) }}"
+      grenze_an: >-
+        {%- set w = states(pv_limit_entity) | float(0) if wr == option_pv_limit else 0 -%}
+        {{ ([grenze, w] | min if w > 0 else grenze) if eingriff else (grenze if stufe != 'Aktiv' else 0) }}
       offen: >-
         {{ eingriff and wr == option_pv_limit and states(pv_limit_entity) | is_number and states(pv_limit_entity) | float(0) > grenze + 200 }}
       automatik: "{{ is_state(mode_entity, 'Automatik') }}"
@@ -374,8 +376,6 @@ actions:
                   - action: input_boolean.turn_on
                     target:
                       entity_id: !input brake_active_entity
-                  - delay:
-                      seconds: 2
               - if:
                   - condition: template
                     value_template: "{{ wr == option_pv_limit and not eingriff }}"
@@ -383,6 +383,18 @@ actions:
                   - action: input_boolean.turn_on
                     target:
                       entity_id: !input brake_active_entity
+              - if:
+                  - condition: template
+                    value_template: "{{ not eingriff }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
+              - if:
+                  - condition: template
+                    value_template: "{{ wr != option_pv_limit }}"
+                then:
+                  - delay:
+                      seconds: 2
               - action: number.set_value
                 target:
                   entity_id: !input pv_limit_entity
@@ -422,3 +434,9 @@ actions:
               entity_id: !input brake_limit_entity
             data:
               value: 0
+  - if:
+      - condition: template
+        value_template: "{{ eingriff and not is_state(brake_active_entity, 'on') }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

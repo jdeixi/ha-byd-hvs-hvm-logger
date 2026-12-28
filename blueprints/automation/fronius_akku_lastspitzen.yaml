@@ -20,7 +20,7 @@ blueprint:
     Braucht: die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml), einen Zähler für den Netzbezug (kWh oder Wh) und
     die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.74.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -217,6 +217,9 @@ actions:
   # ---- Netzladen begrenzen ----
   - variables:
       netz: "{{ is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, option_charge) }}"
+      # Steuermodus während der Ladung nicht lesbar (Home Assistant startet gerade, Wechselrichter kurz weg): Das ist nicht ihr Ende.
+      # Ginge der Merker jetzt verloren, bliebe die Netz-Ladeleistung bis zum Schluss gesenkt (B-251, 1.79.0)
+      unklar: "{{ is_state(mode_entity, 'Laden aus Netz') and states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
       an: "{{ stufe in ['Aktiv', 'Nur beobachten'] and (werte.get('la', 1) if werte is mapping else 1) | int(1) == 1 }}"
       grenze: "{{ [(werte.get('l', 2000) if werte is mapping else 2000) | float(2000), 500] | max }}"
       ist: "{{ states(grid_charge_entity) | float(none) }}"
@@ -241,7 +244,7 @@ actions:
            if ist is number and bezug is number else none }}
       # was jetzt zu tun ist: los (begrenzen), beob (würde begrenzen), weiter (nachstellen), zurueck (ausgeschaltet)
       tat: >-
-        {%- if not netz -%}{{ 'ende' if m_g != 0 else '' }}
+        {%- if not netz -%}{{ 'ende' if m_g != 0 and not unklar else '' }}
         {%- elif m_g > 0 and not (an and stufe == 'Aktiv') -%}zurueck
         {%- elif not an or soll is not number -%}
         {%- elif m_g <= 0 and soll <= ist - 100 -%}{{ 'los' if stufe == 'Aktiv' else 'beob' if m_g == 0 else '' }}
@@ -263,6 +266,18 @@ actions:
           - condition: template
             value_template: "{{ tat in ['los', 'weiter'] }}"
         sequence:
+          # Beginn: erst merken und sichern, dann schreiben (B-251, 1.79.0) – ohne Merker bliebe das Laden nach einem Absturz bis zum Ende gedrosselt
+          - if:
+              - condition: template
+                value_template: "{{ tat == 'los' and states(memo_entity) != 'unavailable' }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ {'t': neu_t, 'e': neu_e | round(1), 'g': soll} | to_json }}"
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - action: number.set_value
             continue_on_error: true
             target:
@@ -300,7 +315,7 @@ actions:
       neu_g: "{{ soll if tat in ['los', 'weiter'] else -1 if tat == 'beob' else 0 if tat in ['ende', 'zurueck'] else m_g }}"
   - if:
       - condition: template
-        value_template: "{{ (neu_t != m_t or neu_g != m_g) and states(memo_entity) != 'unavailable' }}"
+        value_template: "{{ tat != 'los' and (neu_t != m_t or neu_g != m_g) and states(memo_entity) != 'unavailable' }}"
     then:
       - action: input_text.set_value
         target:

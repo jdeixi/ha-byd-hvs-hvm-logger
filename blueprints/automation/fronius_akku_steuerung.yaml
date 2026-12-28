@@ -48,7 +48,7 @@ blueprint:
     über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
     Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -499,6 +499,10 @@ actions:
               entity_id: !input mode_entity
             data:
               option: Automatik
+          # Gleich sichern (B-251, 1.79.0): Der Lauf für den Moduswechsel wartet, bis dieser hier samt Meldung fertig ist. Nach einem
+          # Absturz dazwischen lüde der Akku sonst noch einmal
+          - action: homeassistant.save_persistent_states
+            continue_on_error: true
           # Ist der Wechselrichter gerade nicht erreichbar, bis 15 s warten: Ein Befehl jetzt ginge verloren (B-178, 1.74.0)
           - if:
               - condition: template
@@ -578,6 +582,15 @@ actions:
                         default: !input auto_actions
               - choose: []
                 default: !input notify_actions
+  # Jeden Wechsel des Akku-Modus gleich sichern, sobald „Ende“ steht und bevor der Wechselrichter umgestellt wird (B-251, 1.79.0):
+  # Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem Absturz wäre das Laden aus dem Netz sonst
+  # vergessen – oder es begänne von selbst neu, obwohl es schon beendet war
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id == 'modus' and not gesperrt and trigger.from_state is not none and trigger.to_state is not none and trigger.from_state.state != trigger.to_state.state and trigger.to_state.state not in ['unavailable', 'unknown'] }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true
   # B-073 (1.47.0): Stand vor dem Abgleich, für den Rückfall-Hinweis ganz unten. Hier oben auf der obersten Ebene, weil
   # Variablen aus verschachtelten Zweigen in älteren Home-Assistant-Versionen außen nicht sichtbar sind.
   # rf_korrektur ist dieselbe Bedingung wie „korrektur“ im Abgleich.

@@ -222,7 +222,7 @@ class S(Sim):
         a = step["action"]
         if self.wer == "e4":
             ent = self.render((step.get("target") or {}).get("entity_id"), ctx)
-            if (a, ent) not in ERLAUBT:
+            if (a, ent) not in ERLAUBT and a != "homeassistant.save_persistent_states":  # B-251: sichert nur
                 self.fremd.append((self.now, a, ent))
             self.e4.append((self.now, a, ent))
         if a in ("logbook.log", "input_text.set_value", "input_select.select_option"):

@@ -392,7 +392,7 @@ const AKS_I18N = {
 };
 // I18N-END
 // BLUEPRINTS-START (von tools/blueprint_stand.py erzeugt – Stand je Blueprint = Paket-Version seiner letzten Änderung)
-const AKS_BLUEPRINTS = {"akku_knoepfe":"1.26.0","akku_knoepfe_en":"1.26.0","akku_reserve_nachfuehren":"1.75.0","akku_reserve_nachfuehren_en":"1.75.0","akku_wochenbericht":"1.75.0","akku_wochenbericht_en":"1.75.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.75.0","byd_akku_zellwarnung_en":"1.75.0","fronius_akku_ausgleich":"1.79.0","fronius_akku_ausgleich_en":"1.79.0","fronius_akku_entlade_bremse":"1.79.0","fronius_akku_entlade_bremse_en":"1.79.0","fronius_akku_kalibrierhilfe":"1.79.0","fronius_akku_kalibrierhilfe_en":"1.79.0","fronius_akku_lade_bremse":"1.79.0","fronius_akku_lade_bremse_en":"1.79.0","fronius_akku_lade_grenze":"1.79.0","fronius_akku_lade_grenze_en":"1.79.0","fronius_akku_laden_halten":"1.79.0","fronius_akku_laden_halten_en":"1.79.0","fronius_akku_ladesperre":"1.79.0","fronius_akku_ladesperre_en":"1.79.0","fronius_akku_lastspitzen":"1.74.0","fronius_akku_lastspitzen_en":"1.74.0","fronius_akku_netzladen_sanft":"1.79.0","fronius_akku_netzladen_sanft_en":"1.79.0","fronius_akku_netzziel":"1.79.0","fronius_akku_netzziel_en":"1.79.0","fronius_akku_spitzen_modbus":"1.79.0","fronius_akku_spitzen_modbus_en":"1.79.0","fronius_akku_steuerung":"1.75.0","fronius_akku_steuerung_en":"1.75.0","fronius_akku_vollladen":"1.79.0","fronius_akku_vollladen_en":"1.79.0","fronius_akku_winter_schonung":"1.79.0","fronius_akku_winter_schonung_en":"1.79.0","fronius_akku_zeitplan":"1.79.0","fronius_akku_zeitplan_en":"1.79.0"};
+const AKS_BLUEPRINTS = {"akku_knoepfe":"1.79.0","akku_knoepfe_en":"1.79.0","akku_reserve_nachfuehren":"1.79.0","akku_reserve_nachfuehren_en":"1.79.0","akku_wochenbericht":"1.75.0","akku_wochenbericht_en":"1.75.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.75.0","byd_akku_zellwarnung_en":"1.75.0","fronius_akku_ausgleich":"1.79.0","fronius_akku_ausgleich_en":"1.79.0","fronius_akku_entlade_bremse":"1.79.0","fronius_akku_entlade_bremse_en":"1.79.0","fronius_akku_kalibrierhilfe":"1.79.0","fronius_akku_kalibrierhilfe_en":"1.79.0","fronius_akku_lade_bremse":"1.79.0","fronius_akku_lade_bremse_en":"1.79.0","fronius_akku_lade_grenze":"1.79.0","fronius_akku_lade_grenze_en":"1.79.0","fronius_akku_laden_halten":"1.79.0","fronius_akku_laden_halten_en":"1.79.0","fronius_akku_ladesperre":"1.79.0","fronius_akku_ladesperre_en":"1.79.0","fronius_akku_lastspitzen":"1.79.0","fronius_akku_lastspitzen_en":"1.79.0","fronius_akku_netzladen_sanft":"1.79.0","fronius_akku_netzladen_sanft_en":"1.79.0","fronius_akku_netzziel":"1.79.0","fronius_akku_netzziel_en":"1.79.0","fronius_akku_spitzen_modbus":"1.79.0","fronius_akku_spitzen_modbus_en":"1.79.0","fronius_akku_steuerung":"1.79.0","fronius_akku_steuerung_en":"1.79.0","fronius_akku_vollladen":"1.79.0","fronius_akku_vollladen_en":"1.79.0","fronius_akku_winter_schonung":"1.79.0","fronius_akku_winter_schonung_en":"1.79.0","fronius_akku_zeitplan":"1.79.0","fronius_akku_zeitplan_en":"1.79.0"};
 // BLUEPRINTS-END
 // HELFER-START (von tools/helfer_tabelle.py erzeugt – die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml und …_en.yaml:
 // [Entitäts-ID, [Name deutsch, Name englisch], Felder zum Anlegen])
@@ -1322,6 +1322,7 @@ async function aksBpLoad() {
 }
 // „Aus“ oder „an“ einer Automation merkt sich Home Assistant nur alle 15 Minuten und beim Herunterfahren. Stürzte es davor
 // ab (Stromausfall), käme eine eben ausgeschaltet angelegte Automation eingeschaltet wieder. Deshalb gleich sichern lassen.
+// Ebenso, was nur die Karte in Helfer schreibt: „Alles zurücksetzen“, „Kapazität messen“, Handbetrieb, Ladung aussetzen (B-251).
 async function aksSetupKeep(hass) {
   try { await hass.callWS({ type: "call_service", domain: "homeassistant", service: "save_persistent_states", service_data: {} }); } catch (err) { /* dann bleibt es beim Takt von Home Assistant */ }
 }
@@ -2626,7 +2627,7 @@ class AkkuSteuerungCard extends HTMLElement {
     if (!this._hass || this._readOnly() || !f || !f.skip || !this._s(f.skip)) return;
     const now = Math.floor(Date.now() / 1000), on = this._fullSkipTs() > Date.now();
     this._buzz("light");
-    this._hass.callService("input_datetime", "set_datetime", { entity_id: f.skip, timestamp: on ? now - 60 : now + 86400 });
+    this._rsCall("input_datetime", "set_datetime", { entity_id: f.skip, timestamp: on ? now - 60 : now + 86400 }).then((ok) => ok && aksSetupKeep(this._hass));
   }
   _chooseRes(v) {
     if (this._readOnly()) return;
@@ -5826,6 +5827,7 @@ class AkkuSteuerungCard extends HTMLElement {
     if (mode && mode !== "Automatik") wrote = (await this._rsCall("input_select", "select_option", { entity_id: c.mode_entity, option: "Automatik" })) || wrote;
     if (eig) wrote = (await this._rsEigAuto()) || wrote;
     if (this._hold && "e" in this._json(c.hold.values)) try { await this._holdE(null); } catch (e) { /* B-206: der nächste Start nimmt es heraus */ }
+    if (wrote || K) aksSetupKeep(this._hass); // B-251: erst hier – „Laden & Halten“ aus, Modus aber noch „Laden aus Netz“ wäre ein halber Stand
     // nichts umgestellt (der festgefahrene Fall): gleich kontrollieren; sonst erst 60 s, nachdem keine Funktion mehr läuft
     const R = AKS_RS.run;
     if (R) { R.grace = wrote || stages.length ? 60e3 : 0; R.busy = false; aksRsSave(); aksRsGo(); }
@@ -6015,6 +6017,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const rest = gut ? this._rsOhne().map((k) => this._t("rs.rest", { name: this._fnName(k) })).join(" ") : ""; // B-172, B-242: greift ganz normal weiter ein, ist aber nicht in dieser Karte
     AKS_RS.run = null; aksRsSave();
     AKS_RS.last = { me: R ? R.me : this._config.mode_entity, at: Date.now(), key, s, unk, rest };
+    if (gut) aksSetupKeep(this._hass); // B-251
     this._rsLog(this._t({ done: "rs.log_done", helped: "rs.log_helped", fail: "rs.log_fail", backup: "rs.log_backup" }[key], { list: s }) + (rest ? `. ${rest.replace(/\.$/, "")}` : "") + (unk ? `. ${this._t("rs.unk")}` : ""));
   }
   // B-087: Mit der Integration „BYD HVS/HVM Manager“ (2.0, Domain byd_hvs_manager, Vorabversionen fronius_battery_manager) steuern keine Blueprint-Automationen –
@@ -6113,7 +6116,7 @@ class AkkuSteuerungCard extends HTMLElement {
   _handSet(h) {
     const H = this._hand();
     if (!H || this._readOnly() || (h > 0 && this._handOld())) return;
-    this._hass.callService("input_datetime", "set_datetime", this._handData(h, H.id));
+    this._rsCall("input_datetime", "set_datetime", this._handData(h, H.id)).then((ok) => ok && aksSetupKeep(this._hass));
   }
   // was trotzdem eingreift: laufende Funktionen und Stufen „Aktiv“ dieser Seite
   _handOthers() {
@@ -6172,6 +6175,7 @@ class AkkuSteuerungCard extends HTMLElement {
       // erst der Merker, dann die Stufen: bricht etwas ab, weiß die Karte noch, was zurückgehört
       if (!(await this._rsCall("input_text", "set_value", { entity_id: id, value: JSON.stringify({ t: Math.round(Date.now() / 1000), k, ...(k.peaks && this._kdOn() ? { kd: 1 } : {}) }) }))) { this._ktLast = { at: Date.now(), key: "err" }; return; }
       for (const [, sid, o] of T) await this._rsCall("input_select", "select_option", { entity_id: sid, option: AKS_KT_OPT[o] });
+      aksSetupKeep(this._hass); // B-251
       this._ktLog(this._t("kt.log_start", { list: T.map(([x, , o]) => `${this._fnName(x)} → ${this._tv("stage.", AKS_KT_OPT[o])}`).join(", ") || this._t("rs.none") }));
     } finally { AKS_KT_RUN.busy = false; this._update(); }
   }
@@ -6192,6 +6196,7 @@ class AkkuSteuerungCard extends HTMLElement {
       }
       // Merker zuletzt: Ging eine Stufe nicht zurück, bleibt er stehen und der Knopf auch
       if (!fail) fail = !(await this._rsCall("input_text", "set_value", { entity_id: id, value: "" }));
+      if (!fail) aksSetupKeep(this._hass); // B-251
       const list = back.join(", ") || this._t("rs.none"), kl = kept.join(", ");
       this._ktLog(this._t(fail ? "kt.log_fail" : auto ? "kt.log_auto" : "kt.log_end", { list }) + (kl ? " · " + this._t("kt.log_kept", { list: kl }) : ""));
       this._ktLast = { at: Date.now(), key: fail ? "fail" : auto ? "auto" : "end", list, kept: kl };

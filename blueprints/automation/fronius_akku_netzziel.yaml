@@ -316,6 +316,14 @@ actions:
           entity_id: !input memo_entity
         data:
           value: "{{ neu | to_json }}"
+      # Beginn und Ende gleich sichern (B-251, 1.79.0): Ohne Merker hielte die Automation ihren eigenen Zielwert nach einem Absturz für
+      # von Hand eingestellt und ließe ihn für immer stehen
+      - if:
+          - condition: template
+            value_template: "{{ (tat == 'setzen' and m_w == 0) or tat == 'hand' or (tat == 'weg' and m_s != 'weg') }}"
+        then:
+          - action: homeassistant.save_persistent_states
+            continue_on_error: true
   - if:
       - condition: template
         value_template: "{{ log_f }}"

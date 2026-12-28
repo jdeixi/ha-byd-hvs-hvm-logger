@@ -19,7 +19,7 @@ blueprint:
 
     Braucht: die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.26.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -92,6 +92,9 @@ actions:
                   entity_id: !input skip_entity
                 data:
                   timestamp: "{{ knopf_ts + 60 }}"
+              # Gleich sichern (B-251, 1.79.0), sonst lüde der Akku nach einem Absturz trotzdem
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - action: logbook.log
             data:
               name: Akku Knöpfe

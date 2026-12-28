@@ -566,6 +566,14 @@ actions:
                       entity_id: !input memo_entity
                     data:
                       value: '{"v": {{ vorher }}, "g": {{ neu }}{% if basis != vorher %}, "a": {{ basis }}{% endif %}, "t": {{ now().timestamp() | int }}}'
+                  # Gleich sichern (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem Absturz
+                  # bliebe die angehobene Notstromreserve sonst stehen.
+                  - if:
+                      - condition: template
+                        value_template: "{{ m_vorher != vorher or m_gesetzt != neu }}"
+                    then:
+                      - action: homeassistant.save_persistent_states
+                        continue_on_error: true
                   - action: number.set_value
                     target:
                       entity_id: !input reserve_entity
@@ -593,3 +601,10 @@ actions:
                         {% if ok %}bremst: Notstromreserve {{ reserve | int }} → {{ neu }} %{% else %}Notstromreserve ließ sich nicht auf {{ neu }} % setzen (steht auf {{ states(reserve_entity) }}){% endif %}
                         · tiefste Zelle {{ zelle }} {{ '%.3f' | format(umin) }} V · Entladen {{ (leistung / 1000) | round(1) }} kW ·
                         Ladestand {{ soc | round(0) }} %
+  # Steht oder endet der Eingriff, ebenfalls gleich sichern (B-251, 1.79.0)
+  - if:
+      - condition: template
+        value_template: "{{ eingriff != is_state(active_entity, 'on') }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

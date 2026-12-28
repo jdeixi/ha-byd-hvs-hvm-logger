@@ -1149,3 +1149,11 @@ actions:
               name: Akku Ausgleichs-Halten
               entity_id: !input stage_entity
               message: "startet: {{ vorhaben }} · {{ lage }}"
+  # Neues Ziel und Ende gleich sichern (B-251, 1.79.0): Nach einem Absturz liefe der Durchgang sonst mit dem alten Stand weiter.
+  # „starten“ fehlt mit Absicht: Dabei sichert Laden & Halten, oder die Akku-Steuerung, wenn erst geladen wird – früher wäre es ein halber Stand
+  - if:
+      - condition: template
+        value_template: "{{ aufgabe in ['senken', 'gefunden', 'ersatz', 'stufe', 'abbruch', 'verfehlt', 'ausgeglichen', 'leer', 'hand', 'ende'] }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

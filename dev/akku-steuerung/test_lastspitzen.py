@@ -73,7 +73,7 @@ class Welt:
                    "select.sco": "auto", "number.netzladen": "unavailable", "input_number.leistung": "2500.0", "input_select.sanft": "Aus",
                    "input_text.sanft": "", "input_text.ls_werte": "", "input_text.ls_monate": "unknown", "input_text.ls_merker": "unknown",
                    "input_text.ein_werte": "", "input_text.nz": "unknown", "input_boolean.halten": "off", **st}
-        self.log, self.fehler, self.notiz, self.schreib, self.spur = [], [], [], [], []
+        self.log, self.fehler, self.notiz, self.schreib, self.spur, self.gesichert = [], [], [], [], [], []
         self.laeufe = {}
         self.zahl, self.gesperrt = {}, {}
         self.ablesen()
@@ -153,6 +153,9 @@ class Welt:
             assert self.st[ziel] != "unavailable"
             self.schreib.append((self.now, ziel, data["value"]))
             self.st[ziel] = str(float(data["value"]))
+        elif a == "homeassistant.save_persistent_states":  # B-251
+            assert not ziel and not data
+            self.gesichert.append((self.now, dict(self.st)))
         else:
             raise AssertionError(f"unbekannt: {a} {ziel}")
         self.ablesen()
@@ -322,6 +325,35 @@ lauf("Begrenzen: „Aus“ gibt die Leistung zurück", lambda w: w.schreib[-1][2
 lauf("Sanftes Netzladen hat Vorrang", lambda w: max(v for t, z, v in w.schreib if t > um(19, 1)) <= 600, soc=20, stunden=3, **NETZLADEN,
      haus=lambda t: 1700 if t.hour == 19 and t.minute < 20 else 400,
      **{"input_select.ls": "Aktiv"}, ereignisse={um(19): setze(input_select__sanft="Aktiv", input_text__sanft='{"s": 2, "p": 600, "t": 1}')})
+
+
+# B-251 (1.79.0): Steuermodus während der Ladung kurz nicht lesbar (Neustart, Wechselrichter weg) – die Begrenzung geht danach weiter und
+# hebt wieder an; Absturz: Danach steht in den Helfern der zuletzt gesicherte Stand (die Sicherung alle 15 min fehlt hier)
+def wr_weg(w):
+    w.netzl_vor = w.st["number.netzladen"]
+    setze(select__steuer="unavailable")(w)
+
+
+def wr_da(w):
+    setze(select__steuer="charge_from_grid", number__netzladen=w.netzl_vor)(w)
+
+
+def absturz(w):
+    for k, v in (w.gesichert[-1][1] if w.gesichert else {"input_text.ls_merker": "unknown"}).items():
+        if k.startswith("input_"):
+            w.st[k] = v
+    w.ablesen()
+
+
+HOCH = dict(soc=20, stunden=3, haus=lambda t: 1700 if t.hour == 18 else 400, **NETZLADEN, **{"input_select.ls": "Aktiv"})
+OBEN = lambda w: w.schreib and float(w.st["number.netzladen"]) >= 1500 and w.soc > 40
+lauf("Steuermodus 2 min nicht lesbar: hebt danach wieder an", OBEN, ereignisse={um(18, 40): wr_weg, um(18, 42): wr_da}, **HOCH)
+lauf("Absturz beim Begrenzen: hebt danach wieder an, einmal gesichert", lambda w: OBEN(w) and len(w.gesichert) == 1,
+     ereignisse={um(18, 10): attr(ha_aus=True), um(18, 11): lambda w: (absturz(w), wr_weg(w), setattr(w, "ha_aus", False)), um(18, 13): wr_da}, **HOCH)
+
+# … gesichert, bevor die Leistung sinkt: Ein Absturz dazwischen lässt nie eine gesenkte Leistung ohne Merker zurück
+lauf("Beginn der Begrenzung: erst gesichert, dann geschrieben", lambda w: w.schreib and len(w.gesichert) == 1 and json.loads(w.gesichert[0][1]["input_text.ls_merker"])["g"] > 0
+     and float(w.gesichert[0][1]["number.netzladen"]) >= json.loads(w.gesichert[0][1]["input_text.ls_merker"])["g"] + 100, **HOCH)
 
 # ---- Spitzen kappen ----
 nacht = lambda t: 3500 if t.hour == 6 and t.minute >= 30 else 350

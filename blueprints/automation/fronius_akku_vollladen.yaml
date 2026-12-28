@@ -577,6 +577,14 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: !input marker_entity
+          # Gleich sichern (B-251, 1.79.0): Nach einem Absturz lüde der Akku sonst wieder aus dem Netz. Den Beginn sichert die
+          # Akku-Steuerung, sobald das „Ende“ der Höchstdauer steht
+          - if:
+              - condition: template
+                value_template: "{{ eingriff }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ warten }}"
@@ -606,6 +614,13 @@ actions:
                   entity_id: !input last_entity
                 data:
                   timestamp: "{{ now().timestamp() | int }}"
+          # Auch das gleich sichern: Nach einem Absturz käme die Meldung sonst ein zweites Mal, oder „zuletzt voll“ wäre vergessen
+          - if:
+              - condition: template
+                value_template: "{{ rest or warten or (erreicht and not (last_ts >= versuch_ts - 60)) }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           # war Home Assistant danach länger als 12 h aus, sagt die Meldung nichts mehr
           - if:
               - condition: template

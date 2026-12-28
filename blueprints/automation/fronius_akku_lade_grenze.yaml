@@ -386,6 +386,14 @@ actions:
                   entity_id: !input cap_memo_entity
                 data:
                   value: ""
+              # Ausgeschaltet: auch das sichern, sonst begrenzte sie nach einem Absturz wieder (B-251, 1.79.0). Löst sie von selbst, etwa bei
+              # Wolken, ist das nicht nötig: Den alten Merker räumt der nächste Takt auf.
+              - if:
+                  - condition: template
+                    value_template: "{{ stufe != 'Aktiv' }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
               - action: logbook.log
                 data:
                   name: Akku Lade-Grenze
@@ -505,6 +513,13 @@ actions:
             data:
               value: >-
                 {% if soll %}{% set m = {'s': 'an', 'w': p | int, 't': merker.get('t', jetzt), 'g': 'halten'} %}{% if f_neu > 0 %}{% set m = dict(m, f=f_neu) %}{% endif %}{{ m | to_json }}{% elif f_neu > 0 %}{{ {'f': f_neu} | to_json }}{% endif %}
+          # Beginn und Ende gleich sichern (B-251, 1.79.0), nicht jeden Versuch
+          - if:
+              - condition: template
+                value_template: "{{ not soll or m_s != 'an' }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - condition: template
             value_template: "{{ ok or warnen }}"
           - action: logbook.log
@@ -526,6 +541,14 @@ actions:
               entity_id: !input cap_memo_entity
             data:
               value: "{{ {'s': 'an', 'w': p | int, 't': jetzt} | to_json }}"
+          # Gleich sichern (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem Absturz
+          # wüsste die Lade-Grenze nichts mehr davon, und sie bliebe stehen.
+          - if:
+              - condition: template
+                value_template: "{{ warnen and m_s != 'an' }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - repeat:
               sequence:
                 - action: select.select_option

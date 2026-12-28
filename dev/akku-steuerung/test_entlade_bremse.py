@@ -222,6 +222,8 @@ class E(Sim):
         if a == "logbook.log":
             self.elog.append((self.now, " ".join(str(self.render(step["data"]["message"], ctx)).split())))
             return
+        if a == "homeassistant.save_persistent_states":  # B-251
+            return super().action(step, ctx)
         roh = {k: env.from_string(v).render(**ctx).strip() if isinstance(v, str) else v for k, v in (step.get("data") or {}).items()}
         self.dienste.append((self.now, a, ent, tuple(roh.items())))
         if a == "input_text.set_value":  # Home Assistant schreibt den Text, nicht das Objekt

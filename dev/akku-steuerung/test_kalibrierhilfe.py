@@ -253,6 +253,10 @@ class Sim:
                 self.hing.append((self.now, ent))
             while self.now < self.stoer_bis:
                 yield
+            if ent == LIMIT and self.now < getattr(self, "zahl_kaputt", self.now):
+                if s.get("continue_on_error"):  # wie Home Assistant: protokolliert, der Lauf geht weiter
+                    return
+                raise RuntimeError("Schreiben abgelehnt")
             self.set(ent, data.get("option", data.get("value")))
         elif a in ("input_boolean.turn_on", "input_boolean.turn_off"):
             self.set(ent, a.rsplit("_", 1)[1])
@@ -262,6 +266,9 @@ class Sim:
             self.log.append((self.now, data["message"]))
         elif a == "persistent_notification.create":
             self.notes.append((self.now, data["message"]))
+        elif a == "homeassistant.save_persistent_states":  # B-251
+            assert s.get("continue_on_error") is True and not s.get("target")
+            self.gesichert = getattr(self, "gesichert", []) + [(self.now, dict(self.st))]
         else:
             raise AssertionError("unbekannte Aktion " + a)
 
@@ -361,6 +368,19 @@ def main():
     R.append(pruefe("Nur beobachten, Halten an", Sim(25, reserve=25, hold="on", stufe="Nur beobachten"), "09:55", nie))
     R.append(pruefe("Nur beobachten, Halten aus", Sim(25, stufe="Nur beobachten", last=200), "05:30",
                     lambda s: len(s.log) == 4 and not s.merker and ohne(s)))
+    # B-251 (1.79.0): zweimal gesichert – am Beginn schon mit Merker, bevor die Leistung geschrieben wird, und am Ende
+    R.append(pruefe("Beginn und Ende gesichert, der Beginn vor der Leistung", Sim(24), "09:55",
+                    lambda s: voll(s) and [g[1][MERKER] for g in getattr(s, "gesichert", [])] == ["on", "off"] and s.gesichert[0][1][LIMIT] == Sim(24).st[LIMIT]))
+    # Die Leistung lässt sich beim Beginn nicht schreiben, der Lauf bricht ab (wie nach einem Absturz in den 2 s davor): Der nächste Takt holt
+    # es nach, höchstens 10 min lang. Danach zählt der Durchgang nicht, und am Ende bleibt keine Entladebegrenzung stehen
+    for bis, zaehlt in (("02:00", True), ("03:00", False), ("10:31", False)):
+        for soc in (24, 30):
+            kaputt = Sim(soc)
+            kaputt.zahl_kaputt = kaputt.um(bis)
+            kaputt.ereignisse[kaputt.um("02:15")] = lambda s: setattr(s, "um_viertel", float(s.st[LIMIT]))
+            R.append(pruefe(f"Leistung bis {bis} nicht zu schreiben, Beginn bei {soc} %", kaputt, "10:30",
+                            lambda s: s.st[STM] == "auto" and s.st[MERKER] == "off" and s.erste("on") != "–" and len(s.fehler) == (1 if zaehlt else 10)
+                            and (s.um_viertel < 1500) == zaehlt and bool(s.zuletzt) == (zaehlt and s.erste("off") >= "04:00")))
     print(f"\n{sum(R)}/{len(R)} Abläufe ok")
     return 0 if all(R) else 1
 

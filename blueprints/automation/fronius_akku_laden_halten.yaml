@@ -786,6 +786,15 @@ actions:
                       entity_id: !input mode_entity
                     data:
                       option: Automatik
+              # Ausgeschaltet: gleich sichern, nicht erst nach dem Lösen – sonst liefe das Halten nach einem Absturz dazwischen wieder an (B-251).
+              # Der Merker steht noch, der Lauf „start“ löst damit. Erst nach dem Umstellen: „Halten aus, Modus noch Laden aus Netz“ wäre
+              # nur ein halber Stand, und die Akku-Steuerung sichert den Wechsel vielleicht erst später.
+              - if:
+                  - condition: template
+                    value_template: "{{ not m_an and erstes and trigger.id == 'aus' }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
               # Der Akku-Modus wurde gerade gewechselt: Die Akku-Steuerung schreibt dann selbst den Steuermodus – kurz
               # abwarten, damit nicht beide zugleich schreiben. Bei Stromausfall nicht warten.
               - if:
@@ -927,6 +936,13 @@ actions:
                   - action: input_boolean.turn_off
                     target:
                       entity_id: !input hold_entity
+              # Auch das Ende gleich sichern, sonst liefe das Halten nach einem Absturz wieder an (B-251, 1.79.0)
+              - if:
+                  - condition: template
+                    value_template: "{{ erstes or (m_merker and frei) }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
               # melden: das Ende einmal; misslungenes Lösen sofort, im 5-Minuten-Takt nur zur vollen und halben Stunde
               - if:
                   - condition: template
@@ -994,6 +1010,15 @@ actions:
               - action: input_boolean.turn_on
                 target:
                   entity_id: !input block_marker_entity
+              # Gleich sichern (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem Absturz
+              # bliebe die Entladesperre sonst stehen, ohne dass sie jemand löst. Nicht, wenn erst geladen wird: Das wäre ein halber Stand
+              # (Halten an, Laden noch nicht gewählt). Dann sichert die Akku-Steuerung alles zusammen, bevor sie den Wechselrichter umstellt.
+              - if:
+                  - condition: template
+                    value_template: "{{ laden_vorbei or m_modus == 'Laden aus Netz' or not (grid_charge and m_soc >= 0 and m_soc < m_ziel - 0.5) }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
               - if:
                   - condition: template
                     value_template: "{{ laden_vorbei }}"
@@ -1259,6 +1284,14 @@ actions:
                   entity_id: !input mode_entity
                 data:
                   option: Automatik
+          # Ausgeschaltet: gleich sichern, nicht erst nach dem Zurückstellen – sonst liefe das Halten nach einem Absturz dazwischen wieder an
+          # (B-251). „Vorher“ steht noch, der Lauf „start“ stellt damit zurück. Erst nach dem Umstellen, wie oben bei der Entladesperre.
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id == 'aus' }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           # Akku-Modus wurde gerade gewechselt (hier auf Automatik oder von Hand auf „Entladen“): erst die Akku-Steuerung
           # den Steuermodus schreiben lassen (Modbus), dann die Reserve (Web-Zugang) – beides zugleich stört den
           # Wechselrichter. Bei Stromausfall nicht warten.
@@ -1298,6 +1331,11 @@ actions:
               - condition: template
                 value_template: "{{ vorher >= 5 }}"
             then:
+              # Nach einem Neustart ist fronius_modbus vielleicht noch nicht da: Home Assistant verwirft den Befehl dann ohne Fehler, und die
+              # Reserve bliebe bis zum nächsten 15-Minuten-Takt oben (1.79.0)
+              - wait_template: "{{ states(reserve_entity) | is_number }}"
+                timeout: "00:01:00"
+                continue_on_timeout: true
               - action: number.set_value
                 target:
                   entity_id: !input reserve_entity
@@ -1327,6 +1365,13 @@ actions:
               - action: input_boolean.turn_off
                 target:
                   entity_id: !input hold_entity
+          # Auch das Ende gleich sichern, sonst liefe das Halten nach einem Absturz wieder an (B-251, 1.79.0)
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
@@ -1409,6 +1454,15 @@ actions:
                   entity_id: !input before_entity
                 data:
                   value: "{{ [5, states(reserve_entity) | float(5) | int(5)] | max }}"
+          # Gleich sichern (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem Absturz
+          # bliebe die Notstromreserve sonst oben und gälte beim nächsten Halten als „vorher“. Nicht, wenn erst geladen wird: Das wäre ein
+          # halber Stand (Halten an, Laden noch nicht gewählt). Dann sichert die Akku-Steuerung alles zusammen, bevor sie den Wechselrichter umstellt.
+          - if:
+              - condition: template
+                value_template: "{{ laden_vorbei or is_state(mode_entity, 'Laden aus Netz') or not (grid_charge and soc >= 0 and soc < ziel - 0.5) }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ laden_vorbei }}"

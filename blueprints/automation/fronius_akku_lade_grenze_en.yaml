@@ -378,6 +378,12 @@ actions:
                   entity_id: !input cap_memo_entity
                 data:
                   value: ""
+              - if:
+                  - condition: template
+                    value_template: "{{ stufe != 'Aktiv' }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
               - action: logbook.log
                 data:
                   name: Battery charge limit
@@ -494,6 +500,12 @@ actions:
             data:
               value: >-
                 {% if soll %}{% set m = {'s': 'an', 'w': p | int, 't': merker.get('t', jetzt), 'g': 'halten'} %}{% if f_neu > 0 %}{% set m = dict(m, f=f_neu) %}{% endif %}{{ m | to_json }}{% elif f_neu > 0 %}{{ {'f': f_neu} | to_json }}{% endif %}
+          - if:
+              - condition: template
+                value_template: "{{ not soll or m_s != 'an' }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - condition: template
             value_template: "{{ ok or warnen }}"
           - action: logbook.log
@@ -514,6 +526,12 @@ actions:
               entity_id: !input cap_memo_entity
             data:
               value: "{{ {'s': 'an', 'w': p | int, 't': jetzt} | to_json }}"
+          - if:
+              - condition: template
+                value_template: "{{ warnen and m_s != 'an' }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - repeat:
               sequence:
                 - action: select.select_option

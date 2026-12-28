@@ -73,8 +73,8 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   Zurückstellen auf `auto` fehl, im Test am 02.12. hing es 70 s. Laden & Halten wartet deshalb ab Paket 1.16.2, bis
   der Steuermodus passt (siehe dort).
   Ohne Wechselrichter durchspielen lassen sich beide Blueprints mit `dev/akku-steuerung/test_blueprint.py`
-  (Akku-Steuerung, 33 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
-  nachgebildeten Akku-Steuerung, 193 Abläufe); Python 3 mit jinja2 und pyyaml.
+  (Akku-Steuerung, 34 Abläufe) und `dev/akku-steuerung/test_laden_halten.py` (Laden & Halten zusammen mit einer
+  nachgebildeten Akku-Steuerung, 212 Abläufe); Python 3 mit jinja2 und pyyaml.
 - **Mit Laden & Halten über die Entladesperre (ab Paket 1.38.0):** Endet „Laden aus Netz“ (Ziel oder Höchstdauer),
   während Laden & Halten über die Entladesperre hält, schreibt die Akku-Steuerung direkt `block_discharging` statt
   `auto` (bis zu 3 Versuche) und stellt erst danach den Akku-Modus auf „Automatik“. Die eigenen Aktionen nach `auto`
@@ -445,7 +445,8 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   „Durchgang fertig unter“ (HVS 3,14 V, HVM 3,17 V) – oder hört der Akku von selbst auf zu entladen, weil die Reserve
   erreicht ist –, hatte das BMS seine Gelegenheit. Dann löst sie, merkt sich den
   Zeitpunkt in `input_datetime.akku_kalibrierhilfe_zuletzt`, meldet es (Aktion frei wählbar, Standard: Benachrichtigung
-  in HA) und hilft frühestens nach der Pause (Standard 3 Tage) wieder.
+  in HA) und hilft frühestens nach der Pause (Standard 3 Tage) wieder. Ab Paket 1.79.0: Kommt die Leistung beim Beginn nicht
+  am Wechselrichter an, schreibt sie sie 10 Minuten lang noch einmal; blieb das Entladen unbegrenzt, zählt der Durchgang nicht.
 - Gelöst wird außerdem am Ende des Zeitfensters, sobald der Akku lädt, bei Stufe ≠ „Aktiv“, bei Akku-Modus
   ≠ „Automatik“ und solange die Lade-Bremse eingreift; danach frühestens nach einer Stunde wieder. Begrenzt wird nur,
   wenn der Wechselrichter auf `auto` steht und der Akku gerade entlädt; ist der Wechselrichter nicht erreichbar, wartet sie.
@@ -716,7 +717,7 @@ kommt. Bei einem festen Einspeisetarif bringt das kein Geld, nur mit Preisen, di
   Fronius-Integration hilft hier nicht. Zurück geht es in der Karte unter „Eigenverbrauch“ mit „Automatisch“.
 - Bevor du die Automation abschaltest oder löschst: beide Stufen auf „Aus“ stellen und eine Minute warten.
 
-Stand: 95 Abläufe in der Simulation (`dev/akku-steuerung/test_lastspitzen.py`). An einem GEN24 10.0 kurz getestet (04.12.2026,
+Stand: 98 Abläufe in der Simulation (`dev/akku-steuerung/test_lastspitzen.py`). An einem GEN24 10.0 kurz getestet (04.12.2026,
 15 Minuten mit 1.000 W Netzbezug): Der Bezug hielt sich bei 1.003 bis 1.015 W, der Überschuss lud den Akku. **Noch nicht an einer
 echten Anlage getestet:** ob der Akku eine Spitze wirklich abfängt, das Einspeisen und das Begrenzen des Netzladens.
 
@@ -1418,6 +1419,13 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
   Akku-Steuerung stellt ihn bei ihrer Prüfung alle 5 Minuten wieder her, Laden & Halten seine Entladesperre ebenso.
 - Läuft Home Assistant wieder, setzt die Akku-Steuerung ein nicht beendetes „Laden aus Netz“ fort, bis Ziel oder Höchstdauer
   erreicht ist.
+
+**Nach einem Absturz:** Home Assistant merkt sich Helfer nur alle 15 Minuten und beim normalen Beenden. Ab Paket 1.79.0 sichern die
+Automationen ihren Stand deshalb gleich zu Beginn und, wo nötig, am Ende eines Eingriffs. Stürzt Home Assistant ab, wissen sie nach dem Neustart
+noch, was sie am Wechselrichter geändert haben. Sie machen weiter und stellen es am Ende wie gewohnt zurück. Vorher konnten eine
+angehobene Reserve, eine Ladegrenze oder eine Sperre stehen bleiben. Solange Home Assistant aus ist, bleibt am Wechselrichter alles, wie
+es war; nur mit der Fronius-Option oben fallen die Grenzen über Modbus nach rund einer Stunde weg. Was du kurz vor dem Absturz in der
+Karte eingestellt hast, zum Beispiel eine Stufe, kann verloren gehen: Sieh danach kurz nach.
 
 ## Wenn die BYD-Sensoren kurz ausfallen
 

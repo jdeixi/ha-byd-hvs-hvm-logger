@@ -572,3 +572,11 @@ actions:
               name: Akku Winter-Schonung
               entity_id: !input stage_entity
               message: "startet: {{ vorhaben }} · {{ lage }}"
+  # Das Ende gleich sichern (B-251, 1.79.0): Nach einem Absturz hielte Laden & Halten sonst weiter.
+  # „starten“ fehlt mit Absicht: Dabei sichert Laden & Halten, oder die Akku-Steuerung, wenn erst geladen wird – früher wäre es ein halber Stand
+  - if:
+      - condition: template
+        value_template: "{{ aufgabe in ['abbruch', 'ende'] }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

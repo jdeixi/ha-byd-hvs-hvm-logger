@@ -165,6 +165,9 @@ class Sim:
             self.logs.append((self.now, data["message"]))
         elif a.startswith("notify.") or a == "persistent_notification.create":
             self.notes.append((self.now, data.get("anlass"), " ".join(str(data.get("message")).split())))
+        elif a == "homeassistant.save_persistent_states":  # B-251
+            assert step.get("continue_on_error") is True and not step.get("target")
+            self.platte = {e: v for e, v in self.st.items() if e.startswith("input_")}
         else:
             raise AssertionError("unbekannte Aktion " + a)
 
@@ -889,6 +892,34 @@ def f27():
 
 
 fall("schon voll, Ladestand am Ende nicht lesbar: „voll“ ohne leere Klammer", f27)
+
+
+# 28) B-251 (1.79.0): Home Assistant stürzt nach der Ende-Meldung ab, in den Helfern steht danach der gesicherte Stand: keine zweite Meldung
+def f28():
+    s = Ende(97.0, [AUTO]).lauf(400)
+    vorher = len(s.enden())
+    s.st.update({**s.platte, "input_boolean.akku_halten_sperre_eingriff": "off"})
+    s.now += timedelta(seconds=60)
+    s.ausloesen("start")
+    s.lauf(1300)
+    return (vorher, len(s.enden())) == (1, 1) and s.st[MARKER] == "off" and s.st[MODUS] == "Automatik" and s.st[ZIEL] == "80.0", f"Meldungen vor dem Absturz {vorher}, insgesamt {len(s.enden())}", s
+
+
+fall("B-251 Absturz nach der Ende-Meldung: keine zweite", f28)
+
+
+# 29) Wie 28, aber der Ladestand fehlt nach dem Ladeende 40 min lang, die Meldung kommt nachgeholt
+def f29():
+    s = Ende("unavailable", [AUTO, (2400, SOC, "97.0")]).lauf(3900)
+    vorher = len(s.enden())
+    s.st.update({**s.platte, "input_boolean.akku_halten_sperre_eingriff": "off"})
+    s.now += timedelta(seconds=60)
+    s.ausloesen("start")
+    s.lauf(6400)
+    return (vorher, len(s.enden())) == (1, 1) and s.st[MARKER] == "off", f"Meldungen vor dem Absturz {vorher}, insgesamt {len(s.enden())}", s
+
+
+fall("B-251 Absturz nach der nachgeholten Ende-Meldung: keine zweite", f29)
 
 
 print(f"\n{sum(ERG)}/{len(ERG)} Abläufe ok")

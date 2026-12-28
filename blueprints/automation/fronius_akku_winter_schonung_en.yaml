@@ -557,3 +557,9 @@ actions:
               name: Battery winter care
               entity_id: !input stage_entity
               message: "starts: {{ vorhaben }} · {{ lage }}"
+  - if:
+      - condition: template
+        value_template: "{{ aufgabe in ['abbruch', 'ende'] }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

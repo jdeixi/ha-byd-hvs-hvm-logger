@@ -133,7 +133,7 @@ class Sim:
             self.st["input_datetime.akku_hand"], self.changed["input_datetime.akku_hand"] = hb.strftime("%Y-%m-%d %H:%M:%S"), t0
         self.update_soc()
         self.queue, self.cur = [], None
-        self.notes, self.logs, self.writes, self.errors, self.scripts = [], [], [], [], []
+        self.notes, self.logs, self.writes, self.errors, self.scripts, self.gesichert = [], [], [], [], [], []
         self.tpl_prev = {i: False for i in range(len(self.tpl_triggers()))}
         self.peak = soc
 
@@ -339,6 +339,9 @@ class Sim:
             if self.broken():
                 raise RuntimeError("Modbus Error: Not connected")
             self.scripts.append(self.now)
+        elif a == "homeassistant.save_persistent_states":  # B-251
+            assert step.get("continue_on_error") is True and not step.get("target")
+            self.gesichert.append((self.now, self.st.get("input_select.akku_modus")))
         else:
             raise AssertionError("unbekannte Aktion " + a)
 
@@ -716,6 +719,24 @@ for name, hb in (("ohne Handbetrieb: neu geschrieben", None), ("Handbetrieb: ble
     soll = "0" if hb and AN else "2500"
     ok = s.st["number.netz_laden"] == soll and s.st["select.steuermodus"] == "charge_from_grid" and not s.errors
     print(f"{'ok ' if ok else 'FEHLER'} Leistung {name}: {s.st['number.netz_laden']} W, Meldungen {[n[1] for n in s.notes]}")
+    results.append(ok)
+
+# B-251 (1.79.0): Jeder Wechsel des Akku-Modus wird gesichert, bevor der Wechselrichter umgestellt wird – mit „Ende“; die Prüfung sichert nie.
+# Beendet die Akku-Steuerung das Laden selbst, sichert schon dieser Lauf (nicht erst der nächste, der auf die Meldung wartet)
+if "save_persistent_states" in open(BP, encoding="utf-8").read():
+    def c_sichern(s):
+        g = s.gesichert
+        auto = [t for t, o in s.writes if o == "auto"][:1]
+        return ([m for _, m in g] == ["Laden aus Netz", "Automatik", "Automatik"] and s.writes[0][0] >= g[0][0] and auto and g[1][0] <= auto[0] and s.ende_da and fehlerfrei(s)), f"gesichert {[(f'{t:%H:%M:%S}', m) for t, m in g]}, Steuermodus {[(f'{t:%H:%M:%S}', o) for t, o in s.writes]}"
+    s = Sim(T0, soc=10, user_events=START)
+    s.queue.append({"id": "start"})
+    s.ende_da = False
+    for _ in range(100 * 60):
+        s.step()
+        if len(s.gesichert) == 1 and not s.ende_da:  # beim ersten Sichern steht das neue „Ende“ schon da
+            s.ende_da = any(a.get("timestamp", 0) > s.now.timestamp() + 600 for e, a in s.attrs.items() if e.startswith("input_datetime."))
+    ok, txt = c_sichern(s)
+    print(f"{'ok ' if ok else 'FEHLER'} jeder Moduswechsel vor dem Umstellen gesichert, die Prüfung nie: {txt}")
     results.append(ok)
 
 # H5) Neustart mit hängendem Modus wie 11), aber im Handbetrieb: nichts geschrieben

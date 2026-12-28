@@ -344,6 +344,13 @@ actions:
               - action: input_boolean.turn_off
                 target:
                   entity_id: !input marker_entity
+          # Auch das Ende gleich sichern, sonst sperrte es nach einem Absturz wieder (B-251, 1.79.0)
+          - if:
+              - condition: template
+                value_template: "{{ sperre or zurueck or (eingriff and geloest) }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           # melden nur, wenn wirklich gesperrt war: beim Ende einmal, misslungenes Lösen beim ersten Mal (danach alle 5 min
           # still erneut); ein liegengebliebener Schalter ohne Sperre wird still aufgeräumt. Läuft Laden & Halten schon wieder, meldet der neue Lauf
           - if:
@@ -378,6 +385,15 @@ actions:
               - action: input_boolean.turn_on
                 target:
                   entity_id: !input marker_entity
+              # Gleich sichern (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem Absturz
+              # bliebe „Laden sperren“ sonst stehen. Im Takt erst, wenn es gesperrt ist: Nimmt der Wechselrichter die Sperre nicht an, würde sonst
+              # alle 5 Minuten gesichert.
+              - if:
+                  - condition: template
+                    value_template: "{{ trigger.id != 'takt' }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ wr != option_block }}"
@@ -393,6 +409,12 @@ actions:
                 continue_on_timeout: true
           - variables:
               ok: "{{ states(storage_mode_entity) == option_block }}"
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id == 'takt' and not eingriff and (ok or states(storage_mode_entity) in ['unavailable', 'unknown', 'none', '']) }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           # nicht gesperrt: Merker wieder aus, damit es gemeldet wird, wenn es später klappt. Kommt der Befehl doch noch an, löst der
           # Wechsel des Steuermodus diese Automation aus, und der Merker wird nachgesetzt. Ist der Steuermodus nicht lesbar, bleibt er an.
           - if:
@@ -486,6 +508,8 @@ actions:
               - action: input_boolean.turn_off
                 target:
                   entity_id: !input marker_entity
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
               - action: logbook.log
                 data:
                   name: Akku Ladesperre

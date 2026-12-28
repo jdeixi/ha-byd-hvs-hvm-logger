@@ -331,6 +331,12 @@ actions:
                   entity_id: !input marker_entity
           - if:
               - condition: template
+                value_template: "{{ sperre or zurueck or (eingriff and geloest) }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
+          - if:
+              - condition: template
                 value_template: "{{ eingriff and (geloest or trigger.id in ['halten', 'start']) and not is_state(hold_entity, 'on') }}"
             then:
               - variables:
@@ -361,6 +367,12 @@ actions:
               - action: input_boolean.turn_on
                 target:
                   entity_id: !input marker_entity
+              - if:
+                  - condition: template
+                    value_template: "{{ trigger.id != 'takt' }}"
+                then:
+                  - action: homeassistant.save_persistent_states
+                    continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ wr != option_block }}"
@@ -376,6 +388,12 @@ actions:
                 continue_on_timeout: true
           - variables:
               ok: "{{ states(storage_mode_entity) == option_block }}"
+          - if:
+              - condition: template
+                value_template: "{{ trigger.id == 'takt' and not eingriff and (ok or states(storage_mode_entity) in ['unavailable', 'unknown', 'none', '']) }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ not ok and not eingriff and states(storage_mode_entity) not in ['unavailable', 'unknown', 'none', ''] }}"
@@ -462,6 +480,8 @@ actions:
               - action: input_boolean.turn_off
                 target:
                   entity_id: !input marker_entity
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
               - action: logbook.log
                 data:
                   name: Battery charge block

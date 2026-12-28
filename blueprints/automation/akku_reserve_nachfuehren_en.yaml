@@ -67,7 +67,7 @@ blueprint:
     charge or reserve of the inverter (Fronius GEN24: “Backup reserve” of fronius_modbus with web access) and the
     helpers from fronius-gen24/akku_steuerung_helfer_en.yaml (or equivalent UI helpers).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -482,6 +482,12 @@ actions:
               value: >-
                 {{ {'m': 'a' if aktiv else 'b', 'v': res, 'g': res, 's': jetzt if soc < start else 0,
                     'q': soc1 if soc < start else 0, 'i': 1, 'lt': 0, 'ht': 0, 'f': 0, 'n': n_neu} | to_json }}
+          - if:
+              - condition: template
+                value_template: "{{ aktiv }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - action: logbook.log
             data:
               name: Battery follow-down reserve
@@ -538,6 +544,12 @@ actions:
                           entity_id: !input memo_entity
                         data:
                           value: "{{ dict(merker, g=neu, s=s_neu, q=q_neu, i=0, lt=0, ht=0, f=0, n=n_neu, w=w_erst) | to_json }}"
+                      - if:
+                          - condition: template
+                            value_template: "{{ aktiv and m_g | int(0) == m_v | int(0) and neu != m_v | int(0) }}"
+                        then:
+                          - action: homeassistant.save_persistent_states
+                            continue_on_error: true
                       - if:
                           - condition: template
                             value_template: "{{ aktiv or not tief or m_s == 0 or neu % 5 == 0 or neu <= unter }}"
@@ -614,3 +626,9 @@ actions:
               entity_id: !input memo_entity
             data:
               value: "{{ dict(merker, w=0) | to_json }}"
+  - if:
+      - condition: template
+        value_template: "{{ m_m == 'a' and not states(memo_entity).startswith('{') }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

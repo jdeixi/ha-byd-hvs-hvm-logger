@@ -174,7 +174,7 @@ class Sim:
     def __init__(self, t0, soc, reserve=5, ziel=50, storage=STM, modus="Automatik", user_events=(), modbus_tot=(), lehnt_ab=None,
                  standard_meldung=False, eingaben=None, werte=None, web_tot=(), neustart=(), modbus_verloren=(), rueckfall=None,
                  bremse=(), ohne=(), optionen=None, ladesperre="off", vorher=0.0, merker="off", ha_aus=(), anzeige=None, direkt=False,
-                 auto_aus=(), stand=(), spaet=(), web_dauer=0):
+                 auto_aus=(), stand=(), spaet=(), web_dauer=0, absturz=()):
         """lehnt_ab: Wechselrichter nimmt eine Notstromreserve ab diesem Wert nicht an (Wert bleibt, wie er war).
         eingaben: Eingaben der Automation anders setzen; werte: Inhalt des Text-Helfers der Feineinstellungen;
         web_tot: Zeiträume, in denen das Schreiben der Reserve nicht ankommt (Web-Zugang weg);
@@ -189,7 +189,9 @@ class Sim:
         auto_aus: Zeiträume, in denen nur diese Automation nicht läuft (ausgeschaltet oder „Automationen neu laden“, kein „start“);
         stand: (Zeitpunkt, Ladestand) – der Ladestand springt (Sonne, Eigenverbrauch über Stunden, Kalibrierung);
         spaet: (Zeitpunkt, Option) – ein hängen gebliebener Befehl der Akku-Steuerung kommt erst jetzt im Wechselrichter an;
-        web_dauer: Sekunden, bis eine geschriebene Notstromreserve in der Entität steht (Web-Zugang)."""
+        web_dauer: Sekunden, bis eine geschriebene Notstromreserve in der Entität steht (Web-Zugang).
+        absturz: wie ha_aus, aber Home Assistant stürzt ab (B-251): Danach stehen in den Helfern die zuletzt gesicherten Werte – der Anfang
+        oder das letzte homeassistant.save_persistent_states (die Sicherung alle 15 min fehlt hier: der ungünstigste Fall)."""
         global SIM
         SIM = self
         self.BLUE = resolve({k: v for k, v in D.items() if k != "blueprint"}, make_inputs(storage, standard_meldung, eingaben))
@@ -201,7 +203,8 @@ class Sim:
         self.werte_log = []  # (zeit, text) – Schreiben der Feineinstellungen durch Laden & Halten (B-206)
         self.ids, self.this_ctx, self.this_seit = 0, {"id": "start", "parent_id": None, "user_id": None}, t0 - timedelta(hours=1)
         self.modbus_verloren, self.rueckfall, self.bremse = list(modbus_verloren), rueckfall, list(bremse)
-        self.ha_aus, self.anzeige = list(ha_aus), dict(anzeige or {})
+        self.absturz, self.gesichert, self.platte = list(absturz), [], None
+        self.ha_aus, self.anzeige = list(ha_aus) + self.absturz, dict(anzeige or {})
         self.auto_aus, self.stand, self.spaet, self.web_dauer, self.web_offen = list(auto_aus), list(stand), list(spaet), web_dauer, []
         self.direkt, self.direkt_seit = direkt, None
         self.neustart += [b for _, b in self.ha_aus]
@@ -222,6 +225,15 @@ class Sim:
         self.stoer_bis = t0 - timedelta(seconds=1)
         self.peak = soc
         self.tpl_prev = {}
+
+    def sichern(self):  # Home Assistant schreibt den Stand aller Helfer auf die Platte
+        self.platte = {e: (v, dict(self.attrs.get(e, {}))) for e, v in self.st.items() if e.startswith("input_")}
+
+    def nach_absturz(self):  # Neustart nach einem Absturz: der gesicherte Stand; „seit wann“ beginnt neu
+        for e, (v, attrs) in self.platte.items():
+            self.st[e], self.changed[e], self.ctx[e] = v, self.now, St(id=self.neue_id(), user_id=None, parent_id=None)
+            if attrs:
+                self.attrs[e] = attrs
 
     # ---- Zustände ----
     def neue_id(self):
@@ -468,6 +480,11 @@ class Sim:
             self.notes.append((self.now, data.get("anlass"), data.get("message")))
             if a == "persistent_notification.create":
                 self.seite.append((self.now, data.get("notification_id"), data.get("message")))
+        elif a == "homeassistant.save_persistent_states":  # B-251
+            assert step.get("continue_on_error") is True and not step.get("target")
+            self.sichern()
+            self.gesichert.append(self.now)
+            self.halb = getattr(self, "halb", 0) + (self.st[HOLD] == "off" and self.st[MODUS] == "Laden aus Netz")
         else:
             raise AssertionError("unbekannte Aktion " + a)
 
@@ -542,6 +559,8 @@ class Sim:
 
     def step(self):
         prev = self.now
+        if self.platte is None:
+            self.sichern()
         self.now += timedelta(seconds=1)
         self.wechselrichter()
         for t, e, v, u in [x for x in self.user_events if x[0] == self.now]:
@@ -554,6 +573,8 @@ class Sim:
                 self.set(e, v, u, parent=parent)
         if any(a <= self.now < b for a, b in self.ha_aus):  # Home Assistant läuft nicht
             self.queue, self.cur, self.tpl_prev = [], None, {}
+            if any(self.now == b - timedelta(seconds=1) for _, b in self.absturz):
+                self.nach_absturz()
             return
         if any(a <= self.now < b for a, b in self.auto_aus):  # nur diese Automation läuft nicht
             self.queue, self.cur, self.tpl_prev = [], None, {}
@@ -1667,6 +1688,31 @@ if NEU_179 or os.environ.get("ALT_PRUEFEN"):  # Funde von 2.0 (27.12.2026)
         R.append(simulate(f"Ziel {name}, Schreiben verloren: die Meldung stimmt", 40, e, soc=85, ziel=z0, web_tot=[(at(4, 50), at(10))], user_events=H() + [(at(5), ZIEL, str(float(z1)), U)], **kw))
     R.append(simulate("nur halten, Ziel angehoben, Reserve danach nicht lesbar: „Ziel noch einmal ändern“", 14, lambda s: (len(fehler(s)) == 1 and not hat(fehler(s)[0], VERSUCH), f"„{fehler(s)[0][:200] if fehler(s) else '–'}“"),
                       soc=70, ziel=60, eingaben=NUR_HALTEN, web_tot=[(at(4, 50), at(12))], vor=reserve_weg(at(5, 1), at(12)), user_events=H() + [(at(5), ZIEL, "70.0", U)]))
+
+# ---- B-251 (1.79.0): Home Assistant stürzt ab, gesichert ist nur, was die Automation selbst sichern ließ ----
+if "save_persistent_states" in open(BP, encoding="utf-8").read() or os.environ.get("ALT_PRUEFEN"):
+    aus = lambda s: s.st[HOLD] == "off" and float(s.st[VORHER]) == 0 and s.st[MARKER] == "off" and s.st[RES] == "5" and not s.sperre and s.st[STM] == "auto" and not s.errors
+    for name, ein in (("Reserve", None), ("Entladesperre", MB)):
+        stand = lambda s: f"Schalter {s.st[HOLD]}, vorher {s.st[VORHER]}, Merker {s.st[MARKER]}, Reserve {s.st[RES]}, Steuermodus {s.st[STM]}, gesichert {len(s.gesichert)}×"
+        gehalten = lambda s: s.st[HOLD] == "on" and (s.st[RES] == "50" or s.sperre)
+        for wann, minute in (("gleich nach dem Beginn", 3), ("nach 10 min", 11)):
+            ab = [(at(minute), at(minute + 2))]
+            R.append(simulate(f"Absturz {wann}: hält weiter ({name})", 30, lambda s: (gehalten(s), stand(s)), soc=80, ziel=50, eingaben=ein, user_events=start_halten(), absturz=ab))
+            R.append(simulate(f"Absturz {wann}: stellt zur Endzeit zurück ({name})", 60, lambda s: (aus(s) and len(s.gesichert) == 2, stand(s)), soc=80, ziel=50, eingaben=ein, user_events=start_halten(), absturz=ab))
+        R.append(simulate(f"Absturz nach dem Ausschalten von Hand: bleibt aus ({name})", 60, lambda s: (aus(s) and len(s.gesichert) == 3, stand(s)), soc=80, ziel=50, eingaben=ein,
+                          user_events=start_halten(120) + [(at(20), HOLD, "off", U)], absturz=[(at(24), at(26))]))
+        # … und schon in den Sekunden dazwischen: ausgeschaltet, am Wechselrichter noch nicht zurückgestellt
+        R.append(simulate(f"Absturz gleich nach dem Ausschalten, noch nicht zurückgestellt: bleibt aus ({name})", 60, lambda s: (aus(s), stand(s)), soc=80, ziel=50, eingaben=ein, web_dauer=40,
+                          user_events=start_halten(600) + [(at(20), HOLD, "off", U)], absturz=[(at(20, 3) if ein else at(20, 20), at(22))]))
+        # Beim Laden ausgeschaltet: „Halten aus, Modus noch Laden aus Netz“ wäre auch nur ein halber Stand – nach einem Absturz lüde es weiter
+        R.append(simulate(f"beim Laden ausgeschaltet: kein halber Stand gesichert ({name})", 30, lambda s: (aus(s) and s.st[MODUS] == "Automatik" and not s.halb and len(s.gesichert) > 1 and at(8) <= s.gesichert[-2] <= at(8, 2), stand(s)), soc=20, ziel=50, eingaben=ein,
+                          user_events=start_halten(120) + [(at(8), HOLD, "off", U)]))
+        # Wird erst geladen, ist der Stand vor „Laden aus Netz“ nur halb: Das Sichern übernimmt die Akku-Steuerung (hier nicht nachgebildet)
+        R.append(simulate(f"erst laden: davor kein halber Stand gesichert ({name})", 5, lambda s: (s.st[MODUS] == "Laden aus Netz" and not s.gesichert, stand(s)), soc=20, ziel=50, eingaben=ein, user_events=start_halten(120)))
+        R.append(simulate(f"ohne Absturz: zweimal gesichert, nie im Takt ({name})", 170, lambda s: (aus(s) and len(s.gesichert) == 2, stand(s)), soc=80, ziel=50, eingaben=ein, user_events=start_halten(150)))
+    # Zeit während eines Neustarts abgelaufen, die Reserve erst 10 s nach dem Start lesbar: gleich zurückgestellt, nicht erst im 15-Minuten-Takt
+    R.append(simulate("Zeit im Neustart abgelaufen, Reserve erst 10 s später da: gleich zurück", 24, lambda s: (aus(s), stand(s) + f" {[m[:60] for _, _, m in s.notes][-1:]}"), soc=80, ziel=50, user_events=start_halten(18),
+                      ha_aus=[(at(16), at(20))], web_tot=[(at(16), at(20, 10))], vor=reserve_weg(at(16), at(20, 10))))
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)

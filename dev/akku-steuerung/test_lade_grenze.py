@@ -234,6 +234,9 @@ class Welt:
                 self.zahl_fehl -= 1
             else:
                 self.offen.append((self.t + 1, lambda: self.setze(ZAHL, v) if self.z[ZAHL].state != "unavailable" else None))
+        elif a == "homeassistant.save_persistent_states":  # B-251
+            assert not ziel and not data
+            self.gesichert = getattr(self, "gesichert", []) + [(self.t, self.z[MERKER].state)]
         else:
             raise AssertionError(f"unbekannt: {a} {ziel}")
 
@@ -682,6 +685,19 @@ def vergleich(name, anzahl, reihe, lange=False):
     zeige(not schlecht, f"Vergleich {name}: {anzahl} gleich", mehr=str(schlecht[:2]) if schlecht else f"{tat} mit Wirkung, {dienste} Dienste")
     zeige(tat > anzahl / 5, f"Vergleich {name}: genug Fälle mit Wirkung", mehr=str(tat))
 
+
+# ---- B-251 (1.79.0): gesichert am Beginn und am Ende; Absturz: Danach steht im Merker der zuletzt gesicherte Stand ----
+def absturz(w):
+    w.setze(MERKER, getattr(w, "gesichert", [(0, "")])[-1][1])
+
+
+SICHER = lambda w: getattr(w, "gesichert", [])
+fall("B-251 Halten sperrt das Entladen, Absturz, dann Stufe Aus: Grenze zurück", lambda w: w.steht(12800, "block_discharging") and len(SICHER(w)) == 2, dauer=500, pv=6000,
+     ereignisse={5: halten, 200: absturz, 260: st(STUFE, "Aus")})
+fall("B-251 Halten sperrt das Entladen, die Zahl kommt nie an: nur einmal gesichert", lambda w: len(SICHER(w)) == 1, dauer=1500, pv=6000, zahl_fehl=10 ** 6, ereignisse={5: halten})
+fall("B-251 begrenzt, Absturz, dann Stufe Aus: gelöst, nur Beginn und Ende gesichert", lambda w: w.z[WR].state == "auto" and [m != "" for _, m in SICHER(w)] == [True, False], dauer=900,
+     ereignisse={300: absturz, 600: st(STUFE, "Aus")})
+fall("B-251 löst von selbst (Ladestand): das Ende ist nicht zu sichern", lambda w: w.z[WR].state == "auto" and len(SICHER(w)) == 1, dauer=900, soc=lambda s: 85 if s < 300 else 60)
 
 vergleich("Zustände", 1200, False)
 vergleich("Zustände, Sensoren lange weg oder nicht vorhanden", 600, False, lange=True)

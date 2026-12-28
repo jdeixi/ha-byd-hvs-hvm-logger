@@ -51,7 +51,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.75.0
+  author: ha-byd-hvs-hvm-logger 1.79.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -494,6 +494,8 @@ actions:
               entity_id: !input mode_entity
             data:
               option: Automatik
+          - action: homeassistant.save_persistent_states
+            continue_on_error: true
           - if:
               - condition: template
                 value_template: "{{ states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
@@ -561,6 +563,12 @@ actions:
                         default: !input auto_actions
               - choose: []
                 default: !input notify_actions
+  - if:
+      - condition: template
+        value_template: "{{ trigger.id == 'modus' and not gesperrt and trigger.from_state is not none and trigger.to_state is not none and trigger.from_state.state != trigger.to_state.state and trigger.to_state.state not in ['unavailable', 'unknown'] }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true
   - variables:
       rf_modus: "{{ states(mode_entity) }}"
       rf_vorher: "{{ states(storage_mode_entity) }}"
