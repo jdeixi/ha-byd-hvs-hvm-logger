@@ -617,6 +617,10 @@ the top right of the battery control, from package 1.55.0: everything for troubl
   resource `ha-byd-hvs-hvm-logger.js`); the cards show grey as *loaded twice* and do not count as an item on the button.
   A card that is also added on its own stays orange. Only Battery cells 0.52.0 or newer shows the note – if the older
   version from the 1.x package runs first, it says "loaded more than once" in orange as before.
+- **With 2.0 and cards added one by one** (from package 1.79.1): if 1.x cards are still listed individually under Resources, for example
+  `/local/akku-zellen/akku-zellen-card.js`, they also show grey as *loaded twice*, and the note at the top names the files whose lines you
+  can delete there. A card stays orange if an older individual version runs first and hides the one from 2.0, or if it is loaded more than
+  twice.
 - The **version on the server** comes from the package's loader file; if the cards are added one by one, the window
   reads the beginning of each file. Whether the **blueprints** in Home Assistant are up to date is only visible to an
   admin (like "Update blueprints" in the battery control). With 2.0 (BYD HVS/HVM Manager) it only says "not needed

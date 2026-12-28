@@ -628,6 +628,10 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
   und zählen nicht als Punkt am Knopf. Ist eine Karte zusätzlich noch einzeln eingetragen, bleibt sie orange. Den
   Hinweis zeigt nur eine Akku-Zellen ab 0.52.0 – läuft die ältere Fassung aus dem Paket von 1.x zuerst, steht dort wie
   bisher orange „mehrfach geladen“.
+- **Unter 2.0 mit einzeln eingetragenen Karten** (ab Paket 1.79.1): Stehen Karten von 1.x noch einzeln unter Ressourcen, zum Beispiel
+  `/local/akku-zellen/akku-zellen-card.js`, sind sie ebenfalls grau als *zweimal geladen*, und der Hinweis oben nennt die Dateien, deren
+  Zeilen du dort löschen kannst. Orange bleibt eine Karte, wenn eine ältere einzelne Fassung zuerst läuft und die von 2.0 verdeckt, oder
+  wenn sie öfter als zweimal geladen ist.
 - Die **Version auf dem Server** kommt aus der Lade-Datei des Pakets; sind die Karten einzeln eingebunden, liest das
   Fenster den Anfang jeder Datei. Ob die **Blueprints** in Home Assistant aktuell sind, sieht nur ein Admin (wie
   „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (BYD HVS/HVM Manager) steht dort nur „unter 2.0
