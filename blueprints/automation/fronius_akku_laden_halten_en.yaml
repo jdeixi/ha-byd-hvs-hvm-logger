@@ -583,9 +583,27 @@ actions:
       - choose: []
         default: !input notify_actions
       - stop: Discharge selected
+  - variables:
+      fehlstart: >-
+        {%- if trigger.id != 'an' or not is_state(hold_entity, 'on') -%}{{ '' }}
+        {%- elif soc_noetig and soc < 0 -%}soc
+        {%- elif bis_ts <= now().timestamp() + (60 if soc_noetig else 300) -%}bis
+        {%- else -%}{{ '' }}{%- endif -%}
+      fehlrest: >-
+        {{ fehlstart in ['soc', 'bis'] and states(before_entity) | float(0) >= 5
+           and not (block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+      fehlwert: "{{ states(soc_entity) }}"
+      vorher: "{{ states(before_entity) | float(0) if fehlrest else vorher }}"
   - if:
       - condition: template
-        value_template: "{{ soc_noetig and soc < 0 }}"
+        value_template: "{{ fehlrest }}"
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: !input hold_entity
+  - if:
+      - condition: template
+        value_template: "{{ soc_noetig and soc < 0 and not fehlrest }}"
     then:
       - variables:
           melden: >-
@@ -1130,14 +1148,15 @@ actions:
                  or (trigger.id == 'ausfall' and an)
                  or (trigger.id == 'geladen' and an and trigger.to_state.state == 'Entladen')
                  or (trigger.id == 'start' and ((an and now().timestamp() >= bis_ts) or (not an and vorher >= 5)))
-                 or (trigger.id == 'nachholen' and ((an and bis_ts > 0 and now().timestamp() >= bis_ts + 60) or (not an and vorher >= 5))) }}
+                 or (trigger.id == 'nachholen' and ((an and bis_ts > 0 and now().timestamp() >= bis_ts + 60) or (not an and vorher >= 5)))
+                 or fehlrest }}
         sequence:
           - variables:
               verpasst: "{{ trigger.id == 'nachholen' and an and is_state(hold_entity, 'on') }}"
           - if:
               - condition: template
                 value_template: >-
-                  {{ ((an or (trigger.id in ['nachholen', 'start'] and vorher >= 5)) and not is_state(hold_entity, 'on')
+                  {{ ((an or (trigger.id in ['aus', 'nachholen', 'start'] and vorher >= 5)) and not is_state(hold_entity, 'on')
                       and states(before_entity) | float(0) < 5)
                      or (verpasst and now().timestamp() < state_attr(until_entity, 'timestamp') | float(0)) }}
             then:
@@ -1172,7 +1191,9 @@ actions:
                 continue_on_error: true
           - if:
               - condition: template
-                value_template: "{{ vorher >= 5 and ((umgestellt and trigger.id != 'ausfall') or trigger.id == 'geladen') }}"
+                value_template: >-
+                  {{ vorher >= 5 and ((umgestellt and trigger.id != 'ausfall') or trigger.id == 'geladen'
+                     or (fehlrest and (now() - states[mode_entity].last_changed).total_seconds() < 20)) }}
             then:
               - wait_template: >-
                   {{ storage_mode_entity in ['', none]
@@ -1185,7 +1206,7 @@ actions:
                   seconds: 20
           - if:
               - condition: template
-                value_template: "{{ (trigger.id == 'aus' or not an or (trigger.id == 'nachholen' and not verpasst)) and is_state(hold_entity, 'on') }}"
+                value_template: "{{ (trigger.id == 'aus' or fehlrest or not an or (trigger.id == 'nachholen' and not verpasst)) and is_state(hold_entity, 'on') }}"
             then:
               - if:
                   - condition: template
@@ -1226,7 +1247,7 @@ actions:
                   value: 0
           - if:
               - condition: template
-                value_template: "{{ trigger.id != 'aus' and an and (trigger.id != 'nachholen' or verpasst) and is_state(hold_entity, 'on') }}"
+                value_template: "{{ trigger.id != 'aus' and not fehlrest and an and (trigger.id != 'nachholen' or verpasst) and is_state(hold_entity, 'on') }}"
             then:
               - action: input_boolean.turn_off
                 target:
@@ -1242,16 +1263,22 @@ actions:
                 value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
             then:
               - variables:
-                  anlass: "{{ 'ende' if ok else 'fehler' }}"
+                  anlass: "{{ 'ende' if ok and not fehlrest else 'fehler' }}"
                   knoepfe: []
-                  title: Battery – charge & hold ended
+                  title: Battery – charge & hold {{ 'not started' if fehlrest else 'ended' }}
                   message: >-
-                    {% if ok and ((trigger.id == 'nachholen' and not verpasst) or (trigger.id == 'start' and not an))
-                    %}Backup reserve set back to {{ vorher | int }} % afterwards. {%- elif ok and vorher >= 5 %}Ended
-                    ({{ grund }}). Backup reserve back to {{ vorher | int }} %{% if soc >= 0 %}, battery {{ soc |
-                    round(0) }} %{% endif %}. {%- elif ok %}Ended ({{ grund }}). {%- else %}Ended ({{ grund }}), but
-                    the backup reserve is still {{ states(reserve_entity) }} % instead of {{ vorher | int }} % – the
-                    battery is still being held. Retrying every 15 minutes.{% endif %}
+                    {% if fehlrest %}{% if fehlstart == 'soc' %}The state of charge cannot be read ({{ fehlwert }}).
+                    Start Charge & hold again as soon as it is back.{% if sperre_lauf %} Select the discharge block
+                    again when you do.{% endif %} {%- else %}“Hold until” ({{ bis_ts | timestamp_custom('%d %b %H:%M')
+                    }}) is not in the future.{% endif %} {%- if ok %} Backup reserve back to {{ vorher | int }} %. {%-
+                    else %} The backup reserve is still {{ states(reserve_entity) }} % instead of {{ vorher | int }} %
+                    – the battery is still being held. Retrying every 15 minutes.{% endif %} {%- elif ok and
+                    ((trigger.id == 'nachholen' and not verpasst) or (trigger.id == 'start' and not an)) %}Backup
+                    reserve set back to {{ vorher | int }} % afterwards. {%- elif ok and vorher >= 5 %}Ended ({{ grund
+                    }}). Backup reserve back to {{ vorher | int }} %{% if soc >= 0 %}, battery {{ soc | round(0) }}
+                    %{% endif %}. {%- elif ok %}Ended ({{ grund }}). {%- else %}Ended ({{ grund }}), but the backup
+                    reserve is still {{ states(reserve_entity) }} % instead of {{ vorher | int }} % – the battery is
+                    still being held. Retrying every 15 minutes.{% endif %}
               - choose: []
                 default: !input notify_actions
 

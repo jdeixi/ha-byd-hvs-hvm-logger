@@ -1672,6 +1672,42 @@ if NEU_179 and NEU_238:
                       soc=62, ziel=60, vor=weg(at(4), at(34)), user_events=H(10) + [(at(8, 30), ZIEL, "70.0", U)]))
     R.append(simulate("Ziel von 95 auf 100 % im Ausfall: lädt nach", 40, lambda s: (s.soc >= 98 and len(netz(s)) == 1 and not any("-1 %" in (m or "") for _, _, m in s.notes), f"Netzladen {len(netz(s))}×, Ladestand {s.soc:.1f} %"),
                       soc=96, ziel=95, lehnt_ab=96, vor=weg(at(4, 50), at(5, 30)), user_events=H() + [(at(5), ZIEL, "100.0", U)]))
+# ---- B-271 (1.79.1): Es hält und lädt nach, wird aus- und gleich wieder eingeschaltet, und der neue Start scheitert ----
+# Der Lauf „ausgeschaltet“ hört auf, weil der neue Start übernimmt (B-085). Startet der nicht, muss er die alte Reserve selbst zurückstellen.
+NEU_271 = "fehlrest" in open(BP, encoding="utf-8").read() or bool(os.environ.get("ALT_PRUEFEN"))
+NICHT = ("nicht gestartet", "not started")
+ZUKUNFT = ("liegt nicht in der Zukunft", "is not in the future")
+WIEDER5 = ("Notstromreserve wieder 5 %", "ackup reserve back to 5 %")
+def b271(grund, wieder=True, bis=(21, 0), n=1, modus="Automatik"):
+    """Der letzte Start scheitert aus „grund“; bis dahin steht die Reserve wieder auf 5 %, n Meldungen seit dem Ausschalten"""
+    def f(s):
+        neu = [m for t, a, m in s.notes if t > at(16)]
+        zurueck = [t for t, v in s.web if t > at(16) and v == 5]
+        return (not s.errors and not kollision(s) and s.st[HOLD] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0 and s.st[MODUS] == modus
+                and len(zurueck) == 1 and zurueck[0] <= at(*bis) and len(neu) == n and hat(neu[-1], grund) and (not wieder or hat(neu[-1], WIEDER5))), \
+            f"Schalter {s.st[HOLD]}, Reserve {s.st[RES]}, zurück um {[f'{t:%H:%M:%S}' for t in zurueck]}, Meldungen {[(m or '')[:170] for m in neu]}"
+    return f
+if NEU_179 and NEU_238 and NEU_271:
+    # hält 60 %, Ziel auf 95 % angehoben, lädt nach; 16:00 aus, 16:10 wieder ein
+    NACH = lambda t=16, s=10, bis=120: H(bis) + [(at(5), ZIEL, "95.0", U), (at(t), HOLD, "off", U), (at(t, s), HOLD, "on", U)]
+    X = lambda name, check, ev, minuten=29, **kw: R.append(simulate("Neuer Start scheitert: " + name, minuten, check, **{"soc": 62, "ziel": 60, "user_events": ev, **kw}))
+    X("Ladestand bleibt weg", b271(UNLESBAR), NACH(), vor=weg(at(16, 5), at(40)))
+    # In den letzten 5 s des Aufräumens eingeschaltet: Bis 1.79.0 blieb die Reserve dann bis zum nächsten 15-Minuten-Takt oben
+    X("Ladestand bleibt weg, erst nach 18 s wieder ein", b271(UNLESBAR), NACH(s=18), vor=weg(at(16, 5), at(40)))
+    X("„Halten bis“ zu nah, erst nach 18 s wieder ein", b271(ZUKUNFT, bis=(17, 30)), NACH(s=18) + [(at(16, 5), BIS, at(18), U)])
+    X("„Halten bis“ zu nah", b271(ZUKUNFT, bis=(17, 30)), NACH() + [(at(16, 5), BIS, at(18), U)])
+    X("„Halten bis“ vorbei", b271(ZUKUNFT, bis=(17, 30)), NACH() + [(at(16, 5), BIS, at(12), U)])
+    X("Ladestand bleibt weg, der 15-Minuten-Takt fällt in das Warten", b271(UNLESBAR, bis=(33, 0)), NACH(28), minuten=44, vor=weg(at(28, 5), at(44)))
+    X("Ladestand bleibt weg, langsamer Web-Zugang", b271(UNLESBAR), NACH(), vor=weg(at(16, 5), at(40)), web_dauer=20)
+    # Schaltet jemand gleich danach wieder ein, gilt der neue Start (dass ein Umstellen so kurz nach der Reserve hängt, ist bei jedem Ende so)
+    X("noch einmal eingeschaltet, sobald der Ladestand da ist: startet", lambda s: (not s.errors and s.st[HOLD] == "on" and float(s.st[VORHER]) == 5 and s.st[MODUS] == "Laden aus Netz" and not any(hat(m, ("nicht lesbar (6",)) for _, _, m in s.notes),
+      f"Schalter {s.st[HOLD]}, vorher {s.st[VORHER]}, Reserve {s.st[RES]}, Modus {s.st[MODUS]}"), NACH() + [(at(19, 50), HOLD, "on", U)], vor=weg(at(16, 5), at(19, 45)), minuten=24)
+    X("während des Zurückstellens noch einmal eingeschaltet", lambda s: (not s.errors and s.st[HOLD] == "on" and float(s.st[VORHER]) == 5 and s.st[MODUS] == "Laden aus Netz" and not any(hat(m, ("nicht lesbar (6",)) for _, _, m in s.notes),
+      f"Schalter {s.st[HOLD]}, vorher {s.st[VORHER]}, Reserve {s.st[RES]}, Modus {s.st[MODUS]}"), NACH() + [(at(20, 15), HOLD, "on", U)], vor=weg(at(16, 5), at(20, 10)), minuten=26, web_dauer=60)
+    X("beim Warten „Laden aus Netz“ gewählt: das Laden bleibt", b271(UNLESBAR, modus="Laden aus Netz"), NACH() + [(at(18), MODUS, "Laden aus Netz", U)], vor=weg(at(16, 5), at(40)))
+    X("Reserve lässt sich nicht schreiben: Meldung sagt es, der Takt holt es nach", lambda s: (not s.errors and s.st[HOLD] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0
+      and any(hat(m, UNLESBAR) and hat(m, ("steht noch auf 60 % statt 5 %", "is still 60 % instead of 5 %", "still at 60 % instead of 5 %")) for _, _, m in s.notes), f"Reserve {s.st[RES]}, Meldungen {[(m or '')[:200] for _, _, m in s.notes[1:]]}"),
+      NACH(), minuten=34, vor=weg(at(16, 5), at(40)), web_tot=[(at(17), at(28))])
 if NEU_179 or os.environ.get("ALT_PRUEFEN"):  # Funde von 2.0 (27.12.2026)
     R.append(simulate("„Halten bis“ kurz nicht verfügbar: hält weiter", 20, lambda s: (s.st[HOLD] == "on" and hoch_runter(s) == [60] and len(s.notes) == 1, f"Schalter {s.st[HOLD]}, geschrieben {hoch_runter(s)}, Meldungen {len(s.notes)}"),
                       soc=62, ziel=60, vor=bis_weg(at(5), at(5, 20)), user_events=H()))
