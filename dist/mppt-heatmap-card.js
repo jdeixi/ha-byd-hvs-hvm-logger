@@ -28,7 +28,7 @@
  *   language: auto           # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
  *                            # (Zahlen und Datum im Format von HA; Monats-/Wochentagsnamen in der Kartensprache)
  */
-const MHC_VERSION = "0.8.7";
+const MHC_VERSION = "0.8.8";
 // kWp-Verlauf eines Strings: kwp_until { "JJJJ-MM-TT": kWp } = frühere Größe bis einschließlich diesem Tag
 function mhcKwpHist(u) {
   if (!u || typeof u !== "object" || Array.isArray(u)) return null;
@@ -140,9 +140,39 @@ const MHC_HP = (() => {
   };
 
   // Bezugszähler mit ihrem eigenen Preis und ihrer Kosten-Statistik (neues und altes Format der Energie-Einstellungen)
+  // Womit die Kosten-Statistik, die HA aus einem Preis-Sensor rechnet, mal genommen werden muss (1 = stimmt). HA wertet nur den Teil
+  // hinter dem „/“ aus, und nur in genauer Schreibweise: 8 ct/kWh zählen dort als 8 € je kWh, 80 „EUR / MWh“ als 80 € (gemessen mit
+  // 2026.12.3, dev/b281)
+  const haKorr = (unit) => {
+    const f = factor(unit), u = String(unit || "");
+    return f == null ? 1 : f / ({ Wh: 1000, kWh: 1, MWh: 0.001 }[u.slice(u.indexOf("/") + 1)] ?? 1);
+  };
+  // Kosten zurechtrücken, aber nur an Tagen, an denen sie wirklich zu hoch sind. So bleiben richtige Tage, wie sie sind: aus der Zeit vor
+  // einem Wechsel der Einheit oder wenn HA einmal richtig rechnet. Mit Stundenmittel des Sensors entscheidet, was näher daran liegt. Ohne
+  // gilt der übliche Preis der letzten 30 Tage (der gilt als zu hoch, außer der Preis von jetzt liegt in seiner Nähe), Ausreißer folgen den Nachbartagen
+  const richten = (cost, kwh, dk, f, mean, nowP) => {
+    const D = new Map(), g = Math.sqrt(1 / f), je = (x) => Math.abs(x.c / x.k);
+    for (const [t, c] of cost) {
+      const k = kwh.get(t) || 0, d = dk.get(t);
+      if (k <= 0 || !c || d == null) continue;
+      let x = D.get(d);
+      if (!x) D.set(d, (x = { d, k: 0, c: 0, mk: 0, mc: 0, m: 0 }));
+      x.k += k; x.c += c;
+      if (mean && mean.has(t)) { x.mk += k; x.mc += c; x.m += k * mean.get(t); }
+    }
+    const L = [...D.values()].sort((a, b) => (a.d < b.d ? -1 : 1));
+    if (!L.length) return;
+    const Z = L.slice(-30).map(je).sort((a, b) => a - b), r = Z[Z.length >> 1], p = nowP && r / Math.abs(nowP) < 3 ? r : r * f;
+    const hoch = L.map((x) => (x.mk > 0 ? Math.abs(x.mc * f - x.m) <= Math.abs(x.mc - x.m) : je(x) >= p * g)), schief = new Set();
+    L.forEach((x, i) => {
+      const w = x.mk > 0 ? 0 : Math.min(10, i, L.length - 1 - i);
+      if (hoch.slice(i - w, i + w + 1).filter(Boolean).length > w) schief.add(x.d);
+    });
+    for (const [t, c] of cost) if (schief.has(dk.get(t))) cost.set(t, c * f);
+  };
   const grids = (prefs) => {
     const out = [];
-    const g = (stat, x) => ({ stat, cost: x.stat_cost || null, ent: x.entity_energy_price || null, num: x.number_energy_price != null && Number.isFinite(Number(x.number_energy_price)) ? Number(x.number_energy_price) : null });
+    const g = (stat, x) => ({ stat, cost: x.stat_cost || null, own: !!x.stat_cost, ent: x.entity_energy_price || null, num: x.number_energy_price != null && Number.isFinite(Number(x.number_energy_price)) ? Number(x.number_energy_price) : null });
     for (const s of (prefs && prefs.energy_sources) || []) {
       if (s.type !== "grid") continue;
       if (s.stat_energy_from) out.push(g(s.stat_energy_from, s));
@@ -199,6 +229,8 @@ const MHC_HP = (() => {
       const nowP = g.ent ? jetzt(st) : g.num;
       const kwh = I.kwh(g.stat), cost = new Map();
       if (g.cost && !tab) for (const r of I.cost(g.cost) || []) if (r.change != null && Number.isFinite(r.change)) cost.set(r.start, r.change);
+      const mean = g.ent && !tab ? meanOf(g.ent) : null, f = g.own || !st ? 1 : haKorr((st.attributes || {}).unit_of_measurement);
+      if (f !== 1 && cost.size) richten(cost, kwh, dk, f, mean, nowP);
       // je Tag: Summe Kosten und kWh; Bereich der Stundenpreise mit merklichem Bezug (für die Prüfung kleiner Stunden)
       const day = new Map();
       let lo = Infinity, hi = -Infinity;
@@ -210,7 +242,7 @@ const MHC_HP = (() => {
         if (k >= 0.05) { const p = cost.get(t) / k; lo = Math.min(lo, p); hi = Math.max(hi, p); }
       }
       const pad = 0.5 * (hi - lo) + 0.25 * Math.max(Math.abs(lo), Math.abs(hi)) + 0.01;
-      return { tab, nowP, kwh, cost, day, lo: lo - pad, hi: hi + pad, mean: g.ent && !tab ? meanOf(g.ent) : null };
+      return { tab, nowP, kwh, cost, day, lo: lo - pad, hi: hi + pad, mean };
     });
     const price = (s, t, d, k) => {
       if (s.tab) { const r = s.tab.find((x) => x.von <= d && d <= x.bis); return r ? [Number(r.preis), "tab"] : null; }
