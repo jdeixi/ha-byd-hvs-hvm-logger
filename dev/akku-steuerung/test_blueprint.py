@@ -106,10 +106,10 @@ class St(SimpleNamespace):
 
 
 class Sim:
-    def __init__(self, t0, soc=10.0, fail=(), unavail=(), extern=(), user_events=(), drop_template=(), gone=(), halten=None, hand=None,
+    def __init__(self, t0, soc=10.0, fail=(), unavail=(), extern=(), user_events=(), drop_template=(), gone=(), halten=None, hand=None, sichern_dauer=0,
                  optionen=("auto", "charge_from_grid", "discharge_to_grid", "block_discharging", "block_charging", "pv_charge_limit")):
         """halten: Zustände der Helfer von Laden & Halten (Schalter, Merker, Lade-Bremse) – ohne: die Helfer gibt es nicht.
-        optionen: Optionen des Speicher-Steuermodus."""
+        optionen: Optionen des Speicher-Steuermodus. sichern_dauer: so viele Sekunden braucht homeassistant.save_persistent_states."""
         self.now = t0
         self.soc = soc
         self.fail, self.unavail, self.extern, self.user_events, self.drop_template = list(fail), list(unavail), list(extern), list(user_events), list(drop_template)
@@ -132,7 +132,7 @@ class Sim:
             self.attrs["input_datetime.akku_hand"] = {"timestamp": hb.timestamp()}
             self.st["input_datetime.akku_hand"], self.changed["input_datetime.akku_hand"] = hb.strftime("%Y-%m-%d %H:%M:%S"), t0
         self.update_soc()
-        self.queue, self.cur = [], None
+        self.queue, self.cur, self.sichern_dauer = [], None, sichern_dauer
         self.notes, self.logs, self.writes, self.errors, self.scripts, self.gesichert = [], [], [], [], [], []
         self.ablauf = []  # Wechsel des Akku-Modus, jeder Aufruf der Automation und jede wartende Sekunde, in der Reihenfolge
         self.tpl_prev = {i: False for i in range(len(self.tpl_triggers()))}
@@ -308,6 +308,9 @@ class Sim:
                     if not step.get("continue_on_error"):
                         self.errors.append((self.now, str(e)))
                         return
+                if step["action"] == "homeassistant.save_persistent_states":
+                    for _ in range(self.sichern_dauer):  # langsamer Datenträger
+                        yield 1
             else:
                 raise AssertionError("unbekannter Schritt " + str(step))
 
@@ -763,6 +766,23 @@ if "save_persistent_states" in open(BP, encoding="utf-8").read():
     ENDE = lambda wer: [(at(20), "input_select.akku_modus", "Automatik", wer)]
     results.append(simulate("von Hand beendet: „auto“ zuerst, einmal gesichert", 60, lambda s: ende_folge(s, ["Laden aus Netz", "Automatik"]), soc=10, user_events=START + ENDE(ADMIN)))
     results.append(simulate("von einer Automation beendet: „auto“ zuerst, einmal gesichert", 60, lambda s: ende_folge(s, ["Laden aus Netz", "Automatik"]), soc=10, user_events=START, extern=ENDE(None)))
+    # Das Sichern dauert, und die Lade-Bremse (oder Lade-Grenze, Ladesperre) stellt währenddessen schon um: kein zweites „auto“ (Fund Tab 2.0, 28.12.)
+    def einmal_auto(modus):
+        def f(s):
+            danach = [o for t, o in s.writes if t >= at(20)]
+            return danach == ["auto"] and s.st["select.steuermodus"] == modus and fehlerfrei(s), f"geschrieben {danach}, am Ende {s.st['select.steuermodus']}, Meldungen {[a for _, a, _ in s.notes]}"
+        return f
+    for modus in ("pv_charge_limit", "block_charging"):
+        for wer, wie in (("von Hand", {"user_events": START + ENDE(ADMIN)}), ("von einer Automation", {"user_events": START, "extern": ENDE(None)})):
+            extern = wie.pop("extern", []) + [(at(20, 1), "select.steuermodus", modus, None)]
+            results.append(simulate(f"{wer} beendet, Sichern dauert 3 s, inzwischen {modus}: nur ein „auto“", 60, einmal_auto(modus), soc=10, sichern_dauer=3, extern=extern, **wie))
+    # … aber: Kam „auto“ nicht an und steht noch der alte Modus, wird es wiederholt
+    results.append(simulate("Sichern dauert 3 s, der erste Befehl ging verloren: „auto“ noch einmal", 60, lambda s: (s.st["select.steuermodus"] == "auto" and len([o for t, o in s.writes if t >= at(20) and o == "auto"]) >= 1, f"{[(f'{t:%H:%M:%S}', o) for t, o in s.writes]}"),
+                            soc=10, sichern_dauer=3, user_events=START + ENDE(ADMIN), fail=[(at(19, 58), at(20, 5))]))
+    # „auto“ kommt erst in der Pause zwischen zwei Versuchen an, gleich danach begrenzt die Lade-Bremse: auch dann kein zweites „auto“
+    results.append(simulate("„auto“ kommt 13 s später an, dann pv_charge_limit: kein zweites „auto“", 60,
+                            lambda s: ([o for t, o in s.writes if t >= at(20)] == [] and s.st["select.steuermodus"] == "pv_charge_limit" and fehlerfrei(s), f"{[(f'{t:%H:%M:%S}', o) for t, o in s.writes]}, am Ende {s.st['select.steuermodus']}"),
+                            soc=10, user_events=START + ENDE(ADMIN), fail=[(at(19, 58), at(20, 5))], extern=[(at(20, 13), "select.steuermodus", "auto", None), (at(20, 14), "select.steuermodus", "pv_charge_limit", None)]))
     # Nichts zu schreiben (Laden & Halten hält über die Entladesperre) oder nicht erreichbar: trotzdem gleich gesichert
     results.append(simulate("Entladesperre bleibt stehen: trotzdem gesichert, kein „auto“", 60, lambda s: (lambda e: (e[0] and "auto" not in folge(s), e[1]))(ende_folge(s, ["Laden aus Netz", "Automatik", "Automatik"], auto=False)), user_events=START, halten=HAELT))
     results.append(simulate("Wechselrichter beim Ende von Hand 40 s gestört: sofort gesichert, danach „auto“", 60, lambda s: (lambda e: (e[0] and s.st["select.steuermodus"] == "auto", e[1]))(ende_folge(s, ["Laden aus Netz", "Automatik"])), soc=10, user_events=START + ENDE(ADMIN), fail=[(at(20) - timedelta(seconds=1), at(20, 40))]))

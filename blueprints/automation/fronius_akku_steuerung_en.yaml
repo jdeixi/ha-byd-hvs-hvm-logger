@@ -653,45 +653,75 @@ actions:
           - condition: template
             value_template: "{{ schreiben }}"
         then:
-          - repeat:
-              sequence:
-                - if:
-                    - condition: template
-                      value_template: >-
-                        {{ not (soll == option_auto and is_state(storage_mode_entity, option_block)
-                                and hold_entity not in ['', none] and is_state(hold_entity, 'on')
-                                and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
-                  then:
-                    - action: select.select_option
-                      continue_on_error: true
-                      target:
-                        entity_id: !input storage_mode_entity
-                      data:
-                        option: "{{ soll }}"
-                    - if:
-                        - condition: template
-                          value_template: "{{ sichern_danach and repeat.index == 1 }}"
-                      then:
-                        - action: homeassistant.save_persistent_states
-                          continue_on_error: true
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not (soll == option_auto and is_state(storage_mode_entity, option_block)
+                          and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                          and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+            then:
+              - action: select.select_option
+                continue_on_error: true
+                target:
+                  entity_id: !input storage_mode_entity
+                data:
+                  option: "{{ soll }}"
+          - variables:
+              angekommen: "{{ is_state(storage_mode_entity, soll) }}"
+          - if:
+              - condition: template
+                value_template: "{{ sichern_danach }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
+          - wait_template: >-
+              {{ angekommen or is_state(storage_mode_entity, soll)
+                 or (soll == option_auto and is_state(storage_mode_entity, option_block)
+                     and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                     and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+            timeout: "00:00:10"
+            continue_on_timeout: true
+          - variables:
+              angekommen: "{{ angekommen or is_state(storage_mode_entity, soll) }}"
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not angekommen
+                     and not (soll == option_auto and is_state(storage_mode_entity, option_block)
+                              and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                              and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+            then:
+              - repeat:
+                  sequence:
                     - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
-                      timeout: "00:00:10"
+                      timeout: "{{ repeat.index * 10 }}"
                       continue_on_timeout: true
                     - if:
                         - condition: template
-                          value_template: "{{ not is_state(storage_mode_entity, soll) and repeat.index < 5 }}"
+                          value_template: >-
+                            {{ not is_state(storage_mode_entity, soll)
+                               and not (soll == option_auto and is_state(storage_mode_entity, option_block)
+                                        and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                                        and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
                       then:
-                        - delay:
-                            seconds: "{{ repeat.index * 10 }}"
-              until:
-                - condition: template
-                  value_template: >-
-                    {{ is_state(storage_mode_entity, soll) or repeat.index >= 5
-                       or (soll == option_auto and is_state(storage_mode_entity, option_block)
-                           and hold_entity not in ['', none] and is_state(hold_entity, 'on')
-                           and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+                        - action: select.select_option
+                          continue_on_error: true
+                          target:
+                            entity_id: !input storage_mode_entity
+                          data:
+                            option: "{{ soll }}"
+                        - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
+                          timeout: "00:00:10"
+                          continue_on_timeout: true
+                  until:
+                    - condition: template
+                      value_template: >-
+                        {{ is_state(storage_mode_entity, soll) or repeat.index >= 4
+                           or (soll == option_auto and is_state(storage_mode_entity, option_block)
+                               and hold_entity not in ['', none] and is_state(hold_entity, 'on')
+                               and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
           - variables:
-              gesetzt: "{{ is_state(storage_mode_entity, soll) }}"
+              gesetzt: "{{ angekommen or is_state(storage_mode_entity, soll) }}"
           - if:
               - condition: template
                 value_template: "{{ gesetzt }}"

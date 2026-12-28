@@ -7,7 +7,8 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
 - **Akku-Steuerung, Ende von „Laden aus Netz“ oder „Entladen“:** Mit 1.79.0 konnte der Wechselrichter sein „auto“ erst bekommen, nachdem die
   Lade-Bremse schon begrenzt hatte. Das hob die Begrenzung wieder auf, bis die Bremse nach etwa einer halben Minute noch einmal eingriff.
   Es betraf dich nur, wenn beim Ende des Ladens die Zellspannung schon hoch war und die PV weiterlud. Jetzt kommt „auto“ wieder zuerst.
-  Der Stand wird weiterhin gleich gesichert, nur unmittelbar danach statt davor.
+  Der Stand wird weiterhin gleich gesichert, nur unmittelbar danach statt davor. Und bestätigt der Wechselrichter „auto“ erst verspätet,
+  schickt die Akku-Steuerung kein zweites hinterher, wenn die Lade-Bremse inzwischen begrenzt.
 - **Lade-Bremse, zweite Absicherung dazu:** Endet „Laden aus Netz“ oder „Entladen“, wartet sie jetzt selbst, bis der Wechselrichter
   umgestellt ist, höchstens 10 Sekunden. Erst dann begrenzt sie.
 - **Laden & Halten, alte Reserve nach einem gescheiterten Start:** Schaltest du es beim Nachladen aus und gleich wieder ein und der neue Start
