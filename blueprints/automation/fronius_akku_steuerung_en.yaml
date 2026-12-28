@@ -51,7 +51,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -494,12 +494,14 @@ actions:
               entity_id: !input mode_entity
             data:
               option: Automatik
-          - action: homeassistant.save_persistent_states
-            continue_on_error: true
+          - variables:
+              wr_weg: "{{ states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
           - if:
               - condition: template
-                value_template: "{{ states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
+                value_template: "{{ wr_weg }}"
             then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
               - wait_template: "{{ states(storage_mode_entity) not in ['unavailable', 'unknown'] or not is_state(mode_entity, 'Automatik') }}"
                 timeout: "00:00:15"
                 continue_on_timeout: true
@@ -520,6 +522,12 @@ actions:
                   entity_id: !input storage_mode_entity
                 data:
                   option: !input option_auto
+          - if:
+              - condition: template
+                value_template: "{{ not wr_weg }}"
+            then:
+              - action: homeassistant.save_persistent_states
+                continue_on_error: true
           - if:
               - condition: template
                 value_template: >-
@@ -563,9 +571,11 @@ actions:
                         default: !input auto_actions
               - choose: []
                 default: !input notify_actions
+  - variables:
+      sichern: "{{ trigger.id == 'modus' and not gesperrt and trigger.from_state is not none and trigger.to_state is not none and trigger.from_state.state != trigger.to_state.state and trigger.to_state.state not in ['unavailable', 'unknown'] }}"
   - if:
       - condition: template
-        value_template: "{{ trigger.id == 'modus' and not gesperrt and trigger.from_state is not none and trigger.to_state is not none and trigger.from_state.state != trigger.to_state.state and trigger.to_state.state not in ['unavailable', 'unknown'] }}"
+        value_template: "{{ sichern and trigger.to_state.state != 'Automatik' }}"
     then:
       - action: homeassistant.save_persistent_states
         continue_on_error: true
@@ -619,6 +629,14 @@ actions:
                and (states[storage_mode_entity].last_changed - states[mode_entity].last_changed).total_seconds() <= 15
                and not (hold_entity not in ['', none] and is_state(hold_entity, 'on')
                         and block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on')) }}
+          schreiben: "{{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt and not seither_gestellt and not ende_fertig }}"
+          sichern_danach: "{{ sichern and trigger.to_state.state == 'Automatik' and schreiben and ist not in ['unavailable', 'unknown'] }}"
+      - if:
+          - condition: template
+            value_template: "{{ sichern and trigger.to_state.state == 'Automatik' and not sichern_danach }}"
+        then:
+          - action: homeassistant.save_persistent_states
+            continue_on_error: true
       - if:
           - condition: template
             value_template: "{{ hand and abweichung and soll != '' and (trigger.id != 'pruefung' or now().minute % 30 < 5) }}"
@@ -633,8 +651,7 @@ actions:
                 Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(modus, modus) }}” – not reset.
       - if:
           - condition: template
-            value_template: >-
-              {{ soll != '' and (trigger.id == 'modus' or korrektur) and not sperre_bleibt and not seither_gestellt and not ende_fertig }}
+            value_template: "{{ schreiben }}"
         then:
           - repeat:
               sequence:
@@ -651,6 +668,12 @@ actions:
                         entity_id: !input storage_mode_entity
                       data:
                         option: "{{ soll }}"
+                    - if:
+                        - condition: template
+                          value_template: "{{ sichern_danach and repeat.index == 1 }}"
+                      then:
+                        - action: homeassistant.save_persistent_states
+                          continue_on_error: true
                     - wait_template: "{{ is_state(storage_mode_entity, soll) }}"
                       timeout: "00:00:10"
                       continue_on_timeout: true

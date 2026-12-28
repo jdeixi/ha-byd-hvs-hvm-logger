@@ -1,5 +1,14 @@
 # Änderungen
 
+## Lade-Bremse greift nach dem Netzladen wieder gleich ein (Akku-Steuerung 0.63.1, ein Blueprint) · Paket 1.79.1
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Akku-Steuerung“.
+Keine neuen Helfer, kein Neustart. Am besten nicht, während „Laden aus Netz“ läuft.
+
+- **Akku-Steuerung, Ende von „Laden aus Netz“ oder „Entladen“:** Mit 1.79.0 konnte der Wechselrichter sein „auto“ erst bekommen, nachdem die
+  Lade-Bremse schon begrenzt hatte. Das hob die Begrenzung wieder auf, bis die Bremse nach etwa einer halben Minute noch einmal eingriff.
+  Es betraf dich nur, wenn beim Ende des Ladens die Zellspannung schon hoch war und die PV weiterlud. Jetzt kommt „auto“ wieder zuerst.
+  Der Stand wird weiterhin gleich gesichert, nur unmittelbar danach statt davor.
+
 ## Steuerung übersteht kurze Sensor-Ausfälle und holt Verpasstes nach (Akku-Steuerung 0.63.0, Akku-Zellen 0.55.0, 16 Blueprints, ein neuer) · Paket 1.79.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“). Diesmal betrifft es alle außer
 Wochenbericht, Zellwarnung und Frühwarnung. Kein Neustart. Einen neuen Helfer brauchst du nur für „Spitzen kappen ohne Web-Zugang“.

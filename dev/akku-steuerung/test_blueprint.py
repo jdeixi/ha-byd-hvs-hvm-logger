@@ -134,6 +134,7 @@ class Sim:
         self.update_soc()
         self.queue, self.cur = [], None
         self.notes, self.logs, self.writes, self.errors, self.scripts, self.gesichert = [], [], [], [], [], []
+        self.ablauf = []  # Wechsel des Akku-Modus, jeder Aufruf der Automation und jede wartende Sekunde, in der Reihenfolge
         self.tpl_prev = {i: False for i in range(len(self.tpl_triggers()))}
         self.peak = soc
 
@@ -144,6 +145,8 @@ class Sim:
 
     def set(self, e, v, user, init=False):
         old = self.st.get(e)
+        if e == "input_select.akku_modus" and not init and old != str(v):
+            self.ablauf.append((self.now, f"Modus {v}"))
         self.st[e] = str(v)
         if init or old != str(v):
             self.changed[e] = self.now
@@ -288,12 +291,16 @@ class Sim:
                     if self.render(step["wait_template"], ctx) is True:
                         break
                     yield 1
-            elif "parallel" in step:  # alle Zweige zugleich, jeder mit eigenen Variablen; weiter geht es, wenn alle fertig sind
+            elif "parallel" in step:
+                self.ablauf.append((self.now, "parallel"))  # kostet in Home Assistant schon genug, um das Rennen mit der Lade-Bremse zu verlieren (B-269)
+                # alle Zweige zugleich, jeder mit eigenen Variablen; weiter geht es, wenn alle fertig sind
                 offen = [self.seq([z], dict(ctx)) for z in step["parallel"]]
                 while offen:
                     offen = [z for z in offen if next(z, None) is not None]
                     if offen:
                         yield 1
+            elif "sequence" in step:
+                yield from self.seq(step["sequence"], ctx)
             elif "action" in step:
                 try:
                     self.action(step, ctx)
@@ -311,6 +318,8 @@ class Sim:
         a = step["action"]
         data = {k: self.render(v, ctx) for k, v in (step.get("data") or {}).items()}
         ent = self.render((step.get("target") or {}).get("entity_id"), ctx)
+        if a != "input_select.select_option":
+            self.ablauf.append((self.now, f"{a} {data['option']}" if a == "select.select_option" else a))
         if self.is_gone() and (a.startswith("select.") or (a == "number.set_value" and ent.startswith("number.netz"))):
             return  # Entität gibt es gerade nicht – HA führt nichts aus
         if a == "select.select_option":
@@ -721,13 +730,26 @@ for name, hb in (("ohne Handbetrieb: neu geschrieben", None), ("Handbetrieb: ble
     print(f"{'ok ' if ok else 'FEHLER'} Leistung {name}: {s.st['number.netz_laden']} W, Meldungen {[n[1] for n in s.notes]}")
     results.append(ok)
 
-# B-251 (1.79.0): Jeder Wechsel des Akku-Modus wird gesichert, bevor der Wechselrichter umgestellt wird – mit „Ende“; die Prüfung sichert nie.
-# Beendet die Akku-Steuerung das Laden selbst, sichert schon dieser Lauf (nicht erst der nächste, der auf die Meldung wartet)
+# B-251 (1.79.0): Jeder Wechsel des Akku-Modus wird gesichert, beim Beginn eines Modus bevor der Wechselrichter umgestellt wird – mit „Ende“;
+# die Prüfung sichert nie. Beendet die Akku-Steuerung das Laden selbst, sichert schon dieser Lauf (nicht erst der nächste, der auf die Meldung wartet).
+# B-269 (1.79.1): Nach dem Wechsel auf „Automatik“ kommt „auto“ vor allem anderen, gleich danach das Sichern. Lade-Bremse
+# und Lade-Grenze begrenzen beim selben Wechsel, ein späteres „auto“ höbe das wieder auf.
 if "save_persistent_states" in open(BP, encoding="utf-8").read():
+    SICHERN, AUTO = "homeassistant.save_persistent_states", "select.select_option auto"
+
+    def ende_folge(s, erwartet, auto=True):
+        """gesichert: Akku-Modus bei jedem Sichern; auto: nach „Automatik“ gleich „auto“, das Sichern höchstens 1 s nach dem Wechsel."""
+        i = [k for k, (t, x) in enumerate(s.ablauf) if x == "Modus Automatik"][-1]
+        t0, danach = s.ablauf[i][0], s.ablauf[i + 1:]
+        erst = danach[0][1] if danach else "nichts"
+        sich = [t for t, x in danach if x == SICHERN]
+        ok = ([m for _, m in s.gesichert] == erwartet and (not auto or erst == AUTO) and sich and sich[0] - t0 <= timedelta(seconds=1)
+              and s.gesichert[0][0] <= s.writes[0][0] and s.ablauf.index((s.gesichert[0][0], SICHERN)) < [x for _, x in s.ablauf].index("select.select_option charge_from_grid"))
+        return ok, f"gesichert {[(f'{t:%H:%M:%S}', m) for t, m in s.gesichert]}, nach „Automatik“ zuerst {erst}"
+
     def c_sichern(s):
-        g = s.gesichert
-        auto = [t for t, o in s.writes if o == "auto"][:1]
-        return ([m for _, m in g] == ["Laden aus Netz", "Automatik", "Automatik"] and s.writes[0][0] >= g[0][0] and auto and g[1][0] <= auto[0] and s.ende_da and fehlerfrei(s)), f"gesichert {[(f'{t:%H:%M:%S}', m) for t, m in g]}, Steuermodus {[(f'{t:%H:%M:%S}', o) for t, o in s.writes]}"
+        ok, txt = ende_folge(s, ["Laden aus Netz", "Automatik", "Automatik"])
+        return ok and s.ende_da and fehlerfrei(s), txt
     s = Sim(T0, soc=10, user_events=START)
     s.queue.append({"id": "start"})
     s.ende_da = False
@@ -736,8 +758,15 @@ if "save_persistent_states" in open(BP, encoding="utf-8").read():
         if len(s.gesichert) == 1 and not s.ende_da:  # beim ersten Sichern steht das neue „Ende“ schon da
             s.ende_da = any(a.get("timestamp", 0) > s.now.timestamp() + 600 for e, a in s.attrs.items() if e.startswith("input_datetime."))
     ok, txt = c_sichern(s)
-    print(f"{'ok ' if ok else 'FEHLER'} jeder Moduswechsel vor dem Umstellen gesichert, die Prüfung nie: {txt}")
+    print(f"{'ok ' if ok else 'FEHLER'} Ziel erreicht: jeder Moduswechsel gesichert, „auto“ zuerst, die Prüfung sichert nie: {txt}")
     results.append(ok)
+    ENDE = lambda wer: [(at(20), "input_select.akku_modus", "Automatik", wer)]
+    results.append(simulate("von Hand beendet: „auto“ zuerst, einmal gesichert", 60, lambda s: ende_folge(s, ["Laden aus Netz", "Automatik"]), soc=10, user_events=START + ENDE(ADMIN)))
+    results.append(simulate("von einer Automation beendet: „auto“ zuerst, einmal gesichert", 60, lambda s: ende_folge(s, ["Laden aus Netz", "Automatik"]), soc=10, user_events=START, extern=ENDE(None)))
+    # Nichts zu schreiben (Laden & Halten hält über die Entladesperre) oder nicht erreichbar: trotzdem gleich gesichert
+    results.append(simulate("Entladesperre bleibt stehen: trotzdem gesichert, kein „auto“", 60, lambda s: (lambda e: (e[0] and "auto" not in folge(s), e[1]))(ende_folge(s, ["Laden aus Netz", "Automatik", "Automatik"], auto=False)), user_events=START, halten=HAELT))
+    results.append(simulate("Wechselrichter beim Ende von Hand 40 s gestört: sofort gesichert, danach „auto“", 60, lambda s: (lambda e: (e[0] and s.st["select.steuermodus"] == "auto", e[1]))(ende_folge(s, ["Laden aus Netz", "Automatik"])), soc=10, user_events=START + ENDE(ADMIN), fail=[(at(20) - timedelta(seconds=1), at(20, 40))]))
+    results.append(simulate("Wechselrichter am Ziel 12 s nicht verfügbar: sofort gesichert, danach „auto“", 60, lambda s: (lambda e: (e[0] and s.st["select.steuermodus"] == "auto", e[1]))(ende_folge(s, ["Laden aus Netz", "Automatik", "Automatik"], auto=False)), user_events=START, unavail=[(TZ15 - timedelta(seconds=1), TZ15 + timedelta(seconds=12))]))
 
 # H5) Neustart mit hängendem Modus wie 11), aber im Handbetrieb: nichts geschrieben
 s = Sim(T0, soc=60, hand=30)
