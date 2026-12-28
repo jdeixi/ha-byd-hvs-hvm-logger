@@ -28,7 +28,7 @@ blueprint:
     100 %. In that case enter a script under “Additional actions after releasing” that sets the rates back to 100 %
     (e.g. with modbus.write_register, see the guide).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.1
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -254,6 +254,16 @@ conditions:
          or (trigger.id == 'takt' and states(cell_max_entity) | float(0) >= states(brake_start_entity) | float(3.45)) }}
 
 actions:
+  - if:
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'einstellung' and is_state(brake_mode_entity, 'Aktiv') and trigger.entity_id == mode_entity
+             and is_state(mode_entity, 'Automatik') and states(storage_mode_entity) in ['charge_from_grid', 'discharge_to_grid'] }}
+    then:
+      - wait_template: >-
+          {{ states(storage_mode_entity) not in ['charge_from_grid', 'discharge_to_grid'] or not is_state(mode_entity, 'Automatik') }}
+        timeout: "00:00:10"
+        continue_on_timeout: true
   - variables:
       stufe: "{{ states(brake_mode_entity) }}"
       umax: "{{ states(cell_max_entity) | float(0) }}"

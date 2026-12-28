@@ -40,6 +40,7 @@ class Anlage:
     def __init__(self, zelle, pv=10500, haus=500, absturz=None, aus=60, takt15=None, **st):
         self.t, self.pv, self.haus, self.zelle, self.absturz, self.aus, self.takt15 = 0, pv, haus, zelle, absturz, aus, takt15
         self.z, self.log, self.schreib, self.gesichert, self.lauf, self.offen, self.davor = {}, [], [], [], None, [], None
+        self.plan = {}  # Sekunde → was dann geschieht (Funktionen der Anlage)
         for e, v in {ZELLE: "3.40", LEIST: "0", SOC: "80", NR: "16", JE: "32", STUFE: "Aktiv", START: "3.45", FREI: "3.37", MINP: "1800", GRENZE: "0.0", EINGRIFF: "off",
                      MODUS: "Automatik", LG: "Aus", LG_MERKER: "", WR: "auto", ZAHL: "12800.0", **st}.items():
             self.setze(e, v)
@@ -78,8 +79,8 @@ class Anlage:
         else:
             raise AssertionError(f"unbekannt: {a} {ziel}")
 
-    def start(self, kennung):
-        ctx = {**self.glob, "trigger": St(id=kennung)}
+    def start(self, kennung, **trigger):
+        ctx = {**self.glob, "trigger": St(id=kennung, **trigger)}
         for k, v in BP_LB["variables"].items():
             ctx[k] = self.r(v, ctx)
         if self.wahr(BP_LB["conditions"], ctx):
@@ -87,6 +88,8 @@ class Anlage:
 
     def bis(self, dauer):
         while self.t < dauer:
+            for tut in self.plan.pop(self.t, []):
+                tut(self)
             if self.t == self.absturz:
                 self.davor, self.lauf = self.grenze, None
                 self.t += self.aus
@@ -141,6 +144,40 @@ for takt15 in range(5, 900, 60):
         if danach and max(danach) > a.davor + 60:
             hoch.append((takt15, sek, a.davor, max(danach)))
 fall("Absturz beim Bremsen: macht danach nie weiter auf als davor", not hoch, None, f"{zahl - len(hoch)} von {zahl}" + (f", z. B. {hoch[:2]}" if hoch else ""))
+
+# B-273 (1.79.1): „Laden aus Netz“ endet bei hoher Zellspannung. Die Akku-Steuerung schreibt „auto“ erst einige Sekunden nach dem Wechsel auf
+# „Automatik“: Die Bremse wartet darauf (höchstens 10 s), sonst höbe „auto“ ihre Begrenzung wieder auf.
+def netzladen_ende(nach, plan=None, bis=125, **st):
+    def modus(a, neu):
+        alt = a.z[MODUS]
+        a.setze(MODUS, neu)
+        if a.lauf is None:  # läuft sie gerade, wartet der Auslöser (mode: queued) – hier nicht gebraucht
+            a.start("einstellung", entity_id=MODUS, from_state=alt, to_state=a.z[MODUS])
+
+    def auto(a):
+        a.setze(WR, "auto")
+        a.schreib.append((a.t, "auto"))
+    a = Anlage(lambda a: 3.46, **{MODUS: "Laden aus Netz", WR: "charge_from_grid", **st})
+    a.plan = {95: [lambda a: modus(a, "Automatik")], **{k: [lambda a, f=f: f(a, modus)] for k, f in (plan or {}).items()}}
+    if nach is not None:
+        a.plan.setdefault(95 + nach, []).append(auto)
+    return a.bis(bis)
+
+
+wahl = lambda a: [(t, v) for t, v in a.schreib if isinstance(v, str)]
+for nach in (1, 3, 8):
+    a = netzladen_ende(nach, bis=115)
+    fall(f"Netzladen endet, „auto“ kommt nach {nach} s: Bremse erst danach, gleich wirksam", [v for _, v in wahl(a)] == ["auto", "pv_charge_limit"] and wahl(a)[1][0] <= 95 + nach + 3 and a.grenze == 8000 and a.z[EINGRIFF].state == "on", a)
+a = netzladen_ende(None, bis=115)
+fall("„auto“ bleibt aus: Bremse nach 10 s trotzdem", [v for _, v in wahl(a)] == ["pv_charge_limit"] and 104 <= wahl(a)[0][0] <= 108 and a.grenze == 8000, a)
+a = netzladen_ende(1, bis=115, **{WR: "discharge_to_grid", MODUS: "Entladen"})
+fall("„Entladen“ endet: ebenso erst nach „auto“", [v for _, v in wahl(a)] == ["auto", "pv_charge_limit"], a)
+a = netzladen_ende(None, {98: lambda a, m: a.setze(MODUS, "Laden aus Netz")}, bis=118)
+fall("beim Warten wieder „Laden aus Netz“ gewählt: bremst nicht", not a.schreib and a.z[EINGRIFF].state == "off", a)
+a = netzladen_ende(None, bis=100, **{WR: "auto"})
+fall("Wechselrichter steht schon auf „auto“: kein Warten", wahl(a) and wahl(a)[0][0] <= 97, a)
+a = netzladen_ende(3, bis=115, **{STUFE: "Nur beobachten"})
+fall("„Nur beobachten“: schreibt auch hier nichts", [v for _, v in wahl(a)] == ["auto"] and not zahlen(a), a)
 
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)
