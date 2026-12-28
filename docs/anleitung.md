@@ -155,6 +155,12 @@ BMS-Log-Fenster (Schritt 8) gibt es eine kleine Integration in einem eigenen Rep
 5. Nach dem Installieren bietet der Marketplace **Einrichten** an. Oder von Hand: Einstellungen → Geräte & Dienste →
    **Integration hinzufügen** → „BYD HVS/HVM Logger“ ([↗ Einrichtung starten](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger)). Dann das Abfrageintervall
    wählen (z. B. 30 s; 0 = aus, dann gilt das Intervall von byd_hvs).
+   **Im letzten Fenster („Benennen und zuordnen“) keinen Bereich wählen und den Gerätenamen lassen**, einfach auf
+   „Überspringen und fertigstellen“. Sonst benennt Home Assistant die Sensoren um: Aus `sensor.byd_hvs_hvm_logger_…` wird zum
+   Beispiel `sensor.keller_byd_hvs_hvm_logger_…`. Die Karten finden sie trotzdem, aber Entlade-Bremse, Ausgleichs-Halten,
+   Wochenbericht und Frühwarnung schlagen die ursprünglichen Namen vor. Den Bereich kannst du danach in Ruhe am Gerät setzen;
+   fragt Home Assistant dabei, ob es Entitäts-IDs neu erstellen soll, lehne ab. Dasselbe gilt beim Umzug auf 2.0
+   („BYD HVS/HVM Manager“). Schon passiert? Siehe [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt).
 
 Sie stößt byd_hvs im gewählten Abstand an, ohne dessen Einstellungen zu ändern, und gibt Archiv und BMS-Log nur mit
 Anmeldung an die Karte.
@@ -475,7 +481,8 @@ löschen, sondern [umsteigen](../fronius-gen24/README.md#umstieg-von-redpomodoro
   [pv-karten.md](pv-karten.md).
 - **Preise** in Statistik und Heatmap: bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem
   Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) der Bezugspreis jeder Stunde, wie in der Akku-Bilanz
-  (siehe unten); sonst der Tarif des Tages. Die Stundenpreise lädt die Karte im Hintergrund nach (bis dahin fehlen die
+  (siehe unten); sonst der Tarif des Tages. Einen Einspeisepreis in ct/kWh oder EUR/MWh
+  rechnen die Karten ab 1.79.2 um; für den Bezug nimm einen Sensor in €/kWh ([warum](pv-karten.md#pv-statistik-custompv-statistik-card)). Die Stundenpreise lädt die Karte im Hintergrund nach (bis dahin fehlen die
   Euro-Werte); in den klassischen Karten sagt ein Hinweis unter der Grafik, woher der Preis kommt. Ersparnis = was der
   Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet: Strom, der aus dem Netz in den Akku geht,
   zählt als Netzbezug, nicht als Ersparnis (ab 1.27.1 auch in der Tagesansicht der neuen Ansicht, wie bei den Balken;
@@ -1946,6 +1953,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 |---|---|
 | Karte zeigt „Keine Zelldaten“ | Ab Paket 1.30.0 sagt die Karte, was fehlt: byd_hvs ist nicht eingerichtet; oder die Modul-Sensoren fehlen – dann die byd_hvs-Option **Zelldaten pro Modul aggregieren** einschalten (Schritt 2); oder die Sensoren sind da und liefern gerade nichts (Akku erreichbar? Nach einem Neustart ein paar Minuten warten). |
 | Kacheln oben (Ladestand, Leistung, Spannung, Temperatur, Gesundheit) bleiben leer, die Zellen sind da | Ab Paket 1.56.0 findet Akku-Zellen die Sensoren von byd_hvs auch unter anderer Entitäts-ID (z. B. `sensor.byd_battery_…_byd_state_of_charge` oder mit `_2` am Ende – so legen manche Fassungen von byd_hvs bzw. Home Assistant sie an) und sagt Admins unter den Kacheln, was fehlt. *Ausgeschaltet*: Einstellungen → Geräte & Dienste → byd_hvs → Entitäten → einschalten. Heißen die Sensoren ganz anders, in der Karte angeben: `entities: { soc: sensor.…, power: sensor.… }` – Schlüssel `soc`, `power`, `voltage`, `temp_min`, `temp_max`, `soh`. Was die Karte nutzt, zeigt das Fenster **Paket** unter „Sensoren von byd_hvs“ ([Paket](#paket)). Die Modul-Sensoren sucht sie nicht unter anderen IDs: Heißen sie anders, `prefix:` oder `towers:` / `modules:` setzen. Ab Paket 1.57.0 suchen **Akku-Bilanz** (Ladestand, Gesundheit, BMU-Zähler, Typ, Module, Türme) und **Akku-Steuerung** (Ladestand, Gesundheit, Typ, Module, Türme) genauso; fehlt der Ladestand, steht es dort für Admins mit dem Grund. Ganz anders benannt: in Akku-Bilanz `soc:`, in Akku-Steuerung `soc_entity:`. Die Einrichtung in Akku-Steuerung legt neue Automationen mit dem gefundenen Sensor an; schon angelegte behalten ihre Eingabe „Ladestand“ – dort von Hand ändern (Einstellungen → Automationen & Szenen). |
+| Entlade-Bremse, Ausgleichs-Halten, Wochenbericht oder Frühwarnung finden einen Sensor nicht, er heißt z. B. `sensor.keller_byd_hvs_hvm_logger_…` | Beim Hinzufügen der Begleit-Integration wurde ein Bereich gewählt (Schritt 3), dann stellt Home Assistant dessen Namen voran. Entweder in der Automation den Sensor mit dem neuen Namen auswählen. Oder den alten Namen zurückholen: Einstellungen → Geräte & Dienste → BYD HVS/HVM Logger → Entitäten → Sensor anklicken → ⚙ → Entitäts-ID, dort den vorangestellten Bereich löschen. Verlauf und Statistik bleiben erhalten. |
 | „Ausgleich unbekannt“ | Sensor „Tower 1 Balancing Status“ aktivieren, je Turm einer (Schritt 2). Die Akku-Info nennt Admins den fehlenden Sensor und führt mit einem Link zu byd_hvs. |
 | „Konfigurationsfehler: custom element doesn't exist“ | Zuerst die Seite neu laden bzw. den Frontend-Cache der App zurücksetzen. Hilft das nicht, die Ressource prüfen: Einstellungen → Dashboards → ⋮ → **Ressourcen** ([↗ öffnen](https://my.home-assistant.io/redirect/lovelace_resources/)). Dort muss `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript-Modul) stehen; bei HACS beginnt die Adresse mit `/hacsfiles/` statt `/local/community/`. Fehlt der Eintrag: „Ressource hinzufügen“ und genau diese Adresse eintragen. Wer die Ressourcen in YAML führt, trägt sie dort selbst ein. |
 | Blueprint steht doppelt in der Liste | Einmal von Hand kopiert, einmal über einen Link importiert (Ordner `jdeixi/`). Bei einem Weg bleiben und den anderen Blueprint löschen, sobald keine Automation mehr an ihm hängt – siehe [Updates](#updates-karten-kommen-von-selbst-blueprints-und-helfer-nicht). |

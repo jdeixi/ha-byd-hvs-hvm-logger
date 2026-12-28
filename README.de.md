@@ -217,7 +217,8 @@ Findet die Suche sie nicht (seit 14.12.2026 im Katalog, der Marketplace liest ih
 **Über Link hinzufügen** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Hinzufügen** → in der Liste öffnen → **Installieren**
 (verlangt einmal die Verbindung mit einem GitHub-Konto). Danach bietet der Marketplace **Einrichten** an; von Hand: Einstellungen → Geräte & Dienste → Integration
 hinzufügen → „BYD HVS/HVM Logger“ ([↗ Einrichtung starten](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger); erscheint sie dort nicht: Home Assistant einmal
-neu starten). Vor
+neu starten). Im letzten Fenster **keinen Bereich wählen**, sonst heißen die Sensoren anders
+([warum](docs/anleitung.md#wenn-etwas-nicht-klappt)). Vor
 2026.11: HACS → Suche „BYD HVS/HVM Logger“ (sonst ⋮ → Benutzerdefinierte Repositories → dieselbe Adresse, Typ
 **Integration**) → herunterladen → HA neu starten.
 
@@ -405,7 +406,7 @@ type: custom:akku-bilanz-card
 - **Bilanz:** je Monat (12, 24 oder alle) oder Jahr – gesparter Netzbezug (Entladung × Bezugspreis), entgangene
   Einspeisung (Ladung aus PV × Einspeisetarif), Ladung aus dem Netz (× Bezugspreis) und das Ergebnis. Preise je Tag
   wie bei der PV-Statistik (Preis-Sensoren der Energie-Einstellungen mit Attribut `tarife`, sonst der aktuelle Preis
-  oder Festpreise). Bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Preis-Sensor ohne
+  oder Festpreise; ein Einspeisepreis ab 1.79.2 auch in ct/kWh oder EUR/MWh). Bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Preis-Sensor ohne
   `tarife` (z. B. Tibber, Nordpool) gilt der Bezugspreis je Stunde: aus der Kosten-Statistik, die Home Assistant je
   Netz-Zähler führt (Kosten ÷ kWh, also der damals gültige Preis), sonst aus dem Stundenmittel des Preis-Sensors (wenn
   er Langzeitstatistik hat) oder dem Preis, der heute beim Zähler eingetragen ist; Stunden ganz ohne Netzbezug nehmen

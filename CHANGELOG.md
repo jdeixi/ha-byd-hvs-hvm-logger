@@ -1,5 +1,23 @@
 # Änderungen
 
+## Einspeisepreis in ct/kWh und EUR/MWh zählt richtig, Fenster „Paket“ in Neo 3 lässt sich bedienen (Akku-Bilanz 0.6.5, PV-Statistik 0.8.3, MPPT-Heatmap 0.8.7, Neo 3 0.5.8) · Paket 1.79.2
+Nach dem Update: nur die Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart.
+
+- **Einspeisepreis-Sensor in ct/kWh oder EUR/MWh:** Akku-Bilanz, PV-Statistik, MPPT-Heatmap und PV-Auswertung nahmen den Preis eines Sensors
+  ohne Attribut `tarife` als Betrag je kWh, egal welche Einheit er hatte. Aus 79,97 EUR/MWh wurden 79,97 € je kWh, aus 8 ct/kWh 8 €. Erlös,
+  Ersparnis und entgangene Einspeisung waren dadurch viel zu hoch. Jetzt rechnen die Karten um, auch für frühere Tage. Sensoren in €/kWh,
+  Festpreise und Tariftabellen ergeben dasselbe wie bisher. Wie bisher gilt der aktuelle Einspeisepreis für alle Tage, wenn der Sensor keine
+  Tariftabelle hat.
+- **Bezugspreis-Sensor:** Dasselbe gilt für Stunden, für die nur der aktuelle Preis bekannt ist. Meist kommt der Bezugspreis aber aus der
+  Kosten-Statistik von Home Assistant. Die rechnet EUR/MWh richtig um, liest ct/kWh aber als €/kWh. Nimm dafür deshalb einen Sensor in €/kWh.
+- **PV-Auswertung Neo 3, Steuerung:** Das Fenster „Paket“ ging auf, nahm aber weder Klick noch Finger an. ✕ schloss es nicht, es half nur Esc oder „Zurück“.
+  Jetzt lässt es sich bedienen. Außerdem nennt der Hinweis bei fehlenden Zählern den richtigen Menüweg zu den PV-Modulen.
+- **Anleitung, Begleit-Integration hinzufügen:** Wählt man im letzten Fenster einen Bereich, benennt Home Assistant die Sensoren um
+  (`sensor.keller_byd_hvs_hvm_logger_…`), und Entlade-Bremse, Ausgleichs-Halten, Wochenbericht und Frühwarnung finden sie nicht unter dem
+  vorgeschlagenen Namen. Die Anleitung sagt jetzt, wie du das vermeidest und wie du die alten Namen zurückholst. Gilt auch beim Umzug auf 2.0.
+- **Begleit-Integration 1.6.1** (schon veröffentlicht, ein eigenes Update): „Rückstand je Modul“ (experimentell) lässt eine Ladung, die zu weit oben
+  begonnen hat, auch dann weg, wenn der Strom später kurz einbricht. Bisher konnte sie zählen, und der Rückstand kam zu klein heraus.
+
 ## Lade-Bremse greift nach dem Netzladen wieder gleich ein (Akku-Steuerung 0.63.1, Akku-Zellen 0.55.1, drei Blueprints) · Paket 1.79.1
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Akku-Steuerung“, „Lade-Bremse“ und
 „Laden & Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während „Laden aus Netz“ oder Laden & Halten läuft.

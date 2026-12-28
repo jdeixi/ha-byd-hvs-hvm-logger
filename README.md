@@ -217,7 +217,7 @@ Installation: Settings → Marketplace → search **"BYD HVS/HVM Logger"** → o
 If the search does not find it (in the catalogue since 14 Dec 2026; the Marketplace re-reads it only every few hours):
 **Add from link** → `https://github.com/jdeixi/ha-byd-hvs-hvm-logger-integration` → **Add** → open it in the list → **Install** (asks you to connect a
 GitHub account once). The Marketplace then offers to set it up; by hand: Settings → Devices & services → Add integration → "BYD HVS/HVM Logger"
-([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger); if it is not offered there, restart Home Assistant once). Before 2026.11: HACS → search "BYD HVS/HVM Logger" (or ⋮ →
+([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger); if it is not offered there, restart Home Assistant once). In the last window **do not choose an area**, otherwise the sensors get different names ([why](docs/guide.md#troubleshooting)). Before 2026.11: HACS → search "BYD HVS/HVM Logger" (or ⋮ →
 Custom repositories → same address, type **Integration**) → download → restart HA.
 
 The Marketplace and HACS only install the cards. Key-figure sensors, daily archive and BMS log come with the companion
@@ -406,7 +406,7 @@ type: custom:akku-bilanz-card
 - **Balance:** per month (12, 24 or all) or year – grid import saved (discharge × import price), lost feed-in (charging
   from PV × feed-in tariff), charging from the grid (× import price) and the result. Prices per day as in the PV
   statistics card (price sensors of the energy settings with the attribute `tarife`, otherwise the current price or
-  fixed prices). With several grid meters (e.g. peak/off-peak, EDF Tempo) or a price sensor without `tarife` (e.g.
+  fixed prices; from 1.79.2 a feed-in price may also be in ct/kWh or EUR/MWh). With several grid meters (e.g. peak/off-peak, EDF Tempo) or a price sensor without `tarife` (e.g.
   Tibber, Nordpool) the import price applies per hour: from the cost statistics Home Assistant keeps for each grid
   meter (cost ÷ kWh, i.e. the price valid at that time), otherwise from the hourly mean of the price sensor (if it has
   long-term statistics) or the price currently set for the meter; hours without any grid import take, with several

@@ -152,6 +152,12 @@ the card, the daily archive (step 7) and the BMS log window (step 8).
 5. After installing, the Marketplace offers to set the integration up right away. Or by hand: Settings → Devices & services → **Add integration**
    → "BYD HVS/HVM Logger" ([↗ start the setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=byd_hvs_logger)). Then choose a polling interval (e.g. 30 s; 0 = off, the
    byd_hvs interval applies).
+   **In the last window ("Name and assign") do not choose an area and leave the device name as it is**, just press
+   "Skip and finish". Otherwise Home Assistant renames the sensors: `sensor.byd_hvs_hvm_logger_…` becomes for example
+   `sensor.basement_byd_hvs_hvm_logger_…`. The cards still find them, but discharge brake, balancing hold, weekly report and
+   early warning suggest the original names. You can set the area on the device afterwards; if Home Assistant then asks whether
+   to recreate entity IDs, decline. The same applies when moving to 2.0 ("BYD HVS/HVM Manager"). Already happened? See
+   [Troubleshooting](#troubleshooting).
 
 It triggers byd_hvs at the chosen interval without changing its settings, and serves the archive and the BMS log only to
 logged-in users.
@@ -469,7 +475,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md). Still using the old "Fron
   `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – details in [pv-karten.md](pv-karten.md) (German).
 - **Prices** in statistics and heatmap: with several grid meters (e.g. peak/off-peak, EDF Tempo) or an import price
   sensor without `tarife` (e.g. Tibber, Nordpool) the import price of each hour, as in the battery balance (see
-  below); otherwise the tariff of the day. The hourly prices load in the background (until then the euro values are
+  below); otherwise the tariff of the day. From 1.79.2 the cards convert a feed-in price in ct/kWh or
+  EUR/MWh; for the import use a sensor in €/kWh, because Home Assistant reads ct/kWh as €/kWh in its cost statistics. The hourly prices load in the background (until then the euro values are
   hidden); in the classic cards a note below the chart says where the price comes from. Savings = what the house's
   power would have cost without the system − what the grid import costs: energy charged into the battery from the grid
   counts as grid import, not as savings (since 1.27.1 also in the day view of the new view, like the bars; since 1.29.0
@@ -1976,6 +1983,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 |---|---|
 | Card says "No cell data" | From package 1.30.0 the card says what is missing: byd_hvs is not set up; or the module sensors are missing – then turn on the byd_hvs option **Aggregate cell data per module** (step 2); or the sensors exist and deliver nothing right now (battery reachable? After a restart wait a few minutes). |
 | Tiles at the top (SOC, power, voltage, temperature, health) stay empty, the cells are there | From package 1.56.0 Battery cells also finds the byd_hvs sensors under a different entity ID (e.g. `sensor.byd_battery_…_byd_state_of_charge` or with `_2` at the end – some versions of byd_hvs or Home Assistant create them like that) and tells admins below the tiles what is missing. *Disabled*: Settings → Devices & services → byd_hvs → Entities → enable. If the sensors are named completely differently, set them in the card: `entities: { soc: sensor.…, power: sensor.… }` – keys `soc`, `power`, `voltage`, `temp_min`, `temp_max`, `soh`. What the card uses is shown in the **Package** window under "Sensors from byd_hvs" ([Package](#package)). It does not look for the module sensors under other IDs: if they are named differently, set `prefix:` or `towers:` / `modules:`. From package 1.57.0 **Battery balance** (state of charge, health, BMU counters, type, modules, towers) and **Battery control** (state of charge, health, type, modules, towers) search the same way; if the state of charge is missing, they tell admins why. Named completely differently: `soc:` in Battery balance, `soc_entity:` in Battery control. The setup in Battery control creates new automations with the sensor it found; existing ones keep their "State of charge" input – change it there by hand (Settings → Automations & scenes). |
+| Discharge brake, balancing hold, weekly report or early warning cannot find a sensor; it is called e.g. `sensor.basement_byd_hvs_hvm_logger_…` | An area was chosen when the companion integration was added (step 3), so Home Assistant put its name in front. Either select the sensor under its new name in the automation. Or bring back the old name: Settings → Devices & services → BYD HVS/HVM Logger → Entities → click the sensor → ⚙ → Entity ID, and delete the area name at the start. History and statistics are kept. |
 | "Balancing unknown" | Enable the sensor "Tower 1 Balancing Status", one per tower (step 2). The battery info names the missing sensor for admins and links to byd_hvs. |
 | "Configuration error: custom element doesn't exist" | First reload the page or reset the app's frontend cache. If that does not help, check the resource: Settings → Dashboards → ⋮ → **Resources** ([↗ open](https://my.home-assistant.io/redirect/lovelace_resources/)). It must list `/local/community/ha-byd-hvs-hvm-logger/ha-byd-hvs-hvm-logger.js` (JavaScript module); with HACS the address starts with `/hacsfiles/` instead of `/local/community/`. If it is missing: "Add resource" with exactly this address. If you keep your resources in YAML, add it there yourself. |
 | A blueprint is listed twice | Copied by hand once and imported via a link once (folder `jdeixi/`). Stick to one way and delete the other blueprint as soon as no automation uses it – see [Updates](#updates-cards-arrive-by-themselves-blueprints-and-helpers-do-not). |
