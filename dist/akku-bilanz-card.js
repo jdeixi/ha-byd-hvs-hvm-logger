@@ -46,7 +46,7 @@
  *   default_tab: euro           # euro | life | fit
  *   language: auto              # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
  */
-const AB_VERSION = "0.6.4";
+const AB_VERSION = "0.6.5";
 const AB_LOGGER = "byd_hvs_logger";
 // ab B-072: Die Begleit-Integration heißt in 2.0 byd_hvs_manager (B-145; Vorabversionen bis b10: fronius_battery_manager) – gleiche Pfade unter /api/<Domain>/, gleiche
 // translation_keys. Erkannt wird die geladene. Sind beide geladen (Umstieg ohne Neustart: 1.x-Eintrag deaktiviert, 2.0
@@ -247,6 +247,11 @@ const AB_HP = (() => {
     if (ef == null || !cur) return null;
     return ef * (/^(c|ct|cts|cent|cents|c€|€c|¢|öre|øre|ore|p|pence|rp)$/i.test(cur) ? 0.01 : 1);
   };
+  // Aktueller Preis eines Sensors je kWh; ohne oder mit unbekannter Einheit gilt die Zahl, wie sie ist
+  const jetzt = (st) => {
+    const v = st ? parseFloat(st.state) : NaN;
+    return Number.isFinite(v) ? v * (factor((st.attributes || {}).unit_of_measurement) ?? 1) : null;
+  };
   // Für Stunden ohne Netzbezug: Preis derselben Uhrzeit am nächsten ähnlichen Tag (Mo–Fr / Sa / So; gibt es keinen,
   // am nächsten Tag überhaupt). Index Uhrzeit|Tagesart → sortierte Stunden mit Preis.
   const dayCls = (w) => (w === 0 || w === 6 ? w : 1);
@@ -337,7 +342,7 @@ const AB_HP = (() => {
     for (const t of T) dk.set(t, key(t, tz));
     const S = P.srcs.map((g) => {
       const tab = g.ent ? I.tarife(g.ent) : null, st = g.ent ? I.state(g.ent) : null;
-      const nowP = g.ent ? (st && Number.isFinite(parseFloat(st.state)) ? parseFloat(st.state) : null) : g.num;
+      const nowP = g.ent ? jetzt(st) : g.num;
       const kwh = I.kwh(g.stat), cost = new Map();
       if (g.cost && !tab) for (const r of I.cost(g.cost) || []) if (r.change != null && Number.isFinite(r.change)) cost.set(r.start, r.change);
       // je Tag: Summe Kosten und kWh; Bereich der Stundenpreise mit merklichem Bezug (für die Prüfung kleiner Stunden)
@@ -412,7 +417,7 @@ const AB_HP = (() => {
     }
     return { map: out, costFrom, now, mean };
   };
-  return { grids, plan, prepare, prices, key, factor };
+  return { grids, plan, prepare, prices, key, factor, jetzt };
 })();
 // <<< stundenpreis
 
@@ -575,7 +580,8 @@ class AkkuBilanzCard extends HTMLElement {
     const ent = kind === "imp" ? c.price_import_entity || ids.priceImpEntity : c.price_export_entity || ids.priceExpEntity;
     const st = this._s(ent), tab = st && st.attributes && Array.isArray(st.attributes.tarife) ? st.attributes.tarife : null;
     if (tab) { const r = tab.find((x) => x.von <= key && key <= x.bis); return r ? Number(r.preis) : null; }
-    if (st && Number.isFinite(parseFloat(st.state))) return parseFloat(st.state);
+    const jetzt = AB_HP.jetzt(st); // in der Einheit des Sensors (ct/kWh, EUR/MWh) → je kWh
+    if (jetzt != null) return jetzt;
     const n = kind === "imp" ? ids.priceImp : ids.priceExp;
     return n != null ? Number(n) : null;
   }

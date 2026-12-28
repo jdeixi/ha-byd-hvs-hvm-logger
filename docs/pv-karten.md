@@ -164,6 +164,15 @@ Hintergrund nach (bis dahin steht „Bezugspreise je Stunde werden geladen …�
 fehlen die Euro-Kacheln so lange); ein Hinweis unter der Grafik sagt, woher der Preis kommt (nur in den klassischen
 Karten). Mit einem Zähler und `tarife` oder Festpreis rechnet die Karte wie bisher.
 
+**Einheit der Preis-Sensoren:** Die Karten rechnen in der HA-Währung je kWh, zum Beispiel €/kWh.
+- **Einspeisung:** Steht der Sensor auf ct/kWh, EUR/MWh oder ct/MWh, rechnen die Karten um (ab 1.79.2; vorher galt die nackte Zahl). Fehlt die
+  Einheit oder ist sie unbekannt, gilt die Zahl so, wie sie ist.
+- **Bezug:** Nimm einen Sensor in €/kWh oder EUR/MWh. Der Preis kommt meist aus der Kosten-Statistik von Home Assistant, und die liest ct/kWh als
+  €/kWh (geprüft mit 2026.12.3). Die Kosten sind dann 100-mal zu hoch, im Energie-Dashboard wie in den Karten.
+- **Attribut `tarife` und Festpreise:** immer je kWh in der HA-Währung, also 0,08 statt 8 ct.
+
+Bei der Einspeisung gilt ohne `tarife` der aktuelle Wert des Sensors für alle Tage, auch für vergangene.
+
 **Netzladen:** Ersparnis = was der Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet, + Einspeisung.
 Strom, der aus dem Netz in den Akku geht, zählt deshalb als Netzbezug und nicht als Ersparnis, wenn er später aus dem
 Akku kommt – wie in der Akku-Bilanz. Die Tagesansicht der neuen Ansicht rechnet ab 1.27.1 genauso wie die Balken und
@@ -240,7 +249,7 @@ Werte über 125 % der kWp je Stunde gelten als Messfehler und werden nicht gezei
 dieses Tages).
 
 Ersparnis/Kosten rechnen mit den Preisen wie die PV-Statistik: bei mehreren Netz-Zählern oder einem Bezugspreis-Sensor
-ohne `tarife` mit dem Bezugspreis jeder Stunde (ab 1.27.0), sonst mit dem Tarif des Tages.
+ohne `tarife` mit dem Bezugspreis jeder Stunde (ab 1.27.0), sonst mit dem Tarif des Tages. Einheiten wie dort.
 
 ## Sonnen-Vorschau (`custom:sonnen-vorschau-card`)
 

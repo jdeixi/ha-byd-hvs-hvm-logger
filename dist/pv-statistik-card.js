@@ -14,7 +14,7 @@
  *   language: auto           # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
  *                            # (Monatsnamen anderer Sprachen über Intl; Zahlen und Datum weiter in der Sprache von HA)
  */
-const PVS_VERSION = "0.8.2";
+const PVS_VERSION = "0.8.3";
 
 const PVS_DEFAULT_COLORS = { pv: "#E8A21A", battery: "#14A38B", grid: "#5B5FD6", compare: "#7D8BA6" };
 // Ansichten: Wert (Konfiguration default_view, data-v – nicht übersetzen) und Schlüssel der Beschriftung
@@ -118,6 +118,11 @@ const PVS_HP = (() => {
     if (ef == null || !cur) return null;
     return ef * (/^(c|ct|cts|cent|cents|c€|€c|¢|öre|øre|ore|p|pence|rp)$/i.test(cur) ? 0.01 : 1);
   };
+  // Aktueller Preis eines Sensors je kWh; ohne oder mit unbekannter Einheit gilt die Zahl, wie sie ist
+  const jetzt = (st) => {
+    const v = st ? parseFloat(st.state) : NaN;
+    return Number.isFinite(v) ? v * (factor((st.attributes || {}).unit_of_measurement) ?? 1) : null;
+  };
   // Für Stunden ohne Netzbezug: Preis derselben Uhrzeit am nächsten ähnlichen Tag (Mo–Fr / Sa / So; gibt es keinen,
   // am nächsten Tag überhaupt). Index Uhrzeit|Tagesart → sortierte Stunden mit Preis.
   const dayCls = (w) => (w === 0 || w === 6 ? w : 1);
@@ -208,7 +213,7 @@ const PVS_HP = (() => {
     for (const t of T) dk.set(t, key(t, tz));
     const S = P.srcs.map((g) => {
       const tab = g.ent ? I.tarife(g.ent) : null, st = g.ent ? I.state(g.ent) : null;
-      const nowP = g.ent ? (st && Number.isFinite(parseFloat(st.state)) ? parseFloat(st.state) : null) : g.num;
+      const nowP = g.ent ? jetzt(st) : g.num;
       const kwh = I.kwh(g.stat), cost = new Map();
       if (g.cost && !tab) for (const r of I.cost(g.cost) || []) if (r.change != null && Number.isFinite(r.change)) cost.set(r.start, r.change);
       // je Tag: Summe Kosten und kWh; Bereich der Stundenpreise mit merklichem Bezug (für die Prüfung kleiner Stunden)
@@ -283,7 +288,7 @@ const PVS_HP = (() => {
     }
     return { map: out, costFrom, now, mean };
   };
-  return { grids, plan, prepare, prices, key, factor };
+  return { grids, plan, prepare, prices, key, factor, jetzt };
 })();
 // <<< stundenpreis
 
@@ -465,7 +470,7 @@ class PvStatistikCard extends HTMLElement {
       const tab = g.ent ? this._tarife(g.ent) : null;
       if (tab) { const r = tab.find((x) => x.von <= key && key <= x.bis); return r ? Number(r.preis) : null; }
       const st = g.ent && this._hass && this._hass.states[g.ent];
-      return st && isFinite(parseFloat(st.state)) ? parseFloat(st.state) : g.num;
+      return PVS_HP.jetzt(st) ?? g.num;
     };
     if (D && D.impBy) {
       let w = 0, s = 0, last = -Infinity, lastP = null;
@@ -672,7 +677,8 @@ class PvStatistikCard extends HTMLElement {
     const st = ent && this._hass && this._hass.states[ent];
     const tab = st && st.attributes && Array.isArray(st.attributes.tarife) ? st.attributes.tarife : null;
     if (tab) { const r = tab.find((x) => x.von <= key && key <= x.bis); return r ? Number(r.preis) : null; }
-    if (st && !tab && isFinite(parseFloat(st.state))) return parseFloat(st.state); // Preis-Sensor ohne Tabelle: aktueller Preis
+    const jetzt = PVS_HP.jetzt(st); // Preis-Sensor ohne Tabelle: aktueller Preis, je kWh
+    if (jetzt != null) return jetzt;
     const fix = kind === "imp" ? ids.priceImp : ids.priceExp;
     return fix != null ? Number(fix) : null;
   }

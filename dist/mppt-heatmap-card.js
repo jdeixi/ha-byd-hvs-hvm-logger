@@ -28,7 +28,7 @@
  *   language: auto           # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
  *                            # (Zahlen und Datum im Format von HA; Monats-/Wochentagsnamen in der Kartensprache)
  */
-const MHC_VERSION = "0.8.6";
+const MHC_VERSION = "0.8.7";
 // kWp-Verlauf eines Strings: kwp_until { "JJJJ-MM-TT": kWp } = frühere Größe bis einschließlich diesem Tag
 function mhcKwpHist(u) {
   if (!u || typeof u !== "object" || Array.isArray(u)) return null;
@@ -100,6 +100,11 @@ const MHC_HP = (() => {
     const ef = { wh: 1000, kwh: 1, mwh: 0.001 }[String(en || "").toLowerCase()];
     if (ef == null || !cur) return null;
     return ef * (/^(c|ct|cts|cent|cents|c€|€c|¢|öre|øre|ore|p|pence|rp)$/i.test(cur) ? 0.01 : 1);
+  };
+  // Aktueller Preis eines Sensors je kWh; ohne oder mit unbekannter Einheit gilt die Zahl, wie sie ist
+  const jetzt = (st) => {
+    const v = st ? parseFloat(st.state) : NaN;
+    return Number.isFinite(v) ? v * (factor((st.attributes || {}).unit_of_measurement) ?? 1) : null;
   };
   // Für Stunden ohne Netzbezug: Preis derselben Uhrzeit am nächsten ähnlichen Tag (Mo–Fr / Sa / So; gibt es keinen,
   // am nächsten Tag überhaupt). Index Uhrzeit|Tagesart → sortierte Stunden mit Preis.
@@ -191,7 +196,7 @@ const MHC_HP = (() => {
     for (const t of T) dk.set(t, key(t, tz));
     const S = P.srcs.map((g) => {
       const tab = g.ent ? I.tarife(g.ent) : null, st = g.ent ? I.state(g.ent) : null;
-      const nowP = g.ent ? (st && Number.isFinite(parseFloat(st.state)) ? parseFloat(st.state) : null) : g.num;
+      const nowP = g.ent ? jetzt(st) : g.num;
       const kwh = I.kwh(g.stat), cost = new Map();
       if (g.cost && !tab) for (const r of I.cost(g.cost) || []) if (r.change != null && Number.isFinite(r.change)) cost.set(r.start, r.change);
       // je Tag: Summe Kosten und kWh; Bereich der Stundenpreise mit merklichem Bezug (für die Prüfung kleiner Stunden)
@@ -266,7 +271,7 @@ const MHC_HP = (() => {
     }
     return { map: out, costFrom, now, mean };
   };
-  return { grids, plan, prepare, prices, key, factor };
+  return { grids, plan, prepare, prices, key, factor, jetzt };
 })();
 // <<< stundenpreis
 
@@ -578,7 +583,8 @@ class MpptHeatmapCard extends HTMLElement {
     const st = ent && this._hass && this._hass.states[ent];
     const tab = st && st.attributes && Array.isArray(st.attributes.tarife) ? st.attributes.tarife : null;
     if (tab) { const r = tab.find((x) => x.von <= key && key <= x.bis); return r ? Number(r.preis) : null; }
-    if (st && isFinite(parseFloat(st.state))) return parseFloat(st.state);
+    const jetzt = MHC_HP.jetzt(st); // je kWh, auch bei ct/kWh oder EUR/MWh
+    if (jetzt != null) return jetzt;
     const fix = kind === "imp" ? H.fI : H.fE;
     return fix != null ? Number(fix) : null;
   }
