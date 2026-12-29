@@ -317,10 +317,13 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
 - Stufe **„Nur erinnern“**: Meldung, **„Aktiv“**: lädt über die Akku-Steuerung aus dem Netz auf 100 % („Laden aus Netz“,
   Ziel 100 %, eigene Leistung – Standard 1,5 kW – und Höchstdauer). Ziel, Leistung und Dauer der Akku-Steuerung werden
   vorher gemerkt (`input_text.akku_vollladen_merker`) und danach zurückgestellt, wenn sie noch auf den Werten des
-  Wächters stehen.
+  Wächters stehen. Ab Paket 1.79.4 auch dann, wenn der Start nicht klappt; sind die Werte nicht lesbar oder fehlt der Merker
+  (mindestens 100 Zeichen), startet er nicht und meldet das. Lässt sich am Ende ein Wert nicht zurückstellen, nennt ihn
+  die Meldung, und der Wächter versucht es alle 10 Minuten wieder, höchstens 12 Stunden lang.
 - **Zellschutz:** Während „Laden aus Netz“ greift die Lade-Bremse nicht. Erreicht die höchste Zelle die Bremsspannung
   (Standard 3,45 V), senkt der Wächter die Ladeleistung auf eine Endleistung (Standard 500 W); über der
-  Abbruchspannung (Standard 3,70 V, ab Paket 1.8.0; vorher 3,65 V) beendet er das Laden. Das BMS schützt die Zellen ohnehin selbst. Steht **Sanftes Netzladen** auf „Aktiv“, senkt der
+  Abbruchspannung (Standard 3,70 V, ab Paket 1.8.0; vorher 3,65 V) beendet er das Laden. Ab Paket 1.79.4 gilt das auch, wenn die Zelle
+  schon vor dem Laden darüber lag. Das BMS schützt die Zellen ohnehin selbst. Steht **Sanftes Netzladen** auf „Aktiv“, senkt der
   Wächter nicht selbst – das übernimmt Sanftes Netzladen, früher und in zwei Stufen; den Abbruch behält der Wächter.
   Warum 3,70 V: Das BMS meldet „voll“ (Kalibrierung auf 100 %) erst bei einer höchsten Zelle von ≈ 3,65 V (191 Fälle,
   Median 3,652–3,655 V). Danach lädt der Wechselrichter in kurzen Stößen weiter; darin stieg die Zelle am 28./29.11. bis
@@ -475,7 +478,8 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
 - Sinkt die tiefste Zelle beim Entladen unter die Schwelle (Standard 3,00 V, mindestens 1 Minute) und liegt der
   Ladestand unter 25 %, hebt die Bremse die **Notstromreserve** auf den aktuellen Ladestand an (aufgerundet, mindestens
   5 %). Der Akku entlädt sich dann nicht weiter; das Haus nimmt den Rest aus dem Netz. Die bisherige Reserve merkt sie im
-  Helfer „Akku Entlade-Bremse Merker“.
+  Helfer „Akku Entlade-Bremse Merker“ (mindestens 60 Zeichen). Fehlt er oder ist er zu kurz, bremst sie ab Paket 1.79.4 nicht und
+  schreibt den Grund ins Logbuch; vorher blieb die Reserve oben.
 - Freigabe – die gemerkte Reserve wird zurückgeschrieben –, sobald der Ladestand wieder mindestens 3 Punkte über der
   gesetzten Reserve liegt (2 Minuten; bewusst nicht schon bei „Akku lädt“: unter dem Mindest-Ladestand lädt der
   Wechselrichter selbst aus dem Netz nach – ob auch bis zu einer angehobenen Reserve, ist nicht belegt), bei Stromausfall

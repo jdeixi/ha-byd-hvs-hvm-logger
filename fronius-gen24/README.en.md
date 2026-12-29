@@ -325,10 +325,13 @@ guard from `fronius_akku_vollladen_en.yaml`:
 - stage **"Remind"**: notification, **"Active"**: charges from the grid to 100 % via the battery control ("Charge from
   grid", target 100 %, own power – default 1.5 kW – and maximum duration). Target, power and duration of the battery
   control are remembered before (`input_text.akku_vollladen_merker`) and restored afterwards if they are still at the
-  guard's values.
+  guard's values. From package 1.79.4 also if the start fails; if the values cannot be read or the memory helper (at least 100
+  characters) is missing, it does not start and tells you. If a value cannot be restored at the end, the message names it, and the
+  guard tries again every 10 minutes, for up to 12 hours.
 - **Cell protection:** during "Charge from grid" the charge brake does not act. When the highest cell reaches the brake
   voltage (default 3.45 V), the guard lowers the charging power to a final power (default 500 W); above the cut-off voltage
-  (default 3.70 V, from package 1.8.0; before that 3.65 V) it ends the charging. The BMS protects the cells itself anyway.
+  (default 3.70 V, from package 1.8.0; before that 3.65 V) it ends the charging. From package 1.79.4 this also applies if the
+  cell was already above it before charging. The BMS protects the cells itself anyway.
   If **gentle grid charging** is "Active", the guard does not lower the power itself – gentle grid charging does, earlier
   and in two steps; the guard keeps the cut-off.
   Why 3.70 V: the BMS only reports "full" (calibration to 100 %) at a highest cell of ≈ 3.65 V (191 cases, median
@@ -484,7 +487,8 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
 - If the lowest cell drops below the threshold while discharging (default 3.00 V, for at least 1 minute) and the state of
   charge is below 25 %, the brake raises the **backup reserve** to the current state of charge (rounded up, at least 5 %).
   The battery then stops discharging; the house takes the rest from the grid. It remembers the previous reserve in the
-  helper "Battery discharge brake memory".
+  helper "Battery discharge brake memory" (at least 60 characters). If it is missing or too short, the brake does not act from package
+  1.79.4 and writes the reason to the logbook; before, the reserve stayed raised.
 - Release – the remembered reserve is written back – as soon as the state of charge is at least 3 points above the reserve
   that was set (2 minutes; deliberately not as soon as "battery is charging": below the minimum state of charge the inverter
   recharges from the grid by itself – whether also up to a raised reserve is not proven), in a power outage (binary sensor

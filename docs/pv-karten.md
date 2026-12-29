@@ -4,6 +4,9 @@ Drei Karten für die PV-Anlage, dazu eine neue Ansicht, die sie mit dem Akku in 
 und brauchen keinen BYD-Akku – nur das **Energie-Dashboard** von Home Assistant (Solar, Netz, optional Akku).
 Währung und Zeitzone kommen aus den HA-Einstellungen; Monatsnamen „Jänner/Jän“ erscheinen nur bei Land Österreich.
 
+Ist das Energie-Dashboard noch leer, sagen die Karten das ab 1.79.4 und führen Administratoren mit einem Klick zu den Energie-Einstellungen.
+Vorher stand dort nur, dass sich nichts laden ließ.
+
 ## Alles in einer Ansicht: Neu | Klassisch
 
 Statistik, Heatmap, Sonnen-Vorschau und Akku in **einer** Karte mit Reitern – in einer neuen, ruhigeren Oberfläche mit

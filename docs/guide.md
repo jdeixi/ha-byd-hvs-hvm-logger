@@ -472,7 +472,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md). Still using the old "Fron
 ## 10. PV cards and language
 
 - The **PV cards** need no BYD battery, only the Energy dashboard: `type: custom:pv-statistik-card`,
-  `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – details in [pv-karten.md](pv-karten.md) (German).
+  `custom:mppt-heatmap-card`, `custom:sonnen-vorschau-card` – details in [pv-karten.md](pv-karten.md) (German). If the
+  Energy dashboard is still empty, the cards say so from 1.79.4 and take administrators to the energy settings with one click.
 - **Prices** in statistics and heatmap: with several grid meters (e.g. peak/off-peak, EDF Tempo) or an import price
   sensor without `tarife` (e.g. Tibber, Nordpool) the import price of each hour, as in the battery balance (see
   below); otherwise the tariff of the day. The cards convert price sensors in ct/kWh or

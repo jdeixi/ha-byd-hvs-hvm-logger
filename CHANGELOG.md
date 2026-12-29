@@ -1,5 +1,26 @@
 # Änderungen
 
+## Vollladen und Entlade-Bremse lassen keine verstellten Werte zurück, vier Karten sagen, wenn das Energie-Dashboard leer ist (Akku-Bilanz 0.6.7, PV-Statistik 0.8.5, MPPT-Heatmap 0.8.9, Sonnen-Vorschau 0.4.5, Ansicht „Neu“ 0.13.5, Akku-Steuerung 0.63.2, zwei Blueprints) · Paket 1.79.4
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Vollladen“ und „Entlade-Bremse“.
+Keine neuen Helfer, kein Neustart. Am besten nicht, während eine der beiden gerade eingreift.
+
+- **Vollladen, Start klappt nicht:** Nahm ein Helfer seinen Wert nicht an, meldete das Vollladen „nicht gestartet“, ließ aber das Ziel auf 100 % und die
+  eigene Leistung und Höchstdauer stehen. Der nächste Versuch hielt diese Werte dann für deine. Jetzt stellt es alles zurück, bevor es das meldet.
+  Sind die drei Werte gerade nicht lesbar oder fehlt der Helfer „Akku Vollladen Merker“, startet es gar nicht erst und sagt es dir.
+- **Vollladen, Zurückstellen am Ende klappt nicht:** War ein Helfer in diesem Moment nicht lesbar, blieb zum Beispiel das Ziel auf 100 %, und die Meldung
+  sagte trotzdem „wieder wie vorher“. Jetzt nennt sie, was noch fehlt, und das Vollladen versucht es alle 10 Minuten wieder, höchstens 12 Stunden lang.
+  Was du inzwischen selbst verstellt hast, bleibt. Dasselbe gilt, wenn Home Assistant mittendrin neu startet.
+- **Vollladen, Zelle schon vorher zu hoch:** Lag die höchste Zelle schon beim Start über der Bremsspannung (Vorgabe 3,45 V), senkte das Vollladen die
+  Leistung nicht, und über der Abbruchspannung (Vorgabe 3,70 V) brach es nicht ab. Das BMS schützt die Zellen in jedem Fall selbst. Jetzt greift beides
+  nach etwa zwei Minuten.
+- **Entlade-Bremse ohne Merker:** Fehlte der Helfer „Akku Entlade-Bremse Merker“ oder war er zu kurz, hob sie die Notstromreserve an und stellte sie nie
+  zurück. Jetzt greift sie dann nicht ein und schreibt den Grund ins Logbuch. Geht der Merker erst während eines Eingriffs verloren, löst sie sich
+  trotzdem, kennt den alten Wert aber nicht: Dann steht im Logbuch, dass du die Reserve von Hand einstellen musst.
+- **Sonnen-Vorschau, PV-Statistik, MPPT-Heatmap und Akku-Bilanz ohne Energie-Dashboard:** Sie zeigten nur einen Ladefehler. Jetzt sagen sie, dass das
+  Energie-Dashboard noch leer ist, und Administratoren kommen mit einem Klick zu den Energie-Einstellungen. Das gilt auch in der Ansicht „Neu“.
+- **PV-Statistik und MPPT-Heatmap ohne passende Quelle:** Den Ladefehler gab es auch, wenn für die Karte kein Zähler eingetragen war, bei der Heatmap etwa
+  nur ein Akku. Auch das ist behoben.
+
 ## Bezugspreis in ct/kWh zählt richtig, auch wenn Home Assistant sich verrechnet (Akku-Bilanz 0.6.6, PV-Statistik 0.8.4, MPPT-Heatmap 0.8.8) · Paket 1.79.3
 Nach dem Update: nur die Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart. Es betrifft dich nur, wenn dein Bezugspreis-Sensor in
 ct/kWh steht (oder ungewöhnlich geschrieben ist, etwa „EUR / MWh“ mit Leerzeichen) und keine Tariftabelle hat.
