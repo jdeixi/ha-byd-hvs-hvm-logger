@@ -1415,7 +1415,8 @@ state of charge when the battery size is known; it usually hits the hourly consu
   nothing"** in yellow instead of "ready", plus a hint on how to create one (Settings → Automations & scenes →
   Blueprints). The same applies if the automation is off or unavailable. A self-written or taken-over automation on the
   stage helper also counts. In the compact view the chip says "⚠ No automation". If for the peak loads only the automation
-  for "Cap peaks" is missing, it says **"Cap peaks: automation missing"** from 1.71.3. On "Off" and without admin rights
+  for "Cap peaks" is missing, it says **"Cap peaks: automation missing"** from 1.71.3. The other way round, if only
+  "Cap peaks" is running and "Limit grid charging" is off, it says **"Monthly peaks not counted"** from 1.79.5. On "Off" and without admin rights
   nothing changes. From 1.44.0 likewise if two or more automations from the function's blueprint are on for the same
   stage helper: **"Several automations on – switching twice"**, the hint names them (turn one off or delete it). From
   1.53.0 with the "BYD HVS/HVM Manager" integration (2.0): there 2.0 controls by itself and the old automation
@@ -1616,6 +1617,7 @@ settings (from 1.61.1).
    for large loads. The emptier the battery, the more grid import; set the stages and months below.
    This needs an **automation of its own** from `fronius_akku_netzziel_en.yaml` (cap peaks and feed-in), in addition to the one
    from `fronius_akku_lastspitzen_en.yaml`. If it is missing, it says "Cap peaks: automation missing" here.
+   If the other one is missing and "Limit grid charging" is off, it says "Monthly peaks not counted"; peaks are still capped.
 4. Start with the stage **Observe**, check the logbook after a few days, then **Active**. Without a capacity charge, capping brings
    nothing; it costs a little more electricity.
 5. **Cap peaks without web access (experimental, from 1.79.0):** below the level **kept for peaks** the battery only discharges for peaks

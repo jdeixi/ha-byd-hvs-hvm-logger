@@ -1375,7 +1375,8 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   **„Keine Automation – schaltet nichts“**, dazu ein Hinweis mit dem Weg zum Anlegen (Einstellungen → Automationen &
   Szenen → Blueprints). Ebenso, wenn die Automation aus oder nicht verfügbar ist. Eine selbst geschriebene oder
   übernommene Automation am Stufen-Helfer zählt auch. In der Kompaktansicht zeigt der Chip „⚠ Keine Automation“. Fehlt bei
-  den Lastspitzen nur die Automation für „Spitzen kappen“, steht dort ab 1.71.3 **„Spitzen kappen: Automation fehlt“**. Auf
+  den Lastspitzen nur die Automation für „Spitzen kappen“, steht dort ab 1.71.3 **„Spitzen kappen: Automation fehlt“**.
+  Läuft umgekehrt nur „Spitzen kappen“ und „Netzladen begrenzen“ ist aus, steht dort ab 1.79.5 **„Monatsspitzen nicht gezählt“**. Auf
   „Aus“ und ohne Admin-Recht bleibt alles wie bisher. Ab 1.44.0 ebenso, wenn zwei oder mehr Automationen aus dem
   Blueprint der Funktion am selben Stufen-Helfer eingeschaltet sind: **„Mehrere Automationen an – schalten doppelt“**,
   der Hinweis nennt sie (eine ausschalten oder löschen). Ab 1.53.0 mit der Integration „BYD HVS/HVM Manager“ (2.0):
@@ -1582,6 +1583,7 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
    Verbraucher. Je leerer der Akku, desto mehr Netzbezug; die Stufen und Monate stellst du darunter ein.
    Das braucht eine **eigene Automation** aus `fronius_akku_netzziel.yaml` („Spitzen kappen und Einspeisen“), zusätzlich zu der
    aus `fronius_akku_lastspitzen.yaml`. Fehlt sie, steht hier „Spitzen kappen: Automation fehlt“.
+   Fehlt die andere und „Netzladen begrenzen“ ist aus, steht hier „Monatsspitzen nicht gezählt“; gekappt wird trotzdem.
 4. Zuerst Stufe **Beobachten**, nach ein paar Tagen im Logbuch nachsehen, dann **Aktiv**. Ohne Leistungspreis bringt das Kappen
    nichts, es kostet etwas mehr Strom.
 5. **Spitzen kappen ohne Web-Zugang (experimentell, ab 1.79.0):** Unter dem **Vorrat** entlädt der Akku nur noch für Spitzen über der
