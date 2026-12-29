@@ -50,7 +50,7 @@ blueprint:
     sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -143,7 +143,7 @@ blueprint:
         memo_entity:
           name: Memory “discharge brake reserve”
           description: >-
-            Text helper (at least 50 characters). Written by this automation: {"v": previous reserve, "g": reserve
+            Text helper (at least 60 characters). Written by this automation: {"v": previous reserve, "g": reserve
             set, "t": time}. Empty = nothing to restore.
           default: input_text.akku_entlade_bremse_merker
           selector:
@@ -302,7 +302,7 @@ variables:
     {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
        or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
   merker: >-
-    {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+    {% set t = states(memo_entity) %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
   m_vorher: "{{ merker.get('v') if merker is mapping else none }}"
   m_gesetzt: "{{ merker.get('g') if merker is mapping else none }}"
   m_davor: "{{ merker.get('a') if merker is mapping else none }}"
@@ -327,7 +327,7 @@ triggers:
   - trigger: template
     id: erholt
     value_template: >-
-      {% set t = states(t_memo) %}{% set g = (t | from_json).get('g') if t.startswith('{') else none %}
+      {% set t = states(t_memo) %}{% set m = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set g = m.get('g') %}
       {{ is_state(t_active, 'on') and g is number and states(t_soc) | float(0) >= g + 3 }}
     for:
       minutes: 2
@@ -368,7 +368,9 @@ actions:
              and reserve is number and not eigene and gemerkt < 5
              and now().timestamp() - merker.get('t', 0) | float(0) > 300
              and states[reserve_entity] is not none and (now() - states[reserve_entity].last_changed).total_seconds() > 300
-             and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on') }}
+             and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on')
+             or (not eingriff and trigger.id in ['takt', 'start'] and states(memo_entity).startswith('{') and not merker
+                 and not is_state(active_entity, 'on')) }}
     then:
       - action: input_text.set_value
         target:
@@ -381,6 +383,7 @@ actions:
             value_template: >-
               {{ eingriff and is_state(active_entity, 'on') and (stufe != 'Aktiv' or not automatik or halten or notstrom
                  or (soc is number and m_gesetzt is number and soc >= m_gesetzt + 3)
+                 or (soc is number and m_gesetzt is not number and reserve is number and soc >= reserve + 3)
                  or (soc is number and soc > max_soc | float(25) + 5)) }}
         sequence:
           - variables:
@@ -426,6 +429,18 @@ actions:
                 released ({{ grund }}){% if zurueck %} · backup reserve back to {{ m_vorher | int }} %{% elif halten
                 %} · reserve stays with charge & hold{% endif %} · lowest cell {{ zelle }} {{ '%.3f' | format(umin) if
                 umin is number else '–' }} V
+          - if:
+              - condition: template
+                value_template: "{{ not (m_vorher is number) }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Battery discharge brake
+                  entity_id: !input stage_entity
+                  message: >-
+                    Warning: the memo of the discharge brake is empty or damaged, the previous backup reserve is not
+                    known. {% if states(reserve_entity) | is_number %}It is now at {{ states(reserve_entity) | int }}
+                    %. {% endif %}{{ 'After charge & hold, please' if halten else 'Please' }} set it by hand
       - conditions:
           - condition: template
             value_template: "{{ eingriff and trigger.id == 'leck' and leistung > 200 }}"
@@ -477,7 +492,7 @@ actions:
               neu: "{{ [5, (soc | round(0, 'ceil')) | int] | max }}"
               reserve: "{{ states(reserve_entity) | float(none) }}"
               merker: >-
-                {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+                {% set t = states(memo_entity) %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
               basis: "{{ gemerkt if gemerkt >= 5 else reserve | int if reserve is number else -1 }}"
               offen: "{{ merker.get('v') is number and basis in [merker.get('g') | int(-1), merker.get('a') | int(-1)] }}"
               vorher: "{{ merker.get('v') | int if offen else basis }}"
@@ -532,11 +547,34 @@ actions:
                   - condition: template
                     value_template: "{{ reserve is number and neu > reserve | int and not rest }}"
                 sequence:
-                  - action: input_text.set_value
-                    target:
-                      entity_id: !input memo_entity
-                    data:
-                      value: '{"v": {{ vorher }}, "g": {{ neu }}{% if basis != vorher %}, "a": {{ basis }}{% endif %}, "t": {{ now().timestamp() | int }}}'
+                  - if:
+                      - condition: template
+                        value_template: "{{ states[active_entity] is not none }}"
+                    then:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: '{"v": {{ vorher }}, "g": {{ neu }}{% if basis != vorher %}, "a": {{ basis }}{% endif %}, "t": {{ now().timestamp() | int }}}'
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {{ not (states(memo_entity).startswith('{"v": %d, "g": %d,' | format(vorher, neu)) and states[active_entity] is not none) }}
+                    then:
+                      - if:
+                          - condition: template
+                            value_template: "{{ trigger.id != 'takt' or now().minute < 10 }}"
+                        then:
+                          - action: logbook.log
+                            data:
+                              name: Battery discharge brake
+                              entity_id: !input stage_entity
+                              message: >-
+                                Warning: not braking, because the previous backup reserve cannot be stored. The
+                                helpers {{ memo_entity }} (at least 60 characters) and {{ active_entity }} must exist
+                                · lowest cell {{ zelle }} {{ '%.3f' | format(umin) }} V · state of charge {{ soc |
+                                round(0) }} %
+                      - stop: Memo missing
                   - if:
                       - condition: template
                         value_template: "{{ m_vorher != vorher or m_gesetzt != neu }}"

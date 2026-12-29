@@ -61,11 +61,13 @@ def zelle(tief=12.0):
 
 
 class E(Sim):
-    def __init__(self, t0, eb_zuerst=True, eb=None, stufe="Aktiv", zelle=zelle(), weg=(), ohne_eb=(), leer_vor=3, merker_eb="", eingriff="off", pv=(), last=400, neuladen=(), **kw):
+    MERKER_MAX = 60  # so lang ist der Helfer im Paket; zu langen Text verwirft Home Assistant und meldet es nur im Protokoll
+
+    def __init__(self, t0, eb_zuerst=True, eb=None, merker_max=60, stufe="Aktiv", zelle=zelle(), weg=(), ohne_eb=(), leer_vor=3, merker_eb="", eingriff="off", pv=(), last=400, neuladen=(), **kw):
         """eb_zuerst: Die Bremse reagiert vor Laden & Halten auf dasselbe Ereignis; weg: Zeiträume, in denen alle byd-Sensoren nicht lesbar
         sind; ohne_eb: Entitäten der Bremse, die es nicht gibt; leer_vor: Tage seit der letzten Leer-Kalibrierung; pv: (von, bis, W);
         neuladen: Zeitpunkte, zu denen die Automationen neu geladen werden (Läufe und Schlange weg, kein „start“)."""
-        self.neuladen = set(neuladen)
+        self.neuladen, self.MERKER_MAX = set(neuladen), merker_max
         self.eb, self.eb_zuerst, self.zelle, self.weg, self.pv, self.LAST = eb or NEU_EB, eb_zuerst, zelle, list(weg), list(pv), last
         self.elog, self.dienste, self.eq, self.ecur, self.spaeter, self.eprev = [], [], [], None, [], {}
         self.wer, self.dran, self.leistung, self.basis, self.prev, self.gemerkt = "lh", False, 0.0, None, None, (None, None)
@@ -227,8 +229,11 @@ class E(Sim):
         roh = {k: env.from_string(v).render(**ctx).strip() if isinstance(v, str) else v for k, v in (step.get("data") or {}).items()}
         self.dienste.append((self.now, a, ent, tuple(roh.items())))
         if a == "input_text.set_value":  # Home Assistant schreibt den Text, nicht das Objekt
-            assert ent == MEMO and len(roh["value"]) <= 100, f"{ent}: {roh['value']}"
-            self.set(ent, roh["value"], None, parent="eb")
+            assert ent == MEMO and len(roh["value"]) <= 60, f"{ent}: {roh['value']}"
+            if ent in self.st and len(roh["value"]) <= self.MERKER_MAX:  # fehlt der Helfer: nur eine Warnung im Protokoll
+                self.set(ent, roh["value"], None, parent="eb")
+            return
+        if ent not in self.st:
             return
         assert (a, ent) in (("number.set_value", RES), ("input_boolean.turn_on", EIN_E), ("input_boolean.turn_off", EIN_E)), f"{a} auf {ent}"
         super().action(step, ctx)
@@ -245,7 +250,10 @@ def at(m, s=0):
 
 
 def merker(s):
-    return json.loads(s.st[MEMO]) if s.st[MEMO] else {}
+    try:
+        return json.loads(s.st[MEMO]) if s.st.get(MEMO) else {}
+    except ValueError:  # beschädigt
+        return {}
 
 
 def lauf(name, check, minuten=90, merken=(), **kw):
@@ -267,7 +275,7 @@ def lauf(name, check, minuten=90, merken=(), **kw):
         print(f"{'ok ' if ok else 'FEHLER'} {name} ({'Bremse' if zuerst else 'Laden & Halten'} zuerst)")
         if not ok or "-v" in sys.argv:
             zeit = lambda t: f"{int((t - T0).total_seconds() // 60)}:{int((t - T0).total_seconds() % 60):02d}"
-            print("   Ende: Reserve", s.st[RES], "Eingriff", s.st[EIN_E], "Merker", s.st[MEMO] or "leer", "Laden & Halten", s.st[HOLD], "gemerkt", s.st.get(VORHER), f"Ladestand {s.soc:.1f}")
+            print("   Ende: Reserve", s.st[RES], "Eingriff", s.st.get(EIN_E), "Merker", s.st.get(MEMO) or "leer", "Laden & Halten", s.st[HOLD], "gemerkt", s.st.get(VORHER), f"Ladestand {s.soc:.1f}")
             print("   Bremse:", [(zeit(t), a.split(".")[1], e.split(".")[1], *(v for _, v in d)) for t, a, e, d in s.dienste])
             print("   Logbuch:", [(zeit(t), m[:110]) for t, m in s.elog])
             print("   Reserve:", [(zeit(t), v) for t, v in s.web], "abgelehnt:", [(zeit(t), v) for t, v in s.abgelehnt][:6])
@@ -441,6 +449,28 @@ lauf("Schalter Laden & Halten gibt es nicht: bremst wie bisher", lambda s: brems
 
 
 # ---------- Vergleich mit der Fassung davor ----------
+# B-253 (1.79.4): Lässt sich der Merker nicht schreiben, greift die Bremse nicht ein und sagt es einmal
+OHNE = lambda s: s.st[RES] == "5" and not eb_web(s) and len(sagt(s, "^(Achtung: bremst nicht|Warning: not braking)")) == 1 and not bremst_mal(s)
+lauf("Merker-Helfer fehlt: greift nicht ein und sagt es", OHNE, ohne_eb=(MEMO,), minuten=59)
+lauf("Merker-Helfer zu kurz: greift nicht ein und sagt es", OHNE, merker_max=20, minuten=59)
+lauf("Eingriff-Helfer fehlt: greift nicht ein und sagt es", OHNE, ohne_eb=(EIN_E,), minuten=59)
+# Geht der Merker im Eingriff verloren, löst sie trotzdem. Die Reserve von vorher kennt dann niemand: Sie bleibt stehen, und das Logbuch sagt es
+for art, text in (("beschädigt", '{"v": 5, "g"'), ("geleert", ""), ("kein JSON", "{kaputt}")):
+    lauf(f"Merker im Eingriff {art}: löst und nennt, was von Hand zu tun ist", lambda s: s.spur[30][:2] == ("12", "on") and s.spur[45][1] == "on" and s.st[EIN_E] == "off" and s.st[RES] == "12"
+         and s.st[MEMO] == "" and len(sagt(s, "^(gelöst|released)")) == 1 and len(sagt(s, "von Hand einstellen|set it by hand")) == 1,
+         user_events=[(at(35), MEMO, text, U)], merken=(at(30), at(45)), pv=((at(50), at(90), 1500),), minuten=90)
+# … und Laden & Halten übernimmt: Es stellt am Ende die angehobene Reserve wieder ein, der Hinweis darf nicht fehlen
+lauf("Merker im Eingriff verloren, dann Laden & Halten: Hinweis kommt trotzdem", lambda s: len(sagt(s, "(Nach Laden & Halten bitte|After charge & hold, please)")) == 1 and s.st[EIN_E] == "off",
+     user_events=[(at(35), MEMO, "", U)] + halten(40, 300, at(80)), minuten=120)
+# Die Zelle war schon beim Einrichten tief: Nur der Takt sieht es, und auch er sagt es, einmal je Stunde
+lauf("Merker-Helfer fehlt, Zelle schon tief: der Takt sagt es stündlich", lambda s: s.st[RES] == "5" and len(sagt(s, "^(Achtung: bremst nicht|Warning: not braking)")) == 2, ohne_eb=(MEMO,), zelle=lambda s: 2.95, minuten=125)
+# Ohne den Helfer „Eingriff“ bleibt der Merker leer: Sonst räumte der Takt eine Reserve weg, die jemand selbst auf diesen Wert stellt
+lauf("Eingriff-Helfer fehlt: Merker bleibt leer, eine Reserve von Hand bleibt", lambda s: s.st[MEMO] == "" and s.st[RES] == "12", ohne_eb=(EIN_E,), user_events=[(at(35), RES, "12", U)], minuten=90)
+# Beschädigter Merker ohne Eingriff: Der Takt leert ihn („Reserve nachführen“ wartet sonst darauf), danach bremst sie wie sonst
+lauf("beschädigter Merker ohne Eingriff: geleert, bremst dann richtig", lambda s: s.spur[11][2] == {} and s.st[MEMO].startswith('{"v": 5, "g": 12,') and bremst(s),
+     merker_eb='{"v": 7, "g"', merken=(at(11),), zelle=lambda s: 3.2 if s.now < at(12) else zelle()(s), minuten=30)
+
+
 def spur(s):
     """Was ankommt: Reserve, Eingriff und Logbuch. Ohne den Merker (den leert seit 1.79.0 erst der Takt) und ohne Doppeltes: Zwei Läufe
     hintereinander schrieben und meldeten in der Fassung davor dasselbe noch einmal."""
@@ -465,6 +495,7 @@ def zustand(saat, eb):
     if reserve == "unavailable":
         s.wechselrichter = lambda: None
         s.st[RES] = "unavailable"
+    s.verloren = s.st[EIN_E] == "on" and s.st[MEMO] == ""  # seit 1.79.4 gewollt anders (B-253)
     s.st[HOLD] = "on" if halten_an else "off"
     s.changed[HOLD] = T0 - timedelta(seconds=r.choice([10, 7200]) if halten_an or float(s.st[VORHER]) == 0 else r.choice([1810, 7200]))
     s.st[KALIB], s.st[BACKUP] = "on" if r.random() < 0.06 else "off", "on" if r.random() < 0.06 else "off"
@@ -509,20 +540,22 @@ def reihe(saat, eb):
 if os.environ.get("EB_ALT") and (len(sys.argv) < 2 or sys.argv[-1] == "-v" or sys.argv[-1].lower() in "vergleich mit der fassung davor"):
     ALT_EB = laden(os.environ["EB_ALT"])
     for name, bau, n, mindestens in (("zufällige Zustände", zustand, 1000, 300), ("Zeitreihen über 6 h", reihe, 8, 60)):
-        gleich, zahl, ungleich, bremsen, gewollt = 0, 0, [], 0, 0
+        gleich, zahl, ungleich, bremsen, gewollt, ohne = 0, 0, [], 0, 0, 0
         for i in range(n):
             a, b = bau(i, NEU_EB), bau(i, ALT_EB)
             assert not a.errors and not b.errors, (i, a.errors[:2], b.errors[:2])
             if spur(a) == spur(b):
                 gleich += 1
+            elif getattr(a, "verloren", False):
+                ohne += 1
             elif gewollt_anders(a, b):
                 gewollt += 1
             else:
                 ungleich.append(i)
             zahl += len(a.dienste)
             bremsen += sum(x[1] == "input_boolean.turn_on" for x in a.dienste)
-        R.append(gleich + gewollt == n and gewollt <= n // 30 and zahl >= mindestens and bremsen >= 10)
-        print(f"{'ok ' if R[-1] else 'FEHLER'} Vergleich mit der Fassung davor, {name}: {gleich}/{n} gleich{f' ({gewollt} gewollt anders)' if gewollt else ''}, {zahl} Dienste, {bremsen}-mal gebremst {ungleich[:10] or ''}")
+        R.append(gleich + gewollt + ohne == n and gewollt <= n // 30 and zahl >= mindestens and bremsen >= 10)
+        print(f"{'ok ' if R[-1] else 'FEHLER'} Vergleich mit der Fassung davor, {name}: {gleich}/{n} gleich{f' ({gewollt} gewollt anders)' if gewollt else ''}{f' ({ohne} mit Eingriff ohne Merker)' if ohne else ''}, {zahl} Dienste, {bremsen}-mal gebremst {ungleich[:10] or ''}")
 
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if R and all(R) else 1)

@@ -47,7 +47,7 @@ blueprint:
     sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -138,7 +138,7 @@ blueprint:
         memo_entity:
           name: Merker „Entlade-Bremse Reserve“
           description: >-
-            Text-Helfer (mindestens 50 Zeichen). Wird von dieser Automation geschrieben: {"v": Reserve vorher, "g": gesetzte
+            Text-Helfer (mindestens 60 Zeichen). Wird von dieser Automation geschrieben: {"v": Reserve vorher, "g": gesetzte
             Reserve, "t": Zeitpunkt}. Leer = nichts zurückzustellen.
           default: input_text.akku_entlade_bremse_merker
           selector:
@@ -303,8 +303,9 @@ variables:
   notstrom: >-
     {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
        or (grid_status_entities | map('states') | select('in', ['off_grid', 'off_grid_operating']) | list | count > 0) }}
+  # ein beschädigter Merker gilt als leer, sonst bräche jeder Lauf ab, und die angehobene Reserve bliebe stehen (B-253, 1.79.4)
   merker: >-
-    {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+    {% set t = states(memo_entity) %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
   m_vorher: "{{ merker.get('v') if merker is mapping else none }}"
   m_gesetzt: "{{ merker.get('g') if merker is mapping else none }}"
   # Was die Bremse beim letzten Bremsen vorfand, wenn es nicht „vorher“ war: ihr eigener Wert von davor (1.79.0). Auch der kann noch
@@ -334,7 +335,7 @@ triggers:
   - trigger: template
     id: erholt
     value_template: >-
-      {% set t = states(t_memo) %}{% set g = (t | from_json).get('g') if t.startswith('{') else none %}
+      {% set t = states(t_memo) %}{% set m = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}{% set g = m.get('g') %}
       {{ is_state(t_active, 'on') and g is number and states(t_soc) | float(0) >= g + 3 }}
     for:
       minutes: 2
@@ -373,7 +374,7 @@ actions:
   # Nur hier und erst, wenn sicher nichts mehr nachkommt (1.79.0): Seit 5 Minuten steht die Reserve auf etwas anderem als dem, was die Bremse
   # gesetzt hat (meist „vorher“, sonst hat sie jemand umgestellt), so lange ist auch das letzte Bremsen her, und Laden & Halten hat nichts mehr
   # zurückzustellen. Bis dahin räumt der Zweig „aufräumen“ eine doch noch zurückgekommene Reserve wieder weg. Kein eigener Zweig, sonst
-  # bremste derselbe Takt nicht
+  # bremste derselbe Takt nicht. Ein beschädigter Merker ohne Eingriff kommt ebenfalls weg: „Reserve nachführen“ wartet sonst auf ihn (B-253)
   - if:
       - condition: template
         value_template: >-
@@ -381,7 +382,9 @@ actions:
              and reserve is number and not eigene and gemerkt < 5
              and now().timestamp() - merker.get('t', 0) | float(0) > 300
              and states[reserve_entity] is not none and (now() - states[reserve_entity].last_changed).total_seconds() > 300
-             and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on') }}
+             and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on')
+             or (not eingriff and trigger.id in ['takt', 'start'] and states(memo_entity).startswith('{') and not merker
+                 and not is_state(active_entity, 'on')) }}
     then:
       - action: input_text.set_value
         target:
@@ -395,6 +398,7 @@ actions:
             value_template: >-
               {{ eingriff and is_state(active_entity, 'on') and (stufe != 'Aktiv' or not automatik or halten or notstrom
                  or (soc is number and m_gesetzt is number and soc >= m_gesetzt + 3)
+                 or (soc is number and m_gesetzt is not number and reserve is number and soc >= reserve + 3)
                  or (soc is number and soc > max_soc | float(25) + 5)) }}
         sequence:
           - variables:
@@ -440,6 +444,18 @@ actions:
               message: >-
                 gelöst ({{ grund }}){% if zurueck %} · Notstromreserve wieder {{ m_vorher | int }} %{% elif halten %} · Reserve bleibt bei Laden & Halten{% endif %}
                 · tiefste Zelle {{ zelle }} {{ '%.3f' | format(umin) if umin is number else '–' }} V
+          # Ist der Merker im Eingriff verloren gegangen, weiß niemand mehr, wie hoch die Reserve vorher war (B-253, 1.79.4)
+          - if:
+              - condition: template
+                value_template: "{{ not (m_vorher is number) }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Entlade-Bremse
+                  entity_id: !input stage_entity
+                  message: >-
+                    Achtung: Der Merker der Entlade-Bremse ist leer oder beschädigt, die Notstromreserve von vorher ist nicht bekannt.
+                    {% if states(reserve_entity) | is_number %}Sie steht jetzt auf {{ states(reserve_entity) | int }} %. {% endif %}{{ 'Nach Laden & Halten bitte' if halten else 'Bitte' }} von Hand einstellen
 
       # ---------- Eingriff, aber der Akku entlädt weiter: Reserve hält nicht (z. B. von anderer Stelle zurückgesetzt) ----------
       - conditions:
@@ -499,7 +515,7 @@ actions:
               # Reserve und Merker frisch lesen: Hat dieser Lauf hinter einem anderen gewartet, sind die Variablen von oben veraltet
               reserve: "{{ states(reserve_entity) | float(none) }}"
               merker: >-
-                {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+                {% set t = states(memo_entity) %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
               # Was stünde ohne diesen Eingriff bald da? Was Laden & Halten noch zurückstellt, sonst die jetzige Reserve. Ist das ein Wert der Bremse
               # selbst (aufgeräumt ist noch nicht), gilt weiter dessen „vorher“, sonst bliebe die angehobene Reserve nach dem Lösen für immer
               # stehen (B-239, 1.79.0)
@@ -561,11 +577,37 @@ actions:
                   - condition: template
                     value_template: "{{ reserve is number and neu > reserve | int and not rest }}"
                 sequence:
-                  - action: input_text.set_value
-                    target:
-                      entity_id: !input memo_entity
-                    data:
-                      value: '{"v": {{ vorher }}, "g": {{ neu }}{% if basis != vorher %}, "a": {{ basis }}{% endif %}, "t": {{ now().timestamp() | int }}}'
+                  # Fehlt der Helfer für den Eingriff, auch den Merker nicht anfassen: Der Takt nähme ihn sonst für einen beendeten Eingriff
+                  - if:
+                      - condition: template
+                        value_template: "{{ states[active_entity] is not none }}"
+                    then:
+                      - action: input_text.set_value
+                        target:
+                          entity_id: !input memo_entity
+                        data:
+                          value: '{"v": {{ vorher }}, "g": {{ neu }}{% if basis != vorher %}, "a": {{ basis }}{% endif %}, "t": {{ now().timestamp() | int }}}'
+                  # Ohne Merker nicht eingreifen (B-253, 1.79.4): Fehlt der Helfer oder ist er zu kurz, schreibt Home Assistant nichts und meldet es
+                  # nur im Protokoll. Niemand wüsste dann, wohin die Reserve zurückmuss. Darum nachlesen, ob der Wert wirklich dort steht.
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {{ not (states(memo_entity).startswith('{"v": %d, "g": %d,' | format(vorher, neu)) and states[active_entity] is not none) }}
+                    then:
+                      - if:
+                          - condition: template
+                            # beim Takt nur einmal je Stunde: War die Zelle schon beim Einrichten tief, sähe man sonst nie, warum nichts geschieht
+                            value_template: "{{ trigger.id != 'takt' or now().minute < 10 }}"
+                        then:
+                          - action: logbook.log
+                            data:
+                              name: Akku Entlade-Bremse
+                              entity_id: !input stage_entity
+                              message: >-
+                                Achtung: bremst nicht, weil sich der alte Wert der Notstromreserve nicht merken lässt. Die Helfer {{ memo_entity }}
+                                (mindestens 60 Zeichen) und {{ active_entity }} müssen vorhanden sein
+                                · tiefste Zelle {{ zelle }} {{ '%.3f' | format(umin) }} V · Ladestand {{ soc | round(0) }} %
+                      - stop: Merker fehlt
                   # Gleich sichern (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem Absturz
                   # bliebe die angehobene Notstromreserve sonst stehen.
                   - if:
