@@ -25,7 +25,7 @@ blueprint:
     Braucht: die Automationen „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und „Laden & Halten“
     (fronius_akku_laden_halten.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -382,7 +382,7 @@ actions:
               # will der Vollladen-Wächter in diesem Zeitfenster laden? Er startet nicht, solange gehalten wird.
               voll: >-
                 {%- set last = 0 if states(full_last_entity) | regex_search('00:00:00$') else state_attr(full_last_entity, 'timestamp') | float(0) -%}
-                {%- set m = states(full_memo_entity) -%}{%- set v = (m | from_json).t | default(0) | float(0) if m.startswith('{') else 0 -%}
+                {%- set m = states(full_memo_entity) -%}{%- set w = m | from_json if m is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} -%}{%- set v = w.t | default(0) | float(0) -%}
                 {%- set bezug = v if v > 0 and last >= v - 60 and last <= v + 46800 else last -%}
                 {%- set tage = states(full_days_entity) | float(14) -%}
                 {%- set n = full_retry_days | float(3) -%}

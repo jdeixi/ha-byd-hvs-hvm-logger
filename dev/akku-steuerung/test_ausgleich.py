@@ -378,6 +378,10 @@ lauf("hinkend: lädt bis 80, senkt auf 70, gleicht aus, beendet, Ziel und Stufe 
      lambda s: wann(s, "startet") == [h(1)] and wann(s, "hält oben") and wann(s, "im Fenster") and wann(s, "Fenster passt")
      and wann(s, "endet: ausgeglichen") and s.spur["3"][0] == "on" and s.spur["6"][1] == "70" and 69.4 < s.tief_fenster < 70.6
      and s.peak < 81 and zurueck(s), merken=M)
+# B-283: Der Merker des Vollladens ist beschädigt (von Hand oder von einer fremden Automation geändert): läuft wie mit leerem Merker
+lauf("Merker des Vollladens beschädigt: gleicht aus und beendet wie sonst",
+     lambda s: wann(s, "startet") == [h(1)] and wann(s, "Fenster passt") and wann(s, "endet: ausgeglichen") and zurueck(s),
+     user_events=[(h(0, 1), "input_text.akku_vollladen_merker", '{"z": 80.0, "p"', U)])
 lauf("gesund: Fenster verfehlt, endet 20 min nach dem Fenster", lambda s: wann(s, "endet: Fenster verfehlt") and zurueck(s)
      and wann(s, "endet: Fenster verfehlt")[0] - wann(s, "im Fenster")[0] <= timedelta(minutes=21), zellen=Zellen("gesund"))
 lauf("nur beobachten: ein Eintrag „würde starten“, nur der eigene Merker",

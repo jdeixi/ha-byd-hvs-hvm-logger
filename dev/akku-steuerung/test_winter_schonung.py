@@ -285,5 +285,10 @@ lauf("Karte: laden auf 13 %: hält 13", lambda s: starts(s) == [h(2, 5)] and s.s
 lauf("Entladesperre hängt noch: startet erst danach", lambda s: len(starts(s)) == 1 and h(6, 30) <= starts(s)[0] <= h(6, 45) and s.spur["8"][:2] == ("on", "10")
      and s.st[MARKER] == "off", user_events=[(h(5, 50), STM, "block_discharging", (None, "x")), (h(5, 50), MARKER, "on", (None, "x"))],
      modbus_tot=[(h(5, 49), h(6, 30))], merken=(h(8),), stunden=9)
+FM = "input_text.akku_vollladen_merker"
+# B-283: Der Merker des Vollladens ist beschädigt: Die Winter-Schonung läuft wie mit leerem Merker
+for art, text in (("abgeschnitten", '{"z": 80.0, "p"'), ("kein JSON", "{kaputt}")):
+    lauf(f"Merker des Vollladens {art}: startet und hält wie sonst", lambda s: starts(s) == [h(2, 5)] and s.spur["4"][:2] == ("on", "13") and ruhe(s),
+         werte=json.dumps({"h": 2, "z": 13, "d": 3}), full="Aus", merken=(h(4),), stunden=7, user_events=[(h(0, 1), FM, text, U)])
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

@@ -47,7 +47,7 @@ for f in sorted(BP.glob("*.yaml")):
     for m in STELLE.finditer(f.read_text(encoding="utf-8")):
         stellen.append((f.name, m.group(0), m.group(2)))
 muster = sorted({s[2] for s in stellen}, key=len)
-check("66 abgesicherte Stellen in 22 Dateien (Stand 1.79.4)", len(stellen) == 66 and len({s[0] for s in stellen}) == 22, (len(stellen), len({s[0] for s in stellen})))
+check("72 abgesicherte Stellen in 22 Dateien (Stand 1.79.5)", len(stellen) == 72 and len({s[0] for s in stellen}) == 22, (len(stellen), len({s[0] for s in stellen})))
 SPITZEN = {"fronius_akku_spitzen_modbus.yaml", "fronius_akku_spitzen_modbus_en.yaml"}
 LISTE = next((m for m in muster if "(?!,)[,[]" in m), "")
 muster = [m for m in muster if m != LISTE]
@@ -57,6 +57,11 @@ FLACH, VERSCH = muster[0], muster[-1]
 check("verschachtelt nur im Wochenbericht", {s[0] for s in stellen if s[2] == VERSCH} == {"akku_wochenbericht.yaml", "akku_wochenbericht_en.yaml"})
 check("Muster ohne Backslash, Apostroph und Jinja-Klammern", not any(c in FLACH + VERSCH + LISTE for c in ("\\", "'", "{{", "{%", "}}", "%}")))
 RF, RV, RL = re.compile(FLACH), re.compile(VERSCH), re.compile(LISTE)
+
+# B-283 (1.79.5): Den Merker eines anderen Blueprints lesen alle nur über das Muster: Ein kaputter Text dort darf hier keinen Lauf abbrechen
+fremd = [(f.name, n + 1) for f in sorted(BP.glob("*.yaml")) for n, z in enumerate(f.read_text(encoding="utf-8").splitlines())
+         if "from_json" in z and "full_memo_entity" in z and "is match(" not in z]
+check("Merker des Vollladens in den anderen Blueprints nur mit Muster gelesen", not fremd, fremd)
 
 # 3. was wirklich geschrieben wird
 # Feineinstellungen, wie die Karte sie schreibt. „feed_in“ (Einspeisen, mit der Liste der Monate) liest der Blueprint

@@ -1,5 +1,13 @@
 # Änderungen
 
+## Beschädigter Merker des Vollladens stoppt keine anderen Automationen mehr (drei Blueprints, Akku-Steuerung 0.63.3) · Paket 1.79.5
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Zeitplan“, „Winter-Schonung“ und
+„Ausgleichs-Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während einer der drei gerade hält.
+
+- **Zeitplan, Winter-Schonung und Ausgleichs-Halten:** Alle drei lesen den Merker des Vollladens, damit sie ihm nicht in die Quere kommen. Stand darin
+  kein gültiger Text, weil ihn jemand von Hand oder eine fremde Automation geändert hatte, brachen sie ab: Das Zeitfenster fiel aus, Winter-Schonung und
+  Ausgleichs-Halten taten nichts mehr. Jetzt gilt ein solcher Merker als leer. Im normalen Betrieb kommt das nicht vor.
+
 ## Vollladen und Entlade-Bremse lassen keine verstellten Werte zurück, vier Karten sagen, wenn das Energie-Dashboard leer ist (Akku-Bilanz 0.6.7, PV-Statistik 0.8.5, MPPT-Heatmap 0.8.9, Sonnen-Vorschau 0.4.5, Ansicht „Neu“ 0.13.5, Akku-Steuerung 0.63.2, zwei Blueprints) · Paket 1.79.4
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Vollladen“ und „Entlade-Bremse“.
 Keine neuen Helfer, kein Neustart. Am besten nicht, während eine der beiden gerade eingreift.

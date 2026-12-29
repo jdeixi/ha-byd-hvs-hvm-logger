@@ -238,5 +238,12 @@ lauf("Entladesperre hängt am Beginn noch: startet danach", lambda s: len(starts
 lauf("Entladesperre löst sich im ganzen Zeitfenster nicht: kein Start", lambda s: not starts(s) and s.st[HOLD] == "off", plan="23:00-00:30 60 1234567", soc=100, werte="",
      user_events=EINMAL, modbus_tot=[(um(22, 59, 55), um(5))], stunden=3)
 lauf("Merker-Helfer gibt es nicht (Helfer noch nicht angelegt): wie bisher", lambda s: len(starts(s)) == 1 and ruhe(s), soc=35, ohne=(MARKER,))
+FM = "input_text.akku_vollladen_merker"
+# B-283: Der Merker des Vollladens ist beschädigt (von Hand oder von einer fremden Automation geändert): Der Zeitplan läuft wie mit leerem Merker
+for art, text in (("abgeschnitten", '{"z": 80.0, "p"'), ("kein JSON", "{kaputt}"), ("Liste", '{"t":[1]}')):
+    lauf(f"Merker des Vollladens {art}: hält und endet wie sonst", lambda s: len(starts(s)) == 1 and s.spur["04:58"][:2] == ("on", "60") and ruhe(s),
+         soc=35, merken=(um(4, 58),), user_events=[(um(22, 52), FM, text, U)])
+    lauf(f"Merker des Vollladens im Zeitfenster {art}: endet wie sonst", lambda s: len(starts(s)) == 1 and s.spur["04:58"][:2] == ("on", "60") and ruhe(s),
+         soc=35, merken=(um(4, 58),), user_events=[(um(1, 30), FM, text, U)])
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)
