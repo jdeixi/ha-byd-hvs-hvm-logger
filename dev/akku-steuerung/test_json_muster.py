@@ -47,7 +47,7 @@ for f in sorted(BP.glob("*.yaml")):
     for m in STELLE.finditer(f.read_text(encoding="utf-8")):
         stellen.append((f.name, m.group(0), m.group(2)))
 muster = sorted({s[2] for s in stellen}, key=len)
-check("58 abgesicherte Stellen in 22 Dateien (Stand 1.79.0)", len(stellen) == 58 and len({s[0] for s in stellen}) == 22, (len(stellen), len({s[0] for s in stellen})))
+check("66 abgesicherte Stellen in 22 Dateien (Stand 1.79.4)", len(stellen) == 66 and len({s[0] for s in stellen}) == 22, (len(stellen), len({s[0] for s in stellen})))
 SPITZEN = {"fronius_akku_spitzen_modbus.yaml", "fronius_akku_spitzen_modbus_en.yaml"}
 LISTE = next((m for m in muster if "(?!,)[,[]" in m), "")
 muster = [m for m in muster if m != LISTE]

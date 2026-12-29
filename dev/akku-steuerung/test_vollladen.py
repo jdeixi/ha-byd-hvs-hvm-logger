@@ -24,7 +24,7 @@ with open(os.path.join(HIER, "test_laden_halten.py"), encoding="utf-8") as f:
 assert marke, "test_laden_halten.py ist anders aufgebaut als erwartet"
 __file__ = os.path.join(HIER, "test_laden_halten.py")
 exec(compile(kern, __file__, "exec"))
-env.filters["to_json"] = json.dumps
+env.filters["to_json"] = lambda v: json.dumps(v, separators=(",", ":"), ensure_ascii=False)  # ohne Leerzeichen, wie Home Assistant
 env.filters["from_json"] = json.loads  # wie Home Assistant: ein Argument, wirft bei ungültigem JSON (B-035)
 env.tests["match"] = lambda v, pat, ignorecase=False: re.match(pat, str(v), re.I if ignorecase else 0) is not None
 env.filters["regex_search"] = lambda v, pat, ignorecase=False: re.search(pat, str(v), re.I if ignorecase else 0) is not None
@@ -50,7 +50,24 @@ def dt_text(ts):
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
+class Abbruch(Exception):
+    """Home Assistant bricht den ganzen Lauf ab (Wert außerhalb der Grenzen eines Zahlen-Helfers, auch mit continue_on_error)."""
+
+
+class States:  # wie in Home Assistant: states('x.y') und states['x.y']
+    def __init__(self, sim):
+        self.sim = sim
+
+    def __call__(self, e):
+        return self.sim.st.get(e, "unknown")
+
+    def __getitem__(self, e):
+        return types.SimpleNamespace(state=self.sim.st[e]) if e in self.sim.st else None
+
+
 class Sim:
+    TEXT_MAX = 100  # so lang ist der Helfer „Akku Vollladen Merker“; zu langen Text verwirft Home Assistant
+
     def __init__(self, t0, last=LEER, stufe="Nur erinnern", soc=40, marker="off", modus="Automatik", memo="", skip=None):
         self.now = t0
         self.st, self.attrs, self.geaendert = {}, {}, {}
@@ -60,6 +77,8 @@ class Sim:
                      EIN["gentle_entity"]: "Aus", EIN["hold_entity"]: "off", EIN["values_entity"]: "",
                      EIN["soc_entity"]: str(soc), EIN["cell_max_entity"]: "3.32"}.items():
             self.st[e] = v
+        self.klemmt = set()  # Helfer, die ihren Wert behalten, was auch geschrieben wird
+        self.attrs[EIN["target_entity"]] = {"min": 10, "max": 100}
         self.attrs[EIN["power_entity"]] = {"min": 0, "max": 12800}
         self.attrs[EIN["duration_entity"]] = {"min": 0.5, "max": 12}
         if skip is not None:  # None: Helfer „aussetzen bis“ fehlt (wie vor 1.26.0)
@@ -78,7 +97,7 @@ class Sim:
         def heute(x):
             x = [int(i) for i in str(x).split(":")] + [0]
             return self.now.replace(hour=x[0], minute=x[1], second=x[2], microsecond=0)
-        return dict(states=lambda e: self.st.get(e, "unknown"), is_state=lambda e, v: self.st.get(e) == v,
+        return dict(states=States(self), is_state=lambda e, v: self.st.get(e) == v,
                     state_attr=lambda e, a: self.attrs.get(e, {}).get(a), now=lambda: self.now, trigger=trig,
                     today_at=heute, as_timestamp=lambda d: d.timestamp(), timedelta=timedelta,
                     expand=lambda e: [types.SimpleNamespace(last_changed=self.geaendert.get(e, T0 - timedelta(days=1)))] if e in self.st else [])
@@ -101,7 +120,7 @@ class Sim:
             ctx[k] = self.render(v, ctx)
         try:
             self.seq(BLUE["actions"], ctx)
-        except Stop:
+        except (Stop, Abbruch):
             pass
 
     def cond(self, c, ctx):
@@ -134,6 +153,11 @@ class Sim:
                 raise Stop()
             elif "action" in step:
                 self.action(step, ctx)
+            elif "repeat" in step:
+                liste = self.render(step["repeat"]["for_each"], ctx)
+                assert isinstance(liste, list), liste
+                for x in liste:
+                    self.seq(step["repeat"]["sequence"], {**ctx, "repeat": types.SimpleNamespace(item=x)})
             else:
                 raise AssertionError("unbekannter Schritt " + str(step))
 
@@ -143,7 +167,7 @@ class Sim:
     def action(self, step, ctx):
         a = step["action"]
         data = {k: self.render(v, ctx) for k, v in (step.get("data") or {}).items()}
-        ent = (step.get("target") or {}).get("entity_id")
+        ent = self.render((step.get("target") or {}).get("entity_id"), ctx)
         if ent is not None and ent not in self.st:  # HA: „Referenced entities … are missing“ – nichts geschrieben
             self.missing.append((self.now, a, ent))
             return
@@ -155,9 +179,17 @@ class Sim:
         elif a == "input_select.select_option":
             self.st[ent] = data["option"]
         elif a == "input_number.set_value":
-            self.st[ent] = str(float(data["value"]))
+            v, a = float(data["value"]), self.attrs.get(ent, {})
+            if not a.get("min", v) <= v <= a.get("max", v):
+                raise Abbruch(f"{ent}: {v}")
+            if ent not in self.klemmt and self.st[ent] != "unavailable":
+                self.st[ent] = str(v)
         elif a == "input_text.set_value":
-            self.st[ent] = data["value"] if isinstance(data["value"], str) else json.dumps(data["value"])
+            text = data["value"] if isinstance(data["value"], str) else json.dumps(data["value"], separators=(",", ":"), ensure_ascii=False)
+            if len(text) <= self.TEXT_MAX:
+                self.st[ent] = text
+            else:
+                self.logs.append((self.now, f"HELFER ZU KURZ: {len(text)} Zeichen"))
         elif a in ("input_boolean.turn_on", "input_boolean.turn_off"):
             self.st[ent] = "on" if a.endswith("_on") else "off"
         elif a == "logbook.log":
@@ -786,7 +818,7 @@ def f23g():
     alle = (a, b, c, d, e, f, g, h)
     texte = " ".join(x[2] for s in alle for x in s.enden())
     sperre = all(re.search(r"in 3 (Tagen|days)", s.enden()[0][2]) for s in (b, d, e, f)) if ist == soll else False
-    ok = (ist == soll and sperre and all(sorted(json.loads(s.frei_memo)) == ["c", "t", "w"] for s in alle) and all(s.wie_vorher() for s in alle)
+    ok = (ist == soll and sperre and all(sorted(json.loads(s.frei_memo)) == (["c", "t", "w"] if s is h else ["t", "w"]) for s in alle) and all(s.wie_vorher() for s in alle)
           and not re.search("unavailable|unknown|None|–\\)|  ", texte) and "97 %" in d.enden()[0][2] and "97 %" in e.enden()[0][2])
     return ok, f"{ist}; „{f.enden()[0][2][:110] if f.enden() else ''}…“", d
 
@@ -799,7 +831,7 @@ def f23h():
     def rest(*verlauf, alter=2400, bis=2400):
         s = Ende("unavailable", [(1, "start", ""), *verlauf], marker="off", modus="Automatik")
         s.geaendert[SOC] = E0
-        s.st.update({ZIEL: "80.0", WATT: "2500.0", DAUER: "2.0", MEMO: json.dumps({"t": int(E0.timestamp()) - 20000 - alter, "w": int(E0.timestamp()) - alter, "c": "–"})})
+        s.st.update({ZIEL: "80.0", WATT: "2500.0", DAUER: "2.0", MEMO: json.dumps({"t": int(E0.timestamp()) - 20000 - alter, "w": int(E0.timestamp()) - alter, "c": "–"}, ensure_ascii=False)})  # so schrieb es 1.79.3
         return s.lauf(bis)
     a, b, c, d = rest((40, SOC, "100")), rest((40, SOC, "96")), rest(), rest(alter=13 * 3600)
     ok = kurz(a) == [(141, "voll")] and kurz(b) == [(141, "ohne")] and "96 %" in b.enden()[0][2] and kurz(c) == [(741, "ohne")] and kurz(d) == []
@@ -920,6 +952,393 @@ def f29():
 
 
 fall("B-251 Absturz nach der nachgeholten Ende-Meldung: keine zweite", f29)
+
+
+# ---------- 1.79.4: B-246 (Start misslingt), B-264 (Zurückstellen misslingt, Zelle schon vorher hoch) ----------
+P, D, ZELLE, HALTEN = EIN["power_entity"], EIN["duration_entity"], EIN["cell_max_entity"], EIN["hold_entity"]
+NICHT, WIEDER, OFFEN = r"nichts gestartet|nothing started", r"sind wieder wie vorher|are back to what they were", r"Noch nicht zurückgestellt|Not restored yet"
+
+
+def start(**mehr):  # fällig, Prüfzeit; der Akku lädt danach oder nicht
+    s = Sim(T0, last=dt_text((T0 - timedelta(days=20)).timestamp()), stufe="Aktiv", **mehr)
+    return s
+
+
+def drei(s):
+    return tuple(float(s.st[e]) if s.st[e] != "unavailable" else None for e in (EIN["target_entity"], P, D))
+
+
+def f30(tu, art):
+    def fn():
+        s = start()
+        tu(s)
+        s.run("pruefen")
+        m = s.notes[-1][2] if s.notes else "–"
+        mem = json.loads(s.st[MEMO] or "{}")
+        return drei(s) == (80, 2500, 2) and s.st[MERKER] == "off" and s.st[MODUS] == "Automatik" and re.search(NICHT, m) is not None \
+            and re.search(WIEDER, m) is not None and set(mem) == {"t"}, f"{art}: {drei(s)}, „{m[:200]}“, Merker {mem}", s
+    return fn
+
+
+def ziel95(s):
+    s.attrs[EIN["target_entity"]]["max"] = 95
+
+
+fall("B-246 Ziel-Helfer geht nur bis 95 %: Meldung, Werte wie vorher", f30(ziel95, "max 95"))
+fall("B-246 Leistung lässt sich nicht einstellen: Ziel und Höchstdauer zurück", f30(lambda s: s.klemmt.add(P), "Leistung klemmt"))
+fall("B-246 Höchstdauer lässt sich nicht einstellen: Ziel und Leistung zurück", f30(lambda s: s.klemmt.add(D), "Dauer klemmt"))
+
+
+# 31) Home Assistant startet mitten im Einstellen neu: Der Merker steht, der Eingriff noch nicht. Der nächste Start stellt zurück
+def f31():
+    s = start()
+    def halb(step, ctx):  # das erste Warten gilt nur der Lesbarkeit
+        if "p_soll" in step["wait_template"]:
+            raise Stop()
+        return Sim.warten(s, step, ctx)
+    s.warten = halb
+    s.run("pruefen")
+    mitten, s.warten = (drei(s), s.st[MERKER]), types.MethodType(Sim.warten, s)
+    s.now += timedelta(minutes=2)
+    s.st[HALTEN] = "on"
+    s.run("takt")
+    halten, s.st[HALTEN] = drei(s), "off"
+    s.run("start")
+    n = len(s.logs)
+    s.now += timedelta(minutes=10)
+    s.run("takt")
+    return mitten == ((100, 1500, 10), "off") and halten == (100, 1500, 10) and drei(s) == (80, 2500, 2) and set(json.loads(s.st[MEMO])) == {"t"} and n == len(s.logs) == 1, \
+        f"mitten {mitten}, bei Laden & Halten {halten}, danach {drei(s)}, Logbuch {[m for _, m in s.logs]}", s
+
+
+fall("B-246 Neustart mitten im Einstellen: danach zurückgestellt, nicht bei Laden & Halten", f31)
+
+
+def laedt(**mehr):  # läuft schon: über den echten Start, damit der Merker stimmt
+    s = start(**mehr)
+    s.run("pruefen")
+    assert drei(s)[0] == 100 and s.st[MERKER] == "on" and s.st[MODUS] == "Laden aus Netz", drei(s)
+    s.notes.clear()
+    s.now += timedelta(hours=1)
+    return s
+
+
+def beende(s):
+    s.st[MODUS] = "Automatik"
+    s.run("modus", to_state=types.SimpleNamespace(context=types.SimpleNamespace(user_id=None)))
+    return s.notes[-1][2] if s.notes else "–"
+
+
+# 32) Leistungs-Helfer geht inzwischen nur bis 2000 W: Statt abzubrechen, stellt der Wächter auf 2000 W
+def f32():
+    s = laedt()
+    s.attrs[P] = {"min": 0, "max": 2000}
+    m = beende(s)
+    return drei(s) == (80, 2000, 2) and s.st[MERKER] == "off" and set(json.loads(s.st[MEMO])) == {"t"}, f"{drei(s)}, „{m[-90:]}“", s
+
+
+fall("B-264 alter Wert außerhalb der Grenzen: begrenzt statt abgebrochen", f32)
+
+
+# 33) Ziel am Ende nicht lesbar: ehrliche Meldung, der Takt holt es nach; bleibt es dabei, nach 12 Stunden aufgeben
+def f33():
+    s, x = laedt(), None
+    s.st[EIN["target_entity"]] = "unavailable"
+    m = beende(s)
+    mem = json.loads(s.st[MEMO])
+    lang = len(s.st[MEMO])
+    s.now += timedelta(minutes=10)
+    s.run("takt")
+    s.st[EIN["target_entity"]] = "100.0"
+    s.now += timedelta(minutes=10)
+    s.run("takt")
+    gut = re.search(OFFEN + r"", m) is not None and re.search(WIEDER, m) is None and "z" in mem and drei(s) == (80, 2500, 2) and set(json.loads(s.st[MEMO])) == {"t"}
+    x = laedt()
+    x.st[EIN["target_entity"]] = "unavailable"
+    beende(x)
+    x.bis(x.now + timedelta(hours=13))
+    x.st[EIN["target_entity"]] = "100.0"
+    x.bis(x.now + timedelta(minutes=30))
+    auf = [m for _, m in x.logs if re.match("Achtung: nicht zurück|Warning: not restored", m)]
+    return gut and lang <= 100 and len(auf) == 1 and drei(x)[0] == 100 and set(json.loads(x.st[MEMO])) == {"t"}, f"„{m[-150:]}“, {drei(s)}, Merker {lang} Zeichen; nach 12 h: {auf}", s
+
+
+fall("B-264 Ziel am Ende nicht lesbar: sagt es, holt es nach, gibt nach 12 h auf", f33)
+
+
+# 34) Inzwischen von Hand verstellt: bleibt; ein Merker von 1.79.3 (ohne „r“) wird ohne Eingriff nicht angefasst
+def f34():
+    s = laedt()
+    s.st[P], s.st[EIN["target_entity"]] = "3000.0", "90.0"
+    m = beende(s)
+    a = Sim(T0, stufe="Aktiv", last=dt_text((T0 - timedelta(days=1)).timestamp()), memo='{"z":80.0,"p":2500.0,"d":2.0,"t":1,"ps":1500.0,"ds":10.0}')
+    a.st[EIN["target_entity"]] = "100.0"
+    a.run("takt")
+    a.run("start")
+    return drei(s) == (90, 3000, 2) and re.search(WIEDER, m) is not None and drei(a) == (100, 2500, 2) and '"z"' in a.st[MEMO], f"{drei(s)}; alter Merker: {drei(a)}", s
+
+
+fall("B-264 von Hand Verstelltes und alte Merker bleiben", f34)
+
+
+# 35) Zelle schon vor dem Laden über der Schwelle: eine Minute nach dem Beginn und bei jedem Takt nachsehen
+def f35():
+    erg = {}
+    for name, volt, sanft, hand, tid in [("Endleistung", "3.5", "Aus", None, "begonnen"), ("Takt", "3.5", "Aus", None, "takt"), ("darunter", "3.4", "Aus", None, "begonnen"),
+                                        ("sanft", "3.5", "Aktiv", None, "begonnen"), ("von Hand", "3.5", "Aus", "2000.0", "takt"), ("Abbruch", "3.75", "Aktiv", None, "begonnen")]:
+        s = laedt()
+        s.st[ZELLE], s.st[EIN["gentle_entity"]] = volt, sanft
+        if hand:
+            s.st[P] = hand
+        s.run(tid)
+        s.run("takt")
+        erg[name] = (float(s.st[P]), s.st[MODUS] == "Automatik", len(s.logs))
+    soll = {"Endleistung": (500, False, 1), "Takt": (500, False, 1), "darunter": (1500, False, 0), "sanft": (1500, False, 0), "von Hand": (2000, False, 0), "Abbruch": (2500, True, 1)}
+    return {k: v[1:] if k == "Abbruch" else v for k, v in erg.items()} == {k: v[1:] if k == "Abbruch" else v for k, v in soll.items()}, str(erg), s
+
+
+fall("B-264 Zelle schon vorher zu hoch: Endleistung bzw. Abbruch", f35)
+
+
+# 36) Mindestwert des Leistungs-Helfers über der Endleistung: nicht alle 10 Minuten dieselbe Zeile
+def f36():
+    s = start()
+    s.attrs[P] = {"min": 1500, "max": 12800}
+    s.run("pruefen")
+    s.st[ZELLE] = "3.5"
+    for _ in range(3):
+        s.now += timedelta(minutes=10)
+        s.run("takt")
+    return s.logs == [] and drei(s)[1] == 1500, f"{drei(s)}, Logbuch {s.logs}", s
+
+
+fall("B-264 Endleistung unter dem Mindestwert des Helfers: keine Wiederholung", f36)
+
+
+# 37) Merker beschädigt: Der Lauf bricht nicht ab, der Zellschutz bleibt, das Ende sagt, was zu prüfen ist, und behauptet nicht „voll“
+def f37():
+    s = laedt()
+    s.st[MEMO] = '{"z": 80.0, "p"'
+    s.st[ZELLE] = "3.75"
+    s.run("grenze")
+    zu = s.st[MODUS]
+    s.run("modus", to_state=types.SimpleNamespace(context=types.SimpleNamespace(user_id=None)))
+    m = s.notes[-1][2] if s.notes else "–"
+    return zu == "Automatik" and s.st[MERKER] == "off" and re.search("nicht bekannt|not known", m) is not None and re.search("ist voll|war voll|is full|was full", m) is None \
+        and re.search(WIEDER, m) is None, f"„{m}“", s
+
+
+fall("B-264 Merker beschädigt: beendet trotzdem, ohne falsche Aussagen", f37)
+
+
+# 38) Zelle am Ende nicht lesbar: Der Merker für die nachgeholte Meldung muss das Muster bestehen (kein „–“ darin)
+def f38():
+    s = Ende("unavailable", [(0.5, ZELLE, "unavailable"), AUTO]).lauf(200)
+    mem = s.st[MEMO]
+    return "–" not in mem and '"w"' in mem and '"c"' not in mem, f"Merker {mem}", s
+
+
+fall("B-264 Zelle am Ende nicht lesbar: Merker bleibt lesbar", f38)
+
+
+# ---- Funde aus der Gegenprüfung vom 29.12. (vor der Veröffentlichung von 1.79.4) ----
+def hoch(s, tid="takt"):  # höchste Zelle hoch, der Wächter senkt
+    s.st[ZELLE] = "3.5"
+    s.run(tid)
+    return float(s.st[P])
+
+
+# 39) Nach dem Senken von Hand zurück auf genau den Startwert: bleibt, ohne Zeile alle 10 Minuten
+def f39(tid):
+    def fn():
+        s = laedt()
+        gesenkt = hoch(s, tid)
+        s.st[P] = "1500.0"
+        for _ in range(3):
+            s.now += timedelta(minutes=10)
+            s.run("takt")
+        bleibt = float(s.st[P])
+        m = beende(s)
+        return gesenkt == 500 and bleibt == 1500 and len(s.logs) == 1 and drei(s) == (80, 2500, 2) and re.search(WIEDER, m) is not None, f"gesenkt {gesenkt}, danach {bleibt}, am Ende {drei(s)}, Logbuch {s.logs}", s
+    return fn
+
+
+for tid in ("zelle", "begonnen", "takt"):
+    fall(f"Leistung nach dem Senken ({tid}) wieder auf den Startwert: bleibt", f39(tid))
+
+
+# 40) Offen ist nur die Leistung: Ein neues Ziel von 100 % bleibt, der Merker kennt nur noch, was offen ist
+def f40():
+    s = laedt()
+    s.st[P] = "unavailable"
+    m = beende(s)
+    mem = json.loads(s.st[MEMO])
+    s.st[EIN["target_entity"]] = "100.0"
+    for _ in range(3):
+        s.now += timedelta(minutes=10)
+        s.run("takt")
+    ziel = drei(s)[0]
+    s.st[P] = "1500.0"
+    s.run("takt")
+    return re.search(OFFEN, m) is not None and "z" not in mem and "d" not in mem and "p" in mem and ziel == 100 and drei(s) == (100, 2500, 2) and set(json.loads(s.st[MEMO])) == {"t"} and len(s.logs) == 1, \
+        f"Merker {mem}, Ziel {ziel}, danach {drei(s)}, Logbuch {s.logs}", s
+
+
+fall("Nur die Leistung ist offen: ein neues Ziel von 100 % bleibt", f40)
+
+
+# 41) Zwei offen, einer kommt früher zurück: danach gilt für ihn wieder, was jemand einstellt
+def f41():
+    s = laedt()
+    s.st[P] = s.st[EIN["target_entity"]] = "unavailable"
+    beende(s)
+    s.st[EIN["target_entity"]] = "100.0"
+    s.now += timedelta(minutes=10)
+    s.run("takt")
+    mitte = drei(s)
+    s.st[EIN["target_entity"]] = "100.0"
+    s.now += timedelta(minutes=10)
+    s.run("takt")
+    ziel = drei(s)[0]
+    s.st[P] = "1500.0"
+    s.run("takt")
+    return mitte == (80, None, 2) and ziel == 100 and drei(s) == (100, 2500, 2), f"erst {mitte}, Ziel von Hand {ziel}, danach {drei(s)}", s
+
+
+fall("Zum Teil nachgeholt: nur der Rest bleibt gemerkt", f41)
+
+
+# 42) Neustart mitten im Einstellen, danach lange Laden & Halten: nach 12 Stunden nichts mehr verstellen, nur sagen
+def f42():
+    def halb(step, ctx):
+        if "p_soll" in step["wait_template"]:
+            raise Stop()
+        return Sim.warten(s, step, ctx)
+    s = start()
+    s.warten = halb
+    s.run("pruefen")
+    s.warten = types.MethodType(Sim.warten, s)
+    s.now += timedelta(days=2)
+    s.run("takt")
+    laut = [m for _, m in s.logs]
+    x = laedt()  # dasselbe, aber alles ist schon von Hand gerichtet: still
+    x.st[P] = "unavailable"
+    beende(x)
+    x.st[P] = "3000.0"
+    x.now += timedelta(minutes=10)
+    x.run("takt")
+    return drei(s) == (100, 1500, 10) and len(laut) == 1 and re.match("Achtung|Warning", laut[0]) is not None and set(json.loads(s.st[MEMO])) == {"t"} \
+        and drei(x) == (80, 3000, 2) and x.logs == [] and set(json.loads(x.st[MEMO])) == {"t"}, f"{drei(s)}, {laut}; von Hand gerichtet: {drei(x)}, {x.logs}", s
+
+
+fall("Nach 12 Stunden nur noch sagen, nichts verstellen", f42)
+
+
+# 43) Ein Helfer ist zur Prüfzeit nicht lesbar oder fehlt: nicht mit geratenen Werten starten
+def f43(e, fehlt):
+    def fn():
+        s = start()
+        if fehlt:
+            del s.st[e]
+        else:
+            s.st[e] = "unavailable"
+        vorher = dict(s.st)
+        s.run("pruefen")
+        m, mem = s.notes[-1][2] if s.notes else "–", json.loads(s.st[MEMO] or "{}")
+        gleich = all(s.st.get(x) == vorher.get(x) for x in (EIN["target_entity"], P, D, MODUS, MERKER))
+        n = len(s.notes)
+        s.now += timedelta(days=1)
+        s.run("pruefen")
+        return gleich and re.search("nicht lesbar|cannot be read", m) is not None and set(mem) == {"t"} and n == len(s.notes) == 1, f"„{m}“, Merker {mem}, Meldungen {len(s.notes)}", s
+    return fn
+
+
+for e, name in ((EIN["target_entity"], "Ziel"), (P, "Leistung"), (D, "Höchstdauer")):
+    fall(f"{name} zur Prüfzeit nicht lesbar: startet nicht", f43(e, False))
+    fall(f"Helfer {name} fehlt: startet nicht", f43(e, True))
+
+
+# 44) Merker-Helfer fehlt oder ist zu kurz: nicht starten
+def f44(kurz):
+    def fn():
+        s = start()
+        if kurz:
+            s.TEXT_MAX = 40
+        else:
+            del s.st[MEMO]
+        s.run("pruefen")
+        m = s.notes[-1][2] if s.notes else "–"
+        return drei(s) == (80, 2500, 2) and s.st[MERKER] == "off" and s.st[MODUS] == "Automatik" and re.search("nicht merken|cannot be stored", m) is not None and len(s.notes) == 1, f"„{m}“", s
+    return fn
+
+
+fall("Merker-Helfer fehlt: startet nicht und sagt es", f44(False))
+fall("Merker-Helfer zu kurz: startet nicht und sagt es", f44(True))
+
+
+# 45) Merker im Laden beschädigt, nicht voll geworden: Der Abstand zum nächsten Versuch gilt trotzdem
+def f45():
+    s = laedt()
+    s.st[MEMO] = '{"z": 80.0, "p"'
+    beende(s)
+    t = json.loads(s.st[MEMO]).get("t", 0)
+    s.st.update({EIN["target_entity"]: "80.0", P: "2500.0", D: "2.0"})
+    s.now += timedelta(days=1)
+    s.run("pruefen")
+    zu = s.st[MERKER]
+    s.now += timedelta(days=3)
+    s.run("pruefen")
+    return abs(t - (s.now - timedelta(days=4)).timestamp()) < 5 and zu == "off" and s.st[MERKER] == "on", f"Beginn {t}, am nächsten Tag {zu}, nach 4 Tagen {s.st[MERKER]}", s
+
+
+fall("Merker im Laden beschädigt: nächster Versuch erst nach dem Abstand", f45)
+
+
+# 46) Während auf einen lesbaren Helfer gewartet wird, beginnt Laden & Halten, wählt jemand „Entladen“, setzt aus oder schaltet ab: nicht starten
+def f46(tu):
+    def fn():
+        s = start()
+        s.st[P] = "unavailable"
+        def warten(step, ctx):
+            s.st[P] = "2500.0"
+            tu(s)
+            return Sim.warten(s, step, ctx)
+        s.warten = warten
+        s.run("pruefen")
+        return s.st[MERKER] == "off" and s.st[MODUS] != "Laden aus Netz" and drei(s) == (80, 2500, 2) and s.notes == [], f"{drei(s)}, Modus {s.st[MODUS]}, Meldungen {s.notes}, Logbuch {s.logs}", s
+    return fn
+
+
+for name, tu in (("Laden & Halten beginnt", lambda s: s.st.update({HALTEN: "on"})), ("„Entladen“ gewählt", lambda s: s.st.update({MODUS: "Entladen"})),
+                 ("ausgesetzt", lambda s: s.set_dt(SKIP, dt_text((s.now + timedelta(hours=5)).timestamp()))), ("Stufe Aus", lambda s: s.st.update({STUFE: "Aus"}))):
+    fall(f"Leistung kurz nicht lesbar, inzwischen {name}: startet nicht", f46(tu))
+
+
+def f47():  # … und ohne das alles startet es, sobald der Helfer wieder da ist
+    s = start()
+    s.st[P] = "unavailable"
+    def warten(step, ctx):
+        if s.st[P] == "unavailable":
+            s.st[P] = "2500.0"
+        return Sim.warten(s, step, ctx)
+    s.warten = warten
+    s.run("pruefen")
+    return s.st[MERKER] == "on" and drei(s) == (100, 1500, 10) and json.loads(s.st[MEMO])["p"] == 2500, f"{drei(s)}, Merker {s.st[MEMO]}", s
+
+
+fall("Leistung kurz nicht lesbar: startet danach mit dem echten Wert", f47)
+
+
+# 48) Merker verloren, aber voll: „zuletzt voll“ wird gemerkt, auch wenn das BMS gleich wieder unter die Schwelle fällt
+def f48():
+    s = laedt()
+    s.st[MEMO] = ""
+    s.st[EIN["soc_entity"]] = "100"
+    beende(s)
+    return abs(s.attrs[LAST]["timestamp"] - s.now.timestamp()) < 5, f"zuletzt voll {s.st[LAST]}", s
+
+
+fall("Merker verloren, Akku voll: „zuletzt voll“ stimmt", f48)
 
 
 print(f"\n{sum(ERG)}/{len(ERG)} Abläufe ok")

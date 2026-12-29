@@ -49,7 +49,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer_en.yaml; for the cell protection the sensor “highest cell voltage”
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -86,7 +86,7 @@ blueprint:
               domain: input_boolean
         memo_entity:
           name: Memory “full charge” (text)
-          description: Written by this automation (values before charging, last attempt).
+          description: Text helper (at least 100 characters). Written by this automation (values before charging, last attempt).
           default: input_text.akku_vollladen_merker
           selector:
             entity:
@@ -410,6 +410,12 @@ triggers:
       minutes: 1
     id: grenze
   - trigger: state
+    entity_id: !input marker_entity
+    to: "on"
+    for:
+      minutes: 1
+    id: begonnen
+  - trigger: state
     entity_id: !input mode_entity
     not_to:
       - unavailable
@@ -435,7 +441,15 @@ actions:
       tage: "{{ states(days_entity) | float(14) }}"
       seit_tagen: "{{ [((now().timestamp() - last_ts) / 86400) | round(0) | int, 1] | max if last_ts > 0 else -1 }}"
       memo: >-
-        {% set raw = states(memo_entity) %}{{ raw | from_json if raw.startswith('{') else {} }}
+        {% set t = states(memo_entity) | replace('–', '') %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
+      zurueck: >-
+        {% set ns = namespace(l=[]) %}
+        {%- for k, e, w in [('z', target_entity, [100.0]),
+            ('p', power_entity, [memo.ps | default(charge_power) | float, charge_power | float, taper_power | float, [taper_power, state_attr(power_entity, 'min') | float(0)] | max | float]),
+            ('d', duration_entity, [memo.ds | default(max_hours) | float, max_hours | float])] if memo.get(k) is number %}
+        {%- set v = memo[k] | float %}
+        {%- set ns.l = ns.l + [{'k': k, 'e': e, 'v': [[v, state_attr(e, 'max') | float(v)] | min, state_attr(e, 'min') | float(v)] | max, 'w': w}] %}
+        {%- endfor %}{{ ns.l }}
       versuch_ts: "{{ memo.t | default(0) | float(0) }}"
       bezug_ts: >-
         {{ versuch_ts if versuch_ts > 0 and last_ts >= versuch_ts - 60 and last_ts <= versuch_ts + 46800 else last_ts }}
@@ -476,6 +490,15 @@ actions:
               entity_id: !input power_entity
             data:
               value: "{{ [taper_power, state_attr(power_entity, 'min') | float(0)] | max }}"
+          - if:
+              - condition: template
+                value_template: "{{ memo.ps is defined }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ dict(memo, q=1) | to_json }}"
           - action: logbook.log
             data:
               name: Battery full charge
@@ -500,6 +523,60 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
+              {% set u = states(cell_max_entity) | float(0) %}
+              {{ trigger.id in ['begonnen', 'takt'] and eingriff and modus == 'Laden aus Netz' and (u > cutoff_voltage
+                 or (u > taper_voltage and memo.q is not defined and not is_state(gentle_entity, 'Aktiv')
+                     and states(power_entity) | float(0) > [taper_power, state_attr(power_entity, 'min') | float(0)] | max
+                     and states(power_entity) | float(0) == memo.ps | default(0) | float(0))) }}
+        sequence:
+          - variables:
+              grenze: "{{ cutoff_voltage if states(cell_max_entity) | float(0) > cutoff_voltage else taper_voltage }}"
+          - wait_template: "{{ not (states(cell_max_entity) | float(0) > grenze and is_state(mode_entity, 'Laden aus Netz')) }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not wait.completed and grenze == cutoff_voltage }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Battery full charge
+                  entity_id: !input stage_entity
+                  message: "ended: highest cell {{ states(cell_max_entity) }} V above {{ cutoff_voltage }} V"
+              - action: input_select.select_option
+                target:
+                  entity_id: !input mode_entity
+                data:
+                  option: Automatik
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not wait.completed and grenze != cutoff_voltage and states(power_entity) | float(0) == memo.ps | default(0) | float(0) }}
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input power_entity
+                data:
+                  value: "{{ [taper_power, state_attr(power_entity, 'min') | float(0)] | max }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ memo.ps is defined }}"
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ dict(memo, q=1) | to_json }}"
+              - action: logbook.log
+                data:
+                  name: Battery full charge
+                  entity_id: !input stage_entity
+                  message: >-
+                    highest cell {{ states(cell_max_entity) }} V – charging power lowered to {{ taper_power | int }} W
+
+      - conditions:
+          - condition: template
+            value_template: >-
               {{ (eingriff and modus != 'Laden aus Netz' and trigger.id in ['modus', 'start', 'takt'])
                  or (not eingriff and memo.w is defined and trigger.id in ['start', 'takt']
                      and (soc >= 0 or not 900 <= now().timestamp() - memo.w | float(0) <= 43200
@@ -510,51 +587,44 @@ actions:
           - variables:
               rest: "{{ not eingriff }}"
               ende_ts: "{{ memo.w | float(0) if rest else now().timestamp() }}"
-              erreicht: "{{ (last_ts > 0 and last_ts >= versuch_ts - 60) or soc > full_soc }}"
+              beginn: "{{ versuch_ts | int if versuch_ts > 0 else now().timestamp() | int }}"
+              erreicht: "{{ (versuch_ts > 0 and last_ts >= versuch_ts - 60) or soc > full_soc }}"
               ende_soc: "{% set x = memo.s | default('') if rest else states(soc_entity) %}{{ x if x | is_number else '' }}"
               ende_zelle: >-
-                {{ memo.c | default('–') if rest else states(cell_max_entity) ~ ' V' if states(cell_max_entity) | is_number else '–' }}
+                {{ memo.c | default('–', true) if rest else states(cell_max_entity) ~ ' V' if states(cell_max_entity) | is_number else '–' }}
               warten: >-
                 {{ not erreicht and (now().timestamp() - ende_ts < 900 if rest else (soc < 0 or soc >= full_soc - 5)
                    and (trigger.id != 'modus' or trigger.to_state is none or trigger.to_state.context.user_id is none)) }}
-          - if:
-              - condition: template
-                value_template: "{{ memo.z is defined and states(target_entity) | float(-1) == 100 }}"
-            then:
-              - action: input_number.set_value
-                target:
-                  entity_id: !input target_entity
-                data:
-                  value: "{{ memo.z }}"
-                continue_on_error: true
-          - if:
-              - condition: template
-                value_template: "{{ memo.p is defined and states(power_entity) | float(-1) in [memo.ps | default(charge_power) | float, charge_power | float, taper_power | float, [taper_power, state_attr(power_entity, 'min') | float(0)] | max | float] }}"
-            then:
-              - action: input_number.set_value
-                target:
-                  entity_id: !input power_entity
-                data:
-                  value: "{{ memo.p }}"
-                continue_on_error: true
-          - if:
-              - condition: template
-                value_template: "{{ memo.d is defined and states(duration_entity) | float(-1) in [memo.ds | default(max_hours) | float, max_hours | float] }}"
-            then:
-              - action: input_number.set_value
-                target:
-                  entity_id: !input duration_entity
-                data:
-                  value: "{{ memo.d }}"
-                continue_on_error: true
+          - repeat:
+              for_each: "{{ zurueck }}"
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: "{{ states(repeat.item.e) | float(-1) in repeat.item.w }}"
+                  then:
+                    - action: input_number.set_value
+                      target:
+                        entity_id: "{{ repeat.item.e }}"
+                      data:
+                        value: "{{ repeat.item.v }}"
+                      continue_on_error: true
+          - variables:
+              offen: >-
+                {% set ns = namespace(l=[]) %}{% for x in zurueck if states[x.e] is not none %}{% set s = states(x.e) %}
+                {%- if not (s | is_number) or (s | float in x.w and s | float != x.v) %}{% set ns.l = ns.l + [x.k] %}{% endif %}{% endfor %}{{ ns.l }}
+              offen_text: >-
+                {{ ['target' if 'z' in offen else '', 'power' if 'p' in offen else '', 'maximum duration' if 'd' in
+                offen else ''] | select | join(', ') }}
+              merker_offen: "{{ dict(memo.items() | selectattr(0, 'in', offen + ['ps', 'ds']) | list, t=beginn, r=now().timestamp() | int) }}"
           - action: input_text.set_value
             target:
               entity_id: !input memo_entity
             data:
               value: >-
-                {{ ({'t': versuch_ts | int} if not warten
-                    else {'t': versuch_ts | int, 'w': ende_ts | int, 'c': ende_zelle | string} if ende_soc | string == ''
-                    else {'t': versuch_ts | int, 'w': ende_ts | int, 's': ende_soc, 'c': ende_zelle | string}) | to_json }}
+                {{ (merker_offen if offen
+                    else {'t': beginn} if not warten
+                    else dict({'t': beginn, 'w': ende_ts | int}, **dict({'s': ende_soc} if ende_soc | string != '' else {},
+                        **({'c': ende_zelle | string} if ende_zelle != '–' else {})))) | to_json }}
           - action: input_boolean.turn_off
             target:
               entity_id: !input marker_entity
@@ -573,20 +643,20 @@ actions:
                 continue_on_timeout: true
               - if:
                   - condition: template
-                    value_template: "{{ (rest or ende_soc | string == '') and states(soc_entity) | float(-1) < 0 }}"
+                    value_template: "{{ (rest or ende_soc | string == '') and states(soc_entity) | float(-1) < 0 and not offen }}"
                 then:
                   - stop: State of charge not readable yet
               - action: input_text.set_value
                 target:
                   entity_id: !input memo_entity
                 data:
-                  value: "{{ {'t': versuch_ts | int} | to_json }}"
+                  value: "{{ (merker_offen if offen else {'t': beginn}) | to_json }}"
                 continue_on_error: true
           - variables:
               erreicht: "{{ erreicht or states(soc_entity) | float(-1) > full_soc }}"
           - if:
               - condition: template
-                value_template: "{{ erreicht and not (last_ts >= versuch_ts - 60) }}"
+                value_template: "{{ erreicht and not (last_ts >= beginn - 60) }}"
             then:
               - action: input_datetime.set_datetime
                 target:
@@ -595,7 +665,7 @@ actions:
                   timestamp: "{{ now().timestamp() | int }}"
           - if:
               - condition: template
-                value_template: "{{ rest or warten or (erreicht and not (last_ts >= versuch_ts - 60)) }}"
+                value_template: "{{ rest or warten or (erreicht and not (last_ts >= beginn - 60)) }}"
             then:
               - action: homeassistant.save_persistent_states
                 continue_on_error: true
@@ -622,10 +692,73 @@ actions:
                 not known whether the BMS went on to report 100 %. {%- else %}Ended without reaching 100 % (state of
                 charge {{ stand }} %{{ ', highest cell ' ~ ende_zelle if ende_zelle != '–' else '' }}). {%- endif %}{%
                 if not erreicht %} New attempt in {{ retry_days | int }} {{ 'day' if retry_days | int == 1 else 'days'
-                }} at the earliest.{% endif %} Target, power and maximum duration of the battery control are back to
-                what they were.
+                }} at the earliest.{% endif %} {% if offen %}Not restored yet: {{ offen_text }}. This is tried again
+                every 10 minutes, for 12 hours at most. {%- elif rest or zurueck %}Target, power and maximum duration
+                of the battery control are back to what they were. {%- else %}Please check target, power and maximum
+                duration of the battery control: the previous values are not known.{% endif %}
           - choose: []
             default: !input notify_actions
+
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id in ['start', 'takt'] and not eingriff and memo.r is defined and modus == 'Automatik'
+                 and not is_state(hold_entity, 'on') }}
+        sequence:
+          - variables:
+              zu_alt: "{{ now().timestamp() - memo.r | float(0) > 43200 }}"
+              dran: >-
+                {% set ns = namespace(l=[]) %}{% for x in zurueck if states(x.e) | float(-1) in x.w and states(x.e) | float(-1) != x.v %}
+                {%- set ns.l = ns.l + [x.k] %}{% endfor %}{{ ns.l }}
+          - repeat:
+              for_each: "{{ zurueck }}"
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: "{{ not zu_alt and states(repeat.item.e) | float(-1) in repeat.item.w }}"
+                  then:
+                    - action: input_number.set_value
+                      target:
+                        entity_id: "{{ repeat.item.e }}"
+                      data:
+                        value: "{{ repeat.item.v }}"
+                      continue_on_error: true
+          - variables:
+              offen: >-
+                {% set ns = namespace(l=[]) %}{% for x in zurueck if states[x.e] is not none %}{% set s = states(x.e) %}
+                {%- if not (s | is_number) or (s | float in x.w and s | float != x.v) %}{% set ns.l = ns.l + [x.k] %}{% endif %}{% endfor %}{{ ns.l }}
+              offen_text: >-
+                {{ ['target' if 'z' in offen else '', 'power' if 'p' in offen else '', 'maximum duration' if 'd' in
+                offen else ''] | select | join(', ') }}
+          - if:
+              - condition: template
+                value_template: "{{ not offen or zu_alt }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ {'t': versuch_ts | int} | to_json }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ offen | count + dran | count > 0 }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Battery full charge
+                      entity_id: !input stage_entity
+                      message: >-
+                        {% if offen %}Warning: not restored: {{ offen_text }} – please set by hand {%- else %}Target,
+                        power and maximum duration of the battery control restored afterwards{% endif %}
+          - if:
+              - condition: template
+                value_template: "{{ offen and not zu_alt and offen | count < zurueck | count }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ dict(memo.items() | selectattr(0, 'in', offen + ['t', 'ps', 'ds', 'r']) | list) | to_json }}"
 
       - conditions:
           - condition: template
@@ -684,6 +817,11 @@ actions:
                 continue_on_timeout: true
               - delay:
                   seconds: 6
+          - wait_template: >-
+              {{ not is_state(stage_entity, 'Aktiv')
+                 or (states(target_entity) | is_number and states(power_entity) | is_number and states(duration_entity) | is_number) }}
+            timeout: "00:01:00"
+            continue_on_timeout: true
           - variables:
               stufe: "{{ states(stage_entity) }}"
               eingriff: "{{ is_state(marker_entity, 'on') }}"
@@ -741,22 +879,45 @@ actions:
                            else 'charge & hold is running' if is_state(hold_entity, 'on') else 'the battery is full right now' if gewartet and soc > full_soc else 'last attempt less than ' ~ (retry_days | int) ~ (' day ago' if retry_days | int == 1 else ' days ago') }}
             default:
               - variables:
+                  lesbar: "{{ states(target_entity) | is_number and states(power_entity) | is_number and states(duration_entity) | is_number }}"
                   p_soll: >-
                     {{ [[charge_power, state_attr(power_entity, 'max') | float(99999)] | min, state_attr(power_entity, 'min') | float(0)] | max }}
                   d_soll: >-
                     {{ [[max_hours, state_attr(duration_entity, 'max') | float(99)] | min, state_attr(duration_entity, 'min') | float(0)] | max }}
+              - variables:
+                  memo: >-
+                    {{ {'z': states(target_entity) | float(80), 'p': states(power_entity) | float(2000),
+                        'd': states(duration_entity) | float(2), 't': versuch, 'ps': p_soll | float, 'ds': d_soll | float, 'r': versuch} }}
               - action: input_text.set_value
                 target:
                   entity_id: !input memo_entity
                 data:
-                  value: >-
-                    {{ {'z': states(target_entity) | float(80), 'p': states(power_entity) | float(2000),
-                        'd': states(duration_entity) | float(2), 't': versuch, 'ps': p_soll | float, 'ds': d_soll | float} | to_json }}
-              - action: input_number.set_value
-                target:
-                  entity_id: !input target_entity
-                data:
-                  value: 100
+                  value: "{{ (memo if lesbar else {'t': versuch}) | to_json }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ not lesbar or states(memo_entity) != memo | to_json }}"
+                then:
+                  - variables:
+                      anlass: fehler
+                      title: Battery – full charge not started
+                      message: >-
+                        {% if lesbar %}Target, power and maximum duration of the battery control cannot be stored –
+                        nothing started. The helper {{ memo_entity }} (at least 100 characters) must exist for this.
+                        {%- else %}Target, power or maximum duration of the battery control cannot be read – nothing
+                        started. New attempt in {{ retry_days | int }} {{ 'day' if retry_days | int == 1 else 'days'
+                        }} at the earliest.{% endif %}
+                  - choose: []
+                    default: !input notify_actions
+                  - stop: Previous values not known
+              - if:
+                  - condition: template
+                    value_template: "{{ state_attr(target_entity, 'max') | float(100) >= 100 }}"
+                then:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: !input target_entity
+                    data:
+                      value: 100
               - action: input_number.set_value
                 target:
                   entity_id: !input power_entity
@@ -777,11 +938,44 @@ actions:
                     value_template: "{{ not wait.completed }}"
                 then:
                   - variables:
+                      zurueck: >-
+                        {{ [{'k': 'z', 'e': target_entity, 'v': memo.z, 'w': [100.0]}, {'k': 'p', 'e': power_entity, 'v': memo.p, 'w': [memo.ps]},
+                            {'k': 'd', 'e': duration_entity, 'v': memo.d, 'w': [memo.ds]}] }}
+                  - repeat:
+                      for_each: "{{ zurueck }}"
+                      sequence:
+                        - if:
+                            - condition: template
+                              value_template: "{{ states(repeat.item.e) | float(-1) in repeat.item.w }}"
+                          then:
+                            - action: input_number.set_value
+                              target:
+                                entity_id: "{{ repeat.item.e }}"
+                              data:
+                                value: "{{ repeat.item.v }}"
+                              continue_on_error: true
+                  - variables:
+                      offen: >-
+                        {% set ns = namespace(l=[]) %}{% for x in zurueck if states[x.e] is not none %}{% set s = states(x.e) %}
+                        {%- if not (s | is_number) or (s | float in x.w and s | float != x.v) %}{% set ns.l = ns.l + [x.k] %}{% endif %}{% endfor %}{{ ns.l }}
+                      offen_text: >-
+                        {{ ['target' if 'z' in offen else '', 'power' if 'p' in offen else '', 'maximum duration' if
+                        'd' in offen else ''] | select | join(', ') }}
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: >-
+                        {{ (dict(memo.items() | selectattr(0, 'in', offen + ['t', 'ps', 'ds', 'r']) | list) if offen else {'t': versuch}) | to_json }}
+                  - variables:
                       anlass: fehler
                       title: Battery – full charge not started
                       message: >-
                         Target, power or maximum duration of the battery control could not be changed – nothing
-                        started.
+                        started. {% if offen %}Not restored yet: {{ offen_text }}. This is tried again every 10
+                        minutes, for 12 hours at most. {%- else %}The three values are back to what they were.{% endif
+                        %} New attempt in {{ retry_days | int }} {{ 'day' if retry_days | int == 1 else 'days' }} at
+                        the earliest.
                   - choose: []
                     default: !input notify_actions
                   - stop: Values not accepted

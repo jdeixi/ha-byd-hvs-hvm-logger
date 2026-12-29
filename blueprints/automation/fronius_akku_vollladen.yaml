@@ -47,7 +47,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -84,7 +84,7 @@ blueprint:
               domain: input_boolean
         memo_entity:
           name: Merker „Vollladen“ (Text)
-          description: Wird von dieser Automation geschrieben (Werte vor dem Laden, letzter Versuch).
+          description: Text-Helfer (mindestens 100 Zeichen). Wird von dieser Automation geschrieben (Werte vor dem Laden, letzter Versuch).
           default: input_text.akku_vollladen_merker
           selector:
             entity:
@@ -407,6 +407,13 @@ triggers:
     for:
       minutes: 1
     id: grenze
+  # eine Minute nach dem Beginn: Liegt die höchste Zelle schon über einer Schwelle? (B-264, 1.79.4)
+  - trigger: state
+    entity_id: !input marker_entity
+    to: "on"
+    for:
+      minutes: 1
+    id: begonnen
   - trigger: state
     entity_id: !input mode_entity
     not_to:
@@ -432,8 +439,21 @@ actions:
         {{ 0 if (states(last_entity) | regex_search('00:00:00$')) else (state_attr(last_entity, 'timestamp') | float(0)) }}
       tage: "{{ states(days_entity) | float(14) }}"
       seit_tagen: "{{ [((now().timestamp() - last_ts) / 86400) | round(0) | int, 1] | max if last_ts > 0 else -1 }}"
+      # Ein beschädigter Merker gilt als leer – sonst bräche jeder Lauf ab, auch der Zellschutz (1.79.4). Bis 1.79.3 stand für eine nicht
+      # lesbare Zelle ein „–“ darin
       memo: >-
-        {% set raw = states(memo_entity) %}{{ raw | from_json if raw.startswith('{') else {} }}
+        {% set t = states(memo_entity) | replace('–', '') %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
+      # Was der Wächter zum Laden verstellt hat: e = Helfer, v = Wert von vorher, w = seine eigenen Werte. Zurückgestellt wird nur, was
+      # noch auf einem davon steht. „v“ auf die Grenzen des Helfers begrenzt: Ein Wert außerhalb bricht in Home Assistant den ganzen Lauf ab
+      # (auch mit continue_on_error), dann bliebe der Eingriff für immer stehen (B-264, 1.79.4)
+      zurueck: >-
+        {% set ns = namespace(l=[]) %}
+        {%- for k, e, w in [('z', target_entity, [100.0]),
+            ('p', power_entity, [memo.ps | default(charge_power) | float, charge_power | float, taper_power | float, [taper_power, state_attr(power_entity, 'min') | float(0)] | max | float]),
+            ('d', duration_entity, [memo.ds | default(max_hours) | float, max_hours | float])] if memo.get(k) is number %}
+        {%- set v = memo[k] | float %}
+        {%- set ns.l = ns.l + [{'k': k, 'e': e, 'v': [[v, state_attr(e, 'max') | float(v)] | min, state_attr(e, 'min') | float(v)] | max, 'w': w}] %}
+        {%- endfor %}{{ ns.l }}
       versuch_ts: "{{ memo.t | default(0) | float(0) }}"
       # B-155: Die Tage zählen ab „zuletzt voll“ – kam das vom letzten Versuch des Wächters (voll bis 13 h nach dessen
       # Start), ab dessen Start; 30 min Spielraum. So lädt „alle 1 Tag“ jeden Tag zur Prüfzeit, nicht nur jeden zweiten.
@@ -481,6 +501,16 @@ actions:
               entity_id: !input power_entity
             data:
               value: "{{ [taper_power, state_attr(power_entity, 'min') | float(0)] | max }}"
+          # „q“: einmal gesenkt. Erhöht jemand die Leistung danach wieder, auch auf den Startwert, bleibt sie (1.79.4)
+          - if:
+              - condition: template
+                value_template: "{{ memo.ps is defined }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ dict(memo, q=1) | to_json }}"
           - action: logbook.log
             data:
               name: Akku Vollladen
@@ -503,6 +533,64 @@ actions:
             data:
               option: Automatik
 
+      # ---------- höchste Zelle war schon vorher zu hoch ----------
+      # B-264 (1.79.4): „zelle“ und „grenze“ lösen nur beim Wechsel von darunter nach darüber aus. Lag die Zelle schon vor dem Laden darüber oder
+      # wurde Home Assistant mitten im Laden neu gestartet, käme nichts mehr. Darum hier nachsehen, ebenfalls erst nach 1 Minute. Gesenkt wird
+      # nur einmal („q“ im Merker) und nur, solange die Leistung noch die vom Beginn ist: Wer sie danach von Hand erhöht, behält sie.
+      - conditions:
+          - condition: template
+            value_template: >-
+              {% set u = states(cell_max_entity) | float(0) %}
+              {{ trigger.id in ['begonnen', 'takt'] and eingriff and modus == 'Laden aus Netz' and (u > cutoff_voltage
+                 or (u > taper_voltage and memo.q is not defined and not is_state(gentle_entity, 'Aktiv')
+                     and states(power_entity) | float(0) > [taper_power, state_attr(power_entity, 'min') | float(0)] | max
+                     and states(power_entity) | float(0) == memo.ps | default(0) | float(0))) }}
+        sequence:
+          - variables:
+              grenze: "{{ cutoff_voltage if states(cell_max_entity) | float(0) > cutoff_voltage else taper_voltage }}"
+          - wait_template: "{{ not (states(cell_max_entity) | float(0) > grenze and is_state(mode_entity, 'Laden aus Netz')) }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: "{{ not wait.completed and grenze == cutoff_voltage }}"
+            then:
+              - action: logbook.log
+                data:
+                  name: Akku Vollladen
+                  entity_id: !input stage_entity
+                  message: "beendet: höchste Zelle {{ states(cell_max_entity) }} V über {{ cutoff_voltage }} V"
+              - action: input_select.select_option
+                target:
+                  entity_id: !input mode_entity
+                data:
+                  option: Automatik
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ not wait.completed and grenze != cutoff_voltage and states(power_entity) | float(0) == memo.ps | default(0) | float(0) }}
+            then:
+              - action: input_number.set_value
+                target:
+                  entity_id: !input power_entity
+                data:
+                  value: "{{ [taper_power, state_attr(power_entity, 'min') | float(0)] | max }}"
+              # „q“: einmal gesenkt. Erhöht jemand die Leistung danach wieder, auch auf den Startwert, bleibt sie (1.79.4)
+              - if:
+                  - condition: template
+                    value_template: "{{ memo.ps is defined }}"
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: "{{ dict(memo, q=1) | to_json }}"
+              - action: logbook.log
+                data:
+                  name: Akku Vollladen
+                  entity_id: !input stage_entity
+                  message: "höchste Zelle {{ states(cell_max_entity) }} V – Ladeleistung auf {{ taper_power | int }} W gesenkt"
+
       # ---------- Laden ist vorbei (gleich warum): Werte zurück, Merker aus, melden ----------
       # B-229 (1.78.1): Hat ein Neustart von Home Assistant oder ein Neuladen der Automationen das Warten auf das BMS (unten) unterbrochen,
       # steht im Text-Merker noch „w“ (Ende des Ladens, dazu Ladestand und höchste Zelle von da). Aufgeräumt ist dann schon, es fehlt nur
@@ -522,12 +610,15 @@ actions:
           - variables:
               rest: "{{ not eingriff }}"
               ende_ts: "{{ memo.w | float(0) if rest else now().timestamp() }}"
+              # Ist der Merker leer oder beschädigt, zählt der Abstand zum nächsten Versuch ab jetzt, sonst lüde er schon morgen wieder
+              beginn: "{{ versuch_ts | int if versuch_ts > 0 else now().timestamp() | int }}"
               # voll laut BMS (schon gemerkt oder gerade jetzt – die Akku-Steuerung endet evtl. vor den 2 min des Auslösers)
-              erreicht: "{{ (last_ts > 0 and last_ts >= versuch_ts - 60) or soc > full_soc }}"
+              # (ist der Merker leer oder beschädigt, ist der Beginn nicht bekannt: dann zählt nur der Ladestand)
+              erreicht: "{{ (versuch_ts > 0 and last_ts >= versuch_ts - 60) or soc > full_soc }}"
               # Ladestand und höchste Zelle vom Ende (die Zelle entspannt sich danach); leer bzw. „–“ = war nicht lesbar
               ende_soc: "{% set x = memo.s | default('') if rest else states(soc_entity) %}{{ x if x | is_number else '' }}"
               ende_zelle: >-
-                {{ memo.c | default('–') if rest else states(cell_max_entity) ~ ' V' if states(cell_max_entity) | is_number else '–' }}
+                {{ memo.c | default('–', true) if rest else states(cell_max_entity) ~ ' V' if states(cell_max_entity) | is_number else '–' }}
               # B-164 (1.78.0): Nimmt die Akku-Steuerung den Ladestand des Wechselrichters, endet sie bei dessen 100 % – das BMS meldet seine
               # oft erst Sekunden später (6, 19 und 20 s nach dem Ende gemessen, bis dahin 98 %). Fehlen ihm höchstens 5 Punkte, bis zu 3 min
               # darauf warten und erst dann melden. Vorher ist schon alles aufgeräumt, es wartet nur die Meldung. Hat ein Benutzer beendet,
@@ -536,44 +627,36 @@ actions:
               warten: >-
                 {{ not erreicht and (now().timestamp() - ende_ts < 900 if rest else (soc < 0 or soc >= full_soc - 5)
                    and (trigger.id != 'modus' or trigger.to_state is none or trigger.to_state.context.user_id is none)) }}
-          - if:
-              - condition: template
-                value_template: "{{ memo.z is defined and states(target_entity) | float(-1) == 100 }}"
-            then:
-              - action: input_number.set_value
-                target:
-                  entity_id: !input target_entity
-                data:
-                  value: "{{ memo.z }}"
-                continue_on_error: true
-          - if:
-              - condition: template
-                value_template: "{{ memo.p is defined and states(power_entity) | float(-1) in [memo.ps | default(charge_power) | float, charge_power | float, taper_power | float, [taper_power, state_attr(power_entity, 'min') | float(0)] | max | float] }}"
-            then:
-              - action: input_number.set_value
-                target:
-                  entity_id: !input power_entity
-                data:
-                  value: "{{ memo.p }}"
-                continue_on_error: true
-          - if:
-              - condition: template
-                value_template: "{{ memo.d is defined and states(duration_entity) | float(-1) in [memo.ds | default(max_hours) | float, max_hours | float] }}"
-            then:
-              - action: input_number.set_value
-                target:
-                  entity_id: !input duration_entity
-                data:
-                  value: "{{ memo.d }}"
-                continue_on_error: true
+          - repeat:
+              for_each: "{{ zurueck }}"
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: "{{ states(repeat.item.e) | float(-1) in repeat.item.w }}"
+                  then:
+                    - action: input_number.set_value
+                      target:
+                        entity_id: "{{ repeat.item.e }}"
+                      data:
+                        value: "{{ repeat.item.v }}"
+                      continue_on_error: true
+          # Nachlesen: Was steht noch auf dem Wert des Wächters oder ist gerade nicht lesbar? (einen Helfer, den es nicht gibt, nicht)
+          - variables:
+              offen: >-
+                {% set ns = namespace(l=[]) %}{% for x in zurueck if states[x.e] is not none %}{% set s = states(x.e) %}
+                {%- if not (s | is_number) or (s | float in x.w and s | float != x.v) %}{% set ns.l = ns.l + [x.k] %}{% endif %}{% endfor %}{{ ns.l }}
+              offen_text: "{{ ['Ziel' if 'z' in offen else '', 'Leistung' if 'p' in offen else '', 'Höchstdauer' if 'd' in offen else ''] | select | join(', ') }}"
+              # Nur, was noch offen ist: Was schon zurückgestellt ist, darf seither jemand geändert haben
+              merker_offen: "{{ dict(memo.items() | selectattr(0, 'in', offen + ['ps', 'ds']) | list, t=beginn, r=now().timestamp() | int) }}"
           - action: input_text.set_value
             target:
               entity_id: !input memo_entity
             data:
               value: >-
-                {{ ({'t': versuch_ts | int} if not warten
-                    else {'t': versuch_ts | int, 'w': ende_ts | int, 'c': ende_zelle | string} if ende_soc | string == ''
-                    else {'t': versuch_ts | int, 'w': ende_ts | int, 's': ende_soc, 'c': ende_zelle | string}) | to_json }}
+                {{ (merker_offen if offen
+                    else {'t': beginn} if not warten
+                    else dict({'t': beginn, 'w': ende_ts | int}, **dict({'s': ende_soc} if ende_soc | string != '' else {},
+                        **({'c': ende_zelle | string} if ende_zelle != '–' else {})))) | to_json }}
           - action: input_boolean.turn_off
             target:
               entity_id: !input marker_entity
@@ -594,20 +677,20 @@ actions:
                 continue_on_timeout: true
               - if:
                   - condition: template
-                    value_template: "{{ (rest or ende_soc | string == '') and states(soc_entity) | float(-1) < 0 }}"
+                    value_template: "{{ (rest or ende_soc | string == '') and states(soc_entity) | float(-1) < 0 and not offen }}"
                 then:
                   - stop: Ladestand noch nicht lesbar  # „w“ bleibt stehen, der nächste Takt versucht es wieder
               - action: input_text.set_value
                 target:
                   entity_id: !input memo_entity
                 data:
-                  value: "{{ {'t': versuch_ts | int} | to_json }}"
+                  value: "{{ (merker_offen if offen else {'t': beginn}) | to_json }}"
                 continue_on_error: true
           - variables:
               erreicht: "{{ erreicht or states(soc_entity) | float(-1) > full_soc }}"
           - if:
               - condition: template
-                value_template: "{{ erreicht and not (last_ts >= versuch_ts - 60) }}"
+                value_template: "{{ erreicht and not (last_ts >= beginn - 60) }}"
             then:
               - action: input_datetime.set_datetime
                 target:
@@ -617,7 +700,7 @@ actions:
           # Auch das gleich sichern: Nach einem Absturz käme die Meldung sonst ein zweites Mal, oder „zuletzt voll“ wäre vergessen
           - if:
               - condition: template
-                value_template: "{{ rest or warten or (erreicht and not (last_ts >= versuch_ts - 60)) }}"
+                value_template: "{{ rest or warten or (erreicht and not (last_ts >= beginn - 60)) }}"
             then:
               - action: homeassistant.save_persistent_states
                 continue_on_error: true
@@ -646,9 +729,77 @@ actions:
                 {%- else %}Beendet ohne 100 % (Ladestand {{ stand }} %{{ ', höchste Zelle ' ~ ende_zelle if ende_zelle != '–' else '' }}).
                 {%- endif %}{% if not erreicht %} Neuer Versuch frühestens in {{ retry_days | int }}
                 {{ 'Tag' if retry_days | int == 1 else 'Tagen' }}.{% endif %}
-                Ziel, Leistung und Höchstdauer der Akku-Steuerung sind wieder wie vorher.
+                {% if offen %}Noch nicht zurückgestellt: {{ offen_text }}. Das wird alle 10 Minuten versucht, höchstens 12 Stunden lang.
+                {%- elif rest or zurueck %}Ziel, Leistung und Höchstdauer der Akku-Steuerung sind wieder wie vorher.
+                {%- else %}Bitte Ziel, Leistung und Höchstdauer der Akku-Steuerung prüfen: Die Werte von vorher sind nicht bekannt.{% endif %}
           - choose: []
             default: !input notify_actions
+
+      # ---------- Ziel, Leistung oder Höchstdauer stehen noch auf den Werten des Wächters: nachholen ----------
+      # B-246, B-264 (1.79.4): „r“ im Merker ohne Eingriff heißt, dass das Zurückstellen offen ist: Der Helfer war gerade nicht lesbar, oder Home
+      # Assistant wurde beim Einstellen neu gestartet. Nur bei „Automatik“ und ohne Laden & Halten, sonst benutzt die Werte gerade jemand
+      # anderes. Nach 12 Stunden aufgeben, ohne noch etwas zu verstellen: Wer dann 100 % eingestellt hat, meint es so. Ein Merker von früher hat
+      # kein „r“ und bleibt liegen.
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id in ['start', 'takt'] and not eingriff and memo.r is defined and modus == 'Automatik'
+                 and not is_state(hold_entity, 'on') }}
+        sequence:
+          - variables:
+              zu_alt: "{{ now().timestamp() - memo.r | float(0) > 43200 }}"
+              dran: >-
+                {% set ns = namespace(l=[]) %}{% for x in zurueck if states(x.e) | float(-1) in x.w and states(x.e) | float(-1) != x.v %}
+                {%- set ns.l = ns.l + [x.k] %}{% endfor %}{{ ns.l }}
+          - repeat:
+              for_each: "{{ zurueck }}"
+              sequence:
+                - if:
+                    - condition: template
+                      value_template: "{{ not zu_alt and states(repeat.item.e) | float(-1) in repeat.item.w }}"
+                  then:
+                    - action: input_number.set_value
+                      target:
+                        entity_id: "{{ repeat.item.e }}"
+                      data:
+                        value: "{{ repeat.item.v }}"
+                      continue_on_error: true
+          # Nachlesen: Was steht noch auf dem Wert des Wächters oder ist gerade nicht lesbar? (einen Helfer, den es nicht gibt, nicht)
+          - variables:
+              offen: >-
+                {% set ns = namespace(l=[]) %}{% for x in zurueck if states[x.e] is not none %}{% set s = states(x.e) %}
+                {%- if not (s | is_number) or (s | float in x.w and s | float != x.v) %}{% set ns.l = ns.l + [x.k] %}{% endif %}{% endfor %}{{ ns.l }}
+              offen_text: "{{ ['Ziel' if 'z' in offen else '', 'Leistung' if 'p' in offen else '', 'Höchstdauer' if 'd' in offen else ''] | select | join(', ') }}"
+          - if:
+              - condition: template
+                value_template: "{{ not offen or zu_alt }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ {'t': versuch_ts | int} | to_json }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ offen | count + dran | count > 0 }}"
+                then:
+                  - action: logbook.log
+                    data:
+                      name: Akku Vollladen
+                      entity_id: !input stage_entity
+                      message: >-
+                        {% if offen %}Achtung: nicht zurückgestellt: {{ offen_text }} – bitte von Hand einstellen
+                        {%- else %}Ziel, Leistung und Höchstdauer der Akku-Steuerung nachträglich zurückgestellt{% endif %}
+          # zum Teil erledigt: nur den Rest weiter merken
+          - if:
+              - condition: template
+                value_template: "{{ offen and not zu_alt and offen | count < zurueck | count }}"
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: !input memo_entity
+                data:
+                  value: "{{ dict(memo.items() | selectattr(0, 'in', offen + ['t', 'ps', 'ds', 'r']) | list) | to_json }}"
 
       # ---------- „zuletzt voll“ noch unbekannt → ab jetzt zählen ----------
       # beim Neustart und alle 10 min (takt) – sonst bliebe ein neuer Helfer ohne Neustart leer, und es wäre nie fällig.
@@ -722,6 +873,13 @@ actions:
               # Nicht länger: Ein Zeitfenster des Zeitplans, das jetzt beginnt, startete sonst vorher.
               - delay:
                   seconds: 6
+          # Ziel, Leistung oder Höchstdauer gerade nicht lesbar: bis zu 1 Minute warten (1.79.4). Vor dem Neulesen, denn inzwischen kann
+          # Laden & Halten begonnen oder jemand den Modus umgestellt haben
+          - wait_template: >-
+              {{ not is_state(stage_entity, 'Aktiv')
+                 or (states(target_entity) | is_number and states(power_entity) | is_number and states(duration_entity) | is_number) }}
+            timeout: "00:01:00"
+            continue_on_timeout: true
           - variables:
               stufe: "{{ states(stage_entity) }}"
               eingriff: "{{ is_state(marker_entity, 'on') }}"
@@ -784,23 +942,49 @@ actions:
                            ~ (' Tag' if retry_days | int == 1 else ' Tagen') }}
             # aktiv: starten
             default:
+              # Ohne die Werte von vorher nicht starten (1.79.4): Sind sie nicht lesbar oder lassen sie sich nicht merken, wüsste danach niemand,
+              # worauf Ziel, Leistung und Höchstdauer zurückmüssen
               - variables:
+                  lesbar: "{{ states(target_entity) | is_number and states(power_entity) | is_number and states(duration_entity) | is_number }}"
                   p_soll: >-
                     {{ [[charge_power, state_attr(power_entity, 'max') | float(99999)] | min, state_attr(power_entity, 'min') | float(0)] | max }}
                   d_soll: >-
                     {{ [[max_hours, state_attr(duration_entity, 'max') | float(99)] | min, state_attr(duration_entity, 'min') | float(0)] | max }}
+              # „r“: Bleibt der Lauf hier stecken, etwa bei einem Neustart, stellt der Takt die Werte zurück (B-246, 1.79.4)
+              - variables:
+                  memo: >-
+                    {{ {'z': states(target_entity) | float(80), 'p': states(power_entity) | float(2000),
+                        'd': states(duration_entity) | float(2), 't': versuch, 'ps': p_soll | float, 'ds': d_soll | float, 'r': versuch} }}
               - action: input_text.set_value
                 target:
                   entity_id: !input memo_entity
                 data:
-                  value: >-
-                    {{ {'z': states(target_entity) | float(80), 'p': states(power_entity) | float(2000),
-                        'd': states(duration_entity) | float(2), 't': versuch, 'ps': p_soll | float, 'ds': d_soll | float} | to_json }}
-              - action: input_number.set_value
-                target:
-                  entity_id: !input target_entity
-                data:
-                  value: 100
+                  value: "{{ (memo if lesbar else {'t': versuch}) | to_json }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ not lesbar or states(memo_entity) != memo | to_json }}"
+                then:
+                  - variables:
+                      anlass: fehler
+                      title: Akku – Vollladen nicht gestartet
+                      message: >-
+                        {% if lesbar %}Ziel, Leistung und Höchstdauer der Akku-Steuerung lassen sich nicht merken – nichts gestartet. Dafür muss der
+                        Helfer {{ memo_entity }} (mindestens 100 Zeichen) vorhanden sein.
+                        {%- else %}Ziel, Leistung oder Höchstdauer der Akku-Steuerung sind nicht lesbar – nichts gestartet. Neuer Versuch frühestens in
+                        {{ retry_days | int }} {{ 'Tag' if retry_days | int == 1 else 'Tagen' }}.{% endif %}
+                  - choose: []
+                    default: !input notify_actions
+                  - stop: Werte von vorher nicht bekannt
+              # Geht der Helfer nicht bis 100 %, bräche Home Assistant den Lauf ohne Meldung ab: dann gar nicht erst schreiben
+              - if:
+                  - condition: template
+                    value_template: "{{ state_attr(target_entity, 'max') | float(100) >= 100 }}"
+                then:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: !input target_entity
+                    data:
+                      value: 100
               - action: input_number.set_value
                 target:
                   entity_id: !input power_entity
@@ -821,10 +1005,44 @@ actions:
                   - condition: template
                     value_template: "{{ not wait.completed }}"
                 then:
+                  # Zurückstellen, was schon eingestellt war (B-246, 1.79.4) – sonst hielte der nächste Versuch die 100 % für das Ziel von vorher
+                  - variables:
+                      zurueck: >-
+                        {{ [{'k': 'z', 'e': target_entity, 'v': memo.z, 'w': [100.0]}, {'k': 'p', 'e': power_entity, 'v': memo.p, 'w': [memo.ps]},
+                            {'k': 'd', 'e': duration_entity, 'v': memo.d, 'w': [memo.ds]}] }}
+                  - repeat:
+                      for_each: "{{ zurueck }}"
+                      sequence:
+                        - if:
+                            - condition: template
+                              value_template: "{{ states(repeat.item.e) | float(-1) in repeat.item.w }}"
+                          then:
+                            - action: input_number.set_value
+                              target:
+                                entity_id: "{{ repeat.item.e }}"
+                              data:
+                                value: "{{ repeat.item.v }}"
+                              continue_on_error: true
+                  # Nachlesen: Was steht noch auf dem Wert des Wächters oder ist gerade nicht lesbar? (einen Helfer, den es nicht gibt, nicht)
+                  - variables:
+                      offen: >-
+                        {% set ns = namespace(l=[]) %}{% for x in zurueck if states[x.e] is not none %}{% set s = states(x.e) %}
+                        {%- if not (s | is_number) or (s | float in x.w and s | float != x.v) %}{% set ns.l = ns.l + [x.k] %}{% endif %}{% endfor %}{{ ns.l }}
+                      offen_text: "{{ ['Ziel' if 'z' in offen else '', 'Leistung' if 'p' in offen else '', 'Höchstdauer' if 'd' in offen else ''] | select | join(', ') }}"
+                  - action: input_text.set_value
+                    target:
+                      entity_id: !input memo_entity
+                    data:
+                      value: >-
+                        {{ (dict(memo.items() | selectattr(0, 'in', offen + ['t', 'ps', 'ds', 'r']) | list) if offen else {'t': versuch}) | to_json }}
                   - variables:
                       anlass: fehler
                       title: Akku – Vollladen nicht gestartet
-                      message: "Ziel, Leistung oder Höchstdauer der Akku-Steuerung ließen sich nicht einstellen – nichts gestartet."
+                      message: >-
+                        Ziel, Leistung oder Höchstdauer der Akku-Steuerung ließen sich nicht einstellen – nichts gestartet.
+                        {% if offen %}Noch nicht zurückgestellt: {{ offen_text }}. Das wird alle 10 Minuten versucht, höchstens 12 Stunden lang.
+                        {%- else %}Die drei Werte sind wieder wie vorher.{% endif %} Neuer Versuch frühestens in {{ retry_days | int }}
+                        {{ 'Tag' if retry_days | int == 1 else 'Tagen' }}.
                   - choose: []
                     default: !input notify_actions
                   - stop: Werte nicht übernommen
