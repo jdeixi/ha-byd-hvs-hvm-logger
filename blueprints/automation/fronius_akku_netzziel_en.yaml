@@ -34,7 +34,7 @@ blueprint:
     Needs: fronius_modbus with web access (customer password), the automation “battery control”
     (fronius_akku_steuerung_en.yaml) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -260,7 +260,7 @@ actions:
         {{ ns.l }}
       sonne: >-
         {{ forecast_entity is not string or forecast_entity == '' or states(forecast_entity) | float(0) >= f_prog_min | float(0)
-           or m_w > 0 }}
+           or m_w > 0 or (m_p == 1 and m_k == 0 and s_f == 'Aktiv') }}
       f_w: >-
         {{ (m_w if kurz and m_w > 0 else wf.get('p', 1500) | int(0)) if s_f != 'Aus' and fenster[0] > 0 and fenster[0] != m_f
            and (soc > f_ziel if soc is number else kurz and (m_w > 0 or m_p == 1)) and sonne else 0 }}

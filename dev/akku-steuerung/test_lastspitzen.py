@@ -567,6 +567,20 @@ lauf("Einspeisen, im Ausfall andere Leistung eingestellt: gilt erst nach der Rü
      and w.schreib[2][0] == zeit(17), **KURZ_E, ereignisse=aus((570, 990), dazu={zeit(11, 30): setze(input_text__ein_werte=FENSTER.replace("1500", "800"))}))
 lauf("Einspeisen von Hand auf automatisch, danach Ausfall: Pause bleibt", lambda w: werte(w) == ["manual", 1500] and w.st["select.sco"] == "auto",
      **KURZ_E, ereignisse=aus((1000, 1040), dazu={zeit(9, 30): setze(select__sco="auto")}))
+# B-248 (1.79.5): Die Pause endet mit dem Zeitfenster oder der Stufe, nicht mit der Vorhersage
+VORH = dict(ein2={"forecast_entity": "sensor.morgen"}, **{"sensor.morgen": "30"})
+hand_auto = {zeit(9, 30): setze(select__sco="auto")}
+ruht = lambda w: werte(w) == ["manual", 1500] and w.st["select.sco"] == "auto" and nz(w, "w", "p") == [0, 0]
+for was, wert in (("fällt kurz aus", "unavailable"), ("ist kurz unbekannt", "unknown"), ("sinkt kurz unter die Grenze", "10")):
+    lauf(f"Einspeisen von Hand auf automatisch, Vorhersage {was}: Pause bleibt bis zum Ende des Zeitfensters", ruht, **{**KURZ_E, **VORH},
+         ereignisse={**hand_auto, zeit(14, 30): setze(sensor__morgen=wert), zeit(16, 30): setze(sensor__morgen="30")})
+lauf("Einspeisen von Hand auf automatisch, Vorhersage fällt aus, Stufe neu eingeschaltet: speist wieder ein",
+     lambda w: werte(w)[:4] == ["manual", 1500, "manual", 1500] and zeit(18) <= w.schreib[2][0] <= zeit(19), **{**KURZ_E, **VORH},
+     ereignisse={**hand_auto, zeit(13, 30): setze(sensor__morgen="unavailable"), zeit(15, 30): setze(input_select__ein="Aus", sensor__morgen="30"),
+                 zeit(17, 30): setze(input_select__ein="Aktiv")})
+lauf("Kappen von Hand auf automatisch, zu wenig Sonne zum Einspeisen: Pause endet mit der Stufe wie bisher", lambda w: werte(w) == ["manual", -500]
+     and nz(w, "w", "p", "k") == [0, 0, 0], **{**KURZ_E, **VORH, **KAPPEN, "soc": 20, "haus": lambda t: 480, "sensor.morgen": "10",
+     "input_text.ein_werte": FENSTER.replace("45", "15")}, ereignisse={**hand_auto, zeit(14): lambda w: setattr(w, "soc", 60)})
 lauf("Einspeisen, Ziel im Ausfall erreicht: endet nach der Rückkehr und beginnt nicht neu", lambda w: wann(w) == [17.0] and len(w.schreib) == 4
      and nz(w, "f") > 0, **KURZ_E, ereignisse=aus((570, 990), dazu={zeit(12): lambda w: setattr(w, "soc", 44)}))
 lauf("Zeitfenster endet im Ausfall, Kappen eingeschaltet: Kappen beginnt erst nach der Rückkehr", lambda w: wann(w) == [30.0]

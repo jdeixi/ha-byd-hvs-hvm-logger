@@ -32,7 +32,7 @@ blueprint:
     Braucht: fronius_modbus mit Web-Zugang (Kunden-Passwort), die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml) und
     die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -269,9 +269,11 @@ actions:
           {%- endif -%}
         {%- endfor -%}
         {{ ns.l }}
+      # Die Vorhersage entscheidet nur über den Beginn: Was läuft, läuft weiter, und eine Pause „von Hand“ des Einspeisens (m_k = 0: nicht
+      # vom Kappen) bleibt, auch wenn der Sensor kurz ausfällt oder unter die Grenze sinkt (B-248)
       sonne: >-
         {{ forecast_entity is not string or forecast_entity == '' or states(forecast_entity) | float(0) >= f_prog_min | float(0)
-           or m_w > 0 }}
+           or m_w > 0 or (m_p == 1 and m_k == 0 and s_f == 'Aktiv') }}
       # Ladestand kurz weg: Das Zeitfenster gilt nur weiter, wenn schon eingespeist wird oder eine Pause läuft
       f_w: >-
         {{ (m_w if kurz and m_w > 0 else wf.get('p', 1500) | int(0)) if s_f != 'Aus' and fenster[0] > 0 and fenster[0] != m_f
