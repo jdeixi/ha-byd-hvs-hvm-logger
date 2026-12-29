@@ -11,6 +11,8 @@
   "msg.what_price": "Preis-Statistik",
   "msg.error": "Daten konnten nicht geladen werden.",
   "msg.no_battery": "Kein Akku in den Energie-Einstellungen (oder noch keine Statistik dazu).",
+  "msg.no_prefs": "Das Energie-Dashboard von Home Assistant ist noch leer. Diese Karte liest daraus Akku, Netz und PV-Anlage.",
+  "msg.open_energy": "Energie-Einstellungen öffnen",
   "msg.no_price": "Keine Strompreise: In den Energie-Einstellungen Preise für Bezug und Einspeisung eintragen oder price_import / price_export setzen.",
   "msg.no_soc": "Keine Langzeitstatistik zum Ladestand gefunden (Option soc).",
   "range.months": {
@@ -136,6 +138,8 @@
   "msg.what_price": "electricity prices",
   "msg.error": "Data could not be loaded.",
   "msg.no_battery": "No battery in the energy settings (or no statistics for it yet).",
+  "msg.no_prefs": "The Energy dashboard of Home Assistant is still empty. This card reads battery, grid and PV system from it.",
+  "msg.open_energy": "Open energy settings",
   "msg.no_price": "No electricity prices: enter prices for import and export in the energy settings or set price_import / price_export.",
   "msg.no_soc": "No long-term statistics for the state of charge found (option soc).",
   "range.months": {
@@ -261,6 +265,8 @@
   "msg.what_price": "prezzi dell'energia",
   "msg.error": "Impossibile caricare i dati.",
   "msg.no_battery": "Nessuna batteria nelle impostazioni energia (o ancora nessuna statistica).",
+  "msg.no_prefs": "La dashboard Energia di Home Assistant è ancora vuota. Questa scheda ne ricava batteria, rete e impianto fotovoltaico.",
+  "msg.open_energy": "Apri le impostazioni energia",
   "msg.no_price": "Nessun prezzo dell'energia: inserisci i prezzi di prelievo e immissione nelle impostazioni energia oppure imposta price_import / price_export.",
   "msg.no_soc": "Nessuna statistica a lungo termine dello stato di carica (opzione soc).",
   "range.months": {
@@ -386,6 +392,8 @@
   "msg.what_price": "prix de l'électricité",
   "msg.error": "Impossible de charger les données.",
   "msg.no_battery": "Aucune batterie dans les réglages énergie (ou pas encore de statistiques).",
+  "msg.no_prefs": "Le tableau de bord Énergie de Home Assistant est encore vide. Cette carte y lit la batterie, le réseau et l'installation photovoltaïque.",
+  "msg.open_energy": "Ouvrir les réglages énergie",
   "msg.no_price": "Aucun prix de l'électricité : saisissez les prix de soutirage et d'injection dans les réglages énergie ou définissez price_import / price_export.",
   "msg.no_soc": "Aucune statistique à long terme de l'état de charge (option soc).",
   "range.months": {
@@ -511,6 +519,8 @@
   "msg.what_price": "precios de la electricidad",
   "msg.error": "No se han podido cargar los datos.",
   "msg.no_battery": "No hay batería en los ajustes de energía (o todavía no hay estadísticas).",
+  "msg.no_prefs": "El panel de Energía de Home Assistant todavía está vacío. Esta tarjeta lee de él la batería, la red y la instalación fotovoltaica.",
+  "msg.open_energy": "Abrir los ajustes de energía",
   "msg.no_price": "No hay precios de electricidad: introduce los precios de consumo y vertido en los ajustes de energía o define price_import / price_export.",
   "msg.no_soc": "No se han encontrado estadísticas a largo plazo del estado de carga (opción soc).",
   "range.months": {
@@ -636,6 +646,8 @@
   "msg.what_price": "preços da eletricidade",
   "msg.error": "Não foi possível carregar os dados.",
   "msg.no_battery": "Nenhuma bateria nas definições de energia (ou ainda sem estatísticas).",
+  "msg.no_prefs": "O painel Energia do Home Assistant ainda está vazio. Este cartão lê dele a bateria, a rede e a instalação fotovoltaica.",
+  "msg.open_energy": "Abrir as definições de energia",
   "msg.no_price": "Sem preços de eletricidade: introduza os preços de consumo e injeção nas definições de energia ou defina price_import / price_export.",
   "msg.no_soc": "Não foram encontradas estatísticas de longo prazo do estado de carga (opção soc).",
   "range.months": {
@@ -761,6 +773,8 @@
   "msg.what_price": "ceny elektřiny",
   "msg.error": "Data se nepodařilo načíst.",
   "msg.no_battery": "V nastavení energie není baterie (nebo k ní zatím nejsou statistiky).",
+  "msg.no_prefs": "Energetický panel Home Assistantu je zatím prázdný. Tato karta z něj čte baterii, síť a fotovoltaiku.",
+  "msg.open_energy": "Otevřít nastavení energie",
   "msg.no_price": "Chybí ceny elektřiny: zadejte v nastavení energie ceny odběru a dodávky nebo nastavte price_import / price_export.",
   "msg.no_soc": "Nenalezeny dlouhodobé statistiky stavu nabití (volba soc).",
   "range.months": {
@@ -890,6 +904,8 @@
   "msg.what_price": "ceny energii",
   "msg.error": "Nie udało się wczytać danych.",
   "msg.no_battery": "Brak baterii w ustawieniach energii (lub jeszcze brak statystyk).",
+  "msg.no_prefs": "Panel Energia w Home Assistant jest jeszcze pusty. Ta karta odczytuje z niego baterię, sieć i instalację fotowoltaiczną.",
+  "msg.open_energy": "Otwórz ustawienia energii",
   "msg.no_price": "Brak cen energii: wpisz ceny poboru i oddawania w ustawieniach energii albo ustaw price_import / price_export.",
   "msg.no_soc": "Nie znaleziono długoterminowych statystyk stanu naładowania (opcja soc).",
   "range.months": {
@@ -1019,6 +1035,8 @@
   "msg.what_price": "cene elektrike",
   "msg.error": "Podatkov ni bilo mogoče naložiti.",
   "msg.no_battery": "V nastavitvah energije ni baterije (ali zanjo še ni statistike).",
+  "msg.no_prefs": "Nadzorna plošča Energija v Home Assistantu je še prazna. Ta kartica iz nje bere baterijo, omrežje in sončno elektrarno.",
+  "msg.open_energy": "Odpri nastavitve energije",
   "msg.no_price": "Ni cen elektrike: v nastavitvah energije vnesite ceni odjema in oddaje ali nastavite price_import / price_export.",
   "msg.no_soc": "Ni dolgoročne statistike stanja napolnjenosti (možnost soc).",
   "range.months": {
@@ -1148,6 +1166,8 @@
   "msg.what_price": "cijene struje",
   "msg.error": "Podatke nije bilo moguće učitati.",
   "msg.no_battery": "U postavkama energije nema baterije (ili za nju još nema statistike).",
+  "msg.no_prefs": "Nadzorna ploča Energija u Home Assistantu još je prazna. Ova kartica iz nje čita bateriju, mrežu i fotonaponsku elektranu.",
+  "msg.open_energy": "Otvori postavke energije",
   "msg.no_price": "Nema cijena struje: u postavkama energije unesite cijene preuzimanja i predaje ili postavite price_import / price_export.",
   "msg.no_soc": "Nije pronađena dugoročna statistika stanja napunjenosti (opcija soc).",
   "range.months": {
@@ -1275,6 +1295,8 @@
   "msg.what_price": "ceny elektriny",
   "msg.error": "Údaje sa nepodarilo načítať.",
   "msg.no_battery": "V nastaveniach energie nie je batéria (alebo k nej zatiaľ nie sú štatistiky).",
+  "msg.no_prefs": "Energetický panel Home Assistanta je zatiaľ prázdny. Táto karta z neho číta batériu, sieť a fotovoltiku.",
+  "msg.open_energy": "Otvoriť nastavenia energie",
   "msg.no_price": "Chýbajú ceny elektriny: zadajte v nastaveniach energie ceny odberu a dodávky alebo nastavte price_import / price_export.",
   "msg.no_soc": "Nenašli sa dlhodobé štatistiky stavu nabitia (voľba soc).",
   "range.months": {
@@ -1404,6 +1426,8 @@
   "msg.what_price": "Stroomprijzen",
   "msg.error": "Gegevens konden niet worden geladen.",
   "msg.no_battery": "Geen batterij in de energie-instellingen (of nog geen statistieken).",
+  "msg.no_prefs": "Het energiedashboard van Home Assistant is nog leeg. Deze kaart leest daaruit de batterij, het net en de zonnepanelen.",
+  "msg.open_energy": "Energie-instellingen openen",
   "msg.no_price": "Geen stroomprijzen: vul prijzen voor afname en teruglevering in bij de energie-instellingen of stel price_import / price_export in.",
   "msg.no_soc": "Geen langetermijnstatistieken van de laadtoestand gevonden (optie soc).",
   "range.months": {
