@@ -1721,6 +1721,8 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
   hebt HA die Notstromreserve auf den aktuellen Ladestand an. Der Akku entlädt sich nicht weiter, das Haus nimmt den
   Rest aus dem Netz – sonst zöge die Last die schwache Zelle bis ≈ 2,85 V herunter.
 - Freigabe, sobald der Ladestand wieder 3 Punkte über der gesetzten Reserve liegt, bei Stromausfall sofort. Während Laden & Halten schreibt sie die Reserve nie.
+- Stellst du die Notstromreserve um, während sie hält, gilt dein Wert ab dann als Ausgangswert. Ist die Zelle wieder zu tief, bremst sie nach 1 bis
+  11 Minuten neu (ab Paket 1.79.6, vorher erst nach dem nächsten Laden). Willst du weiter entladen, stelle die Stufe auf „Aus“ oder „Beobachten“.
 - Alle 14 Tage darf der Akku einmal bis leer laufen, damit das BMS unten kalibriert (braucht den Sensor „SOC-Sprung
   unten“ der Begleit-Integration ab 0.3.0).
 - Die Karte zeigt „hält den Akku: Notstromreserve … (vorher …)“, solange sie eingreift. Zuerst „Beobachten“.

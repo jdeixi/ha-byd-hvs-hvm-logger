@@ -16,6 +16,11 @@ blueprint:
     Bremse gesetzte Reserve zurückgestellt, räumt die Bremse sie danach selbst auf.
 
 
+    Stellst du die Notstromreserve um, während die Bremse hält, gilt dein Wert als neuer Ausgangswert. Ist die Zelle beim
+    Entladen wieder zu tief, hebt die Bremse die Reserve nach 1 bis 11 Minuten neu an und stellt am Ende auf deinen Wert
+    zurück. Soll der Akku trotzdem weiter entladen, stelle die Stufe auf „Aus“ oder „Nur beobachten“.
+
+
     Ausnahme alle N Tage (Standard 14): Ist die letzte Leer-Kalibrierung des BMS (Sensor „SOC-Sprung unten“ der
     Begleit-Integration, Attribut „zeit“) länger her, darf der Akku einmal bis leer laufen – sonst kalibriert das BMS
     seinen Ladestand unten nicht mehr, und die Kapazitäts-Messung in „Verlauf & Bericht“ bekäme keinen Leer-Punkt.
@@ -47,7 +52,7 @@ blueprint:
     sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.4
+  author: ha-byd-hvs-hvm-logger 1.79.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -139,7 +144,8 @@ blueprint:
           name: Merker „Entlade-Bremse Reserve“
           description: >-
             Text-Helfer (mindestens 60 Zeichen). Wird von dieser Automation geschrieben: {"v": Reserve vorher, "g": gesetzte
-            Reserve, "t": Zeitpunkt}. Leer = nichts zurückzustellen.
+            Reserve, "a": zuvor gesetzte Reserve, "t": Zeitpunkt}. „a“ steht nur da, wenn die Bremse neu eingriff, bevor ihr
+            letzter Wert aufgeräumt war. Leer = nichts zurückzustellen.
           default: input_text.akku_entlade_bremse_merker
           selector:
             entity:
@@ -312,6 +318,11 @@ variables:
   # einmal zurückkommen: Misslingt das Anheben, bleibt er stehen, und Laden & Halten kann sich ihn gemerkt haben
   m_davor: "{{ merker.get('a') if merker is mapping else none }}"
   eigene: "{{ reserve is number and reserve | int in [m_gesetzt | int(-1), m_davor | int(-1)] }}"
+  # B-263 (1.79.6): Hat jemand die Reserve im Eingriff umgestellt? Dann hält sie nicht mehr, und die Bremse darf neu eingreifen (bis 1.79.5
+  # erst nach dem nächsten Laden). Erst nach einer Minute: Nach dem Schreiben liest der Web-Zugang manchmal noch kurz den alten Wert
+  umgestellt: >-
+    {{ eingriff and reserve is number and m_gesetzt is number and reserve | int != m_gesetzt | int and states[reserve_entity] is not none
+       and (now() - states[reserve_entity].last_changed).total_seconds() >= 60 }}
   nr: "{{ states(cell_min_no_entity) | int(0) }}"
   zellen: "{{ states(cells_per_module_entity) | int(0) }}"
   zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
@@ -501,14 +512,16 @@ actions:
                   entity_id: !input stage_entity
                   message: "aufgeräumt · Notstromreserve wieder {{ m_vorher | int }} %"
 
-      # ---------- bremsen ----------
+      # ---------- bremsen (oder neu bremsen, wenn jemand die Reserve im Eingriff umgestellt hat) ----------
+      # Auch „umgestellt“ frisch prüfen: Ein Lauf, der hinter einem anderen gewartet hat, bremste sonst nach dem Lösen noch einmal
       - conditions:
           - condition: template
             value_template: >-
-              {{ not eingriff and stufe in ['Aktiv', 'Nur beobachten'] and automatik and not halten and not notstrom and not kalib
+              {{ (not eingriff and not is_state(active_entity, 'on')
+                  or umgestellt and is_state(active_entity, 'on') and states(reserve_entity) | float(-1) | int(-1) == reserve | int)
+                 and stufe in ['Aktiv', 'Nur beobachten'] and automatik and not halten and not notstrom and not kalib
                  and trigger.id in ['tief', 'takt', 'einstellung'] and umin_ok and umin < stop_voltage | float(3.0)
-                 and leistung > 100 and soc is number and soc < max_soc | float(25)
-                 and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on') }}
+                 and leistung > 100 and soc is number and soc < max_soc | float(25) and not is_state(hold_entity, 'on') }}
         sequence:
           - variables:
               neu: "{{ [5, (soc | round(0, 'ceil')) | int] | max }}"
@@ -641,6 +654,7 @@ actions:
                       entity_id: !input stage_entity
                       message: >-
                         {% if ok %}bremst: Notstromreserve {{ reserve | int }} → {{ neu }} %{% else %}Notstromreserve ließ sich nicht auf {{ neu }} % setzen (steht auf {{ states(reserve_entity) }}){% endif %}
+                        {%- if umgestellt %} · die Reserve wurde im Eingriff umgestellt{% endif %}
                         · tiefste Zelle {{ zelle }} {{ '%.3f' | format(umin) }} V · Entladen {{ (leistung / 1000) | round(1) }} kW ·
                         Ladestand {{ soc | round(0) }} %
   # Steht oder endet der Eingriff, ebenfalls gleich sichern (B-251, 1.79.0)

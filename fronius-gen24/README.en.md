@@ -504,6 +504,10 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   "Active". **During charge & hold it never writes the reserve**; if charge & hold restored the reserve set by the brake at
   its end, the brake cleans up afterwards by itself (every 10 minutes). If you switch charge & hold off while it is still charging, the brake
   waits from package 1.79.0 until charge & hold has written its remembered reserve back, for 30 minutes at most; before, the brake's value stayed.
+- **Reserve changed while the brake is holding** (by you or another automation)? From package 1.79.6 the new value becomes the starting point: if
+  the cell is too low again while discharging, the brake raises the reserve again after 1 to 11 minutes and restores your value at the end. The
+  logbook then says "the reserve was changed while the brake was holding". Before, it did not brake again until the next charge. If the battery
+  should keep discharging anyway, set the stage to "Off" or "Observe".
 - **Exception every 14 days:** if the last empty calibration of the BMS (sensor "SOC jump at empty" of the companion
   integration 0.3.0 or later) is longer ago, the brake lets the battery run down to empty once – otherwise the BMS no longer
   calibrates its state of charge at the bottom, and the capacity measurement in "History & report" gets no empty point.
@@ -540,6 +544,8 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   between (e.g. because someone changes the power), it lowers it again. It never ends the charge itself – target and maximum
   duration stay with the battery control; afterwards there is nothing to restore. If the stage is set to "Off" or "Observe"
   during the charge, the inverter gets the power of the battery control again.
+- If the inverter is briefly unreachable during the charge or Home Assistant restarts, the step still applies afterwards (from package 1.79.6).
+  Before, it was forgotten: "Off" then no longer gave the power back, and the charge ran at the lowered power until the end.
 - **Recalculated** (HVS 12.8, daily archive 25 January – 28 November 2026 in 2-minute steps, BMS log): in three grid charges
   with 1.4–2.0 kW there were still 210–235 Wh from 3.40 V until the steep rise (highest cell 3.50 V), from 3.45 V only
   0–50 Wh – the 3.45 V of the full-charge guard come too late. At higher power the cell voltage is higher, so 3.40 V comes

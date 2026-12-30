@@ -435,6 +435,27 @@ lauf("Der Takt leert den erledigten Merker und bremst im selben Lauf", lambda s:
      merker_eb='{"v": 5, "g": 20, "t": %d}' % (T0.timestamp() - 3600), zelle=lambda s: 3.2 if s.now < at(9, 30) else zelle()(s), merken=(at(12),), minuten=15)
 lauf("Nutzer stellt im Eingriff auf 20 und Stunden später auf 12: bleibt 12", lambda s: s.spur[130][2] == {} and ruhe(s, "12"), user_events=[(at(30), RES, "20", U), (at(200), RES, "12", U)], merken=(at(130),), minuten=300, **VONHAND)
 
+# (e3) B-263 (1.79.6): Bis 1.79.5 bremste sie danach bis zum nächsten Laden nicht mehr. Jetzt gilt der neue Wert als „vorher“, und bei tiefer Zelle
+# greift sie nach spätestens 11 Minuten neu ein. Die Zelle bleibt bis Minute 100 tief, ab Minute 120 lädt die Sonne.
+UMGESTELLT = dict(pv=SONNE(120, 200), zelle=lambda s: zelle(13)(s) if s.now < at(100) else 3.2, minuten=220)
+WIEDER_AN = lambda s, ab, wert: any(ab < t <= ab + timedelta(minutes=11) for t in eb_web(s)) and s.spur[60][:2] == ("12", "on") and s.spur[60][2]["v"] == int(wert)
+for wert in ("5", "8"):
+    lauf(f"Reserve im Eingriff auf {wert} gestellt: bremst wieder und löst auf {wert}", lambda s, wert=wert: WIEDER_AN(s, at(30), wert) and bremst_mal(s) == 2 and len(sagt(s, "umgestellt|changed")) == 1 and ruhe(s, wert),
+         user_events=[(at(30), RES, wert, U)], merken=(at(60),), **UMGESTELLT)
+lauf("Reserve zweimal umgestellt: jedes Mal, am Ende gilt der letzte Wert", lambda s: WIEDER_AN(s, at(45), "6") and bremst_mal(s) == 3 and ruhe(s, "6"),
+     user_events=[(at(30), RES, "8", U), (at(45), RES, "6", U)], merken=(at(60),), **UMGESTELLT)
+lauf("Reserve umgestellt, Home Assistant startet neu: bremst wieder", lambda s: WIEDER_AN(s, at(33), "8") and ruhe(s, "8"), user_events=[(at(30), RES, "8", U)], ha_aus=((at(30, 5), at(33)),), merken=(at(60),), **UMGESTELLT)
+lauf("Reserve umgestellt, Web-Zugang dann 15 min weg: bremst danach wieder", lambda s: s.spur[60][:2] == ("11", "on") and s.spur[60][2]["v"] == 8 and at(45) < eb_web(s, 11)[0] <= at(51) and sagt(s, "ließ sich nicht|could not be set") and ruhe(s, "8"),
+     user_events=[(at(30), RES, "8", U)], web_tot=((at(30, 30), at(45)),), merken=(at(60),), **UMGESTELLT)
+lauf("Reserve umgestellt, bremst wieder, dann Laden & Halten: am Ende 8", lambda s: ruhe(s, "8"), user_events=[(at(30), RES, "8", U), *halten(60, 300, at(80))], **UMGESTELLT)
+lauf("Reserve im Eingriff auf 20 gestellt: nichts zu tun, bleibt 20", lambda s: len(eb_web(s)) == 1 and ruhe(s, "20"), user_events=[(at(30), RES, "20", U)], **UMGESTELLT)
+lauf("Reserve umgestellt, Zelle nicht mehr tief: bleibt so", lambda s: len(eb_web(s)) == 1 and ruhe(s, "8"), user_events=[(at(30), RES, "8", U)], **{**UMGESTELLT, "zelle": lambda s: zelle(13)(s) if s.now < at(30) else 3.2})
+lauf("Reserve umgestellt, gleich danach Stufe „Aus“: bleibt so", lambda s: len(eb_web(s)) == 1 and ruhe(s, "8"), user_events=[(at(30), RES, "8", U), (at(30, 30), STUFE, "Aus", U)], **UMGESTELLT)
+lauf("Reserve 40 s falsch gelesen, auch über den Takt: kein zweites Mal", lambda s: len(eb_web(s, 12)) == 1 and s.spur[60][2]["v"] == 5 and ruhe(s), user_events=[(at(39, 40), RES, "5", None), (at(40, 20), RES, "12", None)],
+     merken=(at(60),), **UMGESTELLT)
+lauf("Reserve 6 min nicht lesbar: Eingriff bleibt, kein zweites Mal", lambda s: len(eb_web(s, 12)) == 1 and s.spur[60][:2] == ("12", "on") and s.spur[60][2]["v"] == 5 and ruhe(s),
+     user_events=[(at(36), RES, "unavailable", None), (at(42), RES, "12", None)], merken=(at(60),), **UMGESTELLT)
+
 # (f) Neustart von Home Assistant dazwischen: Laden & Halten holt das Zurückschreiben beim Start nach
 for aus in ((at(40, 21), at(42)), (at(40, 40), at(41, 30)), (at(40, 22), at(90))):
     lauf(f"Neustart nach dem Ausschalten, {(aus[1] - aus[0]).total_seconds() / 60:.0f} min aus: Reserve wieder 5", ruhe, **EINMAL, user_events=halten(30, 300, at(40, 20)), ha_aus=(aus,), minuten=120)
@@ -496,8 +517,13 @@ def zustand(saat, eb):
         s.wechselrichter = lambda: None
         s.st[RES] = "unavailable"
     s.verloren = s.st[EIN_E] == "on" and s.st[MEMO] == ""  # seit 1.79.4 gewollt anders (B-253)
+    s.fremd = s.st[EIN_E] == "on" and merker(s).get("g", s.st[RES]) not in (s.st[RES], int(float(s.st[RES])) if s.st[RES] != "unavailable" else None)  # seit 1.79.6 (B-263)
+    if saat >= 5000 and reserve != "unavailable":  # im Eingriff umgestellt (B-263): Merker nennt eine andere Reserve
+        s.st[EIN_E], s.st[MEMO] = "on", '{"v": 5, "g": %d, "t": %d}' % (r.choice([x for x in (8, 12, 14, 20) if x != reserve]), T0.timestamp() - vor)
+        s.fremd, s.verloren = True, False
     s.st[HOLD] = "on" if halten_an else "off"
     s.changed[HOLD] = T0 - timedelta(seconds=r.choice([10, 7200]) if halten_an or float(s.st[VORHER]) == 0 else r.choice([1810, 7200]))
+    s.changed[RES] = T0 - timedelta(seconds=(600, 10, 7200)[saat % 3])  # erst nach einer Minute gilt eine andere Reserve als umgestellt
     s.st[KALIB], s.st[BACKUP] = "on" if r.random() < 0.06 else "off", "on" if r.random() < 0.06 else "off"
     s.st[FEIN] = r.choice(["", "", '{"u": 3.1, "s": 20, "l": 0}', "{kaputt"])
     s.eprev = {i: [T0, True] for i in range(len(s.eb["triggers"]))}  # nur der gewählte Auslöser zählt
@@ -539,8 +565,8 @@ def reihe(saat, eb):
 
 if os.environ.get("EB_ALT") and (len(sys.argv) < 2 or sys.argv[-1] == "-v" or sys.argv[-1].lower() in "vergleich mit der fassung davor"):
     ALT_EB = laden(os.environ["EB_ALT"])
-    for name, bau, n, mindestens in (("zufällige Zustände", zustand, 1000, 300), ("Zeitreihen über 6 h", reihe, 8, 60)):
-        gleich, zahl, ungleich, bremsen, gewollt, ohne = 0, 0, [], 0, 0, 0
+    for name, bau, n, mindestens in (("zufällige Zustände", zustand, 1000, 300), ("zufällige Zustände mit umgestellter Reserve", lambda i, eb: zustand(5000 + i, eb), 1000, 300), ("Zeitreihen über 6 h", reihe, 8, 60)):
+        gleich, zahl, ungleich, bremsen, gewollt, ohne, fremd = 0, 0, [], 0, 0, 0, 0
         for i in range(n):
             a, b = bau(i, NEU_EB), bau(i, ALT_EB)
             assert not a.errors and not b.errors, (i, a.errors[:2], b.errors[:2])
@@ -548,14 +574,16 @@ if os.environ.get("EB_ALT") and (len(sys.argv) < 2 or sys.argv[-1] == "-v" or sy
                 gleich += 1
             elif getattr(a, "verloren", False):
                 ohne += 1
+            elif getattr(a, "fremd", False) and gewollt_anders(a, b):  # Reserve im Eingriff umgestellt: bremst neu, sonst gleich
+                fremd += 1
             elif gewollt_anders(a, b):
                 gewollt += 1
             else:
                 ungleich.append(i)
             zahl += len(a.dienste)
             bremsen += sum(x[1] == "input_boolean.turn_on" for x in a.dienste)
-        R.append(gleich + gewollt + ohne == n and gewollt <= n // 30 and zahl >= mindestens and bremsen >= 10)
-        print(f"{'ok ' if R[-1] else 'FEHLER'} Vergleich mit der Fassung davor, {name}: {gleich}/{n} gleich{f' ({gewollt} gewollt anders)' if gewollt else ''}{f' ({ohne} mit Eingriff ohne Merker)' if ohne else ''}, {zahl} Dienste, {bremsen}-mal gebremst {ungleich[:10] or ''}")
+        R.append(gleich + gewollt + ohne + fremd == n and gewollt <= n // 30 and zahl >= mindestens and bremsen >= 10)
+        print(f"{'ok ' if R[-1] else 'FEHLER'} Vergleich mit der Fassung davor, {name}: {gleich}/{n} gleich{f' ({gewollt} gewollt anders)' if gewollt else ''}{f' ({ohne} mit Eingriff ohne Merker)' if ohne else ''}{f' ({fremd} mit umgestellter Reserve)' if fremd else ''}, {zahl} Dienste, {bremsen}-mal gebremst {ungleich[:10] or ''}")
 
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if R and all(R) else 1)

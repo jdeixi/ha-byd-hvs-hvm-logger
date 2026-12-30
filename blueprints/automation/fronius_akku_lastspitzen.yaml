@@ -20,7 +20,7 @@ blueprint:
     Braucht: die Automation „Akku-Steuerung“ (fronius_akku_steuerung.yaml), einen Zähler für den Netzbezug (kWh oder Wh) und
     die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -193,6 +193,7 @@ actions:
       kw: "{{ ((zaehler - m_e) * 3.6 / (jetzt - m_t)) | round(2) if fertig else 0 }}"
       neu_t: "{{ m_t if m_t >= q else jetzt if zaehler is number and jetzt - q < 180 else 0 }}"
       neu_e: "{{ m_e if m_t >= q else zaehler if neu_t > 0 else 0 }}"
+      monate_vor: "{{ states(months_entity) }}"
   - if:
       - condition: template
         value_template: "{{ fertig and kw < 100 and states(months_entity) != 'unavailable' }}"
@@ -322,3 +323,11 @@ actions:
           entity_id: !input memo_entity
         data:
           value: "{{ {'t': neu_t, 'e': neu_e | round(1), 'g': neu_g} | to_json }}"
+  # Neue Monatsspitze gleich sichern (B-265, 1.79.6): Home Assistant merkt sich Helfer sonst nur alle 15 min, ein Absturz davor kostete sie. Erst
+  # hier am Ende, dann steht auch der Beginn der laufenden Viertelstunde drin. „los“ hat oben schon gesichert
+  - if:
+      - condition: template
+        value_template: "{{ states(months_entity) != monate_vor and tat != 'los' }}"
+    then:
+      - action: homeassistant.save_persistent_states
+        continue_on_error: true

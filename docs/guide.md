@@ -1753,6 +1753,8 @@ settings (from 1.61.1).
   takes the rest from the grid – otherwise the load would pull the weak cell down to ≈ 2.85 V.
 - Released once the state of charge is 3 points above the set reserve again, immediately in a power outage. It never writes the reserve while charge
   & hold is running.
+- If you change the backup reserve while it is holding, your value becomes the new starting point. If the cell is too low again, it brakes again after
+  1 to 11 minutes (from package 1.79.6, before only after the next charge). If you want to keep discharging, set the stage to "Off" or "Observe".
 - Every 14 days the battery may run down to empty once so the BMS can calibrate at the bottom (needs the "SOC jump at
   empty" sensor of the companion integration 0.3.0 or later).
 - The card shows "holding the battery: backup reserve … (before …)" while it is active. "Observe" first.

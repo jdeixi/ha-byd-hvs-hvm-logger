@@ -45,7 +45,7 @@ blueprint:
     Sensor sensor.akku_hochste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -336,6 +336,16 @@ actions:
       umax: "{{ states(cell_max_entity) | float(none) }}"
       umax_ok: "{{ umax is number and 2.5 < umax < 4.0 }}"
       netz: "{{ is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, option_charge) }}"
+      # Steuermodus während der Ladung nicht lesbar (Home Assistant startet gerade, Wechselrichter kurz weg): Das ist nicht ihr Ende. Ginge der
+      # Merker jetzt verloren, bliebe die Leistung gesenkt, und „Aus“ gäbe sie nicht mehr zurück (B-265, 1.79.6)
+      unklar: "{{ is_state(mode_entity, 'Laden aus Netz') and states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
+      # In „Nur beobachten“ bleibt der Merker stehen. Kommt nur der Steuermodus zurück, hat niemand die Stufe umgestellt: nichts schreiben.
+      # Umgestellt heißt: mindestens 10 s nach dem Ausfall (nach einem Neustart beginnen beide Zeiten fast gleichzeitig)
+      nur_zurueck: >-
+        {% set von = trigger.from_state | default(none) %}{% set s = expand(stage_entity) | first | default(none) %}
+        {{ stufe == 'Nur beobachten' and trigger.entity_id | default('') == storage_mode_entity
+           and (von is none or von.state in ['unavailable', 'unknown'])
+           and not (von is not none and s is not none and (s.last_changed - von.last_changed).total_seconds() > 10) }}
       ist: "{{ states(grid_charge_entity) | float(none) }}"
       p_st: "{{ states(power_entity) | float(none) }}"
       merker: >-
@@ -366,7 +376,7 @@ actions:
       # ---------- keine Netzladung (mehr): Merker leeren – zurückzustellen ist nichts ----------
       - conditions:
           - condition: template
-            value_template: "{{ not netz and states(memo_entity) not in ['', 'unknown', 'unavailable'] }}"
+            value_template: "{{ not netz and not unklar and states(memo_entity) not in ['', 'unknown', 'unavailable'] }}"
         sequence:
           - action: input_text.set_value
             target:
@@ -377,8 +387,14 @@ actions:
       # ---------- Stufe während der Ladung auf „Aus“ oder „Nur beobachten“: Leistung der Akku-Steuerung zurück ----------
       - conditions:
           - condition: template
-            value_template: "{{ netz and stufe != 'Aktiv' and m_s > 0 and trigger.id in ['einstellung', 'start'] }}"
+            value_template: "{{ netz and stufe != 'Aktiv' and m_s > 0 and trigger.id in ['einstellung', 'start'] and not nur_zurueck }}"
         sequence:
+          # Kommt der Wechselrichter gerade zurück, ist die Leistung manchmal einen Moment später lesbar als der Steuermodus
+          - wait_template: "{{ states(grid_charge_entity) | is_number }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - variables:
+              ist: "{{ states(grid_charge_entity) | float(none) }}"
           - if:
               - condition: template
                 value_template: >-

@@ -139,6 +139,8 @@ class Welt:
         elif a == "input_text.set_value":
             v = data["value"] if isinstance(data["value"], str) else json.dumps(data["value"])
             assert len(v) <= (255 if "monate" in ziel else 160), f"Text zu lang: {v}"
+            if ziel not in self.st:  # den Helfer gibt es nicht: Home Assistant warnt nur im Protokoll
+                return
             self.st[ziel] = v
         elif ziel in ("select.sco", "number.ziel"):
             if any(a0 <= self.now < b0 for a0, b0 in (*self.sco_tot, *(self.zahl_tot if ziel == "number.ziel" else ()))):
@@ -339,21 +341,39 @@ def wr_da(w):
 
 
 def absturz(w):
-    for k, v in (w.gesichert[-1][1] if w.gesichert else {"input_text.ls_merker": "unknown"}).items():
+    for k, v in (w.gesichert[-1][1] if w.gesichert else {"input_text.ls_merker": "unknown", "input_text.ls_monate": "unknown"}).items():
         if k.startswith("input_"):
             w.st[k] = v
     w.ablesen()
 
 
+def ohne_monate(w):
+    """Wie oft gesichert, ohne die neuen Monatsspitzen (B-265)"""
+    return len(w.gesichert) - sum(z == "input_text.ls_monate" for _, _, z, _ in w.dienste)
+
+
 HOCH = dict(soc=20, stunden=3, haus=lambda t: 1700 if t.hour == 18 else 400, **NETZLADEN, **{"input_select.ls": "Aktiv"})
 OBEN = lambda w: w.schreib and float(w.st["number.netzladen"]) >= 1500 and w.soc > 40
 lauf("Steuermodus 2 min nicht lesbar: hebt danach wieder an", OBEN, ereignisse={um(18, 40): wr_weg, um(18, 42): wr_da}, **HOCH)
-lauf("Absturz beim Begrenzen: hebt danach wieder an, einmal gesichert", lambda w: OBEN(w) and len(w.gesichert) == 1,
+lauf("Absturz beim Begrenzen: hebt danach wieder an, einmal gesichert", lambda w: OBEN(w) and ohne_monate(w) == 1,
      ereignisse={um(18, 10): attr(ha_aus=True), um(18, 11): lambda w: (absturz(w), wr_weg(w), setattr(w, "ha_aus", False)), um(18, 13): wr_da}, **HOCH)
 
 # … gesichert, bevor die Leistung sinkt: Ein Absturz dazwischen lässt nie eine gesenkte Leistung ohne Merker zurück
-lauf("Beginn der Begrenzung: erst gesichert, dann geschrieben", lambda w: w.schreib and len(w.gesichert) == 1 and json.loads(w.gesichert[0][1]["input_text.ls_merker"])["g"] > 0
+lauf("Beginn der Begrenzung: erst gesichert, dann geschrieben", lambda w: w.schreib and ohne_monate(w) == 1 and json.loads(w.gesichert[0][1]["input_text.ls_merker"])["g"] > 0
      and float(w.gesichert[0][1]["number.netzladen"]) >= json.loads(w.gesichert[0][1]["input_text.ls_merker"])["g"] + 100, **HOCH)
+
+# B-265 (1.79.6): Eine neue Monatsspitze ist gleich gesichert. Der Neustart liegt über 3 min nach der Viertelstunde, sonst rechnete der Takt sie neu aus
+def neustart(ab, bis):
+    return {ab: attr(ha_aus=True), bis: lambda w: (absturz(w), setattr(w, "ha_aus", False))}
+
+
+SPITZE = [["2612", "3.4", "071915"]]
+lauf("Absturz 4 min nach der neuen Monatsspitze: sie bleibt", lambda w: monate(w) == SPITZE, ereignisse=neustart(um(19, 34), um(19, 35)), **LEER)
+lauf("… und die laufende Viertelstunde zählt noch", lambda w: monate(w)[0][2] == "071930" and 3.8 < float(monate(w)[0][1]) <= 3.91, ereignisse=neustart(um(19, 34), um(19, 35)), soc=5,
+     haus=lambda t: 3900 if t.hour == 19 and 30 <= t.minute < 45 else kocht(t))
+lauf("Neue Monatsspitzen: je einmal gesichert, sonst nie", lambda w: monate(w) == SPITZE and 1 < len(w.gesichert) < 6 and ohne_monate(w) == 0
+     and all(x["input_text.ls_monate"] != "unknown" and json.loads(x["input_text.ls_merker"])["t"] == t.timestamp() // 900 * 900 for t, x in w.gesichert), **LEER)
+lauf("Helfer der Monatsspitzen fehlt: sichert nicht", lambda w: not w.gesichert and len(w.dienste) > 4, ereignisse={um(18, 1): lambda w: w.st.pop("input_text.ls_monate")}, **LEER)
 
 # ---- Spitzen kappen ----
 nacht = lambda t: 3500 if t.hour == 6 and t.minute >= 30 else 350

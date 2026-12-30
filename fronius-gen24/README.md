@@ -496,6 +496,10 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   **Während Laden & Halten schreibt sie die Reserve nie**; hat Laden & Halten am Ende die von der Bremse gesetzte Reserve
   zurückgestellt, räumt die Bremse sie danach selbst auf (Takt 10 Minuten). Schaltest du Laden & Halten schon beim Laden aus, wartet
   die Bremse ab Paket 1.79.0, bis es seine gemerkte Reserve zurückgeschrieben hat, höchstens 30 Minuten; vorher blieb deren Wert stehen.
+- **Reserve im Eingriff umgestellt** (von dir oder einer fremden Automation)? Ab Paket 1.79.6 gilt der neue Wert als Ausgangswert: Ist die Zelle
+  beim Entladen wieder zu tief, hebt die Bremse die Reserve nach 1 bis 11 Minuten neu an und stellt am Ende auf deinen Wert zurück. Im Logbuch
+  steht dann „die Reserve wurde im Eingriff umgestellt“. Vorher bremste sie bis zum nächsten Laden nicht mehr. Soll der Akku trotzdem weiter
+  entladen, stelle die Stufe auf „Aus“ oder „Beobachten“.
 - **Ausnahme alle 14 Tage:** Ist die letzte Leer-Kalibrierung des BMS (Sensor „SOC-Sprung unten“ der Begleit-Integration
   ab 0.3.0) länger her, lässt die Bremse den Akku einmal bis leer laufen – sonst kalibriert das BMS seinen Ladestand unten
   nicht mehr, und die Kapazitäts-Messung in „Verlauf & Bericht“ bekommt keinen Leer-Punkt. Ohne den Sensor: keine Ausnahme.
@@ -531,6 +535,8 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   zwischendurch eine höhere Leistung (z. B. weil jemand die Leistung ändert), senkt sie wieder. Sie beendet die Ladung nie
   selbst – Ziel und Höchstdauer bleiben bei der Akku-Steuerung; danach ist nichts zurückzustellen. Wird die Stufe während
   der Ladung auf „Aus“ oder „Nur beobachten“ gestellt, bekommt der Wechselrichter wieder die Leistung der Akku-Steuerung.
+- Ist der Wechselrichter während der Ladung kurz nicht erreichbar oder startet Home Assistant neu, gilt die Stufe danach weiter (ab Paket 1.79.6).
+  Vorher war sie vergessen: „Aus“ gab die Leistung dann nicht mehr zurück, und die Ladung lief bis zum Ende mit der gesenkten.
 - **Nachgerechnet** (HVS 12,8, Tagesarchiv 25.01.–28.11.2026 in 2-Minuten-Schritten, BMS-Log): Bei drei Netzladungen mit
   1,4–2,0 kW kamen ab 3,40 V noch 210–235 Wh bis zum steilen Anstieg (höchste Zelle 3,50 V), ab 3,45 V nur 0–50 Wh –
   die 3,45 V des Vollladen-Wächters kommen zu spät. Bei höherer Leistung liegt die Zellspannung höher, 3,40 V kommt dann

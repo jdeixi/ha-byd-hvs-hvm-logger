@@ -49,7 +49,7 @@ blueprint:
     the sensor sensor.akku_hochste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -339,6 +339,12 @@ actions:
       umax: "{{ states(cell_max_entity) | float(none) }}"
       umax_ok: "{{ umax is number and 2.5 < umax < 4.0 }}"
       netz: "{{ is_state(mode_entity, 'Laden aus Netz') and is_state(storage_mode_entity, option_charge) }}"
+      unklar: "{{ is_state(mode_entity, 'Laden aus Netz') and states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
+      nur_zurueck: >-
+        {% set von = trigger.from_state | default(none) %}{% set s = expand(stage_entity) | first | default(none) %}
+        {{ stufe == 'Nur beobachten' and trigger.entity_id | default('') == storage_mode_entity
+           and (von is none or von.state in ['unavailable', 'unknown'])
+           and not (von is not none and s is not none and (s.last_changed - von.last_changed).total_seconds() > 10) }}
       ist: "{{ states(grid_charge_entity) | float(none) }}"
       p_st: "{{ states(power_entity) | float(none) }}"
       merker: >-
@@ -361,7 +367,7 @@ actions:
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ not netz and states(memo_entity) not in ['', 'unknown', 'unavailable'] }}"
+            value_template: "{{ not netz and not unklar and states(memo_entity) not in ['', 'unknown', 'unavailable'] }}"
         sequence:
           - action: input_text.set_value
             target:
@@ -371,8 +377,13 @@ actions:
 
       - conditions:
           - condition: template
-            value_template: "{{ netz and stufe != 'Aktiv' and m_s > 0 and trigger.id in ['einstellung', 'start'] }}"
+            value_template: "{{ netz and stufe != 'Aktiv' and m_s > 0 and trigger.id in ['einstellung', 'start'] and not nur_zurueck }}"
         sequence:
+          - wait_template: "{{ states(grid_charge_entity) | is_number }}"
+            timeout: "00:01:00"
+            continue_on_timeout: true
+          - variables:
+              ist: "{{ states(grid_charge_entity) | float(none) }}"
           - if:
               - condition: template
                 value_template: >-

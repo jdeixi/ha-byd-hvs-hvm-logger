@@ -1,9 +1,18 @@
 # Änderungen
 
-## Akku-Karte sagt, wenn sie mehrere Akkus zusammenzählt, Reiter-Karte setzt Symbole sicher ein (Akku-Zellen 0.57.0, Reiter 0.3.2) · Paket 1.79.6
-Nach dem Update: Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart. Mit nur einem Akku in den Energie-Einstellungen sieht die
-Akku-Karte aus wie bisher.
+## Entlade-Bremse bremst auch nach dem Umstellen der Reserve weiter, Akku-Karte sagt, wenn sie mehrere Akkus zusammenzählt (drei Blueprints, Akku-Zellen 0.57.0, Akku-Steuerung 0.63.5, Reiter 0.3.2) · Paket 1.79.6
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Entlade-Bremse“, „Lastspitzen“
+und „Sanftes Netzladen“. Keine neuen Helfer, kein Neustart. Am besten nicht, während aus dem Netz geladen wird oder die Entlade-Bremse gerade
+eingreift. Mit nur einem Akku in den Energie-Einstellungen sieht die Akku-Karte aus wie bisher.
 
+- **Entlade-Bremse, Reserve umgestellt:** Hat jemand die Notstromreserve geändert, während die Bremse hielt, bremste sie bis zum nächsten Laden nicht
+  mehr, auch wenn die schwache Zelle wieder zu tief sank. Jetzt gilt der neue Wert als Ausgangswert, und bei tiefer Zelle greift sie nach 1 bis
+  11 Minuten neu ein. Am Ende stellt sie auf den neuen Wert zurück. Willst du trotzdem weiter entladen, stelle die Stufe auf „Aus“ oder „Beobachten“.
+- **Lastspitzen, Absturz von Home Assistant:** Home Assistant merkt sich Helfer nur alle 15 Minuten. Stürzte es kurz nach einer neuen Monatsspitze ab,
+  war sie weg. Jetzt wird jede neue Monatsspitze sofort gesichert.
+- **Sanftes Netzladen, Wechselrichter kurz weg:** War der Wechselrichter während der Ladung kurz nicht erreichbar oder startete Home Assistant neu,
+  vergaß die Automation die erreichte Stufe. Danach gab „Aus“ die Leistung nicht mehr zurück, und eine neu geschriebene höhere Leistung blieb stehen.
+  Jetzt gilt die Stufe weiter bis zum Ende der Ladung.
 - **Mehrere Akkus in den Energie-Einstellungen (Akku-Zellen):** „rein / raus“ und „Wirkungsgrad“ zählten alle Akkus zusammen, ohne es zu sagen. Jetzt
   steht „2 Akkus zusammen“ darunter, die Erklärung nennt den Weg zur Auswahl. Dasselbe steht in „Akku-Info“, im Zustandsbericht und bei „Zyklen“.
 - **Neu im Karten-Editor, „Energiezähler dieses Akkus“:** Unter „Weitere Einstellungen“ wählst du die zwei Zähler dieses Akkus, dann gelten beide Kacheln,

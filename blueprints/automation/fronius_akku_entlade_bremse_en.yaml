@@ -18,6 +18,12 @@ blueprint:
     cleans up afterwards by itself.
 
 
+    If you change the backup reserve while the brake is holding, your value becomes the new starting point. If the
+    cell is too low again while discharging, the brake raises the reserve again after 1 to 11 minutes and restores
+    your value at the end. If the battery should keep discharging anyway, set the stage to “Aus” (off) or “Nur
+    beobachten” (observe only).
+
+
     Exception every N days (default 14): if the last empty calibration of the BMS (sensor “SOC jump at empty” of the
     companion integration, attribute “zeit”) is longer ago, the battery may run down to empty once – otherwise the BMS
     no longer calibrates its state of charge at the bottom, and the capacity measurement in “History & report” would
@@ -50,7 +56,7 @@ blueprint:
     sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.4
+  author: ha-byd-hvs-hvm-logger 1.79.6
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -144,7 +150,8 @@ blueprint:
           name: Memory “discharge brake reserve”
           description: >-
             Text helper (at least 60 characters). Written by this automation: {"v": previous reserve, "g": reserve
-            set, "t": time}. Empty = nothing to restore.
+            set, "a": reserve set before, "t": time}. “a” is only there if the brake acted again before its last value
+            had been cleaned up. Empty = nothing to restore.
           default: input_text.akku_entlade_bremse_merker
           selector:
             entity:
@@ -307,6 +314,9 @@ variables:
   m_gesetzt: "{{ merker.get('g') if merker is mapping else none }}"
   m_davor: "{{ merker.get('a') if merker is mapping else none }}"
   eigene: "{{ reserve is number and reserve | int in [m_gesetzt | int(-1), m_davor | int(-1)] }}"
+  umgestellt: >-
+    {{ eingriff and reserve is number and m_gesetzt is number and reserve | int != m_gesetzt | int and states[reserve_entity] is not none
+       and (now() - states[reserve_entity].last_changed).total_seconds() >= 60 }}
   nr: "{{ states(cell_min_no_entity) | int(0) }}"
   zellen: "{{ states(cells_per_module_entity) | int(0) }}"
   zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
@@ -483,10 +493,11 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ not eingriff and stufe in ['Aktiv', 'Nur beobachten'] and automatik and not halten and not notstrom and not kalib
+              {{ (not eingriff and not is_state(active_entity, 'on')
+                  or umgestellt and is_state(active_entity, 'on') and states(reserve_entity) | float(-1) | int(-1) == reserve | int)
+                 and stufe in ['Aktiv', 'Nur beobachten'] and automatik and not halten and not notstrom and not kalib
                  and trigger.id in ['tief', 'takt', 'einstellung'] and umin_ok and umin < stop_voltage | float(3.0)
-                 and leistung > 100 and soc is number and soc < max_soc | float(25)
-                 and not is_state(active_entity, 'on') and not is_state(hold_entity, 'on') }}
+                 and leistung > 100 and soc is number and soc < max_soc | float(25) and not is_state(hold_entity, 'on') }}
         sequence:
           - variables:
               neu: "{{ [5, (soc | round(0, 'ceil')) | int] | max }}"
@@ -605,7 +616,8 @@ actions:
                       entity_id: !input stage_entity
                       message: >-
                         {% if ok %}brakes: backup reserve {{ reserve | int }} → {{ neu }} %{% else %}Backup reserve
-                        could not be set to {{ neu }} % (it is {{ states(reserve_entity) }}){% endif %} · lowest cell
+                        could not be set to {{ neu }} % (it is {{ states(reserve_entity) }}){% endif %} {%- if
+                        umgestellt %} · the reserve was changed while the brake was holding{% endif %} · lowest cell
                         {{ zelle }} {{ '%.3f' | format(umin) }} V · discharging {{ (leistung / 1000) | round(1) }} kW
                         · state of charge {{ soc | round(0) }} %
   - if:
