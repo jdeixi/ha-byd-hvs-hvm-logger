@@ -23,6 +23,11 @@ blueprint:
     nicht, löst einen laufenden Eingriff 5 Minuten nach dem Einschalten und zählt ihn nicht als vollständigen Durchgang.
 
 
+    Nimmt der Wechselrichter die Entladeleistung nicht an, versucht sie es 10 Minuten lang jede Minute noch einmal. Klappt
+    es dann immer noch nicht, meldet sie das einmal (ab Paket 1.79.5): Der Akku entlädt in diesem Durchgang ohne diese
+    Grenze, und er zählt nicht als vollständig.
+
+
     Wichtig: Das ist eine Hilfe, kein Befehl. Ob das BMS wirklich kalibriert hat, zeigt Home Assistant nicht – das steht
     nur im BMS-Log (BYD Be Connect oder BYD-Logger, Ereignis „SOC calibration fine“, Zeit in UTC); der gemeldete
     Ladestand ändert sich dabei nicht sichtbar. Zuerst mit „Nur beobachten“ laufen lassen; Stufen über den Helfer
@@ -33,7 +38,7 @@ blueprint:
     BYD über byd_hvs, sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -233,14 +238,14 @@ blueprint:
           selector:
             action: {}
         notify_actions:
-          name: Aktionen nach einem vollständigen Durchgang
-          description: Variablen title und message stehen zur Verfügung.
+          name: Meldung nach einem vollständigen Durchgang und bei Fehlern
+          description: "Verfügbar: {{ title }}, {{ message }} und (ab Paket 1.79.5) {{ anlass }} („ende“ oder „fehler“)."
           default:
             - action: persistent_notification.create
               data:
                 title: "{{ title }}"
                 message: "{{ message }}"
-                notification_id: akku_kalibrierhilfe
+                notification_id: "akku_kalibrierhilfe{{ '_fehler' if anlass | default('') == 'fehler' else '' }}"
           selector:
             action: {}
 
@@ -436,6 +441,7 @@ actions:
                 value_template: "{{ fertig }}"
             then:
               - variables:
+                  anlass: ende
                   title: "Akku: Kalibrierhilfe-Durchgang vollständig"
                   message: >-
                     {{ (merker_s | float / 3600) | round(1) }} h Entladen mit höchstens {{ limit_w }} W;
@@ -459,6 +465,31 @@ actions:
               name: "Akku Kalibrierhilfe"
               entity_id: "{{ cal_mode_entity }}"
               message: "Entladen war noch nicht begrenzt – stellt noch einmal auf {{ limit_w }} W"
+      # 1c) Auch nach 10 Minuten nicht: einmal melden (B-262, 1.79.5). Genau ein Takt liegt in der 11. Minute nach dem Beginn, darum braucht es
+      # keinen eigenen Merker. Nicht lösen: Ein neuer Versuch jede Stunde brächte jedes Mal eine Meldung, mitten in der Nacht. Gelöst wird wie
+      # bisher spätestens am Ende des Zeitfensters, und bis dahin entlädt der Akku wie ohne Kalibrierhilfe
+      - conditions:
+          - condition: template
+            value_template: >-
+              {%- set e = expand(cal_active_entity) | first | default(none) -%}
+              {{ trigger.id == 'takt' and zu_hoch and not halten and e is not none
+                 and (now().timestamp() // 60) - (e.last_changed.timestamp() // 60) == 11 }}
+        sequence:
+          - variables:
+              anlass: fehler
+              title: "Akku: Kalibrierhilfe – Achtung"
+              message: >-
+                Der Wechselrichter nimmt die Entladeleistung nicht an: Eingestellt sein sollten {{ limit_w }} W, die Entladebegrenzung steht auf
+                {{ states(discharge_limit_entity) | float(0) | round(0) | int }} W. Der Akku entlädt in diesem Durchgang ohne diese Grenze, und
+                der Durchgang zählt nicht. Zu tun ist nichts, die Kalibrierhilfe versucht es beim nächsten Mal wieder. Kommt das öfter vor, hilft das
+                Protokoll von fronius_modbus weiter (Einstellungen → System → Protokolle).
+          - action: logbook.log
+            data:
+              name: "Akku Kalibrierhilfe"
+              entity_id: "{{ cal_mode_entity }}"
+              message: "{{ message }}"
+          - choose: []
+            default: !input notify_actions
       # 2) Begrenzen (Stufe Aktiv)
       - conditions:
           - condition: template

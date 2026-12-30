@@ -336,6 +336,14 @@ def main():
     nie = lambda s: not s.log and ohne(s)                       # gar kein Eingriff
     voll = lambda s: s.zuletzt and len(s.notes) == 1 and frei(s)
 
+    def gemeldet(s):
+        """B-262 (1.79.5): Minuten nach dem Beginn, in denen „nimmt die Entladeleistung nicht an“ gemeldet wurde (Meldung und Logbuch)"""
+        an = [s.um(t) - timedelta(seconds=20) for t, w in s.merker if w == "on"]
+        text = "nimmt die Entladeleistung nicht an|does not accept the discharge power"
+        zeiten = [t for t, m in s.notes if re.search(text, m)]
+        assert zeiten == [t for t, m in s.log if re.search(text, m)]
+        return [int((t - max(a for a in an if a <= t)).total_seconds() // 60) for t in zeiten]
+
     # 1) Der gemeldete Fehler. Keine Eingabe gesetzt – so läuft eine bestehende Automation nach dem Aktualisieren.
     R.append(pruefe("Laden & Halten hält 25 % die ganze Nacht", Sim(25, reserve=25, hold="on"), "09:55", nie))
     # 2) Halten beginnt nach 2,5 h Eingriff: lösen (nicht in die Modbus-Störung hinein), aber nicht als Durchgang zählen
@@ -383,7 +391,8 @@ def main():
             kaputt.ereignisse[kaputt.um("02:15")] = lambda s: setattr(s, "um_viertel", float(s.st[LIMIT]))
             R.append(pruefe(f"Leistung bis {bis} nicht zu schreiben, Beginn bei {soc} %", kaputt, "10:30",
                             lambda s: s.st[STM] == "auto" and s.st[MERKER] == "off" and s.erste("on") != "–" and len(s.fehler) == (1 if zaehlt else 10)
-                            and (s.um_viertel < 1500) == zaehlt and bool(s.zuletzt) == (zaehlt and s.erste("off") >= "04:00")))
+                            and (s.um_viertel < 1500) == zaehlt and bool(s.zuletzt) == (zaehlt and s.erste("off") >= "04:00")
+                            and gemeldet(s) == ([] if zaehlt else [11])))
     # Fehlen Akku-Spannung oder Zahl der Türme kurz, bleibt die richtige Begrenzung stehen, und der Durchgang zählt trotzdem
     for ent, wert, tuerme in (("sensor.byd_battery_voltage", "unavailable", 1), ("sensor.byd_battery_voltage", "0", 1), ("sensor.byd_towers", "unavailable", 3), ("sensor.byd_towers", "0", 3)):
         for von, bis in (("02:03", "02:08"), ("03:59", "09:00")):
@@ -426,6 +435,16 @@ def main():
     dazu.zahl_kaputt = dazu.um("02:03")
     dazu.ereignisse[dazu.um("02:07")] = lambda s: setattr(s, "um_sieben", float(s.st[LIMIT]))
     R.append(pruefe("Halten beginnt vor dem Nachschreiben", dazu, "03:00", lambda s: s.um_sieben == 12800 and s.st[STM] == "auto" and s.st[MERKER] == "off" and not s.zuletzt))
+    # B-262: Laden & Halten beginnt in der 11. Minute, oder die Leistung kommt nach 9 Minuten doch an: keine Meldung
+    for name, ab, was in (("Halten beginnt nach 9 min", "10:31", [("02:09", AN)]), ("Leistung kommt beim letzten Versuch nach 9 min an", "02:08", [])):
+        spaet = Sim(24, ereignisse=was)
+        spaet.zahl_kaputt = spaet.um(ab)
+        R.append(pruefe(f"{name}: keine Meldung über die Entladeleistung", spaet, "03:30", lambda s: s.erste("on") != "–" and gemeldet(s) == []))
+    # Neustart nach 5 min: Die Zeit zählt neu, gemeldet wird trotzdem nur einmal
+    neu2 = Sim(24)
+    neu2.zahl_kaputt = neu2.um("10:31")
+    neu2.ereignisse[neu2.um("02:05")] = lambda s: s.changed.update({e: s.now for e in s.changed})
+    R.append(pruefe("Neustart nach 5 min, Leistung nie zu schreiben: eine Meldung", neu2, "10:30", lambda s: gemeldet(s) == [16] and s.st[STM] == "auto" and s.st[MERKER] == "off"))
     print(f"\n{sum(R)}/{len(R)} Abläufe ok")
     return 0 if all(R) else 1
 
