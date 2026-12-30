@@ -44,11 +44,16 @@ blueprint:
     Karte setzt den Helfer mit „Handbetrieb“. Ohne den Helfer ändert sich nichts.
 
 
+    Vergessene Entladesperre (ab Paket 1.79.5): Steht der Akku-Modus auf „Automatik“ und ist das Entladen seit 6 Stunden
+    gesperrt, ohne dass Laden & Halten oder „Spitzen kappen ohne Web-Zugang“ dahintersteht, meldet die Automation das
+    einmal. Sie löst die Sperre nicht: Sie kann von dir oder einer eigenen Automation sein. Im Handbetrieb meldet sie nichts.
+
+
     Braucht: Fronius GEN24 Plus mit fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet), BYD Battery-Box
     über byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml. Passt zur Karte custom:akku-steuerung-card.
     Manche Wechselrichter nehmen „Entladen“ (discharge_to_grid) nicht an – dann in der Karte mit modes ausblenden.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.1
+  author: ha-byd-hvs-hvm-logger 1.79.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -199,6 +204,15 @@ blueprint:
           default: block_discharging
           selector:
             text:
+        peak_memo_entity:
+          name: Merker „Spitzen kappen ohne Web-Zugang“ (Text)
+          description: >-
+            Nur für die Meldung über eine vergessene Entladesperre: Solange diese Automation selbst sperrt, kommt keine. Fehlt der
+            Helfer, ändert sich nichts.
+          default: input_text.akku_spitzen_modbus_merker
+          selector:
+            entity:
+              domain: input_text
     sperre:
       name: Sperre und Meldung
       icon: mdi:shield-lock-outline
@@ -215,7 +229,7 @@ blueprint:
           name: Meldung
           description: >-
             Läuft, wenn ein Modus endet (Ziel oder Höchstdauer), wenn die Sperre eine Änderung zurücknimmt, wenn die
-            Prüfung den Steuermodus richtigstellt und wenn er sich nicht setzen lässt.
+            Prüfung den Steuermodus richtigstellt, wenn er sich nicht setzen lässt und wenn das Entladen seit 6 Stunden gesperrt ist.
             Verfügbar: {{ title }}, {{ message }} und {{ anlass }} („ende“, „sperre“, „korrektur“ oder „fehler“).
             Ohne Änderung erscheint eine Meldung in der Seitenleiste von Home Assistant; Fehler stehen dort als eigene
             Meldung und bleiben, bis man sie schließt.
@@ -257,6 +271,7 @@ variables:
   block_marker_entity: !input block_marker_entity
   brake_active_entity: !input brake_active_entity
   option_block: !input option_block
+  peak_memo_entity: !input peak_memo_entity
   manual_entity: !input manual_entity
   allowed_users: !input allowed_users
   erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
@@ -999,3 +1014,31 @@ actions:
             then:
               - choose: []
                 default: !input notify_actions
+  # B-261 (1.79.5): Eine Entladesperre, die niemand mehr kennt (Merker nach einem Absturz verloren, von Hand vergessen), bliebe bei „Automatik“
+  # für immer stehen. Nur melden, nicht lösen: Sie kann gewollt sein, etwa während das Auto lädt. Genau eine Prüfung liegt im 73. Abschnitt
+  # von 5 Minuten nach dem Beginn, also gut 6 Stunden danach – darum kommt die Meldung ohne eigenen Merker nur einmal. Ist der Wechselrichter
+  # zwischendurch weg oder startet Home Assistant neu, zählt die Zeit neu. Ein nicht lesbarer Merker gilt als „sperrt noch“.
+  - if:
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'pruefung' and not hand and is_state(mode_entity, 'Automatik') and is_state(storage_mode_entity, option_block)
+             and (now().timestamp() // 300) - (states[storage_mode_entity].last_changed.timestamp() // 300) == 73
+             and not (hold_entity not in ['', none] and is_state(hold_entity, 'on'))
+             and not (block_marker_entity not in ['', none] and states(block_marker_entity) in ['on', 'unavailable'])
+             and not (peak_memo_entity not in ['', none] and (states(peak_memo_entity) == 'unavailable'
+                      or states(peak_memo_entity) is search('"s" *: *"an"'))) }}
+    then:
+      - variables:
+          anlass: fehler
+          title: Akku-Steuerung – Achtung
+          message: >-
+            Achtung: Das Entladen ist seit 6 Stunden gesperrt (Speicher-Steuermodus „{{ option_block }}“), und die Sperre kommt weder von
+            Laden & Halten noch vom Spitzenkappen. So lange versorgt der Akku das Haus nicht. Ist das nicht gewollt, in der Karte auf
+            „Zurücksetzen“ tippen oder den Steuermodus in fronius_modbus auf „{{ option_auto }}“ stellen. Ist es gewollt, ist nichts zu tun.
+      - action: logbook.log
+        data:
+          name: Akku-Steuerung
+          message: "{{ message }}"
+          entity_id: !input mode_entity
+      - choose: []
+        default: !input notify_actions

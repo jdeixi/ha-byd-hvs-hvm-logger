@@ -46,12 +46,18 @@ blueprint:
     schedule, brakes …) keep running; the card sets the helper with “Manual mode”. Without the helper nothing changes.
 
 
+    Forgotten discharge block (from package 1.79.5): if the battery mode is “Automatik” and discharging has been
+    blocked for 6 hours without charge & hold or “cap peaks without web access” being behind it, the automation
+    reports this once. It does not release the block: it may come from you or from an automation of your own. In
+    manual mode it reports nothing.
+
+
     Needs: Fronius GEN24 Plus with fronius_modbus (Modbus TCP switched on at the inverter), BYD Battery-Box via
     byd_hvs and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Goes with the card
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.1
+  author: ha-byd-hvs-hvm-logger 1.79.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -207,6 +213,15 @@ blueprint:
           default: block_discharging
           selector:
             text:
+        peak_memo_entity:
+          name: Flag “cap peaks without web access” (text)
+          description: >-
+            Only for the message about a forgotten discharge block: while that automation itself is blocking, there is
+            none. If the helper is missing, nothing changes.
+          default: input_text.akku_spitzen_modbus_merker
+          selector:
+            entity:
+              domain: input_text
     sperre:
       name: Lock and notification
       icon: mdi:shield-lock-outline
@@ -223,10 +238,10 @@ blueprint:
           name: Notification
           description: >-
             Runs when a mode ends (target or maximum duration), when the lock takes back a change, when the check
-            corrects the control mode and when it cannot be set. Available: {{ title }}, {{ message }} and {{ anlass
-            }} (“ende” = end, “sperre” = lock, “korrektur” = correction or “fehler” = error). If unchanged, a
-            notification appears in the Home Assistant sidebar; errors appear there as a separate notification and
-            stay until you dismiss them.
+            corrects the control mode, when it cannot be set and when discharging has been blocked for 6 hours.
+            Available: {{ title }}, {{ message }} and {{ anlass }} (“ende” = end, “sperre” = lock, “korrektur” =
+            correction or “fehler” = error). If unchanged, a notification appears in the Home Assistant sidebar;
+            errors appear there as a separate notification and stay until you dismiss them.
           default:
             - action: persistent_notification.create
               data:
@@ -263,6 +278,7 @@ variables:
   block_marker_entity: !input block_marker_entity
   brake_active_entity: !input brake_active_entity
   option_block: !input option_block
+  peak_memo_entity: !input peak_memo_entity
   manual_entity: !input manual_entity
   allowed_users: !input allowed_users
   erlaubt: "{{ ((allowed_users or '') | string).split(',') | map('trim') | reject('eq', '') | list }}"
@@ -924,3 +940,28 @@ actions:
             then:
               - choose: []
                 default: !input notify_actions
+  - if:
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'pruefung' and not hand and is_state(mode_entity, 'Automatik') and is_state(storage_mode_entity, option_block)
+             and (now().timestamp() // 300) - (states[storage_mode_entity].last_changed.timestamp() // 300) == 73
+             and not (hold_entity not in ['', none] and is_state(hold_entity, 'on'))
+             and not (block_marker_entity not in ['', none] and states(block_marker_entity) in ['on', 'unavailable'])
+             and not (peak_memo_entity not in ['', none] and (states(peak_memo_entity) == 'unavailable'
+                      or states(peak_memo_entity) is search('"s" *: *"an"'))) }}
+    then:
+      - variables:
+          anlass: fehler
+          title: Battery control – warning
+          message: >-
+            Warning: discharging has been blocked for 6 hours (storage control mode “{{ option_block }}”), and the
+            block comes neither from charge & hold nor from capping peaks. Meanwhile the battery does not supply the
+            house. If this is not intended, tap “Reset” in the card or set the control mode to “{{ option_auto }}” in
+            fronius_modbus. If it is intended, there is nothing to do.
+      - action: logbook.log
+        data:
+          name: Battery control
+          message: "{{ message }}"
+          entity_id: !input mode_entity
+      - choose: []
+        default: !input notify_actions

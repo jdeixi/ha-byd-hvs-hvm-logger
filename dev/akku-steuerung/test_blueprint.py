@@ -11,6 +11,7 @@ Aufruf (im Repository): python3 dev/akku-steuerung/test_blueprint.py   (braucht 
 import ast
 import functools
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -53,6 +54,7 @@ def rnd(v, p=0, method="common", default="__x"):  # wie HA (forgiving_round): oh
 
 
 env.filters["round"] = rnd
+env.tests["search"] = lambda v, pat: re.search(pat, str(v)) is not None
 env.filters["timestamp_custom"] = lambda v, fmt="%Y-%m-%d %H:%M:%S", local=True, default="__x": (
     datetime.fromtimestamp(float(v), timezone.utc).strftime(fmt) if isinstance(v, (int, float)) else default)
 
@@ -65,6 +67,7 @@ INPUTS = dict(manual_entity=HAND, mode_entity="input_select.akku_modus", power_e
               option_auto="auto", option_charge="charge_from_grid", option_discharge="discharge_to_grid",
               hold_entity="input_boolean.akku_laden_halten", block_marker_entity="input_boolean.akku_halten_sperre_eingriff",
               brake_active_entity="input_boolean.akku_bremse_eingriff", option_block="block_discharging",
+              peak_memo_entity="input_text.akku_spitzen_modbus_merker",
               auto_actions=[{"action": "script.reset_charging"}], allowed_users=ADMIN,
               notify_actions=[{"action": "notify.handy", "data": {"title": "{{ title }}", "message": "{{ message }}", "anlass": "{{ anlass }}"}}])
 
@@ -798,6 +801,37 @@ for _ in range(60):
 ok = (not s.writes and s.st["select.steuermodus"] == "charge_from_grid" and len(hand_logs(s)) == 1) if AN else s.st["select.steuermodus"] == "auto"
 print(f"{'ok ' if ok else 'FEHLER'} Handbetrieb: Neustart stellt nicht zurück: {len(s.writes)} Schreibvorgänge, Logbuch {hand_logs(s)[:1]}")
 results.append(ok)
+
+# B-261 (1.79.5): Eine Entladesperre, die niemand mehr kennt, meldet die Prüfung nach gut 6 Stunden einmal – gelöst wird sie nie
+SPERRE_AB = [(at(3), "select.steuermodus", "block_discharging", None)]
+FREI = {"input_boolean.akku_laden_halten": "off", "input_boolean.akku_halten_sperre_eingriff": "off", "input_boolean.akku_bremse_eingriff": "off"}
+SPITZE = "input_text.akku_spitzen_modbus_merker"
+
+
+def vergessen(*minuten):
+    """gemeldet genau in diesen Minuten nach dem Beginn, sonst nichts – und nichts geschrieben"""
+    def f(s):
+        wann = [round((t - T0).total_seconds() / 60) for t, a, m in s.notes if a == "fehler" and re.search("Entladen ist seit 6 Stunden gesperrt|blocked for 6 hours", m)]
+        ok = wann == list(minuten) and len(s.notes) == len(s.logs) == len(minuten) and not s.writes and not s.errors
+        return ok, f"gemeldet nach {wann} min, geschrieben {len(s.writes)}, Steuermodus {s.st['select.steuermodus']}"
+    return f
+
+
+for name, minuten, erwartet, kw in (
+        ("niemand kennt sie: einmal gemeldet", 800, [365], dict(halten=FREI)),
+        ("ohne die Helfer von Laden & Halten: einmal gemeldet", 500, [365], {}),
+        ("nach 5 h 50 min wieder frei: nichts", 500, [], dict(halten=FREI, extern=SPERRE_AB + [(at(353), "select.steuermodus", "auto", None)])),
+        ("Laden & Halten hält: nichts", 500, [], dict(halten={**FREI, "input_boolean.akku_laden_halten": "on", "input_boolean.akku_halten_sperre_eingriff": "on"})),
+        ("Laden & Halten löst noch (nur der Merker an): nichts", 500, [], dict(halten={**FREI, "input_boolean.akku_halten_sperre_eingriff": "on"})),
+        ("Merker von Laden & Halten nicht lesbar: nichts", 500, [], dict(halten={**FREI, "input_boolean.akku_halten_sperre_eingriff": "unavailable"})),
+        ("Spitzenkappen sperrt: nichts", 500, [], dict(halten={**FREI, SPITZE: '{"s": "an", "m": "r", "w": 0, "t": 1}'})),
+        ("Spitzenkappen beobachtet nur: gemeldet", 500, [365], dict(halten={**FREI, SPITZE: '{"s":"beob","m":"r","w":0,"t":1}'})),
+        ("Handbetrieb: nichts", 500, [], dict(halten=FREI, hand=600)),
+        ("Wechselrichter nach 5 h kurz weg: zählt neu", 800, [665], dict(halten=FREI, unavail=[(at(302), at(304))])),
+        ("Laden sperren statt Entladen sperren: nichts", 500, [], dict(halten=FREI, extern=[(at(3), "select.steuermodus", "block_charging", None)]))):
+    if not HAND and "hand" in kw:
+        continue
+    results.append(simulate(f"Entladesperre, {name}", minuten, vergessen(*erwartet), soc=50, **{"extern": SPERRE_AB, **kw}))
 
 print(f"\n{sum(1 for r in results if r)}/{len(results)} Szenarien ok")
 sys.exit(0 if all(results) else 1)
