@@ -289,8 +289,11 @@ Laden, solange Laden & Halten läuft und der Schalter „Akku Halten Ladesperre�
   (ab Paket 1.79.0, vorher galt die Sperre dann als gelöst), versucht es die Automation alle
   5 Minuten. Wird gerade aus dem Netz geladen (etwa vom Vollladen) oder von Hand entladen, kommt das alte
   Ziel erst danach zurück (ab 1.61.4, beim „Entladen“ ab 1.61.5); die Sperre löst sich trotzdem sofort.
+  Ab Paket 1.79.5 gehen Schalter und Ziel gleich beim Ende zurück, die Sperre löst sich rund 15 Sekunden danach. Startest du Laden & Halten
+  in dieser Zeit neu, gilt nur, was du für den neuen Lauf gewählt hast. Vorher erbte er die Ladesperre, oder er verlor sie.
 - **Startet Home Assistant beim Sperren neu** oder werden die Automationen dabei neu geladen, löst sich die Sperre nach dem Halten
-  trotzdem (ab Paket 1.79.0; vorher konnte sie stehen bleiben, und der Akku lud nicht mehr). Fehlt der Helfer „Akku Ladesperre Eingriff“, sperrt sie
+  trotzdem (ab Paket 1.79.0; vorher konnte sie stehen bleiben, und der Akku lud nicht mehr). Ab 1.79.5 gilt das auch, wenn der Befehl
+  zum Sperren verspätet ankommt und Home Assistant gleich nach dem Ende neu startet. Fehlt der Helfer „Akku Ladesperre Eingriff“, sperrt sie
   nicht und meldet das einmal. Steht das Laden schon vor dem Halten von
   Hand auf `block_charging`, übernimmt die Automation diese Sperre und löst sie am Ende mit.
 - Lädt der Akku trotz Sperre 5 Minuten lang (> 150 W), meldet die Automation das, und die Karte zeigt eine Warnung.

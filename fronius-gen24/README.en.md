@@ -297,8 +297,11 @@ running and the switch "Battery hold charge block" is on.
   counted as lifted), the automation retries every 5 minutes. If the battery is charging from the grid at
   that moment (e.g. by the full charge) or being discharged by hand, the old target only comes back afterwards (from 1.61.4,
   for "Discharge" from 1.61.5); the block is still lifted immediately.
+  From package 1.79.5 the switch and the target go back right at the end, and the block is lifted about 15 seconds later. If you start
+  charge & hold again in that time, only what you chose for the new run applies. Before, it inherited the charge block or lost it.
 - **If Home Assistant restarts while the block is being set** or the automations are reloaded, the block is still lifted after the hold
-  (from package 1.79.0; before, it could stay, and the battery no longer charged). If the helper "Battery charge block active" is missing, it does
+  (from package 1.79.0; before, it could stay, and the battery no longer charged). From 1.79.5 this also holds if the command to block
+  arrives late and Home Assistant restarts right after the end. If the helper "Battery charge block active" is missing, it does
   not block and says so once. If charging was already set to `block_charging` by hand
   before the hold, the automation takes over this block and lifts it at the end as well.
 - If the battery charges for 5 minutes despite the block (> 150 W), the automation reports it and the card shows a warning.

@@ -60,12 +60,14 @@ def start(t=1, bis=60, vorher=80):  # wie die Karte: erst Ladesperre und „Ziel
     return [(at(t), FLAG, "on", "nutzer"), (at(t), ZVOR, str(vorher), "nutzer"), (at(t, 4), HOLD, "on", "nutzer"), (at(bis), HOLD, "off", "nutzer")]
 
 
-def lauf(name, minuten, check, **kw):
+def lauf(name, minuten, check, dazu=None, **kw):  # dazu: (Zeitpunkt, Funktion(Nachbau))
     if NUR not in name:
         return True
     s = S(**kw)
     for _ in range(minuten * 60):
         s.step()
+        if dazu and s.now == dazu[0]:
+            dazu[1](s)
     ok, text = check(s)
     ok = bool(ok) and not s.errors
     print(("ok   " if ok else "FEHLER ") + f"{name}: {text}")
@@ -74,13 +76,6 @@ def lauf(name, minuten, check, **kw):
         print("   Meldungen:", [(f"{t:%H:%M:%S}", a, (m or "")[:90]) for t, a, m in s.notes], " Logbuch:", [(f"{t:%H:%M:%S}", m[:60]) for t, m in s.logbuch])
         print("   Ende:", {k: s.st[k] for k in (HOLD, FLAG, LMARKER, STM, ZIEL, ZVOR)}, " Abbrüche:", s.errors)
     return ok
-
-
-def offen(nr, ok):  # bekannter Fehler, noch nicht behoben: scheitert der Ablauf, ist das erwartet. Besteht er, gehört offen() weg
-    if NUR:
-        return True
-    print(f"   ↑ bekannt offen: {nr}" if not ok else f"FEHLER {nr} ist behoben – offen() entfernen")
-    return not ok
 
 
 frei = lambda s: s.st[STM] != BLOCK and s.st[LMARKER] == "off" and s.st[FLAG] == "off" and s.st[ZIEL] == "80.0" and float(s.st[ZVOR]) == 0
@@ -158,15 +153,24 @@ SPAET = start(bis=10) + [(at(10, 5), STM, BLOCK, None)]
 R.append(lauf("Befehl kommt in den 15 s nach dem Ende an: frei", 40, lambda s: (frei(s) and n(s, "ende") == 1, kurz(s)), user_events=SPAET, modbus_verloren=[(at(0), at(10, 6))]))
 # 10b) … und auch das Lösen geht erst später: der Takt holt es nach
 R.append(lauf("Befehl kommt nach dem Ende an, Lösen scheitert zuerst: später frei", 60, lambda s: (frei(s) and n(s, "fehler") >= 1 and n(s, "ende") == 1, kurz(s)), user_events=SPAET, modbus_verloren=[(at(0), at(18))]))
-# 10c) Home Assistant startet in diesen 15 s neu: „seit wann“ beginnt neu, also räumt „start“ nichts auf, und der Takt sieht einen fremden Befehl
-R.append(offen("B-286", lauf("Befehl kommt nach dem Ende an, Home Assistant startet neu: frei", 40, lambda s: (frei(s), kurz(s)), user_events=start(bis=10) + [(at(10, 5), STM, BLOCK, None)], modbus_verloren=[(at(0), at(10, 6))], ha_aus=[(at(10, 7), at(12))])))
+# 10c) Home Assistant startet in diesen 15 s neu (B-286): „seit wann“ beginnt neu, der Takt löst. Auch, wenn der Befehl erst nach dem Neustart ankommt
+for name, kommt, aus in (("vor dem Neustart", at(10, 5), (at(10, 7), at(12))), ("nach dem Neustart", at(12, 20), (at(10, 3), at(12)))):
+    R.append(lauf(f"Befehl kommt nach dem Ende an, {name}: im Takt frei", 40, lambda s: (frei(s) and s.steuer[-1][1] == "auto" and s.steuer[-1][0] <= at(18, 5) and n(s, "ende") == 1, kurz(s)),
+                  user_events=start(bis=10) + [(kommt, STM, BLOCK, None)], modbus_verloren=[(at(0), at(10, 6))], ha_aus=[aus]))
+# 10c2) Laden & Halten endet, während diese Automation nicht läuft: Schalter an, Merker aus, gesperrt. Der Takt erkennt die eigene Sperre
+R.append(lauf("Befehl kommt an, Ende ohne diese Automation: im Takt frei", 40, lambda s: (frei(s) and n(s, "ende") == 1, kurz(s)),
+              user_events=start(bis=10) + [(at(10, 5), STM, BLOCK, None)], modbus_verloren=[(at(0), at(10, 6))], auto_aus=[(at(9, 50), at(11))]))
 # 10d) Steuermodus am Ende leer oder „none“: nicht lesbar, also nicht gelöst
 for leer in ("", "none"):
     R.append(lauf(f"am Ende Steuermodus „{leer}“: später gelöst", 60, lambda s: (frei(s) and n(s, "ende") == 1 and s.steuer[-1][1] == "auto", kurz(s)),
                   user_events=start(bis=30) + [(at(29), STM, leer, None), (at(41), STM, BLOCK, None)], modbus_tot=[(at(29), at(41))]))
-# 10e) „Laden aus Netz“ endet, während noch gelöst wird: Die Meldung behauptet nicht, dass gerade geladen wird
-R.append(lauf("Netzladen endet während des Lösens: die Meldung stimmt", 40, lambda s: (frei(s) and n(s, "ende") == 1 and not any(x in s.notes[-1][2] for x in ("Gerade", "Right now", "right now")) and "80" in s.notes[-1][2], kurz(s) + " | " + s.notes[-1][2]),
-              user_events=start(bis=20) + [(at(20, 9), ZIEL, "100.0", "nutzer"), (at(20, 10), MODUS, "Laden aus Netz", "nutzer"), (at(20, 40), MODUS, "Automatik", "nutzer")], modbus_tot=[(at(20, 1), at(20, 50))]))
+# 10e) „Laden aus Netz“ um das Ende herum. Lief es schon, kommt das alte Ziel erst danach zurück. Beginnt es nach dem Ende, steht das alte Ziel
+#      schon wieder, und das neu gewählte bleibt (B-244). Die Meldung sagt nur, was in dem Moment stimmt
+gerade = lambda s: any(x in s.notes[-1][2] for x in ("Gerade", "Right now", "right now"))
+for name, ab, ziel, jetzt in (("lief schon beim Ende", at(19, 58), "80.0", True), ("beginnt nach dem Ende", at(20, 10), "100.0", False)):
+    R.append(lauf(f"Netzladen endet während des Lösens, {name}: die Meldung stimmt", 40, lambda s: (s.st[STM] == "auto" and s.st[LMARKER] == s.st[FLAG] == "off" and s.st[ZIEL] == ziel and float(s.st[ZVOR]) == 0
+                  and n(s, "ende") == 1 and gerade(s) == jetzt and ("80" in s.notes[-1][2]) == jetzt, kurz(s) + f" | Ziel {s.st[ZIEL]} | " + s.notes[-1][2]),
+                  user_events=start(bis=20) + [(ab - timedelta(seconds=1), ZIEL, "100.0", "nutzer"), (ab, MODUS, "Laden aus Netz", "nutzer"), (at(20, 40), MODUS, "Automatik", "nutzer")], modbus_tot=[(at(20, 1), at(20, 50))]))
 
 # 11) Fund 9: Kurz nach dem Ende startet Laden & Halten neu und sperrt das Entladen (Merker zuerst, der Befehl hängt noch): kein „auto“ hinterher
 for sek in range(28, 36):  # der Schalter geht 15 s nach dem Ende aus, 15 s später urteilt die Automation
@@ -189,12 +193,32 @@ R.append(lauf("Sperren misslingt 2 h: höchstens viermal gesichert", 140, lambda
 R.append(lauf("Sperren klappt erst im Takt, danach Absturz: am Ende frei", 70, lambda s: (frei(s) and [t for t in s.gesichert if at(11) < t < at(20)], wie_oft(s)), user_events=start(), modbus_verloren=[(at(0), at(11))], absturz=[(at(20), at(22))]))
 R.append(lauf("Absturz gleich nach dem Sperren: am Ende frei", 70, lambda s: (frei(s), wie_oft(s)), user_events=start(), absturz=[(at(3), at(5))]))
 
-# 14) B-244: Laden & Halten in den 15 s nach dem Ende neu gestartet, diesmal ohne Ladesperre: Der neue Lauf darf sie nicht erben
-for sek in (3, 14):
-    R.append(offen("B-244", lauf(f"neu gestartet {sek} s nach dem Ende, ohne Ladesperre: lädt aus der Sonne", 60, lambda s: (s.st[STM] == "auto" and s.st[FLAG] == "off" and s.st[HOLD] == "on", kurz(s)),
-                                  user_events=start(bis=30) + [(at(30, sek), HOLD, "on", "nutzer")])))
-R.append(lauf("neu gestartet 16 s nach dem Ende, ohne Ladesperre: lädt aus der Sonne", 60, lambda s: (s.st[STM] == "auto" and s.st[FLAG] == "off" and s.st[HOLD] == "on", kurz(s)),
-              user_events=start(bis=30) + [(at(30, 16), HOLD, "on", "nutzer")]))
+# 14) B-244: Laden & Halten in den 15 s nach dem Ende neu gestartet, diesmal ohne Ladesperre: Der neue Lauf erbt nichts, gelöst wird wie sonst nach 15 s
+ohne = lambda s: (s.st[STM] == "auto" and s.st[FLAG] == "off" and s.st[LMARKER] == "off" and s.st[HOLD] == "on" and s.st[ZIEL] == "80.0" and float(s.st[ZVOR]) == 0, kurz(s))
+for sek in (1, 3, 14, 15, 16):
+    R.append(lauf(f"neu gestartet {sek} s nach dem Ende, ohne Ladesperre: lädt aus der Sonne", 60, lambda s: (ohne(s)[0] and s.steuer[-1][0] <= at(30, 40), ohne(s)[1]), user_events=start(bis=30) + [(at(30, sek), HOLD, "on", "nutzer")]))
+R.append(lauf("neu gestartet 3 s nach dem Ende, Ladesperre kam nie an: danach auch nicht mehr", 60, lambda s: (ohne(s)[0], ohne(s)[1]), user_events=start(bis=30) + [(at(30, 3), HOLD, "on", "nutzer"), (at(30, 8), STM, BLOCK, None)], modbus_verloren=[(at(0), at(30, 9))]))
+R.append(lauf("neu gestartet 3 s nach dem Ende, anderes Ziel: bleibt am Ende stehen", 80, lambda s: (s.st[ZIEL] == "60" and s.st[STM] == "auto" and s.st[LMARKER] == "off", kurz(s)),
+              user_events=start(bis=30) + [(at(30, 2), ZIEL, "60", "nutzer"), (at(30, 3), HOLD, "on", "nutzer"), (at(70), HOLD, "off", "nutzer")]))
+# 15) B-245: „Modul nachrüsten“ in den 15 s nach dem Ende neu gestartet. Der neue Lauf behält Ziel und Ladesperre, am Ende steht das Ziel von ganz vorher
+def wieder(ab, halten=4, bis=70):  # wie die Karte: „Ziel vorher“, Ziel, Ladesperre, Sekunden später Laden & Halten
+    e = [(at(30, ab), ZVOR, "80", "nutzer"), (at(30, ab), ZIEL, "30", "nutzer"), (at(30, ab), FLAG, "on", "nutzer")]
+    return start(bis=30) + e + ([(at(30, ab + halten), HOLD, "on", "nutzer"), (at(bis), HOLD, "off", "nutzer")] if halten else [])
+def zwischen(minuten, *a, **k):  # sperrt der zweite Lauf mit seinem Ziel?
+    def pruef(s):
+        return s.st[STM] == BLOCK and s.st[ZIEL] in ("30", "30.0") and s.st[FLAG] == "on" and s.st[LMARKER] == "on", kurz(s)
+    return pruef
+for ab in (1, 8, 12, 14, 15, 16, 20):
+    R.append(lauf(f"„Modul nachrüsten“ {ab} s nach dem Ende neu gestartet: sperrt wieder", 60, zwischen(60), user_events=wieder(ab)))
+    R.append(lauf(f"„Modul nachrüsten“ {ab} s nach dem Ende neu gestartet: am Ende frei, Ziel 80 %", 100, lambda s: (frei(s), kurz(s)), user_events=wieder(ab)))
+R.append(lauf("Neuer Start 8 s nach dem Ende abgebrochen: der Takt räumt auf", 60, lambda s: (frei(s), kurz(s)), user_events=wieder(8, halten=0)))
+# 15b) Der Helfer „Laden & Halten“ wird mitten im Halten gelöscht: Der Auslöser hat dann keinen neuen Zustand
+def geloescht(s):
+    s.st[HOLD], s.changed[HOLD] = "unavailable", s.now
+    s.fire({"id": "halten", "entity_id": HOLD, "from_state": St(state="on"), "to_state": None})
+R.append(lauf("Schalter „Laden & Halten“ im Halten gelöscht: frei", 40, lambda s: (frei(s) and s.steuer[-1][0] <= at(20, 20), kurz(s)), user_events=start(bis=50)[:3], dazu=(at(20), geloescht)))
+# 16) Ohne je gesperrt zu haben, kommt am Ende keine Meldung (der Merker geht dafür kurz an)
+R.append(lauf("Sperren misslang bis zum Ende: still aufgeräumt", 40, lambda s: (frei(s) and n(s, "ende") == 0 and n(s, "sperre") == 0, kurz(s)), user_events=start(bis=10), modbus_verloren=[(at(0), at(11))]))
 
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

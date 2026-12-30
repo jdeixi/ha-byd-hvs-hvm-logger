@@ -1,9 +1,9 @@
 # Änderungen
 
-## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause, drei neue Hinweise (sechs Blueprints, Akku-Steuerung 0.63.4) · Paket 1.79.5
+## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause, drei neue Hinweise (sieben Blueprints, Akku-Steuerung 0.63.4) · Paket 1.79.5
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Zeitplan“, „Winter-Schonung“,
-„Ausgleichs-Halten“, „Spitzen kappen und Einspeisen“, „Akku-Steuerung“ und „Kalibrierhilfe“. Keine neuen Helfer, kein Neustart. Am besten nicht, während
-aus dem Netz geladen wird oder eine der sechs gerade eingreift.
+„Ausgleichs-Halten“, „Spitzen kappen und Einspeisen“, „Akku-Steuerung“, „Kalibrierhilfe“ und „Ladesperre“. Keine neuen Helfer, kein Neustart. Am
+besten nicht, während aus dem Netz geladen wird oder eine der sieben gerade eingreift.
 
 - **Zeitplan, Winter-Schonung und Ausgleichs-Halten:** Alle drei lesen den Merker des Vollladens, damit sie ihm nicht in die Quere kommen. Stand darin
   kein gültiger Text, weil ihn jemand von Hand oder eine fremde Automation geändert hatte, brachen sie ab: Das Zeitfenster fiel aus, Winter-Schonung und
@@ -18,6 +18,11 @@ aus dem Netz geladen wird oder eine der sechs gerade eingreift.
 - **Stufen und Werte überstehen einen Absturz (Karte):** Home Assistant merkt sich Helfer nur alle 15 Minuten. Stürzte es kurz nach einer Änderung in der
   Karte ab, war die eben gewählte Stufe wieder die alte. Jetzt sichert die Karte 5 Sekunden nach der letzten Änderung und beim Verlassen der Seite. Kurz
   nach einem Wechsel von Akku-Modus oder Laden & Halten wartet sie damit bis zu 4 Minuten.
+- **Ladesperre („Modul nachrüsten“), Neustart kurz nach dem Ende:** Hast du Laden & Halten innerhalb von 15 Sekunden nach dem Ende neu gestartet, erbte
+  der neue Lauf die Ladesperre, und der Akku lud nicht. Hast du in dieser Zeit „Modul nachrüsten“ neu gestartet, konnten Ziel und Ladesperre
+  verloren gehen. Jetzt gilt nur noch, was du für den neuen Lauf wählst.
+- **Ladesperre bleibt nicht mehr hängen:** Kam der Befehl zum Sperren verspätet am Wechselrichter an und startete Home Assistant gleich nach dem Ende
+  neu, blieb das Laden ohne Meldung gesperrt. Jetzt löst die Automation es nach dem Neustart von selbst, spätestens nach etwa 6 Minuten.
 - **Neuer Hinweis, vergessene Entladesperre (Akku-Steuerung):** Steht der Akku-Modus auf „Automatik“ und ist das Entladen seit 6 Stunden gesperrt, ohne
   dass Laden & Halten oder „Spitzen kappen ohne Web-Zugang“ dahintersteht, kommt einmal eine Meldung. Gelöst wird die Sperre nicht, sie kann gewollt sein,
   etwa während das Auto lädt. Im Handbetrieb kommt nichts.

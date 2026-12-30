@@ -36,7 +36,7 @@ blueprint:
     Braucht: die Automation „Laden & Halten“ (fronius_akku_laden_halten.yaml), die Akku-Steuerung und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.79.5
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -218,6 +218,53 @@ triggers:
 conditions: []
 
 actions:
+  # Laden & Halten ist eben zu Ende: Schalter und Ziel gleich zurück, nicht erst nach den 15 s. Sonst erbte sie ein Start in dieser Zeit
+  # (B-244, 1.79.5). Der Merker geht vorher an: Kommt ein hängender Befehl zum Sperren jetzt noch an und startet Home Assistant genau
+  # dann neu, wüsste sonst niemand mehr, dass das unsere Sperre ist (B-286). Gelöst wird wie bisher nach den 15 s.
+  - variables:
+      ende: "{{ trigger.id == 'halten' and trigger.from_state is not none and trigger.from_state.state == 'on' and is_state(hold_entity, 'off') }}"
+      sperre_alt: "{{ ende and is_state(flag_entity, 'on') }}"
+      gesperrt: "{{ not ende or is_state(marker_entity, 'on') }}"
+      ziel_alt: "{{ states(target_before_entity) | float(0) if ende and states(mode_entity) not in ['Laden aus Netz', 'Entladen'] else 0 }}"
+  - if:
+      - condition: template
+        value_template: "{{ sperre_alt }}"
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ is_state(marker_entity, 'off') }}"
+        then:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: !input marker_entity
+      - action: input_boolean.turn_off
+        target:
+          entity_id: !input flag_entity
+  - if:
+      - condition: template
+        value_template: "{{ ziel_alt >= 10 }}"
+    then:
+      - action: input_number.set_value
+        target:
+          entity_id: !input target_entity
+        data:
+          value: "{{ [100, ziel_alt] | min }}"
+        continue_on_error: true
+      - action: input_number.set_value
+        target:
+          entity_id: !input target_before_entity
+        data:
+          value: 0
+      # ohne Sperre kommt am Ende keine Meldung
+      - if:
+          - condition: template
+            value_template: "{{ not sperre_alt and not gesperrt }}"
+        then:
+          - action: logbook.log
+            data:
+              name: Akku Ladesperre
+              entity_id: !input flag_entity
+              message: "Ziel-Ladestand wieder {{ ziel_alt | int }} %"
   # kurz warten: beim Start entscheidet Laden & Halten erst, ob es aus dem Netz lädt; nach einem Moduswechsel stellt
   # die Akku-Steuerung selbst auf auto und setzt die Raten zurück – erst danach sperren
   - if:
@@ -232,31 +279,40 @@ actions:
       automatik: "{{ is_state(mode_entity, 'Automatik') }}"
       wr: "{{ states(storage_mode_entity) }}"
       wr_da: "{{ wr not in ['unavailable', 'unknown', 'none', ''] }}"
-      # Merker aus, weil alle Versuche gescheitert waren, und der hängende Befehl kam genau am Ende doch noch an: Das ist unsere
-      # Sperre, sie wird gelöst (1.79.0). Sonst bliebe sie stehen, und der Akku lüde nicht mehr.
-      nachzuegler: "{{ not an and sperre and trigger.id in ['halten', 'start'] and wr == option_block and not is_state(marker_entity, 'on') }}"
-      eingriff: "{{ is_state(marker_entity, 'on') or nachzuegler }}"
-      # Hält Laden & Halten über die Entladesperre (Merker an), gehört ihm der Steuermodus: dann nicht sperren (1.33.0)
-      entladesperre: "{{ hold_block_marker_entity not in ['', none] and is_state(hold_block_marker_entity, 'on') }}"
-      # Ohne Merker (Helfer gelöscht oder umbenannt) wüsste niemand, dass gesperrt ist: dann nicht sperren, sondern melden (1.79.0)
-      merker_da: "{{ states(marker_entity) in ['on', 'off'] }}"
-      soll: "{{ an and sperre and automatik and not entladesperre and merker_da }}"
       vorher: "{{ states(target_before_entity) | float(0) }}"
-      # Solange aus dem Netz geladen (Vollladen: 100 %) oder entladen wird, gehört das Ziel diesem Modus – das alte bleibt gemerkt
-      # und kommt danach: 15 s nach dem Moduswechsel oder im 5-Minuten-Takt (1.61.4). Bei „Entladen“ (1.61.5) endete es sonst
-      # sofort: Die Akku-Steuerung beendet „Entladen“, sobald der Ladestand nicht über dem Ziel liegt.
-      belegt: "{{ states(mode_entity) in ['Laden aus Netz', 'Entladen'] }}"
-      ziel: "{{ states(target_entity) | float(0) }}"
       # Aufräumen ohne Ende von Laden & Halten nur, wenn sich seit 1 min nichts getan hat – die Karte setzt beim Start
       # erst Ziel, Ladesperre und „Ziel vorher“ und schaltet Laden & Halten Sekunden später ein
       ruhig: >-
         {% set lc = expand([hold_entity, flag_entity, target_before_entity]) | map(attribute='last_changed') | list %}
         {{ lc | count > 0 and (now() - (lc | max)).total_seconds() > 60 }}
+      # In den 15 s nach dem Ende hat schon wieder jemand Ladesperre oder „Ziel vorher“ gesetzt: Da beginnt ein neuer Lauf, und die Werte
+      # gehören ihm (B-245, 1.79.5). Kommt er doch nicht zustande, räumt der 5-Minuten-Takt auf.
+      neu: >-
+        {{ trigger.id == 'halten' and trigger.to_state is not none and (sperre or (vorher >= 10
+           and expand([target_before_entity]) | map(attribute='last_changed') | first > trigger.to_state.last_changed)) }}
+      # Schalter noch an, obwohl Laden & Halten längst aus ist, Merker aus, und es ist gesperrt: Alle Versuche waren gescheitert, und der
+      # hängende Befehl kam doch noch an. Das ist unsere Sperre, sie wird gelöst (1.79.0, im 5-Minuten-Takt ab 1.79.5). Sonst bliebe sie
+      # stehen, und der Akku lüde nicht mehr.
+      nachzuegler: "{{ not an and sperre and ruhig and wr == option_block and not is_state(marker_entity, 'on') }}"
+      # „sperre_alt“ mit gesperrt: Der Merker fehlt (Helfer gelöscht), gelöst wird trotzdem
+      eingriff: "{{ is_state(marker_entity, 'on') or nachzuegler or (sperre_alt and wr == option_block) }}"
+      # Hält Laden & Halten über die Entladesperre (Merker an), gehört ihm der Steuermodus: dann nicht sperren (1.33.0)
+      entladesperre: "{{ hold_block_marker_entity not in ['', none] and is_state(hold_block_marker_entity, 'on') }}"
+      # Ohne Merker (Helfer gelöscht oder umbenannt) wüsste niemand, dass gesperrt ist: dann nicht sperren, sondern melden (1.79.0)
+      merker_da: "{{ states(marker_entity) in ['on', 'off'] }}"
+      soll: "{{ an and sperre and automatik and not entladesperre and merker_da }}"
+      # Solange aus dem Netz geladen (Vollladen: 100 %) oder entladen wird, gehört das Ziel diesem Modus – das alte bleibt gemerkt
+      # und kommt danach: 15 s nach dem Moduswechsel oder im 5-Minuten-Takt (1.61.4). Bei „Entladen“ (1.61.5) endete es sonst
+      # sofort: Die Akku-Steuerung beendet „Entladen“, sobald der Ladestand nicht über dem Ziel liegt.
+      belegt: "{{ states(mode_entity) in ['Laden aus Netz', 'Entladen'] }}"
+      ziel: "{{ states(target_entity) | float(0) }}"
   - choose:
       # ---------- Laden & Halten ist aus (gleich warum): Sperre lösen, Schalter aus, Ziel zurück (nur in „Automatik“) ----------
       - conditions:
           - condition: template
-            value_template: "{{ not an and (sperre or eingriff or (vorher >= 10 and not belegt)) and (trigger.id == 'halten' or ruhig) }}"
+            value_template: >-
+              {{ not an and (sperre or eingriff or ziel_alt >= 10 or (vorher >= 10 and not belegt))
+                 and ((trigger.id == 'halten' and not neu) or ruhig) }}
         sequence:
           - if:
               - condition: template
@@ -347,18 +403,22 @@ actions:
           # Auch das Ende gleich sichern, sonst sperrte es nach einem Absturz wieder (B-251, 1.79.0)
           - if:
               - condition: template
-                value_template: "{{ sperre or zurueck or (eingriff and geloest) }}"
+                value_template: "{{ sperre or zurueck or ziel_alt >= 10 or (eingriff and geloest) }}"
             then:
               - action: homeassistant.save_persistent_states
                 continue_on_error: true
           # melden nur, wenn wirklich gesperrt war: beim Ende einmal, misslungenes Lösen beim ersten Mal (danach alle 5 min
-          # still erneut); ein liegengebliebener Schalter ohne Sperre wird still aufgeräumt. Läuft Laden & Halten schon wieder, meldet der neue Lauf
+          # still erneut); ein liegengebliebener Schalter ohne Sperre wird still aufgeräumt („gesperrt“: der Merker stand schon vor dem Ende).
+          # Läuft Laden & Halten schon wieder, meldet der neue Lauf
           - if:
               - condition: template
-                value_template: "{{ eingriff and (geloest or trigger.id in ['halten', 'start']) and not is_state(hold_entity, 'on') }}"
+                value_template: "{{ eingriff and (gesperrt or wr == option_block) and (geloest or trigger.id in ['halten', 'start']) and not is_state(hold_entity, 'on') }}"
             then:
               - variables:
                   anlass: "{{ 'ende' if geloest else 'fehler' }}"
+                  zurueck: "{{ zurueck or ziel_alt >= 10 }}"
+                  # nur nennen, wenn seither niemand ein anderes Ziel gewählt hat
+                  vorher: "{{ [vorher, ziel_alt if states(target_entity) | float(0) == [100, ziel_alt] | min else 0] | max }}"
                   title: Akku – Ladesperre beendet
                   message: >-
                     {% if geloest and vorher >= 10 and not zurueck %}Laden & Halten ist beendet, die Ladesperre ist gelöst. {% if states(mode_entity) in ['Laden aus Netz', 'Entladen'] %}Gerade {{ 'entlädt der Akku' if is_state(mode_entity, 'Entladen') else 'lädt der Akku aus dem Netz' }} – der Ziel-Ladestand steht danach wieder auf {{ vorher | int }} %.
