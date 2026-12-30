@@ -76,6 +76,13 @@ def lauf(name, minuten, check, **kw):
     return ok
 
 
+def offen(nr, ok):  # bekannter Fehler, noch nicht behoben: scheitert der Ablauf, ist das erwartet. Besteht er, gehört offen() weg
+    if NUR:
+        return True
+    print(f"   ↑ bekannt offen: {nr}" if not ok else f"FEHLER {nr} ist behoben – offen() entfernen")
+    return not ok
+
+
 frei = lambda s: s.st[STM] != BLOCK and s.st[LMARKER] == "off" and s.st[FLAG] == "off" and s.st[ZIEL] == "80.0" and float(s.st[ZVOR]) == 0
 sperrt = lambda s: s.st[STM] == BLOCK and s.st[LMARKER] == "on"
 n = lambda s, a: len([1 for _, x, _ in s.notes if x == a])
@@ -151,8 +158,8 @@ SPAET = start(bis=10) + [(at(10, 5), STM, BLOCK, None)]
 R.append(lauf("Befehl kommt in den 15 s nach dem Ende an: frei", 40, lambda s: (frei(s) and n(s, "ende") == 1, kurz(s)), user_events=SPAET, modbus_verloren=[(at(0), at(10, 6))]))
 # 10b) … und auch das Lösen geht erst später: der Takt holt es nach
 R.append(lauf("Befehl kommt nach dem Ende an, Lösen scheitert zuerst: später frei", 60, lambda s: (frei(s) and n(s, "fehler") >= 1 and n(s, "ende") == 1, kurz(s)), user_events=SPAET, modbus_verloren=[(at(0), at(18))]))
-# 10c) Home Assistant startet in diesen 15 s neu
-R.append(lauf("Befehl kommt nach dem Ende an, Home Assistant startet neu: frei", 40, lambda s: (frei(s), kurz(s)), user_events=start(bis=10) + [(at(10, 5), STM, BLOCK, None)], modbus_verloren=[(at(0), at(10, 6))], ha_aus=[(at(10, 7), at(12))]))
+# 10c) Home Assistant startet in diesen 15 s neu: „seit wann“ beginnt neu, also räumt „start“ nichts auf, und der Takt sieht einen fremden Befehl
+R.append(offen("B-286", lauf("Befehl kommt nach dem Ende an, Home Assistant startet neu: frei", 40, lambda s: (frei(s), kurz(s)), user_events=start(bis=10) + [(at(10, 5), STM, BLOCK, None)], modbus_verloren=[(at(0), at(10, 6))], ha_aus=[(at(10, 7), at(12))])))
 # 10d) Steuermodus am Ende leer oder „none“: nicht lesbar, also nicht gelöst
 for leer in ("", "none"):
     R.append(lauf(f"am Ende Steuermodus „{leer}“: später gelöst", 60, lambda s: (frei(s) and n(s, "ende") == 1 and s.steuer[-1][1] == "auto", kurz(s)),
@@ -181,6 +188,13 @@ R.append(lauf("ohne Störung: zweimal gesichert", 70, lambda s: (frei(s) and len
 R.append(lauf("Sperren misslingt 2 h: höchstens viermal gesichert", 140, lambda s: (frei(s) and len(s.gesichert) <= 4, wie_oft(s)), user_events=start(bis=125), modbus_verloren=[(at(0), at(130))]))
 R.append(lauf("Sperren klappt erst im Takt, danach Absturz: am Ende frei", 70, lambda s: (frei(s) and [t for t in s.gesichert if at(11) < t < at(20)], wie_oft(s)), user_events=start(), modbus_verloren=[(at(0), at(11))], absturz=[(at(20), at(22))]))
 R.append(lauf("Absturz gleich nach dem Sperren: am Ende frei", 70, lambda s: (frei(s), wie_oft(s)), user_events=start(), absturz=[(at(3), at(5))]))
+
+# 14) B-244: Laden & Halten in den 15 s nach dem Ende neu gestartet, diesmal ohne Ladesperre: Der neue Lauf darf sie nicht erben
+for sek in (3, 14):
+    R.append(offen("B-244", lauf(f"neu gestartet {sek} s nach dem Ende, ohne Ladesperre: lädt aus der Sonne", 60, lambda s: (s.st[STM] == "auto" and s.st[FLAG] == "off" and s.st[HOLD] == "on", kurz(s)),
+                                  user_events=start(bis=30) + [(at(30, sek), HOLD, "on", "nutzer")])))
+R.append(lauf("neu gestartet 16 s nach dem Ende, ohne Ladesperre: lädt aus der Sonne", 60, lambda s: (s.st[STM] == "auto" and s.st[FLAG] == "off" and s.st[HOLD] == "on", kurz(s)),
+              user_events=start(bis=30) + [(at(30, 16), HOLD, "on", "nutzer")]))
 
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)

@@ -229,11 +229,15 @@ class Sim:
     def sichern(self):  # Home Assistant schreibt den Stand aller Helfer auf die Platte
         self.platte = {e: (v, dict(self.attrs.get(e, {}))) for e, v in self.st.items() if e.startswith("input_")}
 
-    def nach_absturz(self):  # Neustart nach einem Absturz: der gesicherte Stand; „seit wann“ beginnt neu
+    def nach_absturz(self):  # Neustart nach einem Absturz: der gesicherte Stand
         for e, (v, attrs) in self.platte.items():
-            self.st[e], self.changed[e], self.ctx[e] = v, self.now, St(id=self.neue_id(), user_id=None, parent_id=None)
+            self.st[e] = v
             if attrs:
                 self.attrs[e] = attrs
+
+    def seit_neu(self):  # nach jedem Neustart: „seit wann“ und Auslöser beginnen bei allen Entitäten neu, der Wert bleibt (B-267)
+        for e in self.changed:
+            self.changed[e], self.ctx[e] = self.now, St(id=self.neue_id(), user_id=None, parent_id=None)
 
     # ---- Zustände ----
     def neue_id(self):
@@ -575,7 +579,11 @@ class Sim:
             self.queue, self.cur, self.tpl_prev = [], None, {}
             if any(self.now == b - timedelta(seconds=1) for _, b in self.absturz):
                 self.nach_absturz()
+            if self.now + timedelta(seconds=1) in self.neustart:
+                self.seit_neu()
             return
+        if self.now + timedelta(seconds=1) in self.neustart:  # Neustart ohne Pause
+            self.seit_neu()
         if any(a <= self.now < b for a, b in self.auto_aus):  # nur diese Automation läuft nicht
             self.queue, self.cur, self.tpl_prev = [], None, {}
             return
@@ -967,9 +975,9 @@ if NEU_134:
 #     setzen; Zeit inzwischen abgelaufen → lösen
 def m7a(s):
     return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(schrieb(s)) == 1 and len(s.notes) == 1), f"Schreibbefehle {len(schrieb(s))}, Meldungen {len(s.notes)}"
-def m7b(s):
+def m7b(s):  # „seit wann“ des Akku-Modus beginnt mit dem Neustart neu, darum erst der nächste 5-Minuten-Takt (B-267)
     b = schrieb(s, BLOCK)
-    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2 and at(20) <= b[1] <= at(20, 2)), f"neu gesperrt um {b[1]:%H:%M:%S}" if len(b) > 1 else "nicht neu gesperrt"
+    return (not s.errors and NIE_RESERVE(s) and haelt(s) and len(b) == 2 and at(20) <= b[1] <= at(25, 2)), f"neu gesperrt um {b[1]:%H:%M:%S}" if len(b) > 1 else "nicht neu gesperrt"
 def m7c(s):
     a, e = im_wr(s, "auto"), ende_msg(s)
     ok = (not s.errors and NIE_RESERVE(s) and frei(s) and a and at(40) <= a[0] <= at(40, 3) and len(e) == 1
