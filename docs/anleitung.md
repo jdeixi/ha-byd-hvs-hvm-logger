@@ -36,7 +36,11 @@ Assistant im Dunkelmodus.</sub>
   Energie rein/raus, Wirkungsgrad; dazu Modulspannung und SOC je Modul. **Rein/raus** zeigt groß den Tag: heute, mit
   der Tag-Leiste den gewählten Tag (aus der Statistik von Home Assistant). Klein darunter steht „gesamt“: die Summe aus
   den Akku-Zählern der Energie-Einstellungen über die ganze Statistik (seit wann, steht in der Erklärung); daraus kommt auch
-  der Wirkungsgrad. Die BMU misst bei kleiner Last zu wenig Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit
+  der Wirkungsgrad. Stehen dort **mehrere Akkus**, gelten beide Kacheln für alle zusammen; ab Akku-Zellen 0.57.0 steht dann
+  „2 Akkus zusammen“ darunter. Nur für diesen Akku: Karte bearbeiten → „Weitere Einstellungen“ → „Energiezähler dieses
+  Akkus“ und dort seine zwei Energiezähler wählen (geladen und entladen). Das gilt dann auch für „Zyklen“ und die
+  Zwangsnachladungen. Die Akku-Bilanz zählt ebenfalls alle Akkus zusammen, dort trägst du die Zähler als `battery:` in der
+  YAML ein. Die BMU misst bei kleiner Last zu wenig Strom, ihre Zähler stehen in „Akku-Info“ (wie bisher mit
   `totals: bmu`). Ohne Akku in den Energie-Einstellungen nimmt die Karte ab 0.49.0 die Akku-Zähler aus den Optionen der
   Begleit-Integration (dieselben wie für die Kapazität); gibt es die auch nicht, kommt alles aus den Zählern der BMU –
   „gesamt“ ist dann die Summe über die ganze Laufzeit des Akkus („12.345“ sind 12 345 kWh). Gibt es zu den Zählern keine Statistik, steht nur
@@ -122,6 +126,9 @@ Die Karten lesen die Werte der Community-Integration **byd_hvs** („BYD HVS/HVM
 4. Den Sensor **„Tower 1 Balancing Status“** (je Turm einer) aktivieren: Einstellungen → Geräte & Dienste → BYD →
    Entitäten → Sensor anklicken → ⚙ → **Aktiviert**. Er ist ab Werk aus; ohne ihn zeigt die Karte
    „Ausgleich unbekannt“.
+   - **Sensor nicht in der Liste?** Die allgemeine Liste (Reiter „Entitäten“) blendet deaktivierte aus. Klick stattdessen bei
+     der Integration BYD auf „… Entitäten“, dort stehen alle. Oder nimm in der Liste unter **Filter → Status** den Haken bei
+     „Aktiviert“ weg.
 
 > **Wichtig:** Die BMU nimmt meist nur **eine** Verbindung an. Läuft daneben BYD Be Connect oder ein Logger am PC,
 > kommen sich beide in die Quere – Werte fehlen zeitweise. Be Connect nach der Benutzung schließen.
@@ -622,8 +629,9 @@ Ab Paket 1.79.5 steht in der Zeile „Firmware BMU / BMS“ auch, ob BYD eine ne
 BMU 3.27“. Die Auskunft kommt aus byd_hvs (ab 0.5.0) und ist dort ab Werk **aus**. So schaltest du sie ein:
 
 1. **Einstellungen → Geräte & Dienste → BYD HVS Battery** öffnen und das Gerät wählen.
-2. Bei den Entitäten auch die deaktivierten anzeigen. „BMU Firmware“ und „BMS Firmware“ gibt es zweimal: Gemeint sind die
-   zwei, deren Entitäts-ID mit `update.` beginnt. Beide **aktivieren**.
+2. Bei den Entitäten auch die deaktivierten anzeigen: unten in der Liste auf „+… deaktivierte Entitäten“ klicken. „BMU
+   Firmware“ und „BMS Firmware“ gibt es zweimal: Gemeint sind die zwei, deren Entitäts-ID mit `update.` beginnt. Beide
+   **aktivieren**.
 
 Danach fragt byd_hvs einmal am Tag bei BYD im Internet nach, welche Firmware es gibt. Ohne die beiden Entitäten bleibt die
 Akku-Info wie bisher. Hast du eine Fassung in Home Assistant übersprungen, steht sie auch hier nicht.

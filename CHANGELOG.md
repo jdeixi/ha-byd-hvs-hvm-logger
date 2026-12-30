@@ -1,8 +1,17 @@
 # Änderungen
 
-## Reiter-Karte: Symbole werden sicher eingesetzt (Reiter 0.3.2) · Paket 1.79.6
-Nach dem Update: Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart.
+## Akku-Karte sagt, wenn sie mehrere Akkus zusammenzählt, Reiter-Karte setzt Symbole sicher ein (Akku-Zellen 0.57.0, Reiter 0.3.2) · Paket 1.79.6
+Nach dem Update: Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart. Mit nur einem Akku in den Energie-Einstellungen sieht die
+Akku-Karte aus wie bisher.
 
+- **Mehrere Akkus in den Energie-Einstellungen (Akku-Zellen):** „rein / raus“ und „Wirkungsgrad“ zählten alle Akkus zusammen, ohne es zu sagen. Jetzt
+  steht „2 Akkus zusammen“ darunter, die Erklärung nennt den Weg zur Auswahl. Dasselbe steht in „Akku-Info“, im Zustandsbericht und bei „Zyklen“.
+- **Neu im Karten-Editor, „Energiezähler dieses Akkus“:** Unter „Weitere Einstellungen“ wählst du die zwei Zähler dieses Akkus, dann gelten beide Kacheln,
+  „Zyklen“ und die Zwangsnachladungen nur für ihn. Bisher ging das nur in der YAML (`battery:`), und die Zwangsnachladungen beachteten es nicht.
+- **Kein falscher Alarm mehr bei mehreren Akkus:** Die Karte verglich die Summe aller Akkus mit der Größe des BYD und konnte dadurch „Statistik prüfen“
+  melden, obwohl alles stimmte. Jetzt rechnet sie bei jedem weiteren Akku mit bis zu 100 kWh mehr.
+- **Richtige Herkunft:** Hattest du eigene Zähler eingetragen, stand trotzdem „Energie-Einstellungen“ dabei. Jetzt steht dort „in der Karte gewählt“.
+- **Anleitung:** Neu steht dort, wo du deaktivierte Sensoren wie „Tower 1 Balancing Status“ findest, wenn sie in der Entitäten-Liste fehlen.
 - **Reiter-Karte (`reiter-card`), Sicherheit:** Das Symbol eines Reiters (`icon:`) kam ungeprüft aus der Dashboard-Konfiguration in die Seite. Stand
   dort HTML statt eines Symbolnamens, etwa aus einem fremden, ungeprüft übernommenen Dashboard, führte der Browser enthaltenen Code aus. Jetzt gilt der
   Wert nur noch als Symbolname. Normale Symbole sehen aus wie bisher, an deiner Konfiguration ändert sich nichts.

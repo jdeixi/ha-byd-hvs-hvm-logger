@@ -35,7 +35,11 @@ in dark mode. The cards are fully translated, the blueprints come in English and
 - **Key figures:** SOC, power, voltage, spread, lowest/highest cell, temperature, health, energy in/out, efficiency;
   plus module voltage and SOC per module. **In/out** shows the day in large type: today, or the day picked in the day
   bar (from the statistics of Home Assistant). Below it in small type is "total": the sum from the battery meters of the
-  energy settings over the whole statistics (since when is in the explanation); the efficiency comes from it too. The BMU
+  energy settings over the whole statistics (since when is in the explanation); the efficiency comes from it too. If **several
+  batteries** are set up there, both tiles cover all of them together; from battery cells 0.57.0 "2 batteries combined" is
+  shown below. For this battery only: edit the card → "More settings" → "Energy meters of this battery" and select its two
+  energy meters there (charged and discharged). This then also applies to "Cycles" and the forced charges. The battery
+  balance adds up all batteries as well; there you enter the meters as `battery:` in YAML. The BMU
   measures too little current at low load, its counters are in "Battery info" (as before with `totals: bmu`). Without a
   battery in the energy settings the card uses the battery meters from the companion integration's options from 0.49.0
   (the same as for the capacity); without those too, everything comes from the BMU counters – "total" is then the sum
@@ -120,6 +124,8 @@ The cards read the values of the community integration **byd_hvs** ("BYD HVS/HVM
      disable them.
 4. Enable the sensor **"Tower 1 Balancing Status"** (one per tower): Settings → Devices & services → BYD → Entities →
    click the sensor → ⚙ → **Enabled**. It is disabled by default; without it the card shows "Balancing unknown".
+   - **Sensor not in the list?** The general list ("Entities" tab) hides disabled ones. Click "… entities" at the BYD
+     integration instead, all of them are listed there. Or untick "Enabled" in the list under **Filters → Status**.
 
 > **Important:** The BMU usually accepts only **one** connection. If BYD Be Connect or a logger on a PC runs at the
 > same time, they get in each other's way and values drop out now and then. Close Be Connect after use.
@@ -615,8 +621,8 @@ From package 1.79.5 the row "Firmware BMU / BMS" also says whether BYD offers a 
 The information comes from byd_hvs (0.5.0 or later), where it is **off** by default. To enable it:
 
 1. Open **Settings → Devices & services → BYD HVS Battery** and select the device.
-2. Show the disabled entities as well. "BMU Firmware" and "BMS Firmware" exist twice: pick the two whose entity ID starts
-   with `update.` and **enable** both.
+2. Show the disabled entities as well: click "+… disabled entities" at the bottom of the list. "BMU Firmware" and
+   "BMS Firmware" exist twice: pick the two whose entity ID starts with `update.` and **enable** both.
 
 From then on byd_hvs asks BYD once a day over the internet which firmware exists. Without the two entities the battery info
 stays as it was. If you skipped a version in Home Assistant, it is not shown here either.

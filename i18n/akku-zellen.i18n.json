@@ -833,7 +833,21 @@
   "dk.ml_loss_none": "kein Dauerverlust",
   "dk.ml_loss_learn": "Dauerverlust: lernt, Messungen über {d} von {dmin} Tagen",
   "dk.ml_loss_meas": "Dauerverlust: lernt, {n}/{min} Messungen",
-  "dk.ml_loss_open": "Dauerverlust: noch unklar"
+  "dk.ml_loss_open": "Dauerverlust: noch unklar",
+  "kpi.multi_sub": {
+   "one": "{n} Akku zusammen",
+   "other": "{n} Akkus zusammen"
+  },
+  "kpi.multi_tip": "Zählt alle Akkus aus den Energie-Einstellungen zusammen ({n}), nicht nur diesen. Nur für diesen Akku: Karte bearbeiten → „{more}“ → „{f}“ und dort seine zwei Energiezähler wählen.",
+  "kpi.tot_src_cfg": "In der Karte gewählte Akku-Zähler seit {d}",
+  "info.src_cfg": "in der Karte gewählt",
+  "info.src_since_cfg": "in der Karte gewählte Zähler, seit {d}",
+  "rx.e_in_cfg": "Energie in den Akku laut dem Energiezähler, der in der Karte gewählt ist, seit dem genannten Monat.",
+  "rx.e_out_cfg": "Energie aus dem Akku laut dem Energiezähler, der in der Karte gewählt ist, seit dem genannten Monat.",
+  "ed.battery": "Energiezähler dieses Akkus",
+  "ed.battery_h": "Nur nötig, wenn in den Energie-Einstellungen mehrere Akkus stehen. Beide Zähler wählen.",
+  "ed.charge": "Geladen (Energie, gesamt)",
+  "ed.discharge": "Entladen (Energie, gesamt)"
  },
  "en": {
   "title": "Battery cells",
@@ -1669,7 +1683,21 @@
   "dk.ml_loss_none": "no steady loss",
   "dk.ml_loss_learn": "steady loss: learning, measurements span {d} of {dmin} days",
   "dk.ml_loss_meas": "steady loss: learning, {n}/{min} measurements",
-  "dk.ml_loss_open": "steady loss: still unclear"
+  "dk.ml_loss_open": "steady loss: still unclear",
+  "kpi.multi_sub": {
+   "one": "{n} battery combined",
+   "other": "{n} batteries combined"
+  },
+  "kpi.multi_tip": "Adds up all batteries from the energy settings ({n}), not just this one. For this battery only: edit the card → “{more}” → “{f}” and select its two energy meters there.",
+  "kpi.tot_src_cfg": "Battery meters selected in the card since {d}",
+  "info.src_cfg": "selected in the card",
+  "info.src_since_cfg": "meters selected in the card, since {d}",
+  "rx.e_in_cfg": "Energy into the battery per the energy meter selected in the card, since the month shown.",
+  "rx.e_out_cfg": "Energy out of the battery per the energy meter selected in the card, since the month shown.",
+  "ed.battery": "Energy meters of this battery",
+  "ed.battery_h": "Only needed if several batteries are set up in the energy settings. Select both meters.",
+  "ed.charge": "Charged (energy, total)",
+  "ed.discharge": "Discharged (energy, total)"
  },
  "it": {
   "title": "Celle batteria",
@@ -2505,7 +2533,21 @@
   "dk.ml_loss_none": "nessuna perdita costante",
   "dk.ml_loss_learn": "perdita costante: impara, misure su {d} di {dmin} giorni",
   "dk.ml_loss_meas": "perdita costante: impara, {n}/{min} misure",
-  "dk.ml_loss_open": "perdita costante: ancora incerta"
+  "dk.ml_loss_open": "perdita costante: ancora incerta",
+  "kpi.multi_sub": {
+   "one": "{n} batteria insieme",
+   "other": "{n} batterie insieme"
+  },
+  "kpi.multi_tip": "Somma tutte le batterie delle impostazioni energia ({n}), non solo questa. Solo per questa batteria: modifica la scheda → «{more}» → «{f}» e scegli lì i suoi due contatori di energia.",
+  "kpi.tot_src_cfg": "Contatori batteria scelti nella scheda dal {d}",
+  "info.src_cfg": "scelti nella scheda",
+  "info.src_since_cfg": "contatori scelti nella scheda, dal {d}",
+  "rx.e_in_cfg": "Energia entrata nella batteria secondo il contatore di energia scelto nella scheda, dal mese indicato.",
+  "rx.e_out_cfg": "Energia uscita dalla batteria secondo il contatore di energia scelto nella scheda, dal mese indicato.",
+  "ed.battery": "Contatori di energia di questa batteria",
+  "ed.battery_h": "Serve solo se nelle impostazioni energia ci sono più batterie. Scegliere entrambi i contatori.",
+  "ed.charge": "Caricata (energia, totale)",
+  "ed.discharge": "Scaricata (energia, totale)"
  },
  "fr": {
   "title": "Cellules de batterie",
@@ -3341,7 +3383,21 @@
   "dk.ml_loss_none": "pas de perte continue",
   "dk.ml_loss_learn": "perte continue : apprend, mesures sur {d} jours (minimum {dmin})",
   "dk.ml_loss_meas": "perte continue : apprend, {n}/{min} mesures",
-  "dk.ml_loss_open": "perte continue : encore incertaine"
+  "dk.ml_loss_open": "perte continue : encore incertaine",
+  "kpi.multi_sub": {
+   "one": "{n} batterie ensemble",
+   "other": "{n} batteries ensemble"
+  },
+  "kpi.multi_tip": "Additionne toutes les batteries des réglages énergie ({n}), pas seulement celle-ci. Pour cette batterie seule : modifier la carte → « {more} » → « {f} » et y choisir ses deux compteurs d'énergie.",
+  "kpi.tot_src_cfg": "Compteurs batterie choisis dans la carte depuis {d}",
+  "info.src_cfg": "choisis dans la carte",
+  "info.src_since_cfg": "compteurs choisis dans la carte, depuis {d}",
+  "rx.e_in_cfg": "Énergie entrée dans la batterie selon le compteur d'énergie choisi dans la carte, depuis le mois indiqué.",
+  "rx.e_out_cfg": "Énergie sortie de la batterie selon le compteur d'énergie choisi dans la carte, depuis le mois indiqué.",
+  "ed.battery": "Compteurs d'énergie de cette batterie",
+  "ed.battery_h": "Utile seulement si plusieurs batteries figurent dans les réglages énergie. Choisir les deux compteurs.",
+  "ed.charge": "Chargée (énergie, total)",
+  "ed.discharge": "Déchargée (énergie, total)"
  },
  "es": {
   "title": "Celdas de batería",
@@ -4177,7 +4233,21 @@
   "dk.ml_loss_none": "sin pérdida constante",
   "dk.ml_loss_learn": "pérdida constante: aprende, mediciones en {d} de {dmin} días",
   "dk.ml_loss_meas": "pérdida constante: aprende, {n}/{min} mediciones",
-  "dk.ml_loss_open": "pérdida constante: aún no está clara"
+  "dk.ml_loss_open": "pérdida constante: aún no está clara",
+  "kpi.multi_sub": {
+   "one": "{n} batería en conjunto",
+   "other": "{n} baterías en conjunto"
+  },
+  "kpi.multi_tip": "Suma todas las baterías de los ajustes de energía ({n}), no solo esta. Solo para esta batería: editar la tarjeta → «{more}» → «{f}» y elegir allí sus dos contadores de energía.",
+  "kpi.tot_src_cfg": "Contadores de batería elegidos en la tarjeta desde {d}",
+  "info.src_cfg": "elegidos en la tarjeta",
+  "info.src_since_cfg": "contadores elegidos en la tarjeta, desde {d}",
+  "rx.e_in_cfg": "Energía que entró en la batería según el contador de energía elegido en la tarjeta, desde el mes indicado.",
+  "rx.e_out_cfg": "Energía que salió de la batería según el contador de energía elegido en la tarjeta, desde el mes indicado.",
+  "ed.battery": "Contadores de energía de esta batería",
+  "ed.battery_h": "Solo hace falta si hay varias baterías en los ajustes de energía. Elegir ambos contadores.",
+  "ed.charge": "Cargada (energía, total)",
+  "ed.discharge": "Descargada (energía, total)"
  },
  "pt": {
   "title": "Células da bateria",
@@ -5013,7 +5083,21 @@
   "dk.ml_loss_none": "sem perda constante",
   "dk.ml_loss_learn": "perda constante: aprende, medições em {d} de {dmin} dias",
   "dk.ml_loss_meas": "perda constante: aprende, {n}/{min} medições",
-  "dk.ml_loss_open": "perda constante: ainda incerta"
+  "dk.ml_loss_open": "perda constante: ainda incerta",
+  "kpi.multi_sub": {
+   "one": "{n} bateria em conjunto",
+   "other": "{n} baterias em conjunto"
+  },
+  "kpi.multi_tip": "Soma todas as baterias das definições de energia ({n}), não só esta. Só para esta bateria: editar o cartão → «{more}» → «{f}» e escolher aí os seus dois contadores de energia.",
+  "kpi.tot_src_cfg": "Contadores da bateria escolhidos no cartão desde {d}",
+  "info.src_cfg": "escolhidos no cartão",
+  "info.src_since_cfg": "contadores escolhidos no cartão, desde {d}",
+  "rx.e_in_cfg": "Energia que entrou na bateria segundo o contador de energia escolhido no cartão, desde o mês indicado.",
+  "rx.e_out_cfg": "Energia que saiu da bateria segundo o contador de energia escolhido no cartão, desde o mês indicado.",
+  "ed.battery": "Contadores de energia desta bateria",
+  "ed.battery_h": "Só é preciso se houver várias baterias nas definições de energia. Escolher ambos os contadores.",
+  "ed.charge": "Carregada (energia, total)",
+  "ed.discharge": "Descarregada (energia, total)"
  },
  "cs": {
   "title": "Články baterie",
@@ -5876,7 +5960,23 @@
   "dk.ml_loss_none": "bez trvalé ztráty",
   "dk.ml_loss_learn": "trvalá ztráta: učí se, měření pokrývají {d} z {dmin} dní",
   "dk.ml_loss_meas": "trvalá ztráta: učí se, měření {n}/{min}",
-  "dk.ml_loss_open": "trvalá ztráta: zatím nejasná"
+  "dk.ml_loss_open": "trvalá ztráta: zatím nejasná",
+  "kpi.multi_sub": {
+   "one": "{n} baterie dohromady",
+   "few": "{n} baterie dohromady",
+   "many": "{n} baterie dohromady",
+   "other": "{n} baterií dohromady"
+  },
+  "kpi.multi_tip": "Sčítá všechny baterie z nastavení energie ({n}), nejen tuto. Jen pro tuto baterii: upravit kartu → „{more}“ → „{f}“ a tam vybrat její dva měřiče energie.",
+  "kpi.tot_src_cfg": "Měřiče baterie vybrané v kartě od {d}",
+  "info.src_cfg": "vybrané v kartě",
+  "info.src_since_cfg": "měřiče vybrané v kartě, od {d}",
+  "rx.e_in_cfg": "Energie do baterie podle měřiče energie vybraného v kartě, od uvedeného měsíce.",
+  "rx.e_out_cfg": "Energie z baterie podle měřiče energie vybraného v kartě, od uvedeného měsíce.",
+  "ed.battery": "Měřiče energie této baterie",
+  "ed.battery_h": "Potřeba jen tehdy, když je v nastavení energie více baterií. Vybrat oba měřiče.",
+  "ed.charge": "Nabito (energie, celkem)",
+  "ed.discharge": "Vybito (energie, celkem)"
  },
  "pl": {
   "title": "Ogniwa baterii",
@@ -6739,7 +6839,23 @@
   "dk.ml_loss_none": "bez stałej straty",
   "dk.ml_loss_learn": "stała strata: uczy się, pomiary obejmują {d} z {dmin} dni",
   "dk.ml_loss_meas": "stała strata: uczy się, pomiary {n}/{min}",
-  "dk.ml_loss_open": "stała strata: jeszcze niejasna"
+  "dk.ml_loss_open": "stała strata: jeszcze niejasna",
+  "kpi.multi_sub": {
+   "one": "{n} bateria razem",
+   "few": "{n} baterie razem",
+   "many": "{n} baterii razem",
+   "other": "{n} baterii razem"
+  },
+  "kpi.multi_tip": "Sumuje wszystkie baterie z ustawień energii ({n}), nie tylko tę. Tylko dla tej baterii: edytuj kartę → „{more}” → „{f}” i wybierz tam jej dwa liczniki energii.",
+  "kpi.tot_src_cfg": "Liczniki baterii wybrane w karcie od {d}",
+  "info.src_cfg": "wybrane w karcie",
+  "info.src_since_cfg": "liczniki wybrane w karcie, od {d}",
+  "rx.e_in_cfg": "Energia do baterii według licznika energii wybranego w karcie, od podanego miesiąca.",
+  "rx.e_out_cfg": "Energia z baterii według licznika energii wybranego w karcie, od podanego miesiąca.",
+  "ed.battery": "Liczniki energii tej baterii",
+  "ed.battery_h": "Potrzebne tylko, gdy w ustawieniach energii jest kilka baterii. Wybierz oba liczniki.",
+  "ed.charge": "Naładowano (energia, łącznie)",
+  "ed.discharge": "Rozładowano (energia, łącznie)"
  },
  "sl": {
   "title": "Celice baterije",
@@ -7605,7 +7721,23 @@
   "dk.ml_loss_none": "brez stalne izgube",
   "dk.ml_loss_learn": "stalna izguba: se uči, meritve zajemajo {d} od {dmin} dni",
   "dk.ml_loss_meas": "stalna izguba: se uči, meritve {n}/{min}",
-  "dk.ml_loss_open": "stalna izguba: še ni jasna"
+  "dk.ml_loss_open": "stalna izguba: še ni jasna",
+  "kpi.multi_sub": {
+   "one": "{n} baterija skupaj",
+   "two": "{n} bateriji skupaj",
+   "few": "{n} baterije skupaj",
+   "other": "{n} baterij skupaj"
+  },
+  "kpi.multi_tip": "Sešteje vse baterije iz nastavitev energije ({n}), ne le te. Samo za to baterijo: uredi kartico → »{more}« → »{f}« in tam izberi njena dva števca energije.",
+  "kpi.tot_src_cfg": "V kartici izbrani števci baterije od {d}",
+  "info.src_cfg": "izbrano v kartici",
+  "info.src_since_cfg": "v kartici izbrani števci, od {d}",
+  "rx.e_in_cfg": "Energija v baterijo po števcu energije, izbranem v kartici, od navedenega meseca.",
+  "rx.e_out_cfg": "Energija iz baterije po števcu energije, izbranem v kartici, od navedenega meseca.",
+  "ed.battery": "Števca energije te baterije",
+  "ed.battery_h": "Potrebno le, če je v nastavitvah energije več baterij. Izberi oba števca.",
+  "ed.charge": "Napolnjeno (energija, skupaj)",
+  "ed.discharge": "Izpraznjeno (energija, skupaj)"
  },
  "hr": {
   "title": "Ćelije baterije",
@@ -8456,7 +8588,22 @@
   "dk.ml_loss_none": "bez stalnog gubitka",
   "dk.ml_loss_learn": "stalni gubitak: uči, mjerenja obuhvaćaju {d} od {dmin} dana",
   "dk.ml_loss_meas": "stalni gubitak: uči, mjerenja {n}/{min}",
-  "dk.ml_loss_open": "stalni gubitak: još nejasan"
+  "dk.ml_loss_open": "stalni gubitak: još nejasan",
+  "kpi.multi_sub": {
+   "one": "{n} baterija zajedno",
+   "few": "{n} baterije zajedno",
+   "other": "{n} baterija zajedno"
+  },
+  "kpi.multi_tip": "Zbraja sve baterije iz postavki energije ({n}), ne samo ovu. Samo za ovu bateriju: uredi karticu → „{more}” → „{f}” i ondje odaberi njezina dva brojila energije.",
+  "kpi.tot_src_cfg": "Brojila baterije odabrana u kartici od {d}",
+  "info.src_cfg": "odabrano u kartici",
+  "info.src_since_cfg": "brojila odabrana u kartici, od {d}",
+  "rx.e_in_cfg": "Energija u bateriju prema brojilu energije odabranom u kartici, od navedenog mjeseca.",
+  "rx.e_out_cfg": "Energija iz baterije prema brojilu energije odabranom u kartici, od navedenog mjeseca.",
+  "ed.battery": "Brojila energije ove baterije",
+  "ed.battery_h": "Potrebno samo ako je u postavkama energije više baterija. Odaberi oba brojila.",
+  "ed.charge": "Napunjeno (energija, ukupno)",
+  "ed.discharge": "Ispražnjeno (energija, ukupno)"
  },
  "sk": {
   "title": "Články batérie",
@@ -9319,7 +9466,23 @@
   "dk.ml_loss_none": "bez trvalej straty",
   "dk.ml_loss_learn": "trvalá strata: učí sa, merania pokrývajú {d} z {dmin} dní",
   "dk.ml_loss_meas": "trvalá strata: učí sa, merania {n}/{min}",
-  "dk.ml_loss_open": "trvalá strata: zatiaľ nejasná"
+  "dk.ml_loss_open": "trvalá strata: zatiaľ nejasná",
+  "kpi.multi_sub": {
+   "one": "{n} batéria spolu",
+   "few": "{n} batérie spolu",
+   "many": "{n} batérie spolu",
+   "other": "{n} batérií spolu"
+  },
+  "kpi.multi_tip": "Sčítava všetky batérie z nastavení energie ({n}), nielen túto. Len pre túto batériu: upraviť kartu → „{more}“ → „{f}“ a tam vybrať jej dva merače energie.",
+  "kpi.tot_src_cfg": "Merače batérie vybrané v karte od {d}",
+  "info.src_cfg": "vybrané v karte",
+  "info.src_since_cfg": "merače vybrané v karte, od {d}",
+  "rx.e_in_cfg": "Energia do batérie podľa merača energie vybraného v karte, od uvedeného mesiaca.",
+  "rx.e_out_cfg": "Energia z batérie podľa merača energie vybraného v karte, od uvedeného mesiaca.",
+  "ed.battery": "Merače energie tejto batérie",
+  "ed.battery_h": "Potrebné len vtedy, keď je v nastaveniach energie viac batérií. Vybrať oba merače.",
+  "ed.charge": "Nabité (energia, celkom)",
+  "ed.discharge": "Vybité (energia, celkom)"
  },
  "nl": {
   "title": "Batterijcellen",
@@ -10155,6 +10318,20 @@
   "dk.ml_loss_none": "geen constant verlies",
   "dk.ml_loss_learn": "constant verlies: leert, metingen over {d} van {dmin} dagen",
   "dk.ml_loss_meas": "constant verlies: leert, {n}/{min} metingen",
-  "dk.ml_loss_open": "constant verlies: nog onduidelijk"
+  "dk.ml_loss_open": "constant verlies: nog onduidelijk",
+  "kpi.multi_sub": {
+   "one": "{n} batterij samen",
+   "other": "{n} batterijen samen"
+  },
+  "kpi.multi_tip": "Telt alle batterijen uit de energie-instellingen op ({n}), niet alleen deze. Alleen voor deze batterij: kaart bewerken → „{more}” → „{f}” en daar de twee energiemeters ervan kiezen.",
+  "kpi.tot_src_cfg": "In de kaart gekozen batterijmeters sinds {d}",
+  "info.src_cfg": "gekozen in de kaart",
+  "info.src_since_cfg": "in de kaart gekozen meters, sinds {d}",
+  "rx.e_in_cfg": "Energie de batterij in volgens de energiemeter die in de kaart is gekozen, sinds de genoemde maand.",
+  "rx.e_out_cfg": "Energie de batterij uit volgens de energiemeter die in de kaart is gekozen, sinds de genoemde maand.",
+  "ed.battery": "Energiemeters van deze batterij",
+  "ed.battery_h": "Alleen nodig als er meerdere batterijen in de energie-instellingen staan. Beide meters kiezen.",
+  "ed.charge": "Geladen (energie, totaal)",
+  "ed.discharge": "Ontladen (energie, totaal)"
  }
 }
