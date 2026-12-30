@@ -273,10 +273,13 @@ later, "computing" with companion integration 1.3.1); the tooltip explains "erro
 module, then the ⓘ of the "Lag" tile in the module window. Tested on one HVS only (README, Akku-Zellen). **It learns
 fastest with "⏱ Polling" at 20 s** ([see below](#polling-for-the-module-lag)).
 From companion integration 1.4.0 and package 1.60.0 it also learns the **steady loss** per module (does a module lose
-more every day than the others?). In the module window the "Lag" tile first shows "steady loss: learning, day 6/21",
-then after 21 days and 5 measurements at the earliest e.g. "steady loss 35 mAh/day" or "no steady loss". If
+more every day than the others?). In the module window the "Lag" tile first shows "steady loss: learning, measurements
+span 6 of 21 days", then after 21 days and 5 measurements at the earliest e.g. "steady loss 35 mAh/day" or "no steady loss". If
 measurements are still missing after 21 days, it counts those ("learning, 3/5 measurements", from 1.61.0); if the result
 is not conclusive yet, it says "still unclear". There is nothing to set up.
+What counts is the days between the first and the last measurement, not calendar days: without a new measurement the number
+stays where it is. If counting starts over, e.g. after an update, only the second measurement adds days again. The ⓘ of the
+tile gives the date of the last measurement (from package 1.79.5).
 
 ### Polling for the module lag
 
@@ -605,6 +608,21 @@ BMS 1 | 2 | 3) with module voltage, Umin/Umax, Uav/Udiff, temperature, balancing
 is highlighted. **"Copy as text"** puts the table on the clipboard, e.g. for a forum post. At the very bottom it says
 which version the browser is running – "Battery cells 0.36.0 · Package 1.49.0" (the package only when it is loaded
 through its single package resource); the same line ends the copied text.
+
+### Show newer firmware from BYD
+
+From package 1.79.5 the row "Firmware BMU / BMS" also says whether BYD offers a newer one, e.g. "newer at BYD: BMU 3.27".
+The information comes from byd_hvs (0.5.0 or later), where it is **off** by default. To enable it:
+
+1. Open **Settings → Devices & services → BYD HVS Battery** and select the device.
+2. Show the disabled entities as well. "BMU Firmware" and "BMS Firmware" exist twice: pick the two whose entity ID starts
+   with `update.` and **enable** both.
+
+From then on byd_hvs asks BYD once a day over the internet which firmware exists. Without the two entities the battery info
+stays as it was. If you skipped a version in Home Assistant, it is not shown here either.
+
+**Installing** the firmware only works with the BYD app "Be Connect", not from Home Assistant. Newer is not always better:
+BYD does not publish what changes. It is best to ask your installer or a forum first.
 
 ## Package
 

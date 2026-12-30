@@ -321,7 +321,8 @@ trend:
   or "no data", with the reason in the tooltip. The tooltip and the module window give the date, the measured value
   and the range. From 1.60.0 (with companion integration 1.4.0 or later) they also show the **steady loss**: whether a
   module loses more charge every day than the others, e.g. "steady loss 35 mAh/day", "no steady loss" or "learning,
-  day 6/21". It is learned from at least 5 measurements over 21 days, often longer, and included once learned. Tested on one HVS only. The sensor "Module lag
+  measurements span 6 of 21 days". It is learned from at least 5 measurements over 21 days, often longer, and included
+  once learned. What counts is the days between the first and the last measurement, not calendar days. Tested on one HVS only. The sensor "Module lag
   (experimental)" is **disabled** by default and is enabled as above; only then does the integration start learning
   (hourly, from the recorder).
 - **Scale** (button at the bottom): Auto (shows the smallest differences), Day (fixed during playback), 3.00–3.50 V,
@@ -343,7 +344,8 @@ trend:
   SOH, voltages, current, power, Umin/Umax with cell, Uav/Udiff, temperatures, energy and efficiency (from the energy
   settings, below them per BMU), balancing, firmware, parameter table (PT), status; with several towers one column per tower plus "Total". Below it the modules (up to 8 per tower) with U,
   Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC (only where the voltage is meaningful); with several
-  towers via tabs. "Copy as text" puts everything on the clipboard, e.g. for a forum. If the companion integration is
+  towers via tabs. If the firmware check in byd_hvs (0.5.0 or later) is enabled, the firmware row also says whether BYD offers a
+  newer one (from 1.79.5, [guide](docs/guide.md#show-newer-firmware-from-byd)). "Copy as text" puts everything on the clipboard, e.g. for a forum. If the companion integration is
   missing, admins see a yellow note at the bottom with a link to the guide (from 1.29.0).
 - **Package** (button at the far right, also at the top right of the battery control, from 1.55.0): all cards of the package and the blueprints with the version in the
   browser and on the server and a status (up to date, outdated, not added, loaded more than once), the integrations

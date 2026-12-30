@@ -278,10 +278,13 @@ nach dem Einschalten steht etwa 3 Minuten „noch offen“, während des ersten 
 im Modul-Fenster das ⓘ der Kachel „Rückstand“. Nur an einer HVS geprüft (README, Akku-Zellen). **Am
 schnellsten lernt sie, wenn „⏱ Abfrage“ auf 20 s steht** ([siehe unten](#abfrage-für-rückstand-je-modul)).
 Ab Begleit-Integration 1.4.0 und Paket 1.60.0 lernt sie dazu den **Dauerverlust** je Modul (verliert ein Modul jeden
-Tag mehr als die übrigen?). Im Modul-Fenster steht in der Kachel „Rückstand“ erst „Dauerverlust: lernt, Tag 6/21“,
-frühestens nach 21 Tagen und 5 Messungen dann z. B. „Dauerverlust 35 mAh/Tag“ oder „kein Dauerverlust“. Fehlen nach
+Tag mehr als die übrigen?). Im Modul-Fenster steht in der Kachel „Rückstand“ erst „Dauerverlust: lernt, Messungen
+über 6 von 21 Tagen“, frühestens nach 21 Tagen und 5 Messungen dann z. B. „Dauerverlust 35 mAh/Tag“ oder „kein Dauerverlust“. Fehlen nach
 21 Tagen noch Messungen, zählt sie diese („lernt, 3/5 Messungen“, ab 1.61.0); ist das Ergebnis noch nicht eindeutig, steht
 dort „noch unklar“. Einzustellen ist nichts.
+Gezählt werden die Tage zwischen der ersten und der letzten Messung, nicht die Kalendertage: Ohne neue Messung bleibt die
+Zahl stehen. Beginnt die Zählung neu, z. B. nach einem Update, bringt erst die zweite Messung wieder Tage dazu. Wann
+zuletzt gemessen wurde, steht im ⓘ der Kachel (ab Paket 1.79.5).
 
 ### Abfrage für „Rückstand je Modul“
 
@@ -612,6 +615,21 @@ Modulspannung, Umin/Umax, Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC 
 markiert. **„Als Text kopieren“** legt die Tabelle in die Zwischenablage, z. B. für einen Forumsbeitrag. Ganz unten
 steht, welche Fassung der Browser gerade ausführt – „Akku-Zellen 0.36.0 · Paket 1.49.0“ (das Paket nur, wenn es über
 die eine Paket-Ressource geladen wird); dieselbe Zeile steht am Ende des kopierten Textes.
+
+### Neuere Firmware von BYD anzeigen
+
+Ab Paket 1.79.5 steht in der Zeile „Firmware BMU / BMS“ auch, ob BYD eine neuere anbietet, z. B. „neuer bei BYD:
+BMU 3.27“. Die Auskunft kommt aus byd_hvs (ab 0.5.0) und ist dort ab Werk **aus**. So schaltest du sie ein:
+
+1. **Einstellungen → Geräte & Dienste → BYD HVS Battery** öffnen und das Gerät wählen.
+2. Bei den Entitäten auch die deaktivierten anzeigen. „BMU Firmware“ und „BMS Firmware“ gibt es zweimal: Gemeint sind die
+   zwei, deren Entitäts-ID mit `update.` beginnt. Beide **aktivieren**.
+
+Danach fragt byd_hvs einmal am Tag bei BYD im Internet nach, welche Firmware es gibt. Ohne die beiden Entitäten bleibt die
+Akku-Info wie bisher. Hast du eine Fassung in Home Assistant übersprungen, steht sie auch hier nicht.
+
+**Einspielen** lässt sich die Firmware nur mit der BYD-App „Be Connect“, nicht aus Home Assistant. Neuer heißt nicht immer
+besser: BYD veröffentlicht nicht, was sich ändert. Frag vorher am besten deinen Installateur oder im Forum nach.
 
 ## Paket
 

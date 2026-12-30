@@ -1,6 +1,6 @@
 # Änderungen
 
-## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause, drei neue Hinweise (sieben Blueprints, Akku-Steuerung 0.63.4) · Paket 1.79.5
+## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause, drei neue Hinweise (sieben Blueprints, Akku-Steuerung 0.63.4, Akku-Zellen 0.56.0) · Paket 1.79.5
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Zeitplan“, „Winter-Schonung“,
 „Ausgleichs-Halten“, „Spitzen kappen und Einspeisen“, „Akku-Steuerung“, „Kalibrierhilfe“ und „Ladesperre“. Keine neuen Helfer, kein Neustart. Am
 besten nicht, während aus dem Netz geladen wird oder eine der sieben gerade eingreift.
@@ -31,6 +31,11 @@ besten nicht, während aus dem Netz geladen wird oder eine der sieben gerade ein
   „Meldung nach einem vollständigen Durchgang und bei Fehlern“ eigene Aktionen hat: Sie laufen jetzt auch hier, mit `anlass` „fehler“ statt „ende“.
 - **Neuer Hinweis, fremder Zielwert (Spitzen kappen und Einspeisen):** Steht im Eigenverbrauch schon ein eigener Zielwert, tun beide nichts. Das zeigte nur
   die Karte. Jetzt kommt nach 10 Minuten einmal eine Meldung.
+- **Neuere Firmware von BYD (Akku-Info):** Ist in byd_hvs (ab 0.5.0) die Firmware-Prüfung eingeschaltet und bietet BYD eine neuere an, steht das jetzt in
+  der Zeile „Firmware BMU / BMS“, dazu ein Satz zum Einspielen. Ab Werk ist die Prüfung aus, dann bleibt alles wie bisher. Einschalten: siehe
+  Anleitung, „Neuere Firmware von BYD anzeigen“.
+- **Dauerverlust, klarerer Text (Rückstand je Modul):** Statt „lernt, Tag 6/21“ steht dort „lernt, Messungen über 6 von 21 Tagen“. Gezählt werden die Tage
+  zwischen den Messungen, nicht die Kalendertage. Der Erklärtext nennt jetzt auch die letzte Messung. Gerechnet wird wie bisher.
 
 ## Vollladen und Entlade-Bremse lassen keine verstellten Werte zurück, vier Karten sagen, wenn das Energie-Dashboard leer ist (Akku-Bilanz 0.6.7, PV-Statistik 0.8.5, MPPT-Heatmap 0.8.9, Sonnen-Vorschau 0.4.5, Ansicht „Neu“ 0.13.5, Akku-Steuerung 0.63.2, zwei Blueprints) · Paket 1.79.4
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Vollladen“ und „Entlade-Bremse“.

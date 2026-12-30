@@ -322,8 +322,9 @@ trend:
   offen“ (erster Lauf steht aus, etwa 3 Minuten nach dem Einschalten), „rechnet …“, „Fehler“ oder „keine Daten“, mit
   dem Grund im Tooltip. Der Tooltip und das Modul-Fenster nennen Messtag, Messwert und Spanne. Ab 1.60.0 (mit
   Begleit-Integration ab 1.4.0) steht dort auch der **Dauerverlust**: ob ein Modul jeden Tag mehr Ladung verliert als
-  die übrigen, z. B. „Dauerverlust 35 mAh/Tag“, „kein Dauerverlust“ oder „lernt, Tag 6/21“. Er wird aus
-  mindestens 5 Messungen über 21 Tage gelernt (oft dauert es länger) und dann mit eingerechnet. Nur an einer HVS geprüft. Der Sensor „Rückstand je Modul (experimentell)“ ist ab Werk
+  die übrigen, z. B. „Dauerverlust 35 mAh/Tag“, „kein Dauerverlust“ oder „lernt, Messungen über 6 von 21
+  Tagen“. Er wird aus mindestens 5 Messungen über 21 Tage gelernt (oft dauert es länger) und dann mit eingerechnet. Es
+  zählen die Tage zwischen der ersten und der letzten Messung, nicht die Kalendertage. Nur an einer HVS geprüft. Der Sensor „Rückstand je Modul (experimentell)“ ist ab Werk
   **deaktiviert** und wird wie oben aktiviert; erst dann lernt die Integration (stündlich, aus dem Recorder).
 - **Skala** (Knopf unten): Auto (zeigt kleinste Unterschiede), Tag (fest beim Abspielen), 3,00–3,50 V,
   2,70–3,75 V oder eigener Bereich mit Doppelschieber. Bei fester Skala Hilfslinien bei 2,80 V und am Start der Lade-Bremse;
@@ -344,7 +345,8 @@ trend:
   Spannungen, Strom, Leistung, Umin/Umax mit Zelle, Uav/Udiff, Temperaturen, Energie und Wirkungsgrad (aus den
   Energie-Einstellungen, darunter laut BMU), Ausgleich, Firmware, Parameter-Tabelle (PT), Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
   Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
-  per Reiter. „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum. Fehlt die
+  per Reiter. Ist in byd_hvs (ab 0.5.0) die Firmware-Prüfung eingeschaltet, steht in der Zeile Firmware auch, ob BYD eine
+  neuere anbietet (ab 1.79.5, [Anleitung](docs/anleitung.md#neuere-firmware-von-byd-anzeigen)). „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum. Fehlt die
   Begleit-Integration, steht unten für Admins ein gelber Hinweis mit Link auf die Anleitung (ab 1.29.0).
 - **Paket** (Knopf ganz rechts, auch oben rechts in der Akku-Steuerung, ab 1.55.0): alle Karten des Pakets und die Blueprints mit Version im Browser und auf dem
   Server und Status (aktuell, alt, nicht eingebunden, mehrfach geladen), die Integrationen byd_hvs und Begleit-Integration
