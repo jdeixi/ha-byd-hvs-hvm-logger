@@ -471,7 +471,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md). Still using the old "Fron
    modes: [Automatik, Laden aus Netz]
    ```
 5. **Set the charge brake, the charge limit, gentle grid charging, the calibration aid, the discharge brake, the follow-down reserve, the schedule, peak loads and feed-in to "Observe" first** and check the logbook for a few days to see
-   what they would do. Only then switch to "Active".
+   what they would do. Only then switch to "Active". Newer Home Assistant versions call the logbook **"Activity"** in the sidebar; from
+   0.64.0 the card uses the name that applies to you.
 6. **Test charge & hold before you rely on it** – the three tests are in the Fronius guide (hold without charging,
    charge and hold, power outage). It requires **backup power** configured on the inverter and fronius_modbus **with
    web access** (only then does the backup reserve number exist).
@@ -1287,7 +1288,7 @@ phone the window fills the screen; the ✕ stays at the top while scrolling, bel
 <img src="bilder/en/21-battery-control-compact.png" width="420" alt="Battery control compact">
 
 **Check-up** (from 1.26.0, formerly "Recap"): at the top of the "Automations" window, each automation shows what it did
-in the last few days, taken from the Home Assistant logbook. A bar shows the last 7 days: stepped in (green), would have
+in the last few days, taken from the Home Assistant logbook (newer: "Activity"). A bar shows the last 7 days: stepped in (green), would have
 stepped in on "Observe" (orange), warning (red, e.g. "backup reserve could not be set") or off. Next to it a one-word
 verdict:
 
@@ -1371,7 +1372,7 @@ state of charge when the battery size is known; it usually hits the hourly consu
 
 - **Switches:** if a function is "Off" or "Observe", a tap first opens the confirmation for "Active". If it is "Active",
   a tap switches it off at once. All three stages are also available in the function's settings.
-- **Latest actions** per function and the **check-up** come from the logbook. Admins get a link to the automation for each
+- **Latest actions** per function and the **check-up** come from the logbook (newer: "Activity"). Admins get a link to the automation for each
   function.
 - **On the phone** (from 1.26.0): in the view of a function, swiping left or right moves to the next function. The fine
   settings open as a sheet from the bottom. Important buttons give a short vibration (in the Home Assistant app).
@@ -1467,6 +1468,9 @@ state of charge when the battery size is known; it usually hits the hourly consu
   **Several inverters** (from 1.73.1): without `script.reset_charging`, "Reset" only switches if there is exactly one storage control
   mode. Otherwise the card asks you to set it to "auto" by hand on the right inverter. The warning then also needs the register sensors
   in the card configuration (`storctl_entity`, `outwrte_entity`, `inwrte_entity`).
+  From battery control 0.64.0 and 2.0.0b26 the card uses the control mode entered in the "Battery control" dialog of 2.0, also with
+  several inverters. If a script is entered there too, it first sets "auto" and starts the script 3 seconds later, like 2.0 itself.
+  `reset_script` in the card takes precedence. If the control mode entered there is missing, the card does not switch another one.
   From 1.58.0 (battery control 0.46.0) the card uses, under 2.0, **the helpers 2.0 reads** for every function – 2.0
   reports where a role differs from the default (e.g. your own helper for the charge power). This also applies against
   the settings in the card configuration; only "false" (function off) stays. This covers the helpers and the lowest/
@@ -1613,7 +1617,7 @@ settings (from 1.61.1).
 
 1. **"Add time"** → choose start, end and weekdays, plus **"Charge and hold"** with a target or **"Hold only"** → **Save**. Tap a
    row to change it; the switch next to it suspends it.
-2. Start with the stage **Observe**: every night the logbook says what the schedule would do. If that fits, switch to **Active**.
+2. Start with the stage **Observe**: every night the logbook (newer: "Activity") says what the schedule would do. If that fits, switch to **Active**.
 3. At the set time charge & hold starts by itself, and ends by itself. The power comes from the battery control; afterwards the
    target is back at its old value.
 4. If something else is going on (battery mode not "Automatic", charge & hold started by hand, full charge due), the schedule skips
@@ -1643,12 +1647,16 @@ settings (from 1.61.1).
    This needs an **automation of its own** from `fronius_akku_netzziel_en.yaml` (cap peaks and feed-in), in addition to the one
    from `fronius_akku_lastspitzen_en.yaml`. If it is missing, it says "Cap peaks: automation missing" here.
    If the other one is missing and "Limit grid charging" is off, it says "Monthly peaks not counted"; peaks are still capped.
-4. Start with the stage **Observe**, check the logbook after a few days, then **Active**. Without a capacity charge, capping brings
+4. Start with the stage **Observe**, check the logbook (newer: "Activity") after a few days, then **Active**. Without a capacity charge, capping brings
    nothing; it costs a little more electricity.
 5. **Cap peaks without web access (experimental, from 1.79.0):** below the level **kept for peaks** the battery only discharges for peaks
    above the limit. This needs an automation of its own from `fronius_akku_spitzen_modbus_en.yaml` and brings nothing to a few euros a
    year. Not tested on any inverter, do not use it with backup power. If Home Assistant fails, the battery stays blocked. More in the
    [Fronius guide](../fronius-gen24/README.en.md) under "Peak loads".
+   **With 2.0** (from 2.0.0b26, battery control 0.64.0) you do not need the automation: the switch and the level kept for peaks are in the
+   2.0 dialog under "Cap peaks without web access", the card only shows them. You still set the limit and the months in the card.
+   **Careful:** the stage in the card applies to this too. If it is on "Active" and so is the function in 2.0, 2.0 really blocks
+   discharging. If the helper for it is missing, the card offers to create it here; without it the function cannot be turned on in 2.0.
 
 **Feed-in** – from the battery to the grid at fixed times
 
@@ -2062,6 +2070,6 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Timeline: "No forecast: the battery discharges, but the energy settings … show no discharge for it" or "Forecast estimated: on n of the last 14 days …" | Settings → Dashboards → Energy (if that opens the Energy dashboard: pencil at the top right, on a phone ⋮ → "Edit dashboard"), section "Home battery storage": is there a battery system with one meter each for discharging and charging? Not swapped, not the same one twice? Does the Energy dashboard show battery values for yesterday? Then reload the page. With new meters it takes a good week until there are enough days. |
 | Battery balance: "No electricity prices" | Enter prices for import and export for the grid in the energy settings, or set `price_import` / `price_export` in the card. |
 | Battery balance: too many or no forced recharges | Set `reserve` to the inverter's minimum state of charge (default 5 %). Counted from hourly values – two recharges in one hour can show as one. |
-| Gentle grid charging does not act | Only with "Charge from grid" (storage control mode `charge_from_grid`) and stage "Active"; it never raises the power above that of the battery control. Check the logbook "Akku Sanftes Netzladen". |
+| Gentle grid charging does not act | Only with "Charge from grid" (storage control mode `charge_from_grid`) and stage "Active"; it never raises the power above that of the battery control. Check "Akku Sanftes Netzladen" in the logbook (newer: "Activity"). |
 
 Questions, bugs, ideas: [issues on GitHub](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues).

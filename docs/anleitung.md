@@ -477,7 +477,8 @@ löschen, sondern [umsteigen](../fronius-gen24/README.md#umstieg-von-redpomodoro
    modes: [Automatik, Laden aus Netz]
    ```
 5. **Lade-Bremse, Lade-Grenze, Sanftes Netzladen, Kalibrierhilfe, Entlade-Bremse, Reserve nachführen, Zeitplan, Lastspitzen und Einspeisen zuerst auf „Beobachten“** stellen und ein paar Tage im Logbuch ansehen, was sie
-   tun würden. Erst dann „Aktiv“.
+   tun würden. Erst dann „Aktiv“. In neueren Home Assistant heißt das Logbuch in der Seitenleiste **„Aktivität“**; die Karte nennt ab 0.64.0
+   den Namen, der bei dir gilt.
 6. **Laden & Halten vor dem Ernstfall testen** – die drei Tests stehen in der Fronius-Anleitung (Halten ohne Laden,
    Laden und Halten, Stromausfall). Voraussetzung ist eingerichteter **Notstrom** am Wechselrichter und
    fronius_modbus **mit Web-Zugang** (nur dann gibt es die Notstromreserve).
@@ -1249,7 +1250,7 @@ Fenster den Bildschirm, das ✕ bleibt beim Scrollen oben und liegt unter der St
 <img src="bilder/de/21-akku-steuerung-kompakt.png" width="420" alt="Akku-Steuerung kompakt">
 
 **Prüfstand** (ab 1.26.0, vorher „Rückblick“): Oben im Fenster „Automatiken“ steht je Automatik, was sie in den letzten
-Tagen getan hat – aus dem Logbuch von Home Assistant. Eine Leiste zeigt die letzten 7 Tage: eingegriffen (grün),
+Tagen getan hat – aus dem Logbuch von Home Assistant (neuer: „Aktivität“). Eine Leiste zeigt die letzten 7 Tage: eingegriffen (grün),
 mit „Nur beobachten“ eingegriffen hätte (orange), Warnung (rot, z. B. „Notstromreserve ließ sich nicht setzen“) oder aus.
 Daneben ein Urteil in einem Wort:
 
@@ -1333,7 +1334,7 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
 
 - **Schalter:** Steht eine Funktion auf „Aus“ oder „Beobachten“, öffnet ein Tipp erst die Rückfrage für „Aktiv“. Steht sie
   auf „Aktiv“, schaltet ein Tipp sofort aus. Alle drei Stufen gibt es auch in den Einstellungen der Funktion.
-- **Letzte Eingriffe** je Funktion und der **Prüfstand** kommen aus dem Logbuch. Admins finden je Funktion einen Link zur
+- **Letzte Eingriffe** je Funktion und der **Prüfstand** kommen aus dem Logbuch (neuer: „Aktivität“). Admins finden je Funktion einen Link zur
   Automation.
 - **Am Handy** (ab 1.26.0): In der Ansicht einer Funktion wechselt Wischen nach links oder rechts zur nächsten Funktion.
   Die Feineinstellungen öffnen sich als Blatt von unten. Wichtige Knöpfe vibrieren kurz (in der Home-Assistant-App).
@@ -1430,6 +1431,9 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   **Mehrere Wechselrichter** (ab 1.73.1): Ohne `script.reset_charging` stellt „Zurücksetzen“ nur um, wenn es genau einen
   Speicher-Steuermodus gibt. Sonst sagt die Karte, dass du ihn am richtigen Wechselrichter von Hand auf „auto“ stellen sollst. Auch
   die Warnung kommt dann nur mit den Register-Sensoren in der Kartenkonfiguration (`storctl_entity`, `outwrte_entity`, `inwrte_entity`).
+  Ab Akku-Steuerung 0.64.0 und 2.0.0b26 nimmt die Karte den Steuermodus, der im Dialog „Akku-Steuerung“ von 2.0 eingetragen ist, auch
+  bei mehreren Wechselrichtern. Steht dort auch ein Skript, stellt sie zuerst auf „auto“ und startet es 3 Sekunden später, wie 2.0
+  selbst. `reset_script` in der Karte hat Vorrang. Fehlt der eingetragene Steuermodus, stellt die Karte keinen anderen um.
   Ab 1.58.0 (Akku-Steuerung 0.46.0) nimmt die Karte unter 2.0 für jede Funktion **die Helfer, die 2.0 liest** – 2.0
   meldet, wo eine Rolle von der Vorgabe abweicht (z. B. eigener Helfer für die Ladeleistung). Das gilt auch gegen die
   Angaben in der Kartenkonfiguration; nur „false“ (Funktion aus) bleibt. Das betrifft die Helfer und die tiefste/höchste
@@ -1580,7 +1584,7 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 
 1. **„Zeit hinzufügen“** → Beginn, Ende und Wochentage wählen, dazu **„Laden und halten“** mit Ziel oder **„Nur halten“** →
    **Übernehmen**. Eine Zeile antippen ändert sie, der Schalter daneben setzt sie aus.
-2. Zuerst Stufe **Beobachten**: Im Logbuch steht jede Nacht, was der Zeitplan tun würde. Passt das, auf **Aktiv** stellen.
+2. Zuerst Stufe **Beobachten**: Im Logbuch (neuer: „Aktivität“) steht jede Nacht, was der Zeitplan tun würde. Passt das, auf **Aktiv** stellen.
 3. Zur eingestellten Zeit startet Laden & Halten von selbst und endet auch so. Die Leistung kommt aus der Akku-Steuerung, das
    Ziel steht danach wieder wie vorher.
 4. Läuft gerade etwas anderes (Akku-Modus nicht „Automatik“, Laden & Halten von Hand, Vollladen fällig), setzt der Zeitplan
@@ -1611,12 +1615,16 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
    Das braucht eine **eigene Automation** aus `fronius_akku_netzziel.yaml` („Spitzen kappen und Einspeisen“), zusätzlich zu der
    aus `fronius_akku_lastspitzen.yaml`. Fehlt sie, steht hier „Spitzen kappen: Automation fehlt“.
    Fehlt die andere und „Netzladen begrenzen“ ist aus, steht hier „Monatsspitzen nicht gezählt“; gekappt wird trotzdem.
-4. Zuerst Stufe **Beobachten**, nach ein paar Tagen im Logbuch nachsehen, dann **Aktiv**. Ohne Leistungspreis bringt das Kappen
+4. Zuerst Stufe **Beobachten**, nach ein paar Tagen im Logbuch (neuer: „Aktivität“) nachsehen, dann **Aktiv**. Ohne Leistungspreis bringt das Kappen
    nichts, es kostet etwas mehr Strom.
 5. **Spitzen kappen ohne Web-Zugang (experimentell, ab 1.79.0):** Unter dem **Vorrat** entlädt der Akku nur noch für Spitzen über der
    Obergrenze. Das braucht eine eigene Automation aus `fronius_akku_spitzen_modbus.yaml` und bringt null bis wenige Euro im Jahr. An
    keinem Wechselrichter getestet, nicht mit Notstrom verwenden. Fällt Home Assistant aus, bleibt der Akku gesperrt. Mehr dazu in der
    [Fronius-Datei](../fronius-gen24/README.md) unter „Lastspitzen“.
+   **Mit 2.0** (ab 2.0.0b26, Akku-Steuerung 0.64.0) brauchst du die Automation nicht: Schalter und Vorrat stehen im Dialog von 2.0 unter
+   „Spitzen kappen ohne Web-Zugang“, die Karte zeigt sie nur an. Obergrenze und Monate stellst du weiter in der Karte ein. **Achtung:** Die
+   Stufe in der Karte gilt auch dafür. Steht sie auf „Aktiv“ und die Funktion in 2.0 ebenfalls, sperrt 2.0 das Entladen wirklich. Fehlt
+   der Helfer dafür, bietet die Karte ihn hier zum Anlegen an; ohne ihn lässt sich die Funktion in 2.0 nicht einschalten.
 
 **Einspeisen** – zu festen Zeiten aus dem Akku ins Netz
 
@@ -2032,6 +2040,6 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Fahrplan: „Keine Prognose: Der Akku entlädt sich, aber die Energie-Einstellungen … zeigen dafür keine Entladung“ oder „Prognose geschätzt: An n der letzten 14 Tage fehlen …“ | Einstellungen → Dashboards → Energie (öffnet sich das Energie-Dashboard: Stift oben rechts, am Handy ⋮ → „Dashboard bearbeiten“), Abschnitt „Heimspeicher“: Steht dort ein Batteriesystem mit je einem Zähler für Entladen und Laden? Nicht vertauscht, nicht zweimal derselbe? Zeigt das Energie-Dashboard für gestern Werte für den Akku? Danach die Seite neu laden. Nach neuen Zählern dauert es gut eine Woche, bis genug Tage da sind. |
 | Akku-Bilanz: „Keine Strompreise“ | In den Energie-Einstellungen beim Netz Preise für Bezug und Einspeisung eintragen, oder in der Karte `price_import` / `price_export` setzen. |
 | Akku-Bilanz: zu viele oder keine Zwangsnachladungen | `reserve` auf den Mindest-Ladestand des Wechselrichters setzen (Standard 5 %). Gezählt wird aus Stundenwerten – zwei Nachladungen in einer Stunde können als eine erscheinen. |
-| Sanftes Netzladen greift nicht | Nur bei „Laden aus Netz“ (Steuermodus `charge_from_grid`) und Stufe „Aktiv“; es senkt nur und schreibt nie mehr als die Leistung der Akku-Steuerung. Im Logbuch „Akku Sanftes Netzladen“ nachsehen. |
+| Sanftes Netzladen greift nicht | Nur bei „Laden aus Netz“ (Steuermodus `charge_from_grid`) und Stufe „Aktiv“; es senkt nur und schreibt nie mehr als die Leistung der Akku-Steuerung. Im Logbuch (neuer: „Aktivität“) bei „Akku Sanftes Netzladen“ nachsehen. |
 
 Fragen, Fehler, Ideen: [Issues auf GitHub](https://github.com/jdeixi/ha-byd-hvs-hvm-logger/issues).

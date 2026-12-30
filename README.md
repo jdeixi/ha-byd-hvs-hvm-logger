@@ -674,7 +674,7 @@ Only for **Fronius Symo/Primo GEN24 Plus** with the community integration **fron
   with power, target SOC and maximum duration; ends by itself and switches back to automatic – with a check, retries
   and a test every 5 minutes that the inverter really follows. Powers also in C
   ("2.2 kW (0.17 C)", relative to the nominal capacity). Compact (`compact: true`) with chips and an "Automations"
-  window; at its top the **check-up** (until 1.25 "recap"): per automation from the logbook a bar of the last 7 days
+  window; at its top the **check-up** (until 1.25 "recap"): per automation from the logbook (newer: "Activity") a bar of the last 7 days
   showing when it intervened or would have intervened in "Observe" mode, warnings and a verdict ("acting", "decide",
   "check" …) – helps decide what to switch to "Active"; tapping shows the chart with every intervention. From 1.22.0 also as a page of
   its own: the **Control** tab in the new view (or `layout: page`) lists all functions by group, with their settings,

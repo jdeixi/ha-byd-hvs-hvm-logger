@@ -1,5 +1,22 @@
 # Änderungen
 
+## Unter 2.0 zeigt die Karte „Spitzen kappen ohne Web-Zugang“ und kennt den richtigen Wechselrichter, „Aktivität“ statt „Logbuch“ (Akku-Steuerung 0.64.0, Akku-Zellen 0.57.1) · Paket 1.79.7
+Nach dem Update: Seite neu laden. Keine neuen Blueprints, keine neuen Helfer, kein Neustart. Die ersten drei Punkte wirken nur zusammen mit
+2.0.0b26 oder neuer. Mit einer älteren 2.0 und ohne 2.0 ändert sich dort nichts.
+
+- **Spitzen kappen ohne Web-Zugang, mit 2.0 (experimentell):** Bisher blendete die Karte die Funktion unter 2.0 ganz aus. Jetzt zeigt sie, ob sie in
+  2.0 eingeschaltet ist, wie hoch der Vorrat ist und ob gerade gesperrt oder eine Spitze gedeckt wird. Schalter und Vorrat änderst du im Dialog von
+  2.0, Obergrenze und Monate weiter in der Karte. **Achtung:** Die Stufe „Lastspitzen“ in der Karte gilt auch für diese Funktion. Steht sie auf
+  „Aktiv“ und die Funktion in 2.0 ebenfalls, sperrt 2.0 das Entladen wirklich. Die Karte sagt das jetzt dazu und fragt vor „Aktiv“ nach.
+- **Fehlender Helfer, mit 2.0:** Ohne den Helfer für diese Funktion lässt sie sich in 2.0 nicht einschalten. Die Karte bietet ihn jetzt zum Anlegen an.
+- **Zurücksetzen mit mehreren Wechselrichtern, mit 2.0:** Die Karte nimmt den Speicher-Steuermodus, der im Dialog „Akku-Steuerung“ von 2.0 steht. Bisher
+  musstest du ihn bei zwei Wechselrichtern von Hand umstellen. Ist dort auch ein Skript eingetragen, läuft es 3 Sekunden nach „auto“, wie in 2.0
+  selbst, und die Rückfrage nennt es. Fehlt der eingetragene Steuermodus, stellt die Karte keinen anderen um.
+- **„Aktivität“ statt „Logbuch“:** Neuere Home Assistant nennen das Logbuch „Aktivität“. Die Karte verwendet jetzt den Namen, den dein Home Assistant in
+  der Seitenleiste zeigt, in allen zwölf Sprachen. Die Meldungen der Automationen sind unverändert.
+- **Kroatisch:** Für „Ausgleich“ steht jetzt überall dasselbe Wort (uravnoteženje), in beiden Karten und bei neu angelegten Helfern. Vorhandene Helfer
+  behalten ihren Namen.
+
 ## Entlade-Bremse bremst auch nach dem Umstellen der Reserve weiter, Akku-Karte sagt, wenn sie mehrere Akkus zusammenzählt (drei Blueprints, Akku-Zellen 0.57.0, Akku-Steuerung 0.63.5, Reiter 0.3.2) · Paket 1.79.6
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Entlade-Bremse“, „Lastspitzen“
 und „Sanftes Netzladen“. Keine neuen Helfer, kein Neustart. Am besten nicht, während aus dem Netz geladen wird oder die Entlade-Bremse gerade

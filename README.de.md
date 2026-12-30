@@ -678,7 +678,7 @@ Nur für **Fronius Symo/Primo GEN24 Plus** mit der Community-Integration **froni
   mit Leistung, Ziel-Ladestand und Höchstdauer; endet selbst und stellt auf Automatik zurück – mit Kontrolle,
   Wiederholung und einer Prüfung alle 5 Minuten, ob der Wechselrichter wirklich folgt. Leistungen auch in C
   („2,2 kW (0,17 C)“, bezogen auf die Nennkapazität). Kompakt (`compact: true`) mit Chips und Fenster „Automatiken“;
-  oben darin der **Prüfstand** (bis 1.25 „Rückblick“): je Automatik aus dem Logbuch eine Leiste der letzten 7 Tage, wann sie
+  oben darin der **Prüfstand** (bis 1.25 „Rückblick“): je Automatik aus dem Logbuch (neuer: „Aktivität“) eine Leiste der letzten 7 Tage, wann sie
   eingegriffen hat bzw. mit „Nur beobachten“ eingegriffen hätte, Warnungen und ein Urteil („greift ein“, „entscheiden“,
   „prüfen“ …) – hilft bei der Entscheidung, was auf „Aktiv“ soll; ein Tipp zeigt die Kurve mit jedem Eingriff. Ab 1.22.0
   auch als eigene Seite: Reiter **Steuerung** in der neuen Ansicht (oder `layout: page`) mit allen Funktionen nach
