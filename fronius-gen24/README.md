@@ -1437,8 +1437,10 @@ zurücksetzen, falls Home Assistant stoppt“. Standard ist aus.
 Automationen ihren Stand deshalb gleich zu Beginn und, wo nötig, am Ende eines Eingriffs. Stürzt Home Assistant ab, wissen sie nach dem Neustart
 noch, was sie am Wechselrichter geändert haben. Sie machen weiter und stellen es am Ende wie gewohnt zurück. Vorher konnten eine
 angehobene Reserve, eine Ladegrenze oder eine Sperre stehen bleiben. Solange Home Assistant aus ist, bleibt am Wechselrichter alles, wie
-es war; nur mit der Fronius-Option oben fallen die Grenzen über Modbus nach rund einer Stunde weg. Was du kurz vor dem Absturz in der
-Karte eingestellt hast, zum Beispiel eine Stufe, kann verloren gehen: Sieh danach kurz nach.
+es war; nur mit der Fronius-Option oben fallen die Grenzen über Modbus nach rund einer Stunde weg. Was du in der Karte einstellst, zum
+Beispiel eine Stufe, sichert ab Paket 1.79.5 die Karte: 5 Sekunden nach der letzten Änderung und beim Verlassen der Seite. Kurz nach einem
+Wechsel von Akku-Modus oder Laden & Halten kann das bis zu 4 Minuten dauern. Was du außerhalb der Karte änderst, kann weiter verloren
+gehen: Sieh nach einem Absturz kurz nach.
 
 ## Wenn die BYD-Sensoren kurz ausfallen
 

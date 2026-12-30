@@ -1,6 +1,6 @@
 # Änderungen
 
-## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause, drei neue Hinweise (sechs Blueprints, Akku-Steuerung 0.63.3) · Paket 1.79.5
+## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause, drei neue Hinweise (sechs Blueprints, Akku-Steuerung 0.63.4) · Paket 1.79.5
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Zeitplan“, „Winter-Schonung“,
 „Ausgleichs-Halten“, „Spitzen kappen und Einspeisen“, „Akku-Steuerung“ und „Kalibrierhilfe“. Keine neuen Helfer, kein Neustart. Am besten nicht, während
 aus dem Netz geladen wird oder eine der sechs gerade eingreift.
@@ -15,6 +15,9 @@ aus dem Netz geladen wird oder eine der sechs gerade eingreift.
   steht dort „Monatsspitzen nicht gezählt“, denn nur das fehlt dann.
 - **Lade-Grenze:** Ist das Entladen gesperrt, nannte die Statuszeile immer „Laden & Halten“ als Grund, auch wenn „Spitzen kappen ohne Web-Zugang“ oder du
   selbst gesperrt hattest. Jetzt nennt sie es nur, wenn es stimmt.
+- **Stufen und Werte überstehen einen Absturz (Karte):** Home Assistant merkt sich Helfer nur alle 15 Minuten. Stürzte es kurz nach einer Änderung in der
+  Karte ab, war die eben gewählte Stufe wieder die alte. Jetzt sichert die Karte 5 Sekunden nach der letzten Änderung und beim Verlassen der Seite. Kurz
+  nach einem Wechsel von Akku-Modus oder Laden & Halten wartet sie damit bis zu 4 Minuten.
 - **Neuer Hinweis, vergessene Entladesperre (Akku-Steuerung):** Steht der Akku-Modus auf „Automatik“ und ist das Entladen seit 6 Stunden gesperrt, ohne
   dass Laden & Halten oder „Spitzen kappen ohne Web-Zugang“ dahintersteht, kommt einmal eine Meldung. Gelöst wird die Sperre nicht, sie kann gewollt sein,
   etwa während das Auto lädt. Im Handbetrieb kommt nichts.

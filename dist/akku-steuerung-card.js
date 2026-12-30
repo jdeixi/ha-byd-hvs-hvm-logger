@@ -188,7 +188,7 @@ const AKS_XRUN = ["winter", "balance", "charge_cap"]; // Funktionen der x-Famili
 const aksOrt = () => location.pathname + location.hash;
 const aksModal = (d) => { d._wo = aksOrt(); d.showModal(); };
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.63.3";
+const AKS_VERSION = "0.63.4";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -1326,6 +1326,24 @@ async function aksBpLoad() {
 async function aksSetupKeep(hass) {
   try { await hass.callWS({ type: "call_service", domain: "homeassistant", service: "save_persistent_states", service_data: {} }); } catch (err) { /* dann bleibt es beim Takt von Home Assistant */ }
 }
+/* B-266 (0.63.4): Stufen und Werte aus der Karte 5 s nach der letzten Änderung einmal sichern, beim Verlassen der Seite gleich. Vorher war eine
+   eben gewählte Stufe nach einem Absturz wieder die alte. Es werden alle Helfer auf einmal gesichert, darum nie mitten in einem Start oder Ende
+   („Halten an, Laden noch nicht gewählt“): In den 4 Minuten nach einem Wechsel von Laden & Halten oder Akku-Modus und während „Alles
+   zurücksetzen“ wartet die Karte. Dort sichern die Automationen bzw. das Zurücksetzen selbst. */
+const AKS_KEEP = { t: 0, k: null, an: false };
+function aksKeepSoon(k, ms = 5e3) {
+  clearTimeout(AKS_KEEP.t); AKS_KEEP.k = k; AKS_KEEP.t = setTimeout(aksKeepRun, ms);
+  if (!AKS_KEEP.an) { AKS_KEEP.an = true; document.addEventListener("visibilitychange", () => { if (document.hidden && AKS_KEEP.t) aksKeepRun(); }); }
+}
+function aksKeepRun() {
+  const k = AKS_KEEP.k, c = k._config || {}, ha = document.querySelector("home-assistant"), h = (ha && ha.hass) || k._hass; // die Karte kann schon aus der Seite sein
+  clearTimeout(AKS_KEEP.t); AKS_KEEP.t = 0;
+  // Nach einem Neustart ist jede Entität „eben gewechselt“: Was in den ersten 2 Minuten nach der ältesten kam, zählt nicht
+  const los = Math.min(...Object.values(h.states).map((s) => Date.parse(s.last_changed) || Infinity));
+  const neu = (id) => { const s = id && h.states[id], at = s ? Date.parse(s.last_changed) : 0; return Date.now() - at < 240e3 && at - los > 120e3; };
+  if ((AKS_RS.run && AKS_RS.run.busy) || neu(c.mode_entity) || neu(c.hold && c.hold.switch)) return aksKeepSoon(k, 10e3);
+  aksSetupKeep(h);
+}
 /* Eine Automation anlegen. it = { fn, base, path, neu (Blueprint-Datei fehlt), input, alias }, B = Blueprint-Datei des
    Pakets (nur für neu), states = () => aktuelle Zustände, check = () => Gründe, die jetzt dagegen sprechen (aksSetupWhy).
    Antwort { ok: true, entity, off } oder { ok: false, step, msg?, why? }: step „blocked“ ein Grund spricht dagegen,
@@ -2262,7 +2280,7 @@ class AkkuSteuerungCard extends HTMLElement {
       inp.addEventListener("change", () => {
         this._dragging = false;
         if (this._readOnly()) return this._update();
-        this._hass.callService("input_number", "set_value", { entity_id: id, value: +inp.value });
+        this._put("input_number", "set_value", { entity_id: id, value: +inp.value });
       });
       box.appendChild(row);
       this._sliders.push({ id, inp, out: row.querySelector(".sv"), fmt, cr: fmt === this._kwcF });
@@ -2278,7 +2296,7 @@ class AkkuSteuerungCard extends HTMLElement {
         const d = new Date(ms), p = (n) => String(n).padStart(2, "0");
         const datetime = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:00`;
         if (!this._readOnly()) this._hBis = { t: datetime, at: Date.now() }; // B-206: der Start wartet, bis HA das zeigt
-        svc("input_datetime", "set_datetime", { entity_id: h.until, datetime });
+        svc("input_datetime", "set_datetime", { entity_id: h.until, datetime }); if (!this._readOnly()) aksKeepSoon(this);
       };
       r.querySelector(".hin").addEventListener("change", (e) => { const ms = Date.parse(e.target.value); if (isFinite(ms)) setUntil(ms); });
       r.querySelectorAll(".hq button").forEach((b) => b.addEventListener("click", () => setUntil(Math.ceil((Date.now() + +b.dataset.h * 3600e3) / 900e3) * 900e3)));
@@ -2448,7 +2466,7 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _setBrake(v) {
     if (!this._hass || this._readOnly()) return;
-    this._hass.callService("input_select", "select_option", { entity_id: this._config.brake.mode, option: v });
+    this._put("input_select", "select_option", { entity_id: this._config.brake.mode, option: v });
   }
   _chooseCal(v) {
     if (this._readOnly()) return;
@@ -2457,7 +2475,7 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _setCal(v) {
     if (!this._hass || this._readOnly()) return;
-    this._hass.callService("input_select", "select_option", { entity_id: this._config.brake.cal.mode, option: v });
+    this._put("input_select", "select_option", { entity_id: this._config.brake.cal.mode, option: v });
   }
   _chooseDis(v) {
     if (this._readOnly()) return;
@@ -2466,7 +2484,7 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _setDis(v) {
     if (!this._hass || this._readOnly()) return;
-    this._hass.callService("input_select", "select_option", { entity_id: this._config.brake.dis.mode, option: v });
+    this._put("input_select", "select_option", { entity_id: this._config.brake.dis.mode, option: v });
   }
   _chooseGrid(v) {
     if (this._readOnly()) return;
@@ -2475,7 +2493,7 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _setGrid(v) {
     if (!this._hass || this._readOnly()) return;
-    this._hass.callService("input_select", "select_option", { entity_id: this._config.brake.gr.mode, option: v });
+    this._put("input_select", "select_option", { entity_id: this._config.brake.gr.mode, option: v });
   }
   _chooseFull(v) {
     if (this._readOnly()) return;
@@ -2484,7 +2502,7 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _setFull(v) {
     if (!this._hass || this._readOnly()) return;
-    this._hass.callService("input_select", "select_option", { entity_id: this._config.full.mode, option: v });
+    this._put("input_select", "select_option", { entity_id: this._config.full.mode, option: v });
   }
   // Prüfzeit des Vollladens „HH:MM“: aus dem Helfer (Feld u), sonst aus dem 2.0-Dialog bzw. der Automation (B-157), sonst die Vorgabe (01:00).
   // Beides gibt es nur für Admins; ohne sie wie bisher
@@ -2599,7 +2617,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const s = JSON.stringify(j), max = Number(st.attributes && st.attributes.max) || 100;
     if (s.length > max) return;
     this._buzz("light");
-    this._hass.callService("input_text", "set_value", { entity_id: f.values, value: s });
+    this._put("input_text", "set_value", { entity_id: f.values, value: s });
   }
   // B-155: Untergrenze des Helfers „Akku Vollladen alle“ auf 1 Tag senken – nur für Helfer aus der Oberfläche (editable), nur Admin.
   // Die ID im Speicher ist die unique_id im Entitäten-Register (nicht immer gleich dem Namen der Entität).
@@ -2636,7 +2654,7 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _setRes(v) {
     if (!this._hass || this._readOnly()) return;
-    this._hass.callService("input_select", "select_option", { entity_id: this._config.reserve_follow.mode, option: v });
+    this._put("input_select", "select_option", { entity_id: this._config.reserve_follow.mode, option: v });
   }
   // Reserve des Wechselrichters: aus der Konfiguration, sonst wie bei Laden & Halten gesucht
   _resEnt() {
@@ -2886,7 +2904,7 @@ class AkkuSteuerungCard extends HTMLElement {
       </div>`;
   }
   _xEvents(k) {
-    const box = this.shadowRoot.querySelector(".x-" + k), c = this._config[k], call = (d, s, v) => this._readOnly() || this._hass.callService(d, s, { entity_id: v[0], [v[1]]: v[2] });
+    const box = this.shadowRoot.querySelector(".x-" + k), c = this._config[k], call = (d, s, v) => this._readOnly() || this._put(d, s, { entity_id: v[0], [v[1]]: v[2] });
     const stage = (v) => { if (k === "peaks") this._kdVor = null; return call("input_select", "select_option", [c.mode, "option", v]); }; // selbst gewählt: Hinweis erledigt
     // Antwort: angenommen? Ein kd, das nicht gilt, wird dabei nicht gültig
     const save = (fn) => {
@@ -3034,7 +3052,7 @@ class AkkuSteuerungCard extends HTMLElement {
   }
   _setPlanMode(v) {
     if (!this._hass || this._readOnly()) return;
-    this._hass.callService("input_select", "select_option", { entity_id: this._config.schedule.mode, option: v });
+    this._put("input_select", "select_option", { entity_id: this._config.schedule.mode, option: v });
   }
   _wd(d) { return new Date(2024, 0, d).toLocaleDateString(this._lang(), { weekday: "short" }).replace(/\.$/, ""); } // 1 = Montag (1.1.2024)
   _hm(min) { return this._time(new Date(2024, 0, 1, 0, min).getTime()); }
@@ -3048,7 +3066,7 @@ class AkkuSteuerungCard extends HTMLElement {
   _zpSave(L) {
     if (!this._hass || this._readOnly()) return;
     const h = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-    this._hass.callService("input_text", "set_value", { entity_id: this._config.schedule.plan,
+    this._put("input_text", "set_value", { entity_id: this._config.schedule.plan,
       value: L.map((s) => `${h(s.a)}-${h(s.b)} ${s.tgt || "-"} ${s.days}${s.on ? "" : " aus"}`).join("; ") });
   }
   _zpDays(days) {
@@ -3895,6 +3913,8 @@ class AkkuSteuerungCard extends HTMLElement {
     const c = this._config, h = c.hold || {}, last = (id) => { const s = this._s(id), x = s && Date.parse(s.last_changed); return isFinite(x) ? x : 0; };
     return Date.now() - Math.max(this._holdSince(), last(c.mode_entity), last(h.discharge_marker)) > 240e3;
   }
+  // Stufe oder Wert schreiben und bald sichern (B-266). Nicht für Akku-Modus und Laden & Halten: Dort sichern die Automationen selbst
+  _put(d, s, data) { const p = this._hass.callService(d, s, data); aksKeepSoon(this); return p; }
   _setMode(m) {
     if (!m || !this._hass || this._readOnly()) return;
     this._hass.callService("input_select", "select_option", { entity_id: this._config.mode_entity, option: m });
@@ -5641,7 +5661,7 @@ class AkkuSteuerungCard extends HTMLElement {
     d._long = s.length > max ? { n: s.length, max } : null;
     if (d._long) { this._fineRender(d); return; }
     d._pend = { s, from: st.state, at: Date.now() };
-    this._hass.callService("input_text", "set_value", { entity_id: D.ent, value: s });
+    this._put("input_text", "set_value", { entity_id: D.ent, value: s });
   }
   _renderPage() {
     const r = this.shadowRoot, c = this._config, pg = r.querySelector(".pg"), W = AkkuSteuerungCard.want;

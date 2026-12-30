@@ -1432,8 +1432,9 @@ default.
 therefore save their state right at the start and, where needed, at the end of an intervention. If Home Assistant crashes, they still know after the
 restart what they changed on the inverter. They carry on and undo it at the end as usual. Before, a raised reserve, a charge limit or a
 block could stay in place. While Home Assistant is down, everything on the inverter stays as it was; only with the Fronius option above
-are the limits set via Modbus dropped after about an hour. Something you set in the card shortly before the crash, for example a stage,
-can be lost: have a quick look afterwards.
+are the limits set via Modbus dropped after about an hour. What you set in the card, for example a stage, is saved by the card from package
+1.79.5 on: 5 seconds after the last change and when you leave the page. Shortly after a change of the battery mode or charge & hold this
+can take up to 4 minutes. What you change outside the card can still be lost: have a quick look after a crash.
 
 ## If the BYD sensors drop out briefly
 
