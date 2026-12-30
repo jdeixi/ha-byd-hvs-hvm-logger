@@ -1491,7 +1491,8 @@ Ohne die neue Ansicht zeigt `layout: page` in der `akku-steuerung-card` dieselbe
    Sie prüft dabei, ob der Wechselrichter den Befehl wirklich übernommen hat (Steuermodus und Leistung), wiederholt
    ihn notfalls und vergleicht alle 5 Minuten Akku-Modus, Steuermodus und Leistung – bleibt der Wechselrichter einmal
    hängen oder steht er auf 0 W, stellt sie ihn richtig und meldet das. „Jetzt beenden“ bricht ab. Die Zeile „Wechselrichter: …“ zeigt, was der Wechselrichter wirklich tut, mit
-   geschätzter Uhrzeit („voll ~18:40“).
+   geschätzter Uhrzeit („voll ~18:40“). Ist bei „Automatik“ das Entladen seit 6 Stunden gesperrt, ohne dass Laden & Halten oder das
+   Spitzenkappen dahintersteht, meldet die Automation das einmal (ab Paket 1.79.5). Lösen musst du die Sperre selbst: „Zurücksetzen“.
 
 **Reicht der Akku heute Nacht?** Beim Entladen steht in derselben Zeile, wie lange der Akku reicht. Ab Karte 0.13.1
 rechnet sie dafür mit dem Verbrauch je Uhrzeit der letzten 14 Tage und der Solarprognose der Energie-Einstellungen:
@@ -1599,7 +1600,8 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 2. Die **Monate** antippen, in denen eingespeist werden soll (Standard Mai bis August).
 3. Zuerst **Beobachten**, dann **Aktiv**. Bei einem festen Einspeisetarif bringt das kein Geld.
 
-> Beide Teile setzen aus, solange Laden & Halten oder eine andere Automatik läuft. Fällt Home Assistant aus, bleibt der eingestellte
+> Beide Teile setzen aus, solange Laden & Halten oder eine andere Automatik läuft. Steht unter „Eigenverbrauch“ schon ein eigener
+> Zielwert, warten sie ebenfalls und melden das nach 10 Minuten einmal (ab Paket 1.79.5). Fällt Home Assistant aus, bleibt der eingestellte
 > Wert im Wechselrichter stehen; zurück geht es unter „Eigenverbrauch“ mit „Automatisch“. Das Einspeisen und das Abfangen einer
 > Spitze liefen noch an keiner echten Anlage ([Einzelheiten](../fronius-gen24/README.md#was-die-blueprints-tun)).
 
@@ -1684,6 +1686,7 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
 - Begrenzt nachts bei niedrigem Ladestand das Entladen auf wenige hundert Watt, damit das BMS seine
   SOC-Feinkalibrierung machen kann. Sie begünstigt die Kalibrierung, erzwingen lässt sie sich nicht.
 - Während Laden & Halten pausiert sie.
+- Nimmt der Wechselrichter die Entladeleistung 10 Minuten lang nicht an, meldet sie das einmal (ab Paket 1.79.5). Der Durchgang zählt dann nicht.
 - „laut BMS zuletzt kalibriert …“ erscheint, wenn das BMS-Log (Schritt 8) eingerichtet ist.
 
 **Entlade-Bremse**
@@ -1963,6 +1966,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Akku-Steuerung zeigt „Einrichtung: Die Automation fehlt für …“ | Als Admin: **Ansehen** und den drei Schritten folgen ([Einrichtung in der Karte](#einrichtung-in-der-karte)). Steht im Fenster „fehlt – geht gerade nicht“, nennt es den Grund (Helfer fehlen, Blueprint älter als das Paket, Akku-Modus nicht auf „Automatik“ …). |
 | Die Modus-Knöpfe ändern am Wechselrichter nichts | Die Automation der Akku-Steuerung fehlt oder ist ausgeschaltet. Von der Karte angelegt: in der Zeile „Einrichtung: Die Automation … ist noch ausgeschaltet“ **Ansehen** → **Einschalten …**. Sonst Einstellungen → Automationen & Szenen. |
 | Meldung „Akku-Steuerung – Achtung: Der Speicher-Steuermodus stand gleich nach der Korrektur wieder auf …“ oder „korrigiert“ alle 5 Minuten | Meist schreibt ein zweites Programm über Modbus in den Wechselrichter, z. B. ein anderes Modbus-Tool, die Ladeleistungsbegrenzung des BYD-Loggers oder evcc. Den Speicher darf nur eines steuern: das andere abschalten. Hinweise gibt das Protokoll von fronius_modbus (Einstellungen → System → Protokolle). Den Hinweis gibt es ab Paket 1.47.0 (Blueprint aktualisieren). |
+| Meldung „Das Entladen ist seit 6 Stunden gesperrt“ | Jemand oder etwas außerhalb des Pakets hat das Entladen gesperrt, oder die Sperre blieb nach einem Absturz stehen. Nicht gewollt: in der Karte „Zurücksetzen“, oder in fronius_modbus den Speicher-Steuermodus auf „auto“ stellen. Gewollt, etwa während das Auto lädt: nichts tun. Mit „Handbetrieb“ kommt die Meldung nicht. Ab Paket 1.79.5 (Blueprint aktualisieren). |
 | Akku-Steuerung zeigt „… 2 Automationen sind gleichzeitig an …“ oder eine Funktion „Mehrere Automationen an – schalten doppelt“ | Zwei Automationen aus demselben Blueprint sind an (z. B. vom Assistenten und von Hand angelegt) und schalten dasselbe doppelt. Eine davon ausschalten oder löschen: Knopf **Automationen** bzw. Einstellungen → Automationen & Szenen. |
 | Akku-Steuerung zeigt „Helfer des Pakets fehlen“ | Als Admin: **Ansehen** → **Anlegen** ([Helfer anlegen in der Karte](#helfer-anlegen-in-der-karte)). Wer die Helfer aus der YAML-Datei hat: die Datei aus dem Paket neu kopieren und neu starten. Nicht gewünscht: ✕ oder `helpers: false`. Steht im Fenster „gibt es schon, ist aber deaktiviert“: den Helfer unter Einstellungen → Geräte & Dienste → Entitäten wieder aktivieren. |
 | „Die Blueprint-Datei des Pakets ließ sich nicht laden“ | Neben der Karte fehlt `ha-byd-hvs-hvm-logger-blueprints.js`. Über den Marketplace: das Paket neu herunterladen. Von Hand kopiert: alle Dateien aus `dist/` kopieren, auch diese. Dann noch einmal „Aktualisieren“. |

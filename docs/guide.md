@@ -1529,7 +1529,8 @@ Without the new view, `layout: page` in the `akku-steuerung-card` shows the same
    battery mode, storage control mode and power every 5 minutes – if the inverter ever gets stuck or sits at 0 W, it
    puts it right and reports it. "Stop now"
    cancels. The line "Inverter: …" shows what the inverter really does, with an estimated time
-   ("full ~6:40 PM").
+   ("full ~6:40 PM"). If discharging has been blocked for 6 hours in "Automatic" without charge & hold or peak capping being
+   behind it, the automation reports this once (from package 1.79.5). You have to release the block yourself: "Reset".
 
 **Will the battery last tonight?** While discharging, the same line shows how long the battery lasts. From card 0.13.1
 it uses the consumption per hour of the day over the last 14 days and the solar forecast of the energy settings:
@@ -1633,7 +1634,8 @@ settings (from 1.61.1).
 2. Tap the **months** in which it should feed in (default May to August).
 3. First **Observe**, then **Active**. With a fixed feed-in tariff this earns nothing.
 
-> Both parts pause while charge & hold or another automation is running. If Home Assistant fails, the set value stays in the inverter;
+> Both parts pause while charge & hold or another automation is running. If an own target is already set under "Self-consumption", they
+> wait as well and report it once after 10 minutes (from package 1.79.5). If Home Assistant fails, the set value stays in the inverter;
 > "Automatic" under "Self-consumption" takes it back. Feed-in and absorbing a peak have not run on a real system yet
 > ([details](../fronius-gen24/README.en.md#what-the-blueprints-do)).
 
@@ -1717,6 +1719,7 @@ settings (from 1.61.1).
 - At night, at a low SOC, it limits discharging to a few hundred watts so the BMS can do its SOC fine calibration. It
   helps the calibration happen; it cannot force it.
 - It pauses during charge & hold.
+- If the inverter does not accept the discharge power for 10 minutes, it reports this once (from package 1.79.5). That run does not count.
 - "last calibrated per BMS …" appears once the BMS log (step 8) is set up.
 
 **Discharge brake**
@@ -1996,6 +1999,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | The battery control shows "Setup: the automation is missing for …" | As an admin: **Show** and follow the three steps ([Setup in the card](#setup-in-the-card)). If the window says "missing – not possible right now", it names the reason (helpers missing, blueprint older than the package, battery mode not on "Automatic" …). |
 | The mode buttons change nothing at the inverter | The automation for battery control is missing or switched off. Card created it: open **Show** in the line "Setup: the automation … is still switched off" → **Switch on …**. Otherwise Settings → Automations & scenes. |
 | Notification "Battery control – warning: right after the correction the storage control mode was back at …" or "corrected" every 5 minutes | Usually a second program is writing to the inverter via Modbus, e.g. another Modbus tool, the charge power limit of the BYD-Logger or evcc. Only one of them may control the storage: switch the other one off. The fronius_modbus log gives hints (Settings → System → Logs). The hint exists from package 1.47.0 (update the blueprint). |
+| Notification "discharging has been blocked for 6 hours" | Someone or something outside the package blocked discharging, or the block remained after a crash. Not intended: "Reset" in the card, or set the storage control mode to "auto" in fronius_modbus. Intended, e.g. while the car is charging: nothing to do. With "Manual mode" there is no message. From package 1.79.5 (update the blueprint). |
 | The battery control shows "Helpers of the package missing" | As an admin: **Show** → **Create** ([Creating helpers in the card](#creating-helpers-in-the-card)). If your helpers come from the YAML file: copy the file from the package again and restart. Not wanted: ✕ or `helpers: false`. If the window says "already exists but is disabled": enable the helper again under Settings → Devices & services → Entities. |
 | "The package's blueprint file could not be loaded" | `ha-byd-hvs-hvm-logger-blueprints.js` is missing next to the card. Via the Marketplace: download the package again. Copied by hand: copy all files from `dist/`, including this one. Then press "Update" again. |
 | New feature missing after an update | Which version the browser runs is shown at the very bottom of "Battery info" in Battery cells ("Battery cells 0.36.0 · Package 1.49.0"; if the line is missing altogether, the card is older than 0.36.0). If it is old: reload the page, then Ctrl+F5 (Mac: Cmd+Shift+R, Safari: Option+Cmd+R); if that does not help, clear the browser cache ("cached images and files") or reset the frontend cache in the app. Resource entered by hand: raise the number after `?v=` – under the same address the browser kept the old version in a test even past Ctrl+F5. From package 1.49.0 on, Battery cells shows a yellow hint itself when the server already has a newer package version, and fetches it at the same time – then a normal reload is enough (only when the package is loaded through its single resource). From package 1.55.0 on, the **"Package"** button in Battery cells shows every card with its version in the browser and on the server; if it says "loaded more than once", the package is added twice – delete the extra entry in the resources. |

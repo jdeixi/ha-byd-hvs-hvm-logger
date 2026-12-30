@@ -1,8 +1,9 @@
 # Änderungen
 
-## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause (vier Blueprints, Akku-Steuerung 0.63.3) · Paket 1.79.5
+## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause, drei neue Hinweise (sechs Blueprints, Akku-Steuerung 0.63.3) · Paket 1.79.5
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Zeitplan“, „Winter-Schonung“,
-„Ausgleichs-Halten“ und „Spitzen kappen und Einspeisen“. Keine neuen Helfer, kein Neustart. Am besten nicht, während eine der vier gerade eingreift.
+„Ausgleichs-Halten“, „Spitzen kappen und Einspeisen“, „Akku-Steuerung“ und „Kalibrierhilfe“. Keine neuen Helfer, kein Neustart. Am besten nicht, während
+aus dem Netz geladen wird oder eine der sechs gerade eingreift.
 
 - **Zeitplan, Winter-Schonung und Ausgleichs-Halten:** Alle drei lesen den Merker des Vollladens, damit sie ihm nicht in die Quere kommen. Stand darin
   kein gültiger Text, weil ihn jemand von Hand oder eine fremde Automation geändert hatte, brachen sie ab: Das Zeitfenster fiel aus, Winter-Schonung und
@@ -14,6 +15,14 @@ Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuer
   steht dort „Monatsspitzen nicht gezählt“, denn nur das fehlt dann.
 - **Lade-Grenze:** Ist das Entladen gesperrt, nannte die Statuszeile immer „Laden & Halten“ als Grund, auch wenn „Spitzen kappen ohne Web-Zugang“ oder du
   selbst gesperrt hattest. Jetzt nennt sie es nur, wenn es stimmt.
+- **Neuer Hinweis, vergessene Entladesperre (Akku-Steuerung):** Steht der Akku-Modus auf „Automatik“ und ist das Entladen seit 6 Stunden gesperrt, ohne
+  dass Laden & Halten oder „Spitzen kappen ohne Web-Zugang“ dahintersteht, kommt einmal eine Meldung. Gelöst wird die Sperre nicht, sie kann gewollt sein,
+  etwa während das Auto lädt. Im Handbetrieb kommt nichts.
+- **Neuer Hinweis, Entladeleistung nicht angenommen (Kalibrierhilfe):** Nahm der Wechselrichter die Leistung nicht an, entlud der Akku ohne diese Grenze,
+  und das stand nur im Protokoll. Jetzt kommt nach gut 10 Minuten einmal eine Meldung. Gelöst wird wie bisher spätestens am Ende des Zeitfensters. Wer unter
+  „Meldung nach einem vollständigen Durchgang und bei Fehlern“ eigene Aktionen hat: Sie laufen jetzt auch hier, mit `anlass` „fehler“ statt „ende“.
+- **Neuer Hinweis, fremder Zielwert (Spitzen kappen und Einspeisen):** Steht im Eigenverbrauch schon ein eigener Zielwert, tun beide nichts. Das zeigte nur
+  die Karte. Jetzt kommt nach 10 Minuten einmal eine Meldung.
 
 ## Vollladen und Entlade-Bremse lassen keine verstellten Werte zurück, vier Karten sagen, wenn das Energie-Dashboard leer ist (Akku-Bilanz 0.6.7, PV-Statistik 0.8.5, MPPT-Heatmap 0.8.9, Sonnen-Vorschau 0.4.5, Ansicht „Neu“ 0.13.5, Akku-Steuerung 0.63.2, zwei Blueprints) · Paket 1.79.4
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Vollladen“ und „Entlade-Bremse“.
