@@ -1,5 +1,12 @@
 # Änderungen
 
+## Reiter-Karte: Symbole werden sicher eingesetzt (Reiter 0.3.2) · Paket 1.79.6
+Nach dem Update: Seite neu laden. Keine Blueprints, keine neuen Helfer, kein Neustart.
+
+- **Reiter-Karte (`reiter-card`), Sicherheit:** Das Symbol eines Reiters (`icon:`) kam ungeprüft aus der Dashboard-Konfiguration in die Seite. Stand
+  dort HTML statt eines Symbolnamens, etwa aus einem fremden, ungeprüft übernommenen Dashboard, führte der Browser enthaltenen Code aus. Jetzt gilt der
+  Wert nur noch als Symbolname. Normale Symbole sehen aus wie bisher, an deiner Konfiguration ändert sich nichts.
+
 ## Beschädigter Merker stoppt keine anderen Automationen mehr, Einspeisen behält deine Pause, drei neue Hinweise (sieben Blueprints, Akku-Steuerung 0.63.4, Akku-Zellen 0.56.0) · Paket 1.79.5
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Zeitplan“, „Winter-Schonung“,
 „Ausgleichs-Halten“, „Spitzen kappen und Einspeisen“, „Akku-Steuerung“, „Kalibrierhilfe“ und „Ladesperre“. Keine neuen Helfer, kein Neustart. Am
