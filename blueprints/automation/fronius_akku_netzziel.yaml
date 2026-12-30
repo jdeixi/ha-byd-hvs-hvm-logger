@@ -16,7 +16,8 @@ blueprint:
     Sie setzt aus, solange der Akku-Modus nicht „Automatik“ ist, Laden & Halten läuft, eine andere Automatik den Steuermodus
     benutzt oder die Eigenverbrauchs-Optimierung von Hand auf „Eigener Zielwert“ steht. Stellst du währenddessen selbst auf
     „Automatisch“ oder einen eigenen Wert (0 bis 200 W), pausiert sie nach drei Minuten, bis du die Stufe neu einschaltest oder
-    nichts mehr zu tun ist. Am Ende stellt sie 20 W ein und schaltet zurück auf „Automatisch“.
+    nichts mehr zu tun ist. Am Ende stellt sie 20 W ein und schaltet zurück auf „Automatisch“. Steht der eigene Zielwert schon,
+    bevor sie beginnt, meldet sie nach 10 Minuten einmal, worauf sie wartet (ab Paket 1.79.5).
 
 
     Wichtig: Der Wechselrichter behält den Wert, auch wenn Home Assistant ausfällt. Beim Spitzen kappen lädt der Akku dann weiter
@@ -145,7 +146,7 @@ blueprint:
       collapsed: true
       input:
         notify_actions:
-          name: Meldung, wenn sich der Wert nicht zurückstellen lässt
+          name: Meldung, wenn sich der Wert nicht zurückstellen lässt oder ein eigener Zielwert im Weg steht
           description: "Verfügbar: {{ title }} und {{ message }}."
           default:
             - action: persistent_notification.create
@@ -215,7 +216,7 @@ actions:
       merker: >-
         {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
       # w = gesetzter Wert (0 = nichts gesetzt), s = ok/neu/weg, p = 1: pausiert (von Hand geändert), k = Stufe, f = beendetes Zeitfenster,
-      # b = beobachtetes Zeitfenster, r = seit wann zurückgestellt wird oder der Wert abweicht (1 = schon gemeldet)
+      # b = beobachtetes Zeitfenster, r = seit wann zurückgestellt wird, der Wert abweicht oder ein fremder Zielwert im Weg steht (1 = schon gemeldet)
       m_w: "{{ merker.get('w', 0) | int(0) }}"
       m_s: "{{ merker.get('s', '') }}"
       m_p: "{{ merker.get('p', 0) | int(0) }}"
@@ -301,13 +302,19 @@ actions:
         {%- elif kurz and sco != 'manual' -%}
         {%- elif soll != 0 and neu_p == 0 and (soll != m_w or m_s != 'ok') and (m_w != 0 or sco == 'auto') -%}setzen
         {%- endif -%}
+      # B-265 (1.79.5): Der Eigenverbrauch steht auf „Eigener Zielwert“, und diese Automation hat ihn nicht gesetzt (von Hand vergessen, Merker verloren).
+      # Dann beginnt sie nichts, für immer. Wollte sie 10 Minuten lang arbeiten, meldet sie das einmal; wieder erst, wenn der Eigenverbrauch
+      # inzwischen auf „Automatisch“ stand oder keine Stufe mehr „Aktiv“ war. Ein kurz fehlender Ladestand hält die Zeit nicht an
+      fremd: "{{ m_w == 0 and neu_p == 0 and sco == 'manual' and (s_f == 'Aktiv' or s_k == 'Aktiv') }}"
+      melden: "{{ fremd and soll != 0 and m_r > 1 and jetzt - m_r >= 600 }}"
+      r_fremd: "{{ 0 if not fremd else 1 if melden or m_r == 1 else (m_r if m_r > 0 else jetzt) if soll != 0 or (kurz and m_r > 0) else 0 }}"
       log_f: "{{ s_f == 'Nur beobachten' and f_w > 0 and not sperre and not kurz and m_b != fenster[0] }}"
       log_k: "{{ s_k == 'Nur beobachten' and k_neu > m_k and not sperre }}"
       neu: >-
         {{ {'w': 0 if hand else soll if tat == 'setzen' else m_w,
             's': '' if hand else 'neu' if tat == 'setzen' else 'weg' if tat == 'weg' else m_s,
             'p': neu_p, 'k': k_neu, 'f': neu_f, 'b': fenster[0] if log_f else m_b,
-            'r': (m_r if m_r > 0 else jetzt) if tat == 'weg' or (anders and not hand) else 0} }}
+            'r': (m_r if m_r > 0 else jetzt) if tat == 'weg' or (anders and not hand) else r_fremd} }}
   # erst merken, dann schreiben (nach einem Ausfall geht es hier weiter)
   - if:
       - condition: template
@@ -344,6 +351,23 @@ actions:
           name: Akku Lastspitzen
           entity_id: !input peak_stage_entity
           message: "nur beobachtet: {{ k_txt }}"
+  - if:
+      - condition: template
+        value_template: "{{ melden }}"
+    then:
+      - variables:
+          title: Akku-Steuerung – Achtung
+          message: >-
+            {{ 'Das Einspeisen' if wer == 'f' else 'Das Spitzenkappen' }} wartet: Im Eigenverbrauch steht ein eigener Zielwert
+            {%- if zahl is number %} ({{ zahl | round(0) | int }} W){% endif %}, den diese Automation nicht gesetzt hat. So lange tut sie nichts.
+            Soll sie arbeiten, in der Karte unter „Eigenverbrauch“ auf „Automatisch“ stellen.
+      - action: logbook.log
+        data:
+          name: "{{ 'Akku Einspeisen' if wer == 'f' else 'Akku Lastspitzen' }}"
+          entity_id: "{{ feed_stage_entity if wer == 'f' else peak_stage_entity }}"
+          message: "{{ message }}"
+      - choose: []
+        default: !input notify_actions
   - choose:
       - conditions:
           - condition: template

@@ -589,6 +589,38 @@ lauf("Zeitfenster endet im Ausfall, Kappen eingeschaltet: Kappen beginnt erst na
 lauf("Kappen läuft, Zeitfenster beginnt im Ausfall: Kappen läuft weiter", steht, **{**KURZ, **KURZ_E, **KAPPEN, "soc": 20, "haus": lambda t: 480,
      "input_text.ein_werte": FENSTER}, ereignisse=aus((270, 510)))
 
+# B-265 (1.79.5): Im Eigenverbrauch steht schon ein eigener Zielwert, den die Automation nicht gesetzt hat: nach 10 Minuten einmal melden
+FREMD = {"select.sco": "manual"}
+WARTET = "wartet: Im Eigenverbrauch steht|is waiting: self-consumption"
+
+
+def wartet(*minuten, r=1):
+    """gemeldet in diesen Minuten nach 18:00, mit Logbuch; sonst nichts geschrieben"""
+    return lambda w: ([round((t - T0).total_seconds() / 60) for t, m in w.notiz if re.search(WARTET, m)] == list(minuten) and len(w.notiz) == len(minuten)
+                      and [m for _, m in w.log if re.search(WARTET, m)] == [" ".join(m.split()) for _, m in w.notiz] and not w.schreib and nz(w, "w", "r") == [0, r])
+
+
+text = lambda *teile: lambda w: all(re.search(x, w.notiz[0][1]) for x in teile)
+beide = lambda *f: lambda w: all(g(w) for g in f)
+lauf("Kappen, fremder Zielwert -300 W: einmal gemeldet", beide(wartet(11), text("Spitzenkappen|Capping", r"\(-300 W\)")), **{**KURZ, **FREMD, "stunden": 3},
+     ereignisse={T0 + timedelta(seconds=1): laeuft(-300)})
+lauf("Einspeisen, fremder Zielwert: einmal gemeldet", beide(wartet(15), text("Einspeisen|Feed-in", r"\(20 W\)")), **{**KURZ_E, **FREMD})
+lauf("Fremder Zielwert, danach auf automatisch: kappt", lambda w: len(w.notiz) == 1 and werte(w) == ["manual", -500] and nz(w, "w", "s", "r") == [-500, "ok", 0],
+     **{**KURZ, **FREMD, "stunden": 1}, ereignisse={zeit(20, 30): setze(select__sco="auto")})
+lauf("Fremder Zielwert zweimal, dazwischen automatisch: zweimal gemeldet", lambda w: len(w.notiz) == 2 and w.notiz[1][0] == zeit(51),
+     **{**KURZ, **FREMD, "stunden": 1.2}, ereignisse={zeit(20, 30): setze(select__sco="auto", input_select__ls="Aus"), zeit(40, 30): setze(select__sco="manual", input_select__ls="Aktiv")})
+lauf("Fremder Zielwert, nach 8 min auf automatisch: nichts gemeldet", lambda w: not w.notiz and werte(w) == ["manual", -500], **{**KURZ, **FREMD},
+     ereignisse={zeit(8, 30): setze(select__sco="auto")})
+lauf("Fremder Zielwert, nichts zu tun (Akku voll genug): nichts gemeldet", wartet(r=0), **{**KURZ, **FREMD, "soc": 70, "stunden": 1})
+lauf("Fremder Zielwert, nur beobachten: nichts gemeldet", lambda w: not w.notiz and not w.schreib and nz(w, "r") == 0, **{**KURZ, **FREMD, "input_select.ls": "Nur beobachten"})
+lauf("Fremder Zielwert, Laden & Halten läuft: nichts gemeldet", wartet(r=0), **{**KURZ, **FREMD, "input_boolean.halten": "on"})
+lauf("Fremder Zielwert, Ladestand fällt 40 s aus: Die Zeit läuft weiter", wartet(11), **{**KURZ, **FREMD}, ereignisse=aus((280, 320)))
+lauf("Fremder Zielwert gemeldet, dann Stufe „Aus“: Der Merker wird leer", wartet(11, r=0), **{**KURZ, **FREMD}, ereignisse={zeit(15, 30): setze(input_select__ls="Aus")})
+lauf("Fremder Zielwert gemeldet, Akku kurz voll genug: nicht noch einmal", wartet(11), **{**KURZ, **FREMD, "stunden": 1.5},
+     ereignisse={zeit(20): lambda w: setattr(w, "soc", 60), zeit(40): lambda w: setattr(w, "soc", 20)})
+lauf("Merker eines eigenen Einspeisens verloren, Zielwert 1500 W bleibt stehen: gemeldet", beide(wartet(15), text(r"\(1500 W\)")), **{**KURZ_E, **FREMD},
+     ereignisse={T0 + timedelta(seconds=1): laeuft(1500)})
+
 
 # ---- Netzziel: zufällige Anlagen und Eingriffe ----
 def zufall(nr, lagen):
@@ -624,16 +656,34 @@ def zufall(nr, lagen):
 
 def vergleich(alt, faelle=320):
     """Ladestand lesbar, alt, seit Stunden weg oder gar nicht da: gleiche Dienste, gleiche Reihenfolge, gleiche Werte"""
+    def ohne(w):
+        """Dienste und Zustände ohne das, was B-265 (1.79.5) dazubringt: die Meldung und ihre Zeit im Merker („r“ ohne eigenen Zielwert)"""
+        def r0(v):
+            m = json.loads(v) if str(v).startswith("{") else {}
+            return json.dumps({**m, "r": 0}, sort_keys=True) if m.get("w") == 0 else v
+        L, zuletzt = [], r0(w.anfang)
+        for t, a, ziel, data in w.dienste:
+            if ziel == "input_text.nz":
+                v = json.loads(data)["value"]
+                v = r0(v if isinstance(v, str) else json.dumps(v))
+                if v == zuletzt:
+                    continue
+                data = zuletzt = v
+            elif re.search(WARTET, json.loads(data).get("message", "")):
+                continue
+            L.append((t, a, ziel, data))
+        return L, {**w.st, "input_text.nz": r0(w.st["input_text.nz"])}, w.fehler
     anders, dienste, fehler, eingriffe = [], 0, 0, 0
     for nr in range(faelle):
         _, lage, t0, kw = zufall(nr, ["da"] * 6 + ["alt", "lange weg", "fehlt"])
         paar = [Welt(t0, nz=datei, **kw) for datei in (alt, None)]
         for w in paar:
+            w.anfang = w.st["input_text.nz"]
             for _ in range(150):
                 w.schritt()
         a, n = paar
         dienste, fehler, eingriffe = dienste + len(a.dienste), fehler + len(n.fehler), eingriffe + len(a.schreib)
-        if (a.dienste, a.st, a.fehler) != (n.dienste, n.st, n.fehler):
+        if ohne(a) != ohne(n):
             anders.append((nr, lage))
     R.append(not anders and not fehler and eingriffe > faelle)
     print(f"{'ok ' if R[-1] else 'FEHLER'} Vergleich mit {os.path.basename(alt)}: {faelle} Fälle, {dienste} Dienste, davon {eingriffe} am "

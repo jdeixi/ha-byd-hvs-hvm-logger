@@ -18,7 +18,8 @@ blueprint:
     It pauses while the battery mode is not “Automatik” (automatic), charge & hold is running, another automation is
     using the control mode or the self-consumption optimisation was set to “Own target” by hand. If you switch to
     “Automatic” or your own value (0 to 200 W) meanwhile, it pauses after three minutes until you turn the stage on
-    again or there is nothing left to do. At the end it sets 20 W and switches back to “Automatic”.
+    again or there is nothing left to do. At the end it sets 20 W and switches back to “Automatic”. If your own target
+    is already set before it begins, it reports once after 10 minutes what it is waiting for (from package 1.79.5).
 
 
     Important: the inverter keeps the value even if Home Assistant fails. When capping peaks, the battery then keeps
@@ -148,7 +149,7 @@ blueprint:
       collapsed: true
       input:
         notify_actions:
-          name: Message if the value cannot be reset
+          name: Message if the value cannot be reset or an own target is in the way
           description: "Available: {{ title }} and {{ message }}."
           default:
             - action: persistent_notification.create
@@ -284,13 +285,16 @@ actions:
         {%- elif kurz and sco != 'manual' -%}
         {%- elif soll != 0 and neu_p == 0 and (soll != m_w or m_s != 'ok') and (m_w != 0 or sco == 'auto') -%}setzen
         {%- endif -%}
+      fremd: "{{ m_w == 0 and neu_p == 0 and sco == 'manual' and (s_f == 'Aktiv' or s_k == 'Aktiv') }}"
+      melden: "{{ fremd and soll != 0 and m_r > 1 and jetzt - m_r >= 600 }}"
+      r_fremd: "{{ 0 if not fremd else 1 if melden or m_r == 1 else (m_r if m_r > 0 else jetzt) if soll != 0 or (kurz and m_r > 0) else 0 }}"
       log_f: "{{ s_f == 'Nur beobachten' and f_w > 0 and not sperre and not kurz and m_b != fenster[0] }}"
       log_k: "{{ s_k == 'Nur beobachten' and k_neu > m_k and not sperre }}"
       neu: >-
         {{ {'w': 0 if hand else soll if tat == 'setzen' else m_w,
             's': '' if hand else 'neu' if tat == 'setzen' else 'weg' if tat == 'weg' else m_s,
             'p': neu_p, 'k': k_neu, 'f': neu_f, 'b': fenster[0] if log_f else m_b,
-            'r': (m_r if m_r > 0 else jetzt) if tat == 'weg' or (anders and not hand) else 0} }}
+            'r': (m_r if m_r > 0 else jetzt) if tat == 'weg' or (anders and not hand) else r_fremd} }}
   - if:
       - condition: template
         value_template: "{{ neu != merker }}"
@@ -324,6 +328,23 @@ actions:
           name: Battery peak loads
           entity_id: !input peak_stage_entity
           message: "observed only: {{ k_txt }}"
+  - if:
+      - condition: template
+        value_template: "{{ melden }}"
+    then:
+      - variables:
+          title: Battery control – warning
+          message: >-
+            {{ 'Feed-in' if wer == 'f' else 'Capping peaks' }} is waiting: self-consumption is set to an own target{%-
+            if zahl is number %} ({{ zahl | round(0) | int }} W){% endif %} that this automation did not set.
+            Meanwhile it does nothing. If it should work, set “Self-consumption” to “Automatic” in the card.
+      - action: logbook.log
+        data:
+          name: "{{ 'Battery feed-in' if wer == 'f' else 'Battery peak loads' }}"
+          entity_id: "{{ feed_stage_entity if wer == 'f' else peak_stage_entity }}"
+          message: "{{ message }}"
+      - choose: []
+        default: !input notify_actions
   - choose:
       - conditions:
           - condition: template
