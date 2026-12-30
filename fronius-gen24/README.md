@@ -57,6 +57,10 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
   „korrigiert“ bzw. „Achtung … ließ sich nicht stellen“ (bei längerem Ausfall höchstens alle 30 Minuten, im Logbuch
   jedes Mal). Im schlimmsten Fall lädt der Akku also ein paar Minuten zu lange statt bis 100 %. Steht der Wechselrichter nach
   den Versuchen auf einem Steuermodus, den die Prüfung nicht ändert, sagt die Meldung ab 1.74.0, dass man ihn selbst stellen muss.
+  Ab Paket 1.79.5: Ist das Entladen bei „Automatik“ seit 6 Stunden gesperrt (`block_discharging`), ohne dass Laden & Halten oder
+  „Spitzen kappen ohne Web-Zugang“ dahintersteht, kommt einmal eine Meldung. Gelöst wird die Sperre nicht, denn sie kann gewollt sein.
+  Im Handbetrieb kommt nichts; nach einem Neustart oder Ausfall des Wechselrichters zählt die Zeit neu. Hat der Merker von „Spitzen
+  kappen ohne Web-Zugang“ einen anderen Namen, ihn im Blueprint unter „Laden & Halten“ eintragen.
   Ab Paket 1.47.0: Steht der Steuermodus **gleich nach einer Korrektur** (bis 1 Minute) wieder auf dem alten Wert, kommt
   zusätzlich „Achtung: Der Speicher-Steuermodus stand gleich nach der Korrektur wieder auf …“ – meist schreibt dann ein
   zweites Programm über Modbus dazwischen (siehe „Nur eine Steuerung über Modbus“ unten); Hinweise gibt das Protokoll von
@@ -452,6 +456,8 @@ zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer 
   Zeitpunkt in `input_datetime.akku_kalibrierhilfe_zuletzt`, meldet es (Aktion frei wählbar, Standard: Benachrichtigung
   in HA) und hilft frühestens nach der Pause (Standard 3 Tage) wieder. Ab Paket 1.79.0: Kommt die Leistung beim Beginn nicht
   am Wechselrichter an, schreibt sie sie 10 Minuten lang noch einmal; blieb das Entladen unbegrenzt, zählt der Durchgang nicht.
+  Ab Paket 1.79.5 meldet sie das nach gut 10 Minuten einmal, über dieselbe Aktion: `anlass` ist dann „fehler“, nach einem
+  vollständigen Durchgang „ende“.
 - Gelöst wird außerdem am Ende des Zeitfensters, sobald der Akku lädt, bei Stufe ≠ „Aktiv“, bei Akku-Modus
   ≠ „Automatik“ und solange die Lade-Bremse eingreift; danach frühestens nach einer Stunde wieder. Begrenzt wird nur,
   wenn der Wechselrichter auf `auto` steht und der Akku gerade entlädt; ist der Wechselrichter nicht erreichbar, wartet sie.
@@ -711,7 +717,8 @@ kommt. Bei einem festen Einspeisetarif bringt das kein Geld, nur mit Preisen, di
 - Beide stellen die Eigenverbrauchs-Optimierung des Wechselrichters auf einen festen Wert am Netzanschluss. Einspeisen hat
   Vorrang. Am Ende steht sie wieder auf „Automatisch“.
 - Sie setzen aus, solange Laden & Halten läuft, der Akku-Modus nicht „Automatik“ ist, eine andere Automatik den Steuermodus
-  benutzt oder du unter „Eigenverbrauch“ selbst einen Zielwert eingestellt hast.
+  benutzt oder du unter „Eigenverbrauch“ selbst einen Zielwert eingestellt hast. Steht so ein Zielwert schon, bevor sie beginnen, melden
+  sie nach 10 Minuten einmal, worauf sie warten (ab Paket 1.79.5).
 - Stellst du während des Kappens oder Einspeisens den Eigenverbrauch von Hand um, pausieren sie nach drei Minuten. Weiter geht es,
   wenn du die Stufe neu einschaltest.
 - Nach dem Schreiben kontrollieren sie den Zielwert. Bleibt er stehen (etwa auf 20 W) oder nimmt der Wechselrichter den Befehl

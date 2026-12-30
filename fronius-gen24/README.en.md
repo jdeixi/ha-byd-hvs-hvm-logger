@@ -69,6 +69,10 @@ the German ones. You can swap them at any time: create a new automation from the
   every 30 minutes at most, in the logbook every time). So in the worst case the battery charges a few minutes too long
   instead of up to 100 %. If the inverter is on a control mode after the attempts that the check does not change, the
   notification says from 1.74.0 that you have to set it yourself.
+  From package 1.79.5: if discharging has been blocked for 6 hours on "Automatic" (`block_discharging`) without charge & hold or
+  "Cap peaks without web access" being behind it, there is one notification. The block is not released, because it may be intended.
+  In manual mode there is none; after a restart or an outage of the inverter the time starts again. If the flag of "Cap peaks
+  without web access" has a different name, enter it in the blueprint under "Charge & hold".
   From package 1.47.0: if the control mode is back at the old value **right after a correction** (within 1 minute), there
   is also "Warning: right after the correction the storage control mode was back at …" – usually a second program is
   then writing via Modbus in between (see "Only one control via Modbus" below); the fronius_modbus log gives hints. As a
@@ -460,7 +464,8 @@ happens: at night the house usually draws more than 1.9 A × battery voltage (ar
   had its opportunity. Then it releases, remembers the time in `input_datetime.akku_kalibrierhilfe_zuletzt`, reports it
   (action of your choice, default: notification in HA) and helps again after the pause at the earliest (default 3 days).
   From package 1.79.0: if the power does not reach the inverter at the start, it writes it again for 10 minutes; if
-  discharging stayed unlimited, the run does not count.
+  discharging stayed unlimited, the run does not count. From package 1.79.5 it reports this once after a good 10 minutes, via the
+  same action: `anlass` is then "fehler", after a complete run "ende".
 - It also releases at the end of the time window, as soon as the battery charges, at a stage other than "Active", in a
   battery mode other than "Automatic" and while the charge brake is intervening; after that again after one hour at the
   earliest. It only limits when the inverter is set to `auto` and the battery is discharging at that moment; if the inverter
@@ -717,7 +722,8 @@ tariff this earns nothing, only with prices that are higher in the evening.
 - Both set the inverter's self-consumption optimisation to a fixed value at the grid connection. Feed-in has priority. At the end it
   is back on "Automatic".
 - They pause while charge & hold is running, the battery mode is not "Automatic", another automation is using the control mode or you
-  have set your own target under "Self-consumption".
+  have set your own target under "Self-consumption". If such a target is already set before they start, they report once after 10
+  minutes what they are waiting for (from package 1.79.5).
 - If you change self-consumption by hand while they are capping or feeding in, they pause after three minutes. They continue when you
   turn the stage on again.
 - After writing, they check the target value. If it does not move (for example it stays at 20 W) or the inverter does not accept
