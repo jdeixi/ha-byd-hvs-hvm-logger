@@ -14,8 +14,9 @@ Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während geladen,
   nimmt er die Zahl aus dem BYD selbst („nur der BYD“), sonst steht dort „–“. In allen drei Reitern steht dabei, wenn mehrere Akkus zusammengezählt sind.
 - **Laden & Halten ohne Netzladen:** Stand der Akku beim Start fast genau auf der Reserve, hob die Automation die Reserve später einmal bis zum
   Ladestand an. Jetzt bleibt sie auf dem Stand vom Beginn. Der Helfer „Reserve vorher“ steht dann zum Beispiel auf 50,4 statt 50; das ist so gewollt.
-- **Laden & Halten, gescheiterter Start:** Es kam manchmal eine zweite Warnung, und ein inzwischen selbst gestartetes „Laden aus Netz“ wurde beendet.
-  Jetzt kommt eine Warnung, und dein Laden läuft weiter.
+- **Laden & Halten, gescheiterter Start:** Ließ sich danach auch die Reserve nicht zurückstellen, folgte eine zweite Warnung („Beendet …“). In der
+  Seitenleiste ersetzte sie die erste, und der eigentliche Grund war weg. Außerdem beendete die Automation ein inzwischen selbst gestartetes „Laden aus Netz“.
+  Jetzt bleibt es bei der ersten Warnung mit dem Grund, und dein Laden läuft weiter.
 - **Akku-Steuerung, gleich nach „Entladen“:** Begrenzte in den Sekunden danach eine andere Automation über den Steuermodus (Lade-Bremse, Lade-Grenze,
   Kalibrierhilfe, „Spitzen kappen ohne Web-Zugang“), hob die Akku-Steuerung das einmal wieder auf. Jetzt bleibt die Begrenzung stehen.
 - **Alles zurücksetzen:** Was du währenddessen wieder einschaltest oder neu startest, bleibt jetzt und wird am Ende genannt. Bisher konnte es nach

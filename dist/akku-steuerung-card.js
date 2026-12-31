@@ -650,7 +650,7 @@ try { window.__haBydAkkuHalt = () => aksJobHalt(AKS_JOB.help) || aksJobHalt(AKS_
    (über sessionStorage) das Neuladen der Seite. run = { me Modus-Helfer, t0 Start, idle seit wann nichts mehr läuft, grace Wartezeit
    danach, help nachgeholfen (Liste) oder null, ht wann, vor = schon gemacht, als die Seite dabei verlassen wurde, st, a, wer, mk, frei, fest siehe _rsOpen, _rsAuto, _rsWer, _rsMerker, _rsFrei, _rsNeu }, last = { me, at, key done|helped|fail|backup, s } –
    auch in sessionStorage, damit das Ergebnis ein Neuladen übersteht (B-257). Ein Takt je Seite. */
-const AKS_RS = { run: null, last: null, iv: null, chk: false };
+const AKS_RS = { run: null, last: null, iv: null, chk: false, sah: 0 };
 // Variante 1: diese Stufen gehen von „Aktiv“ auf „Aus“ – alle außer Lade- und Entlade-Bremse (Zellschutz)
 const AKS_RS_OFF = ["zp", "full", "res", "gr", "cal", "peaks", "feed_in", "winter", "balance"], AKS_RS_LADEN = ["zp", "full", "winter", "balance"]; // AKS_RS_LADEN: laden über den Modus oder Laden & Halten
 // B-109 A „Kapazität messen“ (ab 0.49.0): Merker {t: Start in s, k: {Funktion: gesetzte Stufe b|e|a}, kd: 1 = kd war dabei schon an und bestätigt}. Diese Stufen gehen für den
@@ -5925,17 +5925,17 @@ class AkkuSteuerungCard extends HTMLElement {
     for (const k of ["hold", "charge"]) if ((f || F[k] === true) && this._running(k)) L.push(k);
     return L;
   }
-  // seit wann aus (ms), true = lang genug. Fehlt der Helfer oder startet Home Assistant gerade, zählt die Zeit von vorn
+  // seit wann aus (ms), true = lang genug – nur, wenn die Karte das die ganze Zeit gesehen hat: Hat die Seite zwischendurch geschlafen (über 6 s kein
+  // Aufruf, AKS_RS.sah), fehlt der Helfer oder startet Home Assistant gerade, zählt die Zeit von vorn
   _rsFrei() {
     const R = AKS_RS.run, c = this._config, jetzt = Date.now();
     if (!R || !this._hass || !c || c.mode_entity !== R.me) return;
-    const weg = this._hass.connected === false || this._haStarting(), F = R.frei || {}, N = { ...F };
+    const weg = this._hass.connected === false || this._haStarting(), F = R.frei || {}, N = { ...F }, luecke = !(jetzt - AKS_RS.sah <= 6e3);
+    AKS_RS.sah = jetzt;
     for (const [k, id, aus] of [["charge", c.mode_entity, "Automatik"], ["hold", this._hold && c.hold.switch, "off"]]) {
-      const v = id && (this._s(id) || {}).state;
       if (F[k] === true || !id) continue;
-      if (weg || !v || ["unavailable", "unknown"].includes(v)) N[k] = 0;
-      else if (F[k] && jetzt - F[k] >= 10e3) N[k] = true;
-      else N[k] = v === aus ? F[k] || jetzt : 0;
+      if (weg || (this._s(id) || {}).state !== aus) N[k] = 0;
+      else N[k] = !F[k] || luecke ? jetzt : jetzt - F[k] >= 10e3 ? true : F[k];
     }
     if (["charge", "hold"].some((k) => (N[k] || 0) !== (F[k] || 0))) { R.frei = N; aksRsSave(); }
   }
