@@ -7,7 +7,7 @@ und schreibt <out>/JJJJMMTT.json sowie <out>/index.json. Gibt es für den Tag sc
 (byd_log_import.py --archiv), bleiben deren Werte vor dem ersten HA-Wert erhalten. Bei mehreren Türmen stehen ab 1.8.0
 auch Ladestand und Link-Spannung je Turm darin (ts, ul); Tage mit einem Turm bleiben Byte für Byte wie bisher.
 
-Türme und Module werden erkannt (sensor.<prefix>_tower_<t>_module_<m>), ab 1.8.2 für jeden Tag die, die es da gab (Modul
+Türme und Module werden erkannt (sensor.<prefix>_tower_<t>_module_<m>), ab 1.9.0 für jeden Tag die, die es da gab (Modul
 ausgebaut oder dazugekommen, siehe layout_tag); die Zeitzone kommt aus HA
 (/config/.storage/core.config). Das Skript liest nur SQLite (Standard-Datenbank von HA); MariaDB/PostgreSQL gehen mit der
 Begleit-Integration (ab 1.0.0 liest sie über den Recorder von HA, siehe CONNECT).
@@ -35,7 +35,7 @@ Begleit-Integration (ab 1.0.0 liest sie über den Recorder von HA, siehe CONNECT
 Format je Tag (JJJJMMTT.json):
   v (1 = ein Turm, 2 = mehrere), day, step (s), cells (alle Zellen), per (Zellen je Modul), t0 (Unix-s), dt[] (s seit t0),
   soc[] (%), p[] (W, + = Entladen, − = Laden; steht der Sensor in HA auf kW oder MW, ab 1.8.1 umgerechnet), u[] (0,1 V),
-  tmin[], tmax[] (°C; steht HA auf °F oder K, ab 1.8.2 umgerechnet), lo[] (tiefste Zelle im Zeitfenster, mV),
+  tmin[], tmax[] (°C; steht HA auf °F oder K, ab 1.9.0 umgerechnet), lo[] (tiefste Zelle im Zeitfenster, mV),
   cv[] (alle Zellen hintereinander, Turm für Turm: je Zelle 2 Zeichen Base64url, Wert = mV − 2000),
   bal[] (Ausgleich als Hex, wie byd_hvs ihn liefert: 16-Bit-Worte, höchstes Byte zuerst – Wort w sind die Zeichen
          4w…4w+3, Bit b (niedrigstes zuerst) = Zelle 16·w + b + 1; "" = keiner; v2: je Turm, mit „|“ getrennt.
@@ -50,7 +50,8 @@ index.json: [{day, n, socMin, socMax, spMax, lo, swMin (mV), src, complete, msoc
   ix (Stand der Kennzahlen, 4), ein/eout (geladen/entladen, Wh), ecv (Tag mit Leistungswerten, %), gs (SOC-Änderung in Lücken), kd/ks (Entladung in
   Wh und SOC-Punkte im Bereich 30–95 % – kWh je 100 % laut BMS), an (Anker voll/leer: [t, "v"|"l", ein, eout bis dahin,
   soc] – Energie zwischen leer und voll), km (Messungen der nutzbaren Kapazität, die an diesem Tag enden:
-  [{a, b, k, e, x, sa, sb}], siehe capacity_pairs), bm/bn (je Turm und Modul: Ausgleich in Minuten je Zelle, Zellen mit Ausgleich).
+  [{a, b, k, e, x, sa, sb}], siehe capacity_pairs), af (ab 1.9.0: Punkte „fast leer“: [t, ein, eout bis dahin, soc]) und kf
+  (ungefähre Messungen damit, wie km), bm/bn (je Turm und Modul: Ausgleich in Minuten je Zelle, Zellen mit Ausgleich).
   Fehlt das bei älteren Tagen, rechnet jeder Lauf bis zu 25 s nach.
   Mit Akku-Zählern (ab 1.5.0): es ("wr" = Energie vom Zähler, "bms" = vom BMS), ek (die beiden Zähler, "geladen|entladen"),
   ezq (Anteil der Stunden mit Zählerwerten, %), ein_b/eout_b (Energie laut BMS zum Vergleich), ezf (Zähler/BMS, wenn der
@@ -77,7 +78,7 @@ try:
 except ImportError:  # sehr altes Python
     ZoneInfo = None
 
-VERSION = "1.8.2"
+VERSION = "1.9.0"
 DEFAULT_OUT, DEFAULT_DB = "/config/byd_hvs_logger/archiv", "/config/home-assistant_v2.db"
 LOCK = ".akku_archiv.lock"      # Sperrdatei im Archivordner (Skript und Begleit-Integration)
 LOCK_MAX_S = 3600               # ältere Sperrdatei gilt als Rest eines abgebrochenen Laufs
@@ -85,6 +86,8 @@ B64 ="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 STEP = 120
 IX = 4                          # Stand der Tageskennzahlen im Index (älter → nachrechnen)
 FULL_MV, EMPTY_MV = 3640, 2865  # das BMS setzt 100 % bei höchster Zelle ≈ 3,65 V, 1 % bei tiefster Zelle ≈ 2,85 V
+NEAR_MV = 3050                  # „fast leer“: Löst vorher eine Entlade-Bremse, kommt die Zelle nie auf EMPTY_MV (ab 1.9.0)
+NEAR_WH = 50                    # der Punkt „fast leer“ rückt nach, solange so viel mehr entnommen wird
 PAIR_DAYS, PAIR_OTHER = 7, 0.15  # Kapazitäts-Messung: höchstens 7 Tage, Gegenrichtung höchstens 15 %
 GAP, BRIDGE = 600, 1800         # Lücken zwischen zwei Abfragen: bis GAP normal, bis BRIDGE nur bei gleicher Leistung (s)
 EN_MAX_WH = 15000               # Akku-Zähler: mehr als 15 kWh in einer Stunde gilt als Ausreißer (Stunde → BMS)
@@ -207,6 +210,9 @@ def day_metrics(o, ch=None):
     an         Anker [[t, "v"|"l", ein bis dahin, eout bis dahin, soc]]: v = voll (höchste Zelle ≥ FULL_MV oder
                SOC ≥ 99,5 %), l = leer (tiefste Zelle ≤ EMPTY_MV bei SOC < 30 % oder SOC ≤ 2 %). Dort setzt das BMS
                seinen Ladestand auf 100 % bzw. 1 % – die Energie zwischen zwei Ankern ist die tatsächlich nutzbare.
+    af         Punkte „fast leer“ [[t, ein bis dahin, eout bis dahin, soc]] (ab 1.9.0): Die tiefste Zelle kam bei SOC < 30 % auf
+               ≤ NEAR_MV; der Punkt liegt dort, wo danach am wenigsten im Akku war (auf NEAR_WH genau) – eine kurze Lastspitze setzt
+               ihn so nicht zu früh. Für die ungefähren Messungen (kf); mit den Ankern in an haben sie nichts zu tun
     bm/bn      je Turm und Modul: Ausgleich in Minuten je Zelle (Ø) und Zahl der Zellen, die ausgeglichen wurden
     """
     dts, soc, p, lo, cv, bal = o["dt"], o["soc"], o["p"], o["lo"], o["cv"], o.get("bal") or []
@@ -215,9 +221,9 @@ def day_metrics(o, ch=None):
     towers = o.get("towers") or [{"t": 1, "modules": int(o.get("cells") or 0) // per0 if per0 else 0, "per": per0}]
     ein = eout = kd = ks = gs = 0.0
     cov = 0
-    an = []
-    arm_v = arm_l = True
-    prev_v = prev_l = None
+    an, af = [], []
+    arm_v = arm_l = arm_f = True
+    prev_v = prev_l = prev_f = low = None
 
     def is_full(i):
         s = soc[i]
@@ -233,6 +239,10 @@ def day_metrics(o, ch=None):
     def is_empty(i):
         s = soc[i]
         return s is not None and (s <= 2 or (s < 30 and lo[i] is not None and lo[i] <= EMPTY_MV))
+
+    def is_near(i):
+        s = soc[i]
+        return s is not None and s < 30 and lo[i] is not None and lo[i] <= NEAR_MV
 
     E = [None] * n  # Energie je Abfrage-Abstand laut BMS (Wh, + = entladen)
     for i in range(1, n):
@@ -270,8 +280,8 @@ def day_metrics(o, ch=None):
             if s < 70:
                 arm_v = True
             if s > 30:
-                arm_l = True
-        f, m = is_full(i), is_empty(i)
+                arm_l = arm_f = True
+        f, m, w = is_full(i), is_empty(i), is_near(i)
         # nur am Übergang (nicht am Tagesbeginn mitten in einem vollen bzw. leeren Abschnitt)
         if f and prev_v is False and arm_v:
             an.append([int(o["t0"] + dts[i]), "v", int(round(ein)), int(round(eout)), s])
@@ -279,7 +289,12 @@ def day_metrics(o, ch=None):
         if m and prev_l is False and arm_l:
             an.append([int(o["t0"] + dts[i]), "l", int(round(ein)), int(round(eout)), s])
             arm_l = False
-        prev_v, prev_l = f, m
+        if w and prev_f is False and arm_f:
+            af.append(None)
+            arm_f, low = False, None
+        if af and not arm_f and s is not None and (low is None or eout - ein >= low + NEAR_WH):
+            af[-1], low = [int(o["t0"] + dts[i]), int(round(ein)), int(round(eout)), s], eout - ein
+        prev_v, prev_l, prev_f = f, m, w
     mins = [[0.0] * (int(tw.get("modules") or 0) * int(tw.get("per") or per0 or 0)) for tw in towers]
     for i in range(min(n, len(bal))):
         b = bal[i]
@@ -310,7 +325,7 @@ def day_metrics(o, ch=None):
         ein += x[1]
         eout += x[2]
     res = {"ix": IX, "ein": int(round(ein)), "eout": int(round(eout)), "ecv": int(round(100 * cov / 86400)), "gs": round(gs, 1),
-           "kd": int(round(kd)), "ks": round(ks, 1), "an": an, "bm": bm, "bn": bn}
+           "kd": int(round(kd)), "ks": round(ks, 1), "an": an, "af": af, "bm": bm, "bn": bn}
     if zq is not None:
         res["zq"], res["zw"] = zq, zw
     return res
@@ -426,44 +441,68 @@ def capacity_pairs(idx):
     (entnommen), über höchstens PAIR_DAYS Tage, alle Tage dazwischen vollständig (ecv ≥ 90 %, gs ≤ 2) und kaum
     Energie in der Gegenrichtung (≤ PAIR_OTHER), nie über einen Aus- oder Einbau von Modulen hinweg. Ergebnis am Tag des zweiten Ankers:
     km = [{a, b (Unix-s), k ("l" = leer→voll, "v" = voll→leer), e (netto Wh), x (Gegenrichtung Wh), sa, sb (SOC)}].
+    kf (ab 1.9.0) = ungefähre Messungen, gleich aufgebaut: „leer“ ist dort nur fast leer (af). Das letzte Stück fehlt, sie fallen
+    etwas zu klein aus. Nur, wo es zu diesem „voll“ in dieser Richtung keine genaue Messung gibt.
     Gibt True zurück, wenn sich etwas geändert hat."""
     days = sorted(d for d, e in idx.items() if e.get("ix") == IX and "ein" in e)
     cin = cout = 0.0
-    anchors, ok_days = [], set()
+    anchors, near, ok_days, af_days = [], [], set(), set()
     for day in days:
         e = idx[day]
         for a in e.get("an") or []:
             anchors.append((a[0], a[1], cin + a[2], cout + a[3], day, a[4]))
+        for a in e.get("af") or []:
+            near.append((a[0], "f", cin + a[1], cout + a[2], day, a[3]))
         cin += e["ein"]
         cout += e["eout"]
         if e.get("ecv", 0) >= 90 and e.get("gs", 0) <= 2:
             ok_days.add(day)
+            if "af" in e:
+                af_days.add(day)
     form = {day: [len(m) for m in idx[day].get("bm") or []] for day in days}  # Module je Turm
-    res = {}
-    for x, y in zip(anchors, anchors[1:]):
-        if x[1] == y[1]:
-            continue
-        d0, d1 = date.fromisoformat(x[4]), date.fromisoformat(y[4])
-        if (d1 - d0).days > PAIR_DAYS or not all((d0 + timedelta(days=k)).isoformat() in ok_days for k in range((d1 - d0).days + 1)):
-            continue
-        if form[x[4]] and form[y[4]] and form[x[4]] != form[y[4]]:
-            continue  # dazwischen kam ein Modul weg oder dazu: Die Energie passt zu keiner der beiden Größen
-        ein, eout = y[2] - x[2], y[3] - x[3]
-        main, other = (ein, eout) if x[1] == "l" else (eout, ein)
-        if main <= 0 or other > PAIR_OTHER * main:
-            continue
-        res.setdefault(y[4], []).append({"a": x[0], "b": y[0], "k": x[1], "e": int(round(main - other)),
-                                         "x": int(round(other)), "sa": x[5], "sb": y[5]})
+
+    def pairs(points, ok):
+        for x, y in zip(points, points[1:]):
+            if (x[1] == "v") == (y[1] == "v"):
+                continue
+            d0, d1 = date.fromisoformat(x[4]), date.fromisoformat(y[4])
+            if (d1 - d0).days > PAIR_DAYS or not all((d0 + timedelta(days=k)).isoformat() in ok for k in range((d1 - d0).days + 1)):
+                continue
+            if form[x[4]] and form[y[4]] and form[x[4]] != form[y[4]]:
+                continue  # dazwischen kam ein Modul weg oder dazu: Die Energie passt zu keiner der beiden Größen
+            ein, eout = y[2] - x[2], y[3] - x[3]
+            main, other = (eout, ein) if x[1] == "v" else (ein, eout)
+            if main <= 0 or other > PAIR_OTHER * main:
+                continue
+            yield x, y, {"a": x[0], "b": y[0], "k": "v" if x[1] == "v" else "l", "e": int(round(main - other)),
+                         "x": int(round(other)), "sa": x[5], "sb": y[5]}
+
+    res, exact = {"km": {}, "kf": {}}, set()
+    for x, y, r in pairs(anchors, ok_days):
+        res["km"].setdefault(y[4], []).append(r)
+        exact.add((r["k"], r["a"] if r["k"] == "v" else r["b"]))
+    for x, y, r in pairs(sorted(anchors + near, key=lambda a: a[0]), af_days) if near else ():
+        if "f" in (x[1], y[1]) and (r["k"], r["a"] if r["k"] == "v" else r["b"]) not in exact:
+            res["kf"].setdefault(y[4], []).append(r)
     changed = False
     for day in days:
-        new = res.get(day)
-        if idx[day].get("km") != new:
-            if new:
-                idx[day]["km"] = new
-            else:
-                idx[day].pop("km", None)
-            changed = True
+        for key, found in res.items():
+            new = found.get(day)
+            if idx[day].get(key) != new:
+                if new:
+                    idx[day][key] = new
+                else:
+                    idx[day].pop(key, None)
+                changed = True
     return changed
+
+
+def _near(e, o, ch, ek):
+    """Punkte „fast leer“ für einen fertig gerechneten Tag nachtragen (Archiv vor 1.9.0). Sonst ändert sich an ihm nichts: Passt die
+    Energie nicht mehr zu der im Index (z. B. fehlen die alten Zählerwerte), bleibt es ohne Punkte."""
+    met = _metrics(o, ch, ek) if o else {}
+    same = "ein" in met and met.get("es") == e.get("es") and all(abs(met[k] - e[k]) <= max(20, 0.01 * e[k]) for k in ("ein", "eout"))
+    return met["af"] if same else []
 
 
 def backfill(out_dir, idx, budget=25.0, ch=None, ek=None):
@@ -473,7 +512,8 @@ def backfill(out_dir, idx, budget=25.0, ch=None, ek=None):
     start, n = time.time(), 0
     for day in sorted(idx, reverse=True):  # neueste zuerst – die braucht die Karte zuerst
         e = idx[day]
-        if e.get("ix") == IX and e.get("ek") == ek:
+        ready = e.get("ix") == IX and e.get("ek") == ek
+        if ready and ("af" in e or "ein" not in e):
             continue
         if time.time() - start > budget:
             break
@@ -482,6 +522,10 @@ def backfill(out_dir, idx, budget=25.0, ch=None, ek=None):
             o = json.load(open(path))
         except (OSError, ValueError):
             o = None
+        if ready:
+            e["af"] = _near(e, o, ch, ek)
+            n += 1
+            continue
         summ = met = None
         if o:
             try:
