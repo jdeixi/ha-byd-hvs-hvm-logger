@@ -358,7 +358,9 @@ variables:
   ziel: "{{ states(target_entity) | float(0) }}"
   halten_soll: "{{ [5, [ziel | int(0), (soc if soc >= 0 else ziel) | int(0), reserve_max] | min] | max }}"
   # Im Halten nachzuholen (Takt, Neustart)? Drei Fälle (B-214, 1.79.0):
-  # 1. Die Reserve steht noch auf dem Wert von vorher: Das erste Anheben kam nicht an.
+  # 1. Die Reserve steht noch auf dem Wert von vorher: Das erste Anheben kam nicht an. Ausnahme (B-243, 1.80.0): Ohne Netzladen begann das
+  #    Halten genau auf dieser Höhe, dann ist sie richtig, auch wenn die Sonne weiter lädt. Das merkt sich der Helfer „Reserve vorher“ mit
+  #    einer Nachkommastelle (50,4 statt 50); überall sonst zählt nur die ganze Zahl.
   # 2. Sie steht über dem Ziel (mehr als 1 Punkt): Das Senken nach einem neuen Ziel kam nicht an. Verglichen wird mit dem Ziel, nicht mit
   #    dem Ladestand – der sinkt im Halten langsam durch den Eigenverbrauch, und die Reserve ginge sonst alle 15 Minuten mit nach unten.
   # 3. Sie steht zu tief, der Akku hat mehr: Das Anheben nach einem neuen Ziel kam nicht an. Nur mit Netzladen – ohne („nur halten“) bleibt
@@ -370,7 +372,7 @@ variables:
     {%- set oben = [ziel | int(0), reserve_max] | min -%}
     {%- if r < 0 or ziel < 5 -%}{{ false }}
     {%- elif r > oben + 1 -%}{{ true }}
-    {%- elif r <= vorher -%}{{ soc >= 0 and halten_soll | int > vorher | int }}
+    {%- elif r <= vorher -%}{{ soc >= 0 and halten_soll | int > vorher | int and (grid_charge or vorher == vorher | int) }}
     {%- else -%}{{ grid_charge and soc >= 0 and r + 1 < halten_soll | int and (halten_soll | int >= oben - 5 or halten_soll | int - r >= 10) }}{%- endif -%}
   # ---- ab 1.33.0: Halten über die Entladesperre (Modbus). Welcher Weg gilt, sagt der Merker – er geht beim Start an.
   block_marker_entity: !input block_marker_entity
@@ -1583,6 +1585,22 @@ actions:
                     {%- else %}Achtung: Die Notstromreserve wurde nicht auf {{ halten }} % gesetzt (steht auf {{ states(reserve_entity) }} %).
                     Der Akku wird gerade NICHT gehalten{% if hoch %}. Möglicherweise nimmt der Wechselrichter {{ halten }} % nicht an –
                     dann die „Höchste Notstromreserve“ wieder auf 95 % stellen (Feineinstellungen von Laden & Halten). Sonst{% else %} –{% endif %} Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen.{% endif %}
+              # B-243 (1.80.0): Ohne Netzladen auf der Höhe von „vorher“ begonnen und angekommen: mit „,4“ merken, damit der Takt das nicht
+              # für ein verlorenes Anheben hält. Sonst die ganze Zahl (auch, wenn ein späteres Anheben nicht ankam).
+              - variables:
+                  vorher_jetzt: "{{ states(before_entity) | float(0) }}"
+                  vorher_neu: >-
+                    {% set v = vorher_jetzt | int %}{{ v + (0.4 if ok and not grid_charge and halten | int <= v and v < [ziel | int(0), reserve_max] | min else 0) }}
+              - if:
+                  - condition: template
+                    value_template: "{{ vorher_jetzt >= 5 and vorher_jetzt != vorher_neu }}"
+                then:
+                  - action: input_number.set_value
+                    continue_on_error: true
+                    target:
+                      entity_id: !input before_entity
+                    data:
+                      value: "{{ vorher_neu }}"
               - choose: []
                 default: !input notify_actions
 
@@ -1734,6 +1752,22 @@ actions:
                     {%- else %}Achtung: Die Notstromreserve wurde nicht auf {{ halten }} % gesetzt (steht auf {{ states(reserve_entity) }} %).
                     {% if states(reserve_entity) | float(0) > halten | int %}Der Akku wird so lange zu hoch gehalten{% else %}Der Akku wird gerade NICHT gehalten{% endif %}{% if hoch %}. Möglicherweise nimmt der Wechselrichter {{ halten }} % nicht an –
                     dann die „Höchste Notstromreserve“ wieder auf 95 % stellen (Feineinstellungen von Laden & Halten). Sonst{% else %} –{% endif %} Wechselrichter bzw. Web-Zugang von fronius_modbus prüfen. {% if nur_ziel %}Danach das Ziel noch einmal ändern.{% else %}Neuer Versuch alle 15 Minuten.{% endif %}{% endif %}
+              # B-243 (1.80.0): Ohne Netzladen auf der Höhe von „vorher“ begonnen und angekommen: mit „,4“ merken, damit der Takt das nicht
+              # für ein verlorenes Anheben hält. Sonst die ganze Zahl (auch, wenn ein späteres Anheben nicht ankam).
+              - variables:
+                  vorher_jetzt: "{{ states(before_entity) | float(0) }}"
+                  vorher_neu: >-
+                    {% set v = vorher_jetzt | int %}{{ v + (0.4 if ok and not grid_charge and halten | int <= v and v < [ziel | int(0), reserve_max] | min else 0) }}
+              - if:
+                  - condition: template
+                    value_template: "{{ vorher_jetzt >= 5 and vorher_jetzt != vorher_neu }}"
+                then:
+                  - action: input_number.set_value
+                    continue_on_error: true
+                    target:
+                      entity_id: !input before_entity
+                    data:
+                      value: "{{ vorher_neu }}"
               # nachgeholt: nur melden, wenn es geklappt hat (sonst alle 15 min dieselbe Meldung)
               - if:
                   - condition: template

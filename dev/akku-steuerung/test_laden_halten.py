@@ -1461,6 +1461,32 @@ if NEU_179:
     R.append(simulate("nur halten, Ziel angehoben, Schreiben verloren: ehrliche Meldung", 40, f7, soc=85, ziel=50, eingaben={"grid_charge": False},
                       web_tot=[(at(5), at(9))], user_events=H() + [(at(5), ZIEL, "80.0", U)]))
 
+# F8) B-243 (1.80.0): „nur halten“ beginnt auf der Höhe der bisherigen Reserve, danach lädt die Sonne: Es bleibt bei diesem Stand. Gemerkt wird das
+#     mit einer Nachkommastelle im Helfer „Reserve vorher“. Kam das Anheben dagegen nicht an, wird es weiter nachgeholt (B-214).
+if "vorher_neu" in open(BP, encoding="utf-8").read() or os.environ.get("ALT_PRUEFEN"):
+    OHNE_NETZ = {"grid_charge": False}
+    def f8(web, vorher, meldungen=1, ende=None):
+        def c(s):
+            f = s.st[RES] == str(ende if ende is not None else web[-1])
+            return (not s.errors and hoch_runter(s) == web and f and float(s.st[VORHER]) == vorher and len(gehalten(s)) == meldungen
+                    and not any(re.search(r"\d[.,]4 %", m or "") for _, _, m in s.notes)), \
+                f"geschrieben {hoch_runter(s)}, Reserve {s.st[RES]} %, vorher {s.st[VORHER]}, Meldungen {len(gehalten(s))}"
+        return c
+    SONNE = [(at(12), 52.6), (at(25), 55.5), (at(55), 70.0)]
+    R.append(simulate("nur halten auf der Höhe der Reserve, Sonne lädt: bleibt", 90, f8([50], 50.4), soc=50.4, reserve=50, ziel=80, eingaben=OHNE_NETZ, user_events=H(), stand=SONNE))
+    R.append(simulate("nur halten unter der Reserve, Sonne lädt: bleibt", 90, f8([48], 50.4), soc=48.3, reserve=50, ziel=80, eingaben=OHNE_NETZ, user_events=H(), stand=SONNE))
+    R.append(simulate("… danach Ende: wieder 50 %, Helfer auf 0", 90, f8([50, 50], 0), soc=50.4, reserve=50, ziel=80, eingaben=OHNE_NETZ, user_events=H(60), stand=SONNE))
+    R.append(simulate("… Home Assistant startet dazwischen neu: bleibt", 90, f8([50], 50.4), soc=50.4, reserve=50, ziel=80, eingaben=OHNE_NETZ, user_events=H(), stand=SONNE, neustart=[at(40)]))
+    R.append(simulate("nur halten auf der Höhe der Reserve, Ziel angehoben: neuer Stand", 90, f8([50, 55], 50, 2), soc=50.4, reserve=50, ziel=80, eingaben=OHNE_NETZ,
+                      user_events=H() + [(at(30), ZIEL, "90.0", U)], stand=SONNE))
+    R.append(simulate("… und dieses Anheben geht verloren: nachgeholt (Haus nahm inzwischen 1 Punkt)", 90, f8([50, 54], 50, 2), soc=50.4, reserve=50, ziel=80, eingaben=OHNE_NETZ,
+                      user_events=H() + [(at(30, 10), ZIEL, "90.0", U)], stand=SONNE[:2], web_tot=[(at(30, 5), at(34))]))
+    R.append(simulate("nur halten über der Reserve, Anheben verloren: nachgeholt (Haus nahm inzwischen 1 Punkt)", 90, f8([59], 20), soc=60.4, reserve=20, ziel=80, eingaben=OHNE_NETZ,
+                      user_events=H(), web_tot=[(at(0), at(5))]))
+    R.append(simulate("nur halten unter der Reserve, Schreiben verloren: später nachgeholt", 90, f8([52], 50), soc=48.3, reserve=50, ziel=80, eingaben=OHNE_NETZ,
+                      user_events=H(), web_tot=[(at(0), at(5))], stand=[(at(12), 52.6), (at(25), 55.5)]))
+    R.append(simulate("Ziel auf der Höhe der Reserve: nichts zu merken", 90, f8([50], 50), soc=50.4, reserve=50, ziel=50, eingaben=OHNE_NETZ, user_events=H(), stand=SONNE))
+
 # G1) Der Zeit-Auslöser fällt aus (Automation gerade aus oder „Automationen neu laden“): Der 15-Minuten-Takt beendet
 def zurueck_auf(s, n=5):
     return [t for t, v in s.web if v == n]
