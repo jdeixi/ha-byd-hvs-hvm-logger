@@ -669,7 +669,7 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
   wenn sie öfter als zweimal geladen ist.
 - Die **Version auf dem Server** kommt aus der Lade-Datei des Pakets; sind die Karten einzeln eingebunden, liest das
   Fenster den Anfang jeder Datei. Ob die **Blueprints** in Home Assistant aktuell sind, sieht nur ein Admin (wie
-  „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (BYD HVS/HVM Manager, ab Paket 1.80.2) steht dort, ob noch
+  „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (BYD HVS/HVM Manager, ab Akku-Zellen 0.58.1) steht dort, ob noch
   Automationen aus diesen Blueprints an sind. „Noch gebraucht“ heißt: Lass die Blueprints in Home Assistant. Was 2.0 schon
   selbst steuert, zeigt die Akku-Steuerung.
 - **Integrationen:** byd_hvs (nötig) und die Begleit-Integration mit Version und ob sie eingerichtet sind; „… verfügbar“

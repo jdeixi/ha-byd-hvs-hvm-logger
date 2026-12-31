@@ -658,7 +658,7 @@ the top right of the battery control, from package 1.55.0: everything for troubl
   twice.
 - The **version on the server** comes from the package's loader file; if the cards are added one by one, the window
   reads the beginning of each file. Whether the **blueprints** in Home Assistant are up to date is only visible to an
-  admin (like "Update blueprints" in the battery control). With 2.0 (BYD HVS/HVM Manager, from package 1.80.2) it says
+  admin (like "Update blueprints" in the battery control). With 2.0 (BYD HVS/HVM Manager, from battery cells card 0.58.1) it says
   whether automations made from these blueprints are still on. "Still needed" means: keep the blueprints in Home Assistant.
   What 2.0 already controls itself is shown in the battery control.
 - **Integrations:** byd_hvs (required) and the companion integration with their version and whether they are set up;

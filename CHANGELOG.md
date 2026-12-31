@@ -6,6 +6,7 @@ Nach dem Update: Seite neu laden. Keine Blueprints zu aktualisieren, keine neuen
 - **Knopf „Paket“ unter 2.0 (BYD HVS/HVM Manager):** Bei den Blueprints stand immer „nicht gebraucht – BYD HVS/HVM Manager steuert selbst“. Nach
   dem Umzug steuern aber weiter deine Automationen, bis du umstellst. Jetzt steht dort, ob noch welche an sind: „noch gebraucht – 3 Automationen
   daraus sind an“ oder „nicht in Gebrauch“. Die Zeile bleibt grau, ohne Punkt am Knopf. Sichtbar ist das nur für Admins. Ohne 2.0 ändert sich nichts.
+  Hast du dieses Paket nach dem Umzug schon entfernt, kommt die Karte aus 2.0 und zeigt das erst, wenn 2.0 die neue Fassung mitbringt.
 - **Anleitung, „Wenn etwas nicht klappt“:** Neu ist, was du tun kannst, wenn der Akku auf Ping antwortet, byd_hvs ihn aber nicht erreicht.
 
 ## Namen in der PV-Statistik nur noch als Text, „Rückstand je Modul“ auch nach dem Ausbau eines Moduls (PV-Statistik 0.8.7) · Paket 1.80.1
