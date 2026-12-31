@@ -1,5 +1,15 @@
 # Änderungen
 
+## Namen in der PV-Statistik nur noch als Text, „Rückstand je Modul“ auch nach dem Ausbau eines Moduls (PV-Statistik 0.8.7) · Paket 1.80.1
+Nach dem Update: Seite neu laden. Keine Blueprints zu aktualisieren, keine neuen Helfer, kein Neustart.
+
+- **PV-Statistik, eigene Namen:** Was du bei `forecast_name` und bei `name` unter `forecast_compare` einträgst, landete ungeprüft im Aufbau der Seite. Mit Zeichen
+  wie `<` konnte das die Anzeige stören oder fremden Code ausführen. Jetzt ist es immer nur Text, ebenso die Währung. Bei gewöhnlichen Namen
+  sieht alles aus wie vorher.
+- **„Rückstand je Modul“ nach dem Ausbau eines Moduls:** Der Sensor lieferte für den ganzen Turm nichts mehr, solange Home Assistant den Sensor des
+  ausgebauten Moduls noch kannte. Jetzt lernt er etwa einen Tag nach dem Ausbau von selbst neu, nur aus Werten danach. Fällt ein Modul-Sensor nur
+  aus, bleibt das Gelernte. Braucht die Begleit-Integration 1.6.3.
+
 ## Einspeisepreis je Stunde, Akku-Bilanz richtig bei mehreren Akkus, Reste bei Laden & Halten, Akku-Steuerung und „Alles zurücksetzen“ behoben, Kapazität auch bei fast leerem Akku (drei Blueprints, Akku-Bilanz 0.6.8, PV-Statistik 0.8.6, MPPT-Heatmap 0.8.10, Akku-Steuerung 0.65.0, Akku-Zellen 0.58.0, PV-Auswertung Neo 3 0.5.9) · Paket 1.80.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Akku-Steuerung“ und „Laden &
 Halten“. Bei der „Kalibrierhilfe“ ist nur der Text neu. Keine neuen Helfer, kein Neustart. Am besten nicht, während geladen, entladen oder gehalten wird.
