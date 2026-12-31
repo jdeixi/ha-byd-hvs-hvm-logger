@@ -658,8 +658,9 @@ the top right of the battery control, from package 1.55.0: everything for troubl
   twice.
 - The **version on the server** comes from the package's loader file; if the cards are added one by one, the window
   reads the beginning of each file. Whether the **blueprints** in Home Assistant are up to date is only visible to an
-  admin (like "Update blueprints" in the battery control). With 2.0 (BYD HVS/HVM Manager) it only says "not needed
-  with 2.0".
+  admin (like "Update blueprints" in the battery control). With 2.0 (BYD HVS/HVM Manager, from package 1.80.2) it says
+  whether automations made from these blueprints are still on. "Still needed" means: keep the blueprints in Home Assistant.
+  What 2.0 already controls itself is shown in the battery control.
 - **Integrations:** byd_hvs (required) and the companion integration with their version and whether they are set up;
   "… available" only shows when the Marketplace shows an update. With 2.0 (from package 1.66.0) the 1.x companion
   integration shows grey as *replaced by 2.0 – keep it disabled, do not delete it* (for the way back to 1.x); if it still
@@ -2070,6 +2071,7 @@ diagnostics**. The file contains no serial number, no address and no folders.
 | Values update rarely | Polling interval too long (byd_hvs default 600 s) – choose 30–60 s with "⏱ Polling" (companion integration) or in the byd_hvs options. |
 | "Lag" stays at "learning 0/100", shows "polled too rarely" or "reading too slow" | The battery values arrive too rarely, so the sensor learns nothing. The limit is 80 s; up to companion integration 1.4.1 it was 25 s ([more](#polling-for-the-module-lag)). Update the companion integration and set "⏱ Polling" in the card to 20 to 60 s. If it is already there: it only learns from current steps of 2 A or more at 30–90 % SOC, which takes days. |
 | byd_hvs is "unavailable" now and then | A few times a day for about 20 to 40 seconds is normal from byd_hvs 0.9.0 on, after every failed poll with a polling interval of 30 seconds. With the default of 600 seconds it takes a little over 10 minutes ([what the automations do then](../fronius-gen24/README.en.md#if-the-byd-sensors-drop-out-briefly)). More often: the BMU accepts only one connection, so close Be Connect or a logger on a PC. |
+| byd_hvs no longer reaches the battery at all (log: "Timeout polling BYD HVS …", during setup "Timeout connecting to the BYD battery"), although it answers a ping | First close Be Connect and every logger, check the address and wait a few minutes. If that changes nothing, restarting the battery can help: in one reported case only that did. Switch it off and on again exactly as the manual of your battery describes. While it is off, it does not supply backup power either. |
 | Trend is empty | The key-figure sensors (step 5) collect from the moment they exist; older data with the data import (step 7). If `sensor.akku_schwachste_zelle_abweichung` does not exist at all: set up the companion integration from 0.9.0, or do step 5. If it is "unavailable" and Settings → Repairs shows "Key-figure sensors no longer deliver values": delete the sensor as described there. If the byd_hvs sensors "Modules" or "Towers" are disabled: enable them (the companion integration from 1.0.1 works without them and lists them under Repairs). |
 | Data import: "This sensor has no long-term statistics yet" | The sensor must run for one full hour. Then read the files again. |
 | Data import: the check does not match | Are the sensor, the column and the time zone of the files right? If the sensor shows something else than the file (e.g. only part of the PV), do not import it. |

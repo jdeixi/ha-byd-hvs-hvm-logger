@@ -738,7 +738,11 @@
   "pk.bp_none": "keine in Home Assistant",
   "pk.bp_ok": "{n} in Home Assistant, alle aktuell",
   "pk.bp_old": "{n} in Home Assistant, {o} älter – Akku-Steuerung: „Blueprints aktualisieren“",
-  "pk.bp_2": "unter 2.0 nicht gebraucht – BYD HVS/HVM Manager steuert selbst",
+  "pk.bp_2": "unter 2.0 nicht in Gebrauch – keine Automation daraus ist an",
+  "pk.bp_2on": {
+   "one": "noch gebraucht – {n} Automation daraus ist an",
+   "other": "noch gebraucht – {n} Automationen daraus sind an"
+  },
   "pk.ist_ok": "eingerichtet",
   "pk.ist_none": "nicht installiert",
   "pk.ist_nosetup": "installiert, nicht eingerichtet",
@@ -1599,7 +1603,11 @@
   "pk.bp_none": "none in Home Assistant",
   "pk.bp_ok": "{n} in Home Assistant, all up to date",
   "pk.bp_old": "{n} in Home Assistant, {o} outdated – battery control: “Update blueprints”",
-  "pk.bp_2": "not needed with 2.0 – BYD HVS/HVM Manager controls the battery itself",
+  "pk.bp_2": "not in use with 2.0 – no automation made from them is on",
+  "pk.bp_2on": {
+   "one": "still needed – {n} automation made from them is on",
+   "other": "still needed – {n} automations made from them are on"
+  },
   "pk.ist_ok": "set up",
   "pk.ist_none": "not installed",
   "pk.ist_nosetup": "installed, not set up",
@@ -2460,7 +2468,11 @@
   "pk.bp_none": "nessuno in Home Assistant",
   "pk.bp_ok": "{n} in Home Assistant, tutti aggiornati",
   "pk.bp_old": "{n} in Home Assistant, {o} vecchi – controllo batteria: «Aggiorna i blueprint»",
-  "pk.bp_2": "non necessari con la 2.0 – BYD HVS/HVM Manager controlla da sé",
+  "pk.bp_2": "non in uso con la 2.0 – nessuna automazione creata da questi è attiva",
+  "pk.bp_2on": {
+   "one": "ancora necessari – {n} automazione creata da questi è attiva",
+   "other": "ancora necessari – {n} automazioni create da questi sono attive"
+  },
   "pk.ist_ok": "configurata",
   "pk.ist_none": "non installata",
   "pk.ist_nosetup": "installata, non configurata",
@@ -3321,7 +3333,11 @@
   "pk.bp_none": "aucun dans Home Assistant",
   "pk.bp_ok": "{n} dans Home Assistant, tous à jour",
   "pk.bp_old": "{n} dans Home Assistant, {o} anciens – pilotage batterie : « Mettre à jour les blueprints »",
-  "pk.bp_2": "inutiles avec la 2.0 – BYD HVS/HVM Manager pilote lui-même",
+  "pk.bp_2": "non utilisés avec la 2.0 – aucune automatisation qui en est issue n'est active",
+  "pk.bp_2on": {
+   "one": "encore nécessaires – {n} automatisation qui en est issue est active",
+   "other": "encore nécessaires – {n} automatisations qui en sont issues sont actives"
+  },
   "pk.ist_ok": "configurée",
   "pk.ist_none": "non installée",
   "pk.ist_nosetup": "installée, non configurée",
@@ -4182,7 +4198,11 @@
   "pk.bp_none": "ninguno en Home Assistant",
   "pk.bp_ok": "{n} en Home Assistant, todos actuales",
   "pk.bp_old": "{n} en Home Assistant, {o} antiguos – control de batería: «Actualizar blueprints»",
-  "pk.bp_2": "no necesarios con la 2.0 – BYD HVS/HVM Manager controla por sí mismo",
+  "pk.bp_2": "sin uso con la 2.0 – ninguna automatización creada con ellos está activa",
+  "pk.bp_2on": {
+   "one": "aún necesarios – {n} automatización creada con ellos está activa",
+   "other": "aún necesarios – {n} automatizaciones creadas con ellos están activas"
+  },
   "pk.ist_ok": "configurada",
   "pk.ist_none": "no instalada",
   "pk.ist_nosetup": "instalada, no configurada",
@@ -5043,7 +5063,11 @@
   "pk.bp_none": "nenhum no Home Assistant",
   "pk.bp_ok": "{n} no Home Assistant, todos atuais",
   "pk.bp_old": "{n} no Home Assistant, {o} antigos – gestão da bateria: «Atualizar blueprints»",
-  "pk.bp_2": "não necessários com a 2.0 – o BYD HVS/HVM Manager controla sozinho",
+  "pk.bp_2": "sem uso com a 2.0 – nenhuma automatização criada com eles está ligada",
+  "pk.bp_2on": {
+   "one": "ainda necessários – {n} automatização criada com eles está ligada",
+   "other": "ainda necessários – {n} automatizações criadas com eles estão ligadas"
+  },
   "pk.ist_ok": "configurada",
   "pk.ist_none": "não instalada",
   "pk.ist_nosetup": "instalada, não configurada",
@@ -5929,7 +5953,13 @@
   "pk.bp_none": "žádné v Home Assistant",
   "pk.bp_ok": "{n} v Home Assistant, všechny aktuální",
   "pk.bp_old": "{n} v Home Assistant, {o} starší – řízení baterie: „Aktualizovat blueprinty“",
-  "pk.bp_2": "s 2.0 nejsou potřeba – BYD HVS/HVM Manager řídí sám",
+  "pk.bp_2": "s 2.0 se nepoužívají – žádná automatizace z nich není zapnutá",
+  "pk.bp_2on": {
+   "one": "stále potřeba – {n} automatizace z nich je zapnutá",
+   "few": "stále potřeba – {n} automatizace z nich jsou zapnuté",
+   "many": "stále potřeba – {n} automatizace z nich je zapnuto",
+   "other": "stále potřeba – {n} automatizací z nich je zapnuto"
+  },
   "pk.ist_ok": "nastavená",
   "pk.ist_none": "není nainstalovaná",
   "pk.ist_nosetup": "nainstalovaná, nenastavená",
@@ -6819,7 +6849,13 @@
   "pk.bp_none": "brak w Home Assistant",
   "pk.bp_ok": "{n} w Home Assistant, wszystkie aktualne",
   "pk.bp_old": "{n} w Home Assistant, {o} starsze – sterowanie baterią: „Aktualizuj blueprinty”",
-  "pk.bp_2": "w 2.0 niepotrzebne – BYD HVS/HVM Manager steruje sam",
+  "pk.bp_2": "w 2.0 nieużywane – żadna utworzona z nich automatyzacja nie jest włączona",
+  "pk.bp_2on": {
+   "one": "nadal potrzebne – {n} utworzona z nich automatyzacja jest włączona",
+   "few": "nadal potrzebne – {n} utworzone z nich automatyzacje są włączone",
+   "many": "nadal potrzebne – {n} utworzonych z nich automatyzacji jest włączonych",
+   "other": "nadal potrzebne – {n} utworzonych z nich automatyzacji jest włączonych"
+  },
   "pk.ist_ok": "skonfigurowana",
   "pk.ist_none": "nie zainstalowana",
   "pk.ist_nosetup": "zainstalowana, nieskonfigurowana",
@@ -7710,7 +7746,13 @@
   "pk.bp_none": "nobenega v Home Assistant",
   "pk.bp_ok": "{n} v Home Assistant, vsi posodobljeni",
   "pk.bp_old": "{n} v Home Assistant, {o} starejših – upravljanje baterije: »Posodobi blueprinte«",
-  "pk.bp_2": "z 2.0 niso potrebni – BYD HVS/HVM Manager upravlja sam",
+  "pk.bp_2": "z 2.0 niso v uporabi – nobena avtomatizacija iz njih ni vklopljena",
+  "pk.bp_2on": {
+   "one": "še potrebni – {n} avtomatizacija iz njih je vklopljena",
+   "two": "še potrebni – {n} avtomatizaciji iz njih sta vklopljeni",
+   "few": "še potrebni – {n} avtomatizacije iz njih so vklopljene",
+   "other": "še potrebni – {n} avtomatizacij iz njih je vklopljenih"
+  },
   "pk.ist_ok": "nastavljena",
   "pk.ist_none": "ni nameščena",
   "pk.ist_nosetup": "nameščena, ni nastavljena",
@@ -8590,7 +8632,12 @@
   "pk.bp_none": "nijedan u Home Assistantu",
   "pk.bp_ok": "{n} u Home Assistantu, svi ažurni",
   "pk.bp_old": "{n} u Home Assistantu, {o} starijih – upravljanje baterijom: „Ažuriraj blueprinte“",
-  "pk.bp_2": "uz 2.0 nisu potrebni – BYD HVS/HVM Manager upravlja sam",
+  "pk.bp_2": "uz 2.0 nisu u uporabi – nijedna automatizacija iz njih nije uključena",
+  "pk.bp_2on": {
+   "one": "još potrebni – {n} automatizacija iz njih je uključena",
+   "few": "još potrebni – {n} automatizacije iz njih su uključene",
+   "other": "još potrebni – {n} automatizacija iz njih je uključeno"
+  },
   "pk.ist_ok": "postavljena",
   "pk.ist_none": "nije instalirana",
   "pk.ist_nosetup": "instalirana, nije postavljena",
@@ -9479,7 +9526,13 @@
   "pk.bp_none": "žiadne v Home Assistant",
   "pk.bp_ok": "{n} v Home Assistant, všetky aktuálne",
   "pk.bp_old": "{n} v Home Assistant, {o} staršie – riadenie batérie: „Aktualizovať blueprinty“",
-  "pk.bp_2": "s 2.0 nie sú potrebné – BYD HVS/HVM Manager riadi sám",
+  "pk.bp_2": "s 2.0 sa nepoužívajú – žiadna automatizácia z nich nie je zapnutá",
+  "pk.bp_2on": {
+   "one": "stále potrebné – {n} automatizácia z nich je zapnutá",
+   "few": "stále potrebné – {n} automatizácie z nich sú zapnuté",
+   "many": "stále potrebné – {n} automatizácie z nich je zapnutých",
+   "other": "stále potrebné – {n} automatizácií z nich je zapnutých"
+  },
   "pk.ist_ok": "nastavená",
   "pk.ist_none": "nie je nainštalovaná",
   "pk.ist_nosetup": "nainštalovaná, nenastavená",
@@ -10344,7 +10397,11 @@
   "pk.bp_none": "geen in Home Assistant",
   "pk.bp_ok": "{n} in Home Assistant, alle actueel",
   "pk.bp_old": "{n} in Home Assistant, {o} verouderd – batterijbesturing: ‘Blueprints bijwerken’",
-  "pk.bp_2": "niet nodig met 2.0 – BYD HVS/HVM Manager stuurt zelf",
+  "pk.bp_2": "niet in gebruik met 2.0 – geen automatisering daaruit staat aan",
+  "pk.bp_2on": {
+   "one": "nog nodig – {n} automatisering daaruit staat aan",
+   "other": "nog nodig – {n} automatiseringen daaruit staan aan"
+  },
   "pk.ist_ok": "ingesteld",
   "pk.ist_none": "niet geïnstalleerd",
   "pk.ist_nosetup": "geïnstalleerd, niet ingesteld",

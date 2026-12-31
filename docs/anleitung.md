@@ -669,8 +669,9 @@ rechts in der Akku-Steuerung, ab Paket 1.55.0: für die Fehlersuche alles auf ei
   wenn sie öfter als zweimal geladen ist.
 - Die **Version auf dem Server** kommt aus der Lade-Datei des Pakets; sind die Karten einzeln eingebunden, liest das
   Fenster den Anfang jeder Datei. Ob die **Blueprints** in Home Assistant aktuell sind, sieht nur ein Admin (wie
-  „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (BYD HVS/HVM Manager) steht dort nur „unter 2.0
-  nicht gebraucht“.
+  „Blueprints aktualisieren“ in der Akku-Steuerung). Unter 2.0 (BYD HVS/HVM Manager, ab Paket 1.80.2) steht dort, ob noch
+  Automationen aus diesen Blueprints an sind. „Noch gebraucht“ heißt: Lass die Blueprints in Home Assistant. Was 2.0 schon
+  selbst steuert, zeigt die Akku-Steuerung.
 - **Integrationen:** byd_hvs (nötig) und die Begleit-Integration mit Version und ob sie eingerichtet sind; „… verfügbar“
   steht nur da, wenn der Marketplace ein Update anzeigt. Unter 2.0 (ab Paket 1.66.0) steht die Begleit-Integration von
   1.x grau als *von 2.0 ersetzt – deaktiviert lassen, nicht löschen* (für den Weg zurück zu 1.x); läuft sie noch mit
@@ -2036,6 +2037,7 @@ dem Weg zur Lösung. Für eine Frage im Forum oder auf GitHub: Einstellungen →
 | Werte kommen selten | Abfrageintervall zu groß (byd_hvs: Vorgabe 600 s) – mit „⏱ Abfrage“ (Begleit-Integration) 30–60 s wählen oder in den Optionen von byd_hvs. |
 | „Rückstand“ bleibt bei „lernt 0/100“, zeigt „Abfrage zu selten“ oder „Auslesen zu lang“ | Die Akku-Werte kommen zu selten, dann lernt der Sensor nichts. Die Grenze ist 80 s, bis Begleit-Integration 1.4.1 waren es 25 s ([mehr dazu](#abfrage-für-rückstand-je-modul)). Begleit-Integration aktualisieren und „⏱ Abfrage“ in der Karte auf 20 bis 60 s stellen. Steht sie schon dort: Gelernt wird nur bei Stromsprüngen ab 2 A und 30–90 % Ladestand, das dauert Tage. |
 | byd_hvs ist zeitweise „nicht verfügbar“ | Ein paar Mal am Tag für rund 20 bis 40 Sekunden ist ab byd_hvs 0.9.0 normal, nach jeder fehlgeschlagenen Abfrage bei 30 Sekunden Abfrageintervall. Mit der Vorgabe von 600 Sekunden dauert es gut 10 Minuten ([was die Automationen dann tun](../fronius-gen24/README.md#wenn-die-byd-sensoren-kurz-ausfallen)). Öfter: Die BMU nimmt nur eine Verbindung an, also Be Connect oder Logger am PC schließen. |
+| byd_hvs erreicht den Akku gar nicht mehr (im Protokoll „Timeout polling BYD HVS …“, beim Einrichten „Timeout connecting to the BYD battery“), obwohl er auf Ping antwortet | Zuerst Be Connect und jeden Logger schließen, die Adresse prüfen und ein paar Minuten warten. Bleibt es dabei, kann ein Neustart des Akkus helfen: In einem gemeldeten Fall half erst das. Schalte ihn genau so aus und wieder ein, wie es die Anleitung deines Akkus beschreibt. Solange er aus ist, liefert er auch keinen Notstrom. |
 | Trend ist leer | Die Kennzahl-Sensoren (Schritt 5) sammeln ab dem Einbau; ältere Daten mit dem Daten-Import (Schritt 7). Gibt es `sensor.akku_schwachste_zelle_abweichung` gar nicht: Begleit-Integration ab 0.9.0 einrichten oder Schritt 5. Ist er „nicht verfügbar“ und unter Einstellungen → Reparaturen steht „Kennzahl-Sensoren liefern nichts mehr“: den Sensor dort wie beschrieben löschen. Sind in byd_hvs die Sensoren „Modules“ oder „Towers“ deaktiviert: aktivieren (die Begleit-Integration ab 1.0.1 rechnet auch ohne sie und nennt sie unter „Reparaturen“). |
 | Daten-Import: „Dieser Sensor hat noch keine Langzeitstatistik“ | Der Sensor muss eine volle Stunde laufen. Danach die Dateien neu einlesen. |
 | Daten-Import: „Gegenprobe passt nicht“ | Stimmt der Sensor, die Spalte und die Zeitzone der Dateien? Zeigt der Sensor etwas anderes als die Datei (z. B. nur einen Teil der PV), nicht übernehmen. |
