@@ -120,9 +120,14 @@
   "hold.conf_dnote": " Das Haus nimmt den Strom bis dahin aus dem Netz. Gehalten wird über die Entladesperre, nicht über die Notstromreserve. Ob der Wechselrichter den Akku bei Stromausfall trotzdem freigibt, ist nicht getestet; lösen muss die Sperre dann die Automation.",
   "stage.Nur erinnern": "Erinnern",
   "full.title": "Vollladen",
+  "full.rem": "erinnert nur, lädt nicht",
   "full.confirm": {
    "one": "Aktiv: War der Akku {n} Tag nicht voll, lädt ihn Home Assistant um {t} aus dem Netz auf 100 % – bis zu {kwh} kWh Netzstrom je Ladung, mit kleiner Leistung und Endleistung ab hoher Zellspannung (Einstellungen in der Automation „Vollladen-Wächter“).",
    "other": "Aktiv: War der Akku {n} Tage nicht voll, lädt ihn Home Assistant um {t} aus dem Netz auf 100 % – bis zu {kwh} kWh Netzstrom je Ladung, mit kleiner Leistung und Endleistung ab hoher Zellspannung (Einstellungen in der Automation „Vollladen-Wächter“)."
+  },
+  "full.confirm_rem": {
+   "one": "Aktiv: Mit diesem Wechselrichter lädt Home Assistant nicht selbst. War der Akku {n} Tag nicht voll, kommt um {t} nur eine Meldung.",
+   "other": "Aktiv: Mit diesem Wechselrichter lädt Home Assistant nicht selbst. War der Akku {n} Tage nicht voll, kommt um {t} nur eine Meldung."
   },
   "full.st_run": "lädt gerade aus dem Netz auf 100 % (Vollladen-Wächter)",
   "full.st_unknown": "zuletzt voll: noch nicht bekannt – zählt ab jetzt",
@@ -329,6 +334,7 @@
   "d.dhold": "Lädt auf das Ziel und sperrt dann das Entladen bis zur gewählten Zeit. Ob der Wechselrichter den Akku bei Stromausfall trotz Sperre freigibt, ist nicht getestet.",
   "d.zp": "Startet Laden & Halten zu festen Zeiten.",
   "d.full": "War der Akku lange nicht voll, lädt er nachts oder tagsüber aus dem Netz auf 100 %. Danach stimmt der Ladestand wieder.",
+  "d.full_rem": "War der Akku lange nicht voll, kommt eine Meldung. Laden musst du selbst.",
   "d.res": "Hält im Winter eine Reserve, ohne dass der Wechselrichter aus dem Netz nachlädt.",
   "d.brk": "Drosselt das Laden mit Sonnenstrom, wenn eine Zelle zu voll wird.",
   "d.gr": "Lädt gegen Ende langsamer aus dem Netz, damit keine Zelle zu voll wird.",
@@ -1129,9 +1135,14 @@
   "hold.conf_dnote": " Until then the house draws from the grid. The battery is held by the discharge block, not by the backup reserve. Whether the inverter still releases the battery in a power outage has not been tested; the automation then has to release the block.",
   "stage.Nur erinnern": "Remind",
   "full.title": "Full charge",
+  "full.rem": "reminds only, does not charge",
   "full.confirm": {
    "one": "Active: if the battery has not been full for {n} day, Home Assistant charges it from the grid to 100 % at {t} – up to {kwh} kWh of grid power per charge, at low power and with a final power from high cell voltage (settings in the \"full charge guard\" automation).",
    "other": "Active: if the battery has not been full for {n} days, Home Assistant charges it from the grid to 100 % at {t} – up to {kwh} kWh of grid power per charge, at low power and with a final power from high cell voltage (settings in the \"full charge guard\" automation)."
+  },
+  "full.confirm_rem": {
+   "one": "Active: Home Assistant does not charge by itself with this inverter. If the battery has not been full for {n} day, you only get a message at {t}.",
+   "other": "Active: Home Assistant does not charge by itself with this inverter. If the battery has not been full for {n} days, you only get a message at {t}."
   },
   "full.st_run": "charging from the grid to 100 % (full charge guard)",
   "full.st_unknown": "last full: not known yet – counting from now",
@@ -1338,6 +1349,7 @@
   "d.dhold": "Charges to the target and then blocks discharging until the chosen time. Whether the inverter releases the battery in a power cut despite the block has not been tested.",
   "d.zp": "Starts Charge & hold at fixed times.",
   "d.full": "If the battery has not been full for a long time, it charges to 100 % from the grid at night or during the day. The state of charge is then accurate again.",
+  "d.full_rem": "If the battery has not been full for a long time, you get a message. You have to charge it yourself.",
   "d.res": "Keeps a reserve in winter without the inverter topping up from the grid.",
   "d.brk": "Slows down solar charging when a cell gets too full.",
   "d.gr": "Charges more slowly from the grid towards the end, so that no cell gets too full.",
@@ -2138,9 +2150,14 @@
   "hold.conf_dnote": " Fino ad allora la casa preleva dalla rete. Si mantiene tramite il blocco della scarica, non tramite la riserva di emergenza. Non è stato testato se in caso di blackout l'inverter rilasci comunque la batteria; il blocco deve allora rimuoverlo l'automazione.",
   "stage.Nur erinnern": "Ricorda",
   "full.title": "Carica completa",
+  "full.rem": "solo promemoria, non carica",
   "full.confirm": {
    "one": "Attivo: se la batteria non è stata piena per {n} giorno, Home Assistant la carica alle {t} dalla rete al 100 % – fino a {kwh} kWh di corrente di rete per carica, a bassa potenza e con potenza finale da tensione di cella alta (impostazioni nell'automazione «guardiano carica completa»).",
    "other": "Attivo: se la batteria non è stata piena per {n} giorni, Home Assistant la carica alle {t} dalla rete al 100 % – fino a {kwh} kWh di corrente di rete per carica, a bassa potenza e con potenza finale da tensione di cella alta (impostazioni nell'automazione «guardiano carica completa»)."
+  },
+  "full.confirm_rem": {
+   "one": "Attivo: con questo inverter Home Assistant non carica da solo. Se la batteria non è stata piena per {n} giorno, alle {t} arriva solo un avviso.",
+   "other": "Attivo: con questo inverter Home Assistant non carica da solo. Se la batteria non è stata piena per {n} giorni, alle {t} arriva solo un avviso."
   },
   "full.st_run": "sta caricando dalla rete al 100 % (guardiano carica completa)",
   "full.st_unknown": "ultima carica completa: non ancora nota – conta da adesso",
@@ -2347,6 +2364,7 @@
   "d.dhold": "Carica fino all'obiettivo e poi blocca la scarica fino all'ora scelta. Non è stato testato se in caso di blackout l'inverter rilasci la batteria nonostante il blocco.",
   "d.zp": "Avvia Carica e mantieni a orari fissi.",
   "d.full": "Se la batteria non è stata piena per molto tempo, di notte o di giorno la carica dalla rete al 100 %. Dopo, lo stato di carica torna corretto.",
+  "d.full_rem": "Se la batteria non è stata piena per molto tempo, arriva un avviso. La carica va avviata a mano.",
   "d.res": "In inverno mantiene una riserva senza che l'inverter ricarichi dalla rete.",
   "d.brk": "Riduce la carica solare quando una cella diventa troppo piena.",
   "d.gr": "Verso la fine carica più lentamente dalla rete, così nessuna cella diventa troppo piena.",
@@ -3147,9 +3165,14 @@
   "hold.conf_dnote": " D'ici là, la maison prend le courant du réseau. Le maintien passe par le blocage de la décharge, pas par la réserve de secours. Il n'a pas été testé si l'onduleur libère quand même la batterie en cas de coupure ; c'est alors à l'automatisation de lever le blocage.",
   "stage.Nur erinnern": "Rappeler",
   "full.title": "Charge complète",
+  "full.rem": "rappel seulement, ne charge pas",
   "full.confirm": {
    "one": "Actif : si la batterie n'a pas été pleine depuis {n} jour, Home Assistant la charge à {t} depuis le réseau à 100 % – jusqu'à {kwh} kWh de courant réseau par charge, à faible puissance et avec une puissance finale dès une tension de cellule élevée (réglages dans l'automatisation « gardien de charge complète »).",
    "other": "Actif : si la batterie n'a pas été pleine depuis {n} jours, Home Assistant la charge à {t} depuis le réseau à 100 % – jusqu'à {kwh} kWh de courant réseau par charge, à faible puissance et avec une puissance finale dès une tension de cellule élevée (réglages dans l'automatisation « gardien de charge complète »)."
+  },
+  "full.confirm_rem": {
+   "one": "Actif : avec cet onduleur, Home Assistant ne charge pas lui-même. Si la batterie n'a pas été pleine depuis {n} jour, seul un message arrive à {t}.",
+   "other": "Actif : avec cet onduleur, Home Assistant ne charge pas lui-même. Si la batterie n'a pas été pleine depuis {n} jours, seul un message arrive à {t}."
   },
   "full.st_run": "charge depuis le réseau à 100 % (gardien de charge complète)",
   "full.st_unknown": "dernière charge complète : pas encore connue – compte à partir de maintenant",
@@ -3356,6 +3379,7 @@
   "d.dhold": "Charge jusqu'à la cible puis bloque la décharge jusqu'à l'heure choisie. Il n'a pas été testé si l'onduleur libère la batterie en cas de coupure malgré le blocage.",
   "d.zp": "Lance Charger et maintenir à heures fixes.",
   "d.full": "Si la batterie n'a pas été pleine depuis longtemps, elle se charge la nuit ou en journée depuis le réseau à 100 %. L'état de charge est ensuite de nouveau exact.",
+  "d.full_rem": "Si la batterie n'a pas été pleine depuis longtemps, un message arrive. La charge est à lancer soi-même.",
   "d.res": "Garde une réserve en hiver sans que l'onduleur ne recharge depuis le réseau.",
   "d.brk": "Ralentit la charge solaire quand une cellule devient trop pleine.",
   "d.gr": "Charge plus lentement depuis le réseau vers la fin, pour qu'aucune cellule ne devienne trop pleine.",
@@ -4156,9 +4180,14 @@
   "hold.conf_dnote": " Hasta entonces la casa toma la energía de la red. Se mantiene mediante el bloqueo de descarga, no mediante la reserva de emergencia. No se ha probado si el inversor libera igualmente la batería en un apagón; entonces el bloqueo debe quitarlo la automatización.",
   "stage.Nur erinnern": "Recordar",
   "full.title": "Carga completa",
+  "full.rem": "solo recuerda, no carga",
   "full.confirm": {
    "one": "Activo: si la batería no ha estado llena en {n} día, Home Assistant la carga a las {t} desde la red al 100 %: hasta {kwh} kWh de red por carga, con poca potencia y potencia final a partir de una tensión de celda alta (ajustes en la automatización «vigilante de carga completa»).",
    "other": "Activo: si la batería no ha estado llena en {n} días, Home Assistant la carga a las {t} desde la red al 100 %: hasta {kwh} kWh de red por carga, con poca potencia y potencia final a partir de una tensión de celda alta (ajustes en la automatización «vigilante de carga completa»)."
+  },
+  "full.confirm_rem": {
+   "one": "Activo: con este inversor Home Assistant no carga por sí mismo. Si la batería no ha estado llena en {n} día, a las {t} solo llega un aviso.",
+   "other": "Activo: con este inversor Home Assistant no carga por sí mismo. Si la batería no ha estado llena en {n} días, a las {t} solo llega un aviso."
   },
   "full.st_run": "cargando desde la red al 100 % (vigilante de carga completa)",
   "full.st_unknown": "última carga completa: aún desconocida – cuenta desde ahora",
@@ -4365,6 +4394,7 @@
   "d.dhold": "Carga hasta el objetivo y luego bloquea la descarga hasta la hora elegida. No se ha probado si el inversor libera la batería en un apagón a pesar del bloqueo.",
   "d.zp": "Inicia Cargar y mantener a horas fijas.",
   "d.full": "Si la batería lleva mucho tiempo sin llenarse, se carga de noche o de día desde la red al 100 %. Después el estado de carga vuelve a ser correcto.",
+  "d.full_rem": "Si la batería lleva mucho tiempo sin llenarse, llega un aviso. La carga hay que hacerla a mano.",
   "d.res": "Mantiene una reserva en invierno sin que el inversor recargue desde la red.",
   "d.brk": "Frena la carga solar cuando una celda se llena demasiado.",
   "d.gr": "Al final carga más despacio desde la red para que ninguna celda se llene demasiado.",
@@ -5165,9 +5195,14 @@
   "hold.conf_dnote": " Até lá a casa consome da rede. A bateria é mantida pelo bloqueio da descarga, não pela reserva de emergência. Não foi testado se o inversor liberta mesmo assim a bateria numa falha de energia; o bloqueio tem então de ser removido pela automatização.",
   "stage.Nur erinnern": "Lembrar",
   "full.title": "Carga completa",
+  "full.rem": "só lembra, não carrega",
   "full.confirm": {
    "one": "Ativo: se a bateria não esteve cheia há {n} dia, o Home Assistant carrega-a às {t} da rede até 100 % – até {kwh} kWh de rede por carga, com potência baixa e potência final a partir de tensão de célula alta (definições na automatização «guardião de carga completa»).",
    "other": "Ativo: se a bateria não esteve cheia há {n} dias, o Home Assistant carrega-a às {t} da rede até 100 % – até {kwh} kWh de rede por carga, com potência baixa e potência final a partir de tensão de célula alta (definições na automatização «guardião de carga completa»)."
+  },
+  "full.confirm_rem": {
+   "one": "Ativo: com este inversor o Home Assistant não carrega por si. Se a bateria não esteve cheia há {n} dia, às {t} chega só um aviso.",
+   "other": "Ativo: com este inversor o Home Assistant não carrega por si. Se a bateria não esteve cheia há {n} dias, às {t} chega só um aviso."
   },
   "full.st_run": "a carregar da rede até 100 % (guardião de carga completa)",
   "full.st_unknown": "última carga completa: ainda desconhecida – conta a partir de agora",
@@ -5374,6 +5409,7 @@
   "d.dhold": "Carrega até ao alvo e depois bloqueia a descarga até à hora escolhida. Não foi testado se o inversor liberta a bateria numa falha de energia apesar do bloqueio.",
   "d.zp": "Inicia Carregar e manter a horas fixas.",
   "d.full": "Se a bateria não esteve cheia há muito tempo, carrega à noite ou de dia da rede até 100 %. Depois o estado de carga volta a estar certo.",
+  "d.full_rem": "Se a bateria não esteve cheia há muito tempo, chega um aviso. O carregamento tem de ser feito à mão.",
   "d.res": "Mantém uma reserva no inverno sem que o inversor recarregue da rede.",
   "d.brk": "Abranda a carga solar quando uma célula fica demasiado cheia.",
   "d.gr": "Perto do fim carrega mais devagar da rede, para que nenhuma célula fique demasiado cheia.",
@@ -6174,10 +6210,16 @@
   "hold.conf_dnote": " Do té doby bere dům proud ze sítě. Drží se blokováním vybíjení, ne záložní rezervou. Není vyzkoušeno, zda střídač při výpadku proudu baterii přesto uvolní; blokování pak musí zrušit automatizace.",
   "stage.Nur erinnern": "Připomenout",
   "full.title": "Plné nabití",
+  "full.rem": "jen připomíná, nenabíjí",
   "full.confirm": {
    "one": "Aktivní: Pokud baterie nebyla {n} den plná, Home Assistant ji v {t} nabije ze sítě na 100 % – až {kwh} kWh ze sítě na jedno nabití, malým výkonem a od vysokého napětí článku koncovým výkonem (nastavení v automatizaci „hlídač plného nabití“).",
    "other": "Aktivní: Pokud baterie nebyla {n} dní plná, Home Assistant ji v {t} nabije ze sítě na 100 % – až {kwh} kWh ze sítě na jedno nabití, malým výkonem a od vysokého napětí článku koncovým výkonem (nastavení v automatizaci „hlídač plného nabití“).",
    "few": "Aktivní: Pokud baterie nebyla {n} dny plná, Home Assistant ji v {t} nabije ze sítě na 100 % – až {kwh} kWh ze sítě na jedno nabití, malým výkonem a od vysokého napětí článku koncovým výkonem (nastavení v automatizaci „hlídač plného nabití“)."
+  },
+  "full.confirm_rem": {
+   "one": "Aktivní: S tímto střídačem Home Assistant sám nenabíjí. Pokud baterie nebyla {n} den plná, v {t} přijde jen zpráva.",
+   "other": "Aktivní: S tímto střídačem Home Assistant sám nenabíjí. Pokud baterie nebyla {n} dní plná, v {t} přijde jen zpráva.",
+   "few": "Aktivní: S tímto střídačem Home Assistant sám nenabíjí. Pokud baterie nebyla {n} dny plná, v {t} přijde jen zpráva."
   },
   "full.st_run": "nabíjí ze sítě na 100 % (hlídač plného nabití)",
   "full.st_unknown": "naposledy plná: zatím neznámo – počítá se od teď",
@@ -6402,6 +6444,7 @@
   "d.dhold": "Nabije do cíle a pak zablokuje vybíjení do zvoleného času. Není vyzkoušeno, zda střídač při výpadku proudu baterii i přes blokování uvolní.",
   "d.zp": "Spouští Nabít a držet v pevných časech.",
   "d.full": "Pokud baterie dlouho nebyla plná, v noci nebo přes den se nabije ze sítě na 100 %. Stav nabití pak opět sedí.",
+  "d.full_rem": "Pokud baterie dlouho nebyla plná, přijde zpráva. Nabít ji musíte sami.",
   "d.res": "V zimě drží rezervu, aniž by střídač dobíjel ze sítě.",
   "d.brk": "Zpomalí nabíjení ze slunce, když je některý článek příliš plný.",
   "d.gr": "Ke konci nabíjí ze sítě pomaleji, aby žádný článek nebyl příliš plný.",
@@ -7228,9 +7271,14 @@
   "hold.conf_dnote": " Do tego czasu dom pobiera prąd z sieci. Utrzymywanie działa przez blokadę rozładowania, a nie przez rezerwę awaryjną. Nie sprawdzono, czy przy awarii zasilania falownik mimo to odblokuje baterię; blokadę musi wtedy zdjąć automatyzacja.",
   "stage.Nur erinnern": "Przypominaj",
   "full.title": "Pełne ładowanie",
+  "full.rem": "tylko przypomina, nie ładuje",
   "full.confirm": {
    "one": "Aktywne: jeśli bateria nie była pełna od {n} dnia, Home Assistant naładuje ją o {t} z sieci do 100 % – do {kwh} kWh z sieci na ładowanie, małą mocą i mocą końcową od wysokiego napięcia ogniwa (ustawienia w automatyzacji „strażnik pełnego ładowania”).",
    "other": "Aktywne: jeśli bateria nie była pełna od {n} dni, Home Assistant naładuje ją o {t} z sieci do 100 % – do {kwh} kWh z sieci na ładowanie, małą mocą i mocą końcową od wysokiego napięcia ogniwa (ustawienia w automatyzacji „strażnik pełnego ładowania”)."
+  },
+  "full.confirm_rem": {
+   "one": "Aktywne: z tym falownikiem Home Assistant sam nie ładuje. Jeśli bateria nie była pełna od {n} dnia, o {t} przychodzi tylko powiadomienie.",
+   "other": "Aktywne: z tym falownikiem Home Assistant sam nie ładuje. Jeśli bateria nie była pełna od {n} dni, o {t} przychodzi tylko powiadomienie."
   },
   "full.st_run": "ładuje z sieci do 100 % (strażnik pełnego ładowania)",
   "full.st_unknown": "ostatnio pełna: jeszcze nieznane – liczy od teraz",
@@ -7455,6 +7503,7 @@
   "d.dhold": "Ładuje do celu, a potem blokuje rozładowanie do wybranej godziny. Nie sprawdzono, czy przy awarii zasilania falownik odblokuje baterię mimo blokady.",
   "d.zp": "Uruchamia Naładuj i utrzymaj o stałych godzinach.",
   "d.full": "Jeśli bateria długo nie była pełna, w nocy lub w dzień ładuje się z sieci do 100 %. Potem stan naładowania znów się zgadza.",
+  "d.full_rem": "Jeśli bateria długo nie była pełna, przychodzi powiadomienie. Naładować trzeba ją samodzielnie.",
   "d.res": "Zimą utrzymuje rezerwę bez doładowywania przez falownik z sieci.",
   "d.brk": "Zwalnia ładowanie z PV, gdy któreś ogniwo jest zbyt pełne.",
   "d.gr": "Pod koniec ładuje z sieci wolniej, aby żadne ogniwo nie było zbyt pełne.",
@@ -8281,10 +8330,16 @@
   "hold.conf_dnote": " Do takrat hiša jemlje elektriko iz omrežja. Zadržuje se z zaporo praznjenja, ne z rezervo za izpad. Ni preizkušeno, ali razsmernik ob izpadu elektrike baterijo vseeno sprosti; zaporo mora takrat sprostiti avtomatizacija.",
   "stage.Nur erinnern": "Opomni",
   "full.title": "Polno polnjenje",
+  "full.rem": "samo opomni, ne polni",
   "full.confirm": {
    "one": "Aktivno: če baterija {n} dan ni bila polna, jo Home Assistant ob {t} napolni iz omrežja na 100 % – do {kwh} kWh iz omrežja na polnjenje, z majhno močjo in končno močjo od visoke napetosti celice (nastavitve v avtomatizaciji „čuvaj polnega polnjenja“).",
    "other": "Aktivno: če baterija {n} dni ni bila polna, jo Home Assistant ob {t} napolni iz omrežja na 100 % – do {kwh} kWh iz omrežja na polnjenje, z majhno močjo in končno močjo od visoke napetosti celice (nastavitve v avtomatizaciji „čuvaj polnega polnjenja“).",
    "two": "Aktivno: če baterija {n} dneva ni bila polna, jo Home Assistant ob {t} napolni iz omrežja na 100 % – do {kwh} kWh iz omrežja na polnjenje, z majhno močjo in končno močjo od visoke napetosti celice (nastavitve v avtomatizaciji „čuvaj polnega polnjenja“)."
+  },
+  "full.confirm_rem": {
+   "one": "Aktivno: s tem razsmernikom Home Assistant ne polni sam. Če baterija {n} dan ni bila polna, ob {t} pride samo obvestilo.",
+   "other": "Aktivno: s tem razsmernikom Home Assistant ne polni sam. Če baterija {n} dni ni bila polna, ob {t} pride samo obvestilo.",
+   "two": "Aktivno: s tem razsmernikom Home Assistant ne polni sam. Če baterija {n} dneva ni bila polna, ob {t} pride samo obvestilo."
   },
   "full.st_run": "polni iz omrežja na 100 % (čuvaj polnega polnjenja)",
   "full.st_unknown": "nazadnje polna: še ni znano – šteje od zdaj",
@@ -8509,6 +8564,7 @@
   "d.dhold": "Napolni do cilja in nato zaklene praznjenje do izbranega časa. Ni preizkušeno, ali razsmernik ob izpadu elektrike baterijo kljub zapori sprosti.",
   "d.zp": "Zažene Napolni in zadrži ob stalnih urah.",
   "d.full": "Če baterija dolgo ni bila polna, se ponoči ali podnevi napolni iz omrežja na 100 %. Nato je stanje napolnjenosti spet pravilno.",
+  "d.full_rem": "Če baterija dolgo ni bila polna, pride obvestilo. Napolniti jo je treba ročno.",
   "d.res": "Pozimi zadrži rezervo, ne da bi razsmernik dopolnjeval iz omrežja.",
   "d.brk": "Upočasni sončno polnjenje, ko je katera celica preveč polna.",
   "d.gr": "Proti koncu polni iz omrežja počasneje, da nobena celica ni preveč polna.",
@@ -9335,9 +9391,14 @@
   "hold.conf_dnote": " Do tada kuća uzima struju iz mreže. Zadržava se blokadom pražnjenja, a ne rezervom. Nije ispitano otpušta li izmjenjivač bateriju pri nestanku struje unatoč tome; blokadu tada mora ukloniti automatizacija.",
   "stage.Nur erinnern": "Podsjeti",
   "full.title": "Puno punjenje",
+  "full.rem": "samo podsjeća, ne puni",
   "full.confirm": {
    "one": "Aktivno: ako baterija {n} dan nije bila puna, Home Assistant je u {t} puni iz mreže na 100 % – do {kwh} kWh iz mreže po punjenju, malom snagom i završnom snagom od visokog napona ćelije (postavke u automatizaciji „čuvar punog punjenja”).",
    "other": "Aktivno: ako baterija {n} dana nije bila puna, Home Assistant je u {t} puni iz mreže na 100 % – do {kwh} kWh iz mreže po punjenju, malom snagom i završnom snagom od visokog napona ćelije (postavke u automatizaciji „čuvar punog punjenja”)."
+  },
+  "full.confirm_rem": {
+   "one": "Aktivno: s ovim izmjenjivačem Home Assistant ne puni sam. Ako baterija {n} dan nije bila puna, u {t} stiže samo obavijest.",
+   "other": "Aktivno: s ovim izmjenjivačem Home Assistant ne puni sam. Ako baterija {n} dana nije bila puna, u {t} stiže samo obavijest."
   },
   "full.st_run": "puni iz mreže na 100 % (čuvar punog punjenja)",
   "full.st_unknown": "zadnji put puna: još nepoznato – broji od sada",
@@ -9553,6 +9614,7 @@
   "d.dhold": "Puni do cilja i zatim blokira pražnjenje do odabranog vremena. Nije ispitano otpušta li izmjenjivač bateriju pri nestanku struje unatoč blokadi.",
   "d.zp": "Pokreće Napuni i zadrži u stalna vremena.",
   "d.full": "Ako baterija dugo nije bila puna, noću ili danju se puni iz mreže na 100 %. Nakon toga stanje napunjenosti opet je točno.",
+  "d.full_rem": "Ako baterija dugo nije bila puna, stiže obavijest. Napuniti je treba ručno.",
   "d.res": "Zimi zadržava rezervu, a da izmjenjivač ne dopunjava iz mreže.",
   "d.brk": "Usporava solarno punjenje kad je neka ćelija prepuna.",
   "d.gr": "Pred kraj puni iz mreže sporije, da nijedna ćelija ne bude prepuna.",
@@ -10366,10 +10428,16 @@
   "hold.conf_dnote": " Dovtedy berie dom prúd zo siete. Drží sa blokovaním vybíjania, nie záložnou rezervou. Nie je vyskúšané, či menič pri výpadku prúdu batériu aj tak uvoľní; blokovanie potom musí zrušiť automatizácia.",
   "stage.Nur erinnern": "Pripomenúť",
   "full.title": "Plné nabitie",
+  "full.rem": "len pripomína, nenabíja",
   "full.confirm": {
    "one": "Aktívne: Ak batéria nebola {n} deň plná, Home Assistant ju o {t} nabije zo siete na 100 % – až {kwh} kWh zo siete na jedno nabitie, malým výkonom a od vysokého napätia článku koncovým výkonom (nastavenia v automatizácii „strážca plného nabitia“).",
    "other": "Aktívne: Ak batéria nebola {n} dní plná, Home Assistant ju o {t} nabije zo siete na 100 % – až {kwh} kWh zo siete na jedno nabitie, malým výkonom a od vysokého napätia článku koncovým výkonom (nastavenia v automatizácii „strážca plného nabitia“).",
    "few": "Aktívne: Ak batéria nebola {n} dni plná, Home Assistant ju o {t} nabije zo siete na 100 % – až {kwh} kWh zo siete na jedno nabitie, malým výkonom a od vysokého napätia článku koncovým výkonom (nastavenia v automatizácii „strážca plného nabitia“)."
+  },
+  "full.confirm_rem": {
+   "one": "Aktívne: S týmto meničom Home Assistant sám nenabíja. Ak batéria nebola {n} deň plná, o {t} príde len správa.",
+   "other": "Aktívne: S týmto meničom Home Assistant sám nenabíja. Ak batéria nebola {n} dní plná, o {t} príde len správa.",
+   "few": "Aktívne: S týmto meničom Home Assistant sám nenabíja. Ak batéria nebola {n} dni plná, o {t} príde len správa."
   },
   "full.st_run": "nabíja zo siete na 100 % (strážca plného nabitia)",
   "full.st_unknown": "naposledy plná: zatiaľ neznáme – počíta sa od teraz",
@@ -10594,6 +10662,7 @@
   "d.dhold": "Nabije do cieľa a potom zablokuje vybíjanie do zvoleného času. Nie je vyskúšané, či menič pri výpadku prúdu batériu aj napriek blokovaniu uvoľní.",
   "d.zp": "Spúšťa Nabiť a držať v pevných časoch.",
   "d.full": "Ak batéria dlho nebola plná, v noci alebo cez deň sa nabije zo siete na 100 %. Stav nabitia potom opäť sedí.",
+  "d.full_rem": "Ak batéria dlho nebola plná, príde správa. Nabiť ju treba ručne.",
   "d.res": "V zime drží rezervu bez toho, aby menič dobíjal zo siete.",
   "d.brk": "Spomalí nabíjanie zo slnka, keď je niektorý článok príliš plný.",
   "d.gr": "Ku koncu nabíja zo siete pomalšie, aby žiadny článok nebol príliš plný.",
@@ -11420,9 +11489,14 @@
   "hold.conf_dnote": " Tot dan neemt het huis stroom uit het net. Vastgehouden wordt via de ontlaadblokkade, niet via de noodstroomreserve. Of de omvormer de batterij bij een stroomstoring toch vrijgeeft, is niet getest; de automatisering moet de blokkade dan opheffen.",
   "stage.Nur erinnern": "Herinneren",
   "full.title": "Volledig laden",
+  "full.rem": "herinnert alleen, laadt niet",
   "full.confirm": {
    "one": "Actief: was de batterij {n} dag niet vol, dan laadt Home Assistant hem om {t} uit het net tot 100 % – tot {kwh} kWh netstroom per lading, met laag vermogen en eindvermogen vanaf hoge celspanning (instellingen in de automatisering „volledig-laden-bewaker”).",
    "other": "Actief: was de batterij {n} dagen niet vol, dan laadt Home Assistant hem om {t} uit het net tot 100 % – tot {kwh} kWh netstroom per lading, met laag vermogen en eindvermogen vanaf hoge celspanning (instellingen in de automatisering „volledig-laden-bewaker”)."
+  },
+  "full.confirm_rem": {
+   "one": "Actief: met deze omvormer laadt Home Assistant niet zelf. Was de batterij {n} dag niet vol, dan komt er om {t} alleen een melding.",
+   "other": "Actief: met deze omvormer laadt Home Assistant niet zelf. Was de batterij {n} dagen niet vol, dan komt er om {t} alleen een melding."
   },
   "full.st_run": "laadt uit het net tot 100 % (volledig-laden-bewaker)",
   "full.st_unknown": "laatst vol: nog niet bekend – telt vanaf nu",
@@ -11629,6 +11703,7 @@
   "d.dhold": "Laadt tot het doel en blokkeert daarna het ontladen tot de gekozen tijd. Of de omvormer de batterij bij een stroomstoring ondanks de blokkade vrijgeeft, is niet getest.",
   "d.zp": "Start Laden & vasthouden op vaste tijden.",
   "d.full": "Was de batterij lang niet vol, dan laadt hij 's nachts of overdag uit het net tot 100 %. Daarna klopt de laadtoestand weer.",
+  "d.full_rem": "Was de batterij lang niet vol, dan komt er een melding. Laden moet je zelf doen.",
   "d.res": "Houdt in de winter een reserve vast zonder dat de omvormer uit het net bijlaadt.",
   "d.brk": "Remt het laden met zonnestroom af als een cel te vol wordt.",
   "d.gr": "Laadt tegen het einde langzamer uit het net, zodat geen cel te vol wordt.",
