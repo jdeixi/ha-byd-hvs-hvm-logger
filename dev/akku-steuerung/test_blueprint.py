@@ -122,6 +122,7 @@ class Sim:
         self.st, self.attrs, self.changed, self.ctx = {}, {}, {}, {}
         # Kontext wie in Home Assistant: Jeder Lauf hat einen eigenen, die Automation (`this`) zeigt den zuletzt ausgelösten; er gilt 5 s
         self.ids, self.lauf_id, self.this_id, self.this_seit = 0, None, "start", t0 - timedelta(hours=1)
+        self.automationen = []  # Kontexte anderer Automationen, die gerade laufen
         for e, v in {"input_select.akku_modus": "Automatik", "input_number.akku_ladeleistung": "2500", "input_number.akku_ziel": "25",
                      "input_number.akku_dauer": "6", "input_datetime.akku_ende": "2026-11-30 01:00:00", "select.steuermodus": "auto",
                      "number.netz_laden": "0", "number.netz_entladen": "0"}.items():
@@ -180,6 +181,8 @@ class Sim:
                 return sim.obj(e)
 
             def __getattr__(self, dom):
+                if dom == "automation":  # die eigene und die, die gerade laufen (B-276)
+                    return [St(context=St(id=i, user_id=None, parent_id=None)) for i in [sim.this_id, *sim.automationen]]
                 if dom == "person":
                     return [St(name="Admin", attributes={"user_id": ADMIN}), St(name="Gast", attributes={"user_id": GAST})]
                 return []
@@ -790,6 +793,39 @@ if "save_persistent_states" in open(BP, encoding="utf-8").read():
     results.append(simulate("Entladesperre bleibt stehen: trotzdem gesichert, kein „auto“", 60, lambda s: (lambda e: (e[0] and "auto" not in folge(s), e[1]))(ende_folge(s, ["Laden aus Netz", "Automatik", "Automatik"], auto=False)), user_events=START, halten=HAELT))
     results.append(simulate("Wechselrichter beim Ende von Hand 40 s gestört: sofort gesichert, danach „auto“", 60, lambda s: (lambda e: (e[0] and s.st["select.steuermodus"] == "auto", e[1]))(ende_folge(s, ["Laden aus Netz", "Automatik"])), soc=10, user_events=START + ENDE(ADMIN), fail=[(at(20) - timedelta(seconds=1), at(20, 40))]))
     results.append(simulate("Wechselrichter am Ziel 12 s nicht verfügbar: sofort gesichert, danach „auto“", 60, lambda s: (lambda e: (e[0] and s.st["select.steuermodus"] == "auto", e[1]))(ende_folge(s, ["Laden aus Netz", "Automatik", "Automatik"], auto=False)), user_events=START, unavail=[(TZ15 - timedelta(seconds=1), TZ15 + timedelta(seconds=12))]))
+
+# ---- B-276 (1.80.0): „Entladen“ endet am Ziel, und eine andere Automation (Lade-Grenze, Spitzen kappen, Kalibrierhilfe) begrenzt, bevor der Lauf für den
+#      Moduswechsel drankommt: kein zweites „auto“, das die Begrenzung aufhebt. Nur, wenn es nachweislich jemand gestellt hat. Fällt der Wechselrichter von
+#      selbst auf einen anderen Modus, bleibt es bei „auto“.
+def entladen_endet(name, herkunft, nach_auto, modus="pv_charge_limit"):
+    s = Sim(T0, soc=30, user_events=[(at(1), "input_select.akku_modus", "Entladen", ADMIN)])
+    ende = None
+    for _ in range(10 * 60):
+        if s.now == at(5):
+            s.soc = 24.0  # Ziel 25 % erreicht (das Entladen selbst bildet dieser Test nicht nach)
+        s.step()
+        if ende is None and s.now > at(2) and s.st["input_select.akku_modus"] == "Automatik":
+            ende = s.now
+        if ende is not None and s.now == ende + timedelta(seconds=2):
+            s.set("select.steuermodus", modus, ADMIN if herkunft == "nutzer" else None)
+            c = s.ctx["select.steuermodus"]
+            c.id = s.neue_id()
+            if herkunft == "folge":  # reagiert auf den Moduswechsel und ist schon fertig
+                c.parent_id = s.ctx["input_select.akku_modus"].id
+            if herkunft == "takt":  # Zeit-Auslöser, läuft noch
+                s.automationen.append(c.id)
+        if ende is not None and s.now > ende + timedelta(seconds=90):
+            break
+    danach = [o for t, o in s.writes if ende is not None and t >= ende]
+    soll = ["auto"] + (["auto"] if nach_auto else [])
+    ok = danach == soll and s.st["select.steuermodus"] == ("auto" if nach_auto else modus) and not s.errors
+    print(f"{'ok ' if ok else 'FEHLER'} {name}: geschrieben {danach}, am Ende {s.st['select.steuermodus']}, Abbrüche {s.errors}")
+    results.append(ok)
+if "states.automation" in open(BP, encoding="utf-8").read() or os.environ.get("ALT_PRUEFEN"):
+    entladen_endet("„Entladen“ endet, Lade-Grenze reagiert auf den Wechsel: bleibt", "folge", False)
+    entladen_endet("„Entladen“ endet, eine Automation mit Zeit-Auslöser begrenzt: bleibt", "takt", False, "discharge_limit")
+    entladen_endet("„Entladen“ endet, jemand sperrt das Laden von Hand: bleibt", "nutzer", False, "block_charging")
+    entladen_endet("„Entladen“ endet, der Wechselrichter fällt von selbst auf einen anderen Modus: wieder „auto“", "selbst", True, "block_charging")
 
 # H5) Neustart mit hängendem Modus wie 11), aber im Handbetrieb: nichts geschrieben
 s = Sim(T0, soc=60, hand=30)

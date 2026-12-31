@@ -632,9 +632,14 @@ actions:
           seither_gestellt: >-
             {{ trigger.id == 'modus' and modus == 'Automatik'
                and trigger.to_state is not none and trigger.to_state.context.user_id is none
-               and trigger.from_state is not none and trigger.from_state.state == 'Laden aus Netz'
+               and trigger.from_state is not none and trigger.from_state.state in ['Laden aus Netz', 'Entladen']
                and ist not in [option_auto, option_charge, option_discharge, option_block, 'unavailable', 'unknown', '']
-               and states[storage_mode_entity].last_changed > states[mode_entity].last_changed }}
+               and states[storage_mode_entity].last_changed > states[mode_entity].last_changed
+               and (trigger.from_state.state == 'Laden aus Netz'
+                    or states[storage_mode_entity].context.user_id is not none
+                    or states[storage_mode_entity].context.parent_id == trigger.to_state.context.id
+                    or (states[storage_mode_entity].context.id != trigger.to_state.context.id
+                        and states[storage_mode_entity].context.id in states.automation | map(attribute='context.id') | list)) }}
           ende_fertig: >-
             {{ trigger.id == 'modus' and modus == 'Automatik' and ist == option_auto
                and trigger.to_state is not none and trigger.to_state.context.user_id is none

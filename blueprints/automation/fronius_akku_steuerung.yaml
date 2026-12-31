@@ -668,16 +668,23 @@ actions:
                         and option_block in (state_attr(storage_mode_entity, 'options') or []))) }}
           # B-175 (1.73.2): Musste dieser Lauf auf eine langsame Meldung warten, steht der Steuermodus schon auf „auto“, und eine
           # andere Automation (Ladesperre, Lade-Grenze, Bremse) kann ihn seither gestellt haben. Dann nicht mit „auto“ überschreiben.
-          # Nur nach „Laden aus Netz“ und nur, wenn eine Automation umgestellt hat: Einen Wechselrichter, der „Entladen“ nicht
-          # annimmt und von selbst auf einen anderen Modus fiel, hielte das sonst dort fest. Wählt jemand „Automatik“ selbst,
-          # gilt das immer. Nie bei der Entladesperre: Hält „Laden & Halten“ noch, schützt sie „sperre_bleibt“ – sonst
+          # Nur, wenn eine Automation den Akku-Modus umgestellt hat; wählt jemand „Automatik“ selbst, gilt das immer. Nach „Entladen“ (B-276,
+          # 1.80.0) nur, wenn den Steuermodus nachweislich eine Automation oder jemand von Hand gestellt hat: Einen Wechselrichter, der
+          # „Entladen“ nicht annimmt und von selbst auf einen anderen Modus fiel, hielte das sonst dort fest. Nachweis ist die Herkunft (Kontext):
+          # Wer auf diesen Moduswechsel reagiert, verweist auf ihn; sonst trägt die Automation selbst denselben Kontext, solange sie läuft.
+          # Lässt es sich nicht nachweisen, gilt „auto“, und die Begrenzung kommt mit ihrer nächsten Prüfung wieder. Nie bei der Entladesperre: Hält „Laden & Halten“ noch, schützt sie „sperre_bleibt“ – sonst
           # bliebe der Akku gesperrt, denn die 5-Minuten-Prüfung löst sie nicht
           seither_gestellt: >-
             {{ trigger.id == 'modus' and modus == 'Automatik'
                and trigger.to_state is not none and trigger.to_state.context.user_id is none
-               and trigger.from_state is not none and trigger.from_state.state == 'Laden aus Netz'
+               and trigger.from_state is not none and trigger.from_state.state in ['Laden aus Netz', 'Entladen']
                and ist not in [option_auto, option_charge, option_discharge, option_block, 'unavailable', 'unknown', '']
-               and states[storage_mode_entity].last_changed > states[mode_entity].last_changed }}
+               and states[storage_mode_entity].last_changed > states[mode_entity].last_changed
+               and (trigger.from_state.state == 'Laden aus Netz'
+                    or states[storage_mode_entity].context.user_id is not none
+                    or states[storage_mode_entity].context.parent_id == trigger.to_state.context.id
+                    or (states[storage_mode_entity].context.id != trigger.to_state.context.id
+                        and states[storage_mode_entity].context.id in states.automation | map(attribute='context.id') | list)) }}
           # B-178 (1.74.0): Der Lauf, der den Modus beendet hat, hat „auto“ gestellt und die Zusatz-Aktionen ausgeführt („ende_auto“
           # oben) – nicht noch einmal schreiben. Wählt jemand „Automatik“ selbst, gilt das nicht: Noch einmal „auto“ richtet auch Raten.
           # Stand „auto“ schon vor dem Wechsel, gilt es nur, wenn wirklich dieser Lauf beendet hat (gleicher Kontext wie beim letzten
