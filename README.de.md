@@ -830,6 +830,8 @@ python3 byd_bmslog.py ha                         # eine Zeile JSON für den Sens
 python3 byd_bmslog.py export                     # Ereignisliste für den Knopf „BMS-Log“ der Akku-Zellen-Karte
 ```
 
+Nötig ist nur Python 3.9 oder neuer, unter Windows evtl. zusätzlich `pip install tzdata`.
+
 - **Wie oft:** Mit der Begleit-Integration im eingestellten Abstand (Auswahl „BMS-Log lesen“: aus, 2, 3, 6, 12, 24 h;
   Standard **3 h**) – im BMS-Log-Fenster stehen der nächste Lesevorgang und für Admins „Jetzt lesen“. Kürzer als 2 h
   bringt meist nichts: Der Akku beginnt erst nach ~1,5 h Ruhe wieder bei den neuesten Einträgen. Ohne die Integration

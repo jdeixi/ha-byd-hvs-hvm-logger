@@ -19,7 +19,8 @@ mit der echten Zeit verglichen; der Versatz wird bei Einträgen der letzten Tage
 ein Eintrag „DateTime Calibration“ die Uhr um mindestens eine Minute gestellt, gilt für die Einträge davor der alte Versatz
 (Klasse Uhr). Gespeichert werden Original-Zeit (ts_bms), UTC-Zeit und Ortszeit.
 
-Aufruf (läuft auf dem Rechner oder in Home Assistant über shell_command; nur Python-Standardbibliothek):
+Aufruf (läuft auf dem Rechner oder in Home Assistant über shell_command; nur Python-Standardbibliothek, unter Windows ggf.
+„pip install tzdata“):
   byd_bmslog.py import bmslog.xls [weitere.xls …]   Export(e) einlesen
   byd_bmslog.py read --host 192.168.x.y             neue Einträge direkt aus dem Akku holen (Standard: Turm 1)
   byd_bmslog.py info                                   Überblick: Zeitraum, Ereignisarten, letzte Kalibrierungen
@@ -749,7 +750,10 @@ def main():
     tzname = args.tz or ha_timezone() or "Europe/Berlin"
     if ZoneInfo is None:
         raise SystemExit("Python 3.9 oder neuer nötig (zoneinfo)")
-    tz = ZoneInfo(tzname)
+    try:
+        tz = ZoneInfo(tzname)
+    except Exception:  # falscher Name, oder der Rechner hat keine Zeitzonendaten
+        raise SystemExit(f"Zeitzone {tzname} unbekannt (unter Windows: pip install tzdata)") from None
     db = connect(args.db)
     if args.cmd == "import":
         if not args.files:

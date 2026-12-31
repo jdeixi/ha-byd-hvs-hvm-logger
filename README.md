@@ -822,6 +822,8 @@ python3 byd_bmslog.py ha                         # one line of JSON for the sens
 python3 byd_bmslog.py export                     # event list for the "BMS log" button of the battery cells card
 ```
 
+It only needs Python 3.9 or newer; on Windows possibly also `pip install tzdata`.
+
 - **How often:** with the companion integration at the chosen interval (select "BMS log read": off, 2, 3, 6, 12, 24 h;
   default **3 h**) – the BMS log window shows the next read and, for admins, "Read now". Shorter than 2 h rarely helps:
   the battery only starts again at the newest entries after ~1.5 h of rest. Without the integration the package's
