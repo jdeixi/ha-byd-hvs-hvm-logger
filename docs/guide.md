@@ -741,6 +741,8 @@ the gap of the new modules at an almost empty battery gets smaller.
 30 days. They have not been checked with a large gap or shortly after a change of modules.
 
 - **Module added:** "Balancing caught up" only counts days with the new number of modules, "Module lag" starts learning again.
+- **Module removed:** from companion integration 1.6.3, "Module lag" starts learning again by itself after about a day. Up to 1.6.2 there
+  was no value for around ten days.
 - **Module replaced** (same number): from companion integration 1.6.0, enter the day under Settings → Devices & services →
   BYD HVS/HVM Logger → **Configure** at "Module replaced on". Both then only count what came after it, and "Module lag" starts
   learning again. Without the date neither notices the swap: "Balancing caught up" still includes the old module for 30 days.

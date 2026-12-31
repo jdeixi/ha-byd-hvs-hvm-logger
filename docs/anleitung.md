@@ -754,6 +754,8 @@ Module bei fast leerem Akku wird kleiner.
 ausgeglichen hat. Bei großem Rückstand und kurz nach einem Umbau sind sie nicht geprüft.
 
 - **Modul dazu:** „Ausgleich aufgeholt“ zählt nur Tage mit der neuen Modulzahl, „Rückstand je Modul“ fängt neu an zu lernen.
+- **Modul ausgebaut:** Ab Begleit-Integration 1.6.3 fängt „Rückstand je Modul“ nach etwa einem Tag von selbst neu an zu lernen. Bis 1.6.2
+  kam rund zehn Tage lang kein Wert.
 - **Modul getauscht** (gleiche Zahl): Ab Begleit-Integration 1.6.0 trägst du den Tag unter Einstellungen → Geräte & Dienste →
   BYD HVS/HVM Logger → **Konfigurieren** bei „Modul getauscht am“ ein. Dann zählen beide nur, was danach kam, und „Rückstand je
   Modul“ lernt neu. Ohne das Datum merken beide den Tausch nicht: „Ausgleich aufgeholt“ enthält 30 Tage lang noch das
