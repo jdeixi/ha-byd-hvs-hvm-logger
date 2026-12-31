@@ -438,8 +438,8 @@ type: custom:akku-bilanz-card
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | Ladestand (mit Langzeitstatistik) und Gesundheit – ab Paket 1.57.0 findet die Karte diese, die BMU-Zähler, Typ, Module und Türme von byd_hvs auch unter anderer Entitäts-ID (wie Akku-Zellen); nur angeben, wenn sie ganz anders heißen |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU-Zähler (Hinweis im Lebenslauf, mit `totals: bmu` die Lebensdauerwerte) |
 | `totals` | `energy` | Lebensdauerwerte oben im Lebenslauf: `energy` = Akku-Zähler der Energie-Einstellungen (bzw. `battery`) über die ganze Statistik, `bmu` = BMU-Zähler wie bis 0.1.1; ohne Akku-Zähler die BMU |
-| `capacity_kwh` | aus Typ × Module × Türme | Nennkapazität |
-| `battery` | Energie-Einstellungen | `{ charge, discharge }`: andere Statistik-IDs für Akku-Ladung und -Entladung |
+| `capacity_kwh` | aus Typ × Module × Türme | Nennkapazität; bei mehreren Akkus in den Energie-Einstellungen die Größe aller zusammen, dann zeigt die Karte auch Vollzyklen je Monat |
+| `battery` | Energie-Einstellungen | `{ charge, discharge }`: andere Statistik-IDs für Akku-Ladung und -Entladung. Nötig, wenn dort mehrere Akkus stehen und nur einer zählen soll; ist nur einer der zwei angegeben, kommt der andere von demselben Akku |
 | `archive` | automatisch | `false` = gemessene Kapazität nicht aus dem Tagesarchiv laden |
 | `prefix`, `language` | `byd`, `auto` | wie bei der Akku-Zellen-Karte |
 

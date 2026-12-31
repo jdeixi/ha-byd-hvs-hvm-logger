@@ -438,8 +438,8 @@ type: custom:akku-bilanz-card
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | state of charge (with long-term statistics) and health – from package 1.57.0 the card also finds these, the BMU counters, type, modules and towers of byd_hvs under a different entity ID (like Battery cells); only set them if they are named completely differently |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU counters (note in Lifetime, with `totals: bmu` the lifetime values) |
 | `totals` | `energy` | lifetime values at the top of Lifetime: `energy` = battery meters of the energy settings (or `battery`) over the whole statistics, `bmu` = BMU counters as up to 0.1.1; without battery meters the BMU |
-| `capacity_kwh` | from type × modules × towers | nominal capacity |
-| `battery` | energy settings | `{ charge, discharge }`: other statistic IDs for battery charge and discharge |
+| `capacity_kwh` | from type × modules × towers | nominal capacity; with several batteries in the energy settings the size of all of them, then the card also shows full cycles per month |
+| `battery` | energy settings | `{ charge, discharge }`: other statistic IDs for battery charge and discharge. Needed if several batteries are set up in the energy settings and only one should count; if only one of the two is given, the other comes from the same battery |
 | `archive` | automatic | `false` = do not load the measured capacity from the daily archive |
 | `prefix`, `language` | `byd`, `auto` | as for the battery cells card |
 

@@ -56,6 +56,7 @@
   "life.bmu": "laut BMU, seit Inbetriebnahme",
   "life.k_cyc": "Vollzyklen",
   "life.cyc_sub": "Entladung ÷ {k} kWh",
+  "life.cyc_sub_bmu": "nur der BYD, laut BMU ÷ {k} kWh",
   "life.k_eta": "Wirkungsgrad",
   "life.eta_sub": "laut BMU-Zählern",
   "life.eta_sub_e": "laut Energie-Einstellungen",
@@ -126,7 +127,14 @@
   "byd.miss_dis": "Der Ladestand-Sensor ist in Home Assistant ausgeschaltet – bei byd_hvs unter Entitäten einschalten.",
   "byd.miss_id": "Erwartet als {id}. Heißt er bei dir anders, in der Karte unter {opt} eintragen.",
   "byd.miss_user": "{opt} {id} liefert keinen Wert – Schreibweise prüfen.",
-  "byd.link": "Fehlersuche"
+  "byd.link": "Fehlersuche",
+  "multi.sub": {
+   "one": "{n} Akku zusammen",
+   "other": "{n} Akkus zusammen"
+  },
+  "multi.note": "In den Energie-Einstellungen stehen {n} Akkus, die Karte zählt sie zusammen. Der Ladestand kommt nur vom BYD.",
+  "multi.how": "Nur ein Akku: in der YAML der Karte battery: { charge: …, discharge: … } mit seinen zwei Energiezählern eintragen. Im Fenster der Akku-Zellen-Karte gilt deren Einstellung „Energiezähler dieses Akkus“.",
+  "multi.cyc": "Vollzyklen je Monat fehlen darum: Die Karte kennt nur die Größe des BYD. Nur ein Akku: in der YAML der Karte battery: { charge: …, discharge: … } mit seinen zwei Energiezählern eintragen. Im Fenster der Akku-Zellen-Karte gilt deren Einstellung „Energiezähler dieses Akkus“. Für alle zusammen: capacity_kwh mit der Größe aller Akkus."
  },
  "en": {
   "title": "Battery balance",
@@ -185,6 +193,7 @@
   "life.bmu": "per BMU, since commissioning",
   "life.k_cyc": "Full cycles",
   "life.cyc_sub": "discharge ÷ {k} kWh",
+  "life.cyc_sub_bmu": "BYD only, per BMU ÷ {k} kWh",
   "life.k_eta": "Efficiency",
   "life.eta_sub": "per BMU counters",
   "life.eta_sub_e": "per energy settings",
@@ -255,7 +264,14 @@
   "byd.miss_dis": "The state of charge sensor is disabled in Home Assistant – enable it under byd_hvs → Entities.",
   "byd.miss_id": "Expected as {id}. If it is named differently on your system, set {opt} in the card.",
   "byd.miss_user": "{opt} {id} returns no value – check the spelling.",
-  "byd.link": "Troubleshooting"
+  "byd.link": "Troubleshooting",
+  "multi.sub": {
+   "one": "{n} battery combined",
+   "other": "{n} batteries combined"
+  },
+  "multi.note": "There are {n} batteries in the energy settings, and the card adds them up. The SOC comes from the BYD only.",
+  "multi.how": "For one battery only: enter battery: { charge: …, discharge: … } with its two energy meters in the card's YAML. In the window of the battery cells card, that card's setting “Energy meters of this battery” applies.",
+  "multi.cyc": "That is why full cycles per month are missing: the card only knows the size of the BYD. For one battery only: enter battery: { charge: …, discharge: … } with its two energy meters in the card's YAML. In the window of the battery cells card, that card's setting “Energy meters of this battery” applies. For all of them together: capacity_kwh with the size of all batteries."
  },
  "it": {
   "title": "Bilancio batteria",
@@ -314,6 +330,7 @@
   "life.bmu": "secondo il BMU, dalla messa in servizio",
   "life.k_cyc": "Cicli completi",
   "life.cyc_sub": "scarica ÷ {k} kWh",
+  "life.cyc_sub_bmu": "solo la BYD, secondo BMU ÷ {k} kWh",
   "life.k_eta": "Rendimento",
   "life.eta_sub": "secondo i contatori BMU",
   "life.eta_sub_e": "secondo le impostazioni energia",
@@ -384,7 +401,14 @@
   "byd.miss_dis": "Il sensore dello stato di carica è disattivato in Home Assistant – attivalo in byd_hvs → Entità.",
   "byd.miss_id": "Previsto come {id}. Se da te ha un altro nome, imposta {opt} nella scheda.",
   "byd.miss_user": "{opt} {id} non fornisce alcun valore – controlla l'ortografia.",
-  "byd.link": "Risoluzione dei problemi"
+  "byd.link": "Risoluzione dei problemi",
+  "multi.sub": {
+   "one": "{n} batteria insieme",
+   "other": "{n} batterie insieme"
+  },
+  "multi.note": "Nelle impostazioni energia ci sono {n} batterie e la scheda le somma. Il SOC viene solo dalla BYD.",
+  "multi.how": "Solo una batteria: inserisci battery: { charge: …, discharge: … } con i suoi due contatori di energia nello YAML della scheda. Nella finestra della scheda Celle batteria vale la sua impostazione «Contatori di energia di questa batteria».",
+  "multi.cyc": "Per questo mancano i cicli completi al mese: la scheda conosce solo la capacità della BYD. Solo una batteria: inserisci battery: { charge: …, discharge: … } con i suoi due contatori di energia nello YAML della scheda. Nella finestra della scheda Celle batteria vale la sua impostazione «Contatori di energia di questa batteria». Per tutte insieme: capacity_kwh con la capacità di tutte le batterie."
  },
  "fr": {
   "title": "Bilan batterie",
@@ -443,6 +467,7 @@
   "life.bmu": "selon le BMU, depuis la mise en service",
   "life.k_cyc": "Cycles complets",
   "life.cyc_sub": "décharge ÷ {k} kWh",
+  "life.cyc_sub_bmu": "BYD seule, selon BMU ÷ {k} kWh",
   "life.k_eta": "Rendement",
   "life.eta_sub": "selon les compteurs du BMU",
   "life.eta_sub_e": "selon les réglages énergie",
@@ -513,7 +538,14 @@
   "byd.miss_dis": "Le capteur d'état de charge est désactivé dans Home Assistant – activez-le dans byd_hvs → Entités.",
   "byd.miss_id": "Attendu sous {id}. S'il porte un autre nom chez vous, renseignez {opt} dans la carte.",
   "byd.miss_user": "{opt} {id} ne fournit aucune valeur – vérifiez l'orthographe.",
-  "byd.link": "Dépannage"
+  "byd.link": "Dépannage",
+  "multi.sub": {
+   "one": "{n} batterie ensemble",
+   "other": "{n} batteries ensemble"
+  },
+  "multi.note": "Les réglages énergie contiennent {n} batteries, la carte les additionne. Le SOC vient uniquement de la BYD.",
+  "multi.how": "Pour une seule batterie : saisir battery: { charge: …, discharge: … } avec ses deux compteurs d'énergie dans le YAML de la carte. Dans la fenêtre de la carte Cellules de batterie, son réglage « Compteurs d'énergie de cette batterie » s'applique.",
+  "multi.cyc": "C'est pourquoi les cycles complets par mois manquent : la carte ne connaît que la capacité de la BYD. Pour une seule batterie : saisir battery: { charge: …, discharge: … } avec ses deux compteurs d'énergie dans le YAML de la carte. Dans la fenêtre de la carte Cellules de batterie, son réglage « Compteurs d'énergie de cette batterie » s'applique. Pour toutes ensemble : capacity_kwh avec la capacité de toutes les batteries."
  },
  "es": {
   "title": "Balance de la batería",
@@ -572,6 +604,7 @@
   "life.bmu": "según el BMU, desde la puesta en marcha",
   "life.k_cyc": "Ciclos completos",
   "life.cyc_sub": "descarga ÷ {k} kWh",
+  "life.cyc_sub_bmu": "solo la BYD, según BMU ÷ {k} kWh",
   "life.k_eta": "Rendimiento",
   "life.eta_sub": "según los contadores del BMU",
   "life.eta_sub_e": "según los ajustes de energía",
@@ -642,7 +675,14 @@
   "byd.miss_dis": "El sensor del estado de carga está desactivado en Home Assistant: actívalo en byd_hvs → Entidades.",
   "byd.miss_id": "Se esperaba como {id}. Si en tu caso se llama distinto, indica {opt} en la tarjeta.",
   "byd.miss_user": "{opt} {id} no da ningún valor – revisa cómo está escrito.",
-  "byd.link": "Solución de problemas"
+  "byd.link": "Solución de problemas",
+  "multi.sub": {
+   "one": "{n} batería en conjunto",
+   "other": "{n} baterías en conjunto"
+  },
+  "multi.note": "En los ajustes de energía hay {n} baterías y la tarjeta las suma. El SOC procede solo de la BYD.",
+  "multi.how": "Solo una batería: introduce battery: { charge: …, discharge: … } con sus dos contadores de energía en el YAML de la tarjeta. En la ventana de la tarjeta Celdas de batería vale su ajuste «Contadores de energía de esta batería».",
+  "multi.cyc": "Por eso faltan los ciclos completos por mes: la tarjeta solo conoce el tamaño de la BYD. Solo una batería: introduce battery: { charge: …, discharge: … } con sus dos contadores de energía en el YAML de la tarjeta. En la ventana de la tarjeta Celdas de batería vale su ajuste «Contadores de energía de esta batería». Para todas juntas: capacity_kwh con el tamaño de todas las baterías."
  },
  "pt": {
   "title": "Balanço da bateria",
@@ -701,6 +741,7 @@
   "life.bmu": "segundo o BMU, desde a instalação",
   "life.k_cyc": "Ciclos completos",
   "life.cyc_sub": "descarga ÷ {k} kWh",
+  "life.cyc_sub_bmu": "só a BYD, segundo a BMU ÷ {k} kWh",
   "life.k_eta": "Rendimento",
   "life.eta_sub": "segundo os contadores do BMU",
   "life.eta_sub_e": "segundo as definições de energia",
@@ -771,7 +812,14 @@
   "byd.miss_dis": "O sensor do estado de carga está desativado no Home Assistant – ative-o em byd_hvs → Entidades.",
   "byd.miss_id": "Esperado como {id}. Se no seu caso tiver outro nome, defina {opt} no cartão.",
   "byd.miss_user": "{opt} {id} não devolve nenhum valor – verifique a grafia.",
-  "byd.link": "Resolução de problemas"
+  "byd.link": "Resolução de problemas",
+  "multi.sub": {
+   "one": "{n} bateria em conjunto",
+   "other": "{n} baterias em conjunto"
+  },
+  "multi.note": "Nas definições de energia há {n} baterias e o cartão soma-as. O SOC vem apenas da BYD.",
+  "multi.how": "Só uma bateria: introduza battery: { charge: …, discharge: … } com os seus dois contadores de energia no YAML do cartão. Na janela do cartão Células da bateria vale a definição «Contadores de energia desta bateria» desse cartão.",
+  "multi.cyc": "Por isso faltam os ciclos completos por mês: o cartão só conhece o tamanho da BYD. Só uma bateria: introduza battery: { charge: …, discharge: … } com os seus dois contadores de energia no YAML do cartão. Na janela do cartão Células da bateria vale a definição «Contadores de energia desta bateria» desse cartão. Para todas em conjunto: capacity_kwh com o tamanho de todas as baterias."
  },
  "cs": {
   "title": "Bilance baterie",
@@ -832,6 +880,7 @@
   "life.bmu": "podle BMU, od uvedení do provozu",
   "life.k_cyc": "Plné cykly",
   "life.cyc_sub": "vybití ÷ {k} kWh",
+  "life.cyc_sub_bmu": "jen BYD, podle BMU ÷ {k} kWh",
   "life.k_eta": "Účinnost",
   "life.eta_sub": "podle čítačů BMU",
   "life.eta_sub_e": "podle nastavení energie",
@@ -904,7 +953,16 @@
   "byd.miss_dis": "Senzor stavu nabití je v Home Assistantu vypnutý – zapněte ho u byd_hvs → Entity.",
   "byd.miss_id": "Očekáváno jako {id}. Pokud se u vás jmenuje jinak, nastavte {opt} v kartě.",
   "byd.miss_user": "{opt} {id} nevrací žádnou hodnotu – zkontrolujte zápis.",
-  "byd.link": "Řešení problémů"
+  "byd.link": "Řešení problémů",
+  "multi.sub": {
+   "one": "{n} baterie dohromady",
+   "few": "{n} baterie dohromady",
+   "many": "{n} baterie dohromady",
+   "other": "{n} baterií dohromady"
+  },
+  "multi.note": "V nastavení energie jsou baterie: {n}. Karta je sčítá. SOC pochází jen z BYD.",
+  "multi.how": "Jen jedna baterie: do YAML karty zapiš battery: { charge: …, discharge: … } s jejími dvěma měřiči energie. V okně karty Články baterie platí její nastavení „Měřiče energie této baterie“.",
+  "multi.cyc": "Proto chybí plné cykly za měsíc: karta zná jen velikost BYD. Jen jedna baterie: do YAML karty zapiš battery: { charge: …, discharge: … } s jejími dvěma měřiči energie. V okně karty Články baterie platí její nastavení „Měřiče energie této baterie“. Pro všechny dohromady: capacity_kwh s velikostí všech baterií."
  },
  "pl": {
   "title": "Bilans baterii",
@@ -965,6 +1023,7 @@
   "life.bmu": "wg BMU, od uruchomienia",
   "life.k_cyc": "Pełne cykle",
   "life.cyc_sub": "rozładowanie ÷ {k} kWh",
+  "life.cyc_sub_bmu": "tylko BYD, według BMU ÷ {k} kWh",
   "life.k_eta": "Sprawność",
   "life.eta_sub": "wg liczników BMU",
   "life.eta_sub_e": "wg ustawień energii",
@@ -1037,7 +1096,16 @@
   "byd.miss_dis": "Czujnik stanu naładowania jest wyłączony w Home Assistant – włącz go w byd_hvs → Encje.",
   "byd.miss_id": "Oczekiwano jako {id}. Jeśli u ciebie nazywa się inaczej, ustaw {opt} w karcie.",
   "byd.miss_user": "{opt} {id} nie zwraca wartości – sprawdź pisownię.",
-  "byd.link": "Rozwiązywanie problemów"
+  "byd.link": "Rozwiązywanie problemów",
+  "multi.sub": {
+   "one": "{n} bateria razem",
+   "few": "{n} baterie razem",
+   "many": "{n} baterii razem",
+   "other": "{n} baterii razem"
+  },
+  "multi.note": "W ustawieniach energii są baterie: {n}. Karta je sumuje. SOC pochodzi tylko z BYD.",
+  "multi.how": "Tylko jedna bateria: wpisz w YAML karty battery: { charge: …, discharge: … } z jej dwoma licznikami energii. W oknie karty Ogniwa baterii obowiązuje jej ustawienie „Liczniki energii tej baterii”.",
+  "multi.cyc": "Dlatego brakuje pełnych cykli w miesiącu: karta zna tylko pojemność BYD. Tylko jedna bateria: wpisz w YAML karty battery: { charge: …, discharge: … } z jej dwoma licznikami energii. W oknie karty Ogniwa baterii obowiązuje jej ustawienie „Liczniki energii tej baterii”. Dla wszystkich razem: capacity_kwh z pojemnością wszystkich baterii."
  },
  "sl": {
   "title": "Bilanca baterije",
@@ -1098,6 +1166,7 @@
   "life.bmu": "po BMU, od zagona",
   "life.k_cyc": "Polni cikli",
   "life.cyc_sub": "praznjenje ÷ {k} kWh",
+  "life.cyc_sub_bmu": "samo BYD, po BMU ÷ {k} kWh",
   "life.k_eta": "Izkoristek",
   "life.eta_sub": "po števcih BMU",
   "life.eta_sub_e": "po nastavitvah energije",
@@ -1170,7 +1239,16 @@
   "byd.miss_dis": "Senzor stanja napolnjenosti je v Home Assistantu izklopljen – vklopite ga pri byd_hvs → Entitete.",
   "byd.miss_id": "Pričakovano kot {id}. Če se pri vas imenuje drugače, nastavite {opt} v kartici.",
   "byd.miss_user": "{opt} {id} ne vrača vrednosti – preverite zapis.",
-  "byd.link": "Odpravljanje težav"
+  "byd.link": "Odpravljanje težav",
+  "multi.sub": {
+   "one": "{n} baterija skupaj",
+   "two": "{n} bateriji skupaj",
+   "few": "{n} baterije skupaj",
+   "other": "{n} baterij skupaj"
+  },
+  "multi.note": "Baterije v nastavitvah energije: {n}. Kartica jih sešteje. SOC je samo od BYD.",
+  "multi.how": "Samo ena baterija: v YAML kartice vpiši battery: { charge: …, discharge: … } z njenima števcema energije. V oknu kartice Celice baterije velja njena nastavitev »Števca energije te baterije«.",
+  "multi.cyc": "Zato manjkajo polni cikli na mesec: kartica pozna le velikost BYD. Samo ena baterija: v YAML kartice vpiši battery: { charge: …, discharge: … } z njenima števcema energije. V oknu kartice Celice baterije velja njena nastavitev »Števca energije te baterije«. Za vse skupaj: capacity_kwh z velikostjo vseh baterij."
  },
  "hr": {
   "title": "Bilanca baterije",
@@ -1230,6 +1308,7 @@
   "life.bmu": "prema BMU-u, od puštanja u rad",
   "life.k_cyc": "Puni ciklusi",
   "life.cyc_sub": "pražnjenje ÷ {k} kWh",
+  "life.cyc_sub_bmu": "samo BYD, prema BMU ÷ {k} kWh",
   "life.k_eta": "Učinkovitost",
   "life.eta_sub": "prema brojilima BMU-a",
   "life.eta_sub_e": "prema postavkama energije",
@@ -1301,7 +1380,15 @@
   "byd.miss_dis": "Senzor stanja napunjenosti isključen je u Home Assistantu – uključite ga kod byd_hvs → Entiteti.",
   "byd.miss_id": "Očekivano kao {id}. Ako se kod vas zove drukčije, postavite {opt} u kartici.",
   "byd.miss_user": "{opt} {id} ne vraća vrijednost – provjerite pravopis.",
-  "byd.link": "Rješavanje problema"
+  "byd.link": "Rješavanje problema",
+  "multi.sub": {
+   "one": "{n} baterija zajedno",
+   "few": "{n} baterije zajedno",
+   "other": "{n} baterija zajedno"
+  },
+  "multi.note": "Baterije u postavkama energije: {n}. Kartica ih zbraja. SOC dolazi samo od BYD-a.",
+  "multi.how": "Samo jedna baterija: u YAML kartice upiši battery: { charge: …, discharge: … } s njezina dva brojila energije. U prozoru kartice Ćelije baterije vrijedi njezina postavka „Brojila energije ove baterije”.",
+  "multi.cyc": "Zato nedostaju puni ciklusi po mjesecu: kartica zna samo veličinu BYD-a. Samo jedna baterija: u YAML kartice upiši battery: { charge: …, discharge: … } s njezina dva brojila energije. U prozoru kartice Ćelije baterije vrijedi njezina postavka „Brojila energije ove baterije”. Za sve zajedno: capacity_kwh s veličinom svih baterija."
  },
  "sk": {
   "title": "Bilancia batérie",
@@ -1362,6 +1449,7 @@
   "life.bmu": "podľa BMU, od uvedenia do prevádzky",
   "life.k_cyc": "Plné cykly",
   "life.cyc_sub": "vybitie ÷ {k} kWh",
+  "life.cyc_sub_bmu": "len BYD, podľa BMU ÷ {k} kWh",
   "life.k_eta": "Účinnosť",
   "life.eta_sub": "podľa počítadiel BMU",
   "life.eta_sub_e": "podľa nastavení energie",
@@ -1434,7 +1522,16 @@
   "byd.miss_dis": "Senzor stavu nabitia je v Home Assistante vypnutý – zapnite ho pri byd_hvs → Entity.",
   "byd.miss_id": "Očakávané ako {id}. Ak sa u vás volá inak, nastavte {opt} v karte.",
   "byd.miss_user": "{opt} {id} nevracia žiadnu hodnotu – skontrolujte zápis.",
-  "byd.link": "Riešenie problémov"
+  "byd.link": "Riešenie problémov",
+  "multi.sub": {
+   "one": "{n} batéria spolu",
+   "few": "{n} batérie spolu",
+   "many": "{n} batérie spolu",
+   "other": "{n} batérií spolu"
+  },
+  "multi.note": "V nastavení energie sú batérie: {n}. Karta ich sčítava. SOC pochádza len z BYD.",
+  "multi.how": "Len jedna batéria: do YAML karty zapíš battery: { charge: …, discharge: … } s jej dvoma meračmi energie. V okne karty Články batérie platí jej nastavenie „Merače energie tejto batérie“.",
+  "multi.cyc": "Preto chýbajú plné cykly za mesiac: karta pozná len veľkosť BYD. Len jedna batéria: do YAML karty zapíš battery: { charge: …, discharge: … } s jej dvoma meračmi energie. V okne karty Články batérie platí jej nastavenie „Merače energie tejto batérie“. Pre všetky spolu: capacity_kwh s veľkosťou všetkých batérií."
  },
  "nl": {
   "title": "Batterijbalans",
@@ -1493,6 +1590,7 @@
   "life.bmu": "volgens BMU, sinds ingebruikname",
   "life.k_cyc": "Volle cycli",
   "life.cyc_sub": "ontlading ÷ {k} kWh",
+  "life.cyc_sub_bmu": "alleen de BYD, volgens BMU ÷ {k} kWh",
   "life.k_eta": "Rendement",
   "life.eta_sub": "volgens BMU-tellers",
   "life.eta_sub_e": "volgens de energie-instellingen",
@@ -1563,6 +1661,13 @@
   "byd.miss_dis": "De laadtoestand-sensor is in Home Assistant uitgeschakeld – schakel hem in bij byd_hvs → Entiteiten.",
   "byd.miss_id": "Verwacht als {id}. Heet hij bij jou anders, stel dan {opt} in de kaart in.",
   "byd.miss_user": "{opt} {id} geeft geen waarde – controleer de schrijfwijze.",
-  "byd.link": "Probleemoplossing"
+  "byd.link": "Probleemoplossing",
+  "multi.sub": {
+   "one": "{n} batterij samen",
+   "other": "{n} batterijen samen"
+  },
+  "multi.note": "In de energie-instellingen staan {n} batterijen, de kaart telt ze op. De SOC komt alleen van de BYD.",
+  "multi.how": "Alleen één batterij: vul in de YAML van de kaart battery: { charge: …, discharge: … } in met de twee energiemeters ervan. In het venster van de kaart Batterijcellen geldt de instelling ‘Energiemeters van deze batterij’ van die kaart.",
+  "multi.cyc": "Daarom ontbreken de volledige cycli per maand: de kaart kent alleen de grootte van de BYD. Alleen één batterij: vul in de YAML van de kaart battery: { charge: …, discharge: … } in met de twee energiemeters ervan. In het venster van de kaart Batterijcellen geldt de instelling ‘Energiemeters van deze batterij’ van die kaart. Voor alle samen: capacity_kwh met de grootte van alle batterijen."
  }
 }

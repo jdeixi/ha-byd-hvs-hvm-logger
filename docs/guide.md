@@ -1034,6 +1034,12 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   HVS 12.8 kWh 81.7 % instead of about 92 % efficiency). With `totals: bmu` the BMU counters are at the top as before.
   More out than in: efficiency "–" with a note below the table, as in the battery cells card (from battery balance 0.4.0);
   from 0.5.0 the note also names single months in which more came out than went in – by more than a full battery.
+- **Several batteries in the energy settings** (from battery balance 0.6.8): the card adds them up and says so. Full cycles cannot be worked out from
+  the sum, because the card only knows the size of the BYD. So the full cycles at the top come from the BMU of the BYD ("–" if there is none), and
+  the months show "–". Until 0.6.7 the card divided the energy of all batteries by the size of the BYD, so the number was too high.
+  - For one battery only: `battery: { charge: …, discharge: … }` with its two energy meters in the card's YAML. In the window of the battery cells
+    card, that card's setting "Energy meters of this battery" applies.
+  - For all of them together: `capacity_kwh` with the size of all batteries.
 - Per month: cycles, energy, efficiency, measured **usable capacity** (from the daily archive, out / in), health (SoH)
   and the **forced recharges** – the number above the bar. A forced recharge: the state of charge fell more than one
   point below the inverter's minimum and it charged from the grid back up to it (a GEN24 with ~415 W, 20–30 min,

@@ -1046,6 +1046,12 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   HVS 12,8 kWh 81,7 % statt rund 92 % Wirkungsgrad). Mit `totals: bmu` stehen oben wie bisher die BMU-Zähler.
   Mehr raus als rein: Wirkungsgrad „–“ mit Hinweis unter der Tabelle, wie in der Akku-Zellen-Karte (ab Akku-Bilanz 0.4.0);
   ab 0.5.0 nennt der Hinweis auch einzelne Monate, in denen mehr herauskam als hinein – um mehr als einen vollen Akku.
+- **Mehrere Akkus in den Energie-Einstellungen** (ab Akku-Bilanz 0.6.8): Die Karte zählt sie zusammen und sagt das dazu. Vollzyklen lassen sich aus
+  der Summe nicht ausrechnen, denn die Karte kennt nur die Größe des BYD. Oben stehen darum die Vollzyklen aus der BMU des BYD (fehlt sie: „–“), je
+  Monat steht „–“. Bis 0.6.7 teilte die Karte die Energie aller Akkus durch die Größe des BYD, die Zahl war zu hoch.
+  - Nur für einen Akku: in der YAML der Karte `battery: { charge: …, discharge: … }` mit seinen zwei Energiezählern. Im Fenster der
+    Akku-Zellen-Karte gilt deren Einstellung „Energiezähler dieses Akkus“.
+  - Für alle zusammen: `capacity_kwh` mit der Größe aller Akkus.
 - Je Monat: Zyklen, Energie, Wirkungsgrad, gemessene **nutzbare Kapazität** (aus dem Tagesarchiv, entnommen /
   geladen), Gesundheit (SoH) und die **Zwangsnachladungen** – die Zahl über dem Balken. Eine Zwangsnachladung: Der
   Ladestand fiel mehr als einen Punkt unter den Mindest-Ladestand des Wechselrichters, und der lud aus dem Netz bis
