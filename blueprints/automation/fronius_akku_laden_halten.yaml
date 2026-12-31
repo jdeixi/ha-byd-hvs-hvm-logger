@@ -350,6 +350,13 @@ variables:
     {% set v = werte.get('o') %}{% set x = v if (v is number and v is not boolean) or (v is string and v | is_number) else reserve_max_in %}{{ [[x | float(95) | int, 50] | max, 100] | min }}
   an: "{{ is_state(hold_entity, 'on') }}"
   vorher: "{{ states(before_entity) | float(0) }}"
+  # Ausgeschaltet hat ein gescheiterter Start dieser Automation (B-277, 1.80.0): Der Lauf, der ausschaltet, geht auf genau das Einschalten
+  # davor zurück, und er läuft gerade. Der Vergleich mit dem Kontext der Automation reicht nicht: Er gilt nur 5 s, und der Start hat vielleicht
+  # gewartet. Zurückgestellt und gemeldet hat dieser Start schon selbst; hier wird es nur noch einmal versucht, ohne zweite Warnung.
+  aus_vom_start: >-
+    {%- set th = this if this is defined and this is not none else {} -%}
+    {{ trigger.id == 'aus' and (th.get('attributes') or {}).get('current') | int(0) > 0 and trigger.from_state is not none
+       and trigger.to_state.context.parent_id is not none and trigger.to_state.context.parent_id == trigger.from_state.context.id }}
   bis_ts: "{{ state_attr(until_entity, 'timestamp') | float(0) }}"
   grenze_ts: "{{ now().timestamp() + (max_days | float(3)) * 86400 }}"
   bis_eff: "{{ [bis_ts, grenze_ts] | min }}"
@@ -778,14 +785,14 @@ actions:
                 value_template: "{{ fall == 'ende' }}"
             then:
               - variables:
-                  nachgeholt: "{{ not m_an and trigger.id != 'aus' }}"
+                  nachgeholt: "{{ not m_an and (trigger.id != 'aus' or aus_vom_start) }}"
                   # Das Ende selbst: der erste Lauf (Schalter noch an), Ausschalten von Hand oder ein Neustart. Schaltet dieser Ablauf den
                   # Schalter aus und bleibt der Merker an, kommen die wartenden Läufe („aus“, „geladen“, Takte) gleich noch einmal hier vorbei:
                   # Die warten und warnen dann nicht noch einmal (ab 1.74.0). Eigenes Ausschalten: nach „Halten bis“, oder der Kontext ist der
                   # dieser Automation. Personen, der Knopf „Jetzt beenden“ und andere Automationen zählen als Ausschalten von Hand.
                   erstes: >-
                     {%- set k = (this.context if this is defined and this is not none and this.context is defined else none) or {} -%}
-                    {{ m_an or trigger.id == 'start' or (trigger.id == 'aus' and (trigger.to_state.context.user_id is not none
+                    {{ m_an or trigger.id == 'start' or (trigger.id == 'aus' and not aus_vom_start and (trigger.to_state.context.user_id is not none
                        or (as_timestamp(trigger.to_state.last_changed) < m_bis
                            and trigger.to_state.context.id not in [k.get('id'), k.get('parent_id')]))) }}
                   grund: >-
@@ -800,7 +807,8 @@ actions:
                   umgestellt: >-
                     {{ m_modus == 'Laden aus Netz' and (m_an or (trigger.id == 'aus' and states[mode_entity] is not none
                        and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds()
-                           < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5))) }}
+                           < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5)
+                       and (not aus_vom_start or states[mode_entity].context.parent_id == trigger.from_state.context.id))) }}
               - if:
                   - condition: template
                     value_template: "{{ umgestellt }}"
@@ -1300,7 +1308,8 @@ actions:
               umgestellt: >-
                 {{ stop_charge and is_state(mode_entity, 'Laden aus Netz')
                    and (trigger.id != 'aus' or (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds()
-                        < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5)) }}
+                        < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5)
+                        and (not aus_vom_start or states[mode_entity].context.parent_id == trigger.from_state.context.id)) }}
           - if:
               - condition: template
                 value_template: "{{ umgestellt }}"
@@ -1396,13 +1405,13 @@ actions:
           # Auch das Ende gleich sichern, sonst liefe das Halten nach einem Absturz wieder an (B-251, 1.79.0)
           - if:
               - condition: template
-                value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
+                value_template: "{{ (trigger.id != 'nachholen' and not aus_vom_start) or ok or verpasst }}"
             then:
               - action: homeassistant.save_persistent_states
                 continue_on_error: true
           - if:
               - condition: template
-                value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
+                value_template: "{{ (trigger.id != 'nachholen' and not aus_vom_start) or ok or verpasst }}"
             then:
               - variables:
                   anlass: "{{ 'ende' if ok and not fehlrest else 'fehler' }}"
@@ -1413,7 +1422,7 @@ actions:
                     {%- else %}„Halten bis“ ({{ bis_ts | timestamp_custom('%d.%m. %H:%M') }}) liegt nicht in der Zukunft.{% endif %}
                     {%- if ok %} Notstromreserve wieder {{ vorher | int }} %.
                     {%- else %} Die Notstromreserve steht noch auf {{ states(reserve_entity) }} % statt {{ vorher | int }} % – der Akku wird weiter gehalten. Neuer Versuch alle 15 Minuten.{% endif %}
-                    {%- elif ok and ((trigger.id == 'nachholen' and not verpasst) or (trigger.id == 'start' and not an)) %}Notstromreserve nachträglich wieder auf {{ vorher | int }} % gestellt.
+                    {%- elif ok and ((trigger.id == 'nachholen' and not verpasst) or (trigger.id == 'start' and not an) or aus_vom_start) %}Notstromreserve nachträglich wieder auf {{ vorher | int }} % gestellt.
                     {%- elif ok and vorher >= 5 %}Beendet ({{ grund }}). Notstromreserve wieder {{ vorher | int }} %{% if soc >= 0 %}, Akku {{ soc | round(0) }} %{% endif %}.
                     {%- elif ok %}Beendet ({{ grund }}).
                     {%- else %}Beendet ({{ grund }}), aber die Notstromreserve steht noch auf {{ states(reserve_entity) }} % statt {{ vorher | int }} % – der Akku wird weiter gehalten. Neuer Versuch alle 15 Minuten.{% endif %}

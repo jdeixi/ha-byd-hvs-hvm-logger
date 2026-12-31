@@ -245,13 +245,13 @@ class Sim:
         return f"k{self.ids}"
 
     def set(self, e, v, user, init=False, parent=None, cid=None):
-        old = self.st.get(e)
+        old, davor = self.st.get(e), (self.ctx.get(e), self.changed.get(e))
         self.st[e] = str(v)
         if init or old != str(v):
             self.changed[e] = self.now
             self.ctx[e] = St(id=cid or self.neue_id(), user_id=user, parent_id=parent)
         if not init and old != str(v):
-            self.on_state(e, old, str(v), user, parent)
+            self.on_state(e, old, str(v), davor)
 
     def set_dt(self, e, dt, init=False, user=None, parent=None, cid=None):
         self.attrs[e] = {"timestamp": dt.timestamp()}
@@ -293,7 +293,7 @@ class Sim:
         return t
 
     # ---- Auslöser ----
-    def on_state(self, e, old, new, user, parent):
+    def on_state(self, e, old, new, davor):
         to = St(state=new, name=e, last_changed=self.now, context=self.ctx[e])
         for t in self.BLUE["triggers"]:
             if t["trigger"] != "state":
@@ -307,7 +307,7 @@ class Sim:
                 continue
             if new in (t.get("not_to") or []):
                 continue
-            self.fire({"id": t["id"], "entity_id": e, "from_state": St(state=old), "to_state": to})
+            self.fire({"id": t["id"], "entity_id": e, "from_state": St(state=old, context=davor[0], last_changed=davor[1]), "to_state": to})
         # Nachbildung Akku-Steuerung: Moduswechsel → Steuermodus über Modbus setzen. Ab 1.38.0 (direkt): Steht schon die Sperre
         # für Laden & Halten, nach „Automatik“ nicht „auto“ schreiben.
         if e == MODUS:
@@ -322,8 +322,8 @@ class Sim:
             # Kontext wie in Home Assistant: Jeder Lauf hat einen eigenen (`_lauf`), die Automation (`this`) zeigt den zuletzt ausgelösten.
             # Er gilt 5 s: Endet ein Lauf später, bekommt sie dabei einen neuen.
             to = trig.get("to_state")
-            ctx["_lauf"] = self.neue_id()
-            self.this_ctx = {"id": ctx["_lauf"], "parent_id": to.context.id if to is not None else None, "user_id": None}
+            ctx["_lauf"], ctx["_eltern"] = self.neue_id(), to.context.id if to is not None else None
+            self.this_ctx = {"id": ctx["_lauf"], "parent_id": ctx["_eltern"], "user_id": None}
             self.this_seit = self.now
             self.queue.append((trig, ctx))
 
@@ -447,7 +447,7 @@ class Sim:
         a = step["action"]
         data = {k: self.render(v, ctx) for k, v in (step.get("data") or {}).items()}
         ent = self.render((step.get("target") or {}).get("entity_id"), ctx)
-        cid = ctx.get("_lauf")
+        cid, eltern = ctx.get("_lauf"), ctx.get("_eltern")  # wie in Home Assistant: Was ein Lauf ändert, verweist auf seinen Auslöser (B-277)
         if a == "number.set_value" and ent == RES and (
                 (self.lehnt_ab is not None and float(data["value"]) >= self.lehnt_ab) or any(x <= self.now < y for x, y in self.web_tot)):
             self.abgelehnt.append((self.now, int(float(data["value"]))))  # Wechselrichter lehnt ab bzw. Web-Zugang weg: nichts ändert sich
@@ -459,9 +459,9 @@ class Sim:
             else:
                 self.set(ent, int(float(data["value"])), None, parent="lh", cid=cid)
         elif a in ("input_select.select_option", "input_number.set_value"):
-            self.set(ent, data.get("option", data.get("value")), None, parent="lh", cid=cid)
+            self.set(ent, data.get("option", data.get("value")), None, parent=eltern, cid=cid)
         elif a in ("input_boolean.turn_off", "input_boolean.turn_on"):
-            self.set(ent, "on" if a.endswith("on") else "off", None, parent="lh", cid=cid)
+            self.set(ent, "on" if a.endswith("on") else "off", None, parent=eltern, cid=cid)
         elif a == "input_datetime.set_datetime":
             self.set_dt(ent, datetime.fromtimestamp(float(data["timestamp"]), timezone.utc), parent="lh", cid=cid)
         elif a == "select.select_option":  # Steuermodus über Modbus, geschrieben von Laden & Halten (ab 1.33.0)
@@ -569,6 +569,8 @@ class Sim:
         self.wechselrichter()
         for t, e, v, u in [x for x in self.user_events if x[0] == self.now]:
             u, parent = u if isinstance(u, tuple) else (u, None)  # (None, "knopf"): von einer anderen Automation geschaltet
+            if parent == "@davor":  # … die auf den Wechsel davor reagiert hat (B-277)
+                parent = self.ctx[e].id
             if e == BIS:
                 self.set_dt(e, v, user=u)
             else:
@@ -1742,6 +1744,38 @@ if NEU_179 and NEU_238 and NEU_271:
     X("Reserve lässt sich nicht schreiben: Meldung sagt es, der Takt holt es nach", lambda s: (not s.errors and s.st[HOLD] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0
       and any(hat(m, UNLESBAR) and hat(m, ("steht noch auf 60 % statt 5 %", "is still 60 % instead of 5 %", "still at 60 % instead of 5 %")) for _, _, m in s.notes), f"Reserve {s.st[RES]}, Meldungen {[(m or '')[:200] for _, _, m in s.notes[1:]]}"),
       NACH(), minuten=34, vor=weg(at(16, 5), at(40)), web_tot=[(at(17), at(28))])
+# ---- B-277 (1.80.0): Der gescheiterte Start schaltet selbst aus. Misslang dabei das Zurückstellen, warnte der Lauf danach („ausgeschaltet“) noch einmal
+#      dasselbe, mit der Entladesperre ebenso – der Kontext der Automation war nach 5 s schon weg. Versucht wird es weiter, gewarnt nur einmal.
+if "aus_vom_start" in open(BP, encoding="utf-8").read() or os.environ.get("ALT_PRUEFEN"):
+    NACHTRAEGLICH = ("nachträglich", "afterwards", "belated", "later", "subsequently")
+    def b277(warnung, spaetestens, modus="Automatik"):
+        def f(s):
+            neu = [(a, m or "") for t, a, m in s.notes if t > at(16)]
+            zu = [m for a, m in neu if a == "fehler"]
+            zurueck = [t for t, v in s.web if t > at(16) and v == 5] or [t for t, o in s.lh_modbus if o == "auto" and t > at(16)]
+            return (not s.errors and s.st[HOLD] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0 and s.st[MARKER] == "off" and s.st[STM] == SOLL[modus] and s.st[MODUS] == modus
+                    and zurueck[-1] <= at(spaetestens) and len(zu) == 1 and hat(zu[0], warnung) and len(neu) == 2 and neu[1][0] == "ende" and hat(neu[1][1], NACHTRAEGLICH)), \
+                f"Schalter {s.st[HOLD]}, Reserve {s.st[RES]}, Modus {s.st[MODUS]}, Meldungen {[(a, m[:110]) for a, m in neu]}"
+        return f
+    def rest_sperre(s):
+        s.st[STM], s.sperre = "block_discharging", True
+    AB = lambda m, sek: [(at(m, sek) - timedelta(seconds=2), BIS, T0 + timedelta(minutes=200), U), (at(m, sek), HOLD, "on", U)]
+    NOCH = ("ist noch nicht gelöst", "not been released yet", "not released yet")
+    if NEU_179 and NEU_238 and NEU_271:
+        Y = lambda name, check, ev, **kw: R.append(simulate("Start gescheitert, Aufräumen misslingt: " + name, 44, check, **{"soc": 62, "ziel": 60, "user_events": ev, **kw}))
+        Y("„Halten bis“ zu nah, eine Warnung", b277(ZUKUNFT, 31), NACH() + [(at(16, 5), BIS, at(18), U)], web_tot=[(at(16, 15), at(28))])
+        Y("Ladestand weg, eine Warnung", b277(UNLESBAR, 31), NACH(), vor=weg(at(16, 5), at(40)), web_tot=[(at(17), at(28))])
+        Y("der zweite Versuch gleich danach klappt", b277(UNLESBAR, 23), NACH(), vor=weg(at(16, 5), at(40)), web_tot=[(at(17), at(21, 10))])
+        Y("beim Warten gewähltes „Laden aus Netz“ bleibt", b277(UNLESBAR, 31, "Laden aus Netz"), NACH() + [(at(18), MODUS, "Laden aus Netz", U)], vor=weg(at(16, 5), at(40)), web_tot=[(at(17), at(28))])
+        Y("Rest der Entladesperre, eine Warnung", b277(NOCH, 31), AB(17, 0), merker="on", vor=rest_sperre, modbus_verloren=[(at(0), at(29))])
+        Y("Rest der Entladesperre, Start wartet hinter dem Takt", b277(NOCH, 31), AB(20, 5), merker="on", vor=rest_sperre, modbus_verloren=[(at(0), at(29))])
+        # Eine andere Automation, die auf das Einschalten reagiert, schaltet gleich wieder aus, während der Start noch schreibt: Es wird sofort zurückgestellt
+        Y("eine andere Automation schaltet gleich wieder aus", lambda s: (not s.errors and s.st[HOLD] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0 and hoch_runter(s) == [60, 5]
+          and s.web[-1][0] <= at(2), f"Schalter {s.st[HOLD]}, geschrieben {[(f'{t:%H:%M:%S}', v) for t, v in s.web]}, Meldungen {[(m or '')[:80] for _, _, m in s.notes]}"),
+          H(120) + [(at(1, 5), HOLD, "off", (None, "@davor"))], web_dauer=20)
+        Y("… und beim Laden: das Laden endet mit", lambda s: (not s.errors and s.st[HOLD] == "off" and s.st[RES] == "5" and float(s.st[VORHER]) == 0 and s.st[MODUS] == "Automatik",
+          f"Schalter {s.st[HOLD]}, Modus {s.st[MODUS]}, vorher {s.st[VORHER]}, Meldungen {[(m or '')[:80] for _, _, m in s.notes]}"),
+          H(120) + [(at(1, 5), HOLD, "off", (None, "@davor"))], soc=30, web_dauer=20)
 if NEU_179 or os.environ.get("ALT_PRUEFEN"):  # Funde von 2.0 (27.12.2026)
     R.append(simulate("„Halten bis“ kurz nicht verfügbar: hält weiter", 20, lambda s: (s.st[HOLD] == "on" and hoch_runter(s) == [60] and len(s.notes) == 1, f"Schalter {s.st[HOLD]}, geschrieben {hoch_runter(s)}, Meldungen {len(s.notes)}"),
                       soc=62, ziel=60, vor=bis_weg(at(5), at(5, 20)), user_events=H()))

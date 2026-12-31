@@ -342,6 +342,10 @@ variables:
     {% set v = werte.get('o') %}{% set x = v if (v is number and v is not boolean) or (v is string and v | is_number) else reserve_max_in %}{{ [[x | float(95) | int, 50] | max, 100] | min }}
   an: "{{ is_state(hold_entity, 'on') }}"
   vorher: "{{ states(before_entity) | float(0) }}"
+  aus_vom_start: >-
+    {%- set th = this if this is defined and this is not none else {} -%}
+    {{ trigger.id == 'aus' and (th.get('attributes') or {}).get('current') | int(0) > 0 and trigger.from_state is not none
+       and trigger.to_state.context.parent_id is not none and trigger.to_state.context.parent_id == trigger.from_state.context.id }}
   bis_ts: "{{ state_attr(until_entity, 'timestamp') | float(0) }}"
   grenze_ts: "{{ now().timestamp() + (max_days | float(3)) * 86400 }}"
   bis_eff: "{{ [bis_ts, grenze_ts] | min }}"
@@ -713,10 +717,10 @@ actions:
                 value_template: "{{ fall == 'ende' }}"
             then:
               - variables:
-                  nachgeholt: "{{ not m_an and trigger.id != 'aus' }}"
+                  nachgeholt: "{{ not m_an and (trigger.id != 'aus' or aus_vom_start) }}"
                   erstes: >-
                     {%- set k = (this.context if this is defined and this is not none and this.context is defined else none) or {} -%}
-                    {{ m_an or trigger.id == 'start' or (trigger.id == 'aus' and (trigger.to_state.context.user_id is not none
+                    {{ m_an or trigger.id == 'start' or (trigger.id == 'aus' and not aus_vom_start and (trigger.to_state.context.user_id is not none
                        or (as_timestamp(trigger.to_state.last_changed) < m_bis
                            and trigger.to_state.context.id not in [k.get('id'), k.get('parent_id')]))) }}
                   grund: >-
@@ -726,7 +730,8 @@ actions:
                   umgestellt: >-
                     {{ m_modus == 'Laden aus Netz' and (m_an or (trigger.id == 'aus' and states[mode_entity] is not none
                        and (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds()
-                           < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5))) }}
+                           < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5)
+                       and (not aus_vom_start or states[mode_entity].context.parent_id == trigger.from_state.context.id))) }}
               - if:
                   - condition: template
                     value_template: "{{ umgestellt }}"
@@ -1173,7 +1178,8 @@ actions:
               umgestellt: >-
                 {{ stop_charge and is_state(mode_entity, 'Laden aus Netz')
                    and (trigger.id != 'aus' or (states[mode_entity].last_changed - trigger.to_state.last_changed).total_seconds()
-                        < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5)) }}
+                        < (0 if states[mode_entity].context.id == trigger.to_state.context.id else 5)
+                        and (not aus_vom_start or states[mode_entity].context.parent_id == trigger.from_state.context.id)) }}
           - if:
               - condition: template
                 value_template: "{{ umgestellt }}"
@@ -1254,13 +1260,13 @@ actions:
                   entity_id: !input hold_entity
           - if:
               - condition: template
-                value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
+                value_template: "{{ (trigger.id != 'nachholen' and not aus_vom_start) or ok or verpasst }}"
             then:
               - action: homeassistant.save_persistent_states
                 continue_on_error: true
           - if:
               - condition: template
-                value_template: "{{ trigger.id != 'nachholen' or ok or verpasst }}"
+                value_template: "{{ (trigger.id != 'nachholen' and not aus_vom_start) or ok or verpasst }}"
             then:
               - variables:
                   anlass: "{{ 'ende' if ok and not fehlrest else 'fehler' }}"
@@ -1273,12 +1279,12 @@ actions:
                     }}) is not in the future.{% endif %} {%- if ok %} Backup reserve back to {{ vorher | int }} %. {%-
                     else %} The backup reserve is still {{ states(reserve_entity) }} % instead of {{ vorher | int }} %
                     – the battery is still being held. Retrying every 15 minutes.{% endif %} {%- elif ok and
-                    ((trigger.id == 'nachholen' and not verpasst) or (trigger.id == 'start' and not an)) %}Backup
-                    reserve set back to {{ vorher | int }} % afterwards. {%- elif ok and vorher >= 5 %}Ended ({{ grund
-                    }}). Backup reserve back to {{ vorher | int }} %{% if soc >= 0 %}, battery {{ soc | round(0) }}
-                    %{% endif %}. {%- elif ok %}Ended ({{ grund }}). {%- else %}Ended ({{ grund }}), but the backup
-                    reserve is still {{ states(reserve_entity) }} % instead of {{ vorher | int }} % – the battery is
-                    still being held. Retrying every 15 minutes.{% endif %}
+                    ((trigger.id == 'nachholen' and not verpasst) or (trigger.id == 'start' and not an) or
+                    aus_vom_start) %}Backup reserve set back to {{ vorher | int }} % afterwards. {%- elif ok and
+                    vorher >= 5 %}Ended ({{ grund }}). Backup reserve back to {{ vorher | int }} %{% if soc >= 0 %},
+                    battery {{ soc | round(0) }} %{% endif %}. {%- elif ok %}Ended ({{ grund }}). {%- else %}Ended ({{
+                    grund }}), but the backup reserve is still {{ states(reserve_entity) }} % instead of {{ vorher |
+                    int }} % – the battery is still being held. Retrying every 15 minutes.{% endif %}
               - choose: []
                 default: !input notify_actions
 
