@@ -1,6 +1,6 @@
 # Änderungen
 
-## Einspeisepreis je Stunde, Akku-Bilanz richtig bei mehreren Akkus, Reste bei Laden & Halten, Akku-Steuerung und „Alles zurücksetzen“ behoben (zwei Blueprints, Akku-Bilanz 0.6.8, PV-Statistik 0.8.6, MPPT-Heatmap 0.8.10, Akku-Steuerung 0.65.0, PV-Auswertung Neo 3 0.5.9) · Paket 1.80.0
+## Einspeisepreis je Stunde, Akku-Bilanz richtig bei mehreren Akkus, Reste bei Laden & Halten, Akku-Steuerung und „Alles zurücksetzen“ behoben, Kapazität auch bei fast leerem Akku (zwei Blueprints, Akku-Bilanz 0.6.8, PV-Statistik 0.8.6, MPPT-Heatmap 0.8.10, Akku-Steuerung 0.65.0, Akku-Zellen 0.58.0, PV-Auswertung Neo 3 0.5.9) · Paket 1.80.0
 Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Akku-Steuerung“ und „Laden &
 Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während geladen, entladen oder gehalten wird.
 
@@ -24,10 +24,20 @@ Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während geladen,
   auch nach dem Neuladen der Seite noch da, 30 Minuten lang.
 - **Spitzen kappen ohne Web-Zugang (experimentell):** Antwortete Home Assistant beim Einschalten nie, blieb der Schalter bis zum Neuladen gesperrt; jetzt
   ist er nach spätestens 30 Sekunden je Schritt wieder frei. Bei zwei Karten auf einer Seite fragt auch die zweite vor „Aktiv“ mit dem richtigen Text.
+- **Kapazität, auch wenn der Akku nur fast leer wird (Akku-Zellen):** Beendet zum Beispiel die Entlade-Bremse das Entladen, gab es nie eine neue
+  Zeile. Jetzt zählt „fast leer“ (tiefste Zelle ≤ 3,05 V) als ungefähre Messung, mit „≈“ und hohlem Punkt im Diagramm. Der Wert ist meist etwas zu
+  klein. Genaue Messungen, der Sensor „Nutzbare Kapazität“ und die Frühwarnung bleiben, wie sie sind. Braucht die Begleit-Integration 1.6.2 oder
+  das Archiv-Skript 1.9.0.
+- **Kapazität, keine neue Zeile:** Liegt die letzte genaue Messung mehr als 7 Tage zurück, sagt das Fenster, wann der Akku zuletzt ganz leer und
+  zuletzt voll war und woran es liegt.
+- **Vollladen mit 2.0, das nur erinnert:** Kann 2.0 mit deinem Wechselrichter nicht selbst voll laden, sagt die Akku-Steuerung auch bei „Aktiv“
+  „erinnert nur, lädt nicht“ und verspricht kein Laden mehr. Wirkt ab 2.0.0b27 und nur für Admins; sonst ändert sich nichts.
 - **PV-Auswertung Neo 3, Steuerung:** „Vollladen“ mit „Nur erinnern“ steht jetzt in einer eigenen Gruppe statt unter „Beobachten“, mit der Uhrzeit der
   nächsten Erinnerung, wenn eine ansteht.
-- **Archiv-Skript 1.8.2 (nur ohne die Begleit-Integration):** Nach dem Ausbau eines Akku-Moduls schrieb es ab dem zweiten Tag keine Tage mehr. Und mit
+- **Archiv-Skript 1.9.0 (nur ohne die Begleit-Integration):** Nach dem Ausbau eines Akku-Moduls schrieb es ab dem zweiten Tag keine Tage mehr. Und mit
   Home Assistant auf °F standen falsche Temperaturen im Archiv. Beides behoben; mit der Begleit-Integration hilft dort Version 1.6.2.
+- **BMS-Log, Uhr des Akkus gestellt:** Ältere Einträge, die erst danach gelesen wurden, bekamen eine falsche Uhrzeit. Das ist behoben, im Skript
+  dieses Pakets und in der Begleit-Integration 1.6.2. Schon gespeicherte Einträge bleiben, wie sie sind.
 
 ## Unter 2.0 zeigt die Karte „Spitzen kappen ohne Web-Zugang“ und kennt den richtigen Wechselrichter, „Aktivität“ statt „Logbuch“ (Akku-Steuerung 0.64.0, Akku-Zellen 0.57.1) · Paket 1.79.7
 Nach dem Update: Seite neu laden. Keine neuen Blueprints, keine neuen Helfer, kein Neustart. Die ersten drei Punkte wirken nur zusammen mit

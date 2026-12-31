@@ -828,6 +828,13 @@ dann darauf hin. Ob sich das Ausgleichen nach einem Firmware-Update ändert, lä
   voll → leer. Eine Messung entsteht, wenn auf „leer“ ein „voll“ folgt (oder umgekehrt), alle Archivtage dazwischen
   vollständig sind und kaum Energie in die Gegenrichtung floss. Im Sommer wird der Akku selten leer – dann gibt es
   wenige Messungen.
+- **Ungefähre Messungen mit „≈“** (ab Akku-Zellen 0.58.0, mit Begleit-Integration 1.6.2 oder Archiv-Skript 1.9.0): Beendet zum
+  Beispiel die Entlade-Bremse das Entladen, wird der Akku nur **fast leer**. Kam die tiefste Zelle bei unter 30 % auf ≤ 3,05 V, zählt das
+  als ungefähre Messung: in der Tabelle „fast leer“ und „≈“, im Diagramm ein hohler Punkt. Das letzte Stück bis ganz leer fehlt,
+  darum ist der Wert meist etwas zu klein. Gibt es zum selben „voll“ eine genaue Messung, zählt nur die. Der Sensor „Nutzbare
+  Kapazität“ und die Frühwarnung rechnen weiter nur mit genauen Messungen. Ältere Tage trägt der nächtliche Lauf nach.
+- **Keine neue Zeile?** Liegt die letzte genaue Messung mehr als 7 Tage zurück, sagt die Karte unter der Tabelle, wann der Akku
+  zuletzt ganz leer und zuletzt voll war und woran es liegt (ab Akku-Zellen 0.58.0).
 - **Tabelle der Messungen** (ab Akku-Zellen 0.49.0): **kWh netto** = gemessene Energie ohne die Gegenrichtung,
   **kWh brutto** = alles ab Lade- bzw. Entladebeginn (netto + Gegenrichtung) – das passt zu „rein“ bzw. „raus“ der Zähler
   über dieselbe Zeit. **SOC-Anzeige (vor Korrektur)** ist der Ladestand, den das BMS zeigte, als leer bzw. voll erkannt
@@ -1662,6 +1669,9 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
   „Aktiv“ lädt Home Assistant ihn nachts aus dem Netz auf 100 % – mit kleiner Leistung, nur noch 500 W (einstellbar), sobald
   die höchste Zelle eine hohe Spannung hat (oder über „Sanftes Netzladen“) – und stellt danach Ziel, Leistung und Dauer
   der Akku-Steuerung zurück.
+- **Mit 2.0 und einem anderen Wechselrichter** (ab Akku-Steuerung 0.65.0 und 2.0.0b27): Kann 2.0 mit deinem Wechselrichter nicht
+  selbst voll laden, kommt auch bei „Aktiv“ nur eine Meldung. Die Zeile beginnt dann mit „erinnert nur, lädt nicht“. Das sehen
+  nur Admins.
 - Warum: Der Ladestand des BMS ist nach einem Vollladen am genauesten. Einzelheiten in der Fronius-Anleitung.
 
 **Reserve nachführen** – für den Winter mit wenig PV

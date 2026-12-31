@@ -816,6 +816,13 @@ changes after a firmware update can be read from the marks.
   measurement is made when "empty" is followed by "full" (or the other way round), all archive days in between are
   complete and hardly any energy flowed in the opposite direction. In summer the battery is rarely empty – then there
   are few measurements.
+- **Approximate measurements with "≈"** (from battery cells 0.58.0, with companion integration 1.6.2 or archive script 1.9.0): if for
+  example the discharge brake ends discharging, the battery only gets **almost empty**. If the lowest cell came down to ≤ 3.05 V below
+  30 %, this counts as an approximate measurement: "almost empty" and "≈" in the table, a hollow dot in the chart. The last bit down to
+  fully empty is missing, so the value is usually a little too low. If there is an exact measurement for the same "full", only that one
+  counts. The sensor "Usable capacity" and the early warning still use exact measurements only. The nightly run adds older days.
+- **No new row?** If the last exact measurement is more than 7 days old, the card says below the table when the battery was last fully
+  empty and last full, and what the reason is (from battery cells 0.58.0).
 - **Table of measurements** (from battery cells 0.49.0): **kWh net** = measured energy without the opposite direction,
   **kWh gross** = everything from the start of charging or discharging (net + opposite direction) – this matches "in"
   or "out" of the meters over the same time. **SOC shown (before correction)** is the state of charge the BMS showed when
@@ -1697,6 +1704,8 @@ settings (from 1.61.1).
 - If the battery has not been full for longer than set (default 14 days), "Remind" sends a notification; "Active"
   charges it from the grid to 100 % at night – at low power, only 500 W (adjustable) once the voltage of the highest cell gets
   high (or via "gentle grid charging") – and then restores target, power and duration of the battery control.
+- **With 2.0 and another inverter** (from battery control 0.65.0 and 2.0.0b27): if 2.0 cannot do the full charge itself with your
+  inverter, "Active" only sends a notification too. The line then starts with "reminds only, does not charge". Only admins see this.
 - Why: the BMS SOC is most accurate after a full charge. Details in the [Fronius guide](../fronius-gen24/README.en.md).
 
 **Follow-down reserve** – for winter with little PV

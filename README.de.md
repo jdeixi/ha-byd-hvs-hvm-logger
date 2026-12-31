@@ -854,7 +854,8 @@ python3 byd_bmslog.py export                     # Ereignisliste für den Knopf 
   Häppchen (10 Seiten, dann 90 s Pause).
 - **Uhr:** Die Zeiten im Log kommen von der Uhr des Akkus (UTC). Stellt sie niemand nach, driftet sie (bei der
   Entwicklung gemessen: 26 Minuten vor, ~14 s pro Tag). Beim direkten Lesen wird der Versatz gemessen und bei
-  Einträgen der letzten 7 Tage herausgerechnet; gespeichert werden Original- und korrigierte Zeit.
+  Einträgen der letzten 7 Tage herausgerechnet; gespeichert werden Original- und korrigierte Zeit. Wird die Uhr des Akkus gestellt
+  (um mindestens eine Minute), stimmen ab 1.80.0 auch die Einträge von davor, die erst danach gelesen werden.
 - Entschlüsselt werden nur geprüfte Felder: bei Laden/Entladen, Timing, Kalibrierungen, Vorladung und Fehlern SOC,
   SoH bzw. Ziel-SOC, Spannungen, Strom, höchste/tiefste Zelle und Temperaturen. Die Rohbytes bleiben immer erhalten.
   Die seltene Grobkalibrierung („SOC calibration rough“) erst ab 1.29.0 (Integration 0.7.1), geprüft an zwei HVM-Logs

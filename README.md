@@ -846,7 +846,8 @@ python3 byd_bmslog.py export                     # event list for the "BMS log" 
   chunks (10 pages, then a 90 s pause).
 - **Clock:** the times in the log come from the battery clock (UTC). If nobody sets it, it drifts (measured during
   development: 26 minutes ahead, ~14 s per day). When reading directly, the offset is measured and taken out for
-  entries of the last 7 days; original and corrected time are both stored.
+  entries of the last 7 days; original and corrected time are both stored. If the battery clock is set (by at least one minute),
+  entries from before that are read only afterwards also get the right time from 1.80.0.
 - Only verified fields are decoded: for charge/discharge, timing, calibrations, pre-charge and errors SOC, SoH or target
   SOC, voltages, current, highest/lowest cell and temperatures. The raw bytes are always kept. The rare rough
   calibration ("SOC calibration rough") only from 1.29.0 (integration 0.7.1), checked against two HVM logs with Be
