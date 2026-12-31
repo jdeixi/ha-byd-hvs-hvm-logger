@@ -188,7 +188,7 @@ const AKS_XRUN = ["winter", "balance", "charge_cap"]; // Funktionen der x-Famili
 const aksOrt = () => location.pathname + location.hash;
 const aksModal = (d) => { d._wo = aksOrt(); d.showModal(); };
 const aksCap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const AKS_VERSION = "0.64.0";
+const AKS_VERSION = "0.65.0";
 // Rückblick: Logbuch-Meldungen der Automationen (Wortlaut der Blueprints, deutsch und englisch) einordnen – Warnung, „hätte“ (Nur beobachten),
 // Eingriff je Automatik; alles andere (gelöst, aufgeräumt, eingeschaltet, nichts zu tun, „anderweitig umgestellt“ – das
 // meldet die Lade-Bremse auch beim gewöhnlichen Wechsel auf „Laden aus Netz“ …) zählt nicht. Vollladen: zusätzlich Tage,
@@ -392,7 +392,7 @@ const AKS_I18N = {
 };
 // I18N-END
 // BLUEPRINTS-START (von tools/blueprint_stand.py erzeugt – Stand je Blueprint = Paket-Version seiner letzten Änderung)
-const AKS_BLUEPRINTS = {"akku_knoepfe":"1.79.0","akku_knoepfe_en":"1.79.0","akku_reserve_nachfuehren":"1.79.0","akku_reserve_nachfuehren_en":"1.79.0","akku_wochenbericht":"1.75.0","akku_wochenbericht_en":"1.75.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.75.0","byd_akku_zellwarnung_en":"1.75.0","fronius_akku_ausgleich":"1.79.5","fronius_akku_ausgleich_en":"1.79.5","fronius_akku_entlade_bremse":"1.79.6","fronius_akku_entlade_bremse_en":"1.79.6","fronius_akku_kalibrierhilfe":"1.79.5","fronius_akku_kalibrierhilfe_en":"1.79.5","fronius_akku_lade_bremse":"1.79.1","fronius_akku_lade_bremse_en":"1.79.1","fronius_akku_lade_grenze":"1.79.0","fronius_akku_lade_grenze_en":"1.79.0","fronius_akku_laden_halten":"1.79.1","fronius_akku_laden_halten_en":"1.79.1","fronius_akku_ladesperre":"1.79.5","fronius_akku_ladesperre_en":"1.79.5","fronius_akku_lastspitzen":"1.79.6","fronius_akku_lastspitzen_en":"1.79.6","fronius_akku_netzladen_sanft":"1.79.6","fronius_akku_netzladen_sanft_en":"1.79.6","fronius_akku_netzziel":"1.79.5","fronius_akku_netzziel_en":"1.79.5","fronius_akku_spitzen_modbus":"1.79.0","fronius_akku_spitzen_modbus_en":"1.79.0","fronius_akku_steuerung":"1.79.5","fronius_akku_steuerung_en":"1.79.5","fronius_akku_vollladen":"1.79.4","fronius_akku_vollladen_en":"1.79.4","fronius_akku_winter_schonung":"1.79.5","fronius_akku_winter_schonung_en":"1.79.5","fronius_akku_zeitplan":"1.79.5","fronius_akku_zeitplan_en":"1.79.5"};
+const AKS_BLUEPRINTS = {"akku_knoepfe":"1.79.0","akku_knoepfe_en":"1.79.0","akku_reserve_nachfuehren":"1.79.0","akku_reserve_nachfuehren_en":"1.79.0","akku_wochenbericht":"1.75.0","akku_wochenbericht_en":"1.75.0","byd_akku_fruehwarnung":"1.26.0","byd_akku_fruehwarnung_en":"1.26.0","byd_akku_zellwarnung":"1.75.0","byd_akku_zellwarnung_en":"1.75.0","fronius_akku_ausgleich":"1.79.5","fronius_akku_ausgleich_en":"1.79.5","fronius_akku_entlade_bremse":"1.79.6","fronius_akku_entlade_bremse_en":"1.79.6","fronius_akku_kalibrierhilfe":"1.79.5","fronius_akku_kalibrierhilfe_en":"1.79.5","fronius_akku_lade_bremse":"1.79.1","fronius_akku_lade_bremse_en":"1.79.1","fronius_akku_lade_grenze":"1.79.0","fronius_akku_lade_grenze_en":"1.79.0","fronius_akku_laden_halten":"1.80.0","fronius_akku_laden_halten_en":"1.80.0","fronius_akku_ladesperre":"1.79.5","fronius_akku_ladesperre_en":"1.79.5","fronius_akku_lastspitzen":"1.79.6","fronius_akku_lastspitzen_en":"1.79.6","fronius_akku_netzladen_sanft":"1.79.6","fronius_akku_netzladen_sanft_en":"1.79.6","fronius_akku_netzziel":"1.79.5","fronius_akku_netzziel_en":"1.79.5","fronius_akku_spitzen_modbus":"1.79.0","fronius_akku_spitzen_modbus_en":"1.79.0","fronius_akku_steuerung":"1.80.0","fronius_akku_steuerung_en":"1.80.0","fronius_akku_vollladen":"1.79.4","fronius_akku_vollladen_en":"1.79.4","fronius_akku_winter_schonung":"1.79.5","fronius_akku_winter_schonung_en":"1.79.5","fronius_akku_zeitplan":"1.79.5","fronius_akku_zeitplan_en":"1.79.5"};
 // BLUEPRINTS-END
 // HELFER-START (von tools/helfer_tabelle.py erzeugt – die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml und …_en.yaml:
 // [Entitäts-ID, [Name deutsch, Name englisch], Felder zum Anlegen])
@@ -648,19 +648,27 @@ const aksJobHalt = (j) => !!(j && ((j.s && j.s.run) || (j.owner && j.owner.isCon
 try { window.__haBydAkkuHalt = () => aksJobHalt(AKS_JOB.help) || aksJobHalt(AKS_JOB.setup) || !!(AKS_HELP.run || AKS_SETUP.run || AKS_BP.run); } catch (e) { /* ohne window */ }
 /* B-084 „Alles zurücksetzen“ (ab 0.38.0): Der Lauf gehört der Seite, nicht der Karte – er übersteht den Neuaufbau der Karte und
    (über sessionStorage) das Neuladen der Seite. run = { me Modus-Helfer, t0 Start, idle seit wann nichts mehr läuft, grace Wartezeit
-   danach, help nachgeholfen (Liste) oder null, ht wann, vor = schon gemacht, als die Seite dabei verlassen wurde, st, a, wer, mk siehe _rsOpen, _rsAuto, _rsWer, _rsMerker }, last = { me, at, key done|helped|fail|backup, s }. Ein Takt je Seite. */
+   danach, help nachgeholfen (Liste) oder null, ht wann, vor = schon gemacht, als die Seite dabei verlassen wurde, st, a, wer, mk, frei, fest siehe _rsOpen, _rsAuto, _rsWer, _rsMerker, _rsFrei, _rsNeu }, last = { me, at, key done|helped|fail|backup, s } –
+   auch in sessionStorage, damit das Ergebnis ein Neuladen übersteht (B-257). Ein Takt je Seite. */
 const AKS_RS = { run: null, last: null, iv: null, chk: false };
 // Variante 1: diese Stufen gehen von „Aktiv“ auf „Aus“ – alle außer Lade- und Entlade-Bremse (Zellschutz)
-const AKS_RS_OFF = ["zp", "full", "res", "gr", "cal", "peaks", "feed_in", "winter", "balance"];
+const AKS_RS_OFF = ["zp", "full", "res", "gr", "cal", "peaks", "feed_in", "winter", "balance"], AKS_RS_LADEN = ["zp", "full", "winter", "balance"]; // AKS_RS_LADEN: laden über den Modus oder Laden & Halten
 // B-109 A „Kapazität messen“ (ab 0.49.0): Merker {t: Start in s, k: {Funktion: gesetzte Stufe b|e|a}, kd: 1 = kd war dabei schon an und bestätigt}. Diese Stufen gehen für den
 // Test von „Aktiv“ auf „Nur beobachten“ (Vollladen: „Nur erinnern“); Lade-Bremse, Lade-Grenze und Sanftes Netzladen bleiben –
 // sie greifen nur beim Laden. Die Karte schreibt dabei nur Stufen, den Merker und das Logbuch, nie etwas an Akku oder Wechselrichter.
 const AKS_KT = "input_text.akku_kapazitaet_test";
 const AKS_KT_FN = ["dis", "cal", "res", "winter", "zp", "full", "balance", "peaks", "feed_in"];
 const AKS_KT_OPT = { b: "Nur beobachten", e: "Nur erinnern", a: "Aus" };
-const AKS_KT_RUN = { busy: false, kd: false, done: new Set() }; // je Seite: von selbst zurückstellen nur einmal je Test; kd = „ohne Web-Zugang“ wird gerade eingeschaltet
+// je Seite: von selbst zurückstellen nur einmal je Test; kd = „ohne Web-Zugang“ wird gerade eingeschaltet, frist = so lange wartet das auf eine Antwort (ms),
+// spaet = { id, at }: kd = 1 ist unterwegs, aber noch nicht angekommen (B-257, siehe _kdSpaet)
+const AKS_KT_RUN = { busy: false, kd: false, done: new Set(), frist: 30e3, spaet: null };
 const AKS_RS_MAX = 300e3, AKS_RS_TTL = 600e3; // höchstens 5 min warten; ein Lauf, dessen Seite länger als 10 min zu war, verfällt
-const aksRsSave = () => { try { if (AKS_RS.run) sessionStorage.setItem("aks-reset", JSON.stringify({ ...AKS_RS.run, busy: false })); else sessionStorage.removeItem("aks-reset"); } catch (e) { /* ohne Speicher */ } };
+const aksRsSave = () => {
+  try {
+    if (AKS_RS.last) sessionStorage.setItem("aks-reset-last", JSON.stringify(AKS_RS.last)); else sessionStorage.removeItem("aks-reset-last"); // zuerst das Ergebnis, dann den Lauf
+    if (AKS_RS.run) sessionStorage.setItem("aks-reset", JSON.stringify({ ...AKS_RS.run, busy: false })); else sessionStorage.removeItem("aks-reset");
+  } catch (e) { /* ohne Speicher */ }
+};
 const aksRsTick = () => {
   const R = AKS_RS.run, wach = Date.now() - (AKS_RS.takt || 0) < 90e3; AKS_RS.takt = Date.now(); // Im Hintergrund kommt der Takt nur jede Minute
   if (!R) { clearInterval(AKS_RS.iv); AKS_RS.iv = null; return; }
@@ -1650,11 +1658,13 @@ class AkkuSteuerungCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    this._rsOpen(); this._rsLos(); // B-255, B-172: jede Änderung der umgestellten Stufen und der Auswahl sehen, nicht nur alle 3 s
+    this._rsOpen(); this._rsLos(); this._rsFrei(); // B-255, B-172, B-257: jede Änderung der umgestellten Stufen und der Auswahl sehen, nicht nur alle 3 s
     // B-084: „Alles zurücksetzen“ lief, als die Seite neu geladen wurde – weiter warten und kontrollieren (höchstens 10 min nach dem Start)
     if (!AKS_RS.run && !AKS_RS.chk && this._config && this._config.layout === "page") {
       AKS_RS.chk = true;
       try {
+        const l = AKS_RS.last ? null : JSON.parse(sessionStorage.getItem("aks-reset-last") || "null"); // B-257: das letzte Ergebnis, 30 min lang
+        if (l && l.me === this._config.mode_entity && Date.now() - l.at < 1800e3) AKS_RS.last = l;
         const x = JSON.parse(sessionStorage.getItem("aks-reset") || "null");
         if (x && x.me === this._config.mode_entity && Date.now() - x.t0 < AKS_RS_TTL) { AKS_RS.run = x; aksRsGo(); } else sessionStorage.removeItem("aks-reset");
       } catch (e) { /* ohne Speicher */ }
@@ -2774,7 +2784,17 @@ class AkkuSteuerungCard extends HTMLElement {
   _xVal(k, t) { return { ...AKS_XDEF[k], ...(t == null ? this._json(this._config[k].values) : this._jtxt(t)) }; }
   // Text des Werte-Helfers, auf dem die nächste Änderung aufbaut: der zuletzt geschriebene, solange HA ihn noch nicht meldet (höchstens 10 s,
   // wie _fineSave) – sonst nähme die zweite Änderung die erste zurück. from = Texte, die HA bis dahin noch zeigen kann
-  _xText(k) { const t = String((this._s(this._config[k].values) || {}).state || ""), P = (this._xSent || {})[k]; return P && P.from.includes(t) && Date.now() - P.at < 10e3 ? P.s : t; }
+  _xText(k) { const t = String((this._s(this._config[k].values) || {}).state || ""), P = this._xP(k); return P && P.from.includes(t) && Date.now() - P.at < 10e3 ? P.s : t; }
+  // zuletzt gesendet, aber vielleicht noch nicht angekommen – auch von einer anderen Karte dieser Seite mit demselben Helfer (B-257)
+  _xP(k) {
+    const id = this._config[k].values;
+    let P = (this._xSent || {})[k] || null;
+    for (const x of AKS_JOB.cards) {
+      const q = x !== this && x.isConnected && ((x._config || {})[k] || {}).values === id && (x._xSent || {})[k];
+      if (q && (!P || q.at > P.at)) P = q;
+    }
+    return P;
+  }
   // von der Automation gesetzter Zielwert in W: + = Einspeisung, − = Netzbezug, 0 = nichts
   _xMemo(k) { const m = this._json(this._config[k].memo); return m.s === "ok" || m.s === "weg" ? Number(m.w) || 0 : 0; }
   /* Spitzen kappen ohne Web-Zugang (B-172, experimentell): Unter dem Vorrat (s) sperrt die Automation das Entladen über Modbus und gibt es nur für
@@ -2871,20 +2891,29 @@ class AkkuSteuerungCard extends HTMLElement {
   // Schalter: Die Stufe gilt auch für „Netzladen begrenzen“ – stünde sie auf „Aktiv“, schaltete die Automation sofort. Darum geht beim
   // Einschalten erst die Stufe auf „Nur beobachten“ und erst danach kd auf 1; klappt das nicht, bleibt kd aus. „Aktiv“ geht dann nur über die
   // Rückfrage. Solange das läuft (_kdBusy), sind die Knöpfe der Stufe gesperrt. Kapazitätstest und kd stellen beide die Stufe: nie zugleich
-  // (AKS_KT_RUN.busy und .kd). Ist die Seite weg, bevor kd geschrieben ist, geht alles auf den Stand von vorher
+  // (AKS_KT_RUN.busy und .kd). Ist die Seite weg, bevor kd geschrieben ist, geht alles auf den Stand von vorher.
+  // B-257 (0.65.0): Das gilt für alle Karten der Seite – ihre Rückfrage geht zu, ihre Stufen-Knöpfe sind gesperrt. Antwortet Home Assistant auf einen
+  // der Befehle nicht (AKS_KT_RUN.frist), gilt er als abgelehnt, und die Sperre geht wieder auf
+  _kdZu() { return !!this._kdBusy || AKS_KT_RUN.kd; }
+  // kd = 1 ist gesendet, aber noch nicht angekommen: Kommt es später doch, darf „Aktiv“ nicht ohne den Zusatz in der Rückfrage gegangen sein
+  _kdSpaet() { const p = AKS_KT_RUN.spaet; return !!p && !!this._config.peaks && p.id === this._config.peaks.values && Date.now() - p.at < 600e3; }
   async _kdSwitch(save) {
     if (this._kdBusy) return;
-    if (this._kdOn()) { save((v) => { v.kd = 0; }); return; }
+    if (this._kdOn()) { AKS_KT_RUN.spaet = null; save((v) => { v.kd = 0; }); return; }
     const R = AKS_KT_RUN, id = this._config.peaks.mode, ob = "Nur beobachten", stufe = () => (this._s(id) || {}).state;
-    const stelle = (option) => this._rsCall("input_select", "select_option", { entity_id: id, option });
-    const merke = (K, k) => this._rsCall("input_text", "set_value", { entity_id: this._ktId(), value: JSON.stringify({ t: Math.round(K.t / 1000), k, ...(k.peaks && K.kd ? { kd: 1 } : {}) }) });
+    const frist = async (p) => { let t; try { return await Promise.race([p, new Promise((r) => { t = setTimeout(r, R.frist, null); })]); } finally { clearTimeout(t); } }; // null = keine Antwort
+    const stelle = (option) => frist(this._rsCall("input_select", "select_option", { entity_id: id, option }));
+    const merke = (K, k) => frist(this._rsCall("input_text", "set_value", { entity_id: this._ktId(), value: JSON.stringify({ t: Math.round(K.t / 1000), k, ...(k.peaks && K.kd ? { kd: 1 } : {}) }) }));
+    const andere = (f) => { for (const x of AKS_JOB.cards) if (x !== this && x.isConnected && x._hass && x._config) { if (f) f(x); x._update(); } };
     let mein = false;
     this._xPend.peaks = null; this._kdBusy = true; this._update();
     try {
       if (!(await this._warte(() => !R.busy && !R.kd, 20)) || R.busy || R.kd) return; // der Test stellt gerade Stufen um: erst ihn fertig werden lassen
       R.kd = mein = true;
-      const vor = stufe(), ka = !!this._xVal("peaks").ka;
-      if (!(await stelle(ob))) return;
+      andere((x) => { if (x._xPend) x._xPend.peaks = null; });
+      const vor = stufe(), ka = !!this._xVal("peaks").ka, a = await stelle(ob);
+      if (a === null && vor !== ob) this._kdVor = { vor, ka, da: false }; // keine Antwort: Die Stufe kann trotzdem noch umspringen
+      if (!a) return;
       if (vor !== ob) this._kdVor = { vor, ka, da: false }; // bleibt kd aus, sagt ein Hinweis, wo die Stufe vorher stand
       // die neue Stufe kommt manchmal erst kurz nach der Antwort an. Steht sie nicht sicher auf „Nur beobachten“, griffe kd womöglich ohne Rückfrage
       const zurueck = async () => { if (["Aus", "Aktiv"].includes(vor) && [vor, ob].includes(stufe())) await stelle(vor); };
@@ -2894,14 +2923,19 @@ class AkkuSteuerungCard extends HTMLElement {
       if (K && K.k.peaks) { // läuft ein Kapazitätstest, stellte er die Stufe am Ende ohne Rückfrage auf „Aktiv“ zurück: aus seinem Merker nehmen
         const { peaks, ...k } = K.k;
         if (!(await merke(K, k))) return;
-        // beendet ihn ein anderes Gerät im selben Moment, kommt dessen „Aktiv“ kurz danach an: dann bleibt kd aus
-        if (!(await this._warte(() => stufe() !== ob, 4))) { await merke(K, K.k); await zurueck(); return; }
+        // beendet ihn ein anderes Gerät im selben Moment, kommt dessen „Aktiv“ kurz danach an: dann bleibt kd aus (5 s, B-257; vorher 2 s)
+        if (!(await this._warte(() => stufe() !== ob, 10))) { await merke(K, K.k); await zurueck(); return; }
         if (stufe() !== ob) { this._kdVor = null; return; }
         this._kdVor = { vor: "Aktiv", ka, da: false }; // dort stand sie vor dem Test
       }
       // beides zugleich geht nicht. Die Knöpfe der Stufe erst wieder frei, wenn kd angekommen ist: Vorher fragte „Aktiv“ ohne den Text dazu
-      if (await save((v) => { v.kd = 1; v.ka = 0; })) await this._warte(() => this._kdOn(), 6);
-    } finally { if (mein) R.kd = false; this._kdBusy = false; this._update(); }
+      const p = save((v) => { v.kd = 1; v.ka = 0; }), an = await frist(p);
+      if (an) await this._warte(() => this._kdOn(), 6);
+      if (an !== false && !this._kdOn()) {
+        const x = R.spaet = { id: this._config.peaks.values, at: Date.now() };
+        p.then((ok) => { if (!ok && R.spaet === x) R.spaet = null; }); // doch noch abgelehnt
+      }
+    } finally { if (mein) R.kd = false; this._kdBusy = false; this._update(); andere(); }
   }
   // steuert gerade eine der beiden Automationen den Eigenverbrauch? → ihr Name
   _eigBy() { const k = this._xList().find((x) => (x === "peaks" ? -1 : 1) * this._xMemo(x) > 0); return k ? this._t(`${k}.title`) : ""; }
@@ -2956,7 +2990,7 @@ class AkkuSteuerungCard extends HTMLElement {
       if (k === "peaks" && v.kd && this._kdArt() === "1" && !this._kdOn(t)) v.kd = 0;
       fn(v);
       if (k === "peaks" && !v.kd) for (const x of ["kd", "s"]) if (!(x in this._jtxt(t))) delete v[x];
-      const s = JSON.stringify(v), P = this._readOnly() ? null : { s, from: t === st ? [st] : [...this._xSent[k].from, t], at: Date.now() };
+      const s = JSON.stringify(v), P = this._readOnly() ? null : { s, from: t === st ? [st] : [...this._xP(k).from, t], at: Date.now() };
       if (P) this._xSent[k] = P;
       return Promise.resolve(call("input_text", "set_value", [c.values, "value", s])).then(() => true, () => { if (this._xSent[k] === P) this._xSent[k] = null; this._update(); return false; });
     };
@@ -2966,7 +3000,7 @@ class AkkuSteuerungCard extends HTMLElement {
       const b = ev.target.closest("button");
       if (!b || this._readOnly()) return;
       const d = b.dataset;
-      if (k === "peaks" && this._kdBusy && (d.f || b.matches(".xgo"))) return;
+      if (k === "peaks" && this._kdZu() && (d.f || b.matches(".xgo"))) return;
       if (d.f) {
         this._xPend[k] = d.f === "Aktiv" && (this._s(c.mode) || {}).state !== "Aktiv";
         if (this._xPend[k]) this._update(); else stage(d.f);
@@ -2991,7 +3025,7 @@ class AkkuSteuerungCard extends HTMLElement {
     if (!box) return;
     const stufe = (this._s(c.mode) || {}).state || "–", obs = stufe === "Nur beobachten", v = this._xVal(k), w = this._xMemo(k), P = !!this._xPend[k], q = (s) => box.querySelector(s);
     const kdm0 = k === "peaks" ? this._kdMemo() : null, kdm = kdm0 && (kdm0.an ? this._kdSteht() : obs) ? kdm0 : null; // „würde …“ nur, solange die Stufe beobachtet
-    box.querySelectorAll(".xseg button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.f === stufe)); b.classList.toggle("pending", P && b.dataset.f === "Aktiv"); b.disabled = k === "peaks" && !!this._kdBusy; });
+    box.querySelectorAll(".xseg button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.f === stufe)); b.classList.toggle("pending", P && b.dataset.f === "Aktiv"); b.disabled = k === "peaks" && this._kdZu(); });
     q(".xconfirm").hidden = !P;
     box.querySelectorAll("[data-p]").forEach((e) => {
       if (e === this._xDrag[k] || e === this.shadowRoot.activeElement && e.type !== "range") return;
@@ -3009,7 +3043,7 @@ class AkkuSteuerungCard extends HTMLElement {
       html(q(".pbox"), this._peakBars(v.l));
       q(".s-la").textContent = this._t("peaks.la_sub", { p: this._kw(v.l) }); q(".s-ka").textContent = this._t("peaks.ka_sub");
       for (const x of ["la", "ka"]) q(`.zsw[data-t=${x}]`).setAttribute("aria-checked", String(!!v[x]));
-      const kd = this._kdOn(), box2 = q(".xkd"), cp = q(".xconfirm p"), la = this._t("peaks.la"), ct = this._t(kd || this._kdOn(this._xText("peaks")) ? "peaks.confirm_kd" : "peaks.confirm", { la });
+      const kd = this._kdOn(), box2 = q(".xkd"), cp = q(".xconfirm p"), la = this._t("peaks.la"), ct = this._t(kd || this._kdOn(this._xText("peaks")) || this._kdSpaet() ? "peaks.confirm_kd" : "peaks.confirm", { la });
       q("[data-p=l]").parentElement.hidden = !v.la && !kd; q(".xk").hidden = !v.ka;
       if (cp.textContent !== ct) cp.textContent = ct;
       if (box2) {
@@ -5339,7 +5373,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const [k, v] = w;
     if (k === "missing") return this._t("setup.why.missing", { ids: v.join(", ") });
     if (k === "mode") return this._t("setup.why.mode", { m: this._tv("mode.", v) });
-    if (k === "before") return this._t("setup.why.before", { v });
+    if (k === "before") return this._t("setup.why.before", { v: Math.round(v) }); // B-243: Laden & Halten merkt sich „,4“ als Zeichen
     if (k === "marker" || k === "cap_memo") return this._t("setup.why." + k, { name: this._bpName(v) });
     if (k === "old" || k === "clash") return this._t("setup.why." + k, { datei: v });
     return this._t("setup.why." + k); // hold_on, wr
@@ -5850,11 +5884,11 @@ class AkkuSteuerungCard extends HTMLElement {
   // Was noch aussteht: F = Funktionen und Helfer (räumen selbst auf), I = Wechselrichter
   // zeig = für die Anzeige: Die neue Stufe kommt manchmal erst kurz nach der Antwort an, das ist noch nicht offen
   _rsLeft(zeig) {
-    const c = this._config, mode = (this._s(c.mode_entity) || {}).state, F = [], I = [];
-    if (mode && mode !== "Automatik" && mode !== "unavailable") F.push(this._rsName("charge"));
-    for (const k of this._rsRun()) if (k !== "charge") F.push(this._fnName(k));
+    const c = this._config, mode = (this._s(c.mode_entity) || {}).state, F = [], I = [], neu = this._rsNeu();
+    if (mode && mode !== "Automatik" && mode !== "unavailable" && !neu.includes("charge")) F.push(this._rsName("charge"));
+    for (const k of this._rsRun()) if (k !== "charge" && !neu.includes(k)) F.push(this._fnName(k));
     if (!this._running("hold") && this._rsLock()) F.push(this._t("rs.w_lock", { name: this._fnName("hold") }));
-    if (this._rsInv()) I.push(this._t("rs.w_inv"));
+    if (this._rsInv() && !neu.includes("charge") && !(neu.includes("hold") && this._rsHalt())) I.push(this._t("rs.w_inv"));
     if (this._kdHaengt()) I.push(this._fnName("peaks")); // B-172
     for (const x of this._rsOpen()) if (!zeig || x.nein || Date.now() - AKS_RS.run.t0 > 5e3) I.push(this._t("rs.w_stage", { name: this._fnName(x.k) }));
     return { F, I };
@@ -5879,6 +5913,32 @@ class AkkuSteuerungCard extends HTMLElement {
     return L;
   }
   _rsAkt(k) { return this._rsOpen().some((x) => x.k === k); }
+  // B-257 (3): Was läuft, aber erst nach dem Start neu begonnen hat, geht diesen Lauf nichts mehr an: Er wartet nicht darauf, beendet es nicht und nennt es
+  // am Ende. Eine Funktion ist neu, wenn ihre Stufe wieder auf „Aktiv“ steht, nachdem sie anders stand (_rsOpen; R.fest = stand beim Start auf „Aktiv“
+  // und ließ sich nicht umstellen; fehlt es, stammt der Lauf von einer älteren Karte und nichts gilt als neu). „Laden aus Netz“, „Entladen“ und Laden & Halten haben keine Stufe: neu, wenn so eine Funktion sie führt oder wenn sie
+  // seit dem Start schon 10 s aus waren (R.frei, _rsFrei) – kürzer kann es der Nachläufer einer gerade beendeten Automation sein
+  _rsNeu() {
+    const R = AKS_RS.run;
+    if (!R) return [];
+    const F = R.frei || {}, L = AKS_RS_OFF.filter((k) => R.fest && !R.fest.includes(k) && this._running(k) && (this._fnStage(k) || {}).v === "Aktiv" && !this._rsAkt(k));
+    const f = L.some((k) => AKS_RS_LADEN.includes(k));
+    for (const k of ["hold", "charge"]) if ((f || F[k] === true) && this._running(k)) L.push(k);
+    return L;
+  }
+  // seit wann aus (ms), true = lang genug. Fehlt der Helfer oder startet Home Assistant gerade, zählt die Zeit von vorn
+  _rsFrei() {
+    const R = AKS_RS.run, c = this._config, jetzt = Date.now();
+    if (!R || !this._hass || !c || c.mode_entity !== R.me) return;
+    const weg = this._hass.connected === false || this._haStarting(), F = R.frei || {}, N = { ...F };
+    for (const [k, id, aus] of [["charge", c.mode_entity, "Automatik"], ["hold", this._hold && c.hold.switch, "off"]]) {
+      const v = id && (this._s(id) || {}).state;
+      if (F[k] === true || !id) continue;
+      if (weg || !v || ["unavailable", "unknown"].includes(v)) N[k] = 0;
+      else if (F[k] && jetzt - F[k] >= 10e3) N[k] = true;
+      else N[k] = v === aus ? F[k] || jetzt : 0;
+    }
+    if (["charge", "hold"].some((k) => (N[k] || 0) !== (F[k] || 0))) { R.frei = N; aksRsSave(); }
+  }
   _rsAlt() { return !!AKS_RS.run && Date.now() - AKS_RS.run.t0 > AKS_RS_TTL; } // verfallen, auch wenn die Seite mitten in einem Schritt eingeschlafen ist
   // offene Stufen noch einmal auf „Aus“, jede höchstens einmal je Lauf (nur = nur diese). Antwort: die angenommenen
   async _rsAgain(nur = () => true) {
@@ -5906,9 +5966,10 @@ class AkkuSteuerungCard extends HTMLElement {
     const run = this._rsRun(), stages = this._rsStages(), eig = run.includes("eig"), lock = this._rsLock(), inv = this._rsInv(), none = this._t("rs.none");
     const was = [...run.map((k) => this._rsName(k)), ...(lock && !run.includes("hold") ? [this._t("rs.w_lock", { name: this._fnName("hold") })] : []), ...(inv ? [this._t("rs.w_inv")] : [])];
     const st = Object.keys(AKS_FN).map((k) => [k, this._fnStage(k)]).filter(([k, s]) => s && s.v && this._pane(k)).map(([k, s]) => `${this._fnName(k)} ${this._tv("stage.", s.v)}`);
+    const st0 = AKS_RS_OFF.filter((k) => (this._fnStage(k) || {}).v === "Aktiv" && !stages.some(([x]) => x === k)); // B-257, siehe _rsNeu
     // keys: umgestellte bzw. laufende Funktionen – deren Automationen dürfen erst fertig aufräumen, bevor „Zurückgesetzt“ dasteht
     const keys = [...new Set([...run, ...stages.map(([k]) => k), ...(mode && mode !== "Automatik" ? ["charge"] : []), ...(this._hold && this._rsOn(c.hold.switch) ? ["hold"] : [])])];
-    AKS_RS.run = { me: c.mode_entity, t0: Date.now(), idle: 0, grace: 0, help: null, ht: 0, busy: true, keys, st: stages.map(([k, s]) => ({ k, id: s.id, at: String((this._s(s.id) || {}).last_changed || ""), n: 1 })) };
+    AKS_RS.run = { me: c.mode_entity, t0: Date.now(), idle: 0, grace: 0, help: null, ht: 0, busy: true, keys, fest: st0, st: stages.map(([k, s]) => ({ k, id: s.id, at: String((this._s(s.id) || {}).last_changed || ""), n: 1 })) };
     AKS_RS.last = null; aksRsSave(); this._update();
     this._rsLog(this._t("rs.log_start", { run: was.join(", ") || none, st: st.join(", ") || none }));
     // erst die Stufen, dann Laden & Halten, dann der Modus: So sperrt die Akku-Steuerung beim Wechsel auf „Automatik“ nicht neu
@@ -5944,7 +6005,7 @@ class AkkuSteuerungCard extends HTMLElement {
       // danach selbst auf. Ab da neu warten
       const nein = (x) => x.nein && now - x.nein >= 20e3;
       if (!R.help && this._rsOpen().some((x) => x.n < 2 && nein(x)) && (await this._rsAgain(nein)).length) R.idle = 0;
-      this._rsLos();
+      this._rsLos(); this._rsFrei();
       const eben = R.help ? await this._rsMerker(R.help, R) : 0; // B-242
       if (R.help) await this._kdLeer(R.help); // B-172: Der Wechselrichter wurde erst nach der Wartezeit in _rsHelp frei
       const { F, I } = this._rsLeft(), all = [...F, ...I], busy = this._rsBusy(R);
@@ -5971,9 +6032,9 @@ class AkkuSteuerungCard extends HTMLElement {
   _rsBusy(R) {
     const A = AKS_AUTO.res, st = (this._hass || {}).states || {};
     if (!A || !A.bp || !R || !R.keys || Date.now() - R.t0 >= AKS_RS_MAX) return [];
-    const bps = new Set(R.keys.map((k) => AKS_AUTO_BP[k]).filter(Boolean));
-    if (R.keys.some((k) => ["charge", "hold", "zp", "full", "winter", "balance"].includes(k))) { bps.add("fronius_akku_steuerung"); bps.add("fronius_akku_laden_halten"); }
-    if (R.keys.includes("peaks")) bps.add(AKS_BP_KD);
+    const neu = this._rsNeu(), keys = R.keys.filter((k) => !neu.includes(k)), bps = new Set(keys.map((k) => AKS_AUTO_BP[k]).filter(Boolean)); // B-257: neu Begonnenes hält nicht auf
+    if (!neu.some((k) => ["hold", "charge"].includes(k)) && keys.some((k) => ["charge", "hold", ...AKS_RS_LADEN].includes(k))) { bps.add("fronius_akku_steuerung"); bps.add("fronius_akku_laden_halten"); }
+    if (keys.includes("peaks")) bps.add(AKS_BP_KD);
     // B-229 (0.62.1): Das Vollladen hat schon aufgeräumt und wartet nur noch mit seiner Meldung auf das BMS (Merker „w“, bis 3 min) – kein Grund
     const f = this._config.full || {};
     if (f.memo && !this._rsOn(f.active) && "w" in this._json(f.memo)) bps.delete(AKS_AUTO_BP.full);
@@ -6004,10 +6065,10 @@ class AkkuSteuerungCard extends HTMLElement {
   _rsOhne() { return [...(this._kdOhne() ? ["peaks"] : []), ...(this._rsHaltOhne() ? ["hold"] : [])]; }
   // Darf „Alles zurücksetzen“ den Wechselrichter umstellen? Direkt vor jedem „auto“ und vor dem Rücksetz-Skript gefragt. Nein bei Notstrom, wenn die Sperre
   // jemandem gehört, der nicht auf dieser Seite ist, und solange die Stufe von Lastspitzen noch auf „Aktiv“ steht (sie sperrte gleich wieder).
-  // Nein auch, wenn Laden & Halten (wieder) läuft und sperrt (_rsHalt, B-242)
+  // Nein auch, wenn Laden & Halten (wieder) läuft und sperrt (_rsHalt, B-242) oder etwas neu begonnen hat, das den Wechselrichter stellt (_rsNeu, B-257)
   _rsDarf() {
-    const c = this._config, wer = this._rsWer();
-    return !this._rsHalt() && !this._rsAlt() && !this._rsBackup() && !(this._kdAn() && this._rsAkt("peaks")) && (!wer || !!{ cal: (c.brake || {}).cal, hold: c.hold, peaks: this._xList().includes("peaks") }[wer]);
+    const c = this._config, wer = this._rsWer(), neu = this._rsNeu();
+    return !this._rsHalt() && !neu.some((k) => k === "charge" || k === "cal" || (k === "peaks" && this._kdAn())) && !this._rsAlt() && !this._rsBackup() && !(this._kdAn() && this._rsAkt("peaks")) && (!wer || !!{ cal: (c.brake || {}).cal, hold: c.hold, peaks: this._xList().includes("peaks") }[wer]);
   }
   // „auto“ schicken. Mit Merker zählt der Lauf mit (run.a: t wann, n wie oft, ok angenommen, los siehe _rsLos) – schon vor dem Senden, falls die Seite dabei verlassen wird
   async _rsAuto(L, R) {
@@ -6063,7 +6124,7 @@ class AkkuSteuerungCard extends HTMLElement {
   async _rsMerker(L, R) {
     let n = 0;
     for (const [id, k, opt] of this._rsMarken()) {
-      if (!(R.mk || []).includes(id) || (k === "hold" && this._rsOn(this._config.hold.switch)) || this._rsSperrt(opt) !== false) continue;
+      if (!(R.mk || []).includes(id) || (k === "hold" && this._rsOn(this._config.hold.switch)) || this._rsNeu().includes(k) || this._rsSperrt(opt) !== false) continue;
       if (!(await this._rsCall("input_boolean", "turn_off", { entity_id: id }))) continue;
       const t = this._t("rs.h_mark", { name: this._fnName(k) });
       R.mk = R.mk.filter((x) => x !== id); n++;
@@ -6086,7 +6147,7 @@ class AkkuSteuerungCard extends HTMLElement {
     const kd = !!this._kdAn(); // B-172: Ohne den Merker von „Spitzen kappen ohne Web-Zugang“ läuft alles wie vorher
     // Vor dem Ausschalten der Merker lesen: Gehört die Sperre der Kalibrierhilfe oder Laden & Halten, gilt sie danach weiter als ihre (R.wer)
     if (kd) R.wer = this._rsWer() || R.wer;
-    if (c.full && this._rsOn(c.full.active) && (await this._rsCall("input_boolean", "turn_off", { entity_id: c.full.active }))) L.push(this._t("rs.h_mark", { name: this._fnName("full") })); // hält nichts am Wechselrichter
+    if (c.full && this._rsOn(c.full.active) && !this._rsNeu().includes("full") && (await this._rsCall("input_boolean", "turn_off", { entity_id: c.full.active }))) L.push(this._t("rs.h_mark", { name: this._fnName("full") })); // hält nichts am Wechselrichter
     // B-242: Die Merker der Sperren gehen erst aus, wenn die Sperre sicher weg ist – jetzt schon oder nach dem „auto“ in _rsStep
     R.mk = this._rsMarken().map(([id]) => id);
     await this._rsMerker(L, R);
@@ -6101,20 +6162,24 @@ class AkkuSteuerungCard extends HTMLElement {
     }
     const darf = () => this._rsDarf() && !this._rsBrake() && !this._running("charge_cap"); // die Lade-Grenze bleibt wie die Bremsen
     if (darf()) {
-      const wm = this._wrSel(), v = wm && (this._s(wm) || {}).state, o = this._v(c.outwrte_entity), i = this._v(c.inwrte_entity), more = !wm && this._rsInv(); // B-171: nie raten, welcher
-      if (!R.a && v && !["auto", "unavailable", "unknown"].includes(v)) await this._rsAuto(L, R);
+      const wm = this._wrSel(), lies = () => wm && (this._s(wm) || {}).state, v = lies(), steht = (x) => !!x && !["auto", "unavailable", "unknown"].includes(x), more = !wm && this._rsInv(); // B-171: nie raten, welcher
+      if (!R.a && steht(v)) await this._rsAuto(L, R);
+      // B-257 (1): Bis hier kann eine andere Funktion eingegriffen haben. Darum alles neu lesen; steht die Auswahl jetzt auf etwas Neuem, ist es ihre Grenze
+      const n = lies(), o = this._v(c.outwrte_entity), i = this._v(c.inwrte_entity), fremd = n !== v && steht(n);
       const sc = c.reset_script || "script.reset_charging", rates = (o != null && o < 99.5) || (i != null && i < 99.5) || (o == null && i == null && v && v !== "auto") || more;
-      if (this._s(sc) && this._s(sc).state !== "unavailable" && rates && (!kd || darf()) && (await this._rsCall("script", "turn_on", { entity_id: sc }))) L.push(this._t("rs.h_script", { name: sc }));
+      if (this._s(sc) && this._s(sc).state !== "unavailable" && rates && !fremd && darf() && (await this._rsCall("script", "turn_on", { entity_id: sc }))) L.push(this._t("rs.h_script", { name: sc }));
     }
     const em = this._eigEnt("mode");
-    if (em && (this._s(em) || {}).state === "manual" && !this._rsBackup() && (await this._rsEigAuto())) L.push(this._t("rs.h_eig"));
+    if (em && (this._s(em) || {}).state === "manual" && !this._rsBackup() && !this._rsNeu().some((k) => ["feed_in", "peaks"].includes(k)) && (await this._rsEigAuto())) L.push(this._t("rs.h_eig"));
     return L;
   }
   _rsEnd(key, list) {
     const R = AKS_RS.run, s = (list || []).join(", "), gut = ["done", "helped"].includes(key), unk = gut && this._rsUnk(); // unk: ohne Aussage über den Wechselrichter
-    const rest = gut ? this._rsOhne().map((k) => this._t("rs.rest", { name: this._fnName(k) })).join(" ") : ""; // B-172, B-242: greift ganz normal weiter ein, ist aber nicht in dieser Karte
-    AKS_RS.run = null; aksRsSave();
+    // B-172, B-242: greift ganz normal weiter ein, ist aber nicht in dieser Karte. B-257: hat nach dem Start neu begonnen – nur das nennen, was es führt
+    const neu = gut ? this._rsNeu() : [], f = neu.some((k) => AKS_RS_LADEN.includes(k)), nenn = neu.filter((k) => !(k === "hold" && f) && !(k === "charge" && (f || neu.includes("hold"))));
+    const rest = gut ? [...this._rsOhne().map((k) => this._t("rs.rest", { name: this._fnName(k) })), ...nenn.map((k) => this._t("rs.keep_on", { name: this._rsName(k) }))].join(" ") : "";
     AKS_RS.last = { me: R ? R.me : this._config.mode_entity, at: Date.now(), key, s, unk, rest };
+    AKS_RS.run = null; aksRsSave();
     if (gut) aksSetupKeep(this._hass); // B-251
     this._rsLog(this._t({ done: "rs.log_done", helped: "rs.log_helped", fail: "rs.log_fail", backup: "rs.log_backup" }[key], { list: s }) + (rest ? `. ${rest.replace(/\.$/, "")}` : "") + (unk ? `. ${this._t("rs.unk")}` : ""));
   }
@@ -6288,7 +6353,7 @@ class AkkuSteuerungCard extends HTMLElement {
         const st = this._fnStage(k);
         if (!st) continue;
         // B-172: kd erst während des Tests eingeschaltet (oder dabei aus dem Merker genommen): „Aktiv“ geht dann nur über die Rückfrage
-        const kd = k === "peaks" && ((!K.kd && this._kdOn(this._xSent ? this._xText(k) : null)) || !(this._kt() || K).k.peaks);
+        const kd = k === "peaks" && ((!K.kd && (this._kdOn(this._xSent ? this._xText(k) : null) || this._kdSpaet())) || !(this._kt() || K).k.peaks);
         if (!kd && AKS_KT_OPT[o] && st.v === AKS_KT_OPT[o]) { if (await this._rsCall("input_select", "select_option", { entity_id: st.id, option: "Aktiv" })) back.push(this._fnName(k)); else fail = true; }
         else kept.push(`${this._fnName(k)}: ${this._tv("stage.", st.v)}`); // inzwischen von Hand umgestellt – so lassen
       }

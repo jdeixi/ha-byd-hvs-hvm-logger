@@ -1534,7 +1534,10 @@ state of charge when the battery size is known; it usually hits the hourly consu
   right now or cannot be read: the automation keeps trying, check the control mode after a few minutes. If it is still blocked then, for
   example because the automation no longer exists, press "Reset everything" again. Or set the control mode to "auto" by hand and
   then switch the helper off: `input_boolean.akku_ladesperre_eingriff`, `input_boolean.akku_halten_sperre_eingriff` or
-  `input_boolean.akku_kalibrierhilfe_eingriff`. If the control mode itself no longer exists, only switch the helper off. The logbook of the battery control shows the
+  `input_boolean.akku_kalibrierhilfe_eingriff`. If the control mode itself no longer exists, only switch the helper off. Whatever you switch back on or
+  start anew during the reset stays (from 1.80.0): the card does not wait for it, does not end it, and names it at the end ("… is
+  intervening right now – that stays"). "Charge from grid" and charge & hold count as started anew if they were off for at least
+  10 seconds before. The result stays visible for 30 minutes, also after reloading the page. The logbook of the battery control shows the
   start with the stages from before and the result. During backup power the button is locked. Fine settings, schedule
   times, sliders and the automations themselves stay untouched. `reset_all: false` hides the button; from 1.46.1 it
   was hidden when the "BYD HVS/HVM Manager" integration (2.0) is set up. **With 2.0** (from 1.67.0): the button is

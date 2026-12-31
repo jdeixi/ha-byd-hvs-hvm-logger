@@ -1494,7 +1494,10 @@ wenn die Akkugröße bekannt ist; das trifft den Verbrauch je Stunde meist auf w
   weiter, sieh nach ein paar Minuten nach dem Steuermodus. Steht er dann immer noch auf der Sperre, etwa weil es die
   Automation nicht mehr gibt, drück noch einmal „Alles zurücksetzen“. Oder stell den Steuermodus von Hand auf „auto“ und schalte danach
   den Helfer aus: „Akku Ladesperre Eingriff“, „Akku Halten Entladesperre Eingriff“ oder „Akku Kalibrierhilfe Eingriff“. Gibt es den
-  Steuermodus selbst nicht mehr, schalte nur den Helfer aus. Im Logbuch der Akku-Steuerung
+  Steuermodus selbst nicht mehr, schalte nur den Helfer aus. Was du während des Zurücksetzens wieder einschaltest oder neu startest,
+  bleibt (ab 1.80.0): Die Karte wartet nicht darauf, beendet es nicht und nennt es am Ende („… greift gerade ein – das bleibt so“).
+  „Laden aus Netz“ und Laden & Halten gelten als neu gestartet, wenn sie davor mindestens 10 Sekunden aus waren. Das Ergebnis steht
+  30 Minuten lang da, auch nach Neuladen der Seite. Im Logbuch der Akku-Steuerung
   stehen der Start mit den Stufen von vorher und das Ergebnis. Bei Notstrom ist der Knopf gesperrt. Feineinstellungen,
   Zeitplan-Zeiten, Schieberegler und die Automationen selbst bleiben unberührt. `reset_all: false` blendet den Knopf aus;
   ab 1.46.1 fehlte er, wenn die Integration „BYD HVS/HVM Manager“ (2.0) eingerichtet ist. **Mit 2.0** (ab 1.67.0):
