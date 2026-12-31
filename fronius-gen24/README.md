@@ -438,7 +438,7 @@ Das BYD-BMS rechnet seinen Ladestand (SOC) über den Strom mit und stellt ihn nu
 dem Vollladen gibt es die **„SOC calibration fine“**: Läuft die tiefste Zelle bei kleinem Strom (höchstens ~1,9 A je
 Turm, etwa 2 Stunden lang) durch ein Spannungsfenster, setzt das BMS den Ladestand auf einen festen Wert – bei 10–30 °C
 
-| tiefste Zelle | HVS → SOC | HVM → SOC |
+| tiefste Zelle | SOC (HVS und HVM) | zweiter Satz, nur neuere HVM |
 |---|---|---|
 | 3150 mV | 9 % | – |
 | 3180 mV | – | 8 % |
@@ -447,14 +447,16 @@ Turm, etwa 2 Stunden lang) durch ein Spannungsfenster, setzt das BMS den Ladesta
 | 3220 mV | – | 18 % |
 | 3235 mV | – | 20 % |
 
-(±5 mV; Werte aus den BMS-Registern 288–359, im BMS-Log als „SOC calibration fine“.) Im Alltag kommt das selten
-zustande: Nachts zieht das Haus meist mehr als 1,9 A × Akkuspannung (bei einer HVS 12,8 rund 1 kW).
+(±5 mV; aus den Parametertabellen von BYD, Register 288–359, im BMS-Log als „SOC calibration fine“.) Bei der HVM haben die
+Tabellen 12.1, 13.1 und 14.1 in den Registern 432–503 einen zweiten Satz. Wann das BMS welchen nimmt, ist nicht belegt; vermutlich gilt
+der erste beim Entladen und der zweite in Ruhe. Im Alltag kommt das alles selten zustande: Nachts zieht das Haus meist mehr als
+1,9 A × Akkuspannung (bei einer HVS 12,8 rund 1 kW).
 
 - Die Kalibrierhilfe begrenzt im Zeitfenster (Standard 02:00–10:00) und unter einem Ladestand (Standard 30 %) die
   Entladeleistung auf **Strom × Türme × Akkuspannung** (Standard 1,7 A je Turm, auf 100 W abgerundet) – Steuermodus
   `discharge_limit`, Zahl „Entladebegrenzung“ von fronius_modbus. Was das Haus mehr braucht, kommt so lange aus dem Netz.
 - **Vollständiger Durchgang:** Ist sie mindestens 2 Stunden am Stück aktiv und fällt die tiefste Zelle danach unter
-  „Durchgang fertig unter“ (HVS 3,14 V, HVM 3,17 V) – oder hört der Akku von selbst auf zu entladen, weil die Reserve
+  „Durchgang fertig unter“ (3,14 V bei HVS und HVM; bis Paket 1.79.7 stand hier für die HVM 3,17 V) – oder hört der Akku von selbst auf zu entladen, weil die Reserve
   erreicht ist –, hatte das BMS seine Gelegenheit. Dann löst sie, merkt sich den
   Zeitpunkt in `input_datetime.akku_kalibrierhilfe_zuletzt`, meldet es (Aktion frei wählbar, Standard: Benachrichtigung
   in HA) und hilft frühestens nach der Pause (Standard 3 Tage) wieder. Ab Paket 1.79.0: Kommt die Leistung beim Beginn nicht

@@ -446,7 +446,7 @@ The BYD BMS tracks its state of charge (SOC) via the current and only readjusts 
 charge there is the **"SOC calibration fine"**: when the lowest cell passes through a voltage window at low current (at
 most ~1.9 A per tower, for about 2 hours), the BMS sets the state of charge to a fixed value – at 10–30 °C
 
-| lowest cell | HVS → SOC | HVM → SOC |
+| lowest cell | SOC (HVS and HVM) | second set, newer HVM only |
 |---|---|---|
 | 3150 mV | 9 % | – |
 | 3180 mV | – | 8 % |
@@ -455,15 +455,17 @@ most ~1.9 A per tower, for about 2 hours), the BMS sets the state of charge to a
 | 3220 mV | – | 18 % |
 | 3235 mV | – | 20 % |
 
-(±5 mV; values from the BMS registers 288–359, in the BMS log as "SOC calibration fine".) In everyday use this rarely
-happens: at night the house usually draws more than 1.9 A × battery voltage (around 1 kW with an HVS 12.8).
+(±5 mV; from BYD's parameter tables, registers 288–359, in the BMS log as "SOC calibration fine".) For the HVM, tables 12.1, 13.1
+and 14.1 have a second set in registers 432–503. When the BMS uses which one is not proven; presumably the first applies while
+discharging and the second at rest. In everyday use all this rarely happens: at night the house usually draws more than 1.9 A × battery
+voltage (around 1 kW with an HVS 12.8).
 
 - In the time window (default 02:00–10:00) and below a state of charge (default 30 %), the calibration aid limits the
   discharge power to **current × towers × battery voltage** (default 1.7 A per tower, rounded down to 100 W) – control mode
   `discharge_limit`, number "Discharge limit" of fronius_modbus. Whatever the house needs beyond that comes from the grid
   during this time.
 - **Complete run:** if it is active for at least 2 hours in a row and the lowest cell then drops below "Run finished below"
-  (HVS 3.14 V, HVM 3.17 V) – or the battery stops discharging by itself because the reserve has been reached –, the BMS has
+  (3.14 V for HVS and HVM; up to package 1.79.7 this said 3.17 V for the HVM) – or the battery stops discharging by itself because the reserve has been reached –, the BMS has
   had its opportunity. Then it releases, remembers the time in `input_datetime.akku_kalibrierhilfe_zuletzt`, reports it
   (action of your choice, default: notification in HA) and helps again after the pause at the earliest (default 3 days).
   From package 1.79.0: if the power does not reach the inverter at the start, it writes it again for 10 minutes; if

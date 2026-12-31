@@ -3,8 +3,8 @@ blueprint:
   description: >-
     Teil der Lade-Bremse. Begünstigt die „SOC calibration fine“ des BYD-BMS: Das BMS kann seinen Ladestand
     nachstellen, wenn die tiefste Zelle bei kleinem Strom (höchstens ~1,9 A je Turm, etwa 2 Stunden lang) durch ein
-    Spannungsfenster läuft – bei 10–30 °C HVS 3150 / 3190 / 3200 mV (→ 9 / 18 / 22 %), HVM 3180 / 3220 / 3235 mV
-    (→ 8 / 18 / 20 %). Nachts zieht das Haus meist mehr Strom, dann kommt das selten zustande.
+    Spannungsfenster läuft – bei 10–30 °C 3150 / 3190 / 3200 mV (→ 9 / 18 / 22 %), bei neueren HVM auch 3180 / 3220 /
+    3235 mV (→ 8 / 18 / 20 %). Nachts zieht das Haus meist mehr Strom, dann kommt das selten zustande.
 
 
     Im Zeitfenster (Standard 02:00–10:00) und bei Ladestand unter dem Startwert begrenzt die Kalibrierhilfe die
@@ -38,7 +38,7 @@ blueprint:
     BYD über byd_hvs, sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.5
+  author: ha-byd-hvs-hvm-logger 1.80.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -208,8 +208,8 @@ blueprint:
         stop_voltage:
           name: Durchgang fertig unter (tiefste Zelle, V)
           description: >-
-            Unter diesem Wert hat die tiefste Zelle alle Kalibrierfenster durchlaufen. HVS 3,14 V (unter 3150 mV),
-            HVM 3,17 V (unter 3180 mV).
+            Unter diesem Wert hat die tiefste Zelle alle Kalibrierfenster durchlaufen: 3,14 V bei HVS und HVM (unter
+            3150 mV).
           default: 3.14
           selector:
             number:

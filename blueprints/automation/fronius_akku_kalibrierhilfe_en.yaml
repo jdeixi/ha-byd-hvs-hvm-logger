@@ -4,8 +4,8 @@ blueprint:
   description: >-
     Part of the charge brake. Favours the “SOC calibration fine” of the BYD BMS: the BMS can readjust its state of
     charge when the lowest cell passes through a voltage window at low current (at most ~1.9 A per tower, for about 2
-    hours) – at 10–30 °C HVS 3150 / 3190 / 3200 mV (→ 9 / 18 / 22 %), HVM 3180 / 3220 / 3235 mV (→ 8 / 18 / 20 %). At
-    night the house usually draws more current, so this rarely happens.
+    hours) – at 10–30 °C 3150 / 3190 / 3200 mV (→ 9 / 18 / 22 %), on newer HVM also 3180 / 3220 / 3235 mV (→ 8 / 18 /
+    20 %). At night the house usually draws more current, so this rarely happens.
 
 
     In the time window (default 02:00–10:00) and with a state of charge below the start value, the calibration aid
@@ -40,7 +40,7 @@ blueprint:
     via byd_hvs, sensor.akku_tiefste_zellspannung from helfer/byd_akku_zellen.yaml and the helpers from
     fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.5
+  author: ha-byd-hvs-hvm-logger 1.80.0
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -214,8 +214,8 @@ blueprint:
         stop_voltage:
           name: Run finished below (lowest cell, V)
           description: >-
-            Below this value the lowest cell has passed all calibration windows. HVS 3.14 V (below 3150 mV), HVM 3.17
-            V (below 3180 mV).
+            Below this value the lowest cell has passed all calibration windows: 3.14 V for HVS and HVM (below 3150
+            mV).
           default: 3.14
           selector:
             number:
