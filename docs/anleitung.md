@@ -1671,7 +1671,7 @@ rechnet sie wie bisher mit der jetzigen Leistung; ebenso, wenn in den Energie-Ei
   der Akku-Steuerung zurück.
 - **Mit 2.0 und einem anderen Wechselrichter** (ab Akku-Steuerung 0.65.0 und 2.0.0b27): Kann 2.0 mit deinem Wechselrichter nicht
   selbst voll laden, kommt auch bei „Aktiv“ nur eine Meldung. Die Zeile beginnt dann mit „erinnert nur, lädt nicht“. Das sehen
-  nur Admins.
+  nur Admins. Stand die Stufe auf „Aus“, spricht die Rückfrage vor „Aktiv“ noch vom Laden aus dem Netz.
 - Warum: Der Ladestand des BMS ist nach einem Vollladen am genauesten. Einzelheiten in der Fronius-Anleitung.
 
 **Reserve nachführen** – für den Winter mit wenig PV

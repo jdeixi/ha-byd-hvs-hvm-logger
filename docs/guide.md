@@ -1706,6 +1706,7 @@ settings (from 1.61.1).
   high (or via "gentle grid charging") – and then restores target, power and duration of the battery control.
 - **With 2.0 and another inverter** (from battery control 0.65.0 and 2.0.0b27): if 2.0 cannot do the full charge itself with your
   inverter, "Active" only sends a notification too. The line then starts with "reminds only, does not charge". Only admins see this.
+  If the stage was "Off", the question before "Active" still mentions charging from the grid.
 - Why: the BMS SOC is most accurate after a full charge. Details in the [Fronius guide](../fronius-gen24/README.en.md).
 
 **Follow-down reserve** – for winter with little PV
