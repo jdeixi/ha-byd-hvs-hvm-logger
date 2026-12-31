@@ -154,7 +154,7 @@ def glob(st, now):
 
 def variablen(bp, inputs, st, now):
     blue = resolve({k: v for k, v in bp.items() if k != "blueprint"}, inputs)
-    ctx = glob(st, now)
+    ctx = {**glob(st, now), "trigger": {"platform": None}}  # wie „Ausführen“ von Hand in Home Assistant
     for k, v in blue.get("variables", {}).items():
         ctx[k] = render(v, ctx)
     return blue, ctx

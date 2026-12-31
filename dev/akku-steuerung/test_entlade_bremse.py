@@ -101,8 +101,8 @@ class E(Sim):
         self.sensoren()
 
     # ---- Auslöser der Bremse ----
-    def on_state(self, e, old, new, user, parent):
-        super().on_state(e, old, new, user, parent)
+    def on_state(self, e, old, new, davor):
+        super().on_state(e, old, new, davor)
         for t in self.eb["triggers"]:
             if t["trigger"] == "state":
                 assert not {"to", "from", "not_to"} & set(t), "Zustands-Auslöser anders als erwartet"

@@ -50,8 +50,8 @@ class S(Sim):
             return
         return super().set(e, v, *a, **k)
 
-    def on_state(self, e, old, new, user, parent):
-        super().on_state(e, old, new, user, parent)
+    def on_state(self, e, old, new, davor):
+        super().on_state(e, old, new, davor)
         if e == STM:
             self.steuer = getattr(self, "steuer", []) + [(self.now, new)]
 
