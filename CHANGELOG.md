@@ -1,5 +1,33 @@
 # Änderungen
 
+## Einspeisepreis je Stunde, Akku-Bilanz richtig bei mehreren Akkus, Reste bei Laden & Halten, Akku-Steuerung und „Alles zurücksetzen“ behoben (zwei Blueprints, Akku-Bilanz 0.6.8, PV-Statistik 0.8.6, MPPT-Heatmap 0.8.10, Akku-Steuerung 0.65.0, PV-Auswertung Neo 3 0.5.9) · Paket 1.80.0
+Nach dem Update: Seite neu laden, dann **Blueprints aktualisieren** (Akku-Steuerung → „Blueprints aktualisieren“) für „Akku-Steuerung“ und „Laden &
+Halten“. Keine neuen Helfer, kein Neustart. Am besten nicht, während geladen, entladen oder gehalten wird.
+
+- **Einspeisepreis, der sich ändert (z. B. Börsenpreis):** Bisher galt der Preis von jetzt für alle Tage, auch rückwirkend. Jetzt rechnen Akku-Bilanz,
+  PV-Statistik und MPPT-Heatmap jede Stunde mit ihrem Preis, wie schon beim Bezug. Stunden ganz ohne Einspeisung kennen ihren Preis nur, wenn der
+  Preis-Sensor eine Statistik hat, sonst wird er geschätzt. Mit fester Vergütung oder Tariftabelle bleibt alles gleich.
+- **Reihenfolge der Preise, bitte beachten:** In der PV-Statistik ging der Preis-Sensor vor, in der Akku-Bilanz der Festpreis der Karte. Jetzt gilt
+  überall: zuerst der Festpreis der Karte, dann der Sensor der Karte, dann die Energie-Einstellungen. Hast du in der PV-Statistik einen Festpreis
+  eingetragen und auch einen Preis-Sensor (in der Karte oder in den Energie-Einstellungen), stehen dort nach dem Update andere Euro-Werte.
+- **Mehrere Akkus (Akku-Bilanz):** Der „Lebenslauf“ teilte den Durchsatz aller Akkus durch die Größe des BYD und zeigte zu viele Vollzyklen. Jetzt
+  nimmt er die Zahl aus dem BYD selbst („nur der BYD“), sonst steht dort „–“. In allen drei Reitern steht dabei, wenn mehrere Akkus zusammengezählt sind.
+- **Laden & Halten ohne Netzladen:** Stand der Akku beim Start fast genau auf der Reserve, hob die Automation die Reserve später einmal bis zum
+  Ladestand an. Jetzt bleibt sie auf dem Stand vom Beginn. Der Helfer „Reserve vorher“ steht dann zum Beispiel auf 50,4 statt 50; das ist so gewollt.
+- **Laden & Halten, gescheiterter Start:** Es kam manchmal eine zweite Warnung, und ein inzwischen selbst gestartetes „Laden aus Netz“ wurde beendet.
+  Jetzt kommt eine Warnung, und dein Laden läuft weiter.
+- **Akku-Steuerung, gleich nach „Entladen“:** Begrenzte in den Sekunden danach eine andere Automation über den Steuermodus (Lade-Bremse, Lade-Grenze,
+  Kalibrierhilfe, „Spitzen kappen ohne Web-Zugang“), hob die Akku-Steuerung das einmal wieder auf. Jetzt bleibt die Begrenzung stehen.
+- **Alles zurücksetzen:** Was du währenddessen wieder einschaltest oder neu startest, bleibt jetzt und wird am Ende genannt. Bisher konnte es nach
+  5 Minuten beendet werden. Greift im selben Moment eine andere Funktion ein, ruft die Karte das Rücksetz-Skript nicht mehr auf. Das Ergebnis steht
+  auch nach dem Neuladen der Seite noch da, 30 Minuten lang.
+- **Spitzen kappen ohne Web-Zugang (experimentell):** Antwortete Home Assistant beim Einschalten nie, blieb der Schalter bis zum Neuladen gesperrt; jetzt
+  ist er nach spätestens 30 Sekunden je Schritt wieder frei. Bei zwei Karten auf einer Seite fragt auch die zweite vor „Aktiv“ mit dem richtigen Text.
+- **PV-Auswertung Neo 3, Steuerung:** „Vollladen“ mit „Nur erinnern“ steht jetzt in einer eigenen Gruppe statt unter „Beobachten“, mit der Uhrzeit der
+  nächsten Erinnerung, wenn eine ansteht.
+- **Archiv-Skript 1.8.2 (nur ohne die Begleit-Integration):** Nach dem Ausbau eines Akku-Moduls schrieb es ab dem zweiten Tag keine Tage mehr. Und mit
+  Home Assistant auf °F standen falsche Temperaturen im Archiv. Beides behoben; mit der Begleit-Integration hilft dort Version 1.6.2.
+
 ## Unter 2.0 zeigt die Karte „Spitzen kappen ohne Web-Zugang“ und kennt den richtigen Wechselrichter, „Aktivität“ statt „Logbuch“ (Akku-Steuerung 0.64.0, Akku-Zellen 0.57.1) · Paket 1.79.7
 Nach dem Update: Seite neu laden. Keine neuen Blueprints, keine neuen Helfer, kein Neustart. Die ersten drei Punkte wirken nur zusammen mit
 2.0.0b26 oder neuer. Mit einer älteren 2.0 und ohne 2.0 ändert sich dort nichts.
