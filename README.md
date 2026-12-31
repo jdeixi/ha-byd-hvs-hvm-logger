@@ -414,7 +414,8 @@ type: custom:akku-bilanz-card
   meter (cost ÷ kWh, i.e. the price valid at that time), otherwise from the hourly mean of the price sensor (if it has
   long-term statistics) or the price currently set for the meter; hours without any grid import take, with several
   meters, the meter that usually counts at that time and also counted on that day (e.g. the Tempo colour), otherwise
-  the same hour of the nearest similar day. Charging counts as grid charging when PV could not cover it in that hour.
+  the same hour of the nearest similar day. A feed-in price that changes (e.g. an exchange price) applies per hour in the same way from 1.80.0,
+  from the compensation Home Assistant records for each feed-in meter. Charging counts as grid charging when PV could not cover it in that hour.
 - **Lifetime:** at the top charged, discharged, full cycles (discharge ÷ nominal capacity) and efficiency over the whole
   statistics ("since …", from the battery meters of the energy settings; the BMU values follow as a note, `totals: bmu`
   shows the BMU at the top as before; more out than in: "–" with a note instead of above 100 %, also checked per month); per month cycles, energy, efficiency (the same meters, corrected for the change
@@ -433,7 +434,7 @@ type: custom:akku-bilanz-card
 | `reserve` | `5` | minimum state of charge of the inverter (%), for forced recharges; "empty" = daily minimum ≤ `reserve` + 0.5 |
 | `empty_soc` / `full_soc` | `5.5` / `99.5` | from when a day counts as empty or full (%) |
 | `discharge_factor` | `1` | share of the battery discharge that reaches the house – for meters on the DC side (e.g. the battery counters of a Fronius) ~`0.95` |
-| `price_import` / `price_export` | energy settings | fixed prices per kWh (then no hourly import price); `price_import_entity` / `price_export_entity` = other price sensors (an import price sensor with long-term statistics and without `tarife` applies per hour) |
+| `price_import` / `price_export` | energy settings | fixed prices per kWh, come before every price sensor (then no hourly price); `price_import_entity` / `price_export_entity` = other price sensors (a price sensor with long-term statistics and without `tarife` applies per hour, feed-in from 1.80.0) |
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | state of charge (with long-term statistics) and health – from package 1.57.0 the card also finds these, the BMU counters, type, modules and towers of byd_hvs under a different entity ID (like Battery cells); only set them if they are named completely differently |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU counters (note in Lifetime, with `totals: bmu` the lifetime values) |
 | `totals` | `energy` | lifetime values at the top of Lifetime: `energy` = battery meters of the energy settings (or `battery`) over the whole statistics, `bmu` = BMU counters as up to 0.1.1; without battery meters the BMU |

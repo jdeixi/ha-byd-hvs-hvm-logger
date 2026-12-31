@@ -414,7 +414,8 @@ type: custom:akku-bilanz-card
   Netz-Zähler führt (Kosten ÷ kWh, also der damals gültige Preis), sonst aus dem Stundenmittel des Preis-Sensors (wenn
   er Langzeitstatistik hat) oder dem Preis, der heute beim Zähler eingetragen ist; Stunden ganz ohne Netzbezug nehmen
   bei mehreren Zählern den Zähler, der um diese Uhrzeit meist zählt und an diesem Tag auch gezählt hat (z. B. die
-  Tempo-Farbe), sonst dieselbe Uhrzeit am nächsten ähnlichen Tag. Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.
+  Tempo-Farbe), sonst dieselbe Uhrzeit am nächsten ähnlichen Tag. Ein wechselnder Einspeisepreis (z. B. Börsenpreis) gilt ab 1.80.0 genauso je
+  Stunde, aus der Vergütung, die Home Assistant je Einspeise-Zähler aufzeichnet. Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.
 - **Lebenslauf:** oben geladen, entladen, Vollzyklen (Entladung ÷ Nennkapazität) und Wirkungsgrad über die ganze
   Statistik („seit …“, aus den Akku-Zählern der Energie-Einstellungen; die BMU-Werte stehen als Hinweis darunter,
   `totals: bmu` zeigt oben wie bisher die BMU; mehr raus als rein: „–“ mit Hinweis statt über 100 %, auch je Monat geprüft); je Monat Zyklen, Energie, Wirkungsgrad (dieselben Zähler, um die
@@ -433,7 +434,7 @@ type: custom:akku-bilanz-card
 | `reserve` | `5` | Mindest-Ladestand des Wechselrichters (%), für Zwangsnachladungen; „leer“ = Tagesminimum ≤ `reserve` + 0,5 |
 | `empty_soc` / `full_soc` | `5.5` / `99.5` | ab wann ein Tag als leer bzw. voll zählt (%) |
 | `discharge_factor` | `1` | Anteil der Akku-Entladung, der im Haus ankommt – bei Zählern auf der Gleichstromseite (z. B. die Akku-Zähler eines Fronius) ~`0.95` |
-| `price_import` / `price_export` | Energie-Einstellungen | Festpreise je kWh (dann kein Bezugspreis je Stunde); `price_import_entity` / `price_export_entity` = andere Preis-Sensoren (ein Bezugspreis-Sensor mit Langzeitstatistik und ohne `tarife` gilt je Stunde) |
+| `price_import` / `price_export` | Energie-Einstellungen | Festpreise je kWh, gelten vor jedem Preis-Sensor (dann kein Preis je Stunde); `price_import_entity` / `price_export_entity` = andere Preis-Sensoren (ein Preis-Sensor mit Langzeitstatistik und ohne `tarife` gilt je Stunde, Einspeisung ab 1.80.0) |
 | `soc` / `soh` | `sensor.<prefix>_state_of_charge` / `_state_of_health` | Ladestand (mit Langzeitstatistik) und Gesundheit – ab Paket 1.57.0 findet die Karte diese, die BMU-Zähler, Typ, Module und Türme von byd_hvs auch unter anderer Entitäts-ID (wie Akku-Zellen); nur angeben, wenn sie ganz anders heißen |
 | `charge_total` / `discharge_total` | `sensor.<prefix>_charge_total` / `_discharge_total` | BMU-Zähler (Hinweis im Lebenslauf, mit `totals: bmu` die Lebensdauerwerte) |
 | `totals` | `energy` | Lebensdauerwerte oben im Lebenslauf: `energy` = Akku-Zähler der Energie-Einstellungen (bzw. `battery`) über die ganze Statistik, `bmu` = BMU-Zähler wie bis 0.1.1; ohne Akku-Zähler die BMU |

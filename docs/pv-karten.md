@@ -144,7 +144,7 @@ type: custom:pv-statistik-card
 | `soc_entity` | – | Ladestand des Akkus als Linie in der Tagesansicht |
 | `fallback_production` | – | Ersatzzähler für die Zeit vor den Solar-Zählern (z. B. AC-Energie des Wechselrichters) |
 | `pv`, `imp`, `exp`, `bin`, `bout` | aus dem Energie-Dashboard | Listen von Statistik-IDs, falls abweichend |
-| `price_import`, `price_export` | aus dem Energie-Dashboard | feste Preise je kWh |
+| `price_import`, `price_export` | aus dem Energie-Dashboard | feste Preise je kWh; gelten vor jedem Preis-Sensor (ab 1.80.0) |
 | `price_import_entity`, `price_export_entity` | aus dem Energie-Dashboard | Preis-Sensoren |
 | `forecast` | an | Solarprognose (aus dem Energie-Dashboard) in der Tagesansicht; `false` = aus |
 | `forecast_compare` | – | `{ name, entities: [...] }` zweite Prognose mit Attribut `watts` (z. B. Open-Meteo Solar Forecast) |
@@ -161,11 +161,22 @@ EDF Tempo) oder einem Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) 
 Stunde**, genau wie in der Akku-Bilanz: Kosten ÷ kWh aus der Kosten-Statistik, die HA je Netz-Zähler führt (der Preis,
 der damals galt), sonst der Stundenmittelwert des Preis-Sensors oder der Preis, der heute beim Zähler eingetragen ist.
 Netzkosten = Netzbezug jeder Stunde × Preis dieser Stunde; Ersparnis = (Verbrauch − Netzbezug) jeder Stunde × Preis
-dieser Stunde + Einspeisung × Einspeisetarif (weiter je Tag). Lädt der Akku aus dem Netz, zählt diese Ladung also mit
+dieser Stunde + Einspeisung × Einspeisepreis (siehe unten). Lädt der Akku aus dem Netz, zählt diese Ladung also mit
 dem Preis ihrer Stunde gegen die Ersparnis (ab 1.27.1; vorher mit dem Preis der Stunden mit eigenem Strom). Die Karte lädt die Stundenwerte im
-Hintergrund nach (bis dahin steht „Bezugspreise je Stunde werden geladen …“ statt der Euro-Werte, in der neuen Ansicht
+Hintergrund nach (bis dahin steht „Strompreise je Stunde werden geladen …“ statt der Euro-Werte, in der neuen Ansicht
 fehlen die Euro-Kacheln so lange); ein Hinweis unter der Grafik sagt, woher der Preis kommt (nur in den klassischen
 Karten). Mit einem Zähler und `tarife` oder Festpreis rechnet die Karte wie bisher.
+
+**Einspeisepreis, der sich ändert** (z. B. Börsenpreis, Sensor ohne `tarife`, mehrere Einspeise-Zähler): Ab 1.80.0 gilt auch hier der Preis der
+Stunde, in PV-Statistik, PV-Auswertung Neo, Heatmap und Akku-Bilanz. Bis 1.79.x galt der Preis von jetzt für alle Tage, auch für vergangene.
+- Der Preis kommt aus der **Vergütung**, die Home Assistant je Einspeise-Zähler aufzeichnet: Vergütung ÷ kWh. Die gibt es erst ab dem Tag, an dem
+  du den Preis in den Energie-Einstellungen beim Netz eingetragen hast.
+- Fehlt sie, gilt der Stundenmittelwert des Preis-Sensors, wenn er Langzeitstatistik hat (`state_class: measurement`).
+- Fehlt beides, gilt weiter der Preis von jetzt. Eine Liste in `tarife` behebt das für frühere Tage.
+
+**Reihenfolge der Preise** (Bezug und Einspeisung, ab 1.80.0 in PV-Statistik und Akku-Bilanz gleich): zuerst der Festpreis der Karte, dann der
+Preis-Sensor der Karte, dann die Energie-Einstellungen. Bis 1.79.x ging in der PV-Statistik ein Preis-Sensor dem Festpreis der Karte vor, auch der
+aus den Energie-Einstellungen. Hast du beides, ändern sich dort die Euro-Werte.
 
 **Einheit der Preis-Sensoren:** Die Karten rechnen in der HA-Währung je kWh, zum Beispiel €/kWh.
 - **Einspeisung:** Steht der Sensor auf ct/kWh, EUR/MWh oder ct/MWh, rechnen die Karten um (ab 1.79.2; vorher galt die nackte Zahl). Fehlt die
@@ -179,7 +190,6 @@ Karten). Mit einem Zähler und `tarife` oder Festpreis rechnet die Karte wie bis
   100-mal zu hoch, denn die Karten sehen nur die heutige Einheit.
 - **Attribut `tarife` und Festpreise:** immer je kWh in der HA-Währung, also 0,08 statt 8 ct.
 
-Bei der Einspeisung gilt ohne `tarife` der aktuelle Wert des Sensors für alle Tage, auch für vergangene.
 
 **Netzladen:** Ersparnis = was der Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet, + Einspeisung.
 Strom, der aus dem Netz in den Akku geht, zählt deshalb als Netzbezug und nicht als Ersparnis, wenn er später aus dem
@@ -257,7 +267,8 @@ Werte über 125 % der kWp je Stunde gelten als Messfehler und werden nicht gezei
 dieses Tages).
 
 Ersparnis/Kosten rechnen mit den Preisen wie die PV-Statistik: bei mehreren Netz-Zählern oder einem Bezugspreis-Sensor
-ohne `tarife` mit dem Bezugspreis jeder Stunde (ab 1.27.0), sonst mit dem Tarif des Tages. Einheiten wie dort.
+ohne `tarife` mit dem Bezugspreis jeder Stunde (ab 1.27.0), sonst mit dem Tarif des Tages. Ein wechselnder Einspeisepreis gilt
+ab 1.80.0 ebenso je Stunde. Einheiten wie dort.
 
 ## Sonnen-Vorschau (`custom:sonnen-vorschau-card`)
 

@@ -72,7 +72,8 @@
   "note.price_cost": "Bezugspreis je Stunde aus den Kosten, die Home Assistant je Netz-Zähler aufzeichnet: Kosten ÷ kWh, also der damals gültige Preis.",
   "note.price_mean": "Wo Kosten fehlen, gilt der Stundenmittelwert des Preis-Sensors.",
   "note.price_now": "Wo Kosten fehlen, gilt der Preis, der heute beim jeweiligen Netz-Zähler eingetragen ist.",
-  "note.price_loading": "Bezugspreise je Stunde werden geladen …",
+  "note.price_exp": "Einspeisepreis je Stunde aus der Vergütung, die Home Assistant aufzeichnet: Vergütung ÷ kWh, also der damals gültige Preis. Wo sie fehlt, gilt der Stundenmittelwert des Preis-Sensors, sonst der Preis von heute.",
+  "note.price_loading": "Strompreise je Stunde werden geladen …",
   "card.name": "PV-Statistik",
   "card.desc": "PV-Produktion, Verbrauch und Ersparnis: Tag, Monat, Jahr, Gesamt aus dem Energie-Dashboard"
  },
@@ -149,7 +150,8 @@
   "note.price_cost": "Import price of each hour from the costs Home Assistant records for each grid meter: cost ÷ kWh, i.e. the price valid at that time.",
   "note.price_mean": "Where costs are missing, the hourly mean of the price sensor is used.",
   "note.price_now": "Where costs are missing, the price currently set for that grid meter is used.",
-  "note.price_loading": "Loading hourly import prices…",
+  "note.price_exp": "Feed-in price of each hour from the compensation Home Assistant records: compensation ÷ kWh, i.e. the price valid at that time. Where it is missing, the hourly mean of the price sensor is used, otherwise today's price.",
+  "note.price_loading": "Loading hourly electricity prices…",
   "card.name": "PV statistics",
   "card.desc": "PV production, consumption and savings: day, month, year, total from the energy dashboard"
  },
@@ -226,7 +228,8 @@
   "note.price_cost": "Prezzo di prelievo di ogni ora dai costi che Home Assistant registra per ogni contatore di rete: costo ÷ kWh, cioè il prezzo valido allora.",
   "note.price_mean": "Dove mancano i costi, vale la media oraria del sensore di prezzo.",
   "note.price_now": "Dove mancano i costi, vale il prezzo impostato oggi per quel contatore di rete.",
-  "note.price_loading": "Caricamento dei prezzi di prelievo orari…",
+  "note.price_exp": "Prezzo di immissione di ogni ora dal compenso che Home Assistant registra: compenso ÷ kWh, cioè il prezzo valido allora. Dove manca, vale la media oraria del sensore di prezzo, altrimenti il prezzo di oggi.",
+  "note.price_loading": "Caricamento dei prezzi orari dell'energia…",
   "card.name": "Statistiche FV",
   "card.desc": "Produzione FV, consumi e risparmio: giorno, mese, anno, totale dalla dashboard energia"
  },
@@ -303,7 +306,8 @@
   "note.price_cost": "Prix de soutirage de chaque heure d'après les coûts que Home Assistant enregistre pour chaque compteur réseau : coût ÷ kWh, donc le prix en vigueur à ce moment-là.",
   "note.price_mean": "Là où les coûts manquent, la moyenne horaire du capteur de prix est utilisée.",
   "note.price_now": "Là où les coûts manquent, le prix actuellement saisi pour ce compteur réseau est utilisé.",
-  "note.price_loading": "Chargement des prix de soutirage horaires…",
+  "note.price_exp": "Prix d'injection de chaque heure d'après la compensation enregistrée par Home Assistant : compensation ÷ kWh, donc le prix valable à ce moment-là. Là où elle manque, la moyenne horaire du capteur de prix est utilisée, sinon le prix d'aujourd'hui.",
+  "note.price_loading": "Chargement des prix horaires de l'électricité…",
   "card.name": "Statistiques PV",
   "card.desc": "Production PV, consommation et économies : jour, mois, année, total depuis le tableau de bord énergie"
  },
@@ -380,7 +384,8 @@
   "note.price_cost": "Precio de consumo de cada hora a partir de los costes que Home Assistant registra para cada contador de red: coste ÷ kWh, es decir, el precio vigente entonces.",
   "note.price_mean": "Donde faltan costes, se usa la media horaria del sensor de precio.",
   "note.price_now": "Donde faltan costes, se usa el precio configurado hoy para ese contador de red.",
-  "note.price_loading": "Cargando los precios de consumo por hora…",
+  "note.price_exp": "Precio de vertido de cada hora a partir de la compensación que registra Home Assistant: compensación ÷ kWh, es decir, el precio vigente en ese momento. Donde falta, se usa la media horaria del sensor de precio; si no, el precio de hoy.",
+  "note.price_loading": "Cargando los precios de la electricidad por hora…",
   "card.name": "Estadísticas FV",
   "card.desc": "Producción FV, consumo y ahorro: día, mes, año, total desde el panel de energía"
  },
@@ -457,7 +462,8 @@
   "note.price_cost": "Preço de consumo de cada hora a partir dos custos que o Home Assistant regista para cada contador de rede: custo ÷ kWh, ou seja, o preço em vigor na altura.",
   "note.price_mean": "Onde faltam custos, usa-se a média horária do sensor de preço.",
   "note.price_now": "Onde faltam custos, usa-se o preço definido hoje para esse contador de rede.",
-  "note.price_loading": "A carregar os preços de consumo por hora…",
+  "note.price_exp": "Preço de injeção de cada hora a partir da compensação que o Home Assistant regista: compensação ÷ kWh, ou seja, o preço válido nessa altura. Onde falta, usa-se a média horária do sensor de preço; caso contrário, o preço de hoje.",
+  "note.price_loading": "A carregar os preços da eletricidade por hora…",
   "card.name": "Estatísticas FV",
   "card.desc": "Produção FV, consumo e poupança: dia, mês, ano, total a partir do painel de energia"
  },
@@ -534,7 +540,8 @@
   "note.price_cost": "Cena odběru v každé hodině z nákladů, které Home Assistant zaznamenává pro každý síťový měřič: náklady ÷ kWh, tedy tehdy platná cena.",
   "note.price_mean": "Kde náklady chybí, platí hodinový průměr cenového senzoru.",
   "note.price_now": "Kde náklady chybí, platí cena, která je dnes zadaná u daného síťového měřiče.",
-  "note.price_loading": "Načítání hodinových cen odběru…",
+  "note.price_exp": "Výkupní cena v každé hodině z odměny, kterou Home Assistant zaznamenává: odměna ÷ kWh, tedy cena platná v té době. Kde chybí, platí hodinový průměr cenového senzoru, jinak dnešní cena.",
+  "note.price_loading": "Načítání hodinových cen elektřiny…",
   "card.name": "Statistika FV",
   "card.desc": "Výroba FV, spotřeba a úspora: den, měsíc, rok, celkem z energetického panelu"
  },
@@ -611,7 +618,8 @@
   "note.price_cost": "Cena poboru w każdej godzinie z kosztów, które Home Assistant zapisuje dla każdego licznika sieci: koszt ÷ kWh, czyli cena obowiązująca wtedy.",
   "note.price_mean": "Gdzie brakuje kosztów, obowiązuje średnia godzinowa czujnika ceny.",
   "note.price_now": "Gdzie brakuje kosztów, obowiązuje cena wpisana dziś dla danego licznika sieci.",
-  "note.price_loading": "Ładowanie godzinowych cen poboru…",
+  "note.price_exp": "Cena za oddaną energię w każdej godzinie z wynagrodzenia zapisywanego przez Home Assistant: wynagrodzenie ÷ kWh, czyli cena obowiązująca w tamtym czasie. Gdzie go brakuje, obowiązuje średnia godzinowa czujnika ceny, a w przeciwnym razie cena dzisiejsza.",
+  "note.price_loading": "Ładowanie godzinowych cen energii…",
   "card.name": "Statystyka PV",
   "card.desc": "Produkcja PV, zużycie i oszczędność: dzień, miesiąc, rok, łącznie z panelu energii"
  },
@@ -688,7 +696,8 @@
   "note.price_cost": "Cena odjema v vsaki uri iz stroškov, ki jih Home Assistant beleži za vsak omrežni števec: stroški ÷ kWh, torej takrat veljavna cena.",
   "note.price_mean": "Kjer stroški manjkajo, velja urno povprečje senzorja cene.",
   "note.price_now": "Kjer stroški manjkajo, velja cena, ki je danes vpisana pri tem omrežnem števcu.",
-  "note.price_loading": "Nalaganje urnih cen odjema…",
+  "note.price_exp": "Odkupna cena v vsaki uri iz nadomestila, ki ga beleži Home Assistant: nadomestilo ÷ kWh, torej cena, ki je veljala takrat. Kjer manjka, velja urno povprečje senzorja cene, sicer današnja cena.",
+  "note.price_loading": "Nalaganje urnih cen elektrike…",
   "card.name": "Statistika FV",
   "card.desc": "Proizvodnja FV, poraba in prihranek: dan, mesec, leto, skupaj iz energijske nadzorne plošče"
  },
@@ -765,7 +774,8 @@
   "note.price_cost": "Cijena preuzimanja u svakom satu iz troškova koje Home Assistant bilježi za svako mrežno brojilo: trošak ÷ kWh, dakle tada važeća cijena.",
   "note.price_mean": "Gdje troškovi nedostaju, vrijedi satni prosjek senzora cijene.",
   "note.price_now": "Gdje troškovi nedostaju, vrijedi cijena koja je danas upisana za to mrežno brojilo.",
-  "note.price_loading": "Učitavanje satnih cijena preuzimanja…",
+  "note.price_exp": "Otkupna cijena u svakom satu iz naknade koju bilježi Home Assistant: naknada ÷ kWh, dakle cijena koja je tada vrijedila. Gdje nedostaje, vrijedi satni prosjek senzora cijene, inače današnja cijena.",
+  "note.price_loading": "Učitavanje satnih cijena struje…",
   "card.name": "Statistika FN",
   "card.desc": "Proizvodnja FN, potrošnja i ušteda: dan, mjesec, godina, ukupno iz nadzorne ploče energije"
  },
@@ -842,7 +852,8 @@
   "note.price_cost": "Cena odberu v každej hodine z nákladov, ktoré Home Assistant zaznamenáva pre každý sieťový merač: náklady ÷ kWh, teda vtedy platná cena.",
   "note.price_mean": "Kde náklady chýbajú, platí hodinový priemer cenového senzora.",
   "note.price_now": "Kde náklady chýbajú, platí cena, ktorá je dnes zadaná pri danom sieťovom merači.",
-  "note.price_loading": "Načítavajú sa hodinové ceny odberu…",
+  "note.price_exp": "Výkupná cena v každej hodine z odmeny, ktorú Home Assistant zaznamenáva: odmena ÷ kWh, teda cena platná v tom čase. Kde chýba, platí hodinový priemer cenového senzora, inak dnešná cena.",
+  "note.price_loading": "Načítavajú sa hodinové ceny elektriny…",
   "card.name": "Štatistika FV",
   "card.desc": "Výroba FV, spotreba a úspora: deň, mesiac, rok, spolu z energetického panela"
  },
@@ -919,7 +930,8 @@
   "note.price_cost": "Afnameprijs van elk uur uit de kosten die Home Assistant per netmeter vastlegt: kosten ÷ kWh, dus de prijs die toen gold.",
   "note.price_mean": "Waar kosten ontbreken, geldt het uurgemiddelde van de prijssensor.",
   "note.price_now": "Waar kosten ontbreken, geldt de prijs die vandaag bij die netmeter is ingevuld.",
-  "note.price_loading": "Uurprijzen voor afname worden geladen…",
+  "note.price_exp": "Terugleverprijs van elk uur uit de vergoeding die Home Assistant bijhoudt: vergoeding ÷ kWh, dus de prijs die toen gold. Waar die ontbreekt, geldt het uurgemiddelde van de prijssensor, anders de prijs van vandaag.",
+  "note.price_loading": "Stroomprijzen per uur worden geladen…",
   "card.name": "PV-statistiek",
   "card.desc": "PV-opbrengst, verbruik en besparing: dag, maand, jaar, totaal uit het energiedashboard"
  }

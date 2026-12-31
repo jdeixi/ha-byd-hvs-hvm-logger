@@ -492,7 +492,8 @@ löschen, sondern [umsteigen](../fronius-gen24/README.md#umstieg-von-redpomodoro
   [pv-karten.md](pv-karten.md).
 - **Preise** in Statistik und Heatmap: bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem
   Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) der Bezugspreis jeder Stunde, wie in der Akku-Bilanz
-  (siehe unten); sonst der Tarif des Tages. Preis-Sensoren in ct/kWh oder EUR/MWh
+  (siehe unten); sonst der Tarif des Tages. Ein wechselnder Einspeisepreis (z. B. Börsenpreis) gilt ab 1.80.0 ebenso je Stunde
+  ([wie genau](pv-karten.md#pv-statistik-custompv-statistik-card)). Preis-Sensoren in ct/kWh oder EUR/MWh
   rechnen die Karten um (Einspeisung ab 1.79.2, Bezug ab 1.79.3). Am besten ist trotzdem ein Sensor in €/kWh ([warum](pv-karten.md#pv-statistik-custompv-statistik-card)). Die Stundenpreise lädt die Karte im Hintergrund nach (bis dahin fehlen die
   Euro-Werte); in den klassischen Karten sagt ein Hinweis unter der Grafik, woher der Preis kommt. Ersparnis = was der
   Strom des Hauses ohne Anlage gekostet hätte − was der Netzbezug kostet: Strom, der aus dem Netz in den Akku geht,
@@ -1019,7 +1020,7 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   dem Netz** (× Bezugspreis). Der Punkt ist das Ergebnis.
 - Oben das Ergebnis dieses Jahres und seit Beginn der Statistik, darunter je Monat oder Jahr die Tabelle.
 - Preise je Tag aus den Preis-Sensoren der Energie-Einstellungen (wie bei der PV-Statistik), sonst Festpreise
-  (`price_import`, `price_export`).
+  (`price_import`, `price_export`). Trägst du in der Karte einen Festpreis ein, gilt er vor allem anderen.
 - **Mehrere Netz-Zähler oder Stundenpreise** (z. B. Hoch-/Niedertarif, EDF Tempo, Tibber, Nordpool): Dann rechnet die
   Karte den Bezugspreis je Stunde. Sie nimmt dafür die Kosten, die Home Assistant im Energie-Dashboard je Netz-Zähler
   aufzeichnet: Kosten ÷ kWh ergibt den Preis, der in dieser Stunde wirklich galt, auch wenn sich der Preis später
@@ -1028,7 +1029,11 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   beim Zähler eingetragen ist. Stunden ganz ohne Netzbezug nehmen bei mehreren Zählern den Zähler, der um diese Uhrzeit
   meist zählt und an diesem Tag auch gezählt hat (z. B. die Tempo-Farbe des Tages), sonst den Preis derselben Uhrzeit
   am nächsten ähnlichen Tag (Mo–Fr, Sa oder So). Unter der Tabelle steht, ab wann die Kosten zählen. Mit einem festen Preis oder einem
-  Preis-Sensor mit `tarife` rechnet die Karte wie bisher je Tag. Messen die Akku-Zähler auf der Gleichstromseite (z. B. beim Fronius),
+  Preis-Sensor mit `tarife` rechnet die Karte wie bisher je Tag.
+- **Einspeisepreis, der sich ändert** (z. B. Börsenpreis): Ab 1.80.0 rechnet die Karte auch ihn je Stunde, aus der Vergütung, die Home Assistant
+  je Einspeise-Zähler aufzeichnet (Vergütung ÷ kWh). Fehlt sie, gilt der Stundenmittelwert des Preis-Sensors, sonst der Preis von heute. In
+  Stunden ganz ohne Einspeisung, wenn der Akku alles nimmt, gilt ohne Stundenmittelwert der Preis derselben Uhrzeit am nächsten ähnlichen Tag.
+- Messen die Akku-Zähler auf der Gleichstromseite (z. B. beim Fronius),
   kommen im Haus nur ~95 % an – `discharge_factor: 0.95` rechnet das heraus.
 
 **Lebenslauf**

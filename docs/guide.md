@@ -486,7 +486,8 @@ in the [Fronius guide](../fronius-gen24/README.en.md). Still using the old "Fron
   Energy dashboard is still empty, the cards say so from 1.79.4 and take administrators to the energy settings with one click.
 - **Prices** in statistics and heatmap: with several grid meters (e.g. peak/off-peak, EDF Tempo) or an import price
   sensor without `tarife` (e.g. Tibber, Nordpool) the import price of each hour, as in the battery balance (see
-  below); otherwise the tariff of the day. The cards convert price sensors in ct/kWh or
+  below); otherwise the tariff of the day. A feed-in price that changes (e.g. an exchange price) also applies per hour from 1.80.0
+  (from the compensation Home Assistant records, see the battery balance below). The cards convert price sensors in ct/kWh or
   EUR/MWh (feed-in from 1.79.2, import from 1.79.3). A sensor in €/kWh is still the best choice: Home Assistant itself reads ct/kWh as €/kWh, so its
   Energy dashboard shows import costs 100 times too high. The hourly prices load in the background (until then the euro values are
   hidden); in the classic cards a note below the chart says where the price comes from. Savings = what the house's
@@ -1004,7 +1005,7 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   from the grid** (× import price). The dot is the result.
 - At the top the result of this year and since the start of the statistics, below the table per month or year.
 - Prices per day from the price sensors of the energy settings (as in the PV statistics card), otherwise fixed prices
-  (`price_import`, `price_export`).
+  (`price_import`, `price_export`). A fixed price set in the card comes before everything else.
 - **Several grid meters or hourly prices** (e.g. peak/off-peak, EDF Tempo, Tibber, Nordpool): then the card uses the
   import price of each hour. It takes the costs Home Assistant records for each grid meter in the energy dashboard:
   cost ÷ kWh is the price that really applied in that hour, even if the price changed later. These costs only exist
@@ -1012,7 +1013,15 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   (if it has long-term statistics) or the price currently set for the meter. Hours without any grid import take, with
   several meters, the meter that usually counts at that time and also counted on that day (e.g. that day's Tempo
   colour), otherwise the price of the same hour on the nearest similar day (Mon–Fri, Sat or Sun). The note below the table says from when the
-  costs count. With a fixed price or a price sensor with `tarife` the card calculates per day as before. If the battery meters measure on the DC side (e.g. on a Fronius), only ~95 %
+  costs count. With a fixed price or a price sensor with `tarife` the card calculates per day as before.
+- **A feed-in price that changes** (e.g. an exchange price): from 1.80.0 the card also uses it per hour, from the compensation Home Assistant
+  records for each feed-in meter (compensation ÷ kWh). Where it is missing, the hourly mean of the price sensor applies, otherwise today's price.
+  In hours without any feed-in, when the battery takes everything, the price of the same hour on the nearest similar day applies if there is no
+  hourly mean. The PV statistics and the heatmap do the same.
+- **Order of the prices** (import and feed-in, from 1.80.0 the same in PV statistics and battery balance): first the fixed price of the card, then
+  the price sensor of the card, then the energy settings. Until 1.79.x a price sensor came before the fixed price in the PV statistics; if you
+  have both, the euro values there change.
+- If the battery meters measure on the DC side (e.g. on a Fronius), only ~95 %
   reaches the house – `discharge_factor: 0.95` takes that into account.
 
 **Lifetime**
