@@ -945,7 +945,8 @@ Sprachen → Englisch (bis Paket 1.78.1 Deutsch).
 - LVS: sollte funktionieren, ungetestet.
 - `sensor.byd_power` ist bei byd_hvs beim Entladen positiv und beim Laden negativ (an einer HVS geprüft);
   für andere Leistungssensoren `power_positive: charge` setzen. Karten und Blueprints rechnen kW und MW ab 1.74.0 selbst um,
-  Tagesarchiv und Tageslogs ab Begleit-Integration 1.6.0 oder Archiv-Skript 1.8.1.
+  Tagesarchiv und Tageslogs ab Begleit-Integration 1.6.0 oder Archiv-Skript 1.8.1. Temperaturen in °F oder K rechnen sie
+  ab Begleit-Integration 1.6.2 oder Archiv-Skript 1.8.2 in °C um.
 - Akku-Bilanz: Rechnungen mit dem Statistik-Abzug einer Anlage (GEN24 + HVS 12,8 kWh) geprüft, die Karte selbst
   bisher nur mit der Simulation der Testseite. Andere Wechselrichter (AC-gekoppelte Akkus, andere Zähler): Rückmeldungen
   willkommen.
