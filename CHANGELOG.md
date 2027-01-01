@@ -1,5 +1,15 @@
 # Änderungen
 
+## Alte Monate ändern ihre Euro-Beträge nicht mehr mit der Uhrzeit (Akku-Bilanz 0.6.9, PV-Statistik 0.8.8, MPPT-Heatmap 0.8.12) · Paket 1.80.6
+Nach dem Update: Seite neu laden. Keine Blueprints zu aktualisieren, keine neuen Helfer. Betrifft nur Preis-Sensoren, die sich tagsüber ändern (z. B. Börsenpreis oder
+günstige und teure Zeiten), ohne Liste in `tarife`. Mit Festpreis oder `tarife` ändert sich nichts.
+
+- **Stunden ohne aufgezeichneten Preis:** Für sie galt der Preis von genau jetzt, für alle alten Stunden zugleich. Mit der Uhrzeit änderten sich so auch alte Monate. Jetzt
+  gilt der übliche Preis derselben Uhrzeit aus den nächsten ähnlichen Tagen, für die es einen gibt. Das gilt für Bezug und Einspeisung, und die Karten sagen dazu, dass geschätzt ist.
+- **Gab es zu einer Uhrzeit nie Netzbezug** (z. B. mittags mit PV), galt auch dort der Preis von jetzt. Jetzt gilt der übliche Preis der nächstgelegenen Uhrzeit.
+- **Was Home Assistant aufgezeichnet hat,** bleibt unverändert. Hat es noch gar keinen Preis aufgezeichnet, gilt weiter der von jetzt.
+- **Anleitung:** So zeichnet Home Assistant die Stundenmittelwerte eines eigenen Preis-Sensors auf (Zustandsklasse „Messwert“).
+
 ## Akku-Info sagt auch, wenn die BYD-Firmware aktuell ist (Akku-Zellen 0.58.2) · Paket 1.80.5
 Nach dem Update: Seite neu laden. Keine Blueprints zu aktualisieren, keine neuen Helfer.
 

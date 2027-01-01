@@ -412,7 +412,7 @@ type: custom:akku-bilanz-card
   oder Festpreise; Preis-Sensoren dürfen auch in ct/kWh oder EUR/MWh stehen, Einspeisung ab 1.79.2, Bezug ab 1.79.3). Bei mehreren Netz-Zählern (z. B. Hoch-/Niedertarif, EDF Tempo) oder einem Preis-Sensor ohne
   `tarife` (z. B. Tibber, Nordpool) gilt der Bezugspreis je Stunde: aus der Kosten-Statistik, die Home Assistant je
   Netz-Zähler führt (Kosten ÷ kWh, also der damals gültige Preis), sonst aus dem Stundenmittel des Preis-Sensors (wenn
-  er Langzeitstatistik hat) oder dem Preis, der heute beim Zähler eingetragen ist; Stunden ganz ohne Netzbezug nehmen
+  er Langzeitstatistik hat), sonst geschätzt aus derselben Uhrzeit an ähnlichen Tagen (ab 1.80.6; bei Zählern mit Festpreis der heute eingetragene); Stunden ganz ohne Netzbezug nehmen
   bei mehreren Zählern den Zähler, der um diese Uhrzeit meist zählt und an diesem Tag auch gezählt hat (z. B. die
   Tempo-Farbe), sonst dieselbe Uhrzeit am nächsten ähnlichen Tag. Ein wechselnder Einspeisepreis (z. B. Börsenpreis) gilt ab 1.80.0 genauso je
   Stunde, aus der Vergütung, die Home Assistant je Einspeise-Zähler aufzeichnet. Eine Ladung zählt als Netzladung, wenn die PV sie in der Stunde nicht decken konnte.

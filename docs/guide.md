@@ -1027,12 +1027,16 @@ three tabs. It works with the long-term statistics of the energy settings (batte
   import price of each hour. It takes the costs Home Assistant records for each grid meter in the energy dashboard:
   cost ÷ kWh is the price that really applied in that hour, even if the price changed later. These costs only exist
   from the day the prices were entered in the energy settings. Before that, the hourly mean of the price sensor applies
-  (if it has long-term statistics) or the price currently set for the meter. Hours without any grid import take, with
+  if it has long-term statistics. To switch them on for your own template sensor, open the helper and set "State class" to "Measurement" (`measurement`), with a unit
+  such as EUR/kWh and no device class (in YAML: `state_class: measurement`); recording starts from then on. If there is no mean either, the card
+  estimates from 1.80.6 on: it takes the usual price of the same hour on the nearest similar days that have one. Up to 1.80.5 the price
+  of this very moment applied there, so if it changes during the day, old months changed their amounts with the time of day. For a meter with a fixed
+  price, the price currently set still applies. Hours without any grid import take, with
   several meters, the meter that usually counts at that time and also counted on that day (e.g. that day's Tempo
   colour), otherwise the price of the same hour on the nearest similar day (Mon–Fri, Sat or Sun). The note below the table says from when the
   costs count. With a fixed price or a price sensor with `tarife` the card calculates per day as before.
 - **A feed-in price that changes** (e.g. an exchange price): from 1.80.0 the card also uses it per hour, from the compensation Home Assistant
-  records for each feed-in meter (compensation ÷ kWh). Where it is missing, the hourly mean of the price sensor applies, otherwise today's price.
+  records for each feed-in meter (compensation ÷ kWh). Where it is missing, the hourly mean of the price sensor applies, otherwise from 1.80.6 the same estimate as for import.
   In hours without any feed-in, when the battery takes everything, the price of the same hour on the nearest similar day applies if there is no
   hourly mean. The PV statistics and the heatmap do the same.
 - **Order of the prices** (import and feed-in, from 1.80.0 the same in PV statistics and battery balance): first the fixed price of the card, then

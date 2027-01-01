@@ -412,7 +412,7 @@ type: custom:akku-bilanz-card
   fixed prices; price sensors may also be in ct/kWh or EUR/MWh, feed-in from 1.79.2, import from 1.79.3). With several grid meters (e.g. peak/off-peak, EDF Tempo) or a price sensor without `tarife` (e.g.
   Tibber, Nordpool) the import price applies per hour: from the cost statistics Home Assistant keeps for each grid
   meter (cost ÷ kWh, i.e. the price valid at that time), otherwise from the hourly mean of the price sensor (if it has
-  long-term statistics) or the price currently set for the meter; hours without any grid import take, with several
+  long-term statistics), otherwise estimated from the same hour on similar days (from 1.80.6; for meters with a fixed price the one currently set); hours without any grid import take, with several
   meters, the meter that usually counts at that time and also counted on that day (e.g. the Tempo colour), otherwise
   the same hour of the nearest similar day. A feed-in price that changes (e.g. an exchange price) applies per hour in the same way from 1.80.0,
   from the compensation Home Assistant records for each feed-in meter. Charging counts as grid charging when PV could not cover it in that hour.

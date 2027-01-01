@@ -1041,13 +1041,16 @@ dauert das einige Sekunden. Ausblenden: `bilanz: false` in der Akku-Zellen-Karte
   Karte den Bezugspreis je Stunde. Sie nimmt dafür die Kosten, die Home Assistant im Energie-Dashboard je Netz-Zähler
   aufzeichnet: Kosten ÷ kWh ergibt den Preis, der in dieser Stunde wirklich galt, auch wenn sich der Preis später
   geändert hat. Diese Kosten gibt es erst ab dem Tag, an dem die Preise in den Energie-Einstellungen eingetragen
-  wurden. Davor gilt der Stundenmittelwert des Preis-Sensors (wenn er Langzeitstatistik hat) oder der Preis, der heute
-  beim Zähler eingetragen ist. Stunden ganz ohne Netzbezug nehmen bei mehreren Zählern den Zähler, der um diese Uhrzeit
+  wurden. Davor gilt der Stundenmittelwert des Preis-Sensors, wenn er Langzeitstatistik hat ([so schaltest du sie
+  ein](pv-karten.md#stundenmittelwert-des-preis-sensors-einschalten)). Fehlt auch der, schätzt die Karte ab 1.80.6: Sie nimmt den üblichen
+  Preis derselben Uhrzeit aus den nächsten ähnlichen Tagen, für die es einen gibt. Bis 1.80.5 galt dort der Preis von jetzt. Wechselte er
+  tagsüber, änderten alte Monate mit der Uhrzeit ihre Euro-Beträge. Bei einem Zähler mit Festpreis gilt wie bisher der Preis, der heute
+  eingetragen ist. Stunden ganz ohne Netzbezug nehmen bei mehreren Zählern den Zähler, der um diese Uhrzeit
   meist zählt und an diesem Tag auch gezählt hat (z. B. die Tempo-Farbe des Tages), sonst den Preis derselben Uhrzeit
   am nächsten ähnlichen Tag (Mo–Fr, Sa oder So). Unter der Tabelle steht, ab wann die Kosten zählen. Mit einem festen Preis oder einem
   Preis-Sensor mit `tarife` rechnet die Karte wie bisher je Tag.
 - **Einspeisepreis, der sich ändert** (z. B. Börsenpreis): Ab 1.80.0 rechnet die Karte auch ihn je Stunde, aus der Vergütung, die Home Assistant
-  je Einspeise-Zähler aufzeichnet (Vergütung ÷ kWh). Fehlt sie, gilt der Stundenmittelwert des Preis-Sensors, sonst der Preis von heute. In
+  je Einspeise-Zähler aufzeichnet (Vergütung ÷ kWh). Fehlt sie, gilt der Stundenmittelwert des Preis-Sensors, sonst ab 1.80.6 dieselbe Schätzung wie beim Bezug. In
   Stunden ganz ohne Einspeisung, wenn der Akku alles nimmt, gilt ohne Stundenmittelwert der Preis derselben Uhrzeit am nächsten ähnlichen Tag.
 - Messen die Akku-Zähler auf der Gleichstromseite (z. B. beim Fronius),
   kommen im Haus nur ~95 % an – `discharge_factor: 0.95` rechnet das heraus.

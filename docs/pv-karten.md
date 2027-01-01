@@ -159,7 +159,7 @@ Stundenwerte. Ohne Netzbezug im Energie-Dashboard werden die Tage aus den Solar-
 `price_import` / `price_export`. Bei **mehreren Netz-Zählern** mit verschiedenen Preisen (z. B. Hoch-/Niedertarif,
 EDF Tempo) oder einem Bezugspreis-Sensor ohne `tarife` (z. B. Tibber, Nordpool) gilt ab 1.27.0 der **Bezugspreis je
 Stunde**, genau wie in der Akku-Bilanz: Kosten ÷ kWh aus der Kosten-Statistik, die HA je Netz-Zähler führt (der Preis,
-der damals galt), sonst der Stundenmittelwert des Preis-Sensors oder der Preis, der heute beim Zähler eingetragen ist.
+der damals galt), sonst der Stundenmittelwert des Preis-Sensors, sonst ab 1.80.6 eine Schätzung (siehe unten). Bei Zählern mit Festpreis gilt der heute eingetragene.
 Netzkosten = Netzbezug jeder Stunde × Preis dieser Stunde; Ersparnis = (Verbrauch − Netzbezug) jeder Stunde × Preis
 dieser Stunde + Einspeisung × Einspeisepreis (siehe unten). Lädt der Akku aus dem Netz, zählt diese Ladung also mit
 dem Preis ihrer Stunde gegen die Ersparnis (ab 1.27.1; vorher mit dem Preis der Stunden mit eigenem Strom). Die Karte lädt die Stundenwerte im
@@ -172,7 +172,12 @@ Stunde, in PV-Statistik, PV-Auswertung Neo, Heatmap und Akku-Bilanz. Bis 1.79.x 
 - Der Preis kommt aus der **Vergütung**, die Home Assistant je Einspeise-Zähler aufzeichnet: Vergütung ÷ kWh. Die gibt es erst ab dem Tag, an dem
   du den Preis in den Energie-Einstellungen beim Netz eingetragen hast.
 - Fehlt sie, gilt der Stundenmittelwert des Preis-Sensors, wenn er Langzeitstatistik hat (`state_class: measurement`).
-- Fehlt beides, gilt weiter der Preis von jetzt. Eine Liste in `tarife` behebt das für frühere Tage.
+- Fehlt beides, schätzen die Karten ab 1.80.6 (siehe unten). Genauer wird es für frühere Tage nur mit einer Liste in `tarife`.
+
+**Stunden ohne aufgezeichneten Preis** (Bezug und Einspeisung, Preis-Sensor ohne `tarife`): Ab 1.80.6 gilt der übliche Preis derselben Uhrzeit
+aus den nächsten ähnlichen Tagen, für die es einen gibt (Mo–Fr, Sa oder So). Bis 1.80.5 galt dort der Preis von genau jetzt. Wechselt der Preis
+tagsüber, änderten alte Monate deshalb mit der Uhrzeit ihre Euro-Beträge. Alte Monate bleiben geschätzt, sie springen nur nicht mehr. Solange
+Home Assistant noch gar keinen Preis aufgezeichnet hat, gilt weiter der von jetzt.
 
 **Reihenfolge der Preise** (Bezug und Einspeisung, ab 1.80.0 in PV-Statistik und Akku-Bilanz gleich): zuerst der Festpreis der Karte, dann der
 Preis-Sensor der Karte, dann die Energie-Einstellungen. Bis 1.79.x ging in der PV-Statistik ein Preis-Sensor dem Festpreis der Karte vor, auch der
@@ -205,6 +210,13 @@ Tagesansicht der neuen Ansicht jede Akku-Entladung als eigenen Strom, auch wenn 
 Netz in den Akku geht und erst morgen verbraucht wird, drückt die Autarkie heute und hebt sie morgen; über Wochen gleicht sich das
 aus. Der Balken „Woher der Strom kam“ zeigt weiter, was im Haus ankam (Sonne, Akku, Netz). Ging Strom aus dem Netz in den
 Akku, steht die Menge als Hinweis darunter, in der klassischen Karte unter der Grafik.
+
+### Stundenmittelwert des Preis-Sensors einschalten
+
+Home Assistant zeichnet Stundenmittelwerte nur auf, wenn der Sensor eine Zustandsklasse hat. Viele Preis-Integrationen setzen sie selbst. Bei einem
+eigenen Template-Sensor stellst du sie ein: **Einstellungen → Geräte & Dienste → Helfer**, den Sensor öffnen, bei den Optionen **Zustandsklasse:
+Messwert** (`measurement`) wählen, eine Maßeinheit wie EUR/kWh eintragen und die Geräteklasse leer lassen. In YAML heißt das `state_class: measurement`. Die Aufzeichnung beginnt ab
+dann, frühere Stunden kommen nicht dazu. Ohne sie schätzen die Karten auch neue Stunden ganz ohne Netzbezug.
 
 ## MPPT-Heatmap (`custom:mppt-heatmap-card`)
 
