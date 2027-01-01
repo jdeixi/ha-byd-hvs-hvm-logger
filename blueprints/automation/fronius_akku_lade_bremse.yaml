@@ -26,7 +26,7 @@ blueprint:
     unter 100 % hängen. Dann unter „Zusätzliche Aktionen nach dem Lösen“ ein Skript eintragen, das die Raten
     wieder auf 100 % setzt (z. B. per modbus.write_register, siehe README).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.1
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -221,14 +221,18 @@ variables:
 
 trigger_variables:
   t_power: !input power_entity
+  t_storage: !input storage_mode_entity
 
 triggers:
   - trigger: time_pattern
     seconds: "/30"
     id: takt
-  # 10 Minuten nicht geladen – auch wenn die Leistung dabei um 0 W schwankt (B-190)
+  # 10 Minuten nicht geladen – auch wenn die Leistung dabei um 0 W schwankt (B-190). Der Auslöser kommt nur einmal. Ist der Wechselrichter gerade
+  # nicht lesbar, kann die Bremse nicht lösen: Darum zählen die 10 Minuten neu, sobald er wieder da ist (B-314)
   - trigger: template
-    value_template: "{{ states(t_power) | is_number and states(t_power) | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(t_power, 'unit_of_measurement'), 1) > -50 }}"
+    value_template: >-
+      {{ states(t_storage) not in ['unavailable', 'unknown', 'none', '']
+         and states(t_power) | is_number and states(t_power) | float * {'kW': 1000, 'MW': 1000000}.get(state_attr(t_power, 'unit_of_measurement'), 1) > -50 }}
     for:
       minutes: 10
     id: ruhe
@@ -305,9 +309,10 @@ actions:
       zellen: "{{ states(cells_per_module_entity) | int(0) }}"
       zelle: "{%- set c = zellen if zellen > 0 else 32 -%}{{ ('M' ~ ((nr - 1) // c + 1) ~ '.' ~ ((nr - 1) % c + 1)) if nr > 0 else '?' }}"
       neu: "{{ [minp, (((grenze_an if grenze_an > 0 else laden) * 0.8) / 100) | round(0) * 100] | max }}"
-      # Lade-Grenze (ab Paket 1.53.0): begrenzt sie gerade, ihre Grenze in W, sonst 0
+      # Lade-Grenze (ab Paket 1.53.0): begrenzt sie gerade, ihre Grenze in W, sonst 0. Ein beschädigter Merker gilt als leer, sonst bräche
+      # jeder Lauf ab, und die Zellen blieben ohne Schutz (B-313)
       grenze_lg: >-
-        {% set t = states(cap_memo_entity) %}{% set m = (t | from_json) if t.startswith('{') else {} %}
+        {% set t = states(cap_memo_entity) %}{% set m = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} %}
         {{ (m.get('w', 0) | int(0)) if m.get('s', '') == 'an' and is_state(cap_mode_entity, 'Aktiv') else 0 }}
   - choose:
       # lösen

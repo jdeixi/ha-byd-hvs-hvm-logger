@@ -179,5 +179,50 @@ fall("Wechselrichter steht schon auf „auto“: kein Warten", wahl(a) and wahl(
 a = netzladen_ende(3, bis=115, **{STUFE: "Nur beobachten"})
 fall("„Nur beobachten“: schreibt auch hier nichts", [v for _, v in wahl(a)] == ["auto"] and not zahlen(a), a)
 
+# B-313 (1.80.4): Der Merker der Lade-Grenze ist beschädigt. Bis 1.80.3 brach jeder Lauf ab, und die Zellen blieben ohne Schutz
+for text in ('{"s": "an", "w"', '{"s":"an","w":9000,}', "{"):
+    for lg in ("Aktiv", "Aus"):
+        try:
+            a = Anlage(lambda a: 3.46 if a.t < 900 else 3.30, **{LG: lg, LG_MERKER: text}).bis(1800)
+            fall(f"Merker der Lade-Grenze {text!r}, Stufe {lg}: bremst und löst wie ohne", frei(a) and zahlen(a)[:4] == [8000, 6400, 5100, 4100], a)
+        except json.JSONDecodeError as x:
+            fall(f"Merker der Lade-Grenze {text!r}, Stufe {lg}: bremst und löst wie ohne", False, None, x)
+
+
+# B-314 (1.80.4): Es lädt seit 10 min nicht mehr, aber der Wechselrichter ist in dem Moment nicht lesbar. Der Auslöser „ruhe“ zählt nach der Rückkehr neu
+def nacht(weg_ab, weg_bis, bis=3600):
+    vorlage_r, seit, da = next(t["value_template"] for t in BP_LB["triggers"] if t.get("id") == "ruhe"), [None], [False]
+
+    def zelle(a):  # läuft jede Sekunde: hier hängt der Auslöser mit seinen 10 Minuten dran
+        a.haus = 500 + a.t % 60  # die Leistung schwankt: Der Takt allein löst dann nicht (er braucht 10 min ohne Änderung)
+        if a.t == 300:
+            a.pv = 0
+        if a.t == weg_ab:
+            a.steht = a.z[WR].state
+            a.setze(WR, "unavailable")
+        if a.t == weg_bis:
+            a.setze(WR, a.steht)
+        ctx = dict(a.glob)
+        for k, v in BP_LB["trigger_variables"].items():
+            ctx[k] = a.r(v, ctx)
+        wahr = a.r(vorlage_r, ctx) is True
+        seit[0] = (a.t if seit[0] is None else seit[0]) if wahr else None
+        if wahr and not da[0] and a.t - seit[0] >= 600:
+            if a.lauf is None:
+                da[0] = True
+                a.start("ruhe")
+        da[0] = da[0] and wahr
+        return 3.46 if a.t < 300 else 3.40  # über dem Löse-Wert: Nur „10 Minuten nicht geladen“ löst
+    return Anlage(zelle).bis(bis)
+
+
+wann_frei = lambda a: [t for t, v in a.schreib if v == "auto"]
+a = nacht(9999, 9999)
+fall("Ruhe, Wechselrichter da: gelöst nach 10 min", frei(a) and 900 <= wann_frei(a)[0] <= 910, a, wann_frei(a))
+a = nacht(880, 1500)
+fall("Ruhe, Wechselrichter in dem Moment nicht lesbar: gelöst 10 min nach seiner Rückkehr", frei(a) and 2100 <= wann_frei(a)[0] <= 2110, a, wann_frei(a))
+a = nacht(400, 440)
+fall("Ruhe, Wechselrichter davor 40 s weg: gelöst 10 min danach", frei(a) and 1040 <= wann_frei(a)[0] <= 1050, a, wann_frei(a))
+
 print(f"\n{sum(R)}/{len(R)} Abläufe ok")
 sys.exit(0 if all(R) else 1)
