@@ -15,6 +15,7 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import jinja2
 import yaml
@@ -57,6 +58,10 @@ env.filters["round"] = rnd
 env.tests["search"] = lambda v, pat: re.search(pat, str(v)) is not None
 env.filters["timestamp_custom"] = lambda v, fmt="%Y-%m-%d %H:%M:%S", local=True, default="__x": (
     datetime.fromtimestamp(float(v), timezone.utc).strftime(fmt) if isinstance(v, (int, float)) else default)
+
+ZONE = timezone.utc  # Ortszeit der Nachbildung; die Abläufe zur Zeitumstellung setzen Europe/Vienna (B-311)
+env.filters["as_datetime"] = lambda v: datetime.fromtimestamp(float(v), timezone.utc)  # wie HA: Zahl = Zeitstempel in UTC
+env.filters["as_local"] = lambda v: v.astimezone(ZONE)
 
 ADMIN, GAST = "admin-id", "gast-id"
 # Handbetrieb (B-118): HAND="" prüft den Blueprint mit leerer Eingabe (dann laufen die Handbetrieb-Szenarien ohne Wirkung)
@@ -188,7 +193,7 @@ class Sim:
                 return []
 
         g = dict(states=States(), is_state=lambda e, v: self.st.get(e) == v, state_attr=lambda e, a: self.attrs.get(e, {}).get(a),
-                 now=lambda: self.now, timedelta=timedelta, none=None)
+                 now=lambda: self.now.astimezone(ZONE), timedelta=timedelta, none=None)
         if extra:
             g.update(extra)
         return g
@@ -345,7 +350,8 @@ class Sim:
         elif a in ("input_boolean.turn_on", "input_boolean.turn_off"):
             self.set(ent, "on" if a.endswith("_on") else "off", None)
         elif a == "input_datetime.set_datetime":
-            ts = float(data["timestamp"])
+            # wie Home Assistant: Der Helfer behält nur Datum und Uhrzeit. Im Herbst gilt 02:00 bis 03:00 immer als das erste Mal
+            ts = datetime.fromtimestamp(float(data["timestamp"]), ZONE).replace(fold=0).timestamp()
             self.attrs[ent] = {"timestamp": ts}
             self.set(ent, datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), None)
         elif a == "logbook.log":
@@ -868,6 +874,36 @@ for name, minuten, erwartet, kw in (
     if not HAND and "hand" in kw:
         continue
     results.append(simulate(f"Entladesperre, {name}", minuten, vergessen(*erwartet), soc=50, **{"extern": SPERRE_AB, **kw}))
+
+# B-311 (1.80.4): Höchstdauer über die Zeitumstellung. Sie stimmt auf die Minute; nur ein Ende in der doppelten Stunde im Herbst (beim zweiten Mal) gilt als 03:00
+def umstellung(tag, modus, laenge):
+    global ZONE
+    ZONE, schlecht, zahl = ZoneInfo("Europe/Vienna"), [], 0
+    for ab in range(-90, 211, 30):  # Minuten um 00:00 UTC; umgestellt wird um 01:00 UTC
+        for dauer in laenge:
+            s = Sim(tag + timedelta(minutes=ab, seconds=-5), soc=10 if modus == "Laden aus Netz" else 90)
+            s.st.update({"input_number.akku_dauer": str(dauer), "input_number.akku_ziel": "95" if modus == "Laden aus Netz" else "5"})
+            for _ in range(5):
+                s.step()
+            s.set("input_select.akku_modus", modus, ADMIN)
+            an, soll = s.now, s.now + timedelta(hours=dauer)
+            while s.st["input_select.akku_modus"] == modus and s.now < soll + timedelta(hours=2):
+                s.step()
+            lokal = soll.astimezone(ZONE)
+            if lokal.fold:
+                soll += timedelta(minutes=60 - lokal.minute)
+            zahl += 1
+            if s.errors or not 0 <= (s.now - soll).total_seconds() <= 40:
+                schlecht.append(f"ab {an.astimezone(ZONE):%H:%M%z} {dauer} h: {(s.now - an).total_seconds() / 3600:.2f} h {s.errors[:1]}")
+    ZONE = timezone.utc
+    print(f"{'ok ' if not schlecht else 'FEHLER'} Zeitumstellung {tag:%d.%m.}, {modus}: {zahl - len(schlecht)} von {zahl} enden richtig {schlecht[:3] or ''}")
+    results.append(not schlecht)
+
+
+if HAND:  # einmal genügt
+    umstellung(datetime(2026, 3, 29, tzinfo=timezone.utc), "Laden aus Netz", (0.5, 1, 2))
+    umstellung(datetime(2026, 10, 25, tzinfo=timezone.utc), "Laden aus Netz", (0.5, 1, 1.25, 2))
+    umstellung(datetime(2026, 10, 25, tzinfo=timezone.utc), "Entladen", (1,))
 
 print(f"\n{sum(1 for r in results if r)}/{len(results)} Szenarien ok")
 sys.exit(0 if all(results) else 1)

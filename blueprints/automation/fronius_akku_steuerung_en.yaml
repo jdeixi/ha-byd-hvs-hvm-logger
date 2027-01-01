@@ -57,7 +57,7 @@ blueprint:
     custom:akku-steuerung-card. Some inverters do not accept discharging (discharge_to_grid) – then hide it in the
     card with modes.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.80.0
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -415,7 +415,9 @@ actions:
             target:
               entity_id: !input end_entity
             data:
-              timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
+              timestamp: >-
+                {% set e = now().timestamp() + states(duration_entity) | float(3) * 3600 %}{% set l = e | as_datetime | as_local %}
+                {{ (e if l.fold == 0 else e + 3600 - l.minute * 60 - l.second) | int }}
       - conditions:
           - condition: trigger
             id:
@@ -428,7 +430,9 @@ actions:
             target:
               entity_id: !input end_entity
             data:
-              timestamp: "{{ (now() + timedelta(hours=states(duration_entity) | float(3))).timestamp() | int }}"
+              timestamp: >-
+                {% set e = now().timestamp() + states(duration_entity) | float(3) * 3600 %}{% set l = e | as_datetime | as_local %}
+                {{ (e if l.fold == 0 else e + 3600 - l.minute * 60 - l.second) | int }}
       - conditions:
           - condition: trigger
             id:
