@@ -64,7 +64,7 @@ blueprint:
     (bei Fronius GEN24: „Notstromreserve“ von fronius_modbus mit Web-Zugang) und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml (oder gleichwertige UI-Helfer).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -165,7 +165,7 @@ blueprint:
               domain: input_number
         dis_memo_entity:
           name: Merker der Entlade-Bremse
-          description: Nicht leer = die Entlade-Bremse hat die Reserve angehoben – so lange Pause.
+          description: Nicht leer = die Entlade-Bremse hat die Reserve angehoben – so lange Pause. Steht er nach dem Lösen nur noch herum, endet sie nach 30 Minuten.
           default: input_text.akku_entlade_bremse_merker
           selector:
             entity:
@@ -321,7 +321,19 @@ actions:
       jetzt: "{{ now().timestamp() | int }}"
       confirm_s: "{{ (confirm_minutes | float(10) * 60) | int }}"
       halten: "{{ is_state(hold_entity, 'on') or states(hold_before_entity) | float(0) >= 5 }}"
-      bremse: "{{ states(dis_memo_entity).startswith('{') }}"
+      # Die Entlade-Bremse hat die Reserve angehoben oder räumt noch auf. Ihren Merker leert sie erst einige Minuten nach dem Lösen, und nur
+      # sie selbst. Wird ihre Automation vorher ausgeschaltet, bleibt er stehen (B-312). Er zählt darum nicht mehr, wenn er seit 30 Minuten
+      # unverändert ist und die Reserve so lange auf keinem Wert der Bremse steht (g, a). Hat diese Automation die Reserve zuletzt selbst
+      # gestellt (ihr Merker ist jünger als die Reserve), ohne Wartezeit. Ein beschädigter zählt einen Tag lang: Die Bremse kann gerade eingreifen.
+      bremse: >-
+        {%- set t = states(dis_memo_entity) -%}
+        {%- set b = t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} -%}
+        {%- set alt = (now() - states[dis_memo_entity].last_changed).total_seconds() if states[dis_memo_entity] is not none else 0 -%}
+        {%- set r = states[reserve_entity] -%}{%- set w = states[memo_entity] -%}
+        {%- if not t.startswith('{') -%}{{ false }}
+        {%- elif not b -%}{{ alt < 86400 }}
+        {%- elif alt < 1800 or r is none or res is not number or res in [b.get('g') | int(-1), b.get('a') | int(-1)] -%}{{ true }}
+        {%- else -%}{{ (now() - r.last_changed).total_seconds() < 1800 and not (w is not none and w.last_changed >= r.last_changed) }}{%- endif -%}
       modus: "{{ states(mode_entity) }}"
       notstrom: >-
         {{ (backup_entities | map('states') | select('eq', 'on') | list | count > 0)
@@ -329,8 +341,9 @@ actions:
       # Notstrom: keine Pause – der Wechselrichter entlädt dann ohne Rücksicht auf die Reserve; die Reserve folgt sofort
       # (ohne Bestätigungszeit und Schrittgrenze), sonst lädt er nach der Rückkehr des Netzes bis zur alten Reserve nach
       pause: "{{ halten or bremse or is_state(cal_active_entity, 'on') or modus in ['Laden aus Netz', 'Entladen'] }}"
+      # ein beschädigter Merker gilt als leer, sonst bräche jeder Lauf ab (B-313); „w“ darin ist eine Liste
       merker: >-
-        {% set t = states(memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+        {% set t = states(memo_entity) %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null|(?!,)[,[] *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})? *(,(?= *[-0-9])|(?=[]])) *)*[]]|(?!,)[,[] *((?!,)[,[] *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})? *(,(?= *[-0-9])|(?=[]])) *)*[]] *(,(?= *(?!,)[,[])|(?=[]])) *)*[]]) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
       m_m: "{{ merker.get('m', '') if merker is mapping else '' }}"
       m_v: "{{ merker.get('v') if merker is mapping else none }}"
       m_g: "{{ merker.get('g') if merker is mapping else none }}"
@@ -393,6 +406,23 @@ actions:
         {%- else %}{{ m_w }}{% endif -%}
       leck: "{{ w_neu is sequence and w_neu is not string and w_neu[2] == 2 and not (m_wa and m_w[2] == 2) }}"
 
+  # ---------- Merker beschädigt (von Hand geändert): leeren und sagen, dass die Reserve von vorher verloren ist (B-313) ----------
+  - if:
+      - condition: template
+        value_template: "{{ states(memo_entity).startswith('{') and not merker }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: !input memo_entity
+        data:
+          value: ""
+      - action: logbook.log
+        data:
+          name: Akku Reserve nachführen
+          entity_id: !input stage_entity
+          message: >-
+            Achtung: Der Merker war beschädigt, die Reserve von vorher ist nicht mehr bekannt.
+            {% if res is number %}Sie steht jetzt auf {{ res }} %. {% endif %}Nach dem Ausschalten bitte von Hand einstellen
   - choose:
       # ---------- Aus (oder Wechsel zu „Nur beobachten“): gemerkte Reserve zurückstellen ----------
       - conditions:
