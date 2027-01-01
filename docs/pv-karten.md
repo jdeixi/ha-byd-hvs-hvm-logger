@@ -218,6 +218,10 @@ Wechselrichter (bis 10 und mehr). Mehrere Wechselrichter werden erkannt (Gerät 
 z. B. „WR 1 · Symo GEN24 10.0“ und „WR 2 · Symo GEN24 6.0“. Kommt ein Wechselrichter dazu, reicht es, seine
 MPPT-Zähler im Energie-Dashboard als Solarquelle einzutragen. Oben blenden Chips einzelne Strings aus und ein.
 
+**Namen** (ab 1.80.3): Hat eine Solarquelle im Energie-Dashboard einen eigenen **Anzeigenamen**, nimmt die Heatmap ihn. Das hilft bei langen
+Sensornamen mit Gerät und Seriennummer. Das Feld gibt es erst in neueren Versionen von Home Assistant. Sonst heißt die Quelle „MPPT n“, wenn „mppt“ in der
+Sensor-ID steht, oder wie der Sensor. `string_names` geht immer vor.
+
 ```yaml
 type: custom:mppt-heatmap-card
 kwp: [8.61, 3.6, 3.0, 3.0]        # optional, in der Reihenfolge des Energie-Dashboards – für „je kWp“
@@ -250,7 +254,7 @@ strings:
 | Schlüssel | Vorgabe | Bedeutung |
 |---|---|---|
 | `strings` | `auto` | `auto` oder Liste: je String `name`, `statistic`, optional `kwp`, `group`, `note`, `planned` |
-| `string_names` | „MPPT n“ | Namen in der Reihenfolge des Energie-Dashboards (nur `auto`) |
+| `string_names` | Anzeigename aus dem Energie-Dashboard, sonst „MPPT n“ oder der Name des Sensors | Namen in der Reihenfolge des Energie-Dashboards (nur `auto`) |
 | `kwp` | – | Liste (Reihenfolge) oder `{ "MPPT 1": 8.61 }` – nötig für „je kWp“ |
 | `kwp_until` | – | frühere Größe bis einschließlich Datum: je String `{ "JJJJ-MM-TT": kWp }`; bei `auto` Liste (Reihenfolge) oder `{ "MPPT 1": { … } }` |
 | `group` | `auto` | Gruppen je Wechselrichter; `none` = ohne Gruppen |

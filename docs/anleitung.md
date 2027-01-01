@@ -1190,6 +1190,8 @@ ein wie „Karte hinzufügen“. `control:` im Reiter „Akku“ selbst bleibt Y
 
 - **Ablesen:** mit dem Finger oder der Maus über ein Diagramm fahren, die große Zahl zeigt dann den Wert an dieser Stelle.
 - **Balken antippen** (Statistik, Heatmap) öffnet den Monat, die Woche oder den Tag.
+- **Lange Namen in der Heatmap:** Trag bei der Solarquelle im Energie-Dashboard einen **Anzeigenamen** ein, die Heatmap nimmt ihn (ab 1.80.3). Das Feld gibt es
+  erst in neueren Versionen von Home Assistant.
 - **Akku:** „Verlauf“ öffnet Verlauf & Bericht, „Trend“ klappt die Kurve der schwächsten Zelle aus; Module, „Tag abspielen“,
   Akku-Info und BMS-Log funktionieren wie in der Akku-Zellen-Karte.
 - **Steuerung** (ab 1.22.0, nur mit der Akku-Steuerung): ein eigener Reiter neben „Akku“ mit allen Funktionen der

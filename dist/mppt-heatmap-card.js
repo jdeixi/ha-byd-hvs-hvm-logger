@@ -15,7 +15,7 @@
  *
  * Strings (bis 10 und mehr, mehrere Wechselrichter):
  *   strings: auto            # Standard: alle Solarquellen aus dem Energie-Dashboard, in dieser Reihenfolge
- *                            # (Name „MPPT n“ durchgezählt über alle Wechselrichter, sonst Name des Sensors)
+ *                            # (Name: „Anzeigename“ der Quelle im Energie-Dashboard, sonst „MPPT n“ durchgezählt über alle Wechselrichter, sonst Name des Sensors)
  *   string_names: [...]      # Namen in derselben Reihenfolge (nur auto)
  *   kwp: [8.61, 3.6]         # kWp je String in derselben Reihenfolge (oder { "MPPT 1": 8.61 }) – für „je kWp“
  *   strings: [{ name, statistic, kwp, group, note, planned }, ...]   # von Hand wie bisher; group = Wechselrichter
@@ -28,7 +28,7 @@
  *   language: auto           # Sprache der Karte: auto (= HA) oder de, en, it, fr, es, pt, cs, pl, sl, hr, sk, nl
  *                            # (Zahlen und Datum im Format von HA; Monats-/Wochentagsnamen in der Kartensprache)
  */
-const MHC_VERSION = "0.8.10";
+const MHC_VERSION = "0.8.11";
 // kWp-Verlauf eines Strings: kwp_until { "JJJJ-MM-TT": kWp } = frühere Größe bis einschließlich diesem Tag
 function mhcKwpHist(u) {
   if (!u || typeof u !== "object" || Array.isArray(u)) return null;
@@ -569,7 +569,7 @@ class MpptHeatmapCard extends HTMLElement {
   }
   async _resolveAuto() {
     const c = this._config, h = this._hass, prefs = await this._prefsGet();
-    const ids = (prefs.energy_sources || []).filter((s) => s.type === "solar" && s.stat_energy_from).map((s) => s.stat_energy_from);
+    const src = (prefs.energy_sources || []).filter((s) => s.type === "solar" && s.stat_energy_from), ids = src.map((s) => s.stat_energy_from);
     const ent = (id) => (h.entities && h.entities[id]) || null, dev = (id) => (h.devices && id && h.devices[id]) || null;
     const gkeys = [], glab = {};
     const kwpOf = (i, name) => (Array.isArray(c.kwp) ? Number(c.kwp[i]) || null : c.kwp && typeof c.kwp === "object" ? Number(c.kwp[name]) || null : null);
@@ -580,9 +580,11 @@ class MpptHeatmapCard extends HTMLElement {
       const gk = d ? d.id : "?";
       if (!gkeys.includes(gk)) { gkeys.push(gk); glab[gk] = d ? (d.name_by_user || d.model || d.name || "") : ""; }
       const st = h.states[id], fn = st && st.attributes && st.attributes.friendly_name;
-      const name = (Array.isArray(c.string_names) && c.string_names[i]) || (/mppt/i.test(id) ? `MPPT ${i + 1}` : fn || id);
-      const kwp = kwpOf(i, name), ku = c.kwp_until;
-      const _ku = kwp ? mhcKwpHist(Array.isArray(ku) ? ku[i] : ku && typeof ku === "object" ? ku[name] : null) : null;
+      const eigen = Array.isArray(c.string_names) && c.string_names[i], alt = eigen || (/mppt/i.test(id) ? `MPPT ${i + 1}` : fn || id);
+      // „Anzeigename“ der Quelle im Energie-Dashboard (kennen nur neuere Home-Assistant-Versionen). kwp und kwp_until nach dem bisherigen Namen gelten weiter (B-309)
+      const name = eigen || String(src[i].name || "").trim() || alt;
+      const kwp = kwpOf(i, alt) || kwpOf(i, name), ku = c.kwp_until;
+      const _ku = kwp ? mhcKwpHist(Array.isArray(ku) ? ku[i] : ku && typeof ku === "object" ? ku[alt] || ku[name] : null) : null;
       return { name, statistic: id, kwp, _ku, key: id, group: gk, _glab: glab[gk] };
     });
     // Gruppen-Namen: inverter_names in Reihenfolge, sonst „WR n · Modell“ (Text erst in _groupName, wegen der Sprache)

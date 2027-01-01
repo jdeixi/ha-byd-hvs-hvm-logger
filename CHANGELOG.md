@@ -1,5 +1,15 @@
 # Änderungen
 
+## Heatmap: Ertrag, Ersparnis und Kosten springen beim Umschalten nicht mehr, kurze Namen aus dem Energie-Dashboard (PV-Auswertung Neo 0.13.6, MPPT-Heatmap 0.8.11) · Paket 1.80.3
+Nach dem Update: Seite neu laden. Keine Blueprints zu aktualisieren, keine neuen Helfer, kein Neustart.
+
+- **Heatmap, Ansicht „Neu“:** Beim Wechsel zwischen Ertrag und Ersparnis oder Kosten rutschten die Knöpfe in eine andere Zeile: am Handy schon bei kurzen
+  Namen der PV-Quellen, am Computer bei langen. Jetzt bleiben sie an ihrem Platz. Reicht der Platz nicht, steht die Auswahl der Quellen darunter. Wo bisher alles in
+  eine Zeile passte, sieht es aus wie vorher.
+- **Namen der PV-Quellen, Ansicht „Neu“ und „Klassisch“:** Hat eine Solarquelle im Energie-Dashboard einen eigenen Anzeigenamen, nimmt die Heatmap ihn statt
+  „MPPT n“ oder des Sensornamens. Das Feld gibt es erst in neueren Versionen von Home Assistant. `string_names` geht weiter vor, und `kwp` oder
+  `kwp_until` nach dem bisherigen Namen gelten weiter.
+
 ## Fenster „Paket“ unter 2.0: Blueprints „noch gebraucht“, solange Automationen daraus an sind (Akku-Zellen 0.58.1) · Paket 1.80.2
 Nach dem Update: Seite neu laden. Keine Blueprints zu aktualisieren, keine neuen Helfer, kein Neustart.
 

@@ -1178,6 +1178,8 @@ opening, the trend sensor of the "Battery" tab and the language. Ticking "Contro
 
 - **Reading values:** move a finger or the mouse over a chart; the large number shows the value at that point.
 - **Tap a bar** (statistics, heatmap) to open that month, week or day.
+- **Long names in the heatmap:** enter a **display name** for the solar source in the Energy dashboard and the heatmap uses it (from 1.80.3). Only newer
+  versions of Home Assistant have this field.
 - **Battery:** "History" opens history & report, "Trend" unfolds the curve of the weakest cell; modules, "Play back a day",
   battery info and the BMS log work as in the battery cells card.
 - **Control** (from 1.22.0, only with battery control): a tab of its own next to "Battery" with all functions of battery
