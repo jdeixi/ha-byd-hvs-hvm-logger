@@ -48,7 +48,7 @@ try:
 except ImportError:  # Python < 3.9
     sys.exit("Python 3.9 oder neuer nötig (zoneinfo).")
 
-VERSION = "1.1.2"
+VERSION = "1.1.3"
 KEYS = ("spread", "weak", "lowest")
 LABEL = {"spread": "Spreizung (mV)", "weak": "schwächste Zelle (mV)", "lowest": "tiefste Zelle (V)"}
 DEFAULT_IDS = {"spread": "sensor.akku_zellen_spreizung", "weak": "sensor.akku_schwachste_zelle_abweichung",
@@ -266,8 +266,10 @@ def archive(days, tz, out_dir, step=120, overwrite=False, log=print):
     idx_path = os.path.join(out_dir, "index.json")
     try:
         index = {e["day"]: e for e in json.load(open(idx_path, encoding="utf-8"))}
-    except (OSError, ValueError):
+    except FileNotFoundError:
         index = {}
+    except (OSError, ValueError, KeyError, TypeError) as err:  # nie einen unlesbaren Index durch einen neuen ersetzen (ab 1.1.3)
+        raise SystemExit(f"{idx_path} ist nicht lesbar ({type(err).__name__}). Nichts wurde überschrieben – bitte aus einer Sicherung zurückholen.") from err
     bms_all = sorted({n for d in days.values() for n in d})
     written = skipped = 0
     for d in sorted(days):
