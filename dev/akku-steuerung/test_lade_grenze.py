@@ -699,6 +699,19 @@ fall("B-251 begrenzt, Absturz, dann Stufe Aus: gelöst, nur Beginn und Ende gesi
      ereignisse={300: absturz, 600: st(STUFE, "Aus")})
 fall("B-251 löst von selbst (Ladestand): das Ende ist nicht zu sichern", lambda w: w.z[WR].state == "auto" and len(SICHER(w)) == 1, dauer=900, soc=lambda s: 85 if s < 300 else 60)
 
+# ---- B-313 (1.80.4): Merker oder Einstellungen beschädigt. Bis 1.80.3 brach jeder Lauf ab: keine Grenze mehr, und eine gesetzte blieb stehen ----
+KAPUTT = ('{"s":"an","w":50', '{"s":"an","w":5000,}', "{")
+for text in KAPUTT:
+    M = {**STEHT, "merker": text}
+    leer = lambda w: w.z[MERKER].state == ""
+    fall(f"B-313 Merker {text!r}: Grenze bleibt, Merker neu", lambda w: nichts(w, log=False) and w.steht() and w.z[MERKER].state not in KAPUTT and w.m().get("w") == 5000, **M)
+    fall(f"B-313 Merker {text!r}, 70 %: gelöst", lambda w: w.was() == GELOEST and leer(w), soc=70, **M)
+    for stufe in ("Aus", "Nur beobachten"):
+        fall(f"B-313 Merker {text!r}, Stufe {stufe}: gelöst, Merker leer", lambda w: w.was()[:3] == GELOEST and w.z[WR].state == "auto" and "an" not in w.z[MERKER].state, stufe=stufe, soc=60, **M)
+        fall(f"B-313 Merker {text!r}, Stufe {stufe}, nichts begrenzt: nur der Merker ändert sich", lambda w, s=stufe: nichts(w, log=False) and (leer(w) if s == "Aus" else w.m().get("s") == "beob"), stufe=stufe, soc=60, merker=text)
+    fall(f"B-313 Merker {text!r}, Lade-Bremse greift ein, Stufe Aus: Begrenzung der Bremse bleibt", lambda w: w.steht(1800) and not w.d(), stufe="Aus", ereignisse={5: bremse_an}, **M)
+fall("B-313 Einstellungen beschädigt: Grenze aus den Eingaben", lambda w: w.was() == BEGRENZT and w.steht(), werte='{"p":3000,"t"')
+
 vergleich("Zustände", 1200, False)
 vergleich("Zustände, Sensoren lange weg oder nicht vorhanden", 600, False, lange=True)
 vergleich("Zeitreihen", 80, True)

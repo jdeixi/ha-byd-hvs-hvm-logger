@@ -30,7 +30,7 @@ blueprint:
     Braucht: Fronius GEN24 Plus mit der HACS-Integration fronius_modbus (Modbus TCP am Wechselrichter eingeschaltet),
     BYD Battery-Box HVS/HVM über die HACS-Integration byd_hvs und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.0
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -257,18 +257,21 @@ variables:
   grid_status_entities: !input grid_status_entities
   towers_entity: !input towers_entity
   stufe: "{{ states(cap_mode_entity) }}"
+  # Ein beschädigter Merker gilt als leer, sonst bräche jeder Lauf ab (B-313). Steht der Wechselrichter dabei auf PV-Ladebegrenzung, war es wohl
+  # die eigene (siehe „eigen“): Sonst bliebe sie auch nach dem Ausschalten stehen
   merker: >-
-    {% set t = states(cap_memo_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+    {% set t = states(cap_memo_entity) %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
+  kaputt: "{{ states(cap_memo_entity).startswith('{') and not merker }}"
 
 conditions:
   # im Takt nur, wenn es etwas zu tun gibt (Stufe nicht „Aus“ oder der Merker ist noch nicht leer)
   - condition: template
-    value_template: "{{ trigger.id != 'takt' or stufe not in ['Aus', 'unavailable', 'unknown'] or merker.get('s', '') != '' }}"
+    value_template: "{{ trigger.id != 'takt' or stufe not in ['Aus', 'unavailable', 'unknown'] or merker.get('s', '') != '' or kaputt }}"
 
 actions:
   - variables:
       werte: >-
-        {% set t = states(cap_values_entity) %}{% if t.startswith('{') %}{{ t | from_json }}{% else %}{{ {} }}{% endif %}
+        {% set t = states(cap_values_entity) %}{{ t | from_json if t is match('^ *[{] *("[A-Za-z0-9_]+" *: *(-?(0|[1-9][0-9]{0,15})([.][0-9]+)?([eE][-+]?[0-9]{1,2})?|"[A-Za-z0-9 _.:+-]*"|true|false|null) *(,(?= *")|(?=[}])) *)*[}] *$') else {} }}
       wr: "{{ states(storage_mode_entity) }}"
       zahl: "{{ states(pv_limit_entity) | float(-1) }}"
       zahl_da: "{{ states(pv_limit_entity) | is_number }}"
@@ -310,7 +313,7 @@ actions:
       # die eigene Grenze: Merker „an“ – oder der Wechselrichter steht auf PV-Ladebegrenzung, ohne dass die Lade-Bremse
       # eingreift (dann hat ein früherer Lauf gewählt und konnte den Merker nicht mehr schreiben)
       eigen: >-
-        {{ m_s == 'an' or (stufe == 'Aktiv' and wr == option_pv_limit and automatik and not is_state(brake_active_entity, 'on')) }}
+        {{ m_s == 'an' or ((stufe == 'Aktiv' or kaputt) and wr == option_pv_limit and automatik and not is_state(brake_active_entity, 'on')) }}
       # Ladestand-Bedingung; einmal begrenzt, erst 3 Punkte unter dem Startwert lösen. Ladestand kurz weg (B-238): Steht die eigene
       # Grenze (laut Merker oder Zahl), gilt die Bedingung weiter. Bei „auto“ und bei einer fremden Begrenzung steht keine – neu
       # begrenzt wird ohne Ladestand nicht.
@@ -658,7 +661,7 @@ actions:
       - if:
           - condition: template
             value_template: >-
-              {{ (stufe == 'Aus' and m_s != '')
+              {{ (stufe == 'Aus' and m_s != '') or kaputt
                  or (m_s == 'an' and wr not in [option_pv_limit, option_block, 'unavailable', 'unknown'])
                  or (m_s == 'beob' and stufe != 'Nur beobachten') }}
         then:

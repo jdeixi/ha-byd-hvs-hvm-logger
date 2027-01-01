@@ -9,7 +9,8 @@ Geprüft wird:
   1. In keinem Blueprint (deutsch, englisch) steht noch `from_json(` mit einem Argument.
   2. Jede abgesicherte Stelle benutzt eines von drei Mustern: flach (Feineinstellungen der Karte, Merker der
      Winter-Schonung), eine Stufe verschachtelt (Merker des Wochenberichts: "f" ist ein Objekt) oder mit Listen
-     (Einstellungen „Lastspitzen“ in „Spitzen kappen ohne Web-Zugang“: Monate und Stufen).
+     (Einstellungen „Lastspitzen“ in „Spitzen kappen ohne Web-Zugang“: Monate und Stufen; Merker von „Reserve
+     nachführen“: "w" ist [Minuten, Ladestand, Stufe]).
   3. Alles, was Karte und Blueprints wirklich schreiben, passt durch und ergibt dasselbe wie json.loads.
   4. Kaputte oder fremde Texte passen nicht (→ {}), statt einen Fehler zu werfen.
   5. Zufallsprobe: Was das Muster durchlässt, ist immer gültiges JSON und ein Objekt.
@@ -47,12 +48,12 @@ for f in sorted(BP.glob("*.yaml")):
     for m in STELLE.finditer(f.read_text(encoding="utf-8")):
         stellen.append((f.name, m.group(0), m.group(2)))
 muster = sorted({s[2] for s in stellen}, key=len)
-check("72 abgesicherte Stellen in 22 Dateien (Stand 1.79.5)", len(stellen) == 72 and len({s[0] for s in stellen}) == 22, (len(stellen), len({s[0] for s in stellen})))
-SPITZEN = {"fronius_akku_spitzen_modbus.yaml", "fronius_akku_spitzen_modbus_en.yaml"}
+check("84 abgesicherte Stellen in 26 Dateien (Stand 1.80.4)", len(stellen) == 84 and len({s[0] for s in stellen}) == 26, (len(stellen), len({s[0] for s in stellen})))
+MIT_LISTE = {"fronius_akku_spitzen_modbus.yaml", "fronius_akku_spitzen_modbus_en.yaml", "akku_reserve_nachfuehren.yaml", "akku_reserve_nachfuehren_en.yaml"}
 LISTE = next((m for m in muster if "(?!,)[,[]" in m), "")
 muster = [m for m in muster if m != LISTE]
 check("genau drei Muster (flach, verschachtelt, mit Listen)", len(muster) == 2 and LISTE, muster)
-check("mit Listen nur in „Spitzen kappen ohne Web-Zugang“, je Datei einmal", sorted(s[0] for s in stellen if s[2] == LISTE) == sorted(SPITZEN))
+check("mit Listen nur in „Spitzen kappen ohne Web-Zugang“ und „Reserve nachführen“, je Datei einmal", sorted(s[0] for s in stellen if s[2] == LISTE) == sorted(MIT_LISTE))
 FLACH, VERSCH = muster[0], muster[-1]
 check("verschachtelt nur im Wochenbericht", {s[0] for s in stellen if s[2] == VERSCH} == {"akku_wochenbericht.yaml", "akku_wochenbericht_en.yaml"})
 check("Muster ohne Backslash, Apostroph und Jinja-Klammern", not any(c in FLACH + VERSCH + LISTE for c in ("\\", "'", "{{", "{%", "}}", "%}")))
@@ -63,20 +64,29 @@ fremd = [(f.name, n + 1) for f in sorted(BP.glob("*.yaml")) for n, z in enumerat
          if "from_json" in z and "full_memo_entity" in z and "is match(" not in z]
 check("Merker des Vollladens in den anderen Blueprints nur mit Muster gelesen", not fremd, fremd)
 
+# B-313 (1.80.4): ebenso die Merker von Lade-Grenze, Entlade-Bremse, sanftem Netzladen und „Reserve nachführen“ – auch der eigene
+offen = {f.name for f in sorted(BP.glob("*.yaml")) for z in f.read_text(encoding="utf-8").splitlines() if "from_json" in z and "is match(" not in z}
+check("ohne Muster lesen nur noch Lastspitzen, Netzziel und Zeitplan", {re.sub(r"_en(?=\.yaml)", "", n) for n in offen}
+      == {"fronius_akku_lastspitzen.yaml", "fronius_akku_netzziel.yaml", "fronius_akku_zeitplan.yaml"}, offen)
+
 # 3. was wirklich geschrieben wird
 # Feineinstellungen, wie die Karte sie schreibt. „feed_in“ (Einspeisen, mit der Liste der Monate) liest der Blueprint
 # „Netzziel“ auf eigenem Weg (from_json ohne Ersatzwert hinter startswith, unverändert) – nicht über diese Stellen.
 karte = [x["state"] for x in map(json.loads, filter(str.strip, (HIER / "feinwerte_karte.jsonl").read_text(encoding="utf-8").splitlines()))
          if x["k"] != "feed_in"]
 js = lambda d: json.dumps(d, separators=(",", ":"), ensure_ascii=False)  # noqa: E731 – so schreiben HA (to_json) und die Karte
+merker = [js(d) for d in ({"s": "an", "w": 5000, "t": 1796000000, "g": "halten"}, {"s": "an", "w": 8000.0, "t": 1796000000, "q": 1796000100, "f": 1}, {"s": "beob", "b": 0, "w": 5000, "t": 1796000000},
+                          {"s": 2, "p": 1200, "t": 1796000000, "n": 2}, {"s": 1, "p": 833.3, "t": 1796000000, "n": 3}, {"v": 5, "g": 40, "t": 1796000000}, {"v": 5, "g": 43, "a": 40, "t": 1796000000})]
+reserve = [js(d) for d in ({"m": "a", "v": 5, "g": 36, "s": 1796229600, "q": 38.0, "i": 0, "lt": 1796349000, "ht": 0, "f": 0, "n": 0, "w": 0},
+                           {"m": "b", "v": 5.0, "g": 36, "s": 0, "q": 0, "i": 1, "lt": 0, "ht": 0, "f": 1796229600, "n": 3, "w": [29937160, 36.5, 2]})]
 winter = [js(d) for d in ({"s": "fertig", "t": 1796000000}, {"a": 1796000000}, {"a": 1796000000, "s": "beob", "w": "kalib"},
                           {"a": 0, "s": "aus", "w": ""}, {"s": "an", "t": 1796000000, "e": 1796086400, "z": 80.0, "g": 85})]
 woche = [js(d) for d in ({"s": 1795996800}, {"s": 1795996800, "f": {"2": 640}, "k": 1},
                          {"s": 1795996800, "f": {"0": 129, "3": 2097151}, "k": 2, "l": 1, "lk": 1234, "c": -56, "n": 1, "nk": 2000, "t": 1796640000},
                          {"s": 1795996800, "f": {}})]
 spitzen = [js(d) for d in ({"l": 2000, "la": 1, "ka": 0, "k": [[24, 500], [15, 1200], [10, 1900]], "m": [1, 2, 3, 10, 11, 12], "kd": 1, "s": 20},
-                           {"l": 10000, "la": 1, "ka": 0, "k": [], "m": [], "kd": 1, "s": 50}, {"kd": 1}, {"m": [12]})] + ['{"m": [1, 2] , "k" : [ [24, 500] , [15,1200] ]}']
-flach_gut = karte + winter + ["{}", '{"n":1,"t":14,"o":100,"s":1,"e":"2026-12-25 14:00:00"}', '{"u":"00:05","p":300,"w":3.35}', '{"a":1.5e-7,"b":-0,"c":true,"d":false,"e":null}',
+                           {"l": 10000, "la": 1, "ka": 0, "k": [], "m": [], "kd": 1, "s": 50}, {"kd": 1}, {"m": [12]})] + reserve + ['{"m": [1, 2] , "k" : [ [24, 500] , [15,1200] ]}']
+flach_gut = karte + winter + merker + ["{}", '{"n":1,"t":14,"o":100,"s":1,"e":"2026-12-25 14:00:00"}', '{"u":"00:05","p":300,"w":3.35}', '{"a":1.5e-7,"b":-0,"c":true,"d":false,"e":null}',
                               '{"o": 90}', '{ "o" : 90 , "t" : 5 }', ' {"s":1} ']
 for t in flach_gut:
     check(f"flach passt: {t[:60]}", bool(RF.match(t)) and json.loads(t) is not None)
