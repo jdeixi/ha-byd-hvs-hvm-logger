@@ -1,5 +1,12 @@
 # Änderungen
 
+## Akku-Info sagt auch, wenn die BYD-Firmware aktuell ist (Akku-Zellen 0.58.2) · Paket 1.80.5
+Nach dem Update: Seite neu laden. Keine Blueprints zu aktualisieren, keine neuen Helfer.
+
+- **Akku-Info, Zeile „Firmware BMU / BMS“:** Mit eingeschalteter Firmware-Prüfung von byd_hvs stand dort nur etwas, wenn BYD eine neuere Fassung anbietet. War alles
+  aktuell, sah es aus, als liefe die Prüfung nicht. Jetzt steht dort „laut BYD aktuell: BMU · BMS“. Das gilt nur, wenn die Auskunft von BYD höchstens 7 Tage alt ist.
+- **Anleitung und Erklärtext** nennen die Gründe, warum in der Zeile nichts dabeisteht.
+
 ## Eigene Aktionen halten Laden & Halten nicht mehr auf, beschädigte Merker legen nichts mehr still, Tagesarchiv auch mit anders benannten Sensoren (neun Blueprints, Akku-Steuerung 0.65.1, Archiv-Skript 1.10.0, Importer 1.1.3) · Paket 1.80.4
 Nach dem Update: **Blueprints aktualisieren** (Knopf „Paket“ in der Akku-Karte oder neu importieren): Laden & Halten, Akku-Steuerung, Lade-Bremse, Lade-Grenze,
 Sanftes Netzladen, Reserve nachführen, Ausgleichs-Halten, Vollladen und Kalibrierhilfe. Keine neuen Helfer. Die Punkte zu Tagesarchiv und BMS-Log brauchen die

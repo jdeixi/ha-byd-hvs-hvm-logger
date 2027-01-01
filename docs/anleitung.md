@@ -628,15 +628,21 @@ die eine Paket-Ressource geladen wird); dieselbe Zeile steht am Ende des kopiert
 ### Neuere Firmware von BYD anzeigen
 
 Ab Paket 1.79.5 steht in der Zeile „Firmware BMU / BMS“ auch, ob BYD eine neuere anbietet, z. B. „neuer bei BYD:
-BMU 3.27“. Die Auskunft kommt aus byd_hvs (ab 0.5.0) und ist dort ab Werk **aus**. So schaltest du sie ein:
+BMU 3.27“. Ab Paket 1.80.5 steht dort auch „laut BYD aktuell: BMU · BMS“, wenn du die neueste hast. Die Auskunft kommt aus byd_hvs (ab 0.5.0) und ist dort ab Werk **aus**. So schaltest du sie ein:
 
 1. **Einstellungen → Geräte & Dienste → BYD HVS Battery** öffnen und das Gerät wählen.
 2. Bei den Entitäten auch die deaktivierten anzeigen: unten in der Liste auf „+… deaktivierte Entitäten“ klicken. „BMU
    Firmware“ und „BMS Firmware“ gibt es zweimal: Gemeint sind die zwei, deren Entitäts-ID mit `update.` beginnt. Beide
    **aktivieren**.
 
-Danach fragt byd_hvs einmal am Tag bei BYD im Internet nach, welche Firmware es gibt. Ohne die beiden Entitäten bleibt die
-Akku-Info wie bisher. Hast du eine Fassung in Home Assistant übersprungen, steht sie auch hier nicht.
+Danach fragt byd_hvs einmal am Tag bei BYD im Internet nach, welche Firmware es gibt.
+
+**Steht in der Zeile nichts dabei,** hat das einen dieser Gründe:
+
+- Die beiden Entitäten sind aus. Ist nur eine an, steht nur für diese etwas da.
+- BYD hat noch nie oder seit einer Woche nicht mehr geantwortet, oder byd_hvs kann die installierte Fassung nicht lesen.
+- Du hast die neuere Fassung in Home Assistant übersprungen.
+- Das Paket ist älter als 1.80.5: Dann steht auch bei aktueller Firmware nichts da.
 
 **Einspielen** lässt sich die Firmware nur mit der BYD-App „Be Connect“, nicht aus Home Assistant. Neuer heißt nicht immer
 besser: BYD veröffentlicht nicht, was sich ändert. Frag vorher am besten deinen Installateur oder im Forum nach.

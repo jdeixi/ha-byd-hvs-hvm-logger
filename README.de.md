@@ -347,7 +347,7 @@ trend:
   Energie-Einstellungen, darunter laut BMU), Ausgleich, Firmware, Parameter-Tabelle (PT), Status; bei mehreren Türmen je Turm eine Spalte plus „Gesamt“. Darunter die Module (bis 8 je Turm) mit U, Umin/Umax,
   Uav/Udiff, Temperatur, Ausgleich und geschätztem SOC (nur wo die Spannung aussagekräftig ist); bei mehreren Türmen
   per Reiter. Ist in byd_hvs (ab 0.5.0) die Firmware-Prüfung eingeschaltet, steht in der Zeile Firmware auch, ob BYD eine
-  neuere anbietet (ab 1.79.5, [Anleitung](docs/anleitung.md#neuere-firmware-von-byd-anzeigen)). „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum. Fehlt die
+  neuere anbietet (ab 1.79.5) oder sie aktuell ist (ab 1.80.5, [Anleitung](docs/anleitung.md#neuere-firmware-von-byd-anzeigen)). „Als Text kopieren“ legt alles als Text in die Zwischenablage, z. B. für ein Forum. Fehlt die
   Begleit-Integration, steht unten für Admins ein gelber Hinweis mit Link auf die Anleitung (ab 1.29.0).
 - **Paket** (Knopf ganz rechts, auch oben rechts in der Akku-Steuerung, ab 1.55.0): alle Karten des Pakets und die Blueprints mit Version im Browser und auf dem
   Server und Status (aktuell, alt, nicht eingebunden, mehrfach geladen), die Integrationen byd_hvs und Begleit-Integration

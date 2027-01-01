@@ -346,7 +346,7 @@ trend:
   settings, below them per BMU), balancing, firmware, parameter table (PT), status; with several towers one column per tower plus "Total". Below it the modules (up to 8 per tower) with U,
   Umin/Umax, Uav/Udiff, temperature, balancing and estimated SOC (only where the voltage is meaningful); with several
   towers via tabs. If the firmware check in byd_hvs (0.5.0 or later) is enabled, the firmware row also says whether BYD offers a
-  newer one (from 1.79.5, [guide](docs/guide.md#show-newer-firmware-from-byd)). "Copy as text" puts everything on the clipboard, e.g. for a forum. If the companion integration is
+  newer one (from 1.79.5) or it is up to date (from 1.80.5, [guide](docs/guide.md#show-newer-firmware-from-byd)). "Copy as text" puts everything on the clipboard, e.g. for a forum. If the companion integration is
   missing, admins see a yellow note at the bottom with a link to the guide (from 1.29.0).
 - **Package** (button at the far right, also at the top right of the battery control, from 1.55.0): all cards of the package and the blueprints with the version in the
   browser and on the server and a status (up to date, outdated, not added, loaded more than once), the integrations

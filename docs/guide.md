@@ -620,14 +620,21 @@ through its single package resource); the same line ends the copied text.
 ### Show newer firmware from BYD
 
 From package 1.79.5 the row "Firmware BMU / BMS" also says whether BYD offers a newer one, e.g. "newer at BYD: BMU 3.27".
+From package 1.80.5 it also says "up to date according to BYD: BMU · BMS" if you have the newest one.
 The information comes from byd_hvs (0.5.0 or later), where it is **off** by default. To enable it:
 
 1. Open **Settings → Devices & services → BYD HVS Battery** and select the device.
 2. Show the disabled entities as well: click "+… disabled entities" at the bottom of the list. "BMU Firmware" and
    "BMS Firmware" exist twice: pick the two whose entity ID starts with `update.` and **enable** both.
 
-From then on byd_hvs asks BYD once a day over the internet which firmware exists. Without the two entities the battery info
-stays as it was. If you skipped a version in Home Assistant, it is not shown here either.
+From then on byd_hvs asks BYD once a day over the internet which firmware exists.
+
+**If the row shows nothing about it,** there is one of these reasons:
+
+- The two entities are disabled. If only one is enabled, only that one is mentioned.
+- BYD has never answered or not for a week, or byd_hvs cannot read the installed version.
+- You skipped the newer version in Home Assistant.
+- The package is older than 1.80.5: then nothing is shown even if the firmware is up to date.
 
 **Installing** the firmware only works with the BYD app "Be Connect", not from Home Assistant. Newer is not always better:
 BYD does not publish what changes. It is best to ask your installer or a forum first.
