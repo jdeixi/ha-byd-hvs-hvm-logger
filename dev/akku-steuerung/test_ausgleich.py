@@ -793,6 +793,33 @@ def vergleich(saat, stunden=3):
     return spuren[0] == spuren[1], len(spuren[0][0])
 
 
+# B-315 (1.80.4): Ziel oder „Halten bis“ kurz nicht lesbar ist kein Eingriff von Hand
+ZIEL_WEG = lambda ab, bis, wert="80.0": [(ab, ZIEL, "unavailable", None), (bis, ZIEL, wert, None)]
+
+
+def bis_weg(ab, bis):  # das Ende steht dann in keinem Attribut
+    def f(s):
+        if s.now == ab:
+            s.bis_war, s.attrs[BIS] = s.attrs[BIS], {}
+        if s.now == bis:
+            s.attrs[BIS] = s.bis_war
+    return f
+
+
+gut = lambda s: len(wann(s, "startet")) == 1 and not wann(s, "hält sich heraus: Ziel") and not wann(s, "hält sich heraus: „Halten bis“") and wann(s, "endet: ausgeglichen") and zurueck(s)
+lauf("B-315 Ziel im Fenster 3 min nicht lesbar: hält weiter, am Ende Ziel zurück", gut, user_events=ZIEL_WEG(h(6, 30, 20), h(6, 33, 20), "70.0"))
+lauf("B-315 „Halten bis“ 40 s nicht lesbar: hält weiter, am Ende Ziel zurück", gut, zellen=Zellen(extra=bis_weg(h(6, 29, 40), h(6, 30, 20))))
+lauf("B-315 Ziel nicht lesbar, in der Zeit von Hand aus: Ziel zurück, sobald es da ist", lambda s: zurueck(s) and h(7, 10) <= wann(s, "beendet")[0] <= h(7, 20),
+     user_events=ZIEL_WEG(h(7, 0, 20), h(7, 10, 20), "70.0") + [(h(7, 2), HOLD, "off", U)], stunden=9)
+lauf("B-315 Ziel nicht lesbar, Zelle zu hoch: bricht trotzdem ab", lambda s: wann(s, "bricht ab: eine Zelle über 3.65") and wann(s, "bricht ab")[0] <= h(7, 6) and zurueck(s),
+     user_events=ZIEL_WEG(h(7, 0, 20), h(7, 10, 20), "70.0"), zellen=Zellen(extra=lambda s: (3.30, 3.70, 400) if h(7, 4) <= s.now < h(7, 6) else None), stunden=9)
+# … und eine Zelle über 3,8 V gilt als zu hoch, nicht als Messfehler (erst ab 4,0 V)
+for v in (3.66, 3.80, 3.85, 3.99):
+    lauf(f"B-315 Zelle auf {v:.2f} V beim Laden: bricht ab", lambda s, v=v: wann(s, "bricht ab: eine Zelle über 3.65") and wann(s, "bricht ab")[0] <= h(2, 2) and f"{v:.3f}" in wann_text(s, "bricht ab") and zurueck(s),
+         zellen=Zellen(extra=lambda s, v=v: (3.30, v, 360) if h(2) <= s.now < h(2, 3) else None), stunden=5)
+lauf("B-315 Messfehler 4,20 V: läuft weiter", lambda s: not wann(s, "bricht ab") and wann(s, "endet: ausgeglichen") and zurueck(s),
+     zellen=Zellen(extra=lambda s: (3.30, 4.20, 900) if h(2) <= s.now < h(2, 3) else None))
+
 if os.environ.get("AG_ALT") and (len(sys.argv) < 2 or sys.argv[-1] == "-v" or sys.argv[-1].lower() in "ausfall bei der prüfung: vergleich"):
     ALT = {k: v for k, v in yaml.load(open(os.environ["AG_ALT"], encoding="utf-8"), Loader=L).items() if k != "blueprint"}
     erg = [vergleich(i) for i in range(12)]

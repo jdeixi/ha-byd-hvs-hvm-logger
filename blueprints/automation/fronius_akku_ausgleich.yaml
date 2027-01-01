@@ -59,7 +59,7 @@ blueprint:
     (fronius_akku_laden_halten.yaml), die Kennzahl-Sensoren der Begleit-Integration (tiefste und höchste Zellspannung,
     Spreizung) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.5
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -620,6 +620,8 @@ variables:
   spread: "{{ states(spread_entity) | float(none) }}"
   umin_ok: "{{ umin is number and 2.5 < umin < 3.8 }}"
   umax_ok: "{{ umax is number and 2.5 < umax < 3.8 }}"
+  # Für den Abbruch zählt auch ein Wert bis 4,0 V: Mit der Grenze oben griffe er ab 3,8 V nicht mehr (B-315)
+  umax_hoch: "{{ umax is number and cell_max_abort | float(3.65) < umax < 4.0 }}"
   spread_ok: "{{ spread is number and 0 <= spread < 1000 }}"
   # B-238 (1.79.0): Tiefste Zelle oder Spreizung ist gerade nicht lesbar, aber noch keine 15 Minuten? byd_hvs meldet nach einer gescheiterten
   # Abfrage nichts bis zur nächsten, ab Werk also gut 10 min lang, bei 30 s Abstand 20–40 s, nach einem Neustart bis rund 2:30 min. So lange
@@ -691,6 +693,8 @@ variables:
   reserve: "{{ states(reserve_entity) | float(none) }}"
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
   bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
+  # Ziel oder „Halten bis“ gerade nicht lesbar heißt nicht „von Hand geändert“: diesen Takt auslassen, nur Stufe und Abbruch gelten (B-315)
+  ziel_lesbar: "{{ states(target_entity) | is_number and state_attr(until_entity, 'timestamp') is number }}"
   # nach einem Neustart erst weitermachen, wenn die Helfer da sind; ein frisch angelegter Merker steht auf „unknown“ –
   # das gilt wie leer (bis 1.44.2 lief die Automation dann nie)
   bereit: >-
@@ -725,7 +729,7 @@ variables:
        else 'soc' if soc >= start_soc_max | float(45) else '' }}
   # Abbruch während eines Durchgangs (leer = weiter)
   abbruch: >-
-    {%- if umax_ok and umax > cell_max_abort | float(3.65) -%}zelle_hoch
+    {%- if umax_hoch -%}zelle_hoch
     {%- elif soc is number and soc > soc_abort | float(85) -%}soc_hoch
     {%- elif notstrom -%}notstrom
     {%- elif is_state(block_marker_entity, 'on') -%}sperre
@@ -743,12 +747,13 @@ variables:
     {%- set belegt = is_state(mode_entity, 'Laden aus Netz') or (is_state(mode_entity, 'Entladen') and m_z >= 10 and ziel_jetzt == m_g) or (expand(mode_entity) | count > 0 and (now() - (expand(mode_entity) | first).last_changed).total_seconds() < 30) -%}
     {%- if not bereit -%}
     {%- elif laeuft -%}
-      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 and not belegt else '' }}
+      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 and not belegt and ziel_lesbar else '' }}
       {%- elif m_s == 'ende' -%}{{ 'schalter_aus' if bis_jetzt > 0 and jetzt - bis_jetzt >= 600 else '' }}
-      {%- elif ziel_jetzt != m_g or bis_jetzt != m_e -%}hand
+      {%- elif ziel_lesbar and (ziel_jetzt != m_g or bis_jetzt != m_e) -%}hand
       {%- elif m_e > 0 and jetzt - m_e >= 600 -%}schalter_aus
       {%- elif stufe != 'Aktiv' -%}stufe
       {%- elif abbruch != '' -%}abbruch
+      {%- elif not ziel_lesbar -%}
       {%- elif m_s == 'laden' -%}
         {{ 'senken' if is_state(mode_entity, 'Automatik') and reserve is number and reserve >= oben - 1 and soc is number and soc >= oben - 1 else '' }}
       {%- elif m_s == 'senken' and m_x == 1 -%}
@@ -801,7 +806,7 @@ actions:
   - variables:
       lage: >-
         Ladestand {{ soc | round(0) if soc is number else '–' }} % · tiefste Zelle {{ '%.3f' | format(umin) if umin_ok else '–' }} V
-        · höchste {{ '%.3f' | format(umax) if umax_ok else '–' }} V · Spreizung {{ spread | round(0) | int if spread_ok else '–' }} mV
+        · höchste {{ '%.3f' | format(umax) if umax_ok or umax_hoch else '–' }} V · Spreizung {{ spread | round(0) | int if spread_ok else '–' }} mV
       vorhaben: >-
         lädt bis {{ oben }} %, {% if suche %}sucht beim Entladen das Fenster selbst (experimentell, höchstens bis {{ such_unten }} %){% else %}senkt
         dann auf {{ fenster }} %{% endif %} und hält bis {{ bis_ts | timestamp_custom('%d.%m. %H:%M') }}{% if suche and modul | count != 3 %}

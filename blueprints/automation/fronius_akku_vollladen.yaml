@@ -47,7 +47,7 @@ blueprint:
     fronius-gen24/akku_steuerung_helfer.yaml; für den Zellschutz den Sensor „höchste Zellspannung“
     (helfer/byd_akku_zellen.yaml).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.4
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -434,6 +434,11 @@ actions:
       stufe: "{{ states(stage_entity) }}"
       eingriff: "{{ is_state(marker_entity, 'on') }}"
       modus: "{{ states(mode_entity) }}"
+      # Erst kurz nicht lesbar heißt nicht „Laden ist vorbei“: Ziel und Leistung gingen sonst zurück, während der Akku weiterlädt, und der
+      # Zellschutz fehlte (B-315). Nach 15 Minuten oder ohne den Helfer gilt es als Ende
+      modus_weg: >-
+        {{ modus in ['unavailable', 'unknown'] and states[mode_entity] is not none
+           and (now() - states[mode_entity].last_changed).total_seconds() < 900 }}
       soc: "{{ states(soc_entity) | float(-1) }}"
       last_ts: >-
         {{ 0 if (states(last_entity) | regex_search('00:00:00$')) else (state_attr(last_entity, 'timestamp') | float(0)) }}
@@ -600,7 +605,7 @@ actions:
       - conditions:
           - condition: template
             value_template: >-
-              {{ (eingriff and modus != 'Laden aus Netz' and trigger.id in ['modus', 'start', 'takt'])
+              {{ (eingriff and modus != 'Laden aus Netz' and not modus_weg and trigger.id in ['modus', 'start', 'takt'])
                  or (not eingriff and memo.w is defined and trigger.id in ['start', 'takt']
                      and (soc >= 0 or not 900 <= now().timestamp() - memo.w | float(0) <= 43200
                           or (memo.s is not defined and now().timestamp() - memo.w | float(0) >= 1800

@@ -255,6 +255,8 @@ class Sim:
                 yield
             von, bis = getattr(self, "wahl_kaputt", (self.now, self.now))
             if ent == STM and von <= self.now < bis:
+                if getattr(self, "wahl_doch", False):  # meldet einen Fehler und stellt doch um
+                    self.set(ent, data["option"])
                 raise RuntimeError("Steuermodus: Schreiben abgelehnt")
             if ent == LIMIT and self.now < getattr(self, "zahl_kaputt", self.now):
                 if s.get("continue_on_error"):  # wie Home Assistant: protokolliert, der Lauf geht weiter
@@ -445,6 +447,16 @@ def main():
     neu2.zahl_kaputt = neu2.um("10:31")
     neu2.ereignisse[neu2.um("02:05")] = lambda s: s.changed.update({e: s.now for e in s.changed})
     R.append(pruefe("Neustart nach 5 min, Leistung nie zu schreiben: eine Meldung", neu2, "10:30", lambda s: gemeldet(s) == [16] and s.st[STM] == "auto" and s.st[MERKER] == "off"))
+    # B-315 (1.80.4): Das Umstellen auf die Entladebegrenzung meldet einen Fehler. Stellt der Wechselrichter doch um, darf die Begrenzung nicht stehen
+    # bleiben; stellt er nicht um, folgt nach 1 h ein neuer Versuch
+    for doch in (True, False):
+        wahl = Sim(24 if doch else 40)  # bei 40 % beginnt es um 02:55
+        wahl.wahl_kaputt, wahl.wahl_doch = (wahl.um("01:59"), wahl.um("02:01")) if doch else (wahl.um("02:54"), wahl.um("02:56")), doch
+        wahl.ereignisse[wahl.um("02:20" if doch else "03:20")] = lambda s: setattr(s, "um_20", (s.st[STM], float(s.st[LIMIT]), s.st[MERKER]))
+        soll = ("discharge_limit", 600.0, "on") if doch else ("auto", 12800.0, "off")
+        R.append(pruefe(f"Umstellen meldet Fehler, der Wechselrichter stellt {'doch' if doch else 'nicht'} um", wahl, "10:30",
+                        lambda s, soll=soll: s.um_20 == soll and s.st[STM] == "auto" and s.st[MERKER] == "off" and bool(s.zuletzt) and len(s.fehler) == 1
+                        and len([1 for _, w in s.merker if w == "on"]) == (1 if soll[2] == "on" else 2)))
     print(f"\n{sum(R)}/{len(R)} Abläufe ok")
     return 0 if all(R) else 1
 

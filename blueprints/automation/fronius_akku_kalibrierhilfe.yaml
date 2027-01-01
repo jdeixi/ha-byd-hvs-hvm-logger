@@ -38,7 +38,7 @@ blueprint:
     BYD über byd_hvs, sensor.akku_tiefste_zellspannung aus helfer/byd_akku_zellen.yaml und die Helfer aus
     fronius-gen24/akku_steuerung_helfer.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.80.0
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -498,18 +498,20 @@ actions:
                  and soc <= start_soc | float(30) and umin_ok and umin >= stop_voltage | float(3.14) and ubat > 0
                  and wr == option_auto and pause_ok and not halten and halten_s | float >= 300 and p >= 50 }}
         sequence:
-          - action: select.select_option
-            target:
-              entity_id: "{{ storage_mode_entity }}"
-            data:
-              option: "{{ option_limit }}"
-          # Gleich merken und sichern, vor der Leistung (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim
-          # Beenden. Nach einem Absturz, oder wenn das Schreiben der Leistung scheitert, löste sonst niemand mehr die Entladebegrenzung.
+          # Zuerst merken und sichern (B-251, 1.79.0): Home Assistant merkt sich Helfer sonst nur alle 15 min und beim Beenden. Nach einem
+          # Absturz, oder wenn ein Schreibbefehl scheitert, löste sonst niemand mehr die Entladebegrenzung. Auch vor dem Umstellen (B-315): Meldet
+          # der Wechselrichter dabei einen Fehler und stellt doch um, bliebe die Begrenzung stehen. Stellt er nicht um, löst der nächste Takt,
+          # und ein neuer Versuch folgt nach einer Stunde Pause
           - action: input_boolean.turn_on
             target:
               entity_id: "{{ cal_active_entity }}"
           - action: homeassistant.save_persistent_states
             continue_on_error: true
+          - action: select.select_option
+            target:
+              entity_id: "{{ storage_mode_entity }}"
+            data:
+              option: "{{ option_limit }}"
           - delay:
               seconds: 2
           - action: number.set_value

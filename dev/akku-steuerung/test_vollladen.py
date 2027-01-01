@@ -62,7 +62,7 @@ class States:  # wie in Home Assistant: states('x.y') und states['x.y']
         return self.sim.st.get(e, "unknown")
 
     def __getitem__(self, e):
-        return types.SimpleNamespace(state=self.sim.st[e]) if e in self.sim.st else None
+        return types.SimpleNamespace(state=self.sim.st[e], last_changed=self.sim.geaendert.get(e, T0 - timedelta(days=1))) if e in self.sim.st else None
 
 
 class Sim:
@@ -1340,6 +1340,32 @@ def f48():
 
 fall("Merker verloren, Akku voll: „zuletzt voll“ stimmt", f48)
 
+
+# 49) B-315 (1.80.4): Der Akku-Modus ist kurz nicht lesbar, während geladen wird. Das ist kein Ende: Ziel, Leistung und Merker bleiben, der Zellschutz auch
+def f49(dauer, endet):
+    def fn():
+        s = Ende(90, [(100, MODUS, "unavailable"), (100 + dauer, MODUS, "Laden aus Netz"), (4000, SOC, "100"), (4010, MODUS, "Automatik")]).lauf(3900)
+        da = (s.st[ZIEL], s.st[WATT], s.st[MERKER]) == ("100.0", "1500.0", "on") and not s.enden()
+        if endet:  # bleibt er weg, ist es nach 15 min zu Ende (der 10-Minuten-Takt merkt es)
+            return s.wie_vorher() and 1000 <= (s.frei - s.start).total_seconds() <= 1600, f"frei um {s.frei}, {kurz(s)}", s
+        s.lauf(4600)
+        return da and [a for _, a in kurz(s)] == ["voll"] and s.wie_vorher(), f"mittendrin unberührt: {da}, am Ende {kurz(s)}", s
+    return fn
+
+
+for d in (20, 300, 660, 890):
+    fall(f"B-315 Akku-Modus {d} s nicht lesbar: lädt weiter bis voll", f49(d, False))
+fall("B-315 Akku-Modus 40 min nicht lesbar: gilt nach 15 min als Ende", f49(2400, True))
+
+
+def f50():
+    s = Ende(90, [(4000, SOC, "91")]).lauf(100)
+    del s.st[MODUS]  # den Helfer gibt es nicht mehr
+    s.lauf(800)
+    return s.wie_vorher(), f"{drei(s)}, Merker {s.st[MERKER]}", s
+
+
+fall("B-315 Helfer „Akku-Modus“ gelöscht: endet im nächsten Takt", f50)
 
 print(f"\n{sum(ERG)}/{len(ERG)} Abläufe ok")
 sys.exit(0 if all(ERG) else 1)

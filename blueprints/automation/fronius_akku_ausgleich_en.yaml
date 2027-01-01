@@ -62,7 +62,7 @@ blueprint:
     (fronius_akku_laden_halten_en.yaml), the key-figure sensors of the companion integration (lowest and highest cell
     voltage, spread) and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml.
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.79.5
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -614,6 +614,7 @@ variables:
   spread: "{{ states(spread_entity) | float(none) }}"
   umin_ok: "{{ umin is number and 2.5 < umin < 3.8 }}"
   umax_ok: "{{ umax is number and 2.5 < umax < 3.8 }}"
+  umax_hoch: "{{ umax is number and cell_max_abort | float(3.65) < umax < 4.0 }}"
   spread_ok: "{{ spread is number and 0 <= spread < 1000 }}"
   kurz_weg: >-
     {{ expand(([] if umin is number else [cell_min_entity]) + ([] if spread is number else [spread_entity])) | map(attribute='last_changed')
@@ -660,6 +661,7 @@ variables:
   reserve: "{{ states(reserve_entity) | float(none) }}"
   ziel_jetzt: "{{ states(target_entity) | float(0) }}"
   bis_jetzt: "{{ state_attr(until_entity, 'timestamp') | int(0) }}"
+  ziel_lesbar: "{{ states(target_entity) | is_number and state_attr(until_entity, 'timestamp') is number }}"
   bereit: >-
     {{ stufe in ['Aus', 'Nur beobachten', 'Aktiv'] and halten in ['on', 'off']
        and expand(memo_entity) | count > 0 and states(memo_entity) != 'unavailable' }}
@@ -689,7 +691,7 @@ variables:
        else 'sensor' if not (umin_ok and umax_ok and spread_ok and soc is number and reserve is number)
        else 'soc' if soc >= start_soc_max | float(45) else '' }}
   abbruch: >-
-    {%- if umax_ok and umax > cell_max_abort | float(3.65) -%}zelle_hoch
+    {%- if umax_hoch -%}zelle_hoch
     {%- elif soc is number and soc > soc_abort | float(85) -%}soc_hoch
     {%- elif notstrom -%}notstrom
     {%- elif is_state(block_marker_entity, 'on') -%}sperre
@@ -702,12 +704,13 @@ variables:
     {%- set belegt = is_state(mode_entity, 'Laden aus Netz') or (is_state(mode_entity, 'Entladen') and m_z >= 10 and ziel_jetzt == m_g) or (expand(mode_entity) | count > 0 and (now() - (expand(mode_entity) | first).last_changed).total_seconds() < 30) -%}
     {%- if not bereit -%}
     {%- elif laeuft -%}
-      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 and not belegt else '' }}
+      {%- if halten == 'off' -%}{{ 'ende' if aus_seit >= 30 and not belegt and ziel_lesbar else '' }}
       {%- elif m_s == 'ende' -%}{{ 'schalter_aus' if bis_jetzt > 0 and jetzt - bis_jetzt >= 600 else '' }}
-      {%- elif ziel_jetzt != m_g or bis_jetzt != m_e -%}hand
+      {%- elif ziel_lesbar and (ziel_jetzt != m_g or bis_jetzt != m_e) -%}hand
       {%- elif m_e > 0 and jetzt - m_e >= 600 -%}schalter_aus
       {%- elif stufe != 'Aktiv' -%}stufe
       {%- elif abbruch != '' -%}abbruch
+      {%- elif not ziel_lesbar -%}
       {%- elif m_s == 'laden' -%}
         {{ 'senken' if is_state(mode_entity, 'Automatik') and reserve is number and reserve >= oben - 1 and soc is number and soc >= oben - 1 else '' }}
       {%- elif m_s == 'senken' and m_x == 1 -%}
@@ -760,8 +763,8 @@ actions:
   - variables:
       lage: >-
         state of charge {{ soc | round(0) if soc is number else '–' }} % · lowest cell {{ '%.3f' | format(umin) if
-        umin_ok else '–' }} V · highest {{ '%.3f' | format(umax) if umax_ok else '–' }} V · spread {{ spread |
-        round(0) | int if spread_ok else '–' }} mV
+        umin_ok else '–' }} V · highest {{ '%.3f' | format(umax) if umax_ok or umax_hoch else '–' }} V · spread {{
+        spread | round(0) | int if spread_ok else '–' }} mV
       vorhaben: >-
         charges to {{ oben }} %, {% if suche %}finds the window by itself while discharging (experimental, down to {{
         such_unten }} % at most){% else %}then lowers to {{ fenster }} %{% endif %} and holds until {{ bis_ts |
