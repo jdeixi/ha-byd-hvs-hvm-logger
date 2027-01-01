@@ -44,7 +44,7 @@ blueprint:
     (fronius_akku_steuerung.yaml) und die Helfer aus fronius-gen24/akku_steuerung_helfer.yaml.
     Vor dem ersten echten Einsatz testen (siehe fronius-gen24/README.md, Abschnitt „Laden & Halten“).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.80.0
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -223,7 +223,7 @@ blueprint:
         auto_actions:
           name: Zusätzliche Aktionen nach dem Lösen der Entladesperre
           description: >-
-            Laufen 3 s nach dem Zurückschalten auf „auto“, nur wenn diese Automation die Entladesperre selbst gelöst hat.
+            Laufen frühestens 3 s nach dem Zurückschalten auf „auto“, nur wenn diese Automation die Entladesperre selbst gelöst hat.
             Beim GEN24 z. B. dasselbe Skript wie in der Akku-Steuerung, das die Lade-/Entladeraten auf 100 % zurücksetzt.
           default: []
           selector:
@@ -527,10 +527,12 @@ actions:
         timeout: "00:01:00"
         continue_on_timeout: true
       # „auto“ auch dann einmal schreiben, wenn es schon dasteht: Die Entlade-Rate kann noch auf 0 % stehen
+      - variables:
+          loest: >-
+            {{ is_state(storage_mode_entity, option_block) or (is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik')) }}
       - if:
           - condition: template
-            value_template: >-
-              {{ is_state(storage_mode_entity, option_block) or (is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik')) }}
+            value_template: "{{ loest }}"
         then:
           - repeat:
               sequence:
@@ -552,14 +554,13 @@ actions:
               until:
                 - condition: template
                   value_template: "{{ states(storage_mode_entity) != option_block or repeat.index >= 5 }}"
+          # 3 s, falls noch ein verspäteter Befehl ankommt; die brauchen auch die eigenen Aktionen unten (GEN24: Raten zurücksetzen)
           - if:
               - condition: template
                 value_template: "{{ is_state(storage_mode_entity, option_auto) }}"
             then:
               - delay:
                   seconds: 3
-              - choose: []
-                default: !input auto_actions
       # gelöst? Dieselbe Prüfung wie bei „Ende“
       - if:
           - condition: template
@@ -571,6 +572,14 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: !input block_marker_entity
+      # Eigene Aktionen erst nach dem Merker (B-310): Fehlt ihr Skript, endet der Lauf hier. Mit dem Merker an begänne das alle 5 min von
+      # vorn, so räumt der nächste 15-Minuten-Takt auf („Start verloren“, unten)
+      - if:
+          - condition: template
+            value_template: "{{ loest and is_state(storage_mode_entity, option_auto) }}"
+        then:
+          - choose: []
+            default: !input auto_actions
   # ---------- B-238 (1.79.0): Ladestand gerade nicht lesbar ----------
   # Fällt der Ladestand kurz aus (byd_hvs ab 0.9.0: 20–40 s bei jeder gescheiterten Abfrage, nach einem Neustart bis rund 2,5 min), bis zu
   # 3 min warten. Ohne ihn stünde sonst das Ziel als Notstromreserve da (der Wechselrichter lüde aus dem Netz dorthin), oder die
@@ -906,25 +915,25 @@ actions:
                       until:
                         - condition: template
                           value_template: "{{ states(storage_mode_entity) != option_block or repeat.index >= 5 }}"
-                  # 3 s nach „auto“ die eigenen Aktionen (GEN24: Raten zurücksetzen) – wie in der Akku-Steuerung
+                  # 3 s, falls noch ein verspäteter Befehl ankommt; die brauchen auch die eigenen Aktionen unten
                   - if:
                       - condition: template
                         value_template: "{{ is_state(storage_mode_entity, option_auto) }}"
                     then:
                       - delay:
                           seconds: 3
-                      - choose: []
-                        default: !input auto_actions
               # Steht der Steuermodus schon auf „auto“ (der Wechselrichter ist selbst zurückgefallen, oder die Sperre fiel,
               # während Home Assistant aus war), kann die Entlade-Rate noch auf 0 % stehen: einmal „auto“ nachschreiben –
               # fronius_modbus schreibt dann nur die Register, die nicht passen. Nur bei Akku-Modus „Automatik“, sonst
               # schreibt gerade die Akku-Steuerung; andere Steuermodi (Lade-Bremse, Kalibrierhilfe) bleiben unberührt. Stand eben noch
               # „Laden aus Netz“, ist die Akku-Steuerung nach der Wartezeit oben fertig (B-217).
+              - variables:
+                  nachschreiben: >-
+                    {{ m_merker and m_wr_da and not sperre_steht and is_state(storage_mode_entity, option_auto)
+                       and is_state(mode_entity, 'Automatik') }}
               - if:
                   - condition: template
-                    value_template: >-
-                      {{ m_merker and m_wr_da and not sperre_steht and is_state(storage_mode_entity, option_auto)
-                         and is_state(mode_entity, 'Automatik') }}
+                    value_template: "{{ nachschreiben }}"
                 then:
                   - action: select.select_option
                     continue_on_error: true
@@ -934,8 +943,6 @@ actions:
                       option: "{{ option_auto }}"
                   - delay:
                       seconds: 3
-                  - choose: []
-                    default: !input auto_actions
               # gelöst gilt erst, wenn der Steuermodus lesbar ist und nicht mehr auf der Sperre steht – sonst bleibt der
               # Merker an, und der 5-Minuten-Takt versucht es wieder. Ebenso, solange er bei „Automatik“ noch „Laden aus Netz“ zeigt
               # (B-183, höchstens 15 Minuten): Die Sperre kann dann noch kommen.
@@ -975,27 +982,38 @@ actions:
                 then:
                   - action: homeassistant.save_persistent_states
                     continue_on_error: true
-              # melden: das Ende einmal; misslungenes Lösen sofort, im 5-Minuten-Takt nur zur vollen und halben Stunde
-              - if:
-                  - condition: template
-                    value_template: >-
-                      {{ frei or erstes or (trigger.id in ['abgleich', 'bremse_frei'] and (trigger.now if trigger.now is defined else now()).minute % 30 < 5
-                         and states[hold_entity] is not none and (now() - states[hold_entity].last_changed).total_seconds() > 600) }}
-                then:
-                  - variables:
-                      anlass: "{{ 'ende' if frei else 'fehler' }}"
-                      knoepfe: []
-                      title: Akku – Laden & Halten beendet
-                      message: >-
-                        {% if frei and nachgeholt and (sperre_steht or is_state(storage_mode_entity, option_auto)) %}{% if sperre_steht %}Entladesperre nachträglich gelöst{% else %}Der Speicher-Steuermodus steht wieder auf „{{ option_auto }}“{% endif %} – der Akku darf wieder entladen.
-                        {%- elif frei and nachgeholt %}Die Entladesperre ist nicht mehr gesetzt (Speicher-Steuermodus „{{ states(storage_mode_entity) }}“, Akku-Modus „{{ states(mode_entity) }}“).
-                        {%- elif frei %}Beendet ({{ grund }}).{% if m_merker %} Entladesperre gelöst.{% endif %}{% if states(soc_entity) | is_number %} Akku {{ states(soc_entity) | float(0) | round(0) }} %.{% endif %}
-                        {%- elif is_state(storage_mode_entity, 'charge_from_grid') %}Beendet ({{ grund }}), aber der Speicher-Steuermodus steht noch auf „charge_from_grid“ –
-                        der Akku lädt vielleicht weiter. Wechselrichter bzw. fronius_modbus prüfen. Die Akku-Steuerung versucht es weiter, im Handbetrieb aber erst danach.
-                        {%- else %}Beendet ({{ grund }}), aber der Speicher-Steuermodus steht noch auf „{{ states(storage_mode_entity) }}“ –
-                        das Entladen ist {{ 'weiter' if is_state(storage_mode_entity, option_block) else 'vielleicht noch' }} gesperrt. Wechselrichter bzw. fronius_modbus prüfen; neuer Versuch alle 5 Minuten.{% endif %}
-                  - choose: []
-                    default: !input notify_actions
+              # Zuletzt, nebeneinander (B-310): die eigenen Aktionen und die Meldung. Bis 1.80.3 liefen die Aktionen vor Merker und Schalter:
+              # Fehlte ihr Skript oder scheiterte es, brach der Lauf dort ab, alle 5 min von vorn, und das Halten endete nie, ohne Meldung.
+              # „continue_on_error“ hilft nicht: Ein fehlendes Skript beendet den Lauf auch damit.
+              - parallel:
+                  # die eigenen Aktionen (GEN24: Raten zurücksetzen), frühestens 3 s nach „auto“ und nur, wenn „auto“ noch gilt
+                  - if:
+                      - condition: template
+                        value_template: "{{ (sperre_steht or nachschreiben) and is_state(storage_mode_entity, option_auto) }}"
+                    then:
+                      - choose: []
+                        default: !input auto_actions
+                  # melden: das Ende einmal; misslungenes Lösen sofort, im 5-Minuten-Takt nur zur vollen und halben Stunde
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {{ frei or erstes or (trigger.id in ['abgleich', 'bremse_frei'] and (trigger.now if trigger.now is defined else now()).minute % 30 < 5
+                             and states[hold_entity] is not none and (now() - states[hold_entity].last_changed).total_seconds() > 600) }}
+                    then:
+                      - variables:
+                          anlass: "{{ 'ende' if frei else 'fehler' }}"
+                          knoepfe: []
+                          title: Akku – Laden & Halten beendet
+                          message: >-
+                            {% if frei and nachgeholt and (sperre_steht or is_state(storage_mode_entity, option_auto)) %}{% if sperre_steht %}Entladesperre nachträglich gelöst{% else %}Der Speicher-Steuermodus steht wieder auf „{{ option_auto }}“{% endif %} – der Akku darf wieder entladen.
+                            {%- elif frei and nachgeholt %}Die Entladesperre ist nicht mehr gesetzt (Speicher-Steuermodus „{{ states(storage_mode_entity) }}“, Akku-Modus „{{ states(mode_entity) }}“).
+                            {%- elif frei %}Beendet ({{ grund }}).{% if m_merker %} Entladesperre gelöst.{% endif %}{% if states(soc_entity) | is_number %} Akku {{ states(soc_entity) | float(0) | round(0) }} %.{% endif %}
+                            {%- elif is_state(storage_mode_entity, 'charge_from_grid') %}Beendet ({{ grund }}), aber der Speicher-Steuermodus steht noch auf „charge_from_grid“ –
+                            der Akku lädt vielleicht weiter. Wechselrichter bzw. fronius_modbus prüfen. Die Akku-Steuerung versucht es weiter, im Handbetrieb aber erst danach.
+                            {%- else %}Beendet ({{ grund }}), aber der Speicher-Steuermodus steht noch auf „{{ states(storage_mode_entity) }}“ –
+                            das Entladen ist {{ 'weiter' if is_state(storage_mode_entity, option_block) else 'vielleicht noch' }} gesperrt. Wechselrichter bzw. fronius_modbus prüfen; neuer Versuch alle 5 Minuten.{% endif %}
+                      - choose: []
+                        default: !input notify_actions
               - stop: Laden & Halten beendet
 
           # ---------- Start ----------
@@ -1633,7 +1651,8 @@ actions:
               knoepfe: []
               title: Akku – Laden & Halten nicht gestartet
               message: >-
-                Der Start wurde unterbrochen: Home Assistant oder die Automationen wurden dabei neu geladen. Der Akku wird nicht gehalten.
+                Der Start wurde unterbrochen: Home Assistant oder die Automationen wurden dabei neu geladen, oder eine eigene Aktion ist gescheitert
+                (siehe Protokoll). Der Akku wird nicht gehalten.
                 Laden & Halten noch einmal starten.
           - choose: []
             default: !input notify_actions

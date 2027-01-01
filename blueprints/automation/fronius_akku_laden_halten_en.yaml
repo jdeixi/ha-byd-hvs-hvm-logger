@@ -43,7 +43,7 @@ blueprint:
     and the helpers from fronius-gen24/akku_steuerung_helfer_en.yaml. Test it before you use it for real (see
     fronius-gen24/README.en.md, section “Charge & hold”).
   domain: automation
-  author: ha-byd-hvs-hvm-logger 1.80.0
+  author: ha-byd-hvs-hvm-logger 1.80.4
   homeassistant:
     min_version: 2024.10.0
   input:
@@ -222,8 +222,9 @@ blueprint:
         auto_actions:
           name: Additional actions after releasing the discharge block
           description: >-
-            Run 3 s after switching back to “auto”, only if this automation released the discharge block itself. On a
-            GEN24 e.g. the same script as in the battery control that resets the charge/discharge rates to 100 %.
+            Run at the earliest 3 s after switching back to “auto”, only if this automation released the discharge
+            block itself. On a GEN24 e.g. the same script as in the battery control that resets the charge/discharge
+            rates to 100 %.
           default: []
           selector:
             action: {}
@@ -482,10 +483,12 @@ actions:
              and not (is_state(storage_mode_entity, 'charge_from_grid') and is_state(mode_entity, 'Automatik')) }}
         timeout: "00:01:00"
         continue_on_timeout: true
+      - variables:
+          loest: >-
+            {{ is_state(storage_mode_entity, option_block) or (is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik')) }}
       - if:
           - condition: template
-            value_template: >-
-              {{ is_state(storage_mode_entity, option_block) or (is_state(storage_mode_entity, option_auto) and is_state(mode_entity, 'Automatik')) }}
+            value_template: "{{ loest }}"
         then:
           - repeat:
               sequence:
@@ -513,8 +516,6 @@ actions:
             then:
               - delay:
                   seconds: 3
-              - choose: []
-                default: !input auto_actions
       - if:
           - condition: template
             value_template: >-
@@ -525,6 +526,12 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: !input block_marker_entity
+      - if:
+          - condition: template
+            value_template: "{{ loest and is_state(storage_mode_entity, option_auto) }}"
+        then:
+          - choose: []
+            default: !input auto_actions
   - variables:
       soc_noetig: >-
         {%- set sperrt = (block_marker_entity not in ['', none] and is_state(block_marker_entity, 'on'))
@@ -818,13 +825,13 @@ actions:
                     then:
                       - delay:
                           seconds: 3
-                      - choose: []
-                        default: !input auto_actions
+              - variables:
+                  nachschreiben: >-
+                    {{ m_merker and m_wr_da and not sperre_steht and is_state(storage_mode_entity, option_auto)
+                       and is_state(mode_entity, 'Automatik') }}
               - if:
                   - condition: template
-                    value_template: >-
-                      {{ m_merker and m_wr_da and not sperre_steht and is_state(storage_mode_entity, option_auto)
-                         and is_state(mode_entity, 'Automatik') }}
+                    value_template: "{{ nachschreiben }}"
                 then:
                   - action: select.select_option
                     continue_on_error: true
@@ -834,8 +841,6 @@ actions:
                       option: "{{ option_auto }}"
                   - delay:
                       seconds: 3
-                  - choose: []
-                    default: !input auto_actions
               - if:
                   - condition: template
                     value_template: "{{ m_wr_da and states(storage_mode_entity) in ['unavailable', 'unknown'] }}"
@@ -868,34 +873,42 @@ actions:
                 then:
                   - action: homeassistant.save_persistent_states
                     continue_on_error: true
-              - if:
-                  - condition: template
-                    value_template: >-
-                      {{ frei or erstes or (trigger.id in ['abgleich', 'bremse_frei'] and (trigger.now if trigger.now is defined else now()).minute % 30 < 5
-                         and states[hold_entity] is not none and (now() - states[hold_entity].last_changed).total_seconds() > 600) }}
-                then:
-                  - variables:
-                      anlass: "{{ 'ende' if frei else 'fehler' }}"
-                      knoepfe: []
-                      title: Battery – charge & hold ended
-                      message: >-
-                        {% if frei and nachgeholt and (sperre_steht or is_state(storage_mode_entity, option_auto))
-                        %}{% if sperre_steht %}Discharge block released afterwards{% else %}The storage control mode
-                        is back on “{{ option_auto }}”{% endif %} – the battery may discharge again. {%- elif frei and
-                        nachgeholt %}The discharge block is no longer set (storage control mode “{{
-                        states(storage_mode_entity) }}”, battery mode “{{ {'Automatik': 'Automatic', 'Laden aus Netz':
-                        'Charge from grid', 'Entladen': 'Discharge'}.get(states(mode_entity), states(mode_entity))
-                        }}”). {%- elif frei %}Ended ({{ grund }}).{% if m_merker %} Discharge block released.{% endif
-                        %}{% if states(soc_entity) | is_number %} Battery {{ states(soc_entity) | float(0) | round(0)
-                        }} %.{% endif %} {%- elif is_state(storage_mode_entity, 'charge_from_grid') %}Ended ({{ grund
-                        }}), but the storage control mode is still on “charge_from_grid” – the battery may keep
-                        charging. Check the inverter or fronius_modbus. Battery control keeps trying, but in manual
-                        mode only after it ends. {%- else %}Ended ({{ grund }}), but the storage control mode is still
-                        on “{{ states(storage_mode_entity) }}” – discharging is {{ 'still' if
-                        is_state(storage_mode_entity, option_block) else 'possibly still' }} blocked. Check the
-                        inverter or fronius_modbus; retrying every 5 minutes.{% endif %}
-                  - choose: []
-                    default: !input notify_actions
+              - parallel:
+                  - if:
+                      - condition: template
+                        value_template: "{{ (sperre_steht or nachschreiben) and is_state(storage_mode_entity, option_auto) }}"
+                    then:
+                      - choose: []
+                        default: !input auto_actions
+                  - if:
+                      - condition: template
+                        value_template: >-
+                          {{ frei or erstes or (trigger.id in ['abgleich', 'bremse_frei'] and (trigger.now if trigger.now is defined else now()).minute % 30 < 5
+                             and states[hold_entity] is not none and (now() - states[hold_entity].last_changed).total_seconds() > 600) }}
+                    then:
+                      - variables:
+                          anlass: "{{ 'ende' if frei else 'fehler' }}"
+                          knoepfe: []
+                          title: Battery – charge & hold ended
+                          message: >-
+                            {% if frei and nachgeholt and (sperre_steht or is_state(storage_mode_entity, option_auto))
+                            %}{% if sperre_steht %}Discharge block released afterwards{% else %}The storage control
+                            mode is back on “{{ option_auto }}”{% endif %} – the battery may discharge again. {%- elif
+                            frei and nachgeholt %}The discharge block is no longer set (storage control mode “{{
+                            states(storage_mode_entity) }}”, battery mode “{{ {'Automatik': 'Automatic', 'Laden aus
+                            Netz': 'Charge from grid', 'Entladen': 'Discharge'}.get(states(mode_entity),
+                            states(mode_entity)) }}”). {%- elif frei %}Ended ({{ grund }}).{% if m_merker %} Discharge
+                            block released.{% endif %}{% if states(soc_entity) | is_number %} Battery {{
+                            states(soc_entity) | float(0) | round(0) }} %.{% endif %} {%- elif
+                            is_state(storage_mode_entity, 'charge_from_grid') %}Ended ({{ grund }}), but the storage
+                            control mode is still on “charge_from_grid” – the battery may keep charging. Check the
+                            inverter or fronius_modbus. Battery control keeps trying, but in manual mode only after it
+                            ends. {%- else %}Ended ({{ grund }}), but the storage control mode is still on “{{
+                            states(storage_mode_entity) }}” – discharging is {{ 'still' if
+                            is_state(storage_mode_entity, option_block) else 'possibly still' }} blocked. Check the
+                            inverter or fronius_modbus; retrying every 5 minutes.{% endif %}
+                      - choose: []
+                        default: !input notify_actions
               - stop: Charge & hold ended
 
           - if:
@@ -1476,8 +1489,9 @@ actions:
               knoepfe: []
               title: Battery – charge & hold not started
               message: >-
-                The start was interrupted: Home Assistant or the automations were reloaded while it was running. The
-                battery is not being held. Start Charge & hold again.
+                The start was interrupted: Home Assistant or the automations were reloaded while it was running, or
+                one of your own actions failed (see the log). The battery is not being held. Start Charge & hold
+                again.
           - choose: []
             default: !input notify_actions
 

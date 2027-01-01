@@ -166,6 +166,10 @@ class Stop(Exception):
 SOLL = {"Automatik": "auto", "Laden aus Netz": "charge_from_grid", "Entladen": "discharge_to_grid"}
 
 
+class DienstFehlt(Exception):
+    """Die Aktion gibt es nicht (ServiceNotFound): Home Assistant bricht den Lauf ab, auch mit continue_on_error."""
+
+
 class Sim:
     LAST = 400  # Hauslast in W
 
@@ -209,6 +213,7 @@ class Sim:
         self.direkt, self.direkt_seit = direkt, None
         self.neustart += [b for _, b in self.ha_aus]
         self.out = 100  # Entlade-Rate OutWRte in %: fronius_modbus schreibt sie mit jedem Steuermodus, der Rückfall lässt sie stehen
+        self.skripte = []  # eigene Aktionen nach „auto“
         self.sperre, self.lh_modbus, self.logbuch, self.fehlversuche = False, [], [], []  # lh_modbus: (zeit, option) – Schreiben durch Laden & Halten
         for e, v in {HOLD: "off", VORHER: str(float(vorher)), MODUS: modus, ZIEL: str(float(ziel)), RES: str(reserve), STM: SOLL[modus],
                      "number.netz_laden": "2500", MARKER: merker, LADESPERRE: ladesperre, BREMSE: "off", POWER: "0", BACKUP: "off"}.items():
@@ -423,11 +428,26 @@ class Sim:
                     yield 1
             elif "stop" in step:
                 raise Stop()
+            elif "parallel" in step:  # wie HA: alle Zweige laufen zu Ende, erst danach kommt der erste Fehler (B-310)
+                offen, fehler = [self.seq([z], dict(ctx)) for z in step["parallel"]], None
+                while offen:
+                    weiter = []
+                    for z in offen:
+                        try:
+                            if next(z, None) is not None:
+                                weiter.append(z)
+                        except Exception as x:  # noqa: BLE001
+                            fehler = fehler or x
+                    offen = weiter
+                    if offen:
+                        yield 1
+                if fehler:
+                    raise fehler
             elif "action" in step:
                 if step.get("continue_on_error"):
                     try:
                         self.action(step, ctx)
-                    except AssertionError:
+                    except (AssertionError, DienstFehlt):
                         raise
                     except Exception as e:  # wie HA: Fehler der Aktion ins Protokoll, der Lauf geht weiter
                         self.fehlversuche.append((self.now, f"{type(e).__name__}: {e}"))
@@ -478,6 +498,12 @@ class Sim:
             assert len(roh) <= 120, "Feineinstellungen zu lang"
             self.werte_log.append((self.now, roh))
             self.set(ent, roh, None, parent="lh", cid=cid)
+        elif a.startswith("script."):  # eigene Aktionen nach „auto“ (B-310)
+            if a == "script.fehlt":
+                raise DienstFehlt(f"Action {a} not found")
+            if a == "script.kaputt":
+                raise RuntimeError("Skript gescheitert")
+            self.skripte.append(self.now)
         elif a == "logbook.log":
             self.logbuch.append((self.now, " ".join(str(data.get("message")).split())))
         elif a.startswith("notify.") or a == "persistent_notification.create":
@@ -1817,6 +1843,44 @@ if "save_persistent_states" in open(BP, encoding="utf-8").read() or os.environ.g
     # Zeit während eines Neustarts abgelaufen, die Reserve erst 10 s nach dem Start lesbar: gleich zurückgestellt, nicht erst im 15-Minuten-Takt
     R.append(simulate("Zeit im Neustart abgelaufen, Reserve erst 10 s später da: gleich zurück", 24, lambda s: (aus(s), stand(s) + f" {[m[:60] for _, _, m in s.notes][-1:]}"), soc=80, ziel=50, user_events=start_halten(18),
                       ha_aus=[(at(16), at(20))], web_tot=[(at(16), at(20, 10))], vor=reserve_weg(at(16), at(20, 10))))
+
+# B-310 (1.80.4): Die eigenen Aktionen nach „auto“ scheitern oder ihr Skript gibt es nicht mehr. Das Halten endet trotzdem einmal und mit Meldung;
+# bis 1.80.3 brach der Lauf vor Merker und Schalter ab, und alle 5 min begann das von vorn.
+EIGEN = lambda n, **k: {**MB, "auto_actions": [{"action": f"script.{n}", **k}]}
+STAND = lambda s: f"Schalter {s.st[HOLD]}, Merker {s.st[MARKER]}, geschrieben {[o for _, o in s.lh_modbus]}, Meldungen {[a for _, a, _ in s.notes]}, Skript {len(s.skripte)}×, Abbrüche {len(s.errors)}"
+
+
+def m310(name, modbus, meldung, skript_nach=3):
+    def c(s):
+        geht = name == "geht"
+        return (frei(s) and NIE_RESERVE(s) and [o for _, o in s.lh_modbus] == modbus and [a for _, a, _ in s.notes][-1:] == [meldung] and [a for _, a, _ in s.notes].count(meldung) == 1
+                and len(s.errors) == (not geht) and len(s.skripte) == geht and (not geht or (s.skripte[0] - s.lh_modbus[-1][0]).total_seconds() >= skript_nach)), STAND(s)
+    return c
+
+
+if NEU_206B:
+    for name, art in (("geht", {}), ("fehlt", {}), ("fehlt", {"continue_on_error": True}), ("kaputt", {})):
+        wie = f"Skript {name}{' (continue_on_error)' if art else ''}"
+        kw = dict(soc=100, ziel=100, eingaben=EIGEN(name, **art))
+        R.append(simulate(f"B-310 {wie}: Zeit abgelaufen", 45, m310(name, [BLOCK, "auto"], "ende"), user_events=start_halten(minuten_bis=20), **kw))
+        # Der Wechselrichter fiel gerade selbst auf „auto“ zurück: einmal nachschreiben, dann die eigenen Aktionen
+        R.append(simulate(f"B-310 {wie}: „auto“ nachgeschrieben", 30, m310(name, [BLOCK, "auto"], "ende"),
+                          user_events=start_halten(minuten_bis=60) + [(at(10), HOLD, "off", U), (at(10), STM, "auto", None)], **kw))
+    # Eingestellt ist die Notstromreserve, im Wechselrichter steht noch eine alte Sperre: Der Start löst sie zuerst. Fehlt das Skript, bricht dieser
+    # Start ab, der 15-Minuten-Takt schaltet aus und meldet; der nächste Start klappt. Bis 1.80.3 scheiterte auch jeder weitere
+    BIS_DA = lambda s: s.set_dt(BIS, at(240), init=True)  # schon eingestellt: Sonst räumt der Wechsel von „Halten bis“ die alte Sperre vorher weg
+    RESTE = dict(soc=60, merker="on", vor=BIS_DA)
+    NUR_RES = lambda n: {"backup_entities": [BACKUP], "auto_actions": [{"action": f"script.{n}"}]}
+
+    def start310(s):
+        n = [(a, m) for _, a, m in s.notes]
+        return (not s.skripte and len(s.errors) == 1 and n and n[0][0] == "fehler" and hat(n[0][1], ("eigene Aktion ist gescheitert", "one of your own actions failed")) and len(n) == 2
+                and [o for _, o in s.lh_modbus] == ["auto"] and [v for _, v in s.web] == [50] and s.st[HOLD] == "on" and s.st[MARKER] == "off"), STAND(s) + f", Reserve {s.web}"
+    R.append(simulate("B-310 Skript fehlt, alte Sperre beim Start: meldet, der nächste Start hält", 40, start310, eingaben=NUR_RES("fehlt"),
+                      user_events=[(at(0, 20), STM, BLOCK, None), (at(1), HOLD, "on", U), (at(25), HOLD, "on", U)], **RESTE))
+    R.append(simulate("B-310 Skript geht, alte Sperre beim Start: gelöst, hält über die Reserve", 15, lambda s: (
+        not s.errors and len(s.skripte) == 1 and [o for _, o in s.lh_modbus] == ["auto"] and [v for _, v in s.web] == [50] and s.st[HOLD] == "on", STAND(s)),
+        eingaben=NUR_RES("geht"), user_events=[(at(0, 20), STM, BLOCK, None), (at(1), HOLD, "on", U)], **RESTE))
 
 print(f"\n{sum(1 for r in R if r)}/{len(R)} Szenarien ok")
 sys.exit(0 if all(R) else 1)
