@@ -378,6 +378,14 @@ def store(db, tz, ts, code, event, raw, b, source, now, unit=None, offset=None):
     return cur.rowcount
 
 
+def bekannt(db, ts, code, raw, unit):
+    """Steht dieser Eintrag schon für diesen Turm in der Datenbank (oder ohne Turm, aus einem Export)? Zwei Türme können denselben
+    Eintrag haben (gleiche Zeit, gleicher Code, gleiche Daten). Gespeichert wird er einmal, beim zuerst gelesenen Turm. Für den
+    anderen heißt „schon vorhanden“ deshalb nicht, dass ab hier alles gelesen ist."""
+    return db.execute("SELECT 1 FROM events WHERE ts_bms = ? AND code = ? AND raw = ? AND (unit = ? OR unit IS NULL)",
+                      (ts, code, raw, unit)).fetchone() is not None
+
+
 def cmd_import(args, db, tz):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     total_new = 0
@@ -543,7 +551,19 @@ def cmd_read(args, db, tz):
             wrapped, prev_newest, unit_new, ends = False, None, 0, 0
             if uhr:
                 uhr.vorn()
-            db_newest = db.execute("SELECT MAX(ts_bms) FROM events WHERE unit = ? OR unit IS NULL", (unit,)).fetchone()[0]
+            # ohne Einträge aus der Zukunft (die Uhr ging einmal vor): Sonst sähe jede erste Seite alt aus, und der Lauf läse bis zum Ende
+            db_newest = db.execute("SELECT MAX(ts_bms) FROM events WHERE (unit = ? OR unit IS NULL) AND ts_bms <= ?",
+                                   (unit, (bmu_now + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S"))).fetchone()[0]
+            # Ein abgebrochener Lauf lässt eine Lücke unter dem, was er schon gespeichert hat. Die Marke (bis wohin er lesen wollte) bleibt
+            # dann stehen, und der nächste Lauf liest über das Bekannte hinweg bis dorthin. Nach einem ganzen Lauf ist sie wieder weg.
+            marke = f"offen_{unit}"
+            offen = db.execute("SELECT value FROM meta WHERE key = ?", (marke,)).fetchone()
+            if offen:
+                db_newest = offen[0] or None
+            elif not args.dry_run:
+                db.execute("INSERT INTO meta VALUES (?, ?)", (marke, db_newest or ""))
+                db.commit()
+            luecke = offen is not None
             for page in range(args.pages):
                 if args.burst and page and page % args.burst == 0:
                     # Verbindung freigeben: solange sie besteht, kommt byd_hvs nicht an den Akku
@@ -564,7 +584,7 @@ def cmd_read(args, db, tz):
                     uhr.gesagt = True
                     print(f"{label}: Uhr des Akkus wurde um {abs(uhr.sprung) // 60} min {abs(uhr.sprung) % 60} s "
                           f"{'zurück' if uhr.sprung > 0 else 'vor'}gestellt – die Einträge davor werden mit dem alten Versatz gerechnet", flush=True)
-                new = 0
+                new = fremd = 0  # fremd: derselbe Eintrag steht schon bei einem anderen Turm
                 for (ts, code, b), v in zip(entries, vers):
                     raw = " ".join(f"{x:02X}" for x in b)
                     name = names.get(code, f"Code {code}")
@@ -572,8 +592,11 @@ def cmd_read(args, db, tz):
                         d = decode(code, b) if unit != 0 else {}
                         print(f"  {label}  {ts} (Akku-Uhr)  {code:>3} {name:30s} {d.get('info') or ''} {raw}")
                         continue
-                    new += store(db, tz, ts, code, name, raw, b, f"akku:{'bmu' if unit == 0 else 'bms' + str(unit)}", now, unit,
-                                 v if _zeit(ts) - timedelta(seconds=v - offset) >= frisch_ab else None)
+                    neu = store(db, tz, ts, code, name, raw, b, f"akku:{'bmu' if unit == 0 else 'bms' + str(unit)}", now, unit,
+                                v if _zeit(ts) - timedelta(seconds=v - offset) >= frisch_ab else None)
+                    new += neu
+                    if not neu and not bekannt(db, ts, code, raw, unit):
+                        fremd += 1
                 db.commit()
                 unit_new += new
                 newest = entries[0][0] if entries else None
@@ -590,6 +613,7 @@ def cmd_read(args, db, tz):
                           + (" – wieder vorn" if jumped else ""), flush=True)
                 if ende:
                     ends += 1
+                    luecke = False
                     if wrapped or ends >= 2 or args.end_wait <= 0:
                         print(f"{label}: Ende des Logs erreicht", flush=True)
                         break
@@ -602,9 +626,10 @@ def cmd_read(args, db, tz):
                     wrapped = True
                     if uhr:
                         uhr.vorn()
-                elif wrapped and entries and not args.dry_run and new < len(entries) and newest != prev_newest:
+                elif wrapped and entries and not args.dry_run and new + fremd < len(entries) and newest != prev_newest \
+                        and (not luecke or entries[-1][0] <= (db_newest or "")):
                     break  # vorn bis zu Bekanntem gelesen → fertig (eine wiederholte Seite zählt nicht)
-                elif page == 0 and db_newest and entries and new == 0 and not args.dry_run and not front:
+                elif page == 0 and db_newest and entries and new == 0 and not args.dry_run and not front and not luecke:
                     print(f"{label}: nichts Neues – entweder gibt es keine neuen Einträge, oder der Lesezeiger des Akkus steht "
                           "mitten im Log (nach einer Pause beginnt er wieder vorn)", flush=True)
                     break
@@ -612,7 +637,11 @@ def cmd_read(args, db, tz):
                 if ende:
                     ends = 0 if wrapped else ends
             else:
-                print(f"{label}: nach {args.pages} Seiten abgebrochen (--pages erhöhen; beim nächsten Lauf geht es weiter)")
+                print(f"{label}: nach {args.pages} Seiten (höchstens {args.pages * 20} Einträge) aufgehört. Der nächste Lauf liest nur Neueres; "
+                      "Älteres holt das Skript mit mehr Seiten (ganzer Verlauf: --pages 5000)")
+            if not args.dry_run:
+                db.execute("DELETE FROM meta WHERE key = ?", (marke,))
+                db.commit()
             total += unit_new
             print(f"{label}: {unit_new} neue Einträge", flush=True)
     finally:
