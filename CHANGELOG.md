@@ -1,5 +1,33 @@
 # Änderungen
 
+## Eigene Aktionen halten Laden & Halten nicht mehr auf, beschädigte Merker legen nichts mehr still, Tagesarchiv auch mit anders benannten Sensoren (neun Blueprints, Akku-Steuerung 0.65.1, Archiv-Skript 1.10.0, Importer 1.1.3) · Paket 1.80.4
+Nach dem Update: **Blueprints aktualisieren** (Knopf „Paket“ in der Akku-Karte oder neu importieren): Laden & Halten, Akku-Steuerung, Lade-Bremse, Lade-Grenze,
+Sanftes Netzladen, Reserve nachführen, Ausgleichs-Halten, Vollladen und Kalibrierhilfe. Keine neuen Helfer. Die Punkte zu Tagesarchiv und BMS-Log brauchen die
+Begleit-Integration 1.6.4. An einer echten Anlage ist davon noch nichts gelaufen, geprüft ist es im Prüfstand und in einem Test-Home-Assistant.
+
+- **Laden & Halten, eigene Aktionen:** Fehlte das Skript unter „Zusätzliche Aktionen nach dem Lösen der Entladesperre“ oder scheiterte es, endete das Halten über
+  die Entladesperre nie, ohne Meldung. Jetzt laufen diese Aktionen ganz am Ende. Das Halten endet, die Meldung kommt, und der Fehler steht im
+  Protokoll. Scheitert eine solche Aktion, wird sie nicht mehr alle 5 Minuten wiederholt.
+- **Beschädigte Merker:** Ein von Hand veränderter Merker legte Lade-Bremse, Lade-Grenze, Sanftes Netzladen und Reserve nachführen still; bei der Lade-Bremse
+  fehlte damit der Zellschutz. Jetzt gilt er als leer. Reserve nachführen leert ihn und schreibt ins Logbuch, dass die Reserve von vorher unbekannt ist.
+- **Akku-Steuerung:** In der Nacht der Zeitumstellung stimmt die Höchstdauer. Vorher lag sie bis zu 1 Stunde daneben.
+- **Reserve nachführen** pausierte dauerhaft, wenn die Entlade-Bremse kurz nach dem Lösen ausgeschaltet wurde. Jetzt endet die Pause nach etwa 30 Minuten.
+- **Lade-Bremse:** War der Wechselrichter gerade nicht lesbar, als der Akku 10 Minuten nicht geladen hatte, konnte die Begrenzung lange stehen bleiben. Jetzt
+  zählen die 10 Minuten danach neu.
+- **Vollladen:** Ist der Akku-Modus kurz nicht lesbar, gilt das nicht mehr als Ende des Ladens. Der Zellschutz bleibt aktiv.
+- **Ausgleichs-Halten:** Ein kurz nicht lesbares Ziel gilt nicht mehr als „von Hand geändert“. Der Abbruch bei zu hoher Zelle gilt auch ab 3,8 V.
+- **Kalibrierhilfe:** Sie merkt sich den Eingriff jetzt, bevor sie den Wechselrichter umstellt. Lehnt er das Umstellen ab, versucht sie es nach 1 Stunde wieder.
+- **Tagesarchiv, anders benannte Sensoren:** Hießen Ladestand und Leistung von byd_hvs anders als üblich, schrieb das Archiv Tage ohne diese Werte und meldete
+  Erfolg. Jetzt findet die Integration sie über ihre Kennung und holt bis zu 9 Tage nach. Fehlt einer ganz, kommt eine Meldung. Das Skript meldet
+  es auch, findet sie aber nicht selbst.
+- **Tagesarchiv, beschädigte `index.json`:** Sie wurde durch eine neue ersetzt, und die Karte kannte nur noch die letzten Tage. Jetzt bricht der Lauf mit einer
+  Meldung ab und überschreibt nichts. Ebenso beim Import alter Tage mit dem Skript.
+- **Tagesarchiv:** Ein einzelner Wert `nan` in der Datenbank bricht den Lauf nicht mehr ab.
+- **BMS-Log mit mehreren Türmen:** Stand derselbe Eintrag in zwei Türmen, hörte das Lesen beim zweiten zu früh auf. Jetzt fehlt dort nur dieser eine Eintrag.
+- **BMS-Log:** Ein abgebrochener Lauf hinterlässt keine Lücke mehr, ein Eintrag mit Datum in der Zukunft lässt nicht mehr jeden Lauf das ganze Log lesen, und nach
+  dem Neuladen der Integration endet ein laufendes Lesen zuverlässig. Berichtigt ist auch die Anleitung: Ein Lauf liest höchstens 500 Einträge je
+  Turm, Älteres holt kein späterer Lauf nach.
+
 ## Heatmap: Ertrag, Ersparnis und Kosten springen beim Umschalten nicht mehr, kurze Namen aus dem Energie-Dashboard (PV-Auswertung Neo 0.13.6, MPPT-Heatmap 0.8.11) · Paket 1.80.3
 Nach dem Update: Seite neu laden. Keine Blueprints zu aktualisieren, keine neuen Helfer, kein Neustart.
 

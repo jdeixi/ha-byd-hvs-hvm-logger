@@ -55,6 +55,8 @@ the German ones. You can swap them at any time: create a new automation from the
 - When a mode starts: end = now + maximum duration. Target reached (charging ≥ target, discharging ≤ target) or end
   reached → back to "Automatic" and a notification. A changed power applies immediately. After a restart of Home
   Assistant, a mode that has run out in the meantime is ended.
+  On the night the clocks change, the maximum duration is right from package 1.80.4; before, it was off by up to 1 hour. If the end
+  falls into the second hour between 2 and 3 a.m. in autumn, the mode only ends at 3 a.m.
 - **Check (from package 1.15.0):** every write to the control mode is verified and repeated up to five times if needed
   (pauses 10/20/30/40 s). Background: on 1 December 2026 the Modbus connection dropped for a moment while switching back
   to `auto` ("ModbusConnectionError"); the battery mode was "Automatic", but the inverter kept charging with
@@ -150,6 +152,9 @@ rely on it (Safety, "Test charge & hold", step 3).
   charged from the grid. If your state-of-charge sensor permanently shows nothing, charge & hold only starts when it holds via the discharge
   block and without grid charging. If Home Assistant is restarted while the start is waiting, it reports "The start was interrupted" and switches itself
   off. If you had just raised the target, change it once more after the restart.
+- **Own actions that fail (from package 1.80.4):** if the script under "Additional actions after releasing the discharge block" is missing or
+  fails, holding still ends and the notification arrives. The reason is in the Home Assistant log. The actions now run at the very end and are
+  not repeated after an error. Before, holding via the discharge block then never ended, without a notification.
 - **Highest backup reserve (from package 1.30.0, default 95 %):** charge & hold never writes more than this as backup
   reserve. Reason: in December 2026 one GEN24 accepted 30, 50 and 95 % as backup reserve and rejected everything above
   (error "default_range"); the battery was then not held at all after charging.
@@ -338,7 +343,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
 - **Cell protection:** during "Charge from grid" the charge brake does not act. When the highest cell reaches the brake
   voltage (default 3.45 V), the guard lowers the charging power to a final power (default 500 W); above the cut-off voltage
   (default 3.70 V, from package 1.8.0; before that 3.65 V) it ends the charging. From package 1.79.4 this also applies if the
-  cell was already above it before charging. The BMS protects the cells itself anyway.
+  cell was already above it before charging. If the battery mode cannot be read for a moment, charging only counts as ended after 15 minutes
+  (from package 1.80.4); the protection stays active until then. The BMS protects the cells itself anyway.
   If **gentle grid charging** is "Active", the guard does not lower the power itself – gentle grid charging does, earlier
   and in two steps; the guard keeps the cut-off.
   Why 3.70 V: the BMS only reports "full" (calibration to 100 %) at a highest cell of ≈ 3.65 V (191 cases, median
@@ -403,6 +409,8 @@ guard from `fronius_akku_vollladen_en.yaml`:
   (charge & hold), the charge limit and the calibration aid wait – with a full battery and sun even for hours.
 - It skips cell voltages outside 2.5 to 4.0 V and short dropouts of the sensor (from 1.74.0). If the value is missing for
   15 minutes, it releases (up to package 1.78.1: 10 minutes). If only the battery power is missing, this does not count as "not charging".
+  If the inverter could not be read, the 10 minutes without charging start again from package 1.80.4 as soon as it is back. Before, the
+  limit sometimes stayed until the cell fell below the release value.
 - Stages: "Off", "Observe" (logbook only, no intervention) and "Active". Every step is in the logbook at the entity
   "Battery charge brake" (with cell name such as `M4.16`, voltage, charging power, state of charge).
 - When "Charge from grid" or "Discharge" ends, it waits at most 10 s until the inverter has been switched and only then sets its limit
@@ -471,6 +479,7 @@ voltage (around 1 kW with an HVS 12.8).
   From package 1.79.0: if the power does not reach the inverter at the start, it writes it again for 10 minutes; if
   discharging stayed unlimited, the run does not count. From package 1.79.5 it reports this once after a good 10 minutes, via the
   same action: `anlass` is then "fehler", after a complete run "ende".
+  If the inverter does not even accept the mode change, it only tries again after one hour (from package 1.80.4).
 - It also releases at the end of the time window, as soon as the battery charges, at a stage other than "Active", in a
   battery mode other than "Automatic" and while the charge brake is intervening; after that again after one hour at the
   earliest. It only limits when the inverter is set to `auto` and the battery is discharging at that moment; if the inverter
@@ -606,7 +615,8 @@ because of the BMS's own consumption.
   instead, the house would take almost a full point at every step – the reserve would be gone in a day.
 - **Interaction:** pause while charge & hold is running or has not restored its reserve yet, while the discharge brake holds
   the reserve (the inverter may then recharge up to it – that is part of the brake) and usually for another 5 to 15 minutes after it
-  releases, until it has cleared its remembered value (from package 1.79.0), while the calibration aid is intervening
+  releases, until it has cleared its remembered value (from package 1.79.0; if the discharge brake is switched off at exactly that moment, the
+  pause ends after about 30 minutes from package 1.80.4, before it lasted until the brake was running again), while the calibration aid is intervening
   and during "Charge from grid"/"Discharge". In backup operation the inverter discharges regardless of the reserve; the
   reserve then follows downwards without confirmation time (up to 5 points per run), so that the inverter does not recharge up
   to the old reserve when the grid returns – after that the state of charge is held once anew. If someone changes the reserve
@@ -798,6 +808,8 @@ For a tower in which one module lags behind in charge, from `fronius_akku_ausgle
 - **Aborts** at a cell above 3.65 V, a state of charge above 85 %, a lowest cell below 3.20 V while holding, a power
   outage, another battery mode, if charge & hold does not hold at the top after 6 hours or if it holds via the discharge
   block. If someone changes the target or "hold until" by hand, it stays out and restores nothing.
+  If the two cannot be read for a moment, it waits (from package 1.80.4). The abort above 3.65 V now applies up to 4.0 V; before, it took
+  values from 3.8 V for measuring errors.
 - **Skips** if charge & hold is already running, the battery mode is not "Automatik", a power outage is detected, the
   calibration aid is intervening, the full-charge guard wants to charge during this time or charge & hold is set in the card
   to "hold via discharge block" or "do not charge from the grid".

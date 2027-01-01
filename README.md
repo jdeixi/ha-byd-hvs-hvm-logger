@@ -828,7 +828,7 @@ It only needs Python 3.9 or newer; on Windows possibly also `pip install tzdata`
   default **3 h**) – the BMS log window shows the next read and, for admins, "Read now". Shorter than 2 h rarely helps:
   the battery only starts again at the newest entries after ~1.5 h of rest. Without the integration the package's
   automation reads daily at 20:00.
-- **In Home Assistant:** `bmslog/bmslog_paket.yaml` reads at most 500 entries per run and provides
+- **In Home Assistant:** `bmslog/bmslog_paket.yaml` reads at most 500 entries per tower and run and provides
   `sensor.akku_letzte_kalibrierung_bms` – time of the last SOC fine calibration according to the BMS, with attributes
   SOC before/after, lowest cell, calibrations of the last 30 days, last error, offset of the battery clock, result of
   the last run. Installation is described in the file.
@@ -842,7 +842,7 @@ It only needs Python 3.9 or newer; on Windows possibly also `pip install tzdata`
 - **Go easy on the BMS:** with every request the battery controller pages 20 entries further into the past; after a
   longer pause (observed: ~1.5 h without requests) or ~2 minutes after the end of the log it starts again at the newest.
   The log goes back to commissioning (measured: ~3000 pages after a good four years). A daily run therefore only reads
-  until known entries appear (usually 1–3 pages, at most 25). The whole history once:
+  until known entries appear (usually 1–3 pages, at most 25). What is left over the first time is not read by any later run. The whole history once:
   `byd_bmslog.py read --host … --pages 5000` (in chunks, many hours).
 - **byd_hvs is not disturbed:** while the script is connected, byd_hvs cannot reach the battery. It therefore reads in
   chunks (10 pages, then a 90 s pause).

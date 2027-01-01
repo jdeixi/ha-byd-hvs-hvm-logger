@@ -44,6 +44,8 @@ Am einfachsten geht das Aktualisieren in der Karte (ab 0.27.0), für importierte
 - Beim Start eines Modus: Ende = jetzt + Höchstdauer. Ziel erreicht (Laden ≥ Ziel, Entladen ≤ Ziel) oder Ende
   erreicht → zurück auf „Automatik“ und Meldung. Eine geänderte Leistung gilt sofort. Nach einem Neustart von
   Home Assistant wird ein inzwischen abgelaufener Modus beendet.
+  In der Nacht der Zeitumstellung stimmt die Höchstdauer ab Paket 1.80.4, vorher lag sie bis zu 1 Stunde daneben. Fällt das Ende im
+  Herbst in die zweite Stunde zwischen 2 und 3 Uhr, endet der Modus erst um 3 Uhr.
 - **Prüfung (ab Paket 1.15.0):** Jeder Schreibbefehl an den Steuermodus wird kontrolliert und bei Bedarf bis zu
   fünfmal wiederholt (Pausen 10/20/30/40 s). Hintergrund: Am 01.12.2026 brach beim Zurückstellen auf `auto` die
   Modbus-Verbindung für einen Moment ab („ModbusConnectionError“); der Akku-Modus stand auf „Automatik“, der
@@ -140,6 +142,9 @@ darum vor dem Ernstfall testen (Sicherheit, Punkt 3).
   Zeigt dein Ladestand-Sensor dauerhaft nichts an, startet Laden & Halten nur noch, wenn es über die Entladesperre und ohne Netzladen hält.
   Wird Home Assistant neu gestartet, während der Start wartet, meldet es „Der Start wurde unterbrochen“ und schaltet sich aus. Hast du
   gerade das Ziel angehoben, änderst du es nach dem Neustart noch einmal.
+- **Eigene Aktionen, die scheitern (ab Paket 1.80.4):** Fehlt das Skript unter „Zusätzliche Aktionen nach dem Lösen der Entladesperre“ oder
+  scheitert es, ist das Halten trotzdem beendet, und die Meldung kommt. Der Grund steht im Protokoll von Home Assistant. Die Aktionen laufen jetzt
+  ganz am Ende und werden nach einem Fehler nicht wiederholt. Vorher endete das Halten über die Entladesperre dann nie, ohne Meldung.
 - **Höchste Notstromreserve (ab Paket 1.30.0, Vorgabe 95 %):** Mehr schreibt Laden & Halten nie als Notstromreserve.
   Grund: Ein GEN24 hat im Dezember 2026 als Notstromreserve 30, 50 und 95 % angenommen und alles darüber abgelehnt
   (Fehler „default_range“); der Akku wurde dann nach dem Laden gar nicht gehalten.
@@ -330,7 +335,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
 - **Zellschutz:** Während „Laden aus Netz“ greift die Lade-Bremse nicht. Erreicht die höchste Zelle die Bremsspannung
   (Standard 3,45 V), senkt der Wächter die Ladeleistung auf eine Endleistung (Standard 500 W); über der
   Abbruchspannung (Standard 3,70 V, ab Paket 1.8.0; vorher 3,65 V) beendet er das Laden. Ab Paket 1.79.4 gilt das auch, wenn die Zelle
-  schon vor dem Laden darüber lag. Das BMS schützt die Zellen ohnehin selbst. Steht **Sanftes Netzladen** auf „Aktiv“, senkt der
+  schon vor dem Laden darüber lag. Ist der Akku-Modus kurz nicht lesbar, gilt das Laden ab Paket 1.80.4 erst nach 15 Minuten als beendet;
+  bis dahin bleibt der Schutz aktiv. Das BMS schützt die Zellen ohnehin selbst. Steht **Sanftes Netzladen** auf „Aktiv“, senkt der
   Wächter nicht selbst – das übernimmt Sanftes Netzladen, früher und in zwei Stufen; den Abbruch behält der Wächter.
   Warum 3,70 V: Das BMS meldet „voll“ (Kalibrierung auf 100 %) erst bei einer höchsten Zelle von ≈ 3,65 V (191 Fälle,
   Median 3,652–3,655 V). Danach lädt der Wechselrichter in kurzen Stößen weiter; darin stieg die Zelle am 28./29.11. bis
@@ -395,6 +401,8 @@ oft wochenlang nicht. Der Wächter aus `fronius_akku_vollladen.yaml`:
   Halten), Lade-Grenze und Kalibrierhilfe – bei vollem Akku und Sonne auch Stunden.
 - Zellspannungen außerhalb von 2,5 bis 4,0 V und kurze Ausfälle des Sensors überspringt sie (ab 1.74.0). Fehlt der Wert
   15 Minuten lang, löst sie (bis Paket 1.78.1: 10 Minuten). Fällt nur die Akku-Leistung aus, zählt das nicht als „lädt nicht“.
+  War der Wechselrichter nicht lesbar, zählen die 10 Minuten ohne Laden ab Paket 1.80.4 neu, sobald er wieder da ist. Vorher blieb die
+  Begrenzung dann manchmal, bis die Zelle unter den Freigabewert fiel.
 - Stufen: „Aus“, „Nur beobachten“ (nur Logbuch, kein Eingriff) und „Aktiv“. Jeder Schritt steht im Logbuch bei
   der Entität „Akku Lade-Bremse“ (mit Zellname wie `M4.16`, Spannung, Ladeleistung, Ladestand).
 - Endet „Laden aus Netz“ oder „Entladen“, wartet sie höchstens 10 s, bis der Wechselrichter umgestellt ist, und begrenzt erst dann (ab
@@ -463,6 +471,7 @@ der erste beim Entladen und der zweite in Ruhe. Im Alltag kommt das alles selten
   am Wechselrichter an, schreibt sie sie 10 Minuten lang noch einmal; blieb das Entladen unbegrenzt, zählt der Durchgang nicht.
   Ab Paket 1.79.5 meldet sie das nach gut 10 Minuten einmal, über dieselbe Aktion: `anlass` ist dann „fehler“, nach einem
   vollständigen Durchgang „ende“.
+  Nimmt der Wechselrichter schon das Umstellen nicht an, versucht sie es ab Paket 1.80.4 erst nach einer Stunde wieder.
 - Gelöst wird außerdem am Ende des Zeitfensters, sobald der Akku lädt, bei Stufe ≠ „Aktiv“, bei Akku-Modus
   ≠ „Automatik“ und solange die Lade-Bremse eingreift; danach frühestens nach einer Stunde wieder. Begrenzt wird nur,
   wenn der Wechselrichter auf `auto` steht und der Akku gerade entlädt; ist der Wechselrichter nicht erreichbar, wartet sie.
@@ -599,6 +608,8 @@ unter den eingestellten Mindestwert sinkt.
 - **Zusammenspiel:** Pause, solange Laden & Halten läuft oder seine Reserve noch nicht zurückgestellt hat, solange die
   Entlade-Bremse die Reserve hält (deren Reserve kann der Wechselrichter dann nachladen – das gehört zur Bremse) und meist noch
   5 bis 15 Minuten nach dem Lösen, bis sie ihren gemerkten Wert gelöscht hat (ab Paket 1.79.0),
+  (wird die Entlade-Bremse genau dann ausgeschaltet, endet die Pause ab Paket 1.80.4 nach etwa 30 Minuten; vorher blieb sie, bis die
+  Bremse wieder lief)
   solange die Kalibrierhilfe eingreift und bei „Laden aus Netz“/„Entladen“. Im Notstrom entlädt der Wechselrichter ohne
   Rücksicht auf die Reserve; sie folgt dann ohne Bestätigungszeit nach unten (bis 5 Punkte je Lauf), damit er nach der
   Rückkehr des Netzes nicht bis zur alten Reserve nachlädt – danach wird einmal neu auf dem Ladestand gehalten. Ändert
@@ -792,6 +803,8 @@ Für einen Turm, in dem ein Modul der Ladung hinterherhinkt, aus `fronius_akku_a
 - **Bricht ab** bei einer Zelle über 3,65 V, Ladestand über 85 %, tiefster Zelle unter 3,20 V im Halten, Stromausfall,
   anderem Akku-Modus, wenn Laden & Halten nach 6 Stunden noch nicht oben hält oder wenn es über die Entladesperre hält.
   Ändert jemand Ziel oder „Halten bis“ von Hand, hält es sich heraus und stellt nichts zurück.
+  Sind die beiden nur kurz nicht lesbar, wartet es ab Paket 1.80.4 ab. Der Abbruch über 3,65 V gilt seither bis 4,0 V; vorher hielt es
+  Werte ab 3,8 V für Messfehler.
 - **Setzt aus,** wenn Laden & Halten schon läuft, der Akku-Modus nicht „Automatik“ ist, ein Stromausfall erkannt ist, die
   Kalibrierhilfe eingreift, der Vollladen-Wächter in dieser Zeit laden will oder in der Karte bei Laden & Halten „Halten
   über Entladesperre“ bzw. „nicht aus dem Netz laden“ eingestellt ist.

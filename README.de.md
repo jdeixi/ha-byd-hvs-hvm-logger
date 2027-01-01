@@ -836,7 +836,7 @@ Nötig ist nur Python 3.9 oder neuer, unter Windows evtl. zusätzlich `pip insta
   Standard **3 h**) – im BMS-Log-Fenster stehen der nächste Lesevorgang und für Admins „Jetzt lesen“. Kürzer als 2 h
   bringt meist nichts: Der Akku beginnt erst nach ~1,5 h Ruhe wieder bei den neuesten Einträgen. Ohne die Integration
   liest die Automation des Pakets täglich um 20:00.
-- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest je Lauf höchstens 500 Einträge und liefert
+- **In Home Assistant:** `bmslog/bmslog_paket.yaml` liest je Turm und Lauf höchstens 500 Einträge und liefert
   `sensor.akku_letzte_kalibrierung_bms` – Zeitpunkt der letzten SOC-Feinkalibrierung laut BMS, als Attribute SOC
   vorher/nachher, tiefste Zelle, Kalibrierungen der letzten 30 Tage, letzter Fehler, Versatz der Akku-Uhr,
   Ergebnis des letzten Laufs. Einbau steht in der Datei.
@@ -850,7 +850,8 @@ Nötig ist nur Python 3.9 oder neuer, unter Windows evtl. zusätzlich `pip insta
 - **BMS schonen:** Das Akku-Steuergerät blättert bei jeder Anfrage 20 Einträge weiter in die Vergangenheit; nach einer
   längeren Pause (beobachtet: ~1,5 h ohne Anfrage) oder ~2 Minuten nach dem Ende des Logs beginnt es wieder bei den
   neuesten. Das Log reicht bis zur Inbetriebnahme zurück (gemessen: ~3000 Seiten nach gut vier Jahren). Ein täglicher
-  Lauf liest darum nur, bis Bekanntes kommt (meist 1–3 Seiten, höchstens 25). Den ganzen Verlauf
+  Lauf liest darum nur, bis Bekanntes kommt (meist 1–3 Seiten, höchstens 25). Was dabei beim ersten Mal übrig bleibt, liest kein
+  späterer Lauf nach. Den ganzen Verlauf
   einmalig: `byd_bmslog.py read --host … --pages 5000` (mit Häppchen viele Stunden).
 - **byd_hvs wird nicht gestört:** Solange das Skript verbunden ist, kommt byd_hvs nicht an den Akku. Es liest deshalb in
   Häppchen (10 Seiten, dann 90 s Pause).
